@@ -31,6 +31,17 @@ describe('editor focus after an overlay closes', () => {
     expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
   });
 
+  it('UIC-RICH-TEXT-EDITOR-6.2 UIC-RICH-TEXT-EDITOR-8.3 lets the toolbar handle the returning focus before passing it to the editor', async () => {
+    const user = userEvent.setup();
+    render(<Editor />);
+    await user.click(screen.getByRole('button', { name: 'Insert' }));
+    const tools = screen.getByRole('button', { name: 'Tools' });
+    // The toolbar focuses its current button as it receives focus.
+    tools.addEventListener('focusin', () => tools.focus(), { once: true });
+    tools.focus();
+    expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+  });
+
   it('UIC-MESSAGE-COMPOSER-5.3 gives way to a newer focus move before the overlay returns focus', async () => {
     const user = userEvent.setup();
     render(<Editor />);

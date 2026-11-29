@@ -37,10 +37,18 @@ export function useFocusHandback(focus: () => void): FocusHandback {
     const options = { capture: true, signal: controller.signal };
     const onFocus = (event: Event) => {
       // Focus may fall to the page between the menu leaving and its trigger taking focus.
-      if (event.target === element.ownerDocument.body) return;
-      cancel();
-      if (containsFocus(element)) latestFocus.current();
+      if (event.target !== element.ownerDocument.body && !containsFocus(element)) cancel();
     };
+    // A toolbar may focus its current button as it receives focus. Let its trigger handle the
+    // return before the editor takes it, so the toolbar cannot move it back to the button.
+    element.addEventListener(
+      'focusin',
+      () => {
+        cancel();
+        latestFocus.current();
+      },
+      { signal: controller.signal },
+    );
     for (const root of new Set([element.ownerDocument, element.getRootNode()])) {
       root.addEventListener('focusin', onFocus, options);
       root.addEventListener('pointerdown', cancel, options);
