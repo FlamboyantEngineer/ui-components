@@ -215,6 +215,112 @@ describe('createRichTextHeadlessEngine', () => {
     expect(log).toEqual(['stable:destroy', 'stable:view', 'added:view']);
   });
 
+  it('UIC-RICH-TEXT-EDITOR-14.3 releases a plugin view replaced during its own creation', () => {
+    const log: string[] = [];
+    const replacement = recorder('replacement', log);
+    const obsolete = new Plugin({
+      view(view) {
+        view.updateState(view.state.reconfigure({ plugins: [replacement] }));
+        return {
+          update: () => log.push('obsolete:update'),
+          destroy: () => log.push('obsolete:destroy'),
+        };
+      },
+    });
+    const engine = createRichTextHeadlessEngine({
+      state: createState('x', [obsolete, recorder('skipped', log)]),
+    });
+    expect(log).toEqual(['replacement:view', 'obsolete:destroy']);
+    engine.view.dispatch(append(engine.view, '!'));
+    engine.destroy();
+    expect(log.slice(2)).toEqual(['replacement:update', 'replacement:destroy']);
+  });
+
+  it.each(['plugin', 'initial commit'])(
+    'UIC-RICH-TEXT-EDITOR-14.3 ends startup when a %s destroys the engine',
+    async (at) => {
+      const log: string[] = [];
+      const setup = new Plugin({
+        view(view) {
+          if (at === 'plugin') view.destroy();
+          return { destroy: () => log.push('release') };
+        },
+      });
+      const engine = createRichTextHeadlessEngine({
+        state: createState('x', [setup]),
+        afterCommit(view) {
+          log.push('commit');
+          view.destroy();
+        },
+        onMounted: () => log.push('mounted'),
+        onUnmounted: () => log.push('unmounted'),
+      });
+      await engine.whenDestroyed();
+      expect(engine.getView()).toBeNull();
+      expect(log.filter((event) => event === 'release')).toHaveLength(1);
+      expect(log.filter((event) => event !== 'release')).toEqual(
+        at === 'plugin' ? ['unmounted'] : ['commit', 'unmounted'],
+      );
+    },
+  );
+
+  it('UIC-RICH-TEXT-EDITOR-14.3 stops updating removed views when an update replaces the plugins', () => {
+    const log: string[] = [];
+    const replacement = recorder('replacement', log);
+    const switcher = new Plugin({
+      view: () => ({
+        update(view) {
+          view.updateState(view.state.reconfigure({ plugins: [replacement] }));
+        },
+      }),
+    });
+    const engine = createRichTextHeadlessEngine({
+      state: createState('x', [switcher, recorder('obsolete', log)]),
+    });
+    engine.view.dispatch(append(engine.view, '!'));
+    expect(log).toEqual(['obsolete:view', 'obsolete:destroy', 'replacement:view']);
+    engine.destroy();
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-14.2 finishes each notification pair when a callback dispatches', () => {
+    const log: string[] = [];
+    const engine = createRichTextHeadlessEngine({
+      state: createState('a'),
+      afterCommit(view) {
+        log.push('commit');
+        if (textOf(view) === 'ab') view.dispatch(append(view, 'c'));
+      },
+      onUpdated: (_view, previous) => log.push(previous.doc.textContent),
+    });
+    engine.view.dispatch(append(engine.view, 'b'));
+    expect(log).toEqual(['commit', 'commit', 'a', 'commit', 'ab']);
+    engine.destroy();
+  });
+
+  it.each(['transaction', 'plugin update'])(
+    'UIC-RICH-TEXT-EDITOR-14.1 stops dispatching when a %s callback destroys the engine',
+    (at) => {
+      const log: string[] = [];
+      const stop = new Plugin({ view: () => ({ update: (view) => view.destroy() }) });
+      const engine = createRichTextHeadlessEngine({
+        state: createState('abc', [stop]),
+        onTransaction(_tr, view) {
+          if (at === 'transaction') view.destroy();
+        },
+        dispatchTransaction(_tr, _view, commit) {
+          log.push('dispatch');
+          commit.applyDefault();
+        },
+        onSelectionChange: () => log.push('selection'),
+        onUpdated: () => log.push('updated'),
+        onUnmounted: () => log.push('unmounted'),
+      });
+      const { view } = engine;
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 2)));
+      expect(log).toEqual(at === 'transaction' ? ['unmounted'] : ['dispatch', 'unmounted']);
+    },
+  );
+
   it('UIC-RICH-TEXT-EDITOR-14.4 answers textblock edges from the selection', () => {
     const { view } = createRichTextHeadlessEngine({ state: createState('abc') });
     const at = (pos: number) =>

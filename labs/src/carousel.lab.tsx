@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Carousel, type CarouselPagination } from '../../src/components/carousel/carousel.js';
+import { Icon } from '../../src/components/icon/icon.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
+import { ChevronRightGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 interface City {
@@ -190,7 +192,9 @@ function CardRow() {
             <h3>{card}</h3>
             <p>
               A card about the {card.toLowerCase()} tree.{' '}
-              <a href={`#${card.toLowerCase()}`}>Open</a>
+              <a href={`#${card.toLowerCase()}`}>
+                Open <Icon icon={ChevronRightGlyph} size="inherit" />
+              </a>
             </p>
           </article>
         ))}

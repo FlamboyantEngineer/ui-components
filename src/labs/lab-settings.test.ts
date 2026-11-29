@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { createSafeStorage } from '../core/storage.js';
 import {
   applySettings,
   defaultSettings,
@@ -62,9 +61,8 @@ describe('readSettings', () => {
 
   it('ignores an invalid theme attribute and survives refusing storage', () => {
     expect(readSettings('?themeAttribute=1bad', null).themeAttribute).toBe('data-theme');
-    const refusing = createSafeStorage(throwingStorage);
-    expect(readSettings('', refusing)).toEqual(defaultSettings);
-    expect(() => rememberSettings(defaultSettings, refusing)).not.toThrow();
+    expect(readSettings('', throwingStorage)).toEqual(defaultSettings);
+    expect(() => rememberSettings(defaultSettings, throwingStorage)).not.toThrow();
   });
 
   it('UIC-LABS-2.2 rejects event handlers and reserved lab attributes from queries and storage', () => {

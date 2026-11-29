@@ -3,7 +3,11 @@
 import { useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key, Selection } from '../../core/props.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/text-match.js';
+import {
+  createFoldedTermsTest,
+  normalizeMatchText,
+  splitMatchTerms,
+} from '../text-match/match-ranges.js';
 import {
   addChosenKeys,
   canStepChosenKeys,
@@ -48,10 +52,11 @@ function buildSide(
   }: { filterText: string; selection: ReadonlySet<Key>; blocked: ReadonlySet<Key> },
 ): TransferSide {
   const terms = splitMatchTerms(filterText, { ignoreAccents: true });
+  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
   const shown =
     terms.length === 0
       ? all
-      : all.filter((item) => textMatchesTerms(item.label, terms, { ignoreAccents: true }));
+      : all.filter((item) => matches(normalizeMatchText(item.label, { ignoreAccents: true })));
   const movable = new Set(shown.map((item) => item.id).filter((key) => !blocked.has(key)));
   const filtered = new Set([...selection].filter((key) => movable.has(key)));
   const selected = filtered.size === selection.size ? selection : filtered;

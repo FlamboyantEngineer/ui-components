@@ -1,3 +1,4 @@
+import { clamp } from '../../utils/clamp.js';
 import { getSegmenter } from '../../utils/intl-format.js';
 
 /** A match in the text around it. */
@@ -85,8 +86,17 @@ function widenWindow(source: string, window: SegmentWindow): SegmentWindow {
 
 /** The word segments of `source` in `window`, with offsets in the source. */
 function segmentWords(source: string, window: SegmentWindow) {
-  const segmenter = getSegmenter(window.locale, { granularity: 'word' });
   const text = source.slice(window.from, window.to);
+  if (typeof Intl.Segmenter !== 'function') {
+    // Whitespace-delimited runs stand in for locale-aware words. Only use boundaries we can prove
+    // are safe, even if a combining sequence crosses a run's edge.
+    return Array.from(text.matchAll(/\s+|\S+/gu), (part): WordSegment => {
+      const index = window.from + part.index;
+      const isSpace = onlySpace.test(part[0]);
+      return { index, end: index + part[0].length, isSpace, isWordLike: !isSpace };
+    }).filter((part) => isSafeBoundary(source, part.index) && isSafeBoundary(source, part.end));
+  }
+  const segmenter = getSegmenter(window.locale, { granularity: 'word' });
   return Array.from(segmenter.segment(text), ({ segment, index, isWordLike }): WordSegment => ({
     index: window.from + index,
     end: window.from + index + segment.length,
@@ -101,8 +111,20 @@ function segmentWords(source: string, window: SegmentWindow) {
  */
 function alignToGrapheme(
   source: string,
-  { offset, toward, window }: { offset: number; toward: 'start' | 'end'; window: SegmentWindow },
+  {
+    offset,
+    toward,
+    window,
+    matchEdge,
+  }: { offset: number; toward: 'start' | 'end'; window: SegmentWindow; matchEdge: number },
 ): number {
+  if (offset === window.to) return offset;
+  if (typeof Intl.Segmenter !== 'function') {
+    // Shorten only the context. If it has no certain boundary, show the host's match on its own.
+    let cut = offset;
+    while (cut !== matchEdge && !isSafeBoundary(source, cut)) cut += toward === 'start' ? -1 : 1;
+    return cut;
+  }
   const segmenter = getSegmenter(undefined, { granularity: 'grapheme' });
   let previous = window.from;
   for (const { index } of segmenter.segment(source.slice(window.from, window.to))) {
@@ -132,7 +154,12 @@ function findSnippetStart(
   );
   return word
     ? word.index
-    : alignToGrapheme(source.source, { offset: limit, toward: 'end', window });
+    : alignToGrapheme(source.source, {
+        offset: limit,
+        toward: 'end',
+        window,
+        matchEdge: source.start,
+      });
 }
 
 /** Where the snippet ends: the source's end when it is near, else the last word within reach. */
@@ -154,7 +181,12 @@ function findSnippetEnd(
   const word = words.at(-1);
   return word
     ? word.end
-    : alignToGrapheme(source.source, { offset: limit, toward: 'start', window });
+    : alignToGrapheme(source.source, {
+        offset: limit,
+        toward: 'start',
+        window,
+        matchEdge: source.end,
+      });
 }
 
 /** Where the words next to the match start: the last whole word before it, kept with what follows. */
@@ -185,10 +217,14 @@ export function buildSearchSnippet(
   source: SearchSnippetSource,
   options: SearchSnippetOptions = {},
 ): SearchSnippetData {
-  const { beforeLength = defaultBefore, afterLength = defaultAfter, locale } = options;
+  const { locale } = options;
   const text = source.source;
-  const start = Math.min(Math.max(0, source.start), text.length);
-  const end = Math.min(Math.max(start, source.end), text.length);
+  // Every scan starts at a whole UTF-16 offset inside the source.
+  const offset = (value: number, min = 0) => clamp(Math.trunc(value) || 0, min, text.length);
+  const beforeLength = offset(options.beforeLength ?? defaultBefore);
+  const afterLength = offset(options.afterLength ?? defaultAfter);
+  const start = offset(source.start);
+  const end = offset(source.end, start);
   const match = { source: text, start, end };
   const window = widenWindow(text, {
     from: Math.max(0, start - beforeLength * 2),

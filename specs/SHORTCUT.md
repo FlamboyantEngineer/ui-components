@@ -138,7 +138,7 @@ Verification: `src/components/shortcut/shortcut-scope.test.tsx`
 
 ### UIC-SHORTCUT-4.3 - Sequences
 
-A sequence (`['G', 'I']`) shall run once its chords are pressed in turn, each within `sequenceTimeout` milliseconds (1000 by default) of the one before; each chord of it is claimed (its default prevented). A press of another key cancels it and is then read as a fresh press; pressing a modifier alone neither starts nor cancels one, nor does the repeat of a key held down (its default is prevented), and the timeout passing cancels it. When a press matches the first chord of several shortcuts, the first of them in precedence decides: a single chord runs at once, while a sequence waits for its next chord with the other sequences that matched.
+A sequence (`['G', 'I']`) shall run once its chords are pressed in turn, each within `sequenceTimeout` milliseconds (1000 by default) of the one before; each chord of it is claimed (its default prevented). A press of another key cancels it and is then read as a fresh press; pressing a modifier alone neither starts nor cancels one, nor does the repeat of a key held down (its default is prevented), and the timeout passing cancels it. When a press matches the first chord of several shortcuts, the first of them in precedence decides: a single chord runs at once, while a sequence waits for its next chord with the other sequences that matched. Each of those sequences keeps its own timeout. Expiring or unregistering one leaves the others waiting.
 
 Implementation: `src/components/shortcut/shortcut-registry.ts`
 Verification: `src/components/shortcut/shortcut-scope.test.tsx`, `e2e/shortcut.spec.ts`

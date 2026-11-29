@@ -69,6 +69,21 @@ afterEach(() => {
 });
 
 describe('persistent state with a write delay', () => {
+  it('UIC-PROVIDER-6.3 persists immediate writes without queuing a timer', () => {
+    vi.useFakeTimers();
+    const storage = countingStorage();
+    const { result } = renderHook(() => usePersistentState('note', '', { codec: textCodec }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <UiProvider storage={storage}>{children}</UiProvider>
+      ),
+    });
+    const timer = vi.spyOn(globalThis, 'setTimeout');
+    act(() => result.current[1]('Pear'));
+    expect(storage.getItem('note')).toBe('"Pear"');
+    expect(timer).not.toHaveBeenCalled();
+    timer.mockRestore();
+  });
+
   it('UIC-PROVIDER-6.3 updates at once and writes a burst of changes once, after the pause', () => {
     vi.useFakeTimers();
     const storage = countingStorage();

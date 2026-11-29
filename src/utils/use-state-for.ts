@@ -16,7 +16,9 @@ export function useStateFor<T>(owner: unknown, initial: T): [T, (value: T) => vo
     owner,
     value: unset,
   });
-  if (state.owner !== owner) setState({ owner, value: unset });
+  // Like a Map key, NaN identifies itself and both signs of zero identify one owner.
+  const isCurrent = state.owner === owner || Object.is(state.owner, owner);
+  if (!isCurrent) setState({ owner, value: unset });
   const set = useCallback((value: T) => setState({ owner, value }), [owner]);
-  return [state.owner === owner && state.value !== unset ? state.value : initial, set];
+  return [isCurrent && state.value !== unset ? state.value : initial, set];
 }

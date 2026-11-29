@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 import { type PersistCodec, useUiStorage } from '../core/provider.js';
-import type { UiStorage } from '../core/storage.js';
+import { createSafeStorage, type UiStorage } from '../core/storage.js';
 import { isThenable } from './is-thenable.js';
 import { useLatest } from './use-latest.js';
 import { useLifetimeSignal } from './use-lifetime-signal.js';
@@ -66,7 +66,10 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const latest = useLatest(options);
   const owner: DraftOwner = {
     key: options.persistKey,
-    storage: options.persistKey === undefined || options.isControlled ? undefined : adapter,
+    storage:
+      options.persistKey === undefined || options.isControlled
+        ? undefined
+        : createSafeStorage(adapter),
   };
   const latestOwner = useLatest(owner);
   const [waiting, setWaiting] = useState<readonly DraftOwner[]>([]);

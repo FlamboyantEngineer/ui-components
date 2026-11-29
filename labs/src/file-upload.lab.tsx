@@ -521,7 +521,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Slow check"
-      description='The host checks each file for 1.5 s; a file named "offline…" fails its check and one named "broken…" makes the check throw, and either is refused as unchecked. Disabling the upload or closing the editor while a check runs abandons the offer: nothing is listed or refused.'
+      description='The host checks each file for 1.5 s; a file named "offline…" fails its check and one named "broken…" makes the check throw, and either is refused as unchecked. Disabling the upload or closing the editor while a check runs abandons the offer: later files in that offer skip the check, and nothing is listed or refused.'
     >
       <SlowCheck />
     </LabSection>
@@ -563,7 +563,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="One file at a time"
-      description="Choose or drop one PDF to select or replace it. Dropping several files on the first zone (multipleFileBehavior reject) refuses the whole offer and keeps the current file; the second (first) keeps the first file and leaves the rest out without refusing them."
+      description="Choose or drop one PDF to select or replace it. Dropping several files on the first zone (multipleFileBehavior reject) refuses the whole offer and keeps the current file; the second (first) checks the first file. Text dragged alongside files is ignored, including text ahead of that file."
     >
       <SingleFileUpload behavior="reject" />
       <SingleFileUpload behavior="first" />

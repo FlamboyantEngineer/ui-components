@@ -261,7 +261,14 @@ describe('List', () => {
     );
     const primary = (id: string) =>
       document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
-    const { rerender } = render(<Rows ids={['a', 'b', 'c', 'd']} />);
+    const { rerender } = render(<Rows ids={['a', 'b', 'c', 'd', 'e', 'f']} />);
+    await flush();
+    act(() => primary('c')?.focus());
+    rerender(<Rows ids={['a', 'e', 'f']} />);
+    await flush();
+    expect(primary('e')).toHaveFocus();
+
+    rerender(<Rows ids={['a', 'b', 'c', 'd']} />);
     await flush();
     act(() => primary('b')?.focus());
     rerender(<Rows ids={['a', 'c', 'd']} />);

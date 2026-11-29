@@ -96,7 +96,7 @@ function CustomTokens() {
         label="Device key"
         mask="HHHH HHHH HHHH"
         tokens={{
-          H: { pattern: /^[0-9a-f]$/i, transform: (character) => character.toUpperCase() },
+          H: { pattern: /^[0-9a-f]$/gi, transform: (character) => character.toUpperCase() },
         }}
         value={value}
         onChange={setValue}
@@ -129,6 +129,7 @@ mountLab(
     </LabSection>
     <LabSection title="Custom tokens" description="The host's own token for hexadecimal digits.">
       <CustomTokens />
+      <MaskedTextField label="Letter pair" mask="a🟢a" defaultValue="𐐀𐐁" />
     </LabSection>
     <LabSection
       title="Placeholder and adornments"

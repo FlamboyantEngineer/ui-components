@@ -69,6 +69,16 @@ describe('LabBar', () => {
     expect(link).toHaveAttribute('href', 'index.html?stylesheet=none');
 
     rerender(
+      <LabBar
+        title="Button"
+        defaultSettings={settings}
+        indexHref="index.html?view=grid&theme=old#forms"
+        onChange={vi.fn()}
+      />,
+    );
+    expect(link).toHaveAttribute('href', 'index.html?view=grid&stylesheet=none#forms');
+
+    rerender(
       <LabBar title="Labs" defaultSettings={settings} indexHref={null} onChange={vi.fn()} />,
     );
     expect(screen.queryByRole('link', { name: 'All labs' })).not.toBeInTheDocument();

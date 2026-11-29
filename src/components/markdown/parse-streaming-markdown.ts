@@ -17,6 +17,8 @@ export interface StreamingMarkdownParse {
   document: MarkdownDocument;
   /** The start of the source whose blocks are settled. */
   settled: string;
+  /** The whole line that established the settled boundary, including its line ending. */
+  boundaryLine: string;
   settledBlocks: readonly MarkdownBlock[];
   settledHeadingIds: readonly string[];
 }
@@ -34,7 +36,8 @@ const freshStart = /^[\p{L}\p{N}#|!(]/u;
  */
 // Each character of the prefix has one reading (a space, a tab or `>`, else a marker before a space),
 // so a line of many markers that defines nothing is given up in one pass.
-const definitionStart = /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*\[[^\]]{0,999}\]:/m;
+const definitionStart =
+  /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*\[(?:[^\\[\]\r\n]|\\.){1,999}\]:/m;
 
 /** A paragraph that only the end of a source can reach; it stays out of an unclosed fence. */
 const sentinel = '﷐';
@@ -99,17 +102,24 @@ export function parseStreamingMarkdown(
   rawSource: string,
   previous: StreamingMarkdownParse | null,
 ): StreamingMarkdownParse {
-  const empty = { settled: '', settledBlocks: [], settledHeadingIds: [] };
+  const empty = { settled: '', boundaryLine: '', settledBlocks: [], settledHeadingIds: [] };
   // A lone `\r` and `\r\n` each end one line, so a source read in pieces keeps its prefix.
   const source = rawSource.includes('\r') ? rawSource.replaceAll(/\r\n?/g, '\n') : rawSource;
   if (definitionStart.test(source)) return createParse(source, empty);
-  const base = previous && source.startsWith(previous.settled) ? previous : empty;
+  // A replacement can keep the prefix but turn the following paragraph into another list item.
+  const base =
+    previous &&
+    source.startsWith(previous.settled) &&
+    source.startsWith(previous.boundaryLine, previous.settled.length)
+      ? previous
+      : empty;
   const end = findSettledEnd(source, base.settled.length);
   if (end === base.settled.length) return createParse(source, base);
   const added = parseSettledBlocks(source.slice(base.settled.length, end), base.settledHeadingIds);
   if (!added) return createParse(source, base);
   return createParse(source, {
     settled: source.slice(0, end),
+    boundaryLine: source.slice(end, source.indexOf('\n', end) + 1),
     settledBlocks: [...base.settledBlocks, ...added.blocks],
     settledHeadingIds: [...base.settledHeadingIds, ...added.headingIds],
   });

@@ -145,6 +145,10 @@ mountLab(
             "findWordMatches('tea, steam, teapot', 'tea')",
             JSON.stringify(findWordMatches('tea, steam, teapot', 'tea')),
           ],
+          [
+            "textMatchesTerms('字\\u{E0100}', ['字'])",
+            String(textMatchesTerms('字\u{E0100}', ['字'])),
+          ],
           ["isWordMatchAt('steam', 1, 'tea')", String(isWordMatchAt('steam', 1, 'tea'))],
           [
             "findTermRanges('Lemon tart and lime tea', ['lem', 'tea'])",

@@ -79,8 +79,22 @@ describe('testing pickers', () => {
     );
     await pickDate(user, getHookElement(container, 'date-time-field'), '2027-11-03');
     expect(onCommit).toHaveBeenLastCalledWith('2027-11-03');
-    await expect(pickDate(user, container, '14/05/2026')).rejects.toThrow(
-      '14/05/2026 is not an ISO 8601 date (YYYY-MM-DD).',
-    );
+    const field = getHookElement(container, 'date-time-field');
+    await pickDate(user, field, '2028-02-29');
+    expect(onCommit).toHaveBeenLastCalledWith('2028-02-29');
+    onCommit.mockClear();
+    for (const invalid of [
+      '14/05/2026',
+      '2026-02-31',
+      '1900-02-29',
+      '2026-00-15',
+      '0000-01-01',
+      '10000-01-01',
+    ]) {
+      await expect(pickDate(user, field, invalid)).rejects.toThrow(
+        `${invalid} is not an ISO 8601 date (YYYY-MM-DD).`,
+      );
+    }
+    expect(onCommit).not.toHaveBeenCalled();
   });
 });

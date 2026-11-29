@@ -49,7 +49,11 @@ function isAfter(reference: Node, element: Node): boolean {
 function findPortalOf(node: Node | null): TabOrderNodes | undefined {
   let found: TabOrderNodes | undefined;
   for (const portal of portals) {
-    if (node && portal.wrapper?.contains(node) && !found?.wrapper?.contains(portal.wrapper)) {
+    if (
+      node &&
+      portal.wrapper?.contains(node) &&
+      (!found || found.wrapper?.contains(portal.wrapper))
+    ) {
       found = portal;
     }
   }
@@ -84,7 +88,7 @@ function listPageStops(nodes: TabOrderNodes, anchor: Node | null): HTMLElement[]
 function listContentStops(nodes: TabOrderNodes): HTMLElement[] {
   if (!nodes.wrapper) return [];
   return listTabStops(nodes.wrapper).filter(
-    (element) => element !== nodes.guards.start && element !== nodes.guards.end,
+    (element) => findPortalOf(element) === nodes && !isEdgeGuard(element),
   );
 }
 

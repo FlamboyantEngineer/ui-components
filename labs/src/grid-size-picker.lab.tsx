@@ -66,7 +66,7 @@ function InsertTable() {
 
 function LimitedPicker() {
   const [isLimited, setLimited] = useState(false);
-  const max = isLimited ? 3 : 8;
+  const max = isLimited ? 3.5 : 8;
   return (
     <>
       <Button data-lab-control="limit" onPress={() => setLimited((value) => !value)}>
@@ -115,7 +115,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Changing bounds"
-      description="Limiting the bounds below the preview clamps it, and a focused picker keeps focus on the clamped cell; allowing 8 × 8 again keeps the clamped size."
+      description="A fractional limit of 3.5 allows three whole cells per side. Lowering the limit moves focus into the smaller grid. Raising it again keeps the current size."
     >
       <LimitedPicker />
     </LabSection>

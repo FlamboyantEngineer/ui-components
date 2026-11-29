@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { DecreaseFontSizeGlyph, IncreaseFontSizeGlyph } from '../../core/drawn-glyphs.js';
@@ -44,6 +44,11 @@ describe('findStepValue', () => {
     expect(
       findStepValue(0.30000000000000004, 1, toSortedStepValues({ values: [0.1, 0.3, 0.5] })),
     ).toBe(0.5);
+    expect(findStepValue(0, 1, [0, 1e-12])).toBe(1e-12);
+    expect(findStepValue(1e-12, -1, [0, 1e-12])).toBe(0);
+    expect(findStepValue(5e-13, 1, [0, 1e-12])).toBe(1e-12);
+    expect(findStepValue(1, 1, [1, 1 + Number.EPSILON])).toBe(1 + Number.EPSILON);
+    expect(findStepValue(0.1 + 0.2, -1, [0.1, 0.3, 0.5])).toBe(0.1);
     const bounded = toSortedStepValues({ values: [8, 10, 12, 24], minValue: 9, maxValue: 20 });
     expect(findStepValue(null, 1, bounded)).toBe(10);
     expect(findStepValue(12, 1, bounded)).toBeNull();
@@ -66,6 +71,23 @@ describe('NumberField with stepValues', () => {
     expect(input).toHaveValue('10');
     expect(onChange).toHaveBeenCalledTimes(5);
     expect(input).toHaveFocus();
+  });
+
+  it('UIC-NUMBER-FIELD-3.5 steps once for a virtual click without a preceding pointer event', () => {
+    const { input, increase, onCommit } = renderSize({ defaultValue: 12, largeStep: 5 });
+    // eslint-disable-next-line testing-library/prefer-user-event -- Assistive technology can send a click without a pointer press.
+    fireEvent.click(increase, { detail: 0 });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith(14);
+    expect(input).toHaveValue('14');
+    // eslint-disable-next-line testing-library/prefer-user-event -- A virtual click may also carry modifiers.
+    fireEvent.click(increase, { detail: 0, shiftKey: true });
+    expect(onCommit).toHaveBeenLastCalledWith(19);
+  });
+
+  it('UIC-NUMBER-FIELD-3.5 disables both directions for an empty field with no preset in range', () => {
+    const { increase, decrease } = renderSize({ minValue: 50 });
+    expect(increase).toBeDisabled();
+    expect(decrease).toBeDisabled();
   });
 
   it('UIC-NUMBER-FIELD-3.5 moves a typed value between presets to the nearest one each way', async () => {

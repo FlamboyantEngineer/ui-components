@@ -52,7 +52,7 @@ export function usePeriodFormats(granularity: PeriodGranularity) {
     short: (index: PeriodIndex) => short.format(toFormatDate(index, granularity)),
     /** The page's heading: its year, or its first and last years. */
     page: (page: number) => {
-      const periods = listPage(page);
+      const periods = listPage(page, granularity);
       const first = year.format(toFormatDate(periods[0] ?? 0, granularity));
       const last = year.format(toFormatDate(periods.at(-1) ?? 0, granularity));
       return isMonth ? first : `${first} – ${last}`;
@@ -66,8 +66,8 @@ interface PeriodPickerProps {
   value: PeriodIndex | null;
   /** The page to open on without a value: the current period's, when the clock may be read. */
   fallback: PeriodIndex;
-  min: PeriodIndex | null;
-  max: PeriodIndex | null;
+  min: PeriodIndex;
+  max: PeriodIndex;
   isReadOnly: boolean;
   onPick: (text: string) => void;
 }
@@ -84,9 +84,8 @@ export function PeriodPicker(props: PeriodPickerProps) {
   const formats = usePeriodFormats(granularity);
   const [page, setPage] = useState(() => toPage(value ?? props.fallback));
   const [autoFocus] = useState<'first' | true>(() => (value === null ? 'first' : true));
-  const periods = listPage(page);
-  const isOut = (index: PeriodIndex) =>
-    (min !== null && index < min) || (max !== null && index > max);
+  const periods = listPage(page, granularity);
+  const isOut = (index: PeriodIndex) => index < min || index > max;
   const heading = formats.page(page);
   return (
     <div {...hooks.slot('picker')}>
@@ -96,7 +95,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
           icon={isRtl ? ChevronRightGlyph : ChevronLeftGlyph}
           label={strings.previous}
           size="sm"
-          isDisabled={min !== null && (periods[0] ?? 0) <= min}
+          isDisabled={page <= toPage(min)}
           onPress={() => setPage(page - 1)}
         />
         <span {...hooks.slot('picker-heading')} aria-live="polite">
@@ -107,7 +106,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
           icon={isRtl ? ChevronLeftGlyph : ChevronRightGlyph}
           label={strings.next}
           size="sm"
-          isDisabled={max !== null && (periods.at(-1) ?? 0) >= max}
+          isDisabled={page >= toPage(max)}
           onPress={() => setPage(page + 1)}
         />
       </div>

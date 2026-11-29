@@ -79,10 +79,8 @@ export function flattenFormLayout<D>(layout: FormLayoutValue<D>): FormLayoutNode
   return layout.flatMap((node) => [node, ...flattenFormLayout(node.children ?? [])]);
 }
 
-/** Whether `ancestorId` is `id` or holds it, at any depth. */
-function isWithin<D>(layout: FormLayoutValue<D>, ancestorId: string, id: string): boolean {
-  const ancestor = findFormLayoutNode(layout, ancestorId);
-  return ancestor !== null && findFormLayoutNode([ancestor.node], id) !== null;
+function acceptsChild(parent: FormLayoutRule | undefined, type: string): boolean {
+  return Boolean(parent?.arrangement && (parent.accepts?.(type) ?? true));
 }
 
 /** Whether the container `parentId` (the top level when null) takes a node of `type`. */
@@ -93,9 +91,7 @@ function accepts<D>(
 ): boolean {
   if (parentId === null) return rules.rootAccepts?.(type) ?? true;
   const parent = findFormLayoutNode(layout, parentId)?.node;
-  const rule = parent ? rules.types[parent.type] : undefined;
-  if (!rule?.arrangement) return false;
-  return rule.accepts?.(type) ?? true;
+  return acceptsChild(parent ? rules.types[parent.type] : undefined, type);
 }
 
 /** Every rule the layout breaks: repeated ids, unknown types, children of leaves, refused places. */
@@ -105,7 +101,7 @@ export function validateFormLayout<D>(
 ): FormLayoutIssue[] {
   const issues: FormLayoutIssue[] = [];
   const seen = new Set<string>();
-  const visit = (nodes: FormLayoutValue<D>, parentId: string | null) => {
+  const visit = (nodes: FormLayoutValue<D>, parent: FormLayoutRule | null | undefined) => {
     for (const node of nodes) {
       if (seen.has(node.id)) issues.push({ id: node.id, reason: 'duplicate-id' });
       seen.add(node.id);
@@ -114,10 +110,14 @@ export function validateFormLayout<D>(
       else if (node.children && !rule.arrangement) {
         issues.push({ id: node.id, reason: 'not-container' });
       }
-      if (rule && !accepts(layout, rules, { parentId, type: node.type })) {
-        issues.push({ id: node.id, reason: 'placement' });
+      if (rule) {
+        const allowed =
+          parent === null
+            ? (rules.rootAccepts?.(node.type) ?? true)
+            : acceptsChild(parent, node.type);
+        if (!allowed) issues.push({ id: node.id, reason: 'placement' });
       }
-      if (node.children) visit(node.children, node.id);
+      if (node.children) visit(node.children, rule);
     }
   };
   visit(layout, null);
@@ -186,7 +186,9 @@ export function moveFormLayoutNode<D>(
 ): FormLayoutValue<D> {
   const found = findFormLayoutNode(layout, id);
   if (!found) return layout;
-  return insertFormLayoutNode(removeFormLayoutNode(layout, id), found.node, place);
+  const rest = removeFormLayoutNode(layout, id);
+  if (place.parentId !== null && !findFormLayoutNode(rest, place.parentId)) return layout;
+  return insertFormLayoutNode(rest, found.node, place);
 }
 
 /**
@@ -201,7 +203,7 @@ export function canPlaceFormLayoutNode<D>(
   if (id !== undefined) {
     const moved = findFormLayoutNode(layout, id);
     if (!moved || moved.node.isLocked) return false;
-    if (place.parentId !== null && isWithin(layout, id, place.parentId)) return false;
+    if (place.parentId !== null && findFormLayoutNode([moved.node], place.parentId)) return false;
   }
   return accepts(layout, rules, { parentId: place.parentId, type });
 }

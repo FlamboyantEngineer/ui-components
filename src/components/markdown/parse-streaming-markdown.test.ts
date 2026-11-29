@@ -97,6 +97,17 @@ describe('parseStreamingMarkdown', () => {
     expect(parseStreamingMarkdown(listed, null).settled).toBe('');
   });
 
+  it('UIC-MARKDOWN-2.13 resolves an earlier reference whose definition escapes a bracket', () => {
+    const start = 'See [map\\]key].\n\nNotes\nMore';
+    const previous = parseStreamingMarkdown(start, null);
+    const source = start + '\n\n[map\\]key]: /map';
+    const whole = parseMarkdown(source);
+    expect(whole.children[0]).toMatchObject({
+      children: expect.arrayContaining([expect.objectContaining({ type: 'link', href: '/map' })]),
+    });
+    expect(parseStreamingMarkdown(source, previous).document).toEqual(whole);
+  });
+
   it('UIC-MARKDOWN-2.13 reads a line of many list markers in one pass', () => {
     const rest = '\n\nMore\n\nEnd';
     // Forty markers with spaces to spare took a backtracking pattern longer than any test waits.
@@ -128,6 +139,13 @@ describe('parseStreamingMarkdown', () => {
       expect(previous.document).toEqual(parseMarkdown(prefix));
     }
     expect(requireDefined(previous).settled).not.toBe('');
+  });
+
+  it('UIC-MARKDOWN-2.13 reopens the previous list when a replacement continues it', () => {
+    const previous = parseStreamingMarkdown('- First\n\nSummary\nMore', null);
+    expect(previous.settled).toBe('- First\n\n');
+    const source = '- First\n\n- Second\nMore';
+    expect(parseStreamingMarkdown(source, previous).document).toEqual(parseMarkdown(source));
   });
 
   it('UIC-MARKDOWN-2.13 starts over for a source that does not continue the previous one', () => {

@@ -21,7 +21,7 @@ import {
   shortNote,
   taskNote,
 } from './rich-text-editor-cases.js';
-import { EngineHostEditor } from './rich-text-editor-engine-cases.js';
+import { EngineHostEditor, HeadlessPluginChange } from './rich-text-editor-engine-cases.js';
 import { ExtensionEditor } from './rich-text-editor-extension-cases.js';
 import { RichTextFieldSections } from './rich-text-editor-field-cases.js';
 
@@ -132,6 +132,12 @@ mountLab(
       description="The engine every editor shares, with chrome of the caller's own. Its dispatch body drops any edit that would make the note longer than 40 characters."
     >
       <EngineHostEditor />
+    </LabSection>
+    <LabSection
+      title="Headless plugin change"
+      description="A setup plugin replaces itself. Only the active plugin receives the next edit."
+    >
+      <HeadlessPluginChange />
     </LabSection>
     <LabSection title="Controlled value">
       <ControlledEditor />

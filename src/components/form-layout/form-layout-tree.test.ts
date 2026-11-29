@@ -57,6 +57,28 @@ describe('form layout tree', () => {
     ]);
   });
 
+  it('UIC-FORM-LAYOUT-1.2 checks children against their actual container when ids repeat', () => {
+    expect(
+      validateFormLayout(
+        [
+          { id: 'shared', type: 'section' },
+          { id: 'shared', type: 'row', children: [{ id: 'nested', type: 'row' }] },
+        ],
+        { types: rules.types },
+      ),
+    ).toEqual([
+      { id: 'shared', reason: 'duplicate-id' },
+      { id: 'nested', reason: 'placement' },
+    ]);
+  });
+
+  it.each(['missing', 's1', 'r1'])(
+    'UIC-FORM-LAYOUT-1.3 keeps the complete tree when a move cannot reach destination %s',
+    (parentId) => {
+      expect(moveFormLayoutNode(layout, 's1', { parentId, index: 0 })).toBe(layout);
+    },
+  );
+
   it('UIC-FORM-LAYOUT-1.1 UIC-FORM-LAYOUT-1.3 edits keep ids, data and every untouched node', () => {
     const moved = moveFormLayoutNode(layout, 'name', { parentId: 's2', index: 1 });
     expect(findFormLayoutNode(moved, 'name')).toMatchObject({

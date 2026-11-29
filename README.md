@@ -11,24 +11,13 @@ The library is in `0.x` development; `v0.1.0` is its first release. APIs and sty
 
 ## Install
 
-Each release is a `v<version>` tag in this repository, on a commit that holds the built package (`dist/` and the reference stylesheet) and no `prepare` script, so installing it installs no development dependencies and builds nothing. The repository is private, so git needs a token that can read it.
+Each release is a `v<version>` tag in this repository, on a commit that holds the built package (`dist/` and the reference stylesheet) and no `prepare` script, so installing it installs no development dependencies and builds nothing. Install the public repository directly at the release tag:
 
-1. Create a token that can read `FlamboyantEngineer/ui-components`:
-   - **Locally:** a fine-grained personal access token with read access to the repository's contents (or a classic token with the `repo` scope).
-   - **In GitHub Actions of another repository:** a token with read access to this repository, stored as a secret of the consuming repository (the consuming job's own `GITHUB_TOKEN` cannot read other private repositories).
-2. Let git use the token from the environment:
+```sh
+npm install --save-exact "git+https://github.com/FlamboyantEngineer/ui-components.git#v0.1.0"
+```
 
-   ```sh
-   git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/FlamboyantEngineer/".insteadOf "https://github.com/FlamboyantEngineer/"
-   ```
-
-3. Install an exact version by its tag:
-
-   ```sh
-   npm install --save-exact "git+https://github.com/FlamboyantEngineer/ui-components.git#v0.1.0"
-   ```
-
-   The lockfile records the tag's commit. The tarball is also attached to the tag's GitHub Release.
+The lockfile records the tag's commit. The tarball is also attached to the tag's GitHub Release.
 
 To try unreleased work, install a branch or commit the same way, for example `#dev`. The branch holds no build output, so npm installs the development dependencies in its clone and runs the `prepare` script, which builds the entry points, their declarations and the reference stylesheet. Runnable labs are a separate download: extract `ui-components-labs-<version>.tgz` and serve its `labs/` directory with a static HTTP server. The lockfile records the branch's commit, and `npm ci` prepares that commit again. `npm run check:git-install -- "<dependency>"` checks such an install from a clean consumer.
 

@@ -17,7 +17,7 @@ function encode(source: string, flags = 'i') {
 const sampleDenylist = [
   encode('forbidden[\\s_-]?word'),
   encode('(^|[^a-z0-9-])zz-'),
-  encode('quux'),
+  encode('quux', 'gi'),
 ];
 
 function tempDir() {
@@ -84,6 +84,13 @@ describe('no-reference check', () => {
     const result = scan({ [name]: text });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(name);
+  });
+
+  it('UIC-TOOLING-2.1 reports every match when an entry already uses the global flag', () => {
+    const result = scan({ 'probe.md': 'Quux\nquux' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('probe.md:1: matches denylist entry #2');
+    expect(result.stderr).toContain('probe.md:2: matches denylist entry #2');
   });
 
   it('fails on a term in a file path', () => {

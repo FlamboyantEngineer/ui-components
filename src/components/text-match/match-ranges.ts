@@ -23,7 +23,7 @@ const wordPrefixMinLength = 3;
 const wordCharacter = /^[\p{L}\p{N}\p{M}]/u;
 const separators = /[/_-]/g;
 const combiningMarks = /\p{M}/gu;
-const combiningMark = /\p{M}/u;
+const startsWithCombiningMark = /^\p{M}/u;
 /**
  * A character as matching sees it: a Hangul syllable written as conjoining jamo (leading consonant,
  * vowel and optional trailing consonant, or a syllable and a trailing consonant), which composes
@@ -143,7 +143,8 @@ interface Occurrence {
  */
 function isMatchAt(haystack: string, { start, term }: Occurrence, rules: MatchRules): boolean {
   if (rules.matchWords && !isWordMatchAt(haystack, start, term)) return false;
-  return rules.ignoreAccents || !combiningMark.test(haystack[start + term.length] ?? '');
+  const end = start + term.length;
+  return rules.ignoreAccents || !startsWithCombiningMark.test(haystack.slice(end, end + 2));
 }
 
 /** Whether `term` occurs in `haystack` by the rules, stopping at the first occurrence that counts. */
@@ -158,7 +159,7 @@ function hasOccurrence(haystack: string, term: string, rules: MatchRules): boole
   return false;
 }
 
-/** Every occurrence of `term` in `haystack`, as ranges tagged with the term's index. */
+/** Non-overlapping occurrences of `term` in `haystack`, tagged with the term's index. */
 function findOccurrences(
   haystack: string,
   { term, index }: { term: string; index: number },
@@ -195,17 +196,20 @@ export function findTermRanges(
   terms: readonly string[],
   { matchWords = false, ignoreAccents = false }: FindTermRangesOptions = {},
 ): TextMatchRange[] {
-  const searchable = toSearchable(text, ignoreAccents);
+  if (terms.length === 0) return [];
+  // ASCII folding preserves UTF-16 offsets, so these matches need no offset maps.
+  const searchable = asciiText.test(text) ? null : toSearchable(text, ignoreAccents);
+  const haystack = searchable?.text ?? text.toLowerCase().replace(separators, ' ');
   const rules = { matchWords, ignoreAccents };
   const ranges = foldTerms(terms, ignoreAccents).flatMap((term, index) =>
-    term ? findOccurrences(searchable.text, { term, index }, rules) : [],
+    term ? findOccurrences(haystack, { term, index }, rules) : [],
   );
   ranges.sort((left, right) => left.start - right.start || left.end - right.end);
   const merged: TextMatchRange[] = [];
   for (const { start, end, term } of ranges) {
     const range = {
-      start: searchable.starts[start] ?? 0,
-      end: searchable.ends[end - 1] ?? text.length,
+      start: searchable?.starts[start] ?? start,
+      end: searchable?.ends[end - 1] ?? end,
       term,
     };
     const last = merged.at(-1);

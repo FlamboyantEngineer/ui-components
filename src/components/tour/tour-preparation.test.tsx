@@ -195,6 +195,28 @@ describe('Tour step preparation', () => {
     expect(prepare.mock.calls[1]?.[0].signal.aborted).toBe(true);
   });
 
+  it('UIC-TOUR-1.4 waits again when revisiting a step whose target timed out', async () => {
+    vi.useFakeTimers();
+    try {
+      const steps = [
+        { target: '#missing', title: 'Missing', targetTimeout: 1000 },
+        { target: '#intro', title: 'Intro' },
+      ];
+      const { rerender } = render(<Page steps={steps} step={0} />);
+      expect(root()).toHaveAttribute('data-status', 'pending');
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(spotlight()).toHaveAttribute('data-target-missing');
+      rerender(<Page steps={steps} step={1} />);
+      expect(root()).toHaveAttribute('data-status', 'ready');
+      rerender(<Page steps={steps} step={0} />);
+      expect(root()).toHaveAttribute('data-status', 'pending');
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(spotlight()).toHaveAttribute('data-target-missing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('UIC-TOUR-1.4 waits up to targetTimeout for a target that appears later', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

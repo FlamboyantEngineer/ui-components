@@ -66,7 +66,7 @@ export const kindSamples: Record<AttachmentKind, AttachmentData> = {
   pdf: {
     id: 'pdf',
     name: 'Trip itinerary.pdf',
-    mediaType: 'application/pdf',
+    mediaType: 'application/pdf; version=1.7',
     size: 482_000,
     url: textFile('Day one: the harbour. Day two: the old tower.'),
   },

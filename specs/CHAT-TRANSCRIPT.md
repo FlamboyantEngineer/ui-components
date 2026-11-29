@@ -306,7 +306,7 @@ Verification: `src/components/chat-transcript/chat-quote.test.tsx`, `src/compone
 
 ### UIC-CHAT-TRANSCRIPT-6.1 - Sequence
 
-`groupChatMessages(messages, options)` shall turn messages, oldest first, each with an `id`, an optional `authorId`, a `createdAt` date and time, an optional `isSystem` and an optional `delivery`, into the sequence to render: a `date` item (the day as `YYYY-MM-DD`, keyed `date-<day>`) before the first message of each day, an `unread` item (keyed `unread`) before the message whose id is `options.firstUnreadId`, after that day's `date` item, and a `message` item (keyed by its id) for each message with its `groupPosition`. A message whose `createdAt` cannot be read starts no day.
+`groupChatMessages(messages, options)` shall turn messages, oldest first, each with an `id`, an optional `authorId`, a `createdAt` date and time, an optional `isSystem` and an optional `delivery`, into the sequence to render: a `date` item (the day as `YYYY-MM-DD`, keyed `date-<day>`) before the first message of each day, an `unread` item (keyed `unread`) before the message whose id is `options.firstUnreadId`, after that day's `date` item, and a `message` item (keyed by its id) for each message with its `groupPosition`. A message keeps its id as its key. When a divider's usual key belongs to any message or an earlier divider, it takes a spare key, stable for the same sequence. A message whose `createdAt` cannot be read starts no day.
 
 Implementation: `src/components/chat-transcript/chat-grouping.ts`
 Verification: `src/components/chat-transcript/chat-grouping.test.ts`, `e2e/chat-transcript.spec.ts`

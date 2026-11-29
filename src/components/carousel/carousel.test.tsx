@@ -13,7 +13,11 @@ const cities = ['Lisbon', 'Oslo', 'Kyoto', 'Quito'];
 function slides() {
   return cities.map((city) => (
     <p key={city}>
-      {city} <a href={`#${city}`}>Read about {city}</a>
+      {city}{' '}
+      <a href={`#${city}`}>
+        Read about {city}
+        <svg aria-hidden="true" />
+      </a>
     </p>
   ));
 }
@@ -698,8 +702,10 @@ describe('Carousel', () => {
       expect(onIndexChange).toHaveBeenLastCalledWith(1);
       expect(viewport).not.toHaveAttribute('data-swiping');
       const link = screen.getByRole('link', { name: 'Read about Oslo' });
+      const icon = link.querySelector('svg');
+      if (!icon) throw new Error('Missing link icon');
       await user.pointer([
-        { keys: '[MouseLeft>]', target: link, coords: { clientX: 100, clientY: 50 } },
+        { keys: '[MouseLeft>]', target: icon, coords: { clientX: 100, clientY: 50 } },
         { target: link, coords: { clientX: 200, clientY: 50 } },
         { keys: '[/MouseLeft]', target: link },
       ]);

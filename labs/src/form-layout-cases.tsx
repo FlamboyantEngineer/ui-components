@@ -5,6 +5,7 @@ import {
   type FormLayoutNode,
   type FormLayoutTypes,
   type FormLayoutValue,
+  moveFormLayoutNode,
   validateFormLayout,
 } from '../../src/components/form-layout/index.js';
 import { TextField } from '../../src/components/text-field/index.js';
@@ -182,6 +183,13 @@ export function FormLayoutCorners() {
                   types={types}
                 />
               )}
+              {layout === 'deep nesting' && view === 'form' ? (
+                <LabOutput name="Move Level 1 inside Level 4">
+                  {moveFormLayoutNode(value, 'level-1', { parentId: 'level-4', index: 0 }) === value
+                    ? 'Layout preserved'
+                    : 'Layout changed'}
+                </LabOutput>
+              ) : null}
               {layout === 'rule problems' && view === 'form' ? (
                 <LabOutput name="Rule problems">
                   {JSON.stringify(validateFormLayout(value, { types }))}

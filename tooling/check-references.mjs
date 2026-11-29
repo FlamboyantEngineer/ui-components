@@ -43,7 +43,10 @@ function loadDenylist() {
   const entries = JSON.parse(readFileSync(denylistPath, 'utf8'));
   return entries.map((entry, index) => ({
     index,
-    pattern: new RegExp(Buffer.from(entry.source, 'base64').toString('utf8'), entry.flags + 'g'),
+    pattern: new RegExp(
+      Buffer.from(entry.source, 'base64').toString('utf8'),
+      entry.flags.includes('g') ? entry.flags : entry.flags + 'g',
+    ),
   }));
 }
 

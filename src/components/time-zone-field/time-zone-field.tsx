@@ -71,8 +71,9 @@ function toOption(entry: TimeZoneEntry): SelectFieldOption {
 function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFieldOption[] {
   const { locale } = useLocale();
   const now = useNow();
-  const at = props.referenceDate ?? now;
-  const instant = at ? Math.floor(at.getTime() / quarterHour) * quarterHour : null;
+  const at = (props.referenceDate ?? now)?.getTime();
+  const instant =
+    at !== undefined && Number.isFinite(at) ? Math.floor(at / quarterHour) * quarterHour : null;
   const chosen = props.value ?? props.defaultValue ?? null;
   const { zones } = props;
   const offered = useMemo(() => {

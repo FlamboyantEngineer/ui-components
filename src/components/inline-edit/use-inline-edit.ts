@@ -17,6 +17,7 @@ import { containsFocus } from '../../utils/composed-focus.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
+import { listenPointerRelease } from '../../utils/pointer-drag.js';
 import { listTabbables } from '../../utils/tabbable.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -231,9 +232,16 @@ function useEditorHandlers<T>(options: {
   const { cancel, timerRef, session } = options;
   const latest = useLatest({ commit: options.commit, session });
   // A press inside the editor, and whether the editor lost focus during it.
-  const press = useRef<{ isBlurred: boolean } | null>(null);
+  const press = useRef<{ isBlurred: boolean; stop: () => void } | null>(null);
   // A session that ends (closed by its owner, or closed and reopened) drops the save it scheduled.
-  useEffect(() => () => clearTimeout(timerRef.current), [session, timerRef]);
+  useEffect(
+    () => () => {
+      clearTimeout(timerRef.current);
+      press.current?.stop();
+      press.current = null;
+    },
+    [session, timerRef],
+  );
   const commitLater = (focusReturn: FocusReturn) => {
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
@@ -264,18 +272,28 @@ function useEditorHandlers<T>(options: {
     // press inside the editor decides for itself, and saves only if focus has left once it ends.
     onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => {
       const editor = event.currentTarget;
-      press.current = { isBlurred: false };
-      editor.ownerDocument.addEventListener(
-        'pointerup',
-        () => {
-          setTimeout(() => {
-            const isBlurred = press.current?.isBlurred === true;
-            press.current = null;
-            if (isBlurred && !containsFocus(editor)) commitLater('none');
-          }, 0);
+      press.current?.stop();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = () => {
+        timer = setTimeout(() => {
+          const isBlurred = press.current?.isBlurred;
+          press.current = null;
+          if (isBlurred && !containsFocus(editor)) commitLater('none');
+        }, 0);
+      };
+      const stop = listenPointerRelease({
+        element: editor,
+        pointerId: event.pointerId,
+        onRelease: finish,
+        onCancel: finish,
+      });
+      press.current = {
+        isBlurred: false,
+        stop: () => {
+          stop();
+          clearTimeout(timer);
         },
-        { once: true, capture: true },
-      );
+      };
     },
     onBlur: (event: FocusEvent<HTMLDivElement>) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;

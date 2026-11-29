@@ -162,6 +162,34 @@ describe('check-specs', () => {
     expect(linked.stderr).not.toContain('#guide');
   });
 
+  it('UIC-TOOLING-2.2 checks code headings, encoded anchors and colliding suffixes outside fences', () => {
+    check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
+    const dir = requireDefined(dirs.at(-1));
+    mkdirSync(join(dir, 'docs'));
+    writeFileSync(
+      join(dir, 'docs/GUIDE.md'),
+      [
+        '# Using `Café`',
+        '## Item',
+        '## Item-1',
+        '## Item',
+        '~~~~md',
+        '```',
+        '[example](MISSING.md)',
+        '~~~',
+        '[another example](MISSING.md)',
+        '~~~~',
+        '[start](#using-caf%C3%A9) [duplicate](#item-2)',
+        '[malformed](file%ZZ.md) [after](GONE.md)',
+      ].join('\n'),
+    );
+    const result = run(dir);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('GUIDE.md:12: invalid percent encoding in file%ZZ.md');
+    expect(result.stderr).toContain('GUIDE.md:12: links to GONE.md');
+    expect(result.stderr).not.toMatch(/no heading for|MISSING/);
+  });
+
   it('UIC-TOOLING-2.2 reads the ID and hook prefixes from the repository configuration', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
     dirs.push(dir);

@@ -44,8 +44,13 @@ export function parseTextMask(
     if (character === '\\' && index + 1 < characters.length) {
       index++;
       parts.push({ literal: characters[index] ?? '' });
-    } else if (token) parts.push({ token });
-    else parts.push({ literal: character });
+    } else if (token) {
+      // Each slot starts at the beginning of one character, regardless of the caller's lastIndex.
+      const { pattern } = token;
+      const independent =
+        pattern.global || pattern.sticky ? { ...token, pattern: new RegExp(pattern) } : token;
+      parts.push({ token: independent });
+    } else parts.push({ literal: character });
   }
   return { parts, size: parts.filter((part) => 'token' in part).length };
 }
@@ -69,7 +74,7 @@ export function unmaskText(text: string, mask: TextMask): string {
     while (slot < mask.parts.length && 'literal' in (mask.parts[slot] ?? {})) slot++;
     const target = mask.parts[slot];
     if (!target || !('token' in target)) break;
-    if (target.token.pattern.test(character)) {
+    if (character.search(target.token.pattern) !== -1) {
       raw += target.token.transform?.(character) ?? character;
       place = slot + 1;
     }
@@ -89,7 +94,7 @@ export function readMaskValue(value: string, mask: TextMask): string {
     let raw = '';
     const isRaw = characters.every((character, index) => {
       const token = tokens[index];
-      if (!token?.pattern.test(character)) return false;
+      if (!token || character.search(token.pattern) === -1) return false;
       raw += token.transform?.(character) ?? character;
       return true;
     });
@@ -132,7 +137,8 @@ export function isMaskComplete(raw: string, mask: TextMask): boolean {
 /** Whether a token takes a digit and no letter, probed with a few characters. */
 function takesDigitsOnly(token: MaskToken): boolean {
   return (
-    token.pattern.test('5') && !['a', 'f', 'x', 'A'].some((letter) => token.pattern.test(letter))
+    '5'.search(token.pattern) !== -1 &&
+    !['a', 'f', 'x', 'A'].some((letter) => letter.search(token.pattern) !== -1)
   );
 }
 
@@ -152,11 +158,15 @@ export function deleteAcrossLiterals(
   { direction, mask }: { direction: 1 | -1; mask: TextMask },
 ): { raw: string; caret: number } | null {
   const isLiteralAt = (index: number) => 'literal' in (mask.parts[index] ?? { token: null });
-  let index = direction === -1 ? caret - 1 : caret;
-  if (index < 0 || index >= text.length || !isLiteralAt(index)) return null;
-  while (index >= 0 && index < text.length && isLiteralAt(index)) index += direction;
-  if (index < 0 || index >= text.length) return null;
-  const raw = unmaskText(text.slice(0, index) + text.slice(index + 1), mask);
-  const before = unmaskText(text.slice(0, index), mask);
+  // The control counts UTF-16 code units, while one mask part holds one Unicode code point.
+  const characters = [...text];
+  const place = [...text.slice(0, caret)].length;
+  let index = direction === -1 ? place - 1 : place;
+  if (index < 0 || index >= characters.length || !isLiteralAt(index)) return null;
+  while (index >= 0 && index < characters.length && isLiteralAt(index)) index += direction;
+  if (index < 0 || index >= characters.length) return null;
+  const prefix = characters.slice(0, index).join('');
+  const raw = unmaskText(prefix + characters.slice(index + 1).join(''), mask);
+  const before = unmaskText(prefix, mask);
   return { raw, caret: maskText(before, mask).length };
 }

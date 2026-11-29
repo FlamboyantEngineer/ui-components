@@ -57,6 +57,39 @@ describe('testing collections', () => {
     expect(getTableCell(table, 'Banana', 'Name')).toHaveAttribute('role', 'rowheader');
   });
 
+  it('UIC-TESTING-2.6 rejects a column omitted by a sparsely rendered row', () => {
+    render(
+      <table aria-label="Partial row" aria-colcount={3}>
+        <thead>
+          <tr>
+            <th scope="col" aria-colindex={1}>
+              Name
+            </th>
+            <th scope="col" aria-colindex={2}>
+              Color
+            </th>
+            <th scope="col" aria-colindex={3}>
+              Weight
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" aria-colindex={1}>
+              Apple
+            </th>
+            <td aria-colindex={3}>30</td>
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const table = screen.getByRole('table', { name: 'Partial row' });
+    expect(getTableCell(table, 'Apple', 'Weight')).toHaveTextContent('30');
+    expect(() => getTableCell(table, 'Apple', 'Color')).toThrow(
+      'No cell in row Apple under Color.',
+    );
+  });
+
   it('UIC-TESTING-2.6 finds native table cells without explicit roles and rejects missing cells', () => {
     render(
       <table aria-label="Native fruit">

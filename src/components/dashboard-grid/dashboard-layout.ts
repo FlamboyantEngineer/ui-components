@@ -57,6 +57,19 @@ function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
   return a.y - b.y || a.x - b.x;
 }
 
+function settleItem(item: DashboardGridItem, settled: ReadonlyMap<Key, DashboardGridItem>) {
+  let placed = item;
+  let previous: DashboardGridItem;
+  do {
+    previous = placed;
+    for (const other of settled.values()) {
+      if (overlaps(other, placed)) placed = { ...placed, y: other.y + other.h };
+    }
+    // A later push can reach a tile we have already visited, such as the tile the reader moved.
+  } while (placed !== previous);
+  return placed;
+}
+
 /**
  * Settles items in order: each stays where it is unless it overlaps one settled before it, and then
  * moves down just below that one, again until it overlaps none.
@@ -64,19 +77,10 @@ function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
 function settle(ordered: readonly DashboardGridItem[]): Map<Key, DashboardGridItem> {
   const settled = new Map<Key, DashboardGridItem>();
   for (const item of ordered) {
-    let placed = item;
-    for (let blocker = findBlocker(settled, placed); blocker;) {
-      placed = { ...placed, y: blocker.y + blocker.h };
-      blocker = findBlocker(settled, placed);
-    }
+    const placed = settleItem(item, settled);
     settled.set(placed.id, placed);
   }
   return settled;
-}
-
-function findBlocker(settled: ReadonlyMap<Key, DashboardGridItem>, item: DashboardGridItem) {
-  for (const other of settled.values()) if (overlaps(other, item)) return other;
-  return undefined;
 }
 
 /** The items in their given order, positioned as `settled` says. */

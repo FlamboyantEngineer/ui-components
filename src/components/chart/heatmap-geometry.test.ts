@@ -56,6 +56,16 @@ describe('resolveHeatmapGeometry', () => {
     expect(sunday?.cells[0]).toMatchObject({ series: 0, index: 0 });
   });
 
+  it('UIC-CHART-11.1 keeps the century of four-digit dates across year 0100', () => {
+    const geometry = resolveHeatmapGeometry(
+      layout([{ date: '0099-12-31', value: 3 }], { end: '0100-01-01', firstDayOfWeek: 'mon' }),
+    );
+    expect(geometry?.cells.map(({ key, series, value }) => [key, series, value])).toEqual([
+      ['0099-12-31', 3, 3],
+      ['0100-01-01', 4, null],
+    ]);
+  });
+
   it('UIC-CHART-11.1 shrinks squares to fit, down to a floor, and mirrors columns right to left', () => {
     const days = [{ date: '2026-01-01', value: 1 }];
     const wide = resolveHeatmapGeometry(layout(days, { end: '2026-12-31' }));
@@ -79,6 +89,18 @@ describe('resolveHeatmapGeometry', () => {
 });
 
 describe('heatmap levels', () => {
+  it('UIC-CHART-11.2 scales large inputs and uses four levels for a nonfinite count', () => {
+    const values = Array.from({ length: 160_001 }, (_, index) => index - 80_000);
+    for (const levels of [Infinity, NaN]) {
+      expect(resolveHeatmapScale(values, { levels })).toEqual({
+        low: -80_000,
+        high: 80_000,
+        levels: 4,
+        step: 40_000,
+      });
+    }
+  });
+
   it('UIC-CHART-11.2 bounds the scale and marks outliers at the nearest level', () => {
     const scale = resolveHeatmapScale([0, 2, 40], { minValue: 0, maxValue: 20, levels: 4 });
     expect(scale).toEqual({ low: 0, high: 20, levels: 4, step: 5 });

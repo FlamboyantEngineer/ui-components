@@ -37,6 +37,14 @@ export function NumberFieldPresetsSection() {
       description="A font size field whose step buttons, with the increase and decrease font size glyphs, and arrow keys move through preset sizes; a typed size between presets stays as typed and steps to the nearest preset."
     >
       <FontSize />
+      <NumberField
+        label="Fine increments"
+        showStepper
+        defaultValue={0}
+        formatOptions={{ maximumFractionDigits: 12 }}
+        stepValues={[0, 1e-12, 2e-12]}
+      />
+      <NumberField label="No preset in range" showStepper maxValue={5} stepValues={fontSizes} />
       <StateMatrix
         axes={{ state: ['resting', 'at last preset', 'read-only', 'disabled'] as const }}
         render={({ state }) => (

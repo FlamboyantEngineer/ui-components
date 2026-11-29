@@ -362,14 +362,14 @@ Verification: `src/components/rich-text-editor/headless-engine.test.ts`, `src/co
 
 ### UIC-RICH-TEXT-EDITOR-14.2 - Headless commits
 
-`createRichTextHeadlessEngine(options)` shall run an engine with no rendered document and return a `RichTextEngineHandle` (`view`, `getView`, `replaceState`, `destroy`, `whenDestroyed`). A commit lands at once: `view.state` is the new state and every plugin view has updated before `applyState` returns. `afterCommit` fires for every commit, and `onUpdated(view, previous)` only for a transaction's, both once the outermost dispatch body has returned, one pair per commit in commit order, including the commits a plugin view makes while it updates. `replaceState` and `view.updateState` commit without `onUpdated`; `replaceState` settles once committed and rejects once the engine is destroyed, which ignores later dispatches.
+`createRichTextHeadlessEngine(options)` shall run an engine with no rendered document and return a `RichTextEngineHandle` (`view`, `getView`, `replaceState`, `destroy`, `whenDestroyed`). A commit lands at once: `view.state` is the new state and every plugin view has updated before `applyState` returns. `afterCommit` fires for every commit, and `onUpdated(view, previous)` only for a transaction's, both once the outermost dispatch body has returned, one pair per commit in commit order, including the commits a plugin view makes while it updates or a notification callback makes while a pair is being delivered. `replaceState` and `view.updateState` commit without `onUpdated`; `replaceState` settles once committed and rejects once the engine is destroyed, which ignores later dispatches.
 
 Implementation: `src/components/rich-text-editor/headless-engine.ts`
 Verification: `src/components/rich-text-editor/headless-engine.test.ts`
 
 ### UIC-RICH-TEXT-EDITOR-14.3 - Headless plugin views
 
-The headless engine shall create the state's plugin views in plugin order when it starts, update them for each commit, create them afresh when a commit brings another plugin set, and destroy them last to first on `destroy`, then fire `onUnmounted` and settle `whenDestroyed`. A plugin view may dispatch while the views are created, as a collaboration binding does on its first synchronization: the commit updates the views created so far, the remaining views see its state, and its notifications follow `onMounted`.
+The headless engine shall create the state's plugin views in plugin order when it starts, update them for each commit, create them afresh when a commit brings another plugin set, and destroy them last to first on `destroy`, then fire `onUnmounted` and settle `whenDestroyed`. A plugin view may dispatch while the views are created, as a collaboration binding does on its first synchronization: the commit updates the views created so far, the remaining views see its state, and its notifications follow `onMounted`. When a callback replaces the plugin set, removed views are destroyed and receive no further updates, including a view whose creation finishes after its replacement. Destroying the engine during startup or a transaction ends its remaining callbacks.
 
 Implementation: `src/components/rich-text-editor/headless-engine.ts`
 Verification: `src/components/rich-text-editor/headless-engine.test.ts`

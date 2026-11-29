@@ -73,9 +73,11 @@ describe('AssetPicker', () => {
     const { unmount } = renderPicker();
     await user.type(await screen.findByRole('searchbox', { name: 'Search images' }), 'zz');
     expect(await within(grid()).findByText('No images found')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('No images found');
     unmount();
     renderPicker({ search: () => Promise.reject(new Error('offline')) });
     expect(await within(grid()).findByText('Search is unavailable.')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Search is unavailable.');
   });
 
   it('UIC-ASSET-PICKER-1.2 returns the chosen asset without placement policy', async () => {

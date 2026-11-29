@@ -1,7 +1,7 @@
 // Lab stylesheet and theme settings: read from the query string, then the remembered choice, then
 // the defaults, and applied to the page's root element and head.
 
-import type { UiStorage } from '../core/storage.js';
+import { createSafeStorage, type UiStorage } from '../core/storage.js';
 
 /**
  * The stylesheet a lab page loads: none, the library's reference sheet, its shadcn/ui sheet, or any
@@ -82,18 +82,19 @@ export function isValidThemeAttribute(name: string): boolean {
 
 /** Query string wins, then the remembered choice, then the defaults. */
 export function readSettings(search: string, storage: UiStorage | null): LabSettings {
+  const safe = storage && createSafeStorage(storage);
   const query = new URLSearchParams(search);
   const stylesheet =
     parseStylesheet(query.get('stylesheet')) ??
-    parseStylesheet(storage?.getItem(storageKeys.stylesheet)) ??
+    parseStylesheet(safe?.getItem(storageKeys.stylesheet)) ??
     defaultSettings.stylesheet;
   // An empty theme is a choice, writing nothing; only a missing one falls back to the default.
   const theme = query.has('theme')
     ? (query.get('theme') ?? '')
-    : (storage?.getItem(storageKeys.theme) ?? defaultSettings.theme);
+    : (safe?.getItem(storageKeys.theme) ?? defaultSettings.theme);
   const attribute =
     query.get('themeAttribute') ??
-    storage?.getItem(storageKeys.themeAttribute) ??
+    safe?.getItem(storageKeys.themeAttribute) ??
     defaultSettings.themeAttribute;
   return {
     stylesheet,
@@ -104,9 +105,10 @@ export function readSettings(search: string, storage: UiStorage | null): LabSett
 
 /** Remembers a choice the reader made in the chrome. */
 export function rememberSettings(settings: LabSettings, storage: UiStorage | null): void {
-  storage?.setItem(storageKeys.stylesheet, formatStylesheet(settings.stylesheet));
-  storage?.setItem(storageKeys.theme, settings.theme);
-  storage?.setItem(storageKeys.themeAttribute, settings.themeAttribute);
+  const safe = storage && createSafeStorage(storage);
+  safe?.setItem(storageKeys.stylesheet, formatStylesheet(settings.stylesheet));
+  safe?.setItem(storageKeys.theme, settings.theme);
+  safe?.setItem(storageKeys.themeAttribute, settings.themeAttribute);
 }
 
 /**

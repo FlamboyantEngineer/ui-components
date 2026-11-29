@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useLayoutEffect, useState } from 'react';
+import { getSegmenter } from '../../utils/intl-format.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useWidestTextWidth } from '../../utils/use-widest-text-width.js';
@@ -14,8 +15,11 @@ const ELLIPSIS = '…';
 function firstGrapheme(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return '';
-  const segment = new Intl.Segmenter().segment(trimmed)[Symbol.iterator]().next();
-  return segment.done ? trimmed.charAt(0) : segment.value.segment;
+  if (typeof Intl.Segmenter !== 'function') return trimmed[Symbol.iterator]().next().value ?? '';
+  return (
+    getSegmenter(undefined, { granularity: 'grapheme' }).segment(trimmed).containing(0)?.segment ??
+    ''
+  );
 }
 
 /**
@@ -46,7 +50,7 @@ export function useBadgeCollapse(
   const [text, setText] = useState('');
   const [isCollapsed, setCollapsed] = useState(false);
   const isEnabled = collapse === 'dot';
-  const first = firstGrapheme(text);
+  const first = isEnabled ? firstGrapheme(text) : '';
   const minWidth = useWidestTextWidth(labelRef, first ? [first + ELLIPSIS] : []);
   /** Reads the label's text, then whether the whole badge's label still fits a letter and "…". */
   const update = () => {

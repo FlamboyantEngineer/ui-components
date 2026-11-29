@@ -43,7 +43,7 @@ Verification: `src/testing/menus.test.tsx`
 
 ### UIC-TESTING-2.4 - Type a date
 
-`pickDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, and reject any other text. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range.
+`pickDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, and reject any other text before changing the field. The date must exist in the Gregorian calendar within the field’s supported years 0001 through 9999. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range.
 
 Implementation: `src/testing/pickers.ts`
 Verification: `src/testing/pickers.test.tsx`
@@ -57,7 +57,7 @@ Verification: `src/testing/collections.test.tsx`
 
 ### UIC-TESTING-2.6 - Find a table cell
 
-`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching `aria-colindex` when the row's cells carry it and the header's position otherwise, and throw when there is none. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
+`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching `aria-colindex` when the row's cells carry it and the header's position otherwise, and throw when there is none, including when an indexed row omits the requested column. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
 
 Implementation: `src/testing/collections.ts`
 Verification: `src/testing/collections.test.tsx`

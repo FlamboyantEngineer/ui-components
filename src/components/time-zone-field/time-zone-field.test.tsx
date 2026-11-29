@@ -78,6 +78,22 @@ describe('TimeZoneField', () => {
     expect(new FormData(form).get('zone')).toBe('Asia/Kathmandu');
   });
 
+  it('UIC-TIME-ZONE-FIELD-1.2 shows zone names without offsets for an invalid reference date', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeZoneField
+        label="Zone"
+        zones={zones}
+        referenceDate={new Date(NaN)}
+        value="Asia/Kolkata"
+      />,
+    );
+    await user.click(trigger());
+    const option = screen.getByRole('option', { name: /Kolkata/ });
+    expect(option).toHaveTextContent('India Standard Time');
+    expect(option).not.toHaveTextContent('GMT+05:30');
+  });
+
   it('UIC-TIME-ZONE-FIELD-1.3 keeps a chosen alias outside the zones and flags an unknown one', async () => {
     const user = userEvent.setup();
     const { rerender } = render(

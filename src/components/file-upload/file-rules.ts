@@ -44,6 +44,7 @@ export interface FilePartition {
 type FileDecision = { file: File; reason?: undefined } | FileRejection;
 
 interface FileIntakeCapacity {
+  isCurrent(): boolean;
   readRemaining(): number;
   report(result: FilePartition): void;
 }
@@ -131,6 +132,8 @@ export function partitionFiles(
   };
   const sortFrom = (index: number): FilePartition | Promise<FilePartition> => {
     for (let at = index; at < files.length; at += 1) {
+      if (typeof capacity !== 'number' && !capacity.isCurrent())
+        return { accepted: [], rejections: [] };
       const file = files[at] as File;
       const reason = checkFileRules(file, rules);
       if (reason) {
@@ -164,8 +167,14 @@ export function partitionFiles(
  * each MIME type against the MIME rules. Extensions, sizes and `validate` wait for the drop, so a
  * file they could refuse counts as passing.
  */
-export function canAcceptDrag(items: readonly DraggedItem[], rules: FileRules, held = 0): boolean {
-  const files = items.filter(({ kind }) => kind === 'file');
+export function canAcceptDrag(
+  items: readonly DraggedItem[],
+  rules: FileRules,
+  { held = 0, behavior = 'all' }: { held?: number; behavior?: 'all' | 'first' | 'reject' } = {},
+): boolean {
+  const dragged = items.filter(({ kind }) => kind === 'file');
+  if (behavior === 'reject' && dragged.length > 1) return false;
+  const files = behavior === 'first' ? dragged.slice(0, 1) : dragged;
   if (rules.maxFiles !== undefined && held + files.length > rules.maxFiles) return false;
   const types = rules.acceptedFileTypes ?? [];
   if (types.length === 0 || types.some((entry) => entry.trim().startsWith('.'))) return true;

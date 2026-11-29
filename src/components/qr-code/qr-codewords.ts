@@ -1,7 +1,7 @@
 // QR codewords: capacities, byte-mode data, error correction blocks and interleaving
 // (specs/QR-CODE.md).
 
-import { computeErrorCorrection } from './qr-reed-solomon.js';
+import { computeErrorCorrection, createGenerator } from './qr-reed-solomon.js';
 
 /** How much of a symbol may be damaged and still read: about 7, 15, 25 or 30 percent. */
 export type QrErrorCorrection = 'low' | 'medium' | 'quartile' | 'high';
@@ -130,13 +130,14 @@ export function interleaveCodewords(
   const shortLength = Math.floor(total / blocks) - eccLength;
   const dataBlocks: number[][] = [];
   const eccBlocks: number[][] = [];
+  const generator = createGenerator(eccLength);
   let start = 0;
   for (let block = 0; block < blocks; block += 1) {
     const length = shortLength + (block < shortBlocks ? 0 : 1);
     const slice = data.slice(start, start + length);
     start += length;
     dataBlocks.push(slice);
-    eccBlocks.push(computeErrorCorrection(slice, eccLength));
+    eccBlocks.push(computeErrorCorrection(slice, generator));
   }
   const sequence: number[] = [];
   for (let column = 0; column <= shortLength; column += 1) {

@@ -154,7 +154,8 @@ export function GroupConversation() {
 }
 
 const lateMessages: readonly TeamMessage[] = [
-  { id: 'z1', authorId: 'ana', createdAt: '2026-04-10T06:58:00Z', text: 'Still up?' },
+  // This message keeps its id when the same day also needs a date divider.
+  { id: 'date-2026-04-10', authorId: 'ana', createdAt: '2026-04-10T06:58:00Z', text: 'Still up?' },
   { id: 'z2', authorId: 'ana', createdAt: '2026-04-10T07:01:00Z', text: 'The bus leaves at six.' },
   { id: 'z3', authorId: 'ben', createdAt: '2026-04-10T07:02:00Z', text: 'Set an alarm.' },
 ];

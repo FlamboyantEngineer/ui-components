@@ -88,64 +88,76 @@ const clockPlans: readonly ClockPlan[] = [
 
 const clockUnitMs = { minute: 60_000, hour: 3_600_000 } as const;
 
-/**
- * The instants of a sub-day plan inside `[low, high]`: whole multiples of the step on the clock of
- * `timeZone` (every 15 minutes from the hour, every 6 hours from midnight), as epoch milliseconds.
- */
-function listClockTicks([low, high]: TimeSpan, plan: ClockPlan, timeZone: string): number[] {
-  const unitMs = clockUnitMs[plan.unit];
-  const start = fromDate(new Date(low), timeZone);
-  const floored =
-    plan.unit === 'minute'
-      ? start.set({
-          minute: Math.floor(start.minute / plan.step) * plan.step,
-          second: 0,
-          millisecond: 0,
-        })
-      : start.set({
-          hour: Math.floor(start.hour / plan.step) * plan.step,
-          minute: 0,
-          second: 0,
-          millisecond: 0,
-        });
-  const first = floored.toDate().getTime();
-  const result: number[] = [];
-  for (
-    let at = first < low ? first + plan.step * unitMs : first;
-    at <= high;
-    at += plan.step * unitMs
-  )
-    result.push(at);
-  return result;
+/** A portion of the domain whose local clock has one UTC offset, endpoints inclusive. */
+interface ClockSpan {
+  start: number;
+  end: number;
+  offset: number;
 }
 
-/** The sub-day plan a domain of date-times takes, when days alone tick it too sparsely. */
-function planClockTicks(
-  { unit, count }: TimeTickOptions,
-  countTicks: (plan: ClockPlan) => number,
-): ClockPlan | undefined {
-  if (unit === 'hour' || unit === 'minute') return { unit, step: 1 };
-  if (unit) return undefined;
-  const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
-  const most = Math.max(1, Math.round(wanted));
-  return clockPlans.find((plan) => countTicks(plan) <= most);
+/** Splits the elapsed-time axis at zone transitions, including repeated and skipped wall times. */
+function clockSpans([low, high]: TimeSpan, timeZone: string): ClockSpan[] {
+  const offsetAt = (at: number) => fromDate(new Date(at), timeZone).offset;
+  const spans: ClockSpan[] = [];
+  let start = low;
+  let offset = offsetAt(start);
+  // IANA zone transitions are more than a day apart. When the offset changes inside a day,
+  // locate its first changed millisecond, so even a partial-hour change lands on the local grid.
+  const day = 24 * clockUnitMs.hour;
+  for (let at = low; at < high; at += day) {
+    const end = Math.min(at + day, high);
+    const next = offsetAt(end);
+    if (next === offset) continue;
+    let left = at + 1;
+    let right = end;
+    while (left < right) {
+      const middle = left + Math.floor((right - left) / 2);
+      if (offsetAt(middle) === offset) left = middle + 1;
+      else right = middle;
+    }
+    spans.push({ start, end: left - 1, offset });
+    start = left;
+    offset = next;
+  }
+  spans.push({ start, end: high, offset });
+  return spans;
 }
 
-/**
- * The clock ticks of a domain: when the caller asks for hours or minutes, or when the domain holds
- * date-times that days would tick fewer than three times; otherwise `undefined`.
- */
+/** Whole local clock boundaries, stopping before allocation when the plan exceeds its budget. */
+function clockTicks(spans: readonly ClockSpan[], plan: ClockPlan, budget: number) {
+  const step = clockUnitMs[plan.unit] * plan.step;
+  const instants: number[] = [];
+  for (const { start, end, offset } of spans) {
+    const first = Math.ceil((start + offset) / step) * step - offset;
+    const count = Math.floor((end - first) / step) + 1;
+    if (instants.length + count > budget) return undefined;
+    for (let at = first; at <= end; at += step) instants.push(at);
+  }
+  return { unit: plan.unit, instants };
+}
+
+/** Explicit clock ticks, or the finest clock plan fitting a short date-time domain. */
 function findClockTicks(
   span: TimeSpan,
-  options: TimeTickOptions & { hasClock: boolean; countDays: () => number },
+  {
+    unit,
+    count,
+    hasClock,
+    countDays,
+  }: TimeTickOptions & { hasClock: boolean; countDays: () => number },
   timeZone: string,
 ): { unit: ClockPlan['unit']; instants: number[] } | undefined {
-  const { unit, hasClock, countDays } = options;
-  const needsClock =
-    unit === 'hour' || unit === 'minute' || (unit === undefined && hasClock && countDays() < 3);
-  const countTicks = (plan: ClockPlan) => listClockTicks(span, plan, timeZone).length;
-  const plan = needsClock ? planClockTicks(options, countTicks) : undefined;
-  return plan && { unit: plan.unit, instants: listClockTicks(span, plan, timeZone) };
+  if (unit === 'hour' || unit === 'minute')
+    return clockTicks(clockSpans(span, timeZone), { unit, step: 1 }, Infinity);
+  if (unit || !hasClock || countDays() >= 3) return undefined;
+  const spans = clockSpans(span, timeZone);
+  const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
+  const budget = Math.max(1, Math.round(wanted));
+  for (const plan of clockPlans) {
+    const ticks = clockTicks(spans, plan, budget);
+    if (ticks) return ticks;
+  }
+  return undefined;
 }
 
 function planTicks(
@@ -301,8 +313,8 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     range: linear.range,
     map,
     invert: (position) => {
-      const instant = linear.invert(position);
-      return isReadable && Number.isFinite(instant) ? new Date(instant).toISOString() : '';
+      const date = new Date(linear.invert(position));
+      return isReadable && Number.isFinite(date.getTime()) ? date.toISOString() : '';
     },
     ticks,
     format,

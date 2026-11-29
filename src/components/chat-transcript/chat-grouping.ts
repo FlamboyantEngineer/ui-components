@@ -116,13 +116,15 @@ function positionOf(joinsPrevious: boolean, joinsNext: boolean): ChatMessageGrou
 function placeMessages<M extends ChatGroupableMessage>(
   messages: readonly M[],
   options: GroupChatMessagesOptions,
-): Array<Placed<M> | { kind: 'date'; date: string } | { kind: 'unread' }> {
+) {
   const { timeZone } = options;
   const maxGap = options.maxGap ?? defaultMaxGap;
   const entries: Array<Placed<M> | { kind: 'date'; date: string } | { kind: 'unread' }> = [];
+  const usedKeys = new Set<string>();
   let previous: Placed<M> | null = null;
   let day: string | null = null;
   for (const message of messages) {
+    usedKeys.add(message.id);
     const moment = readMessageMoment(message, timeZone);
     if (moment && moment.day !== day) {
       entries.push({ kind: 'date', date: moment.day });
@@ -141,7 +143,15 @@ function placeMessages<M extends ChatGroupableMessage>(
     entries.push(placed);
     previous = placed;
   }
-  return entries;
+  return { entries, usedKeys };
+}
+
+/** Dividers yield their key to any message or earlier divider that already owns it. */
+function takeDividerKey(preferred: string, usedKeys: Set<string>): string {
+  let key = preferred;
+  while (usedKeys.has(key)) key = `#${key}`;
+  usedKeys.add(key);
+  return key;
 }
 
 /**
@@ -155,12 +165,11 @@ export function groupChatMessages<M extends ChatGroupableMessage>(
   messages: readonly M[],
   options: GroupChatMessagesOptions,
 ): Array<ChatSequenceItem<M>> {
-  const entries = placeMessages(messages, options);
+  const { entries, usedKeys } = placeMessages(messages, options);
   return entries.map((entry, index): ChatSequenceItem<M> => {
     if (!('message' in entry)) {
-      return entry.kind === 'date'
-        ? { kind: 'date', key: `date-${entry.date}`, date: entry.date }
-        : { kind: 'unread', key: 'unread' };
+      const preferred = entry.kind === 'date' ? `date-${entry.date}` : 'unread';
+      return { ...entry, key: takeDividerKey(preferred, usedKeys) };
     }
     const next = entries[index + 1];
     const joinsNext = next !== undefined && 'message' in next && next.joins;

@@ -244,6 +244,7 @@ type EdgeCase =
   | 'slotted CSS hidden'
   | 'two portals'
   | 'nested'
+  | 'nested host'
   | 'container before'
   | 'document body';
 
@@ -339,15 +340,22 @@ function EdgeContent({ id, mode, edge }: { id: string; mode: EdgeMode; edge: Edg
         </>
       );
     case 'nested':
-      return (
-        <EdgePortal id={id} mode={mode}>
+    case 'nested host': {
+      const content = (
+        <>
           <button type="button">Outer tool</button>
           <EdgePortal id={`${id} inner`} mode={mode}>
             <button type="button">Inner tool</button>
           </EdgePortal>
           <button type="button">Outer end</button>
+        </>
+      );
+      return (
+        <EdgePortal id={id} mode={mode}>
+          {edge === 'nested host' ? <PortalHost>{content}</PortalHost> : content}
         </EdgePortal>
       );
+    }
     default:
       return <EdgePortal id={id} mode={mode} />;
   }
@@ -473,6 +481,7 @@ mountLab(
             'slotted CSS hidden',
             'two portals',
             'nested',
+            'nested host',
             'container before',
             'document body',
           ],

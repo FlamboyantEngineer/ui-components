@@ -29,8 +29,6 @@ interface Engine {
   state: EditorState;
   props: Readonly<EditorProps>;
   pluginViews: PluginView[];
-  /** Counts plugin view rebuilds, so a rebuild started inside another one ends the outer one. */
-  generation: number;
   /** The dispatch bodies and commits running; notifications wait until none is. */
   depth: number;
   pending: PendingCommit[];
@@ -43,43 +41,51 @@ const headlessViews = new WeakSet<object>();
 /** The key name of the `reactKeys` plugin a rendered view adds, which a headless engine drops. */
 const reactKeysKey = '@handlewithcare/react-prosemirror/reactKeys$';
 
-function createPluginViews(engine: Engine) {
-  engine.generation += 1;
-  const generation = engine.generation;
-  for (const plugin of engine.state.plugins) {
-    // A commit made while a plugin view is created can rebuild the plugin views; that rebuild
-    // owns the new set.
-    if (engine.generation !== generation) return;
-    const pluginView = plugin.spec.view?.(engine.view);
-    if (pluginView) engine.pluginViews.push(pluginView);
-  }
+function destroyPluginViews(views: PluginView[]) {
+  for (let view = views.pop(); view; view = views.pop()) view.destroy?.();
 }
 
-function destroyPluginViews(engine: Engine) {
-  for (let view = engine.pluginViews.pop(); view; view = engine.pluginViews.pop()) {
-    view.destroy?.();
+/** A plugin can replace the entire set in a create, update or destroy callback. */
+function rebuildPluginViews(engine: Engine) {
+  const previous = engine.pluginViews;
+  const views: PluginView[] = [];
+  engine.pluginViews = views;
+  destroyPluginViews(previous);
+  for (const plugin of engine.state.plugins) {
+    if (engine.pluginViews !== views || engine.isDestroyed) return;
+    const view = plugin.spec.view?.(engine.view);
+    if (!view) continue;
+    if (engine.pluginViews === views && !engine.isDestroyed) views.push(view);
+    else view.destroy?.();
   }
 }
 
 /** As a rendered view does: a new plugin set rebuilds the plugin views, otherwise they update. */
 function updatePluginViews(engine: Engine, previous: EditorState) {
-  if (previous.plugins !== engine.state.plugins) {
-    destroyPluginViews(engine);
-    createPluginViews(engine);
-    return;
+  if (previous.plugins !== engine.state.plugins) return rebuildPluginViews(engine);
+  const views = engine.pluginViews;
+  for (const view of views) {
+    if (engine.pluginViews !== views || engine.isDestroyed) return;
+    view.update?.(engine.view, previous);
   }
-  for (const pluginView of [...engine.pluginViews]) pluginView.update?.(engine.view, previous);
 }
 
 /** Fires each commit's notifications in commit order, once no body or commit is running. */
 function flushNotifications(engine: Engine) {
   const { afterCommit, onUpdated } = engine.options;
-  while (engine.pending.length > 0 && !engine.isDestroyed) {
-    for (const { previous, byTransaction } of engine.pending.splice(0)) {
-      if (engine.isDestroyed) return;
+  // Iteration reaches commits appended by a notification, after the pair already being delivered.
+  engine.depth += 1;
+  let delivered = 0;
+  try {
+    for (const { previous, byTransaction } of engine.pending) {
+      if (engine.isDestroyed) break;
+      delivered += 1;
       afterCommit?.(engine.view);
-      if (byTransaction) onUpdated?.(engine.view, previous);
+      if (byTransaction && !engine.isDestroyed) onUpdated?.(engine.view, previous);
     }
+  } finally {
+    engine.pending.splice(0, delivered);
+    engine.depth -= 1;
   }
 }
 
@@ -96,7 +102,7 @@ function commit(engine: Engine, next: EditorState, byTransaction: boolean) {
   } finally {
     engine.depth -= 1;
   }
-  if (byTransaction && !next.selection.eq(previous.selection)) {
+  if (!engine.isDestroyed && byTransaction && !next.selection.eq(previous.selection)) {
     engine.options.onSelectionChange?.(next.selection, engine.view);
   }
   if (engine.depth === 0) flushNotifications(engine);
@@ -106,6 +112,7 @@ function dispatch(engine: Engine, tr: Transaction) {
   if (engine.isDestroyed) return;
   const { onTransaction, dispatchTransaction } = engine.options;
   onTransaction?.(tr, engine.view);
+  if (engine.isDestroyed) return;
   const applyState = (next: EditorState) => commit(engine, next, true);
   const commits: RichTextEngineCommit = {
     applyState,
@@ -123,8 +130,8 @@ function dispatch(engine: Engine, tr: Transaction) {
 
 function destroy(engine: Engine) {
   if (engine.isDestroyed) return;
-  destroyPluginViews(engine);
   engine.isDestroyed = true;
+  destroyPluginViews(engine.pluginViews);
   engine.pending = [];
   engine.options.onUnmounted?.();
   engine.settleDestroyed();
@@ -205,7 +212,6 @@ export function createRichTextHeadlessEngine(options: RichTextEngineOptions): Ri
     state: options.state,
     props: options.props ?? {},
     pluginViews: [],
-    generation: 0,
     // Held while the plugin views are created, so a commit one makes waits for `onMounted`.
     depth: 1,
     pending: [],
@@ -213,13 +219,13 @@ export function createRichTextHeadlessEngine(options: RichTextEngineOptions): Ri
     settleDestroyed: () => settleDestroyed(),
   };
   try {
-    createPluginViews(engine);
+    rebuildPluginViews(engine);
   } catch (error) {
-    destroyPluginViews(engine);
+    destroyPluginViews(engine.pluginViews);
     throw error;
   }
-  options.afterCommit?.(engine.view);
-  options.onMounted?.(engine.view);
+  if (!engine.isDestroyed) options.afterCommit?.(engine.view);
+  if (!engine.isDestroyed) options.onMounted?.(engine.view);
   engine.depth = 0;
   flushNotifications(engine);
   return {

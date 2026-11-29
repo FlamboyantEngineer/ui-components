@@ -7,7 +7,6 @@ import { useUiStrings } from '../../core/provider.js';
 import { type RemoteSearch, useRemoteSearch } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
-import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
 import type { AssetPickerItem, AssetPickerSearch } from './asset-picker-types.js';
 import { AssetResults } from './asset-results.js';
@@ -59,13 +58,9 @@ export function AssetPicker({
   const search = useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay });
   useSearchAgainWith(load, search);
   const [choice, choose] = useState<AssetPickerItem | null>(null);
-  const results = search.results.length;
   return (
     <div {...rest} {...hooks.root({ className, props: rest })} ref={ref} role="group">
       <SearchField {...hooks.slot('search')} label={strings.assetSearch} onChange={search.search} />
-      <VisuallyHidden role="status">
-        {search.isLoading ? strings.loading : results === 0 ? strings.assetsEmpty : ''}
-      </VisuallyHidden>
       <AssetResults search={search} chosenKey={choice?.id ?? null} onChoose={choose} />
       <div {...hooks.slot('actions')}>
         {onCancel ? <Button onPress={onCancel}>{strings.cancel}</Button> : null}

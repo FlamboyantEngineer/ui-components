@@ -8,9 +8,6 @@ interface StepValueList {
   maxValue?: number | undefined;
 }
 
-// Tolerates the binary rounding of decimal presets (0.1 + 0.2).
-const valueTolerance = 1e-9;
-
 /** The finite presets within the range, in ascending order, as `findStepValue` reads them. */
 export function toSortedStepValues({ values, minValue, maxValue }: StepValueList): number[] {
   const minimum = minValue ?? -Infinity;
@@ -31,11 +28,20 @@ export function findStepValue(
   sorted: readonly number[],
 ): number | null {
   if (value === null) return (direction === 1 ? sorted[0] : sorted.at(-1)) ?? null;
-  const next =
+  const nextIndex = (limit: number) =>
     direction === 1
-      ? sorted.find((preset) => preset > value + valueTolerance)
-      : sorted.findLast((preset) => preset < value - valueTolerance);
-  return next ?? null;
+      ? sorted.findIndex((preset) => preset > limit)
+      : sorted.findLastIndex((preset) => preset < limit);
+  const index = nextIndex(value);
+  const next = sorted[index];
+  if (next === undefined) return null;
+  // Exact presets stay distinct. A typed result such as 0.1 + 0.2 may differ from its preset by
+  // a rounding error; skip that neighbor only if the value did not already match another preset.
+  if (sorted[index - direction] === value) return next;
+  const tolerance = Math.min(1e-9, Math.abs(value) * Number.EPSILON);
+  return Math.abs(next - value) > tolerance
+    ? next
+    : (sorted[nextIndex(value + direction * tolerance)] ?? null);
 }
 
 interface PressEventLike {
@@ -73,8 +79,9 @@ export function toStepValuePressProps(onStep: () => void, modified: StepperPress
     onMouseDownCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (event.button === 0) event.preventDefault();
     },
-    onClickCapture: (event: PressEventLike) => {
+    onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (isModified(event)) modified.onClickCapture(event);
+      else if (event.detail === 0) take(event);
       else block(event);
     },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {

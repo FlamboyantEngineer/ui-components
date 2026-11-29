@@ -108,6 +108,24 @@ describe('static lab server', () => {
     }
   });
 
+  it('UIC-LABS-4.3 prints a usable URL for an IPv6 host', async () => {
+    const other = spawn(process.execPath, [
+      join(process.cwd(), 'bin/serve-labs.mjs'),
+      '--host',
+      '::1',
+      '--port',
+      '0',
+    ]);
+    try {
+      const output = await readUntil(other, /Serving .* at .+/);
+      const url = new URL(output.slice(output.indexOf('http://')).trim());
+      expect(url.hostname).toBe('[::1]');
+      expect((await fetch(url)).status).toBe(200);
+    } finally {
+      await stop(other);
+    }
+  });
+
   it('UIC-LABS-1.1 UIC-LABS-4.3 moves to the next free port when its port is taken', async () => {
     const { blocker, port } = await holdPort();
     const other = spawn(process.execPath, [

@@ -83,7 +83,7 @@ interface ListState {
 interface RemovedRow {
   id: string;
   node: HTMLElement;
-  neighbours: string[];
+  order: readonly string[];
 }
 
 const navigationKeys = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
@@ -119,18 +119,21 @@ function createActiveRowStore() {
   };
 }
 
-/** Neighbours of `id` in `order`, nearest first, the next one before the previous at equal distance. */
-function findNeighbours(order: readonly string[], id: string): string[] {
+/** The closest surviving row in the previous order, preferring the next row in a tie. */
+function findSurvivor(
+  { order, id }: RemovedRow,
+  nodes: ReadonlyMap<string, HTMLElement>,
+): string | undefined {
+  if (nodes.has(id)) return id;
   const index = order.indexOf(id);
-  if (index < 0) return [];
-  const result: string[] = [];
+  if (index < 0) return undefined;
   for (let distance = 1; distance < order.length; distance += 1) {
     const after = order[index + distance];
-    if (after !== undefined) result.push(after);
-    const before = index - distance >= 0 ? order[index - distance] : undefined;
-    if (before !== undefined) result.push(before);
+    if (after !== undefined && nodes.has(after)) return after;
+    const before = order[index - distance];
+    if (before !== undefined && nodes.has(before)) return before;
   }
-  return result;
+  return undefined;
 }
 
 function isNavigationKey(event: KeyboardEvent): boolean {
@@ -152,11 +155,9 @@ function resolveTargetIndex(key: string, index: number, last: number): number {
 function recoverFromRemoval(state: ListState, removed: RemovedRow) {
   const { list, rows, store, focusedIdRef, hasEnteredRef } = state;
   if (!list.current?.isConnected) return;
-  const candidates = hasEnteredRef.current ? [removed.id, ...removed.neighbours] : [];
-  const nextId =
-    candidates.find((candidate) => rows.nodes.current.has(candidate)) ??
-    rows.read()[0]?.[0] ??
-    null;
+  if (store.getActiveId() !== removed.id && focusedIdRef.current !== removed.id) return;
+  const survivor = hasEnteredRef.current ? findSurvivor(removed, rows.nodes.current) : undefined;
+  const nextId = survivor ?? rows.read()[0]?.[0] ?? null;
   if (store.getActiveId() === removed.id) store.setActiveId(nextId);
   if (focusedIdRef.current !== removed.id || !isFocusLost(removed.node)) return;
   if (nextId === null) focusedIdRef.current = null;
@@ -213,13 +214,13 @@ function useRowRegistry(state: ListState): RowRegistry {
       // A row enabled without a DOM change escapes the observer; one read serves a whole batch.
       rows.queueRead();
       return () => {
-        // The order snapshot still holds the row: compute its neighbours before it is gone.
-        const neighbours = findNeighbours(rows.order.current, id);
+        // Keep the shared order snapshot so recovery can find a neighbour after the batch leaves.
+        const order = rows.order.current;
         if (rows.nodes.current.get(id) === node) rows.nodes.current.delete(id);
         queueMicrotask(() =>
           recoverFromRemoval(
             { list, rows, store, focusedIdRef, hasEnteredRef },
-            { id, node, neighbours },
+            { id, node, order },
           ),
         );
       };

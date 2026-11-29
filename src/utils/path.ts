@@ -52,8 +52,8 @@ export function formatFolderPath(
   let cursor = leaf;
   while (cursor && !visited.has(cursor.id)) {
     visited.add(cursor.id);
-    names.unshift(cursor.name.trim() || cursor.id);
+    names.push(cursor.name.trim() || cursor.id);
     cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
   }
-  return formatPath(names, { rooted: true, emptyLabel: rootLabel });
+  return formatPath(names.reverse(), { rooted: true, emptyLabel: rootLabel });
 }

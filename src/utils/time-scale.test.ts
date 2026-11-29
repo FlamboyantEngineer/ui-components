@@ -43,6 +43,7 @@ describe('createTimeScale', () => {
     const scale = utc();
     expect(scale.map('soon')).toBeNaN();
     expect(scale.format('soon', 'day')).toBe('');
+    expect(scale.invert(1e20)).toBe('');
     const broken = utc({ domain: ['2026-01-01', 'later'] });
     expect(broken.map('2026-01-02')).toBeNaN();
     expect(broken.ticks()).toEqual([]);
@@ -188,6 +189,44 @@ describe('createTimeScale', () => {
     expect(paris.ticks()[0]?.value).toBe('2026-03-01T02:00:00.000Z');
     // Dates alone keep calendar ticks however short the domain.
     expect(utc({ domain: ['2026-03-01', '2026-03-02'] }).ticks()).toHaveLength(2);
+  });
+
+  it('UIC-SCALES-2.4 keeps multi-hour ticks on local clock boundaries after a spring jump', () => {
+    const scale = utc({
+      domain: ['2026-03-29T00:00', '2026-03-29T12:00'],
+      timeZone: 'Europe/Paris',
+    });
+    expect(scale.ticks({ count: 5 }).map(({ label }) => label)).toEqual([
+      '12:00 AM',
+      '3:00 AM',
+      '6:00 AM',
+      '9:00 AM',
+      '12:00 PM',
+    ]);
+  });
+
+  it('UIC-SCALES-2.3 starts inside the second occurrence of a repeated hour', () => {
+    const scale = utc({
+      domain: ['2026-11-01T01:40-05:00', '2026-11-01T02:10-05:00'],
+      timeZone: 'America/New_York',
+    });
+    expect(scale.ticks({ unit: 'hour' }).map(({ value }) => value)).toEqual([
+      '2026-11-01T07:00:00.000Z',
+    ]);
+    expect(scale.ticks({ unit: 'minute' })).toHaveLength(31);
+  });
+
+  it('UIC-SCALES-2.3 keeps whole hours across a half-hour offset change', () => {
+    const scale = utc({
+      domain: ['2026-10-04T00:00', '2026-10-04T04:00'],
+      timeZone: 'Australia/Lord_Howe',
+    });
+    expect(scale.ticks({ unit: 'hour' }).map(({ label }) => label)).toEqual([
+      '12:00 AM',
+      '1:00 AM',
+      '3:00 AM',
+      '4:00 AM',
+    ]);
   });
 
   it('UIC-SCALES-2.5 labels ticks for the unit and the locale', () => {

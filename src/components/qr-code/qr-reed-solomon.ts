@@ -14,7 +14,7 @@ function multiplyField(x: number, y: number): number {
 }
 
 /** The generator polynomial of `degree`, highest coefficient first, without its leading 1. */
-function createGenerator(degree: number): number[] {
+export function createGenerator(degree: number): number[] {
   const coefficients = new Array<number>(degree).fill(0);
   coefficients[degree - 1] = 1;
   let root = 1;
@@ -29,11 +29,12 @@ function createGenerator(degree: number): number[] {
 }
 
 /**
- * The `degree` error correction codewords of a block of data codewords: the remainder of the data
- * polynomial divided by the generator polynomial of that degree.
+ * The remainder of a data block divided by the generator shared by every block of the symbol.
  */
-export function computeErrorCorrection(data: readonly number[], degree: number): number[] {
-  const generator = createGenerator(degree);
+export function computeErrorCorrection(
+  data: readonly number[],
+  generator: readonly number[],
+): number[] {
   const remainder = generator.map(() => 0);
   for (const codeword of data) {
     const factor = codeword ^ (remainder.shift() ?? 0);

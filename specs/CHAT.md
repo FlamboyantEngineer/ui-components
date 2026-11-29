@@ -24,7 +24,7 @@ Verification: `src/components/chat/chat.test.tsx`, `e2e/chat.spec.ts`
 
 ### UIC-CHAT-1.3 - Messages and their authors
 
-Each message shall render as a `ChatMessage` with a generated instance-unique DOM `id`, keeping its opaque message identity in `data-message-id` and its transcript child key, with its author drawn from the participant named by `authorId`: the participant's identity and presence, without the participant's `kind`, an assistant's avatar `rounded` unless the participant names its own `shape`. The origin is `sent` for the reader's messages (`currentUserId`), `system` for a message without an author and `received` otherwise; the time is `createdAt`, read against `getNow`.
+Each message shall render as a `ChatMessage` with a generated instance-unique DOM `id`, keeping its opaque message identity in `data-message-id` and its transcript child key even when its id matches a divider's usual key, with its author drawn from the participant named by `authorId`: the participant's identity and presence, without the participant's `kind`, an assistant's avatar `rounded` unless the participant names its own `shape`. The origin is `sent` for the reader's messages (`currentUserId`), `system` for a message without an author and `received` otherwise; the time is `createdAt`, read against `getNow`.
 
 Implementation: `src/components/chat/chat-message-view.tsx`, `src/components/chat/chat-model.ts`
 Verification: `src/components/chat/chat.test.tsx`, `src/components/chat/chat-model.test.ts`, `src/components/chat/chat-instance-identity.test.tsx`

@@ -18,7 +18,7 @@ import {
 import { PopoverPanel } from '../popover/popover.js';
 import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import { PeriodPicker, usePeriodFormats } from './period-picker.js';
-import { type PeriodGranularity, readPeriod } from './period-values.js';
+import { type PeriodGranularity, periodLimits, readPeriod } from './period-values.js';
 
 export interface PeriodFieldProps extends FieldInputProps<string | null> {
   /** Whether the value is a calendar month (`YYYY-MM`, the default) or a year (`YYYY`). */
@@ -123,9 +123,9 @@ export function PeriodField(props: PeriodFieldProps) {
                 <PeriodPicker
                   granularity={granularity}
                   value={index}
-                  fallback={current ?? min ?? max ?? 0}
-                  min={min}
-                  max={max}
+                  fallback={current ?? min ?? max ?? periodLimits[granularity].first}
+                  min={min ?? periodLimits[granularity].first}
+                  max={max ?? periodLimits[granularity].last}
                   isReadOnly={state.isReadOnly}
                   onPick={(picked) => {
                     state.setValue(picked);

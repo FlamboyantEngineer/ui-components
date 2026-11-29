@@ -266,6 +266,7 @@ test.describe('Portal lab', () => {
     'empty',
     'two portals',
     'nested',
+    'nested host',
     'container before',
     'document body',
   ]) {
