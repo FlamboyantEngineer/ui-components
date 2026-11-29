@@ -39,6 +39,11 @@ export interface MenubarMenuProps extends Pick<MenuProps, 'children' | 'onAction
    * (UIC-MENUBAR-2.8).
    */
   items?: MenuProps['items'] | (() => MenuProps['items']) | undefined;
+  /**
+   * Called with `true` when this menu opens and `false` when it closes, however that happens:
+   * a press, a key, pointing at another item while a menu is open, or a choice (UIC-MENUBAR-2.9).
+   */
+  onOpenChange?: ((isOpen: boolean) => void) | undefined;
 }
 
 const hooks = createHooks('menubar', ['trigger'], { root: 'menubar', trigger: 'menubar-trigger' });
@@ -80,7 +85,10 @@ export function Menubar({
   );
 }
 
-interface MenubarTriggerProps extends Omit<MenubarMenuProps, 'items' | 'children' | 'onAction'> {
+interface MenubarTriggerProps extends Omit<
+  MenubarMenuProps,
+  'items' | 'children' | 'onAction' | 'onOpenChange'
+> {
   itemKey: string;
   isOpen: boolean;
 }
@@ -125,15 +133,36 @@ function MenubarMenuContent({
 }
 
 /**
+ * Reports each change of `isOpen` once it is committed, whichever menu or key caused it, and
+ * nothing on mounting closed.
+ */
+function useReportOpen(isOpen: boolean, onOpenChange: MenubarMenuProps['onOpenChange']) {
+  const onOpenChangeRef = useLatest(onOpenChange);
+  const reported = useRef(false);
+  useLayoutEffect(() => {
+    if (reported.current === isOpen) return;
+    reported.current = isOpen;
+    onOpenChangeRef.current?.(isOpen);
+  }, [isOpen, onOpenChangeRef]);
+}
+
+/**
  * One top-level item of a `Menubar` and the menu it opens (React Aria `MenuTrigger` with the
  * library `Menu`, so the menu takes items, sections, separators, selection, shortcuts and submenus).
  * The menu floats without hiding the page, so the bar stays reachable while it is open.
  */
-export function MenubarMenu({ items, children, onAction, ...trigger }: MenubarMenuProps) {
+export function MenubarMenu({
+  items,
+  children,
+  onAction,
+  onOpenChange,
+  ...trigger
+}: MenubarMenuProps) {
   const bar = useMenubarContext();
   const key = useId();
   const popoverRef = useRef<HTMLElement>(null);
   const isOpen = bar.openKey === key;
+  useReportOpen(isOpen, onOpenChange);
   return (
     <MenuTrigger isOpen={isOpen} onOpenChange={(open) => bar.setOpen(key, open)}>
       <MenubarTrigger {...trigger} itemKey={key} isOpen={isOpen} />

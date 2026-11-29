@@ -263,6 +263,18 @@ test.describe('Menubar lab', () => {
     await lab.expectAccessible('.ui-menu-popover');
   });
 
+  test('UIC-MENUBAR-2.9 reports its Help menu opening and closing', async ({ page, lab }) => {
+    await lab.open('menubar');
+    const open = page.locator('[data-lab-output="Help open"]');
+    await expect(open).toHaveText('no');
+    await top(page, 'Help').click();
+    await expect(popovers(page)).toHaveCount(1);
+    await expect(open).toHaveText('yes');
+    await page.keyboard.press('Escape');
+    await expect(popovers(page)).toHaveCount(0);
+    await expect(open).toHaveText('no');
+  });
+
   test('UIC-MENUBAR-2.6 opens the other menus after the open one leaves', async ({ page, lab }) => {
     await lab.open('menubar');
     const demo = page.locator('[data-lab-demo="changing"]');

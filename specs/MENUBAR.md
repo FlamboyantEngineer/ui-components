@@ -97,6 +97,13 @@ A `MenubarMenu`'s `items` may be a function returning the entries. The menu shal
 Implementation: `src/components/menubar/menubar.tsx`
 Verification: `src/components/menubar/menubar.test.tsx`
 
+### UIC-MENUBAR-2.9 - Open and close reported
+
+A `MenubarMenu`'s `onOpenChange` shall be called with `true` when its menu opens and with `false` when it closes, once each, after the change is committed, whatever caused it: a press or key on its item, pointing at it or moving to it with the arrow keys while another menu is open (which reports the other menu's close too), Escape, a press outside the bar or a chosen item. It shall not be called when the menu mounts closed or while the bar draws again without a change.
+
+Implementation: `src/components/menubar/menubar.tsx`
+Verification: `src/components/menubar/menubar.test.tsx`, `e2e/menubar.spec.ts`
+
 ## Hooks
 
 | Hook                  | Kind      | Values                   | Description                                                               |

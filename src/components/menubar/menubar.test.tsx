@@ -396,6 +396,48 @@ describe('Menubar', () => {
     expect(buildFile).not.toHaveBeenCalled();
   });
 
+  it('UIC-MENUBAR-2.9 reports each menu opening and closing, however it happens', async () => {
+    const user = userEvent.setup();
+    const changes: string[] = [];
+    function ReportingBar({ count }: { count: number }) {
+      return (
+        <Menubar aria-label={`Editor ${count}`}>
+          <MenubarMenu
+            label="File"
+            items={fileEntries}
+            onOpenChange={(open) => changes.push(`File ${String(open)}`)}
+          />
+          <MenubarMenu
+            label="Edit"
+            items={editEntries}
+            onOpenChange={(open) => changes.push(`Edit ${String(open)}`)}
+          />
+        </Menubar>
+      );
+    }
+    const { rerender } = render(<ReportingBar count={0} />);
+    rerender(<ReportingBar count={1} />);
+    expect(changes).toEqual([]);
+
+    await user.click(top('File'));
+    expect(changes).toEqual(['File true']);
+    rerender(<ReportingBar count={2} />);
+    expect(changes).toEqual(['File true']);
+
+    await user.hover(top('Edit'));
+    await screen.findByRole('menu', { name: 'Edit' });
+    expect(changes).toEqual(['File true', 'File false', 'Edit true']);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(openMenus()).toHaveLength(0));
+    expect(changes).toEqual(['File true', 'File false', 'Edit true', 'Edit false']);
+
+    await user.click(top('File'));
+    await user.click(screen.getByRole('menuitem', { name: /Close/ }));
+    await waitFor(() => expect(openMenus()).toHaveLength(0));
+    expect(changes.slice(4)).toEqual(['File true', 'File false']);
+  });
+
   it('UIC-MENUBAR-2.5 draws menu content with selection, controlled or not, and keeps the page reachable', async () => {
     const user = userEvent.setup();
     function Controlled() {
