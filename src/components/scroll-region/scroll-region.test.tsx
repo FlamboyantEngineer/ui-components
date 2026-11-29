@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type ReactNode } from 'react';
+import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -642,6 +642,44 @@ describe('ScrollRegion', () => {
     expect(thumb('region')).not.toBeNull();
     unmount();
     expect(frames.size).toBe(0);
+  });
+
+  it('UIC-SCROLL-REGION-2.7 commits nothing for content changes that move nothing', async () => {
+    viewports.set('quiet', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    let commits = 0;
+    const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
+    render(
+      <Profiler id="quiet" onRender={() => (commits += 1)}>
+        <ScrollRegion id="quiet" scrollbar="overlay" overview={markers}>
+          <p>Some text</p>
+        </ScrollRegion>
+      </Profiler>,
+    );
+    flushFrames();
+    flushFrames();
+    expect(thumb('quiet')).not.toBeNull();
+    const text = requireDefined(screen.getByText('Some text').firstChild);
+    // A change that moves the content commits once; the letters typed after it commit nothing.
+    const type = async (letters: string) => {
+      commits = 0;
+      for (const letter of letters) {
+        await act(async () => {
+          text.textContent += letter;
+        });
+        flushFrames();
+      }
+      return commits;
+    };
+    for (const scrollHeight of [400, 300]) {
+      requireDefined(viewports.get('quiet')).scrollHeight = scrollHeight;
+      expect(await type('a')).toBe(1);
+      expect(await type('bcdefghij')).toBe(0);
+    }
   });
 
   it('UIC-SCROLL-REGION-3.1 paints the overview beside the native scrollbar and releases it with the markers', () => {

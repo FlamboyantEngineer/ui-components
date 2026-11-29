@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, useState } from 'react';
+import { createRef, Profiler, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -338,6 +338,39 @@ describe('AnnotationMargin', () => {
     );
     expect(screen.getByText('string card')).toBe(textCard);
     expect(screen.queryByText('number card')).not.toBeInTheDocument();
+  });
+
+  it('UIC-ANNOTATION-LAYER-2.1 draws again only the cards whose annotation, state or place changed', () => {
+    const at = (top: number) => [{ top, left: 20, width: 10, height: 10 }];
+    const entries: Annotation[] = Array.from({ length: 50 }, (_, index) => ({
+      id: index,
+      rects: at(index * 100),
+    }));
+    const renderCard = vi.fn((annotation: Annotation) => `Card ${String(annotation.id)}`);
+    let commits = 0;
+    const draw = (annotations: readonly Annotation[], extra = 0) => (
+      <Profiler id="layer" onRender={() => (commits += 1)}>
+        <AnnotationLayer annotations={annotations} data-extra={extra}>
+          <p>Content</p>
+          <AnnotationMargin renderCard={renderCard} />
+        </AnnotationLayer>
+      </Profiler>
+    );
+    const { rerender } = render(draw(entries));
+    expect(screen.getAllByRole('listitem')).toHaveLength(50);
+
+    for (const extra of [1, 2, 3]) {
+      renderCard.mockClear();
+      commits = 0;
+      rerender(draw(entries, extra));
+      expect(renderCard).not.toHaveBeenCalled();
+      expect(commits).toBe(1);
+    }
+
+    const moved = entries.map((entry) => (entry.id === 7 ? { id: 7, rects: at(750) } : entry));
+    rerender(draw(moved, 4));
+    expect(renderCard.mock.calls.map(([annotation]) => annotation.id)).toEqual([7]);
+    expect(screen.getByText('Card 7').closest('[role="listitem"]')).toHaveStyle({ top: '750px' });
   });
 
   it('UIC-ANNOTATION-LAYER-2.1 keeps the marks of numeric and text IDs distinct', () => {

@@ -1,6 +1,7 @@
 'use client';
 
-import { type RefObject, useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { isSameOverviewLayers } from '../../utils/same-overview-layers.js';
 import {
   buildScrollOverviewImage,
@@ -46,17 +47,18 @@ export function useScrollOverview(
   );
   const hasMarkers = activeLayers.some((layer) => layer.markers.length > 0);
   const [metrics, setMetrics] = useState({ height: 0, scrollHeight: 0 });
+  // The last measure, compared here: an updater that returns the previous state still renders
+  // and commits the region once after each change.
+  const shown = useRef(metrics);
 
   useEffect(() => {
     const element = viewport.current;
     if (!element || !hasMarkers) return undefined;
     const measure = () => {
       const next = { height: element.clientHeight, scrollHeight: element.scrollHeight };
-      setMetrics((previous) =>
-        previous.height === next.height && previous.scrollHeight === next.scrollHeight
-          ? previous
-          : next,
-      );
+      if (isShallowEqual(shown.current, next)) return;
+      shown.current = next;
+      setMetrics(next);
     };
     return observer.subscribe(measure);
   }, [hasMarkers, observer, viewport]);

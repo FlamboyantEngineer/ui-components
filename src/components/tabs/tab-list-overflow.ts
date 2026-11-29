@@ -51,9 +51,16 @@ export function useListOverflow(
   orientation: Orientation,
 ): boolean {
   const [overflowing, setOverflowing] = useState(false);
+  // The last measure, compared here: an equal state set from the commit's own layout effect can
+  // still render the list and commit once more.
+  const shown = useRef(false);
   const measure = useCallback(() => {
     const list = listRef.current;
-    if (list) setOverflowing(isOverflowing(list, orientation));
+    if (!list) return;
+    const next = isOverflowing(list, orientation);
+    if (next === shown.current) return;
+    shown.current = next;
+    setOverflowing(next);
   }, [listRef, orientation]);
 
   // Tabs added, removed or relabelled re-render the list.

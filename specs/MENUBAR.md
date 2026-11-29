@@ -90,6 +90,13 @@ The parts of a menubar's menus, submenus included, shall carry `menubar-*` names
 Implementation: `src/components/menubar/menubar.tsx`
 Verification: `src/components/menu/menu-slot-names.test.tsx`
 
+### UIC-MENUBAR-2.8 - Entries built on opening
+
+A `MenubarMenu`'s `items` may be a function returning the entries. The menu shall call it only while it draws its menu (open, or closing), each time it draws, and never while it is closed, so a bar whose menus are all closed builds no entries however often it is drawn.
+
+Implementation: `src/components/menubar/menubar.tsx`
+Verification: `src/components/menubar/menubar.test.tsx`
+
 ## Hooks
 
 | Hook                  | Kind      | Values                   | Description                                                               |

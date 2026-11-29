@@ -113,6 +113,9 @@ export function useOverlayMetrics({
   const headers = useRef(new Set<HTMLElement>());
   const tracks = useRef<Tracks>({ x: null, y: null });
   const [metrics, setMetrics] = useState(emptyMetrics);
+  // The last measure, compared here: an updater that returns the previous state still renders
+  // and commits the region once after each change.
+  const shown = useRef(emptyMetrics);
 
   const registerHeader = useCallback<HeaderRegistration>(
     (element) => {
@@ -150,7 +153,9 @@ export function useOverlayMetrics({
     const measure = () => {
       const header = headerInset ? measureHeaders(headers.current) : 0;
       const next = readMetrics(element, tracks.current, header);
-      setMetrics((previous) => (isShallowEqual(previous, next) ? previous : next));
+      if (isShallowEqual(shown.current, next)) return;
+      shown.current = next;
+      setMetrics(next);
     };
     const unwatch = observer.watch(() => [...headers.current, tracks.current.x, tracks.current.y]);
     const unsubscribe = observer.subscribe(measure);

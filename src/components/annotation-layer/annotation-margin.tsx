@@ -14,6 +14,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { type Annotation, getLayerFrame } from './anchor-geometry.js';
@@ -38,7 +39,10 @@ export interface AnnotationCardState {
 
 export interface AnnotationMarginProps
   extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
-  /** Draws an annotation's card. */
+  /**
+   * Draws an annotation's card. A card draws again when this function changes identity, so keep it
+   * stable (`useCallback`) for cards that draw only when their annotation or state changes.
+   */
   renderCard: (annotation: Annotation, state: AnnotationCardState) => ReactNode;
   /** Space kept between stacked cards, in pixels. Defaults to 8. */
   gap?: number | undefined;
@@ -89,6 +93,9 @@ function isSameGeometry(a: MarginGeometry, b: MarginGeometry): boolean {
 function useMarginGeometry(margin: HTMLElement | null, layer: HTMLElement | null) {
   const cards = useRef(new Map<Key, HTMLElement>());
   const [geometry, setGeometry] = useState<MarginGeometry>({ offset: 0, heights: new Map() });
+  // The last measure, compared here: an equal state set from the commit's own layout effect can
+  // still render the margin and commit once more.
+  const shown = useRef(geometry);
   const measure = () => {
     if (!margin || !layer) return;
     const heights = new Map<Key, number>();
@@ -96,15 +103,14 @@ function useMarginGeometry(margin: HTMLElement | null, layer: HTMLElement | null
     const box = margin.getBoundingClientRect();
     const offset = getLayerFrame(layer).toLocalPoint(box.left, box.top).y + margin.clientTop;
     const next = { offset, heights };
-    setGeometry((current) => (isSameGeometry(current, next) ? current : next));
+    if (isSameGeometry(shown.current, next)) return;
+    shown.current = next;
+    setGeometry(next);
   };
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Card heights and the margin's offset exist only once the cards are committed.
+  // Card heights and the margin's offset exist only once the cards are committed.
   useLayoutEffect(measure);
   useResizeObserver(() => [margin, ...cards.current.values()], measure);
-  const register = (id: Key) => (element: HTMLElement | null) => {
-    if (element) cards.current.set(id, element);
-    else cards.current.delete(id);
-  };
+  const register = useRefsByKey(cards);
   return { geometry, cards, register };
 }
 
@@ -160,14 +166,32 @@ function useMarginLayout(
   return { ...context, placements, tabStop, height, byId, cards, register, activate, leave };
 }
 
+/**
+ * A ref callback per key that files its element under that key in `elements`. The lookup and each
+ * callback keep their identity, so an entry drawn with one need not render again.
+ */
+function useRefsByKey<T extends HTMLElement>(elements: RefObject<Map<Key, T>>) {
+  const [refOf] = useState(() => {
+    const callbacks = new Map<Key, (element: T | null) => void>();
+    return (id: Key) => {
+      let callback = callbacks.get(id);
+      if (!callback) {
+        callback = (element) => {
+          if (element) elements.current.set(id, element);
+          else elements.current.delete(id);
+        };
+        callbacks.set(id, callback);
+      }
+      return callback;
+    };
+  });
+  return refOf;
+}
+
 /** Keeps each annotation's element by its id, for moving focus between them. */
 function useElementMap<T extends HTMLElement>() {
   const elements = useRef(new Map<Key, T>());
-  const register = (id: Key) => (element: T | null) => {
-    if (element) elements.current.set(id, element);
-    else elements.current.delete(id);
-  };
-  return { elements, register };
+  return { elements, register: useRefsByKey(elements) };
 }
 
 /** Arrow keys, Home and End on an entry focus another: its card, or in icons its marker. */
@@ -182,6 +206,20 @@ function moveFocusFrom(
     const card = placements[step(index, placements.length - 1)];
     if (card) targets.current.get(card.id)?.focus();
   };
+}
+
+/** The cards' handlers, which keep their identity and call the latest render's, so a card need not render again. */
+function useCardHandlers(
+  activate: (id: Key) => void,
+  onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void,
+) {
+  const latest = useLatest({ activate, onKeyDown });
+  const [handlers] = useState(() => ({
+    onActivate: (annotation: Annotation) => latest.current.activate(annotation.id),
+    onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) =>
+      latest.current.onKeyDown(event, index),
+  }));
+  return handlers;
 }
 
 /** An entry's place: its top inline, and its inline-start edge when the caller gives one. */
@@ -220,31 +258,32 @@ export function AnnotationMargin({
   const { open, toggle } = useOpenKeys(openKeys, defaultOpenKeys, onOpenChange);
   const isIcons = presentation === 'icons';
   const onKeyDown = moveFocusFrom(placements, isIcons ? markers.elements : cards);
+  const cardHandlers = useCardHandlers(layout.activate, onKeyDown);
   const entry = (card: (typeof placements)[number], index: number) => {
     const annotation = requireDefined(layout.byId.get(card.id));
     const isActive = card.id === currentKey;
-    const shared = {
-      onFocus: () => layout.activate(card.id),
-      style: toPlace(card.top, getInlineOffset?.(annotation)),
-    };
     if (!isIcons) {
       return (
         <AnnotationCardEntry
           key={toKeyIdentity(card.id)}
-          {...shared}
-          cardRef={layout.register(card.id)}
+          {...cardHandlers}
+          annotation={annotation}
+          index={index}
+          isActive={isActive}
+          isOrphaned={card.isOrphaned}
           isTabStop={card.id === layout.tabStop}
-          state={{ isActive, isOrphaned: card.isOrphaned }}
-          onKeyDown={(event) => onKeyDown(event, index)}
-        >
-          {renderCard(annotation, { isActive, isOrphaned: card.isOrphaned })}
-        </AnnotationCardEntry>
+          top={card.top}
+          inset={getInlineOffset?.(annotation)}
+          cardRef={layout.register(card.id)}
+          renderCard={renderCard}
+        />
       );
     }
     return (
       <AnnotationMarkerEntry
         key={toKeyIdentity(card.id)}
-        {...shared}
+        onFocus={() => layout.activate(card.id)}
+        style={toPlace(card.top, getInlineOffset?.(annotation))}
         annotation={annotation}
         state={{ isActive, isOrphaned: card.isOrphaned, isOpen: open.has(card.id) }}
         index={index}

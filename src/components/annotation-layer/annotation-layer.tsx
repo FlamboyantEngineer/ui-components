@@ -8,6 +8,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
@@ -79,12 +80,17 @@ function useMeasuredTargets(
   content: ReactNode,
 ) {
   const [measured, setMeasured] = useState<ReadonlyMap<Key, MeasuredAnchor>>(new Map());
+  // The last measure, compared here: an equal state set from the commit's own layout effect can
+  // still render the layer and commit once more.
+  const shown = useRef(measured);
   const latestRef = useLatest({ layer, annotations });
   const remeasure = useCallback(() => {
     const { layer, annotations } = latestRef.current;
     if (!layer) return;
     const next = measureTargets(layer, annotations);
-    setMeasured((current) => (isSameMeasurement(current, next) ? current : next));
+    if (isSameMeasurement(shown.current, next)) return;
+    shown.current = next;
+    setMeasured(next);
   }, [latestRef]);
   // Measures when the layer, the annotations or the content change, which `remeasure` reads.
   useLayoutEffect(() => remeasure(), [remeasure, layer, annotations, content]);

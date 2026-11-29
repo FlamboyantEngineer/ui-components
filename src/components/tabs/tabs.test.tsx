@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { Profiler, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -77,6 +77,26 @@ describe('Tabs', () => {
     expectHooksMatchSpec(container, 'TABS', {
       slots: ['list', 'tab', 'indicator', 'label', 'panel'],
     });
+  });
+
+  it('UIC-TABS-1.1 commits once when its tab list is drawn again unchanged', () => {
+    let commits = 0;
+    const counted = () => (
+      <Profiler id="tabs" onRender={() => (commits += 1)}>
+        <Tabs>
+          <TabsList aria-label="Sections">
+            <TabsTrigger id="one">One</TabsTrigger>
+            <TabsTrigger id="two">Two</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </Profiler>
+    );
+    const { rerender } = render(counted());
+    for (let draw = 0; draw < 4; draw += 1) {
+      commits = 0;
+      rerender(counted());
+      expect(commits).toBe(1);
+    }
   });
 
   it('UIC-TABS-1.1 follows a controlled selection and an uncontrolled default', async () => {

@@ -2,6 +2,7 @@
 
 import {
   type JSX,
+  memo,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -225,9 +226,14 @@ function MovableTab({ reorder, ...props }: TabItemProps & { reorder: TabReorder;
 /**
  * One tab. With `href` it renders a link that navigates through the provider's router
  * (`UiProvider` `navigate`) when selected. In a list that takes them it draws a close mark, renames
- * in place, drags and opens a menu of its actions.
+ * in place, drags and opens a menu of its actions. A tab drawn again with equal props renders
+ * nothing: React Aria rebuilds its collection, and commits once more, for every collection item
+ * that renders with a new props object.
  */
-export function TabsTrigger({ id, ...props }: TabsTriggerProps): ReactElement {
+export const TabsTrigger = memo(function TabsTrigger({
+  id,
+  ...props
+}: TabsTriggerProps): ReactElement {
   const actions = useContext(TabActionsContext);
   const { reorder } = actions;
   // The list's actions, its panels and its selection all work on the collection key.
@@ -237,4 +243,4 @@ export function TabsTrigger({ id, ...props }: TabsTriggerProps): ReactElement {
   ) : (
     <TabItem {...props} id={key} actions={actions} />
   );
-}
+});

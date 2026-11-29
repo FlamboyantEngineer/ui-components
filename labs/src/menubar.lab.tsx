@@ -128,7 +128,8 @@ function ApplicationBar() {
             Full screen
           </MenuItem>
         </MenubarMenu>
-        <MenubarMenu label="Help" items={helpEntries} onAction={onAction} />
+        {/* Built only while the Help menu is open (UIC-MENUBAR-2.8). */}
+        <MenubarMenu label="Help" items={() => helpEntries} onAction={onAction} />
       </Menubar>
       <Feedback name="Action">{last}</Feedback>
       <Feedback name="Panels">{list(panels)}</Feedback>

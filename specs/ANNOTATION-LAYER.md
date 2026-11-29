@@ -47,9 +47,11 @@ Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/
 
 `AnnotationMargin` shall render a `ui-annotation-layer__margin` element (`role="list"`, named by the caller's labelling props or the provider's `annotations` string) holding one `ui-annotation-layer__card` (`role="listitem"`) per annotation of the layer around it, in the order of their anchors from the top and then the annotations without an anchor. Each card holds what `renderCard(annotation, { isActive, isOrphaned })` returns and publishes `data-active` for the active annotation and `data-orphaned` for one without an anchor (a target scrolled or clipped out of view still is one, UIC-ANNOTATION-LAYER-1.5). A margin outside an `AnnotationLayer` throws.
 
+A card draws again only when its annotation (by identity), its state, its tab stop, its place or `renderCard` changes, so a layer drawn again with the same annotations and a `renderCard` that keeps its identity draws no card, and a card whose anchor moved draws that card alone. A measure of the targets or of the margin that finds what the last one found sets no state, so such a layer commits once.
+
 Numeric and text IDs, such as `1` and `'1'`, identify distinct entries, for the cards and for the layer's marks; removing one preserves the other entry's rendered card and marks.
 
-Implementation: `src/components/annotation-layer/annotation-margin.tsx`, `src/components/annotation-layer/annotation-context.ts`, `src/components/annotation-layer/annotation-layer.tsx`, `src/core/strings/diff.ts`
+Implementation: `src/components/annotation-layer/annotation-margin.tsx`, `src/components/annotation-layer/annotation-card-entry.tsx`, `src/components/annotation-layer/annotation-context.ts`, `src/components/annotation-layer/annotation-layer.tsx`, `src/core/strings/diff.ts`
 Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/annotation-layer.spec.ts`
 
 ### UIC-ANNOTATION-LAYER-2.2 - Stacking without overlap
