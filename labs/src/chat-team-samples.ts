@@ -29,7 +29,8 @@ export const teamMessages: ChatMessageData[] = [
     text: 'Morning! Who is in for the hike next weekend?',
   }),
   textMessage({
-    id: 'team-2',
+    // A date separator in this conversation has the same grouping key.
+    id: 'date-2026-04-18',
     authorId: 'ana',
     time: '2026-04-18T09:01:00',
     text: 'I can drive four people.',

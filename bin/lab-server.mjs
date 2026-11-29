@@ -2,8 +2,10 @@
 // Node's built-in modules, so the package can ship it for libraries built on this one to serve their
 // own labs (`ui-components-labs`, UIC-LABS-4.3). `bin/serve-labs.mjs` is its command line.
 
+import { once } from 'node:events';
 import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { isIPv6 } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
 /** Where the lab server listens unless told otherwise. */
@@ -105,18 +107,13 @@ export async function listenLabServer({
   strictPort = false,
 }) {
   const server = createLabServer(realpathSync(resolve(dir)));
-  const last = strictPort || port === 0 ? port : port + PORT_ATTEMPTS - 1;
+  const last = strictPort || port === 0 ? port : Math.min(65535, port + PORT_ATTEMPTS - 1);
   for (let candidate = port; ; candidate += 1) {
     try {
-      await new Promise((done, fail) => {
-        server.once('error', fail);
-        server.listen(candidate, host, () => {
-          server.off('error', fail);
-          done(undefined);
-        });
-      });
+      server.listen(candidate, host);
+      await once(server, 'listening');
       const { port: bound } = /** @type {import('node:net').AddressInfo} */ (server.address());
-      return { server, url: `http://${host}:${bound}/` };
+      return { server, url: `http://${isIPv6(host) ? `[${host}]` : host}:${bound}/` };
     } catch (error) {
       const busy = /** @type {NodeJS.ErrnoException} */ (error).code === 'EADDRINUSE';
       if (!busy || candidate >= last) throw error;

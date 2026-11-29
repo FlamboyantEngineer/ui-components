@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLatest } from '../../utils/use-latest.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 
 /** What a step's `prepare` receives: aborted once the step no longer waits for it. */
 export interface TourPrepareContext {
@@ -69,13 +70,13 @@ export function useTargetWait(
   key: string,
   options: { isReady: boolean; hasTarget: boolean; timeout: number },
 ) {
-  const [expired, setExpired] = useState<string | null>(null);
+  const [isExpired, setExpired] = useStateFor(key, false);
   const { isReady, hasTarget, timeout } = options;
-  const isWaiting = isReady && !hasTarget && timeout > 0 && expired !== key;
+  const isWaiting = isReady && !hasTarget && timeout > 0 && !isExpired;
   useEffect(() => {
     if (!isWaiting) return undefined;
-    const timer = setTimeout(() => setExpired(key), timeout);
+    const timer = setTimeout(() => setExpired(true), timeout);
     return () => clearTimeout(timer);
-  }, [isWaiting, key, timeout]);
+  }, [isWaiting, setExpired, timeout]);
   return isWaiting;
 }

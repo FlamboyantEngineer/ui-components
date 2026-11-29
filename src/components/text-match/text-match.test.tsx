@@ -136,6 +136,12 @@ describe('accent-insensitive matching', () => {
   });
 
   it('UIC-TEXT-MATCH-1.2 never ends a range between a letter and its combining mark', () => {
+    const variation = '字\u{E0100}';
+    expect(textMatchesTerms(variation, ['字'])).toBe(false);
+    expect(findTermRanges(variation, ['字'])).toEqual([]);
+    expect(findTermRanges(variation, ['字'], { ignoreAccents: true })).toEqual([
+      { start: 0, end: variation.length, term: 0 },
+    ]);
     const decomposed = 'cafe\u0301 noir';
     // Without ignoreAccents a match that would stop before the mark does not count at all.
     expect(findTermRanges(decomposed, ['cafe'])).toEqual([]);

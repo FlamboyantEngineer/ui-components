@@ -108,7 +108,7 @@ function kindOfType(type: string): AttachmentKind {
  * `application/octet-stream`.
  */
 export function getAttachmentKind(mediaType: string, name: string): AttachmentKind {
-  const type = mediaType.trim().toLowerCase();
+  const type = mediaType.split(';', 1)[0]?.trim().toLowerCase() ?? '';
   if (!genericTypes.has(type)) return kindOfType(type);
   const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '';
   return readOwn(extensionKinds, extension) ?? 'file';

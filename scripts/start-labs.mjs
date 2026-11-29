@@ -26,6 +26,7 @@ const BUILD_SOURCES = [
   'tsconfig.json',
   'scripts/build-labs.mjs',
   'scripts/lib/labs.mjs',
+  'scripts/lib/react-aria-locales.mjs',
   'scripts/lib/reference-stylesheet.mjs',
   'scripts/lib/fonts.mjs',
 ];

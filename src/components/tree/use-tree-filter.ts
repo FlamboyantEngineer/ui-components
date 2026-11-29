@@ -6,7 +6,11 @@
 import { useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { mapTree } from '../../utils/map-tree.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/text-match.js';
+import {
+  createFoldedTermsTest,
+  normalizeMatchText,
+  splitMatchTerms,
+} from '../text-match/match-ranges.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 import type { TreeExpansion } from './use-tree-expansion.js';
 
@@ -117,11 +121,11 @@ export function useTreeFilter<T extends TreeItemData>(
   const isFiltering = filterText.trim() !== '';
   const result = useMemo(() => {
     if (!isFiltering) return null;
-    const terms = splitMatchTerms(filterText);
+    const matches = createFoldedTermsTest(splitMatchTerms(filterText));
     const context: FilterContext<T> = {
       isMatch(item) {
         const text = getTextValue(item);
-        return filter ? filter(text, filterText) : textMatchesTerms(text, terms);
+        return filter ? filter(text, filterText) : matches(normalizeMatchText(text));
       },
       getChildren,
       children: new Map(),

@@ -187,6 +187,17 @@ function ThemeFields({ bar }: { bar: BarState }) {
   );
 }
 
+/** Replaces only the index link's settings, keeping its relative path, other query and fragment. */
+function indexLink(href: string, settings: LabSettings): string {
+  const hashAt = href.indexOf('#');
+  const fragment = hashAt < 0 ? '' : href.slice(hashAt);
+  const base = hashAt < 0 ? href : href.slice(0, hashAt);
+  const queryAt = base.indexOf('?');
+  const path = queryAt < 0 ? base : base.slice(0, queryAt);
+  const query = queryAt < 0 ? '' : base.slice(queryAt);
+  return path + settingsSearch(settings, query) + fragment;
+}
+
 /**
  * The top bar of a lab page: the page's name, a link back to the lab index, the stylesheet picker
  * and the theme switch. `mountLabBar` draws it in an isolated shadow root and applies its changes.
@@ -201,7 +212,7 @@ export function LabBar({ title, defaultSettings, indexHref, onChange, ref }: Lab
     <div ref={ref} data-lab-part="bar">
       <div data-lab-part="title">
         {indexHref === null ? null : (
-          <a data-lab-part="back" href={`${indexHref}${settingsSearch(bar.settings)}`}>
+          <a data-lab-part="back" href={indexLink(indexHref, bar.settings)}>
             All labs
           </a>
         )}

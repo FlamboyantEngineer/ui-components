@@ -726,6 +726,26 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(onSave).toHaveBeenCalledWith('Changed');
   });
 
+  it('UIC-INLINE-EDIT-1.4 saves on leaving after a pointer press is cancelled', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <>
+        <InlineEdit label="Title" value="Rye loaf" onSave={onSave} />
+        <button type="button">Next</button>
+      </>,
+    );
+    await user.click(read());
+    await user.keyboard('Seeded');
+    const input = textbox();
+    await user.pointer({ target: input, keys: '[MouseLeft>]' });
+
+    fireEvent.pointerCancel(input, { pointerId: 1 });
+    await user.tab();
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith('Seeded'));
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+  });
+
   it('UIC-INLINE-EDIT-1.2 takes no focus when its effects run again over the same state', () => {
     render(
       <StrictMode>

@@ -33,6 +33,7 @@ const supported = [
 const seasons = {
   January: new Date('2028-01-15T12:00:00Z'),
   July: new Date('2028-07-15T12:00:00Z'),
+  Unknown: new Date(NaN),
 };
 
 function SupportedZones() {
@@ -56,6 +57,7 @@ function SupportedZones() {
         options={[
           { value: 'January', label: 'January' },
           { value: 'July', label: 'July' },
+          { value: 'Unknown', label: 'Unknown' },
         ]}
         value={season}
         onChange={(next) => setSeason(next as keyof typeof seasons)}
@@ -81,7 +83,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Supported zones and daylight saving time"
-      description="A host's set of zones, including half- and quarter-hour offsets. Switch the reference month: New York, London, Paris, Adelaide, Lord Howe (half an hour) and Chatham move their offsets and their order. Type a name (India), an identifier (kolkata) or an offset (+05:45) to filter."
+      description="A host's set of zones, including half- and quarter-hour offsets. Switch the reference month: New York, London, Paris, Adelaide, Lord Howe (half an hour) and Chatham move their offsets and their order. Choose Unknown to see zone names without offsets. Type a name (India), an identifier (kolkata) or an offset (+05:45) to filter."
     >
       <SupportedZones />
     </LabSection>

@@ -84,6 +84,29 @@ describe('groupChatMessages', () => {
     expect(items[1]).toMatchObject({ kind: 'message', message: messages[0] });
   });
 
+  it('UIC-CHAT-TRANSCRIPT-6.1 keeps opaque message ids and picks unused divider keys', () => {
+    const ids = ['unread', '#unread', 'date-2026-04-20', '#date-2026-04-20'];
+    const messages = ids.map((id) => by('ana', id, '2026-04-20T08:00:00Z'));
+    const options = { ...inUtc, firstUnreadId: 'unread' };
+    const items = groupChatMessages(messages, options);
+    const keys = items.map((item) => item.key);
+    expect(items.filter((item) => item.kind === 'message').map((item) => item.key)).toEqual(ids);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(groupChatMessages([...messages], options).map((item) => item.key)).toEqual(keys);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-6.1 distinguishes a day that returns when clocks move past midnight', () => {
+    const messages = [
+      by('ana', 'a', '1988-10-30T01:59:00Z'),
+      by('ana', 'b', '1988-10-30T02:00:00Z'),
+      by('ana', 'c', '1988-10-30T02:01:00Z'),
+    ];
+    const items = groupChatMessages(messages, { timeZone: 'America/Goose_Bay' });
+    const dates = items.filter((item) => item.kind === 'date');
+    expect(dates.map((item) => item.date)).toEqual(['1988-10-29', '1988-10-30', '1988-10-29']);
+    expect(new Set(dates.map((item) => item.key)).size).toBe(3);
+  });
+
   it('UIC-CHAT-TRANSCRIPT-6.1 starts no day for a message whose time cannot be read', () => {
     const messages = [by('ana', 'm1', '2026-04-20T08:00:00'), by('ana', 'm2', 'later')];
     expect(describeItems(groupChatMessages(messages, inUtc))).toEqual([

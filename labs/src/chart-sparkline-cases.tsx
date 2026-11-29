@@ -70,6 +70,12 @@ function CalendarEdges() {
     range: [0, 100],
     timeZone: 'UTC',
   });
+  const spring = createTimeScale({
+    domain: ['2026-03-29T00:00', '2026-03-29T12:00'],
+    range: [0, 100],
+    timeZone: 'Europe/Paris',
+    locale: 'en-GB',
+  });
   return (
     <>
       <p>
@@ -78,6 +84,15 @@ function CalendarEdges() {
           {limit
             .ticks({ unit: 'day' })
             .map((tick) => tick.value)
+            .join(', ')}
+        </output>
+      </p>
+      <p>
+        Three-hour intervals on the morning the clocks change in Paris:{' '}
+        <output data-lab-output="clock-change">
+          {spring
+            .ticks({ count: 5 })
+            .map((tick) => tick.label)
             .join(', ')}
         </output>
       </p>

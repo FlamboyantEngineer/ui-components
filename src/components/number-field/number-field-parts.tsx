@@ -144,7 +144,10 @@ export function toModifiedPressProps(
     onMouseDownCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (event.button === 0 && (event.shiftKey || event.altKey)) event.preventDefault();
     },
-    onClickCapture: block,
+    onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
+      if (event.detail === 0) take(event);
+      else block(event);
+    },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Enter' || event.key === ' ') take(event);
     },

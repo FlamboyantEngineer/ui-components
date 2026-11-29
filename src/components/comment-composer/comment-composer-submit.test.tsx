@@ -98,6 +98,27 @@ describe('CommentComposer submission', () => {
     expect(box()).toHaveValue('');
   });
 
+  it.each(['getItem', 'setItem'] as const)(
+    'UIC-COMMENT-COMPOSER-1.3 settles a send after the original adapter refuses %s',
+    async (method) => {
+      const user = userEvent.setup();
+      const storage = createMemoryStorage({ A: '"Comment A"', B: '"Draft B"' });
+      const accepted = deferred();
+      const onSubmit = () => accepted.promise;
+      const { rerenderWith } = renderInStorage(storage, { persistKey: 'A', onSubmit });
+      await user.click(submitButton());
+      rerenderWith(storage, { persistKey: 'B', onSubmit });
+      const denied = vi.spyOn(storage, method).mockImplementation(() => {
+        throw new Error('Storage unavailable');
+      });
+      await act(async () => accepted.resolve());
+      expect(denied).toHaveBeenCalled();
+      denied.mockRestore();
+      expect(box()).toHaveValue('Draft B');
+      expect(storage.getItem('A')).toBe('"Comment A"');
+    },
+  );
+
   it('UIC-COMMENT-COMPOSER-1.3 leaves the newer draft when a submit is refused late', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage({ A: '"Comment A"', B: '"Draft B"' });

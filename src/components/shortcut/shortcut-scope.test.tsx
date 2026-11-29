@@ -174,6 +174,43 @@ describe('ShortcutScope and useShortcut', () => {
     expect(ran).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-SHORTCUT-4.3 expires only the shortcuts whose own deadline has passed', () => {
+    vi.useFakeTimers();
+    const ran = vi.fn();
+    render(
+      <>
+        <Action name="Inbox" shortcut={['G', 'I']} sequenceTimeout={500} onPress={ran} />
+        <Action name="Drafts" shortcut={['G', 'D']} sequenceTimeout={2000} onPress={ran} />
+      </>,
+    );
+    press({ key: 'g' });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(press({ key: 'i' }).defaultPrevented).toBe(false);
+    press({ key: 'g' });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    press({ key: 'd' });
+    expect(ran.mock.calls).toEqual([['Drafts']]);
+  });
+
+  it('UIC-SHORTCUT-4.3 keeps waiting for a registered sequence when its peer unmounts', () => {
+    const ran = vi.fn();
+    const inbox = <Action name="Inbox" shortcut={['G', 'I']} onPress={ran} />;
+    const { rerender } = render(
+      <>
+        {inbox}
+        <Action name="Drafts" shortcut={['G', 'D']} onPress={ran} />
+      </>,
+    );
+    press({ key: 'g' });
+    rerender(<>{inbox}</>);
+    press({ key: 'i' });
+    expect(ran.mock.calls).toEqual([['Inbox']]);
+  });
+
   it('UIC-SHORTCUT-4.3 waits through the repeats of a held first key', () => {
     const ran = vi.fn();
     render(<Action name="Inbox" shortcut={['G', 'I']} onPress={ran} />);

@@ -36,6 +36,7 @@ function checkout(files: Record<string, number>) {
     'tooling/lib/script.mjs',
     'scripts/lib/root.mjs',
     'scripts/lib/labs.mjs',
+    'scripts/lib/react-aria-locales.mjs',
     'scripts/lib/reference-stylesheet.mjs',
     'scripts/lib/fonts.mjs',
     'bin/serve-labs.mjs',
@@ -112,6 +113,12 @@ describe('lab start', () => {
   it('UIC-LABS-1.3 rebuilds after the stylesheet build targets change', () => {
     expect(dryRun(checkout({ ...upToDate, 'scripts/lib/reference-stylesheet.mjs': 400 }))).toEqual([
       'npm run build:labs: scripts/lib/reference-stylesheet.mjs changed since the last build',
+    ]);
+  });
+
+  it('UIC-LABS-1.3 rebuilds after the lab locale selection changes', () => {
+    expect(dryRun(checkout({ ...upToDate, 'scripts/lib/react-aria-locales.mjs': 400 }))).toEqual([
+      'npm run build:labs: scripts/lib/react-aria-locales.mjs changed since the last build',
     ]);
   });
 

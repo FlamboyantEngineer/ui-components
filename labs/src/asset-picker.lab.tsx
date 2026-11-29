@@ -109,7 +109,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Failed search"
-      description="A search that fails says so in the grid; nothing can be inserted."
+      description="An offline search displays and announces its failure. Insert stays disabled."
     >
       <div data-lab-demo="failed" style={{ maxWidth: 520 }}>
         <AssetPicker

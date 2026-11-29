@@ -17,6 +17,20 @@ describe('useStateFor', () => {
     expect(result.current[1]).not.toBe(set);
   });
 
+  it('UIC-TABLE-17.3 retains numeric reset keys including NaN and both signs of zero', () => {
+    const { result, rerender } = renderHook(({ owner }) => useStateFor(owner, 0), {
+      initialProps: { owner: Number.NaN },
+    });
+    act(() => result.current[1](5));
+    rerender({ owner: Number.NaN });
+    expect(result.current[0]).toBe(5);
+    rerender({ owner: -0 });
+    expect(result.current[0]).toBe(0);
+    act(() => result.current[1](6));
+    rerender({ owner: 0 });
+    expect(result.current[0]).toBe(6);
+  });
+
   it('UIC-TEXT-DIFF-2.2 UIC-SEARCH-PANE-2.2 starts from the initial value when an owner returns', () => {
     const { result, rerender } = renderHook(({ owner }) => useStateFor(owner, 0), {
       initialProps: { owner: 1 },

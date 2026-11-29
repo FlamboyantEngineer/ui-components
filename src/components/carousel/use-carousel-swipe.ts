@@ -1,7 +1,7 @@
 'use client';
 
 import { type MouseEvent, type PointerEvent, useRef, useState } from 'react';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isElement } from '../../utils/is-element.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 
 /** The distance in pixels a pointer travels before the carousel reads its direction. */
@@ -64,7 +64,7 @@ function findStep(dx: number, direction: 'ltr' | 'rtl'): -1 | 1 {
 }
 
 function startsOwnGesture(target: EventTarget | null, viewport: Element): boolean {
-  const owner = isHTMLElement(target) ? target.closest(ownGestureSelector) : null;
+  const owner = isElement(target) ? target.closest(ownGestureSelector) : null;
   return owner !== null && viewport.contains(owner);
 }
 

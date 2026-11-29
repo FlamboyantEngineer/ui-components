@@ -31,7 +31,7 @@ interface ShortcutEntry {
 interface Registry {
   entries: Set<ShortcutEntry>;
   /** A sequence under way: the shortcuts it may still complete and the next step they await. */
-  pending: { candidates: ShortcutEntry[]; step: number; timer: number } | null;
+  pending: { candidates: Map<ShortcutEntry, number>; step: number } | null;
   owner: Document;
   listener: (event: KeyboardEvent) => void;
 }
@@ -130,8 +130,18 @@ function rankEntries(registry: Registry, event: KeyboardEvent): ShortcutEntry[] 
     .map(({ entry }) => entry);
 }
 
+function removeCandidate(registry: Registry, entry: ShortcutEntry) {
+  const pending = registry.pending;
+  if (!pending) return;
+  registry.owner.defaultView?.clearTimeout(pending.candidates.get(entry));
+  pending.candidates.delete(entry);
+  if (pending.candidates.size === 0) registry.pending = null;
+}
+
 function clearPending(registry: Registry) {
-  if (registry.pending) registry.owner.defaultView?.clearTimeout(registry.pending.timer);
+  if (!registry.pending) return;
+  for (const timer of registry.pending.candidates.values())
+    registry.owner.defaultView?.clearTimeout(timer);
   registry.pending = null;
 }
 
@@ -149,10 +159,16 @@ function advance(registry: Registry, event: KeyboardEvent, found: ShortcutEntry[
     leader.current.onPress(event);
     return;
   }
-  const candidates = found.filter((entry) => entry.current.steps.length > step);
-  const timeout = Math.max(...candidates.map((entry) => entry.current.sequenceTimeout));
-  const timer = registry.owner.defaultView?.setTimeout(() => clearPending(registry), timeout) ?? 0;
-  registry.pending = { candidates, step, timer };
+  const candidates = new Map<ShortcutEntry, number>();
+  for (const entry of found) {
+    if (entry.current.steps.length <= step) continue;
+    const timer = registry.owner.defaultView?.setTimeout(
+      () => removeCandidate(registry, entry),
+      entry.current.sequenceTimeout,
+    );
+    candidates.set(entry, timer ?? 0);
+  }
+  registry.pending = { candidates, step };
 }
 
 function matchesStep(entry: ShortcutEntry, step: number, event: KeyboardEvent): boolean {
@@ -174,7 +190,7 @@ function handleKeyDown(registry: Registry, event: KeyboardEvent) {
   const ranked = rankEntries(registry, event);
   if (pending) {
     const next = ranked.filter(
-      (entry) => pending.candidates.includes(entry) && matchesStep(entry, pending.step, event),
+      (entry) => pending.candidates.has(entry) && matchesStep(entry, pending.step, event),
     );
     if (next.length > 0) {
       advance(registry, event, next);
@@ -207,7 +223,7 @@ export function registerShortcut(owner: Document, entry: ShortcutEntry): () => v
   current.entries.add(entry);
   return () => {
     current.entries.delete(entry);
-    if (current.pending?.candidates.includes(entry)) clearPending(current);
+    removeCandidate(current, entry);
     if (current.entries.size === 0) owner.removeEventListener('keydown', current.listener);
   };
 }

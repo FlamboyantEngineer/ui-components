@@ -6,6 +6,7 @@ import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useHover, useLocale, usePress } from '../../primitives/index.js';
+import { normalizeCount } from '../../utils/count.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
@@ -47,6 +48,17 @@ interface GridCellProps {
 
 function isSameSize(left: GridSize, right: GridSize): boolean {
   return left.rows === right.rows && left.columns === right.columns;
+}
+
+function normalizeBounds(
+  rows: number | undefined,
+  columns: number | undefined,
+  fallback: number,
+): GridSize {
+  return {
+    rows: Math.max(1, normalizeCount(rows) ?? fallback),
+    columns: Math.max(1, normalizeCount(columns) ?? fallback),
+  };
 }
 
 function clampSize(size: GridSize, max: GridSize): GridSize {
@@ -158,10 +170,10 @@ function useGridPreview(max: GridSize, autoFocus: boolean) {
 export function GridSizePicker({
   ref,
   onSelect,
-  maxRows = 10,
-  maxColumns = 10,
-  minRows = 5,
-  minColumns = 5,
+  maxRows,
+  maxColumns,
+  minRows,
+  minColumns,
   isDisabled: ownDisabled,
   autoFocus = false,
   className,
@@ -170,7 +182,7 @@ export function GridSizePicker({
 }: GridSizePickerProps) {
   const strings = useUiStrings();
   const isDisabled = useScopedDisabled(ownDisabled);
-  const max = { rows: maxRows, columns: maxColumns };
+  const max = normalizeBounds(maxRows, maxColumns, 10);
   const { preview, focused, setPreview, focusCell, move, focusRef, gridProps } = useGridPreview(
     max,
     autoFocus,
@@ -180,7 +192,7 @@ export function GridSizePicker({
     rows: Math.max(preview.rows, focused.rows),
     columns: Math.max(preview.columns, focused.columns),
   };
-  const shown = getShownGridSize(reach, { min: { rows: minRows, columns: minColumns }, max });
+  const shown = getShownGridSize(reach, { min: normalizeBounds(minRows, minColumns, 5), max });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!isDisabled) move(event);
   };

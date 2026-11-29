@@ -21,35 +21,40 @@ export function headingAnchor(heading) {
     .replace(/\s/g, '-');
 }
 
-/** Lines outside fenced code blocks, with inline code removed. */
+/** Preserve line numbers while omitting fenced examples, including shorter fences inside them. */
 function proseLines(text) {
-  let fenced = false;
+  let fence = '';
   return text.split('\n').map((line) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fenced = !fenced;
+    const [, marker = '', rest = ''] = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (fence) {
+      if (marker.startsWith(fence) && !rest.trim()) fence = '';
       return '';
     }
-    return fenced ? '' : line.replace(/`[^`]*`/g, '');
+    if (marker && !(marker[0] === '`' && rest.includes('`'))) {
+      fence = marker;
+      return '';
+    }
+    return line;
   });
 }
 
-const anchorCache = new Map();
-
-/** The anchors of a Markdown file's headings, a repeated heading numbered as GitHub does. */
-function anchorsOf(file) {
-  const cached = anchorCache.get(file);
+/** The anchors of a Markdown file's headings, with a unique suffix for each collision. */
+function anchorsOf(file, cache) {
+  const cached = cache.get(file);
   if (cached) return cached;
   const anchors = new Set();
-  const seen = new Map();
+  const nextSuffix = new Map();
   for (const line of proseLines(readFileSync(file, 'utf8'))) {
-    const heading = line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
-    if (!heading?.[1]) continue;
-    const base = headingAnchor(heading[1]);
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    anchors.add(count === 0 ? base : `${base}-${count}`);
+    const heading = /^ {0,3}#{1,6}\s+(.+)$/.exec(line)?.[1];
+    if (!heading) continue;
+    const base = headingAnchor(heading.replace(/\s+#+\s*$/, ''));
+    let anchor = base;
+    let suffix = nextSuffix.get(base) ?? 1;
+    while (anchors.has(anchor)) anchor = `${base}-${suffix++}`;
+    nextSuffix.set(base, suffix);
+    anchors.add(anchor);
   }
-  anchorCache.set(file, anchors);
+  cache.set(file, anchors);
   return anchors;
 }
 
@@ -61,19 +66,28 @@ function anchorsOf(file) {
  */
 export function findBrokenLinks(root, files) {
   const problems = [];
+  const anchorCache = new Map();
   for (const file of files) {
     const name = relative(root, file);
     proseLines(readFileSync(file, 'utf8')).forEach((line, index) => {
-      for (const [, target = ''] of line.matchAll(LINK)) {
+      for (const [, target = ''] of line.replace(/`[^`]*`/g, '').matchAll(LINK)) {
         if (EXTERNAL.test(target)) continue;
         const [path = '', anchor] = target.split('#');
-        const linked = path === '' ? file : join(dirname(file), decodeURIComponent(path));
         const where = `${name}:${index + 1}`;
+        let linked;
+        let fragment;
+        try {
+          linked = path === '' ? file : join(dirname(file), decodeURIComponent(path));
+          fragment = decodeURIComponent(anchor ?? '');
+        } catch {
+          problems.push(`${where}: invalid percent encoding in ${target}`);
+          continue;
+        }
         if (!existsSync(linked)) {
           problems.push(`${where}: links to ${path}, which does not exist`);
           continue;
         }
-        if (anchor && linked.endsWith('.md') && !anchorsOf(linked).has(anchor)) {
+        if (fragment && linked.endsWith('.md') && !anchorsOf(linked, anchorCache).has(fragment)) {
           problems.push(`${where}: links to #${anchor}, which ${path || name} has no heading for`);
         }
       }

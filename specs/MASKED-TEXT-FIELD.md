@@ -6,7 +6,7 @@
 
 ### UIC-MASKED-TEXT-FIELD-1.1 - Mask
 
-`mask` shall be a pattern of slots and literals: `9` takes a digit, `a` a letter, `A` a letter written in upper case and `*` a letter or a digit; every other character is a literal separator, and `\` makes the next character a literal (`\9`). `tokens` replaces the default tokens (`defaultMaskTokens`) with the caller's, each a one-character `pattern` with an optional `transform`. The field renders a `TextField` whose root also carries `ui-masked-text-field`; without a `placeholder` it shows the mask with `_` in each slot (`(___) ___-____`), and without an `inputMode` a mask of digit slots only asks for the numeric keyboard.
+`mask` shall be a pattern of slots and literals: `9` takes a digit, `a` a letter, `A` a letter written in upper case and `*` a letter or a digit; every other character is a literal separator, and `\` makes the next character a literal (`\9`). `tokens` replaces the default tokens (`defaultMaskTokens`) with the caller's, each a one-character `pattern` with an optional `transform`. Global and sticky token patterns check each character from its start and retain the caller’s `lastIndex`. The field renders a `TextField` whose root also carries `ui-masked-text-field`; without a `placeholder` it shows the mask with `_` in each slot (`(___) ___-____`), and without an `inputMode` a mask of digit slots only asks for the numeric keyboard.
 
 Implementation: `src/components/masked-text-field/masked-text-field.tsx`, `src/components/masked-text-field/text-mask.ts`
 Verification: `src/components/masked-text-field/text-mask.test.ts`, `src/components/masked-text-field/masked-text-field.test.tsx`, `e2e/masked-text-field.spec.ts`
@@ -43,7 +43,7 @@ Verification: `src/components/masked-text-field/masked-text-field.test.tsx`, `e2
 
 ### UIC-MASKED-TEXT-FIELD-2.2 - Backspace and Delete
 
-Backspace with a collapsed caret right after one or more literals shall remove the nearest slot character before them, and Delete right before literals the nearest slot character after them, putting the caret where that character was; elsewhere both keys delete natively. A key with a selection deletes the selection natively.
+Backspace with a collapsed caret right after one or more literals shall remove the nearest slot character before them, and Delete right before literals the nearest slot character after them, putting the caret where that character was; elsewhere both keys delete natively. Each slot or separator occupies one Unicode code point, including characters that take two UTF-16 code units in the input. A key with a selection deletes the selection natively.
 
 Implementation: `src/components/masked-text-field/masked-text-field.tsx`, `src/components/masked-text-field/text-mask.ts`
 Verification: `src/components/masked-text-field/text-mask.test.ts`, `src/components/masked-text-field/masked-text-field.test.tsx`, `e2e/masked-text-field.spec.ts`

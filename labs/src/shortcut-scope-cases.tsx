@@ -13,12 +13,13 @@ import { LabOutput } from './lab-output.js';
 interface ScopedActionProps {
   label: string;
   shortcut: ShortcutChord | ShortcutSequence;
+  sequenceTimeout?: number | undefined;
   onRun: (label: string) => void;
 }
 
 /** A button that runs on its shortcut too, from the one declaration its hints are drawn from. */
-function ScopedAction({ label, shortcut, onRun }: ScopedActionProps) {
-  useShortcut(shortcut, () => onRun(label));
+function ScopedAction({ label, shortcut, sequenceTimeout, onRun }: ScopedActionProps) {
+  useShortcut(shortcut, () => onRun(label), { sequenceTimeout });
   return (
     <span>
       <Button
@@ -40,6 +41,12 @@ function ScopedShortcuts() {
     <div data-lab-demo="shortcut-scopes">
       <ScopedAction label="Show help" shortcut="Shift+?" onRun={setRan} />
       <ScopedAction label="Go to inbox" shortcut={['G', 'I']} onRun={setRan} />
+      <ScopedAction
+        label="Go to drafts"
+        shortcut={['G', 'D']}
+        sequenceTimeout={3000}
+        onRun={setRan}
+      />
       <ShortcutScope data-lab-scope="notes">
         <h3>Notes</h3>
         <ScopedAction label="New note" shortcut="N" onRun={setRan} />
@@ -65,7 +72,7 @@ export function ShortcutScopeCases() {
   return (
     <LabSection
       title="Scoped shortcuts"
-      description="Focus a button in Notes or Tasks and press N: the scope holding focus answers. Shift+? and the sequence G then I answer anywhere outside a field; typing in the title field types. Pausing the task shortcuts silences N there."
+      description="Focus a button in Notes or Tasks and press N: the scope holding focus answers. Shift+? and the sequence G then I answer anywhere outside a field; G then D gives you three seconds to reach drafts. Pausing the task shortcuts silences N there."
     >
       <ScopedShortcuts />
     </LabSection>

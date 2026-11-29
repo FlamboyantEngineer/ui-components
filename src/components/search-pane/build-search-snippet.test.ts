@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildSearchSnippet, type SearchSnippetData } from './build-search-snippet.js';
 
 /** The snippet for the first `match` in `source`. */
@@ -136,6 +136,36 @@ describe('buildSearchSnippet', () => {
       afterLength: 8,
     });
     expect(read(snippet)).toBe('…mûres sont [cuites] à feu…');
+  });
+
+  it('UIC-SEARCH-PANE-4.1 keeps the full match when no context is requested', () => {
+    const snippet = snippetOf('A ripe pear', 'ripe', { beforeLength: 0, afterLength: 0 });
+    expect(snippet).toMatchObject({ start: 2, end: 6, near: '', after: '', match: 'ripe' });
+  });
+
+  it('UIC-SEARCH-PANE-4.1 bounds invalid counts before scanning for word boundaries', () => {
+    const snippet = buildSearchSnippet(
+      { source: 'ripe pears', start: NaN, end: 4.5 },
+      { beforeLength: -1, afterLength: NaN },
+    );
+    expect(snippet).toMatchObject({ start: 0, end: 4, near: '', after: '', match: 'ripe' });
+  });
+
+  it('UIC-SEARCH-PANE-4.1 keeps whole words and Unicode clusters without Intl.Segmenter', () => {
+    const boundaries = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    vi.stubGlobal('Intl', Object.create(Intl, { Segmenter: { value: undefined } }));
+    expect(
+      read(snippetOf(passage, 'syrup', { beforeLength: 20, afterLength: 22, locale: 'en-US' })),
+    ).toBe('…halves in a light [syrup] until a knife slides…');
+    for (const cluster of ['🇫🇷', '👩‍👩‍👧', 'e\u0301', 'ग्‍ष']) {
+      const context = cluster.repeat(8);
+      const source = context + 'match' + context;
+      const valid = new Set([...boundaries.segment(source)].map((part) => part.index));
+      const snippet = snippetOf(source, 'match', { beforeLength: 3, afterLength: 3 });
+      expect(snippet.match).toBe('match');
+      expect(valid.has(snippet.start)).toBe(true);
+      expect(valid.has(snippet.end)).toBe(true);
+    }
   });
 
   it('UIC-SEARCH-PANE-4.1 clamps offsets outside the source', () => {

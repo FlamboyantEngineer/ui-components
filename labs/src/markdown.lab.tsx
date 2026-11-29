@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react';
+import { Button } from '../../src/components/button/index.js';
 import {
   listMarkdownHeadings,
   Markdown,
@@ -188,6 +189,21 @@ function OutlineDemo() {
   );
 }
 
+function RevisedListDemo() {
+  const [revised, setRevised] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setRevised(!revised)}>
+        {revised ? 'Restore paragraph' : 'Continue list'}
+      </Button>
+      <Markdown
+        source={`- First stop\n\n${revised ? '- Second stop' : 'Summary'}\nMore details.`}
+        isStreaming
+      />
+    </>
+  );
+}
+
 function FindDemo() {
   const [query, setQuery] = useState('apple');
   return (
@@ -273,6 +289,12 @@ mountLab(
       description="A long answer streams in chunk by chunk: incomplete emphasis, links, fences and table rows never flash raw markers, code renders through createCodeBlockOverride and [n] markers through createCitationOverride, and only the block a chunk changed renders again."
     >
       <StreamingDemo />
+    </LabSection>
+    <LabSection
+      title="Revised stream"
+      description="Replace a paragraph with the next item in the preceding list."
+    >
+      <RevisedListDemo />
     </LabSection>
     <LabSection
       title="Safe content"

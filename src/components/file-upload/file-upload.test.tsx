@@ -827,43 +827,57 @@ describe('FileUpload', () => {
     const onSelect = vi.fn();
     const onReject = vi.fn();
     let answer: (message: string | null) => void = () => undefined;
-    const validate = () => new Promise<string | null>((resolve) => (answer = resolve));
+    const validate = vi.fn(() => new Promise<string | null>((resolve) => (answer = resolve)));
     const { container, unmount } = render(
-      <FileUpload label="Attach" validate={validate} onSelect={onSelect} onReject={onReject} />,
+      <FileUpload
+        label="Attach"
+        allowsMultiple
+        validate={validate}
+        onSelect={onSelect}
+        onReject={onReject}
+      />,
     );
-    await user.upload(chooser(container), file('a.txt', 'text/plain'));
+    await user.upload(chooser(container), [
+      file('a.txt', 'text/plain'),
+      file('later.txt', 'text/plain'),
+    ]);
     unmount();
     await act(async () => answer(null));
+    expect(validate).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
     expect(onReject).not.toHaveBeenCalled();
   });
 
-  it('UIC-FILE-UPLOAD-1.4 UIC-FILE-UPLOAD-1.6 UIC-FILE-UPLOAD-2.7 abandons pending and queued offers once disabled or read-only', async () => {
-    const user = userEvent.setup({ applyAccept: false });
-    const onSelect = vi.fn();
-    const onReject = vi.fn();
-    const answers: Array<(message: string | null) => void> = [];
-    const validate = () => new Promise<string | null>((resolve) => answers.push(resolve));
-    const props = { label: 'Attach', allowsMultiple: true, validate, onSelect, onReject };
-    const { container, rerender } = render(<FileUpload {...props} />);
-    await user.upload(chooser(container), file('a.txt', 'text/plain'));
-    await user.upload(chooser(container), file('b.txt', 'text/plain'));
-    for (const lock of [{ isDisabled: true }, { isReadOnly: true }]) {
-      rerender(<FileUpload {...props} {...lock} />);
+  it.each(['isDisabled', 'isReadOnly'] as const)(
+    'UIC-FILE-UPLOAD-1.4 UIC-FILE-UPLOAD-1.6 UIC-FILE-UPLOAD-2.7 abandons pending and queued checks once %s',
+    async (lock) => {
+      const user = userEvent.setup({ applyAccept: false });
+      const onSelect = vi.fn();
+      const onReject = vi.fn();
+      const answers: Array<(message: string | null) => void> = [];
+      const validate = () => new Promise<string | null>((resolve) => answers.push(resolve));
+      const props = { label: 'Attach', allowsMultiple: true, validate, onSelect, onReject };
+      const { container, rerender } = render(<FileUpload {...props} />);
+      await user.upload(chooser(container), [
+        file('a.txt', 'text/plain'),
+        file('later.txt', 'text/plain'),
+      ]);
+      await user.upload(chooser(container), file('b.txt', 'text/plain'));
+      rerender(<FileUpload {...props} {...{ [lock]: true }} />);
       await act(async () => answers.forEach((resolve) => resolve('Too wide.')));
       expect(onSelect).not.toHaveBeenCalled();
       expect(onReject).not.toHaveBeenCalled();
       rerender(<FileUpload {...props} />);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    }
-    // The offer queued behind the abandoned one was never checked.
-    expect(answers).toHaveLength(1);
-    const c = file('c.txt', 'text/plain');
-    await user.upload(chooser(container), c);
-    await waitFor(() => expect(answers).toHaveLength(2));
-    await act(async () => answers.at(-1)?.(null));
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith([c]);
-  });
+      // Remaining files in the first offer and the queued offer were never checked.
+      expect(answers).toHaveLength(1);
+      const c = file('c.txt', 'text/plain');
+      await user.upload(chooser(container), c);
+      await waitFor(() => expect(answers).toHaveLength(2));
+      await act(async () => answers.at(-1)?.(null));
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith([c]);
+    },
+  );
 
   it('UIC-FILE-UPLOAD-2.7 hands an answer to the callbacks the upload renders with now', async () => {
     const user = userEvent.setup();
@@ -905,6 +919,23 @@ describe('FileUpload', () => {
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith([fine]));
     expect(onReject).toHaveBeenCalledWith([{ file: broken, reason: 'unchecked' }]);
     expect(screen.getByRole('alert')).toHaveTextContent('1 file could not be checked.');
+  });
+
+  it('UIC-FILE-UPLOAD-2.8 checks the first file even when the drag starts with text', () => {
+    const { container } = render(
+      <FileUpload
+        label="Drop an image"
+        variant="dropzone"
+        acceptedFileTypes={['image/*']}
+        onSelect={() => {}}
+      />,
+    );
+    const zone = requireDefined(container.querySelector('.ui-file-upload__dropzone'));
+    const transfer = filesTransfer([file('notes.txt', 'text/plain')], 'Note');
+    fireEvent.dragEnter(zone, {
+      dataTransfer: { ...transfer, items: transfer.items.toReversed() },
+    });
+    expect(zone).toHaveAttribute('data-drop-reject', 'true');
   });
 
   it('UIC-FILE-UPLOAD-2.8 says during a drag whether the dragged files would be accepted', () => {

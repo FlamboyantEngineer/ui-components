@@ -7,6 +7,11 @@ export type PeriodGranularity = 'month' | 'year';
 /** A period as a count: months since year 0 for a month, the year itself for a year. */
 export type PeriodIndex = number;
 
+export const periodLimits = {
+  month: { first: 12, last: 9999 * 12 + 11 },
+  year: { first: 1, last: 9999 },
+} as const;
+
 const patterns: Record<PeriodGranularity, RegExp> = {
   month: /^(\d{4})-(0[1-9]|1[0-2])$/,
   year: /^(\d{4})$/,
@@ -17,6 +22,7 @@ export function readPeriod(text: string, granularity: PeriodGranularity): Period
   const match = patterns[granularity].exec(text);
   if (!match) return null;
   const year = Number(match[1]);
+  if (year === 0) return null;
   return granularity === 'year' ? year : year * 12 + Number(match[2]) - 1;
 }
 
@@ -34,11 +40,14 @@ function toYear(index: PeriodIndex, granularity: PeriodGranularity): number {
 }
 
 /**
- * The twelve periods a page of the picker shows: page `p` holds periods `12p` to `12p + 11`, so a
+ * Up to twelve representable periods a page of the picker shows: page `p` holds periods `12p` to `12p + 11`, so a
  * page of months is year `p` and a page of years runs from year `12p`.
  */
-export function listPage(page: number): PeriodIndex[] {
-  return Array.from({ length: 12 }, (_, offset) => page * 12 + offset);
+export function listPage(page: number, granularity: PeriodGranularity): PeriodIndex[] {
+  const limits = periodLimits[granularity];
+  const first = Math.max(page * 12, limits.first);
+  const last = Math.min(page * 12 + 11, limits.last);
+  return Array.from({ length: last - first + 1 }, (_, offset) => first + offset);
 }
 
 /** The page that shows a period. */

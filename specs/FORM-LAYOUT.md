@@ -13,14 +13,14 @@ Verification: `src/components/form-layout/form-layout-tree.test.ts`
 
 ### UIC-FORM-LAYOUT-1.2 - Rules and validation
 
-`validateFormLayout(layout, { types, rootAccepts })` shall list every rule the layout breaks, in document order, as `{ id, reason }`: `duplicate-id` for an id seen before, `unknown-type` for a type `types` lacks, `not-container` for children on a type without an arrangement, and `placement` for a node its container's `accepts`, or the top level's `rootAccepts`, refuses. Both rules take every type by default.
+`validateFormLayout(layout, { types, rootAccepts })` shall list every rule the layout breaks, in document order, as `{ id, reason }`: `duplicate-id` for an id seen before, `unknown-type` for a type `types` lacks, `not-container` for children on a type without an arrangement, and `placement` for a node its container's `accepts`, or the top level's `rootAccepts`, refuses. Both rules take every type by default. Children of nodes with duplicate ids are checked against their own container.
 
 Implementation: `src/components/form-layout/form-layout-tree.ts`
 Verification: `src/components/form-layout/form-layout-tree.test.ts`
 
 ### UIC-FORM-LAYOUT-1.3 - Edits
 
-`insertFormLayoutNode`, `moveFormLayoutNode`, `removeFormLayoutNode` and `updateFormLayoutNode` shall return a new layout that keeps every node they do not change, by identity, with its id and `data`. A place (`FormLayoutPlace`) is a container's id, or null for the top level, and an index; a move's index counts the container's children without the moved node. `canPlaceFormLayoutNode` refuses a place whose container is missing, is not a container or refuses the type, and a move of a locked node or of a node into itself. `nextFormLayoutPlace` gives the next place in document order, through and out of containers, that the node's type may go to.
+`insertFormLayoutNode`, `moveFormLayoutNode`, `removeFormLayoutNode` and `updateFormLayoutNode` shall return a new layout that keeps every node they do not change, by identity, with its id and `data`. A move to a missing container, the moved node itself or its descendant returns the original layout. A place (`FormLayoutPlace`) is a container's id, or null for the top level, and an index; a move's index counts the container's children without the moved node. `canPlaceFormLayoutNode` refuses a place whose container is missing, is not a container or refuses the type, and a move of a locked node or of a node into itself. `nextFormLayoutPlace` gives the next place in document order, through and out of containers, that the node's type may go to.
 
 Implementation: `src/components/form-layout/form-layout-tree.ts`
 Verification: `src/components/form-layout/form-layout-tree.test.ts`

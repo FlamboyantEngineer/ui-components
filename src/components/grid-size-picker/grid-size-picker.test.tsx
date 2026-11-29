@@ -34,6 +34,27 @@ describe('GridSizePicker', () => {
     });
   });
 
+  it('UIC-GRID-SIZE-PICKER-1.3 keeps a real cell focused with fractional or nonfinite bounds', async () => {
+    const user = userEvent.setup();
+    render(
+      <GridSizePicker
+        onSelect={() => {}}
+        minRows={Number.POSITIVE_INFINITY}
+        maxRows={Number.NaN}
+        minColumns={0}
+        maxColumns={2.5}
+      />,
+    );
+    const grid = screen.getByRole('grid');
+    expect(within(grid).getAllByRole('row')).toHaveLength(5);
+    await user.tab();
+    await user.keyboard('{Control>}{End}{/Control}');
+    expect(within(grid).getAllByRole('row')).toHaveLength(10);
+    const last = within(grid).getAllByRole('gridcell').at(-1);
+    expect(last).toHaveFocus();
+    expect(last).toHaveAttribute('tabindex', '0');
+  });
+
   it('UIC-GRID-SIZE-PICKER-1.1 takes a label of its own', () => {
     render(
       <>

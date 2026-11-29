@@ -55,10 +55,13 @@ export function useRecentCharacters(
   return {
     characters,
     remember: (character) =>
-      setStored((previous) =>
-        [character.char, ...previous]
-          .filter((char, index, all) => all.indexOf(char) === index)
-          .slice(0, recentLimit),
-      ),
+      setStored((previous) => {
+        const recent = new Set([character.char]);
+        for (const char of previous) {
+          recent.add(char);
+          if (recent.size === recentLimit) break;
+        }
+        return [...recent];
+      }),
   };
 }

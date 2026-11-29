@@ -78,6 +78,32 @@ describe('PeriodField', () => {
     expectHooksMatchSpec(document.body, 'PERIOD-FIELD', { slots: ['trigger'] });
   });
 
+  it.each([
+    ['0001', '1 – 11', 'Previous', 11],
+    ['9999', '9996 – 9999', 'Next', 4],
+  ] as const)(
+    'UIC-PERIOD-FIELD-1.2 stops year pages at %s',
+    async (value, heading, limit, count) => {
+      const user = userEvent.setup();
+      render(<PeriodField label="Year" granularity="year" defaultValue={value} />);
+      await user.click(trigger(/^Year/));
+      expect(screen.getByRole('listbox')).toHaveAccessibleName(heading);
+      expect(periods()).toHaveLength(count);
+      expect(screen.getByRole('button', { name: limit })).toBeDisabled();
+    },
+  );
+
+  it.each([
+    ['0001-01', 'Previous'],
+    ['9999-12', 'Next'],
+  ] as const)('UIC-PERIOD-FIELD-1.2 stops month pages at %s', async (value, limit) => {
+    const user = userEvent.setup();
+    render(<PeriodField label="Month" defaultValue={value} />);
+    await user.click(trigger(/^Month/));
+    expect(periods()).toHaveLength(12);
+    expect(screen.getByRole('button', { name: limit })).toBeDisabled();
+  });
+
   it('UIC-PERIOD-FIELD-1.1 shows an unreadable value as itself and clears with Delete', async () => {
     const user = userEvent.setup();
     render(<PeriodField label="Period" defaultValue="2026-3" validationMode="immediate" />);

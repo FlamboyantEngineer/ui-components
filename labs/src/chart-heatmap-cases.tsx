@@ -61,6 +61,14 @@ export function ChartHeatmapCases() {
       description="A quarter of daily counts, a week per column. Zero, missing readings (dashed) and days with no entry (faded) are told apart in names, the tooltip, the legend and the table; 29 February sits in its own week. The value 48 lies above the bound of 20 and draws at the top level. The arrow keys move by day (up and down) and by week (left and right)."
     >
       <HeatmapDemo />
+      <CalendarHeatmap
+        label="Readings across year 0100"
+        days={[
+          { date: '0099-12-31', value: 3 },
+          { date: '0100-01-01', value: 5 },
+        ]}
+        firstDayOfWeek="mon"
+      />
     </LabSection>
   );
 }

@@ -10,7 +10,7 @@ export interface ComboboxPick {
 }
 
 const listboxTrigger = '[aria-haspopup="listbox"]:is(button, [role="button"])';
-const isoDatePattern = /^(\d{4,})-(\d{2})-(\d{2})$/;
+const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 async function pressOption(user: TestUser, trigger: Element, option: NameMatch) {
   const listbox = await findPopup(trigger, 'listbox');
@@ -44,7 +44,10 @@ export async function pickComboboxOption(user: TestUser, input: Element, pick: C
  */
 export async function pickDate(user: TestUser, field: Element, isoDate: string) {
   const match = isoDatePattern.exec(isoDate);
-  if (!match) throw new Error(`${isoDate} is not an ISO 8601 date (YYYY-MM-DD).`);
+  // Date normalizes dates such as February 31. A UTC round trip rejects those before typing.
+  const midnight = `${isoDate}T00:00:00.000Z`;
+  if (!match || match[1] === '0000' || new Date(midnight).toJSON() !== midnight)
+    throw new Error(`${isoDate} is not an ISO 8601 date (YYYY-MM-DD).`);
   const [, year = '', month = '', day = ''] = match;
   const parts: Record<string, string> = { year, month: String(+month), day: String(+day) };
   const segments = [

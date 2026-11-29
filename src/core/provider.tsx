@@ -160,6 +160,7 @@ function useDelayedWrite(owner: { key: string | undefined; storage: UiStorage | 
   const schedule = useCallback(
     (write: PendingWrite, delay: number) => {
       pending.current = write;
+      if (delay <= 0) return flush();
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, delay);
     },
@@ -169,7 +170,7 @@ function useDelayedWrite(owner: { key: string | undefined; storage: UiStorage | 
   useLayoutEffect(() => flush, [flush, owner.key, owner.storage]);
   // Mobile browsers often freeze or discard a hidden tab without `pagehide`: hiding writes too.
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
+    if (!owner.storage || typeof window === 'undefined') return undefined;
     const onVisibilityChange = () => {
       if (window.document.visibilityState === 'hidden') flush();
     };
@@ -179,7 +180,7 @@ function useDelayedWrite(owner: { key: string | undefined; storage: UiStorage | 
       window.removeEventListener('pagehide', flush);
       window.document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [flush]);
+  }, [flush, owner.storage]);
   return useMemo(() => ({ schedule, flush }), [schedule, flush]);
 }
 
@@ -434,7 +435,6 @@ export function usePersistentState<T>(
       if (key !== undefined && storage !== undefined) {
         const write = { storage, key, encode: () => codec.stringify(next) };
         delayed.schedule(write, writeDelay);
-        if (writeDelay <= 0) delayed.flush();
       }
       setState({ key, storage, value: next, raw: latestRef.current.raw });
     },

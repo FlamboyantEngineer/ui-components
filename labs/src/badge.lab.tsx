@@ -204,7 +204,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Narrow room"
-      description="Each badge in a column of the given width. A badge cuts its label with an ellipsis, then becomes a dot of its tone once even the first letter and the ellipsis no longer fit; rest the pointer on a cut label to read it whole. With collapse none it keeps cutting the text."
+      description="Each badge in a column of the given width. A badge cuts its label with an ellipsis, then becomes a dot of its tone once even the first letter and the ellipsis no longer fit; rest the pointer on a cut label to read it whole. Without grapheme segmentation, the first Unicode code point determines the threshold. With collapse none it keeps cutting the text."
     >
       <StateMatrix
         axes={{ collapse: ['dot', 'none'] as const, room: ['120px', '48px', '28px', '12px'] }}

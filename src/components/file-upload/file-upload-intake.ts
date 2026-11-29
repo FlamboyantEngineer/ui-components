@@ -87,6 +87,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     }
     const files = isMultiple ? offered : offered.slice(0, 1);
     const outcome = partitionFiles(files, rules, {
+      isCurrent: () => owner === lifetimeRef.current,
       readRemaining: () => (callbacks.current.maxFiles ?? Infinity) - readHeld(),
       report: (result) => {
         if (owner === lifetimeRef.current) report(result);
@@ -122,10 +123,8 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     readDrop: receive,
     onDragEnter(event: DragEvent) {
       const items = readDraggedItems(event);
-      const tooMany = rejectsMultiple && items.filter(({ kind }) => kind === 'file').length > 1;
-      setDragAcceptable(
-        !tooMany && canAcceptDrag(isMultiple ? items : items.slice(0, 1), rules, readHeld()),
-      );
+      const behavior = isMultiple ? 'all' : (props.multipleFileBehavior ?? 'first');
+      setDragAcceptable(canAcceptDrag(items, rules, { held: readHeld(), behavior }));
     },
   };
 }

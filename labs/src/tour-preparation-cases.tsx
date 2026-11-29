@@ -24,6 +24,7 @@ function PreparedTour() {
   const [isOpen, setOpen] = useState(false);
   const [isExpanded, setExpanded] = useState(false);
   const [fails, setFails] = useState(false);
+  const [showNotes, setShowNotes] = useState(true);
   const [hasNotes, setNotes] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const note = (entry: string) => setLog((entries) => [...entries.slice(-3), entry]);
@@ -47,8 +48,10 @@ function PreparedTour() {
       title: 'Notes',
       content: 'The notes arrive a moment after this step shows.',
       targetTimeout: 3000,
-      prepare: () => {
-        setTimeout(() => setNotes(true), 600);
+      prepare: (context) => {
+        if (!showNotes) return;
+        const timer = setTimeout(() => setNotes(true), 600);
+        context.signal.addEventListener('abort', () => clearTimeout(timer));
       },
     },
   ];
@@ -67,6 +70,9 @@ function PreparedTour() {
         </Button>
         <Switch isSelected={fails} onChange={setFails}>
           Fail loading the options
+        </Switch>
+        <Switch isSelected={showNotes} onChange={setShowNotes}>
+          Show the notes target
         </Switch>
       </p>
       <Disclosure title="Shipping" isExpanded={isExpanded} onExpandedChange={setExpanded}>
@@ -106,7 +112,7 @@ export function TourPreparationSections() {
     <>
       <LabSection
         title="Getting a step ready"
-        description="Shipping options opens its collapsed section after a short load: the step shows as pending, then points at the options. Turn on Fail loading the options to see the failed step and Retry it. Notes waits up to three seconds for its target, which arrives after a moment. Back or Skip during a load aborts it."
+        description="Shipping options opens its collapsed section after a short load: the step shows as pending, then points at the options. Turn on Fail loading the options to see the failed step and Retry it. Notes waits up to three seconds for its target, which arrives after a moment. Turn off Show the notes target before starting to see Notes wait again after going back and returning."
       >
         <PreparedTour />
       </LabSection>

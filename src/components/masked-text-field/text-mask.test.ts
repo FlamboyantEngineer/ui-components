@@ -37,6 +37,30 @@ describe('text masks', () => {
     expect(isNumericMask(reference)).toBe(false);
   });
 
+  it.each([/^\d$/g, /^\d$/y])(
+    'UIC-MASKED-TEXT-FIELD-1.1 checks each character independently with %s',
+    (pattern) => {
+      pattern.lastIndex = 1;
+      const mask = parseTextMask('DD-DD', { D: { pattern } });
+      expect(unmaskText('12-34', mask)).toBe('1234');
+      expect(maskText('1234', mask)).toBe('12-34');
+      expect(isNumericMask(mask)).toBe(true);
+      expect(pattern.lastIndex).toBe(1);
+    },
+  );
+
+  it('UIC-MASKED-TEXT-FIELD-2.2 deletes across separators with multi-unit characters', () => {
+    const mask = parseTextMask('a🟢a');
+    expect(deleteAcrossLiterals('𐐀🟢𐐁', 4, { direction: -1, mask })).toEqual({
+      raw: '𐐁',
+      caret: 0,
+    });
+    expect(deleteAcrossLiterals('𐐀🟢𐐁', 2, { direction: 1, mask })).toEqual({
+      raw: '𐐀',
+      caret: 2,
+    });
+  });
+
   it('UIC-MASKED-TEXT-FIELD-1.3 tells a complete value from a partial one', () => {
     expect(isMaskComplete('5551234567', phone)).toBe(true);
     expect(isMaskComplete('555123', phone)).toBe(false);

@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>ui-components | Component library review</title>
+    <style>
+      :root {
+        --ink: #17241f;
+        --secondary: #44564e;
+        --green: #115a43;
+        --rule: #cbd7ce;
+        --pale: #eaf2e9;
+        --page: #f7f8f3;
+        --paper: #fff;
+        --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --serif: Georgia, 'Times New Roman', serif;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 1rem;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font: 16px/1.58 var(--sans);
+      }
+      a {
+        color: var(--green);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      a:focus-visible {
+        outline: 3px solid #ae6417;
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.13;
+      }
+      h1,
+      h2 {
+        font-family: var(--serif);
+        font-weight: 500;
+        letter-spacing: -0.045em;
+      }
+      h1 {
+        font-size: clamp(2.75rem, 6.7vw, 5.75rem);
+        max-width: 10.8em;
+      }
+      h2 {
+        font-size: clamp(2rem, 4.4vw, 3.3rem);
+      }
+      h3 {
+        font: 650 1.18rem/1.3 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      code,
+      samp {
+        font-family: var(--mono);
+        overflow-wrap: anywhere;
+      }
+      code {
+        background: #e7eee7;
+        border-radius: 0.2em;
+        padding: 0.06em 0.28em;
+        font-size: 0.85em;
+      }
+      .wrap {
+        width: min(1190px, 100% - 3rem);
+        margin-inline: auto;
+      }
+      .skip {
+        position: absolute;
+        left: 1rem;
+        top: -4rem;
+        background: white;
+        padding: 0.5rem 1rem;
+        z-index: 3;
+      }
+      .skip:focus {
+        top: 1rem;
+      }
+      .top {
+        background: #142b22;
+        color: white;
+      }
+      .mast {
+        padding: 0.92rem 0;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        justify-content: space-between;
+        border-bottom: 1px solid #3a5548;
+      }
+      .repo {
+        font: 600 0.93rem var(--mono);
+        letter-spacing: -0.025em;
+      }
+      .date {
+        font-size: 0.84rem;
+        color: #d3e1d7;
+      }
+      .hero {
+        padding: clamp(2.5rem, 5vw, 5rem) 0 2.7rem;
+      }
+      .hero p {
+        color: #e3ebe6;
+        font-size: clamp(1rem, 2.05vw, 1.25rem);
+        max-width: 59em;
+        margin: 1.2rem 0 1.5rem;
+        line-height: 1.55;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.9rem 1.5rem;
+      }
+      .actions a {
+        color: #ebf9cf;
+      }
+      .actions .cta {
+        background: #d4efac;
+        color: #153520;
+        font-weight: 650;
+        padding: 0.55rem 1.05rem;
+        text-decoration: none;
+        border-radius: 3px;
+      }
+      .actions .cta:hover {
+        background: #e3f4c7;
+      }
+      .meta {
+        color: #b6c9bc;
+        font: 0.8rem/1.5 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .scope {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-top: 1px solid #3a5548;
+      }
+      .scope p {
+        padding: 1.05rem 0.5rem 1.28rem 0;
+        display: flex;
+        align-items: baseline;
+        gap: 0.55rem;
+        line-height: 1.3;
+      }
+      .scope b {
+        font: 500 1.7rem var(--serif);
+        color: #d4efac;
+      }
+      .scope span {
+        font-size: 0.87rem;
+        color: #e3ebe6;
+      }
+      .nav {
+        border-bottom: 1px solid var(--rule);
+        padding: 0.8rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.48rem 1.55rem;
+      }
+      .nav a {
+        font-size: 0.9rem;
+        text-decoration: none;
+      }
+      .nav a:hover {
+        text-decoration: underline;
+      }
+      main section[id] {
+        padding-top: clamp(2.1rem, 4vw, 3.6rem);
+      }
+      .intro {
+        max-width: 55rem;
+        color: var(--secondary);
+        margin: 0.75rem 0 1.4rem;
+      }
+      .lead {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-block: 1px solid var(--rule);
+        margin: 1.2rem 0 2rem;
+      }
+      .lead article {
+        padding: 1.15rem 1.3rem 1.3rem 0;
+      }
+      .lead article + article {
+        border-left: 1px solid var(--rule);
+        padding-left: 1.3rem;
+      }
+      .lead p {
+        font-size: 0.94rem;
+        margin: 0.55rem 0;
+        color: var(--secondary);
+      }
+      .lead a,
+      .findings td:last-child,
+      .note a {
+        font-size: 0.86rem;
+      }
+      .decision {
+        background: var(--pale);
+        padding: 1rem 1.4rem;
+        border-left: 4px solid var(--green);
+        margin: 1.3rem 0;
+      }
+      .decision h3 {
+        font-size: 1rem;
+        margin-bottom: 0.3rem;
+      }
+      .decision p {
+        max-width: 62rem;
+      }
+      .finding-group {
+        margin: 2.1rem 0 0;
+      }
+      .finding-group h3 {
+        padding-bottom: 0.6rem;
+        color: var(--green);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--paper);
+        border-top: 2px solid var(--ink);
+        border-bottom: 1px solid var(--rule);
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1px solid var(--rule);
+        line-height: 1.48;
+      }
+      thead th {
+        background: #eef2eb;
+        font: 650 0.78rem/1.35 var(--sans);
+        color: var(--secondary);
+        letter-spacing: 0.015em;
+      }
+      tbody th {
+        font-size: 0.94rem;
+        font-weight: 650;
+      }
+      tbody td {
+        font-size: 0.92rem;
+      }
+      .findings th:first-child {
+        width: 21%;
+      }
+      .findings th:last-child {
+        width: 14%;
+      }
+      .perf th:first-child {
+        width: 25%;
+      }
+      .perf td:nth-child(n + 3) {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .perf td:nth-child(4) {
+        color: var(--green);
+        font-weight: 700;
+      }
+      .note {
+        margin: 0.8rem 0;
+        color: var(--secondary);
+        font-size: 0.91rem;
+        max-width: 65rem;
+      }
+      .verify {
+        border-block: 1px solid var(--rule);
+        padding: 0;
+        margin: 1.25rem 0 0;
+        list-style: none;
+      }
+      .verify li {
+        padding: 0.8rem 0.1rem;
+        display: grid;
+        grid-template-columns: 13rem 1fr;
+        gap: 1rem;
+        border-bottom: 1px solid var(--rule);
+      }
+      .verify li:last-child {
+        border-bottom: 0;
+      }
+      .verify strong {
+        font-size: 0.93rem;
+      }
+      .verify span {
+        font-size: 0.94rem;
+      }
+      .fine {
+        margin: 1rem 0;
+        color: var(--secondary);
+        max-width: 60rem;
+      }
+      footer {
+        padding: 1.6rem 0;
+        margin-top: 3rem;
+        border-top: 1px solid var(--rule);
+        font-size: 0.85rem;
+        color: var(--secondary);
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 2rem;
+      }
+      section[id] {
+        scroll-margin-top: 0.75rem;
+      }
+      @media (max-width: 720px) {
+        .wrap {
+          width: calc(100% - 2rem);
+        }
+        .scope p {
+          display: block;
+        }
+        .scope b,
+        .scope span {
+          display: block;
+        }
+        .scope b {
+          font-size: 1.55rem;
+        }
+        .scope span {
+          font-size: 0.75rem;
+        }
+        .lead {
+          grid-template-columns: 1fr;
+        }
+        .lead article,
+        .lead article + article {
+          padding: 1rem 0;
+          border: 0;
+        }
+        .lead article + article {
+          border-top: 1px solid var(--rule);
+        }
+        .findings,
+        .findings tbody,
+        .findings tr,
+        .findings tbody th,
+        .findings td {
+          display: block;
+          width: 100%;
+        }
+        .findings thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        .findings tr {
+          padding: 0.7rem 0;
+          border-bottom: 1px solid var(--rule);
+        }
+        .findings th:first-child {
+          width: 100%;
+        }
+        .findings tbody th,
+        .findings tbody td {
+          padding: 0.12rem 0.65rem;
+          border: 0;
+        }
+        .findings td:last-child br {
+          display: none;
+        }
+        .findings td:last-child a {
+          display: inline-block;
+          margin-right: 0.8rem;
+        }
+        .perf th,
+        .perf td {
+          padding: 0.5rem 0.32rem;
+          font-size: 0.78rem;
+        }
+        .perf td:nth-child(n + 3) {
+          white-space: normal;
+        }
+        .verify li {
+          grid-template-columns: 1fr;
+          gap: 0.25rem;
+        }
+        .mast {
+          flex-wrap: wrap;
+        }
+        footer .wrap {
+          display: block;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+      @media print {
+        @page {
+          margin: 1.4cm;
+        }
+        body {
+          font-size: 9.8pt;
+          background: white;
+        }
+        .wrap {
+          width: 100%;
+          max-width: none;
+        }
+        .top {
+          color: #15241a;
+          background: transparent;
+        }
+        .mast,
+        .scope {
+          border-color: #999;
+        }
+        .repo,
+        .date,
+        .hero p,
+        .meta,
+        .scope span,
+        .scope b,
+        .actions a {
+          color: #17241f;
+        }
+        .actions a,
+        .nav,
+        .skip,
+        footer a {
+          display: none;
+        }
+        .hero {
+          padding: 1.2rem 0;
+        }
+        .hero p {
+          font-size: 10pt;
+        }
+        .scope p {
+          padding: 0.5rem 0;
+        }
+        .scope b {
+          font-size: 14pt;
+        }
+        h1 {
+          font-size: 32pt;
+        }
+        h2 {
+          font-size: 20pt;
+        }
+        main section[id] {
+          padding-top: 1.2rem;
+        }
+        .lead,
+        .decision,
+        .finding-group {
+          margin: 0.8rem 0;
+        }
+        .lead article {
+          padding: 0.6rem;
+        }
+        .finding-group h3,
+        h2,
+        h3,
+        thead {
+          break-after: avoid;
+        }
+        tr,
+        .lead article,
+        .decision,
+        .verify li {
+          break-inside: avoid;
+        }
+        thead {
+          display: table-header-group;
+        }
+        td,
+        th {
+          padding: 0.32rem 0.4rem;
+        }
+        .findings td,
+        .findings th,
+        .perf td,
+        .perf th,
+        .note,
+        .fine {
+          font-size: 9pt;
+        }
+        a {
+          color: #173e31;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <a class="skip" href="#summary">Skip to review</a>
+    <header class="top">
+      <div class="wrap">
+        <div class="mast">
+          <span class="repo">FlamboyantEngineer / ui-components</span
+          ><time class="date" datetime="2026-11-29">November 29, 2026</time>
+        </div>
+        <div class="hero">
+          <h1>Component library review</h1>
+          <p>
+            Invalid layout moves could delete subtrees. Cancelled gestures could leave edits
+            unsaved. Some numeric and calendar inputs could crash a render or produce the wrong
+            result. This review traces those failures to fixes and regression tests, alongside the
+            costs of several operations in large collections.
+          </p>
+          <div class="actions">
+            <!-- pr-link:start --><a
+              class="cta"
+              href="https://github.com/FlamboyantEngineer/ui-components/compare/dev...codex/library-review-fixes"
+              >Review branch changes ↗</a
+            ><!-- pr-link:end -->
+            <a href="library-review.html" download>Download HTML</a>
+            <span class="meta">codex/library-review-fixes → dev</span>
+          </div>
+        </div>
+        <div class="scope" aria-label="Coverage">
+          <p><b>163</b><span>component families inventoried</span></p>
+          <p><b>179</b><span>static labs in the build</span></p>
+          <p><b>197</b><span>specifications checked</span></p>
+        </div>
+      </div>
+    </header>
+    <div class="wrap">
+      <nav class="nav" aria-label="Report sections">
+        <a href="#summary">Summary</a><a href="#findings">Findings and fixes</a
+        ><a href="#performance">Performance</a><a href="#verification">Verification and scope</a>
+      </nav>
+      <main>
+        <section id="summary">
+          <h2>Where the fixes matter most</h2>
+          <div class="lead">
+            <article>
+              <h3>Prevent lost work</h3>
+              <p>
+                Moving a layout node into a missing or invalid destination now returns its original
+                tree. An aborted file offer stops calling host validators, and leaving an inline
+                editor saves after a cancelled press.
+              </p>
+              <a href="#data">Editing and data integrity</a>
+            </article>
+            <article>
+              <h3>Keep interactions addressable</h3>
+              <p>
+                A nested portal no longer traps backward keyboard navigation. Chat keeps message IDs
+                intact when they match a divider name. Shared shortcut prefixes honour each
+                command’s deadline.
+              </p>
+              <a href="#keyboard">Keyboard and focus</a>
+            </article>
+            <article>
+              <h3>Reduce repeated work</h3>
+              <p>
+                Batch row removal no longer allocates a neighbour list for every departing row.
+                Dense dashboard placement and form validation avoid repeated scans, and a QR symbol
+                reuses its error-correction generator.
+              </p>
+              <a href="#performance">Before-and-after measurements</a>
+            </article>
+          </div>
+          <aside class="decision">
+            <h3>Approved matching behavior</h3>
+            <p>
+              Searching for <code>aa</code> in <code>aaa</code> highlights the first two characters.
+              The TextMatch specification records the user’s choice. Matches for each term advance
+              left to right after each hit.
+              <a
+                href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/specs/TEXT-MATCH.md"
+                >TextMatch contract</a
+              >
+            </p>
+          </aside>
+        </section>
+        <section id="findings">
+          <h2>Findings and fixes</h2>
+          <p class="intro">
+            Each entry describes a failure or an avoidable cost and links to evidence on the review
+            branch.
+          </p>
+          <section class="finding-group" id="data">
+            <h3>Data, editing and selection</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">FormLayout</th>
+                  <td>
+                    A move to a missing container, the same node or its descendant could drop the
+                    entire subtree. Invalid moves now return the original layout. Validation checks
+                    children against their actual parent, even with duplicate IDs, and visits the
+                    tree once.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/form-layout/form-layout-tree.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">RichTextEditor</th>
+                  <td>
+                    Replacing a plugin set during view creation or update could leave obsolete views
+                    alive or notify destroyed views. The headless engine now disposes replaced views
+                    and delivers nested commits in order, including dispatches from a notification
+                    callback. Destroying the engine during startup also stops the remaining
+                    lifecycle notifications.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/rich-text-editor/headless-engine.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Drafts and history</th>
+                  <td>
+                    A late submission could reject outside the caller’s error handling after its old
+                    storage adapter began refusing reads or writes. The former draft owner now uses
+                    safe storage. A table history reset key of NaN no longer triggers a render loop.
+                    NaN and signed zero follow Map key equality.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/comment-composer/comment-composer-submit.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/utils/use-state-for.test.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">FileUpload</th>
+                  <td>
+                    An abandoned batch could call the host validator on later files after unmount,
+                    disabling or switching to read-only. It now stops at the next file. Single-file
+                    drag feedback filters out text before choosing the first file and respects a
+                    multi-file rejection policy.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/file-upload/file-upload.test.tsx"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Chat</th>
+                  <td>
+                    A message ID such as “unread” could collide with a divider key and change how
+                    the transcript addressed the message. With approval,
+                    <code>groupChatMessages</code>
+                    now reserves every message ID and gives a divider a spare key only if its usual
+                    key is taken. This also handles repeated local dates during a clock change. The
+                    composed Chat and direct helper callers share the same rule.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/chat/chat-instance-identity.test.tsx"
+                      >Regression tests</a
+                    >
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/chat-transcript/chat-grouping.test.ts"
+                      >Grouping cases</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">NumberField</th>
+                  <td>
+                    Preset steppers skipped values less than one billionth apart, missed
+                    assistive-technology clicks, and appeared usable when the bounds excluded every
+                    preset. The eligible values now drive stepping and button availability.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/number-field/step-values.test.tsx"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">MaskedTextField</th>
+                  <td>
+                    A global or sticky token regex could turn “12-34” into “23”. Each slot now
+                    matches independently while preserving the caller’s regex position. Backspace
+                    and Delete also map DOM offsets to Unicode code points before removing a
+                    character beside a separator.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/masked-text-field/text-mask.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">InlineEdit</th>
+                  <td>
+                    When a touch press was cancelled, tabbing away could leave an edited value
+                    unsaved. Both release and cancellation now finish the press. Closing the editing
+                    session removes its listeners and timers.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/inline-edit/inline-edit.test.tsx"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="finding-group" id="keyboard">
+            <h3>Keyboard navigation and accessible feedback</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Portal and ListRow</th>
+                  <td>
+                    Shift+Tab could loop on the control following a nested portal. Backward
+                    navigation now traverses the inner and outer content in order. Bulk row removal
+                    shares the previous row order and searches for a neighbour only for a row that
+                    held focus or the tab stop.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/portal/portal.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/list-row/list-row.test.tsx"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">GridSizePicker</th>
+                  <td>
+                    A nonfinite maximum could crash React during rendering. A fractional maximum
+                    could move focus to a nonexistent cell. Counts now round down, stay at least
+                    one, and use their documented defaults when nonfinite.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/grid-size-picker/grid-size-picker.test.tsx"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Shortcut and Tour</th>
+                  <td>
+                    Shortcuts sharing a prefix now retain separate deadlines, and unregistering one
+                    leaves the other available. Returning to a tour step gives its missing target a
+                    fresh timeout.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/shortcut/shortcut-scope.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/tour/tour-preparation.test.tsx"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Carousel and AssetPicker</th>
+                  <td>
+                    A swipe beginning on an SVG inside a control now stays with that control.
+                    AssetPicker announces a failed search using its visible error text. It also
+                    resolves the selected asset on demand, eliminating a per-render ID map.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/carousel/carousel.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/asset-picker/asset-picker.test.tsx"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Badge and CharacterGrid</th>
+                  <td>
+                    Collapse measurement reuses the Intl segmenter, falls back to a Unicode code
+                    point when the browser lacks it, and skips segmentation when collapse is
+                    disabled. The recents list stops at the first 16 distinct characters, including
+                    when reading large persisted histories.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/badge/badge.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/character-grid/use-recent-characters.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="finding-group">
+            <h3>Text, dates and chart data</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Markdown</th>
+                  <td>
+                    Replacing a paragraph with another list item could leave two separate lists. The
+                    streaming parser rechecks the line that established its cache boundary. A late
+                    link definition containing an escaped closing bracket now also resolves earlier
+                    references.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/markdown/parse-streaming-markdown.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">SearchPane</th>
+                  <td>
+                    Fractional or invalid offsets and context sizes could stall snippet generation.
+                    The helper normalizes its inputs and keeps the complete match even with zero
+                    trailing context. Without Intl.Segmenter, it uses whitespace for word breaks and
+                    shortens context at known-safe boundaries.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/search-pane/build-search-snippet.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">TextMatch, Tree and TransferList</th>
+                  <td>
+                    Accent-sensitive matching now recognizes supplementary variation selectors.
+                    ASCII searches avoid offset-array allocations. Tree and TransferList compile a
+                    filter query once per pass and reuse it across candidate labels.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/text-match/text-match.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/tree/use-tree-filter.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Time scales</th>
+                  <td>
+                    Multi-hour ticks could drift after a daylight-saving transition, and repeated
+                    hours could yield ticks before the domain. Ticks now follow local clock
+                    boundaries across offset changes, including half-hour shifts. Out-of-range
+                    inverse coordinates return the documented empty value.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/utils/time-scale.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">CalendarHeatmap</th>
+                  <td>
+                    Years below 0100 could land in the twentieth century. Date conversion now
+                    retains early years and their weekdays. Iterative extrema avoid argument limits
+                    on large series, and nonfinite intensity counts use four levels.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/chart/heatmap-geometry.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">PeriodField and TimeZoneField</th>
+                  <td>
+                    Year 0000 and out-of-range year or month pages could become selectable. The
+                    period picker now stays within years 0001–9999. Invalid reference dates in the
+                    zone picker display zone names without offsets.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/period-field/period-field.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/time-zone-field/time-zone-field.test.tsx"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Attachment</th>
+                  <td>
+                    Parameterized MIME types could lose their file kind or extension fallback.
+                    Classification now reads the MIME type before its parameters, preserving JSON,
+                    archive and generic-binary handling.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/attachment/attachment-model.test.ts"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="finding-group">
+            <h3>Shared algorithms, labs and tooling</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">DashboardGrid and QR Code</th>
+                  <td>
+                    Dashboard collision handling continues through later blockers and rechecks
+                    earlier tiles after a push. QR encoding builds one Reed–Solomon generator for
+                    all blocks of a symbol. Differential checks verified the resulting layouts and
+                    QR bytes.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/dashboard-grid/dashboard-layout.test.ts"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/components/qr-code/qr-codewords.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Persistence and folder paths</th>
+                  <td>
+                    Immediate writes now flush directly. State without a storage owner avoids two
+                    global listeners. Deep folder paths append ancestor names and reverse once,
+                    removing repeated shifts of the accumulated array.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/core/provider-delayed-write.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/utils/path.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Testing helpers</th>
+                  <td>
+                    Looking up a missing column in a sparse indexed row could silently return an
+                    unrelated cell. The lookup checks the cells’ explicit column indices and reports
+                    a missing cell. The date picker test driver validates the actual calendar date
+                    before typing, so an impossible input such as 2026-02-31 no longer silently
+                    enters a different day.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/testing/collections.test.tsx"
+                      >Regression tests</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Lab settings and serving</th>
+                  <td>
+                    Refused storage access now falls back to the next settings source. The index
+                    link retains unrelated query parameters and fragments. The server removes
+                    listeners on port retries, stops at port 65535, and brackets IPv6 addresses.
+                    Changing the locale build script invalidates stale labs.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/src/labs/lab-bar.test.tsx"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/test/serve-labs.test.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Repository checks and installation</th>
+                  <td>
+                    Documentation link checks now handle fenced examples, inline code in headings,
+                    duplicate anchors and malformed percent escapes. Reference scanning accepts
+                    rules that already carry the global flag. Install instructions use the public
+                    release tag directly.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/test/check-specs.test.ts"
+                      >Regression tests</a
+                    ><br /><a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/codex/library-review-fixes/test/check-references.test.ts"
+                      >Related evidence</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="performance">
+          <h2>Performance on fixed inputs</h2>
+          <p class="intro">
+            The measurements compare the same operation and input on <code>dev</code> and the review
+            branch. They describe isolated helpers on a shared runner. Application latency depends
+            on the surrounding workload.
+          </p>
+          <table class="perf">
+            <thead>
+              <tr>
+                <th scope="col">Operation</th>
+                <th scope="col">Input or measure</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Dashboard collision placement</th>
+                <td>600 overlapping, one-cell tiles</td>
+                <td>383.26 ms</td>
+                <td>7.88 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Form layout validation</th>
+                <td>1,800 containers, each with one field</td>
+                <td>51.60 ms</td>
+                <td>0.43 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">QR code interleaving</th>
+                <td>Version 40, high error correction</td>
+                <td>1.62 ms</td>
+                <td>0.69 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">ASCII text matching</th>
+                <td>20,000 labels and 60,000 ranges</td>
+                <td>160 ms</td>
+                <td>27 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Accented label filtering</th>
+                <td>20,000 labels and a shared query</td>
+                <td>95 ms</td>
+                <td>86 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">Folder path assembly</th>
+                <td>50,000 levels, 400,000 output characters</td>
+                <td>159 ms</td>
+                <td>15 ms</td>
+              </tr>
+              <tr>
+                <th scope="row">List row removal</th>
+                <td>1,000 rows, helper allocation count</td>
+                <td>999,000 entries</td>
+                <td>0 entries</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">
+            Dashboard and form timings are medians of seven warm runs on Node 24. The layout
+            comparison also checked 15,000 seeded normalization, placement and reflow results
+            against <code>dev</code>. The QR timings cover the interleaving phase alone, using seven
+            alternating batches of 80 runs on Node 22. All 160 QR version and correction-level
+            combinations produced identical bytes, with 81 generator builds reduced to one in the
+            largest high-correction case.
+          </p>
+          <p class="note">
+            Text matching, filtering and folder paths used medians of five Node 24 runs. The
+            list-row figures count neighbour-array entries created by the original helper during
+            1,000 removals. The revised cleanup shares one order snapshot. CharacterGrid also stops
+            reading recents after 16 distinct entries. Absolute timing varies with runner load. An
+            additional 12,000 seeded TextMatch comparisons covered ASCII, combining marks, emoji and
+            unpaired surrogates. Six time-scale comparisons with a separate Intl oracle covered
+            Dublin, Kathmandu, Lord Howe, New York and Apia, including half-hour changes and a
+            skipped date.
+          </p>
+        </section>
+        <section id="verification">
+          <h2>Verification and scope</h2>
+          <!-- verification:start -->
+          <ul class="verify">
+            <li>
+              <strong>Unit regressions</strong
+              ><span
+                >6,683 related tests ran across 665 files. Under concurrent load, 14 cases timed
+                out. All nine affected files passed at their existing timeouts in a one-worker
+                rerun, alongside four final regression files (123 passing tests in that run).</span
+              >
+            </li>
+            <li>
+              <strong>Repository and package</strong
+              ><span
+                >Lint, formatting and all three TypeScript projects passed. Checks validated 197
+                specs, 3,813 requirement IDs, 1,994 class hooks, 1,635 source modules and 1,618
+                public declarations. The package archive resolved 3,270 source-map references. The
+                179-lab archive and all nine consumer bundle budgets passed. An installed Next.js
+                16.4.3 consumer built, served and hydrated successfully.</span
+              >
+            </li>
+            <li>
+              <strong>Browsers and accessibility</strong
+              ><span
+                >All 537 cross-lab render and axe checks passed in installed Chromium 156. One
+                lab-harness case timed out under load. All 17 harness cases passed on the final lab
+                build in a one-worker rerun. The affected-component selection covered 991 distinct
+                cases across 44 lab families. All passed across the recorded runs. AssetPicker
+                passed after its test distinguished the visible error from the live announcement.
+                The timed attachment gallery and the table-reveal axe scan each passed an unchanged
+                one-worker retry. The 991 cases overlap the cross-lab and harness counts.</span
+              >
+            </li>
+            <li>
+              <strong>HTML report</strong
+              ><span
+                >Verified at desktop and mobile widths of 1,440, 390 and 320 pixels. The report
+                passed its axe scan, internal anchor checks and repository evidence-link
+                checks.</span
+              >
+            </li>
+          </ul>
+          <!-- verification:end -->
+          <p class="fine">
+            Five component review ranges cover the 163 directories from ActionRow to ZoomControl.
+            Separate passes examined shared providers and utilities, testing drivers, lab
+            infrastructure, build scripts and documentation. Static inspection guided deeper traces
+            of focus, asynchronous work, parsing, numeric bounds and collection operations.
+            Accessibility checks exercise the configured browser and themes. Legacy-browser
+            fallbacks use targeted fixtures, and synthetic workloads bound the performance claims.
+          </p>
+          <p class="fine">
+            The branch is based on <code>540f13b4</code>.
+            <a
+              href="https://github.com/FlamboyantEngineer/ui-components/commit/540f13b44e0cd0c49dbfdca3fe382be150e42f3e"
+              >Base commit</a
+            >
+            ·
+            <a
+              href="https://github.com/FlamboyantEngineer/ui-components/compare/dev...codex/library-review-fixes"
+              >Compare with dev</a
+            >
+          </p>
+        </section>
+      </main>
+    </div>
+    <footer>
+      <div class="wrap">
+        <span>ui-components · Review for the dev branch</span><a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

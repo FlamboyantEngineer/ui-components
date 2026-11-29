@@ -11,6 +11,11 @@ import {
 } from './attachment-model.js';
 
 describe('attachment model', () => {
+  it('UIC-ATTACHMENT-1.1 classifies the MIME type independently of its parameters', () => {
+    expect(getAttachmentKind('Application/JSON ; charset=utf-8', 'notes')).toBe('text');
+    expect(getAttachmentKind('application/octet-stream; name="map.pdf"', 'map.pdf')).toBe('pdf');
+  });
+
   it('UIC-ATTACHMENT-1.1 reads the kind from the media type', () => {
     expect(getAttachmentKind('image/png', 'a')).toBe('image');
     expect(getAttachmentKind('Application/PDF', 'a')).toBe('pdf');

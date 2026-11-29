@@ -130,7 +130,7 @@ describe('canAcceptDrag', () => {
     expect(canAcceptDrag([{ kind: 'file', type: '' }], { acceptedFileTypes: ['image/*'] })).toBe(
       true,
     );
-    expect(canAcceptDrag([png, png], { maxFiles: 2 }, 1)).toBe(false);
+    expect(canAcceptDrag([png, png], { maxFiles: 2 }, { held: 1 })).toBe(false);
     expect(canAcceptDrag([png, { kind: 'string', type: 'text/plain' }], { maxFiles: 1 })).toBe(
       true,
     );

@@ -134,9 +134,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   };
   /** Whether a step button has no preset left to move to. */
   const isPastPresets = (input: NumberInputState, direction: 1 | -1) =>
-    presets !== undefined &&
-    toDraft(input) !== null &&
-    findStepValue(toDraft(input), direction, presets) === null;
+    presets !== undefined && findStepValue(toDraft(input), direction, presets) === null;
   return { inputRef, commit, toInputProps, toStepperPress, isPastPresets };
 }
 

@@ -1,6 +1,7 @@
 // The days of a calendar heatmap: a week per column, a weekday per row (specs/CHART.md).
 
 import { parseIsoDate, startOfWeek } from '../../primitives/index.js';
+import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 
 /** A day of the week, as the date fields name it. */
 export type HeatmapWeekday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
@@ -84,7 +85,7 @@ const smallestCell = 8;
 /** A day as a count of days since 1970-01-01, or `null` for a text that is not a calendar day. */
 export function toDayNumber(text: string): number | null {
   const day = parseIsoDate(text);
-  return day ? Date.UTC(day.year, day.month - 1, day.day) / dayLength : null;
+  return day ? Date.parse(day.toString()) / dayLength : null;
 }
 
 /** A day count as its `YYYY-MM-DD` text. */
@@ -104,9 +105,9 @@ function indexDays(days: readonly CalendarHeatmapDay[]): Map<number, CalendarHea
 
 /** The days drawn: the given bounds, else the first and last given days. */
 function findRange(input: HeatmapGeometryInput, byDay: Map<number, CalendarHeatmapDay>) {
-  const given = [...byDay.keys()];
-  const first = input.start === undefined ? Math.min(...given) : toDayNumber(input.start);
-  const last = input.end === undefined ? Math.max(...given) : toDayNumber(input.end);
+  const given = summarizeNumbers(byDay.keys());
+  const first = input.start === undefined ? given.min : toDayNumber(input.start);
+  const last = input.end === undefined ? given.max : toDayNumber(input.end);
   if (first === null || last === null || !Number.isFinite(first) || !Number.isFinite(last))
     return null;
   return first <= last ? { first, last } : null;
@@ -120,9 +121,10 @@ export function resolveHeatmapScale(
   values: readonly number[],
   bounds: Pick<HeatmapGeometryInput, 'minValue' | 'maxValue' | 'levels'>,
 ): HeatmapScale {
-  const levels = Math.max(1, Math.floor(bounds.levels));
-  const low = bounds.minValue ?? Math.min(0, ...values);
-  const high = Math.max(low, bounds.maxValue ?? Math.max(low, ...values));
+  const levels = Number.isFinite(bounds.levels) ? Math.max(1, Math.floor(bounds.levels)) : 4;
+  const { min, max } = summarizeNumbers(values);
+  const low = bounds.minValue ?? Math.min(0, min);
+  const high = Math.max(low, bounds.maxValue ?? max);
   return { low, high, levels, step: (high - low) / levels };
 }
 
@@ -143,7 +145,7 @@ function findWeekStart(day: number, input: HeatmapGeometryInput): number {
   const date = parseIsoDate(toDayText(day));
   if (!date) return day;
   const start = startOfWeek(date, input.locale, input.firstDayOfWeek);
-  return Date.UTC(start.year, start.month - 1, start.day) / dayLength;
+  return Date.parse(start.toString()) / dayLength;
 }
 
 /**

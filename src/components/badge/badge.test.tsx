@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CheckGlyph, InfoGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -26,6 +26,16 @@ const countIcon: BadgeProps = { count: 3, startIcon: 'info' };
 void [countProps, stringCount, countChildren, cappedLabel, countVariant, dotChildren, countIcon];
 
 describe('Badge', () => {
+  it('UIC-BADGE-1.9 renders labels when the browser lacks Intl.Segmenter', () => {
+    vi.stubGlobal('Intl', Object.create(Intl, { Segmenter: { value: undefined } }));
+    try {
+      render(<Badge>🌱 Seedling</Badge>);
+      expect(screen.getByText('🌱 Seedling')).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('UIC-BADGE-1.1 renders a non-interactive span with its label and no states', () => {
     const { container } = render(<Badge>Seasonal</Badge>);
     const root = container.firstElementChild as HTMLElement;

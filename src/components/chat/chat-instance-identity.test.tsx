@@ -22,6 +22,26 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it('UIC-CHAT-1.3 preserves message ids that also name transcript separators', () => {
+  const ids = ['date-2026-04-20', '#unread', 'unread'];
+  const onRead = vi.fn();
+  render(
+    <Chat
+      aria-label="Thread"
+      messages={ids.map((id) => message(id, 'sam'))}
+      participants={people}
+      currentUserId="sam"
+      firstUnreadId="unread"
+      onRead={onRead}
+    />,
+  );
+  expect(screen.getAllByRole('article').map((item) => item.dataset.messageId)).toEqual(ids);
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(onRead).toHaveBeenLastCalledWith('unread');
+});
+
 it('UIC-CHAT-1.3 UIC-CHAT-2.2 UIC-CHAT-2.4 UIC-CHAT-5.3 UIC-CHAT-TRANSCRIPT-3.7 keeps raw read, quote and action identities across equal Chat histories', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const messages = [message('same', 'sam'), message('reply', 'ana', { replyTo: 'same' })];

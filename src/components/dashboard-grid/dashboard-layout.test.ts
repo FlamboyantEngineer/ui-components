@@ -53,6 +53,16 @@ describe('dashboard layouts', () => {
     ]);
   });
 
+  it('UIC-DASHBOARD-GRID-1.2 rechecks an earlier tile after a later one pushes a neighbour down', () => {
+    const layout = [
+      { id: 'left', x: 0, y: 0, w: 1, h: 2 },
+      { id: 'wide', x: 0, y: 0, w: 2, h: 1 },
+      { id: 'right', x: 1, y: 0, w: 1, h: 2 },
+      { id: 'last', x: 1, y: 1, w: 1, h: 1 },
+    ];
+    expect(normalizeDashboardLayout(layout, 2).map((item) => item.y)).toEqual([0, 2, 0, 3]);
+  });
+
   it('UIC-DASHBOARD-GRID-3.1 scales tiles onto fewer columns and settles them in reading order', () => {
     const layout = [
       { id: 'a', x: 0, y: 0, w: 6, h: 2 },

@@ -459,6 +459,30 @@ describe('Portal', () => {
     expect(button('Before')).toHaveFocus();
   });
 
+  it('UIC-PORTAL-3.4 tabs through content mounted in a nested portal host', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Portal preserveTabOrder>
+          <PortalHost>
+            <button type="button">Outer start</button>
+            <Portal preserveTabOrder>
+              <button type="button">Inner</button>
+            </Portal>
+            <button type="button">Outer end</button>
+          </PortalHost>
+        </Portal>
+        <button type="button">After</button>
+      </>,
+    );
+    screen.getByRole('button', { name: 'After' }).focus();
+    for (const name of ['Outer end', 'Inner', 'Outer start', 'Before']) {
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name })).toHaveFocus();
+    }
+  });
+
   it('UIC-PORTAL-3.4 enters a radio group at its checked button, as Tab does in place', async () => {
     const user = userEvent.setup();
     render(

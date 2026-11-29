@@ -43,7 +43,7 @@ Verification: `test/check-references.test.ts`
 
 ### UIC-TOOLING-2.2 - Specs
 
-`check-specs` shall validate `specs/` against the format in [README.md](README.md), with the repository's requirement ID prefix: unique IDs with `Implementation:` and `Verification:` lines, numbering, existing paths, a listed test that names the ID itself (not a longer ID it starts), `## Hooks` tables in the repository's hook prefix, component directories and exported utils that some requirement implements, reference partials that style each class hook and read each measured property, and relative links in `specs/` and `docs/`. With `everyModuleImplemented`, every library module in `src/` (tests and `index.ts` files aside) shall be the `Implementation:` of some requirement.
+`check-specs` shall validate `specs/` against the format in [README.md](README.md), with the repository's requirement ID prefix: unique IDs with `Implementation:` and `Verification:` lines, numbering, existing paths, a listed test that names the ID itself (not a longer ID it starts), `## Hooks` tables in the repository's hook prefix, component directories and exported utils that some requirement implements, reference partials that style each class hook and read each measured property, and relative links in `specs/` and `docs/`. Link checks skip fenced examples, retain inline code text in heading anchors, disambiguate repeated anchors and report malformed percent encoding with its source line. With `everyModuleImplemented`, every library module in `src/` (tests and `index.ts` files aside) shall be the `Implementation:` of some requirement.
 
 Implementation: `tooling/check-specs.mjs`, `tooling/lib/markdown-links.mjs`
 Verification: `test/check-specs.test.ts`

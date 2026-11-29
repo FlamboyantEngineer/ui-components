@@ -1,7 +1,9 @@
-import { EditorState, type Transaction } from 'prosemirror-state';
+import { EditorState, Plugin, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { useState } from 'react';
+import { Button } from '../../src/components/button/index.js';
 import {
+  createRichTextHeadlessEngine,
   createRichTextSchema,
   getRichTextKit,
   type RichTextEngineCommit,
@@ -48,6 +50,37 @@ export function EngineHostEditor() {
         Characters: <output data-lab-output="engine-length">{state.doc.textContent.length}</output>{' '}
         of {LIMIT}. Edits: <output data-lab-output="engine-edits">{edits}</output>
       </p>
+    </>
+  );
+}
+
+export function HeadlessPluginChange() {
+  const [events, setEvents] = useState<string[]>([]);
+  const run = () => {
+    const log: string[] = [];
+    const ready = new Plugin({
+      view: () => ({
+        update: () => log.push('Ready view updated'),
+        destroy: () => log.push('Ready view released'),
+      }),
+    });
+    const setup = new Plugin({
+      view(view) {
+        view.updateState(view.state.reconfigure({ plugins: [ready] }));
+        return { destroy: () => log.push('Setup view released') };
+      },
+    });
+    const engine = createRichTextHeadlessEngine({
+      state: firstState.reconfigure({ plugins: [setup] }),
+    });
+    engine.view.dispatch(engine.view.state.tr.insertText('Fresh '));
+    engine.destroy();
+    setEvents(log);
+  };
+  return (
+    <>
+      <Button onPress={run}>Run plugin change</Button>
+      <output aria-label="Plugin events">{events.join(' → ')}</output>
     </>
   );
 }

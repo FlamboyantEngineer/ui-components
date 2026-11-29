@@ -94,7 +94,7 @@ function ManyResults() {
   );
 }
 
-const snippetCases: { name: string; source: string; match: string }[] = [
+const snippetCases: { name: string; source: string; match: string; context?: number }[] = [
   {
     name: 'multiline',
     source: 'First line of the paragraph\n\n   second line, where the   match sits\tafter tabs',
@@ -114,6 +114,7 @@ const snippetCases: { name: string; source: string; match: string }[] = [
     match: 'silico',
   },
   { name: 'unicode', source: 'Les poires mûres, 梨 et pêras — 👩‍👩‍👧 cuisinées.', match: '梨' },
+  { name: 'match-only', source: 'A ripe pear', match: 'ripe', context: 0 },
   { name: 'boundary', source: 'needle at the start', match: 'needle' },
 ];
 
@@ -121,9 +122,12 @@ const snippetCases: { name: string; source: string; match: string }[] = [
 function SnippetGallery() {
   return (
     <div data-lab-demo="snippets" style={{ display: 'grid', gap: 8 }}>
-      {snippetCases.map(({ name, source, match }) => {
+      {snippetCases.map(({ name, source, match, context }) => {
         const start = source.indexOf(match);
-        const snippet = buildSearchSnippet({ source, start, end: start + match.length });
+        const snippet = buildSearchSnippet(
+          { source, start, end: start + match.length },
+          { beforeLength: context, afterLength: context },
+        );
         return (
           <div key={name} data-lab-case={name} style={{ display: 'grid', gap: 4 }}>
             <div style={{ width: 520, maxWidth: '100%' }} data-lab-width="wide">

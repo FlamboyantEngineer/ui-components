@@ -52,14 +52,14 @@ Verification: `src/utils/time-scale.test.ts`
 
 ### UIC-SCALES-2.2 - Truthful edges
 
-A value that is not an ISO 8601 date or date-time shall map to `NaN` and format as empty text. When an end of the domain is not one, every value maps to `NaN`, there are no ticks, and `invert` returns empty text, as it does for a position that is not a finite number.
+A value that is not an ISO 8601 date or date-time shall map to `NaN` and format as empty text. When an end of the domain is not one, every value maps to `NaN`, there are no ticks, and `invert` returns empty text, as it does for a position outside the representable date range or one that is not a finite number.
 
 Implementation: `src/utils/time-scale.ts`
 Verification: `src/utils/time-scale.test.ts`
 
 ### UIC-SCALES-2.3 - Calendar ticks
 
-`ticks({ unit })` shall return the starts of the calendar days, weeks, months, quarters (January, April, July, October) or years that fall inside the domain, as `YYYY-MM-DD` dates in increasing order, each positioned at midnight in the scale's time zone, so ticks stay on calendar boundaries across daylight saving changes. Weeks start on the first day of the week of `locale`. Tick generation shall stop at the supported calendar limit without repeating dates or emitting a clamped date between unit boundaries. `ticks({ unit: 'hour' })` and `ticks({ unit: 'minute' })` return the whole hours or minutes inside the domain instead, as ISO 8601 date-times in UTC.
+`ticks({ unit })` shall return the starts of the calendar days, weeks, months, quarters (January, April, July, October) or years that fall inside the domain, as `YYYY-MM-DD` dates in increasing order, each positioned at midnight in the scale's time zone, so ticks stay on calendar boundaries across daylight saving changes. Weeks start on the first day of the week of `locale`. Tick generation shall stop at the supported calendar limit without repeating dates or emitting a clamped date between unit boundaries. `ticks({ unit: 'hour' })` and `ticks({ unit: 'minute' })` return the whole local hours or minutes inside the domain instead, as ISO 8601 date-times in UTC. Skipped clock boundaries produce no tick and a repeated boundary produces one tick per occurrence inside the domain.
 
 Implementation: `src/utils/time-scale.ts`
 Verification: `src/utils/time-scale.test.ts`, `e2e/chart-sparkline.spec.ts`

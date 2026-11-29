@@ -54,7 +54,8 @@ function applyEdits(rows: readonly Plant[], edits: readonly TableCellEdit<Plant>
  */
 export function EditHistory() {
   const [rows, setRows] = useState(plants.slice(0, 4));
-  const [generation, setGeneration] = useState(0);
+  // The initial data has no numeric revision until its first reload.
+  const [generation, setGeneration] = useState(Number.NaN);
   const history = useTableEditHistory({ limit: 20, resetKey: generation });
   const [last, setLast] = useState('none');
   const apply = (edits: readonly TableCellEdit<Plant>[]) => {
@@ -81,7 +82,7 @@ export function EditHistory() {
       <Button
         onPress={() => {
           setRows(plants.slice(0, 4));
-          setGeneration((value) => value + 1);
+          setGeneration((value) => (Number.isNaN(value) ? 1 : value + 1));
         }}
       >
         Reload the plants

@@ -78,6 +78,13 @@ mountLab(
       <FiscalYear />
     </LabSection>
     <LabSection
+      title="Calendar limits"
+      description="The first and last pages stop at years 1 and 9999."
+    >
+      <PeriodField label="Earliest month" defaultValue="0001-01" />
+      <PeriodField label="Latest year" granularity="year" defaultValue="9999" />
+    </LabSection>
+    <LabSection
       title="Right to left"
       description="In Arabic, the page buttons and the arrow keys are mirrored, and the months use the locale's names."
     >
