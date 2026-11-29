@@ -126,10 +126,17 @@ function resolveHold(
 /**
  * Whether the scroll position moved because the browser clamped it to a scroll range that shrank,
  * as when the viewport or the content resizes, rather than because the reader scrolled: it moved
- * up, and only as far as the new bottom. A reader scrolling up never stops exactly there.
+ * up, only as far as the new bottom, and the range now ends above where the keeper left the view.
+ * A reader's first step up from the bottom, a pixel on a slow frame of keyboard scrolling, also
+ * stops within a pixel of the bottom, but the range still reaches where the view was.
  */
 function isClamped(viewport: HTMLElement, known: number): boolean {
-  return viewport.scrollTop < known && readDistanceToBottom(viewport) <= 1;
+  const end = viewport.scrollHeight - viewport.clientHeight;
+  return (
+    viewport.scrollTop < known &&
+    end <= known - ownScrollTolerance &&
+    readDistanceToBottom(viewport) <= 1
+  );
 }
 
 /** Scrolls so the message that was first in view sits where it was. */
