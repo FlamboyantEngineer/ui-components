@@ -10,6 +10,12 @@ export interface MaskToken {
   transform?: ((character: string) => string) | undefined;
 }
 
+/** An upper-case letter still occupies one slot, even when Unicode expands its upper case. */
+function uppercaseMaskLetter(character: string): string {
+  const upper = character.toLocaleUpperCase();
+  return [...upper].length === 1 ? upper : character;
+}
+
 /**
  * The tokens a mask pattern reads: `9` a digit, `a` a letter, `A` a letter written in upper case,
  * and `*` a letter or a digit. Every other character is a literal; `\` makes the next one literal.
@@ -17,7 +23,7 @@ export interface MaskToken {
 export const defaultMaskTokens: Readonly<Record<string, MaskToken>> = {
   '9': { pattern: /^\d$/ },
   a: { pattern: /^\p{L}$/u },
-  A: { pattern: /^\p{L}$/u, transform: (character) => character.toLocaleUpperCase() },
+  A: { pattern: /^\p{L}$/u, transform: uppercaseMaskLetter },
   '*': { pattern: /^[\p{L}\d]$/u },
 };
 

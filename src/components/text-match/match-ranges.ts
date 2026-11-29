@@ -30,7 +30,7 @@ const startsWithCombiningMark = /^\p{M}/u;
  * to one syllable; else one code point and the combining marks after it.
  */
 const characterCluster =
-  /[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|[\uac00-\ud7a3][\u11a8-\u11c2]|\P{M}\p{M}*|\p{M}+/gsu;
+  /(?:[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|[\uac00-\ud7a3][\u11a8-\u11c2]|\P{M})\p{M}*|\p{M}+/gsu;
 /** Text whose clusters are single ASCII characters, which fold by case and separators alone. */
 const asciiText = /^[\0-\x7f]*$/;
 
@@ -68,13 +68,18 @@ export function findWordMatches(text: string, term: string): number[] {
   return positions;
 }
 
+/** Locale-independent lower case with final and medial sigma treated alike. */
+function lowerMatchCase(text: string): string {
+  return text.toLowerCase().replaceAll('ς', 'σ').normalize('NFC');
+}
+
 /**
  * Text as matching compares it without case: composed (NFC), lower case and composed again, so a
  * letter written with combining marks equals its composed form and `ẞ` equals `ß`. Unlike
  * `normalizeMatchText`, it keeps accents and separators, for comparing whole labels.
  */
 export function foldMatchCase(text: string): string {
-  return text.normalize('NFC').toLowerCase().normalize('NFC');
+  return lowerMatchCase(text.normalize('NFC'));
 }
 
 /** One character cluster as matching sees it: composed or accent-free, lower case, separators as spaces. */
@@ -82,7 +87,7 @@ function foldCluster(cluster: string, ignoreAccents: boolean): string {
   const base = ignoreAccents
     ? cluster.normalize('NFD').replace(combiningMarks, '')
     : cluster.normalize('NFC');
-  return base.toLowerCase().normalize('NFC').replace(separators, ' ');
+  return lowerMatchCase(base).replace(separators, ' ');
 }
 
 /** Searchable text, and for each of its code units the range of the original it came from. */

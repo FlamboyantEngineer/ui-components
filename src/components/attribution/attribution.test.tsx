@@ -83,6 +83,13 @@ describe('Attribution', () => {
     expect(container.querySelector('.ui-attribution__time')).toHaveAttribute('data-empty', 'true');
   });
 
+  it('UIC-ATTRIBUTION-1.2 capitalizes only the opening time in a template that repeats it', () => {
+    const { container } = render(
+      <Attribution time="2026-05-22" getNow={getNow} template="{time} was still {time}" />,
+    );
+    expect(root(container)).toHaveTextContent(/^Yesterday was still yesterday$/);
+  });
+
   it('UIC-ATTRIBUTION-1.3 draws the avatar on request and reads blank names as unnamed', () => {
     const { container, rerender } = render(
       <Attribution time="2026-05-22" getNow={getNow} person={maria} showAvatar />,

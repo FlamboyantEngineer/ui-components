@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTimeFirst, parseAttributionTemplate } from './attribution-template.js';
+import { findOpeningTime, parseAttributionTemplate } from './attribution-template.js';
 
 describe('parseAttributionTemplate', () => {
   it('UIC-ATTRIBUTION-1.1 splits literal text and tokens with their offsets', () => {
@@ -24,10 +24,10 @@ describe('parseAttributionTemplate', () => {
   });
 
   it('UIC-ATTRIBUTION-1.2 knows when the time starts the sentence', () => {
-    expect(isTimeFirst(parseAttributionTemplate('{time} by {person}'))).toBe(true);
-    expect(isTimeFirst(parseAttributionTemplate('  {time}'))).toBe(true);
-    expect(isTimeFirst(parseAttributionTemplate('Edited {time}'))).toBe(false);
-    expect(isTimeFirst(parseAttributionTemplate('{person} {time}'))).toBe(false);
-    expect(isTimeFirst(parseAttributionTemplate('No time'))).toBe(true);
+    expect(findOpeningTime(parseAttributionTemplate('{time} by {person}'))).toBe(0);
+    expect(findOpeningTime(parseAttributionTemplate('  {time}'))).toBe(2);
+    expect(findOpeningTime(parseAttributionTemplate('Edited {time}'))).toBeUndefined();
+    expect(findOpeningTime(parseAttributionTemplate('{person} {time}'))).toBeUndefined();
+    expect(findOpeningTime(parseAttributionTemplate('No time'))).toBeUndefined();
   });
 });

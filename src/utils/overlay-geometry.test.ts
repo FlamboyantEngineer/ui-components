@@ -81,6 +81,19 @@ describe('measuring', () => {
     expect(findOverlayScrollContainer(null)).toBe(null);
   });
 
+  it('UIC-OVERLAY-POSITION-3.2 follows slotted and nested shadow ancestors to their scroll container', () => {
+    const host = attach(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    const scroller = root.appendChild(document.createElement('div'));
+    scroller.style.overflowY = 'auto';
+    defineValue(scroller, 'scrollHeight', 400);
+    defineValue(scroller, 'clientHeight', 100);
+    scroller.appendChild(document.createElement('slot'));
+    const inner = host.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+    const anchor = inner.appendChild(document.createElement('button'));
+    expect(findOverlayScrollContainer(anchor)).toBe(scroller);
+  });
+
   it('UIC-OVERLAY-POSITION-3.3 keeps a wrapped width limit stable and releases it when the boundary grows', () => {
     vi.stubGlobal('innerWidth', 500);
     vi.stubGlobal('innerHeight', 400);

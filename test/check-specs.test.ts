@@ -80,7 +80,7 @@ describe('check-specs', () => {
   });
 
   it('requires the reference stylesheet to read each measured property hook', () => {
-    const styled = (css: string) => {
+    const styled = (css: string, lineEnding = '\n') => {
       const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
       dirs.push(dir);
       for (const sub of ['specs', 'src', 'labs/reference']) {
@@ -101,13 +101,24 @@ describe('check-specs', () => {
         '| `--ui-sample-width` | property | | Its width. |',
         '',
       ];
-      writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join('\n'));
+      writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join(lineEnding));
       writeFileSync(join(dir, 'src/sample.ts'), '');
       writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1\n');
       writeFileSync(join(dir, 'labs/reference/sample.css'), css);
       return run(dir);
     };
     expect(styled('.ui-sample { width: var(--ui-sample-width); }').stderr).toBe('');
+    expect(styled('.ui-sample { width: var( --ui-sample-width , 1px); }', '\r\n').stderr).toBe('');
+    expect(styled('.ui-sample {}', '\r\n').stderr).toContain('never reads --ui-sample-width');
+    expect(styled('.ui-sample { width: var(--ui-sample-width-extra); }').stderr).toContain(
+      'never reads --ui-sample-width',
+    );
+    expect(styled('.unrelated { background: url(/images/image.ui-sample); }').stderr).toContain(
+      'does not style ui-sample',
+    );
+    expect(styled('/* .ui-sample { width: var(--ui-sample-width); } */').stderr).toContain(
+      'does not style ui-sample',
+    );
     expect(styled('.ui-sample { width: 10px; }').stderr).toContain(
       'labs/reference/ never reads --ui-sample-width (declared in specs/SAMPLE.md)',
     );
@@ -131,6 +142,25 @@ describe('check-specs', () => {
     );
     expect(unnamed.stderr).not.toContain('internal');
     expect(exported("export { sample } from '../sample.js';\n").status).toBe(0);
+  });
+
+  it('UIC-TOOLING-2.2 ignores requirement headings and verification paths inside fenced examples', () => {
+    check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
+    const dir = requireDefined(dirs.at(-1));
+    writeFileSync(
+      join(dir, 'specs/SAMPLE.md'),
+      [
+        '# Sample',
+        '## UIC-SAMPLE-1 - First',
+        ...requirement('UIC-SAMPLE-1.1'),
+        '````md',
+        '```',
+        ...requirement('UIC-SAMPLE-9.9'),
+        '```',
+        '````',
+      ].join('\r\n'),
+    );
+    expect(run(dir).stderr).toBe('');
   });
 
   it('rejects links to missing specs and headings in specs and docs, and nothing in code', () => {

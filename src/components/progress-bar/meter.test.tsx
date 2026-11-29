@@ -147,6 +147,35 @@ describe('Meter', () => {
     expect(resolveMeterTone({ ...range, value: 0 }, { optimum: -50 })).toBe('success');
   });
 
+  it('UIC-PROGRESS-BAR-21.7 uses the middle region when adding the endpoints would overflow', () => {
+    const { rerender } = render(
+      <Meter
+        label="Signal"
+        minValue={1e308}
+        maxValue={1.6e308}
+        value={1.3e308}
+        low={1.2e308}
+        high={1.4e308}
+      />,
+    );
+    const meter = screen.getByRole('meter', { name: 'Signal' });
+    expect(meter).toHaveAttribute('data-tone', 'success');
+    expect(meter).toHaveAttribute('aria-valuemin', '1' + '0'.repeat(308));
+    expect(meter).toHaveAttribute('aria-valuemax', '16' + '0'.repeat(307));
+    expect(meter).toHaveAttribute('aria-valuenow', '13' + '0'.repeat(307));
+    rerender(
+      <Meter
+        label="Signal"
+        minValue={-1.6e308}
+        maxValue={-1e308}
+        value={-1.5e308}
+        low={-1.4e308}
+        high={-1.2e308}
+      />,
+    );
+    expect(meter).toHaveAttribute('data-tone', 'warning');
+  });
+
   it('UIC-PROGRESS-BAR-21.8 appends the caller class and forwards id, ref, data attributes and render', () => {
     const ref = { current: null as HTMLDivElement | null };
     render(

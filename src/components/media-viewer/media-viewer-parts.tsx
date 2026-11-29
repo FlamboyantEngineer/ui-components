@@ -13,6 +13,7 @@ import { Button } from '../button/button.js';
 import { Icon } from '../icon/icon.js';
 import { Link } from '../link/link.js';
 import { ZoomControl } from '../zoom-control/zoom-control.js';
+import { isSameMediaKey } from './media-layout.js';
 
 /** One file a media viewer shows: an image it draws itself, or another file the caller renders. */
 export interface MediaViewerItem {
@@ -149,7 +150,7 @@ export function MediaThumbnails({
             className={hooks.slotClass('thumbnail')}
             variant="ghost"
             aria-label={item.name}
-            aria-current={item.id === current || undefined}
+            aria-current={isSameMediaKey(item.id, current) || undefined}
             onPress={() => onSelect(item.id)}
           >
             {url ? (

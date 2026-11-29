@@ -74,6 +74,21 @@ describe('DiagramCanvas nodes', () => {
     expect(container.querySelector('.ui-diagram-canvas__marquee')).toBeNull();
     expect(onSelectionChange).not.toHaveBeenCalled();
   });
+  it('UIC-DIAGRAM-CANVAS-4.1 keeps a controlled selection supplied by a one-shot iterator', async () => {
+    const user = userEvent.setup();
+    const selectedKeys = new Set(['pump', 'tank']).values();
+    const onSelectionChange = vi.fn();
+    const { rerender } = render(
+      <EditableDiagram selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} />,
+    );
+    expect(node('Pump')).toHaveAttribute('data-selected');
+    rerender(<EditableDiagram selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} />);
+    expect(node('Tank')).toHaveAttribute('data-selected');
+    await user.click(node('Valve'));
+    expect(node('Pump')).toHaveAttribute('data-selected');
+    expect(onSelectionChange).toHaveBeenCalledWith(new Set(['valve']));
+  });
+
   it('UIC-DIAGRAM-CANVAS-4.1 selects nodes and edges by press, modifier press and Space', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

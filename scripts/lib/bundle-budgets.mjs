@@ -10,24 +10,30 @@ export function measureCode(code) {
   return { raw: buffer.length, gzip: gzipSync(buffer, { level: 9 }).length };
 }
 
-const PACKAGE_PATH = /(?:^|\/)node_modules\/@flamboyantengineer\/ui-components\/(?:dist\/)?(.*)$/;
-const DEPENDENCY_PATH = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/;
-
 /**
  * Who a bundled module belongs to: a library area (`ui-components/components/table`,
  * `ui-components/core`) or a dependency package (`react-aria`), or the consumer's own entry.
  */
 export function moduleOwner(name) {
-  const path = name.replace(/^\.\//, '').replace(/ \+ \d+ modules$/, '');
-  const own = PACKAGE_PATH.exec(path);
-  if (own) {
-    const [area, part, file] = (own[1] ?? '').split('/');
+  const path = `/${name.replaceAll('\\', '/').replace(/ \+ \d+ modules$/, '')}`;
+  const marker = '/node_modules/';
+  const start = path.lastIndexOf(marker);
+  if (start === -1) return 'consumer';
+  const installed = path.slice(start + marker.length);
+  const library = '@flamboyantengineer/ui-components/';
+  if (installed.startsWith(library)) {
+    const [area, part, file] = installed
+      .slice(library.length)
+      .replace(/^dist\//, '')
+      .split('/');
     const named =
       area === 'components' ? [area, part] : part === 'locales' ? [area, part, file] : [area];
     return `ui-components/${named.join('/').replace(/\.(?:js|json)$/, '')}`;
   }
-  const dependency = DEPENDENCY_PATH.exec(path);
-  return dependency?.[1] ?? 'consumer';
+  return installed
+    .split('/')
+    .slice(0, installed.startsWith('@') ? 2 : 1)
+    .join('/');
 }
 
 /** Module sizes before minifying, summed by owner and largest first. */
@@ -47,7 +53,10 @@ export function forbiddenModules(modules, patterns) {
   const expressions = patterns.map((pattern) => new RegExp(pattern));
   return modules
     .map(({ name }) => name)
-    .filter((name) => expressions.some((expression) => expression.test(name)));
+    .filter((name) => {
+      const path = name.replaceAll('\\', '/');
+      return expressions.some((expression) => expression.test(path));
+    });
 }
 
 /** The growth a baseline allows: the larger of the relative and the absolute allowance. */

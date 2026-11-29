@@ -27,6 +27,7 @@ import type { TranscriptOrder } from './transcript-heights.js';
 import {
   collectTranscriptItems,
   diffTranscriptKeys,
+  indexTranscriptAliases,
   type TranscriptChange,
   type TranscriptItem,
 } from './transcript-items.js';
@@ -83,6 +84,7 @@ function measureWindow(runtime: TranscriptRuntime, settings: TranscriptSettings)
 
 /** A commit's keys and window, with how the keys changed since the last commit that read them. */
 interface CommitInput extends TranscriptKeys {
+  aliases: TranscriptRuntime['aliases'];
   mountedItems: string[];
   change: TranscriptChange;
 }
@@ -108,6 +110,7 @@ function recordCommit(runtime: TranscriptRuntime, commit: CommitInput) {
   runtime.keys = commit.keys;
   runtime.indexOf = commit.indexOf;
   runtime.parts = commit.parts;
+  runtime.aliases = commit.aliases;
   runtime.mountedItems = commit.mountedItems;
 }
 
@@ -226,19 +229,26 @@ function createNavigation(
   };
 }
 
+/** The ordered identities and public addresses that navigation and the next commit use. */
+function useTranscriptKeys(items: readonly TranscriptItem[]) {
+  // New children with the same keys, as each streamed token brings, keep the same keys array.
+  const itemKeys = useMemo(() => items.map((item) => item.identity), [items]);
+  const aliases = useMemo(() => indexTranscriptAliases(items), [items]);
+  const keys = useShallowStable(itemKeys);
+  const indexOf = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
+  const partKeys = useShallowStable(
+    useMemo(() => items.filter((item) => item.isPart).map((item) => item.identity), [items]),
+  );
+  const parts = useMemo(() => new Set(partKeys), [partKeys]);
+  return { keys, indexOf, parts, aliases };
+}
+
 /** The transcript's behaviour: everything but its markup. */
 export function useTranscript({ children, ...options }: TranscriptOptions): TranscriptModel {
   const strings = useUiStrings();
   const [runtime] = useState(createTranscriptRuntime);
   const items = useMemo(() => collectTranscriptItems(children), [children]);
-  // New children with the same keys, as each streamed token brings, keep the same keys array.
-  const itemKeys = useMemo(() => items.map((item) => item.key), [items]);
-  const keys = useShallowStable(itemKeys);
-  const indexOf = useMemo(() => new Map(keys.map((key, index) => [key, index])), [keys]);
-  const partKeys = useShallowStable(
-    useMemo(() => items.filter((item) => item.isPart).map((item) => item.key), [items]),
-  );
-  const parts = useMemo(() => new Set(partKeys), [partKeys]);
+  const { keys, indexOf, parts, aliases } = useTranscriptKeys(items);
   // Diffed once per new keys array, against the keys the last commit read.
   const change = useMemo(
     // A part is known by this render's children, or by what the last commit and its mounts told.
@@ -272,7 +282,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
     { keys, indexOf, parts },
     {
       arrivals: runtime.keys !== keys ? change.arrivals : [],
-      highlight: resolveMessageKey(runtime, options.highlightedMessageId),
+      highlight: resolveMessageKey(runtime, options.highlightedMessageId, aliases),
     },
   );
   const mounted =
@@ -282,7 +292,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
   const mountedItems = useShallowStable(
     mounted ? mounted.map((index) => keys[index] as string) : keys,
   );
-  useCommit(runtime, latest, { keys, indexOf, parts, mountedItems, change });
+  useCommit(runtime, latest, { keys, indexOf, parts, aliases, mountedItems, change });
   useObservers(runtime, latest, items.length === 0);
   return {
     runtime,
@@ -290,7 +300,11 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
     order: { keys, indexOf },
     mounted,
     ui,
-    unreadCount: countUnread(runtime, { keys, indexOf, parts }, options.firstUnreadId),
+    unreadCount: countUnread(
+      runtime,
+      { keys, indexOf, parts },
+      resolveMessageKey(runtime, options.firstUnreadId, aliases),
+    ),
     announcement: announcer.text,
     navigation: createNavigation(runtime, latest, options.onEscape),
     onScroll() {

@@ -33,6 +33,19 @@ it('UIC-CHART-16.1 keeps coincident events keyboard reachable with their exact e
   expect(within(table).getByRole('row', { name: /Second/ })).toHaveTextContent('0.00000124');
 });
 
+it('UIC-CHART-14.1 places nearby readings at distinct positions on a logarithmic plot', () => {
+  const readings = ['Low', 'Center', 'High'].map((label, index) => ({
+    id: label,
+    label,
+    start: 10_000_000 + index * 2 ** -29,
+  }));
+  render(<EventChart label="Frequencies" events={readings} xScale="log" />);
+  const position = (label: string) =>
+    Number(screen.getByRole('img', { name: new RegExp(label) }).getAttribute('cx'));
+  expect(position('Low')).toBeLessThan(position('Center'));
+  expect(position('Center')).toBeLessThan(position('High'));
+});
+
 it('UIC-CHART-14.1 UIC-CHART-16.1 requests viewport changes while the host retains control', async () => {
   const user = userEvent.setup();
   const change = vi.fn();

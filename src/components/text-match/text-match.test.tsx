@@ -5,6 +5,7 @@ import {
   createFoldedTermsTest,
   findTermRanges,
   findWordMatches,
+  foldMatchCase,
   isWordMatchAt,
   normalizeMatchText,
   splitMatchTerms,
@@ -21,6 +22,15 @@ describe('text matching helpers', () => {
     expect(splitMatchTerms('')).toEqual([]);
     expect(normalizeMatchText('Plain ASCII-text_with/Marks')).toBe('plain ascii text with marks');
     expect(normalizeMatchText('ÉCOLE', { ignoreAccents: true })).toBe('ecole');
+  });
+
+  it('UIC-TEXT-MATCH-1.1 ignores case for Greek words ending in sigma', () => {
+    expect(foldMatchCase('κόσμος')).toBe(foldMatchCase('ΚΌΣΜΟΣ'));
+    expect(foldMatchCase('Κόσμος').startsWith(foldMatchCase('ΚΌΣ'))).toBe(true);
+    expect(foldMatchCase('ς')).toBe(foldMatchCase('σ'));
+    expect(textMatchesTerms('κόσμος', splitMatchTerms('ΚΌΣΜΟΣ'))).toBe(true);
+    expect(findTermRanges('ΚΌΣΜΟΣ', ['κόσμος'])).toEqual([{ start: 0, end: 6, term: 0 }]);
+    expect(findTermRanges('φως', ['Σ'])).toEqual([{ start: 2, end: 3, term: 0 }]);
   });
 
   it('UIC-TEXT-MATCH-1.1 matches Hangul written as conjoining jamo against composed syllables', () => {
@@ -133,6 +143,15 @@ describe('accent-insensitive matching', () => {
     // An astral letter folds to another of the same length; its range spans both code units.
     expect(findTermRanges('x \u{10400}y', ['\u{10428}'])).toEqual([{ start: 2, end: 4, term: 0 }]);
     expect(findTermRanges('Stra\u00dfe', ['stra'])).toEqual([{ start: 0, end: 4, term: 0 }]);
+  });
+
+  it('UIC-TEXT-MATCH-1.4 includes a trailing mark when matching a decomposed Hangul syllable', () => {
+    const syllable = '한';
+    const source = syllable.normalize('NFD') + '\u302e';
+    expect(findTermRanges(source, [syllable])).toEqual([]);
+    expect(findTermRanges(source, [syllable], { ignoreAccents: true })).toEqual([
+      { start: 0, end: source.length, term: 0 },
+    ]);
   });
 
   it('UIC-TEXT-MATCH-1.2 never ends a range between a letter and its combining mark', () => {

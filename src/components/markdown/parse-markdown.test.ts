@@ -21,6 +21,15 @@ function inlines(source: string): readonly MarkdownInline[] {
 const text = (value: string) => ({ type: 'text', text: value });
 
 describe('parseMarkdown', () => {
+  it('UIC-MARKDOWN-1.10 reads whole Unicode symbols at emphasis boundaries', () => {
+    expect(inlines('🍎_ripe_🍐')).toEqual([
+      text('🍎'),
+      { type: 'emphasis', children: [text('ripe')] },
+      text('🍐'),
+    ]);
+    expect(inlines('𐐀_word_𐐀')).toEqual([text('𐐀_word_𐐀')]);
+  });
+
   it('UIC-MARKDOWN-1.10 UIC-MARKDOWN-1.12 keeps a hundred thousand spans, including unsafe-link text', () => {
     const content = '`x` '.repeat(100_000).trimEnd();
     for (const source of [content, `[${content}](javascript:noop)`]) {

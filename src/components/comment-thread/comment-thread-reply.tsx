@@ -1,6 +1,14 @@
 'use client';
 
-import { type ReactNode, type Ref, useContext, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { DeleteGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -99,18 +107,23 @@ const deleteKey = 'delete';
 
 /** The comment's menu entries: Edit and Delete when offered, then the caller's actions. */
 function useMenuEntries({
-  actions = [],
+  actions,
   onEdit,
   onDelete,
 }: Pick<CommentThreadReplyProps, 'actions' | 'onEdit' | 'onDelete'>): MenuEntry[] {
   const strings = useUiStrings();
-  return [
-    ...(onEdit ? [{ id: editKey, label: strings.edit, icon: EditGlyph }] : []),
-    ...(onDelete
-      ? [{ id: deleteKey, label: strings.delete, icon: DeleteGlyph, tone: 'danger' as const }]
-      : []),
-    ...actions,
-  ];
+  const hasEdit = Boolean(onEdit);
+  const hasDelete = Boolean(onDelete);
+  return useMemo(
+    () => [
+      ...(hasEdit ? [{ id: editKey, label: strings.edit, icon: EditGlyph }] : []),
+      ...(hasDelete
+        ? [{ id: deleteKey, label: strings.delete, icon: DeleteGlyph, tone: 'danger' as const }]
+        : []),
+      ...(actions ?? []),
+    ],
+    [hasEdit, hasDelete, strings.edit, strings.delete, actions],
+  );
 }
 
 type TimeOptions = Pick<CommentThreadReplyProps, 'fallbackAfterDays' | 'getNow' | 'timeZone'>;
@@ -175,7 +188,7 @@ function CommentMenu({
     else if (key === deleteKey && onDelete) void Promise.resolve(onDelete()).catch(() => {});
     else onAction?.(key);
   };
-  usePublishedMenu(entries, runAction, entries.length > 0);
+  usePublishedMenu(entries, runAction);
   if (entries.length === 0) return null;
   return (
     <>

@@ -47,7 +47,29 @@ test.describe('Table handle', () => {
     await expect(result).toHaveText('not found (collapsed)');
     await section.getByRole('button', { name: 'Reveal stop 999' }).click();
     await expect(result).toHaveText('not found (missing)');
+  });
 
+  test('UIC-TABLE-19.1 reveals a pinned row by keyboard and keeps the lab accessible', async ({
+    page,
+    lab,
+  }) => {
+    // The full table lab's accessibility audit can use the default budget on its own.
+    test.slow();
+    await lab.open('table');
+    const section = page.locator('[data-lab-section="Revealing rows by id"]');
+    const table = section.getByRole('treegrid', { name: 'Stops' });
+    const result = section.locator('[data-lab-output="Reveal result"]');
+    // Keep the grid's last keyboard focus and the collapsed branch in the audited state.
+    await section.getByRole('button', { name: 'Focus the note of stop 280' }).click();
+    await expect(
+      table.getByRole('row', { name: /Stop 280\b/ }).locator('[data-column="note"]'),
+    ).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(
+      table.getByRole('row', { name: /Stop 281\b/ }).locator('[data-column="note"]'),
+    ).toBeFocused();
+    await section.getByRole('button', { name: 'Reveal stop 1A' }).click();
+    await expect(result).toHaveText('not found (collapsed)');
     const pinned = table.getByRole('row', { name: /Stop 300\b/ });
     await expect(pinned).toHaveCount(0);
     const revealPinned = section.getByRole('button', { name: 'Reveal pinned stop 300' });

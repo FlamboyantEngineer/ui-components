@@ -76,6 +76,14 @@ function ResolvedStatus({ iconOnly }: { iconOnly: boolean | undefined }) {
   );
 }
 
+/** Whether the opening comment contributed the chosen item, including inside sections and submenus. */
+function hasMenuKey(entries: readonly MenuEntry[], key: Key): boolean {
+  return entries.some(
+    (entry) =>
+      entry.id === key || ('items' in entry && entry.items && hasMenuKey(entry.items, key)),
+  );
+}
+
 /**
  * The header menu: the opening comment's entries (its Edit and Delete, then its own actions), Reopen
  * when it moved here, then the caller's entries. A key the opening comment offers goes to it.
@@ -97,8 +105,8 @@ function HeaderMenu({
   ];
   if (items.length === 0) return null;
   const run = (key: Key) => {
-    if (key === reopenKey) reopen?.();
-    else if (first.some((entry) => entry.id === key)) firstMenu?.run(key);
+    if (key === reopenKey && reopen) reopen();
+    else if (hasMenuKey(first, key)) firstMenu?.run(key);
     else onAction?.(key);
   };
   return (

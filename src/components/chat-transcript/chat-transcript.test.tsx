@@ -65,6 +65,96 @@ describe('ChatTranscript', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['log', 'feed'] });
   });
 
+  it('UIC-CHAT-TRANSCRIPT-3.7 highlights an explicit message key even when a positional key would match', () => {
+    render(
+      <ChatTranscript highlightedMessageId="#0">
+        <ChatMessage>Opening note</ChatMessage>
+        <ChatMessage key="#0">Flagged reply</ChatMessage>
+      </ChatTranscript>,
+    );
+    const [opening, reply] = within(feed()).getAllByRole('article');
+    expect(opening).not.toHaveAttribute('data-highlighted');
+    expect(reply).toHaveAttribute('data-highlighted', 'true');
+    expect(reply).toHaveAttribute('data-message-id', '#0');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.7 keeps the message with an explicit id mounted when an older positional child arrives', () => {
+    const transcript = (hasOlder: boolean) => (
+      <ChatTranscript highlightedMessageId="#0">
+        {hasOlder && <ChatMessage>Earlier note</ChatMessage>}
+        <ChatMessage id="#0">Addressed reply</ChatMessage>
+      </ChatTranscript>
+    );
+    const { rerender } = render(transcript(false));
+    const reply = screen.getByRole('article');
+    expect(reply).toHaveAttribute('id', '#0');
+    rerender(transcript(true));
+    expect(screen.getByText('Addressed reply').closest('article')).toBe(reply);
+    expect(reply).toHaveAttribute('data-message-id', '#0');
+    expect(reply).toHaveAttribute('data-highlighted', 'true');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.7 UIC-CHAT-TRANSCRIPT-3.6 retains the first message and announces an appended explicit id that matches its position', async () => {
+    const user = userEvent.setup();
+    const transcript = (hasReply: boolean) => (
+      <ChatTranscript>
+        <ChatMessage>
+          Opening note <input aria-label="Draft note" />
+        </ChatMessage>
+        {hasReply && <ChatMessage id="#0">Flagged reply</ChatMessage>}
+      </ChatTranscript>
+    );
+    const { rerender } = render(transcript(false));
+    const input = screen.getByRole('textbox', { name: 'Draft note' });
+    await user.type(input, 'Keep this');
+    rerender(transcript(true));
+    expect(screen.getByRole('textbox', { name: 'Draft note' })).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('Keep this');
+    expect(screen.getByRole('status')).toHaveTextContent(/^New message: Flagged reply$/);
+    const reply = screen.getByText('Flagged reply').closest('article');
+    expect(reply).toHaveAttribute('data-message-id', '#0');
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.7 UIC-CHAT-TRANSCRIPT-3.6 keeps unkeyed messages when older explicit history changes their positions', async () => {
+    const user = userEvent.setup();
+    const transcript = (hasOlder: boolean) => (
+      <ChatTranscript>
+        {hasOlder && <ChatMessage id="#0">Older message</ChatMessage>}
+        <ChatMessage>
+          Existing message <input aria-label="Draft note" />
+        </ChatMessage>
+      </ChatTranscript>
+    );
+    const { rerender } = render(transcript(false));
+    const input = screen.getByRole('textbox', { name: 'Draft note' });
+    await user.type(input, 'Keep this');
+    rerender(transcript(true));
+    expect(screen.getByRole('textbox', { name: 'Draft note' })).toBe(input);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('Keep this');
+    expect(input.closest('article')).toHaveAttribute('data-message-id', '#1');
+    expect(screen.getByRole('status')).toHaveTextContent(/1 older message loaded/i);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.7 locates an unmounted explicit key that looks like a private position', () => {
+    const messages = Array.from({ length: 120 }, (_, index) => (
+      <ChatMessage key={index === 1 ? '#position:0' : index}>Entry {index}</ChatMessage>
+    ));
+    const transcript = (highlightedMessageId?: string) => (
+      <ChatTranscript virtualized highlightedMessageId={highlightedMessageId}>
+        <ChatMessage>Opening note</ChatMessage>
+        {messages}
+      </ChatTranscript>
+    );
+    const { rerender } = render(transcript());
+    expect(screen.queryByText('Entry 1')).not.toBeInTheDocument();
+    rerender(transcript('#position:0'));
+    const reply = screen.getByText('Entry 1').closest('article');
+    expect(reply).toHaveAttribute('data-message-id', '#position:0');
+    expect(reply).toHaveAttribute('data-highlighted', 'true');
+  });
+
   it('UIC-CHAT-TRANSCRIPT-1.2 follows new and growing messages at the bottom until the reader scrolls up', () => {
     const { rerender } = render(<Conversation count={3} />);
     const viewport = getViewport();

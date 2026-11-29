@@ -26,6 +26,13 @@ const hz = (value: number) =>
     ? Number((value / 1000).toPrecision(4)) + ' kHz'
     : Number(value.toPrecision(4)) + ' Hz';
 
+const carrierHz = 10_000_000;
+const fineFrequencies = Array.from({ length: 5 }, (_, index) => ({
+  id: index,
+  label: 'Reading ' + (index + 1),
+  start: carrierHz + index * 2 ** -29,
+}));
+
 function Notes({ children, title }: { children: ReactNode; title: string }) {
   return (
     <aside className="notes" aria-label={title}>
@@ -280,6 +287,7 @@ export function ChartMeasurementShowcase() {
           <TabsTrigger id="capture">Signal capture</TabsTrigger>
           <TabsTrigger id="frequency">Frequency response</TabsTrigger>
           <TabsTrigger id="events">Elapsed events</TabsTrigger>
+          <TabsTrigger id="offsets">Fine frequency offsets</TabsTrigger>
         </TabsList>
         <TabsContent id="capture" shouldForceMount>
           <Capture />
@@ -289,6 +297,15 @@ export function ChartMeasurementShowcase() {
         </TabsContent>
         <TabsContent id="events" shouldForceMount>
           <Events />
+        </TabsContent>
+        <TabsContent id="offsets">
+          <EventChart
+            label="Five readings near 10 MHz"
+            xLabel="Offset from 10 MHz (nHz)"
+            formatX={(x) => ((x - carrierHz) * 1e9).toFixed(2)}
+            xScale="log"
+            events={fineFrequencies}
+          />
         </TabsContent>
       </Tabs>
       <details className="guide">

@@ -27,6 +27,23 @@ describe('transcript items', () => {
     ).toEqual(['first', 'k2', '#2', '#3', 'third', 'k2#5']);
   });
 
+  it('UIC-CHAT-TRANSCRIPT-3.7 preserves explicit keys on either side of a repeated key', () => {
+    const supplied = ['a', 'a#2', 'a', 'a#3', 'a', 'a#4'];
+    const keys = keysOf(supplied.map((key) => createElement('article', { key })));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect([keys[0], keys[1], keys[3], keys[5]]).toEqual(['a', 'a#2', 'a#3', 'a#4']);
+  });
+
+  it('UIC-CHAT-TRANSCRIPT-3.7 preserves the identity of repeated items when unrelated history is prepended', () => {
+    const children = ['a', 'a'].map((key) => createElement('article', { key }));
+    const before = collectTranscriptItems(children);
+    const after = collectTranscriptItems([createElement('article', { key: 'older' }), ...children]);
+    expect(after.slice(1).map((item) => item.identity)).toEqual(
+      before.map((item) => item.identity),
+    );
+    expect(after.map((item) => item.key)).toEqual(['older', 'a', 'a#2']);
+  });
+
   it('UIC-CHAT-TRANSCRIPT-3.6 tells arrivals from older history and from another conversation', () => {
     expect(diffTranscriptKeys(null, ['a'])).toEqual({ isReset: true, arrivals: [], older: [] });
     expect(diffTranscriptKeys([], ['a', 'b'])).toEqual({

@@ -281,7 +281,7 @@ Verification: `src/components/number-field/decimal.test.ts`, `src/components/num
 
 ### UIC-NUMBER-FIELD-9.3 - Locale text
 
-The input shall show the value in the `UiProvider` locale: the whole part as `Intl.NumberFormat` writes that exact integer (its sign and, with `formatOptions.useGrouping`, `true` by default, its grouping), then the locale's decimal separator and every fraction digit in the locale's digits, padded with zeros to `formatOptions.minimumFractionDigits`. Nothing is rounded for display. Reading the reader's text skips group separators and spaces, reads the locale's digits and minus signs (`−` included) as their ASCII forms and the locale's decimal separator as the decimal point; where the locale does not group with `.`, a `.` reads as the decimal point too, so a pasted `1.5` reads in `fr-FR`. Empty text is an empty value. The input's `inputMode` is `decimal`.
+The input shall show the value in the `UiProvider` locale: the whole part as `Intl.NumberFormat` writes that exact integer (its sign and, with `formatOptions.useGrouping`, `true` by default, its grouping), then the locale's decimal separator and every fraction digit in the locale's digits, padded with zeros to `formatOptions.minimumFractionDigits`. Nothing is rounded for display, including integers beyond the finite range of a JavaScript number. Reading the reader's text skips group separators and spaces, reads the locale's digits and minus signs (`−` included) as their ASCII forms and the locale's decimal separator as the decimal point; where the locale does not group with `.`, a `.` reads as the decimal point too, so a pasted `1.5` reads in `fr-FR`. Empty text is an empty value. The input's `inputMode` is `decimal`.
 
 Implementation: `src/components/number-field/decimal-locale.ts`
 Verification: `src/components/number-field/decimal-locale.test.ts`, `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
@@ -332,7 +332,7 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.5 - Stepping
 
-Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) by one `step` on the grid (by `1` without a `step`), within the bounds, and commit: a value off the grid moves to the next grid value that way, a value at the last grid value inside an end stays, and an empty field starts at `minValue`, or `0` within the bounds. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled at the end they point to. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
+Arrow Up and Arrow Down, and the increment and decrement buttons, shall step the decimal the input shows (the draft's, or the value while the draft spells none) by one `step` on the grid (by `1` without a `step`), within the bounds, and commit: a value off the grid moves to the next grid value that way, a value at the last grid value inside an end stays, and an empty field starts at `minValue`, or `0` within the bounds. Pressing a step button keeps the input focused and steps its current draft directly. The button is disabled at the last reachable grid value even when the bound falls between steps. The buttons are named by the provider strings `numberIncrease` and `numberDecrease` followed by the field's label, stay out of the tab order, keep focus in the input and are disabled at the end they point to. The buttons are drawn only with `showStepper` (`data-show-stepper` on the root); without it, the default, the arrows still step.
 
 Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/decimal-value-stepper.tsx`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
@@ -341,9 +341,9 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/n
 
 ### UIC-NUMBER-FIELD-11.1 - Spinbutton
 
-The input shall have the role `spinbutton`, be named by the field's label, described by its description and message, and carry `aria-required` and `aria-invalid` as the field's state says. Its `aria-valuetext` is the value's exact locale text and `aria-valuemin`, `aria-valuemax` and `aria-valuenow` approximate the bounds and value as numbers for assistive technology only. A read-only field keeps its text selectable but refuses edits and steps and disables its buttons; a disabled field disables the input and its buttons.
+The input shall have the role `spinbutton`, be named by the field's label, described by its description and message, and carry `aria-required` and `aria-invalid` as the field's state says. Its `aria-valuetext` is the value's exact locale text and `aria-valuemin`, `aria-valuemax` and `aria-valuenow` approximate the bounds and value as numbers for assistive technology only, using the nearest finite number when the decimal exceeds that range. Their DOM attributes use plain decimal notation at every magnitude. A read-only field keeps its text selectable but refuses edits and steps and disables its buttons; a disabled field disables the input and its buttons.
 
-Implementation: `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal-value-field.tsx`, `src/utils/expand-aria-range.ts`
 Verification: `src/components/number-field/decimal-value-field.test.tsx`, `e2e/number-field-exact.spec.ts`
 
 ### UIC-NUMBER-FIELD-11.2 - Field behaviour

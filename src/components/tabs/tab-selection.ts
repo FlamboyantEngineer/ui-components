@@ -32,20 +32,37 @@ function isSameOrder(left: readonly Key[], right: readonly Key[]) {
  * first tab in its own effect, which this choice then replaces. It acts once for each change of
  * the tabs, so a host that keeps a removed key selected is not asked again.
  */
-export function useRemovedTabSuccessor(state: TabListModel) {
+export function useRemovedTabSuccessor(state: TabListModel, isSelectionControlled: boolean) {
   const previous = useRef<Key[]>([]);
+  const requested = useRef<{ from: Key; to: Key } | null>(null);
+  useLayoutEffect(
+    () => () => {
+      requested.current = null;
+    },
+    [],
+  );
   useLayoutEffect(() => {
     const order = Array.from(state.collection, (node) => node.key);
     const before = previous.current;
     previous.current = order;
     const selected = state.selectedKey;
-    if (selected === null || state.collection.getItem(selected) || isSameOrder(before, order)) {
+    const sameOrder = isSameOrder(before, order);
+    if (selected === null || state.collection.getItem(selected)) {
+      // React Aria can select the first tab before our uncontrolled successor takes effect.
+      if (isSelectionControlled || !sameOrder) requested.current = null;
       return;
     }
     const isSelectable = (key: Key) =>
       state.collection.getItem(key) !== null && !state.selectionManager.isDisabled(key);
+    const last = requested.current;
+    if (sameOrder && last?.from === selected && isSelectable(last.to)) return;
     const next = findTabSuccessor(before, selected, isSelectable) ?? order.find(isSelectable);
+    requested.current = null;
     if (next === undefined || next === null) return;
-    queueMicrotask(() => state.setSelectedKey(next));
+    const request = { from: selected, to: next };
+    requested.current = request;
+    queueMicrotask(() => {
+      if (requested.current === request) state.setSelectedKey(next);
+    });
   });
 }

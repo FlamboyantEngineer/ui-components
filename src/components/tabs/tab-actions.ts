@@ -38,6 +38,8 @@ export interface TabListModel {
 
 /** State shared by the hidden and the drawn render of a `Tabs`' list. */
 export interface TabsShared {
+  /** The host owns the selected key. */
+  isSelectionControlled: boolean;
   orientation: Orientation;
   /** Disables every tab. */
   isDisabled: boolean;
@@ -66,6 +68,7 @@ export interface TabActions {
 }
 
 interface TabsSharedOptions {
+  isSelectionControlled: boolean;
   orientation: Orientation;
   isDisabled: boolean;
   disabledKeys: Iterable<Key> | undefined;
@@ -76,6 +79,7 @@ const idleController = createMenuController();
 /** The shared state of the enclosing `Tabs`. */
 export const TabsSharedContext = createContext<TabsShared>({
   orientation: 'horizontal',
+  isSelectionControlled: false,
   isDisabled: false,
   disabledKeys: new Set(),
   controller: idleController,
@@ -136,7 +140,12 @@ export function isTabAvailable(
 }
 
 /** Creates the state a `Tabs` shares with both renders of its list. */
-export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSharedOptions) {
+export function useTabsShared({
+  orientation,
+  isDisabled,
+  disabledKeys,
+  isSelectionControlled,
+}: TabsSharedOptions) {
   const controller = useMenuController();
   const [editingKey, setEditingKey] = useState<Key | null>(null);
   const draggingKey = useRef<Key | null>(null);
@@ -146,6 +155,7 @@ export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSha
   return useMemo<TabsShared>(
     () => ({
       orientation,
+      isSelectionControlled,
       isDisabled,
       disabledKeys: disabled,
       controller,
@@ -155,6 +165,6 @@ export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSha
       menuKey,
       stateRef,
     }),
-    [orientation, isDisabled, disabled, controller, editingKey],
+    [orientation, isSelectionControlled, isDisabled, disabled, controller, editingKey],
   );
 }

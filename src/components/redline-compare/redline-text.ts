@@ -41,16 +41,6 @@ function isPreferred(mark: DocumentMark, over: DocumentMark): boolean {
   return mark.end <= over.end;
 }
 
-/** The marks a run draws: one of each kind, so no run sits inside two links. */
-function pickRunMarks(marks: readonly DocumentMark[]): DocumentMark[] {
-  const byType = new Map<DocumentMark['type'], DocumentMark>();
-  for (const mark of marks) {
-    const kept = byType.get(mark.type);
-    if (!kept || isPreferred(mark, kept)) byType.set(mark.type, mark);
-  }
-  return [...byType.values()];
-}
-
 /**
  * Cuts a block's text from `start` where a mark starts or ends, keeping the marks over each cut, one
  * of each kind.
@@ -59,21 +49,35 @@ export function cutAtMarks(
   text: string,
   { block, start }: { block: DocumentBlock; start: number },
 ): MarkedRun[] {
+  if (text.length === 0) return [];
   const end = start + text.length;
-  const marks = (block.marks ?? []).filter((mark) => mark.end > mark.start);
+  const marks = (block.marks ?? []).filter(
+    (mark) => mark.end > mark.start && mark.end > start && mark.start < end,
+  );
+  if (marks.length === 0) return [{ text, marks: [] }];
   const cuts = new Set([start, end]);
   for (const mark of marks) {
     if (mark.start > start && mark.start < end) cuts.add(mark.start);
     if (mark.end > start && mark.end < end) cuts.add(mark.end);
   }
   const points = [...cuts].sort((a, b) => a - b);
-  return points.slice(1).map((to, index) => {
+  const positions = new Map(points.map((point, index) => [point, index]));
+  const runs = points.slice(1).map((to, index) => {
     const from = requireDefined(points[index]);
-    return {
-      text: text.slice(from - start, to - start),
-      marks: pickRunMarks(marks.filter((mark) => mark.start <= from && mark.end >= to)),
-    };
+    return { text: text.slice(from - start, to - start), marks: [] as DocumentMark[] };
   });
+  // Visit only the runs each mark covers. Source order breaks ties between equal marks.
+  for (const mark of marks) {
+    const first = requireDefined(positions.get(Math.max(start, mark.start)));
+    const limit = requireDefined(positions.get(Math.min(end, mark.end)));
+    for (let index = first; index < limit; index += 1) {
+      const kept = requireDefined(runs[index]).marks;
+      const sameType = kept.findIndex((previous) => previous.type === mark.type);
+      if (sameType < 0) kept.push(mark);
+      else if (isPreferred(mark, requireDefined(kept[sameType]))) kept[sameType] = mark;
+    }
+  }
+  return runs;
 }
 
 /** The word hunks of a row placed in the old and new blocks, keeping those the side draws. */

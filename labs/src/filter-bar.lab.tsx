@@ -145,6 +145,16 @@ mountLab(
             String(matchesFilterCondition(' ALPHA ', padded, titleField)),
           ],
           [
+            "matchesFilterCondition('ΛΟΓΟΣ', { operator: 'contains', value: 'σ' }, title)",
+            String(
+              matchesFilterCondition(
+                'ΛΟΓΟΣ',
+                { field: titleField.id, operator: 'contains', value: 'σ' },
+                titleField,
+              ),
+            ),
+          ],
+          [
             "matchesFilterCondition('Alpha', { operator: 'equals', value: ' Alpha ' }, title)",
             String(matchesFilterCondition('Alpha', padded, titleField)),
           ],

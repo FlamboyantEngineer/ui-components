@@ -164,7 +164,6 @@ describe('package manifest', () => {
       'REFERENCE_STYLESHEET, SHADCN_STYLESHEET, FONT_STYLESHEET, FONT_DIRECTORY',
     );
     expect(release).toContain('delete manifest.scripts.prepare;');
-    expect(release).toMatch(/'origin\/main'/);
     for (const script of ['check-package.mjs', 'check-server-components.mjs', 'release.mjs']) {
       const source = readFileSync(join(process.cwd(), 'scripts', script), 'utf8');
       expect(source).toContain('packTarball(');

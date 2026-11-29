@@ -1,9 +1,5 @@
 import type { TranscriptOrder } from './transcript-heights.js';
-import {
-  isTranscriptMessage,
-  resolveMessageKey,
-  type TranscriptRuntime,
-} from './transcript-runtime.js';
+import { isTranscriptMessage, type TranscriptRuntime } from './transcript-runtime.js';
 
 /** A render's children: their keys in order, each one's index, and the keys known to be parts. */
 export interface TranscriptKeys extends TranscriptOrder {
@@ -47,9 +43,8 @@ export function collectForced(
 export function countUnread(
   runtime: TranscriptRuntime,
   { keys, indexOf, parts }: TranscriptKeys,
-  firstUnreadId?: string,
+  key?: string,
 ) {
-  const key = resolveMessageKey(runtime, firstUnreadId);
   const start = key === undefined ? undefined : indexOf.get(key);
   if (start === undefined) return 0;
   let count = 0;

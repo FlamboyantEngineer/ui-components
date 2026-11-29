@@ -1,12 +1,14 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { ToggleButton, ToggleButtonGroup } from '../../primitives/index.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import type { ChartSeries } from './chart.js';
 import { chartLegendHooks as hooks } from './chart-hooks.js';
 
@@ -52,14 +54,11 @@ export function useHiddenKeys({
   defaultHiddenKeys,
   onHiddenKeysChange,
 }: ChartHiddenKeysProps): [ReadonlySet<Key>, (keys: Set<Key>) => void] {
-  // One set per controlled value, so a render that keeps it keeps what the chart derived from it.
-  const controlled = useMemo(
-    () => (hiddenKeys === undefined ? undefined : new Set(hiddenKeys)),
-    [hiddenKeys],
-  );
+  const controlled = useKeySet(hiddenKeys);
+  const [initial] = useState(() => new Set(materializeIterator(defaultHiddenKeys ?? [])));
   return useControllableState<ReadonlySet<Key>>(
     controlled,
-    new Set(defaultHiddenKeys ?? []),
+    initial,
     onHiddenKeysChange as ((keys: ReadonlySet<Key>) => void) | undefined,
   );
 }

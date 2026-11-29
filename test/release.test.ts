@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -89,6 +89,8 @@ function createReleaseFixture() {
 // This runs the release CLI, several npm processes and real archive packing on both platforms.
 it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the checkout', () => {
   const { fixture, git, manifestText } = createReleaseFixture();
+  git(['config', 'remote.origin.fetch', '+refs/heads/dev:refs/remotes/origin/dev']);
+  git(['update-ref', '-d', 'refs/remotes/origin/main']);
   execFileSync(process.execPath, [join(fixture, 'scripts/release.mjs')], {
     cwd: fixture,
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -117,6 +119,26 @@ it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the
   expect(checks[0]).toBe('checkout');
   expect(checks[1]).toMatch(/ui-release-.*package$/);
 }, 30_000);
+
+it('UIC-LABS-1.4 refuses a stale main even when its cached tracking ref matches HEAD', () => {
+  const { fixture, git } = createReleaseFixture();
+  const origin = mkdtempSync(join(tmpdir(), 'ui-release-origin-'));
+  fixtures.push(origin);
+  git(['clone', '--bare', '.', origin]);
+  git(['remote', 'set-url', 'origin', origin]);
+  git(['config', 'remote.origin.fetch', '+refs/heads/dev:refs/remotes/origin/dev']);
+  const next = git(['commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'Advance main']).trim();
+  git(['push', 'origin', `${next}:refs/heads/main`]);
+  expect(git(['rev-parse', 'origin/main'])).toBe(git(['rev-parse', 'HEAD']));
+
+  const result = spawnSync(process.execPath, ['scripts/release.mjs'], {
+    cwd: fixture,
+    encoding: 'utf8',
+  });
+  expect(result.stderr).toContain('main must match origin/main');
+  expect(result.status).toBe(1);
+  expect(git(['tag', '--list'])).toBe('');
+});
 
 it('UIC-LABS-1.4 refuses to release with untracked files, which the build would compile', () => {
   const { fixture, git } = createReleaseFixture();

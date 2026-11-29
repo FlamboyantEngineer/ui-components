@@ -87,9 +87,9 @@ Verification: `src/utils/overlay-geometry.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.2 - Scroll container
 
-`findOverlayScrollContainer` shall return the nearest ancestor below the body whose overflow is `auto`, `scroll` or `overlay` and whose content is larger than its box, passing over ancestors for which `skip` returns true, and null when the page is the boundary.
+`findOverlayScrollContainer` shall return the nearest ancestor below the body whose overflow is `auto`, `scroll` or `overlay` and whose content is larger than its box, passing over ancestors for which `skip` returns true, and null when the page is the boundary. Ancestors follow assigned slots and shadow hosts so the boundary is the element that scrolls the anchor on screen.
 
-Implementation: `src/utils/overlay-geometry.ts`
+Implementation: `src/utils/overlay-geometry.ts`, `src/utils/rendered-parent.ts`
 Verification: `src/utils/overlay-geometry.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.3 - Measured geometry
@@ -108,7 +108,7 @@ Verification: `src/utils/overlay-geometry.test.ts`
 
 ### UIC-OVERLAY-POSITION-3.5 - Auto-update
 
-`autoUpdateOverlay({ anchor, overlay, update })` shall call `update` at once and then, at most once per animation frame, after any scroll in the anchor's document, a resize of its window, or a size change of the anchor or of the overlay when one is given, from the timers and observers of the anchor's own window. `everyFrame` also compares the anchor's box every animation frame and calls `update` when it moved; movement and other changes in the same frame share one update. The returned function removes every listener, observer and pending frame, including when called during an update; later observer reports do nothing.
+`autoUpdateOverlay({ anchor, overlay, update })` shall call `update` at once and then, at most once per animation frame, after any scroll in the anchor's document, a resize of its window, or a size change of the anchor or of the overlay when one is given, from the timers and observers of the anchor's own window. `everyFrame` also compares the anchor's box every animation frame and calls `update` when it moved; movement and other changes in the same frame share one update. Scrolling within a shadow root that contains the anchor or one of its assigned slots also schedules an update. The returned function removes every listener, observer and pending frame, including when called during an update; later observer reports do nothing.
 
 Implementation: `src/utils/overlay-auto-update.ts`
 Verification: `src/utils/overlay-auto-update.test.ts`

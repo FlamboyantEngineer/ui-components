@@ -29,6 +29,21 @@ test.describe('Masked Text Field lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-MASKED-TEXT-FIELD-1.1 UIC-MASKED-TEXT-FIELD-1.4 preserves an expanding uppercase letter on form submission', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('masked-text-field');
+    const reference = field(page, 'reference');
+    const input = reference.getByRole('textbox', { name: 'Reference code' });
+    await input.click();
+    await page.keyboard.insertText('ßab1234');
+    await expect(input).toHaveValue('ßAB-1234');
+    await expect(reference).toHaveAttribute('data-complete', 'true');
+    await page.getByRole('button', { name: 'Submit reference' }).click();
+    await expect(output(page, 'Reference submitted')).toHaveText('ßAB-1234');
+  });
+
   test('UIC-MASKED-TEXT-FIELD-2.2 UIC-MASKED-TEXT-FIELD-2.1 deletes across separators and edits mid-value', async ({
     page,
     lab,

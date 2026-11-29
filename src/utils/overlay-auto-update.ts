@@ -1,5 +1,8 @@
-import { isShallowEqual } from './is-shallow-equal.js';
 // Re-solving an overlay a component positions itself when its anchor or the page moves under it.
+
+import { isShadowRoot } from './is-element.js';
+import { isShallowEqual } from './is-shallow-equal.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 export interface OverlayAutoUpdateOptions {
   /** The element the overlay is anchored to. */
@@ -62,7 +65,13 @@ export function autoUpdateOverlay({
     request();
   };
   const listening = { capture: true, passive: true } as const;
-  view.addEventListener('scroll', schedule, listening);
+  // Element scroll events stay in their tree. A slotted anchor can move in a shadow root
+  // outside its own tree, and a nested shadow host can move inside another root.
+  const scrollRoots: EventTarget[] = [view];
+  for (let node: Element | null = anchor; node; node = getRenderedParent(node)) {
+    if (node.parentNode && isShadowRoot(node.parentNode)) scrollRoots.push(node.parentNode);
+  }
+  for (const root of scrollRoots) root.addEventListener('scroll', schedule, listening);
   view.addEventListener('resize', schedule, { passive: true });
   const observer =
     typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
@@ -74,7 +83,7 @@ export function autoUpdateOverlay({
 
   return () => {
     active = false;
-    view.removeEventListener('scroll', schedule, listening);
+    for (const root of scrollRoots) root.removeEventListener('scroll', schedule, listening);
     view.removeEventListener('resize', schedule);
     observer?.disconnect();
     if (frame !== null) view.cancelAnimationFrame(frame);

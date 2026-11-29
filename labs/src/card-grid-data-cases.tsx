@@ -155,7 +155,7 @@ function SelectionGrid() {
         selectionBehavior={behavior}
         disallowEmptySelection={isRequired}
         disabledKeys={['pea-risotto']}
-        selectedKeys={selected}
+        selectedKeys={selected === 'all' ? 'all' : selected.values()}
         onSelectionChange={setSelected}
       >
         {(dish) => (

@@ -199,7 +199,9 @@ export function ImageHotspots({
     onZoomChange,
     zoomsOnWheel,
   });
-  const { imageRef, generation, settle, status: loading } = useImageLoading([src.trim()]);
+  const address = src.trim();
+  const sources = address ? [address] : [];
+  const { imageRef, generation, settle, status: loading } = useImageLoading(sources);
   const status = loading === 'idle' ? 'error' : loading;
   return (
     <div {...rest} {...hooks.root({ className, props: rest, data: { status } })}>
@@ -230,7 +232,7 @@ export function ImageHotspots({
             key={generation}
             {...hooks.slot('image')}
             ref={imageRef}
-            src={src}
+            src={address ? src : undefined}
             alt={alt}
             draggable={false}
             onLoad={() => settle('loaded')}

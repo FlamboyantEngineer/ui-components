@@ -70,6 +70,24 @@ describe('NumberField exact decimals', () => {
     expect(formValue('amount')).toBe('-0.1000000000000000000000000000001');
   });
 
+  it('UIC-NUMBER-FIELD-9.3 UIC-NUMBER-FIELD-11.1 displays and submits values outside the finite number range', async () => {
+    const user = userEvent.setup();
+    const whole = '9'.repeat(310);
+    const next = '-' + whole + '.5';
+    render(<InForm defaultValue={next} minValue={'-' + '1' + '0'.repeat(311)} maxValue={whole} />);
+    const input = spinbutton();
+    const formatted = '-' + new Intl.NumberFormat('en-US').format(BigInt(whole)) + '.5';
+    expect(input).toHaveValue(formatted);
+    expect(input).toHaveAttribute('aria-valuetext', formatted);
+    const finiteMax = '17976931348623157' + '0'.repeat(292);
+    expect(input).toHaveAttribute('aria-valuenow', '-' + finiteMax);
+    expect(input).toHaveAttribute('aria-valuemin', '-' + finiteMax);
+    expect(input).toHaveAttribute('aria-valuemax', finiteMax);
+    await user.click(input);
+    await user.tab();
+    expect(formValue('amount')).toBe(next);
+  });
+
   it('UIC-NUMBER-FIELD-9.2 keeps controlled values exactly and leaves a non-canonical one as given', async () => {
     const user = userEvent.setup();
     function Controlled() {
@@ -99,6 +117,32 @@ describe('NumberField exact decimals', () => {
     expect(spinbutton()).toHaveValue('1e5');
     expect(spinbutton()).toHaveAttribute('aria-invalid', 'true');
     expect(spinbutton()).toHaveAccessibleErrorMessage('Enter a decimal number.');
+  });
+
+  it('UIC-NUMBER-FIELD-10.5 steps the current draft once and disables the last reachable step', async () => {
+    const user = userEvent.setup();
+    const commit = vi.fn();
+    render(
+      <InForm
+        showStepper
+        defaultValue="100"
+        minValue="0"
+        maxValue="105"
+        step="10"
+        onCommit={commit}
+      />,
+    );
+    const input = spinbutton();
+    const increase = screen.getByRole('button', { name: 'Increase Amount' });
+    expect(increase).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '57');
+    expect(increase).toBeEnabled();
+    await user.click(increase);
+    expect(input).toHaveValue('60');
+    expect(input).toHaveFocus();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(formValue('amount')).toBe('60');
   });
 
   it('UIC-NUMBER-FIELD-9.3 reads and writes the locale separators', async () => {

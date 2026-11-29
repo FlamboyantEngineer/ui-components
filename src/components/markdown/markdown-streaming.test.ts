@@ -5,6 +5,10 @@ import { parseMarkdown } from './parse-markdown.js';
 const prepare = prepareStreamingMarkdown;
 
 describe('prepareStreamingMarkdown', () => {
+  it('UIC-MARKDOWN-2.11 keeps a closed span before a supplementary Unicode symbol', () => {
+    expect(prepare('_ripe_🍐 ready')).toBe('_ripe_🍐 ready');
+  });
+
   it('UIC-MARKDOWN-2.11 shows an unclosed fence as code and holds back a partial closing fence', () => {
     expect(prepare('Run:\n\n```sh\nnpm test')).toBe('Run:\n\n```sh\nnpm test');
     expect(prepare('```sh\nnpm *test')).toBe('```sh\nnpm *test');

@@ -92,6 +92,35 @@ describe('CommentThread header', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-COMMENT-THREAD-1.15 keeps the opening comment’s grouped actions and their current state in the header', async () => {
+    const user = userEvent.setup();
+    const onCommentAction = vi.fn();
+    const onThreadAction = vi.fn();
+    const thread = (isDisabled: boolean) => (
+      <CommentThread firstInMenu menu={copyLink} onAction={onThreadAction}>
+        <CommentThreadReply
+          author={ana}
+          time={null}
+          text="Opening"
+          actions={[
+            { type: 'section', id: 'organize', items: [{ id: 7, label: 'Pin', isDisabled }] },
+          ]}
+          onAction={onCommentAction}
+        />
+      </CommentThread>
+    );
+    const { rerender } = render(thread(true));
+    const open = screen.getByRole('button', { name: 'More actions' });
+    await user.click(open);
+    expect(screen.getByRole('menuitem', { name: 'Pin' })).toHaveAttribute('aria-disabled', 'true');
+    rerender(thread(false));
+    const pin = screen.getByRole('menuitem', { name: 'Pin' });
+    expect(pin).not.toHaveAttribute('aria-disabled', 'true');
+    await user.click(pin);
+    expect(onCommentAction).toHaveBeenCalledWith(7);
+    expect(onThreadAction).not.toHaveBeenCalled();
+  });
+
   it('UIC-COMMENT-THREAD-1.16 shows Reopen in the menu while resolved, with resolveInMenu', async () => {
     const user = userEvent.setup();
     const onResolvedChange = vi.fn();

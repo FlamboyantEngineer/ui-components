@@ -59,6 +59,7 @@ function MenuThread({
   onAction: (action: string) => void;
 }) {
   const [opening, setOpening] = useState('Ship the samples by Friday?');
+  const [pinned, setPinned] = useState(false);
   return (
     <CommentThread
       firstInMenu
@@ -77,6 +78,17 @@ function MenuThread({
         author={maria}
         time={time}
         text={opening}
+        actions={[
+          {
+            type: 'section',
+            id: 'organize',
+            items: [{ id: 'pin', label: 'Pin comment', isDisabled: pinned }],
+          },
+        ]}
+        onAction={() => {
+          setPinned(true);
+          onAction('pinned the opening comment');
+        }}
         onEdit={setOpening}
         onDelete={() => onAction('deleted the opening comment')}
       />

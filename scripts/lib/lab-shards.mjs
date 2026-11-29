@@ -60,6 +60,27 @@ export function formatTestListLine(project, test) {
 }
 
 /**
+ * Verify the selected file and title paths, including repeated entries, independent of listing order.
+ * Playwright can select an entire suite from a line intended for a test with the same title.
+ * @param {LabTest[]} planned
+ * @param {LabTest[]} selected
+ */
+export function verifyShardSelection(planned, selected) {
+  /** @param {LabTest[]} tests */
+  const identities = (tests) =>
+    tests.map(({ file, titles }) => JSON.stringify([file, ...titles])).sort();
+  const intended = identities(planned);
+  const actual = identities(selected);
+  for (let index = 0; index < Math.max(intended.length, actual.length); index += 1) {
+    if (intended[index] !== actual[index]) {
+      throw new Error(
+        `Shard test selection differs at sorted entry ${index + 1}: planned ${intended[index] ?? '(none)'}, selected ${actual[index] ?? '(none)'}.`,
+      );
+    }
+  }
+}
+
+/**
  * The seconds per test of each file, from the list reporter's result lines of one project.
  * @param {string} log
  * @param {string} project

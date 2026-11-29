@@ -40,7 +40,7 @@ export const teamMessages: ChatMessageData[] = [
     id: 'team-4',
     authorId: 'mia',
     time: '2026-04-18T09:22:00',
-    text: 'Me too, if we start after 8.',
+    text: 'Me too, if we start after 8. The first train arrives at the east entrance just before half past. Meet beside the sign for the bike route: 🚲 near the bridge.',
   }),
   withMentions(
     {

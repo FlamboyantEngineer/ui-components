@@ -31,8 +31,10 @@ export function resolveMeterTone(
   const { value, minValue, maxValue } = range;
   const lowBoundary = clamp(low ?? minValue, minValue, maxValue);
   const highBoundary = clamp(high ?? maxValue, lowBoundary, maxValue);
+  const sum = minValue + maxValue;
+  const midpoint = Number.isFinite(sum) ? sum / 2 : minValue / 2 + maxValue / 2;
   const best = findRegion(
-    clamp(optimum ?? (minValue + maxValue) / 2, minValue, maxValue),
+    clamp(optimum ?? midpoint, minValue, maxValue),
     lowBoundary,
     highBoundary,
   );

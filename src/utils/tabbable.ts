@@ -1,6 +1,7 @@
 // Which elements Tab reaches, for components that move focus or manage tab stops by hand.
 
 import { getOwnerWindow } from './owner-window.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 const editingSelector =
   '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]';
@@ -20,16 +21,6 @@ export const tabbableSelector = [
   editingSelector,
   '[tabindex]',
 ].join(', ');
-
-/** Rendering follows assigned slots and crosses shadow roots to their hosts. */
-function getRenderedParent(element: Element): Element | null {
-  const root = element.getRootNode();
-  return (
-    element.assignedSlot ??
-    element.parentElement ??
-    (root.nodeType === 11 ? (root as ShadowRoot).host : null)
-  );
-}
 
 /** Rendered visibility for engines without checkVisibility; no layout-size assumptions. */
 function isVisible(element: HTMLElement): boolean {

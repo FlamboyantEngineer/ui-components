@@ -110,6 +110,60 @@ it('UIC-QUESTIONNAIRE-1.1 shows every question as a named, described group witho
   });
 });
 
+it('UIC-QUESTIONNAIRE-1.1 keeps the visible answer status in step with a native reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <Questionnaire aria-label="Notes">
+      <QuestionnaireItem name="note" isRequired>
+        <QuestionnaireTitle>Note</QuestionnaireTitle>
+        <QuestionnaireInput />
+        <QuestionnaireError>Write a note.</QuestionnaireError>
+      </QuestionnaireItem>
+      <button type="reset">Reset notes</button>
+      <QuestionnaireSubmit />
+    </Questionnaire>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Note' });
+  const item = question('Note');
+  await user.type(input, 'Window seat');
+  expect(item).toHaveAttribute('data-status', 'answered');
+  const form = screen.getByRole('form', { name: 'Notes' });
+  form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+  await user.click(screen.getByRole('button', { name: 'Reset notes' }));
+  expect(input).toHaveValue('Window seat');
+  expect(item).toHaveAttribute('data-status', 'answered');
+  await user.click(screen.getByRole('button', { name: 'Reset notes' }));
+  expect(input).toHaveValue('');
+  await waitFor(() => expect(item).toHaveAttribute('data-status', 'unanswered'));
+  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(item).toHaveAttribute('data-invalid', 'true');
+});
+
+it('UIC-QUESTIONNAIRE-1.2 UIC-QUESTIONNAIRE-2.3 hides progress for an empty step list and still submits', async () => {
+  const user = userEvent.setup();
+  const submit = vi.fn();
+  const survey = (steps: string[]) => (
+    <Questionnaire aria-label="Survey" items={steps} onSubmit={submit}>
+      <QuestionnaireProgress />
+      {steps.map((name) => (
+        <QuestionnaireItem name={name} key={name}>
+          <QuestionnaireTitle>{name}</QuestionnaireTitle>
+          <QuestionnaireInput />
+        </QuestionnaireItem>
+      ))}
+      <QuestionnaireSubmit />
+    </Questionnaire>
+  );
+  const { rerender } = render(survey(['Comment']));
+  expect(screen.getByRole('progressbar')).toHaveTextContent('Question 1 of 1');
+  rerender(survey([]));
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  expect(submit).toHaveBeenCalledExactlyOnceWith({});
+  rerender(survey(['Note']));
+  expect(screen.getByRole('progressbar')).toHaveTextContent('Question 1 of 1');
+});
+
 it('UIC-QUESTIONNAIRE-1.2 steps through the items one at a time with its progress', async () => {
   const user = userEvent.setup();
   const { container } = render(<Trip />);

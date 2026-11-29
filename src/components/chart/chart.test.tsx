@@ -144,6 +144,35 @@ describe('Chart', () => {
 });
 
 describe('ChartLegend', () => {
+  it('UIC-CHART-2.1 follows changes to a controlled hidden set when its owner renders again', () => {
+    const hidden = new Set(['apples']);
+    const { rerender } = render(<ChartLegend items={fruits} hiddenKeys={hidden} />);
+    const apples = screen.getByRole('button', { name: 'Apples' });
+    const pears = screen.getByRole('button', { name: 'Pears' });
+    expect(apples).toHaveAttribute('aria-pressed', 'false');
+    hidden.delete('apples');
+    hidden.add('pears');
+    rerender(<ChartLegend items={fruits} hiddenKeys={hidden} />);
+    expect(apples).toHaveAttribute('aria-pressed', 'true');
+    expect(pears).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('UIC-CHART-2.1 shares the hidden series of an iterator across legends', () => {
+    const hidden = ['apples'].values();
+    render(
+      <>
+        <ChartLegend items={fruits} defaultHiddenKeys={hidden} aria-label="First" />
+        <ChartLegend items={fruits} hiddenKeys={hidden} aria-label="Second" />
+      </>,
+    );
+    for (const label of ['First', 'Second']) {
+      const legend = screen.getByRole('toolbar', { name: label });
+      expect(within(legend).getByRole('button', { name: 'Apples' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    }
+  });
   it('UIC-CHART-2.1 retains typed series identities and hidden keys when reordered', async () => {
     const user = userEvent.setup();
     const onHiddenKeysChange = vi.fn();

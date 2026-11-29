@@ -4,6 +4,7 @@ import {
   formatTestListLine,
   planShards,
   recordDurations,
+  verifyShardSelection,
   // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/lab-shards.mjs';
 
@@ -24,6 +25,8 @@ const plan = planShards as (
 ) => Shard[];
 const record = recordDurations as (log: string, project: string) => Record<string, number>;
 const line = formatTestListLine as (project: string, test: LabTest) => string;
+
+const verifySelection = verifyShardSelection as (planned: LabTest[], selected: LabTest[]) => void;
 
 const testsOf = (file: string, count: number): LabTest[] =>
   Array.from({ length: count }, (_, index) => ({ file, titles: [`case ${String(index + 1)}`] }));
@@ -69,6 +72,18 @@ describe('lab shards', () => {
     expect(() => line('chromium', { file: 'chat.spec.ts', titles: ['Home › Settings'] })).toThrow(
       'e2e/chat.spec.ts: the title "Home › Settings" holds "›"',
     );
+  });
+
+  it('UIC-LABS-1.7 compares the complete selected identities even when their counts match', () => {
+    const test = { file: 'case.spec.ts', titles: ['Case'] };
+    const spaced = { file: 'case.spec.ts', titles: [' spaced '] };
+    const nested = { file: 'case.spec.ts', titles: ['Case', 'nested'] };
+    expect(() => verifySelection([test, spaced], [test, nested])).toThrow(
+      'Shard test selection differs',
+    );
+    expect(() => verifySelection([test, test], [test])).toThrow('Shard test selection differs');
+    expect(() => verifySelection([nested, test], [test, nested])).not.toThrow();
+    expect(() => verifySelection([], [])).not.toThrow();
   });
 
   it('UIC-LABS-1.7 records the seconds per test of each file from the list reporter lines of one project', () => {

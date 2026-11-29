@@ -78,7 +78,7 @@ function ReferenceCode() {
         mask="AAA-9999"
         name="reference"
         formValue="formatted"
-        description="Letters are written in upper case; the form receives the formatted text."
+        description="Try ßab1234. The form receives ßAB-1234 because each letter occupies one slot."
         data-lab-field="reference"
       />
       <Button label="Submit reference" type="submit" />

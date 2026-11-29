@@ -157,16 +157,19 @@ const TOOLS: (MessageComposerSuggestion & { glyph: typeof SearchGlyph })[] = [
   { id: 'tool-outline', label: 'Outline', text: '$outline', glyph: FileTextGlyph },
 ];
 
-const toolTrigger: MessageComposerTrigger = {
-  id: 'tools',
-  character: '$',
-  label: 'Tools',
-  getCompletions: (query) =>
-    TOOLS.filter((tool) => tool.label.toLowerCase().includes(query.toLowerCase())).map(
-      ({ glyph, ...tool }) => ({ ...tool, icon: glyph }),
-    ),
-  getIcon: (token) => TOOLS.find((tool) => tool.id === token.id)?.glyph,
-};
+function makeToolTrigger(tools: typeof TOOLS): MessageComposerTrigger {
+  return {
+    id: 'tools',
+    character: '$',
+    label: 'Tools',
+    allowsSpaces: true,
+    getCompletions: (query) =>
+      tools
+        .filter((tool) => tool.label.toLowerCase().includes(query.toLowerCase()))
+        .map(({ glyph, ...tool }) => ({ ...tool, icon: glyph })),
+    getIcon: (token) => tools.find((tool) => tool.id === token.id)?.glyph,
+  };
+}
 
 const FILES = [
   'notes/agenda.md',
@@ -210,13 +213,17 @@ const fileTrigger: MessageComposerTrigger = {
 /** `$` tools from a list, `#` files from a slow source, and `@` mentions, in one draft. */
 function TriggerComposer() {
   const [sent, setSent] = useState<MessageComposerMessage | null>(null);
+  const [moreTools, setMoreTools] = useState(false);
   return (
     <div data-lab-triggers>
+      <Button size="sm" isSelected={moreTools} onPress={() => setMoreTools(!moreTools)}>
+        Include Pack notes
+      </Button>
       <RichMessageComposer
         aria-label="Message with tools and files"
         placeholder="Type $ for tools, # for files, @ for people"
         mentions={people}
-        triggers={triggers}
+        triggers={moreTools ? extendedTriggers : triggers}
         onSubmit={(message) => {
           setSent(message);
         }}
@@ -226,7 +233,11 @@ function TriggerComposer() {
   );
 }
 
-const triggers = [toolTrigger, fileTrigger];
+const triggers = [makeToolTrigger(TOOLS), fileTrigger];
+const extendedTriggers = [
+  makeToolTrigger([...TOOLS, { id: 'pack-notes', label: 'Pack notes', glyph: FileTextGlyph }]),
+  fileTrigger,
+];
 
 export function RangeComposerSections() {
   return (
@@ -239,7 +250,7 @@ export function RangeComposerSections() {
       </LabSection>
       <LabSection
         title="Host triggers"
-        description="$ opens the host's tools, with icons, and inserts them as tokens that keep their raw text ($search) while the chip shows the label; # searches files from a slow source that shows Loading for the current query only, ignores answers that come back out of order, cancels its search when Escape or a click outside closes the list, shows a failure for the query fail and No results for no match; @ still mentions people."
+        description="$ opens the host's tools, with icons, and inserts them as tokens that keep their raw text ($search) while the chip shows the label; # searches files from a slow source that shows Loading for the current query only, ignores answers that come back out of order, cancels its search when Escape or a click outside closes the list, shows a failure for the query fail and No results for no match; @ still mentions people. Type $pack n, enable Include Pack notes and return to the editor to see the updated match."
       >
         <TriggerComposer />
       </LabSection>

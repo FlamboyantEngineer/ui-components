@@ -123,6 +123,7 @@ export function Tabs({
   const blocked = useKeySet(rest.disabledKeys);
   const disabledKeys = useMemo(() => blocked && Array.from(blocked, toCollectionKey), [blocked]);
   const shared = useTabsShared({
+    isSelectionControlled: selection.selectedKey !== undefined,
     orientation: rest.orientation ?? 'horizontal',
     isDisabled: rest.isDisabled ?? false,
     disabledKeys,

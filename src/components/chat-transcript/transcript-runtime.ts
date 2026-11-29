@@ -1,7 +1,9 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { UiStrings } from '../../core/strings.js';
+import { explicitTranscriptKey } from './take-transcript-key.js';
 import type { TranscriptAnnouncer } from './transcript-announcer.js';
 import type { RevealAlignment } from './transcript-geometry.js';
+import type { indexTranscriptAliases } from './transcript-items.js';
 import { createTranscriptRegistry, type TranscriptRegistry } from './transcript-registry.js';
 import { createScrollKeeper, type ScrollKeeper } from './transcript-scroll.js';
 import { createTabbablesManager, type TabbablesManager } from './transcript-tabbables.js';
@@ -60,6 +62,7 @@ export interface TranscriptRuntime {
   /** The children's keys at the last commit; `null` before the first. */
   keys: readonly string[] | null;
   indexOf: ReadonlyMap<string, number>;
+  aliases: ReturnType<typeof indexTranscriptAliases>;
   /** The keys of the children known to be parts between messages, at the last commit. */
   parts: ReadonlySet<string>;
   /** The keys of the children mounted at the last commit, in order. */
@@ -103,6 +106,7 @@ export function createTranscriptRuntime(): TranscriptRuntime {
     spacer,
     keys: null,
     indexOf: new Map(),
+    aliases: { byId: new Map(), byKey: new Map() },
     parts: new Set(),
     mountedItems: [],
     mounted: { keys: [], elements: [] },
@@ -161,8 +165,14 @@ export function refreshMounted(runtime: TranscriptRuntime) {
 }
 
 /** The child key of a message id the host names, if any. */
-export function resolveMessageKey(runtime: TranscriptRuntime, id: string | undefined) {
-  return id === undefined ? undefined : runtime.registry.keyFor(id);
+export function resolveMessageKey(
+  runtime: TranscriptRuntime,
+  id: string | undefined,
+  aliases = runtime.aliases,
+) {
+  return id === undefined
+    ? undefined
+    : runtime.registry.keyFor(id, aliases.byId.get(id) ?? explicitTranscriptKey(id));
 }
 
 /** Publishes the tab stop, positions and highlight each message reads. */

@@ -41,6 +41,8 @@ export const TranscriptContext = createContext<TranscriptRegistry | null>(null);
 
 /** The key of the transcript child a message renders inside. */
 export const TranscriptItemContext = createContext<string | null>(null);
+/** The public child id used for DOM attributes and host callbacks. */
+export const TranscriptItemIdContext = createContext<string | null>(null);
 
 const detachedView = createValueStore<TranscriptView>({
   tabStopKey: null,
@@ -96,6 +98,7 @@ export function useTranscriptMessage({
 }: TranscriptMessageRegistration): TranscriptMessageProps {
   const registry = useContext(TranscriptContext);
   const key = useContext(TranscriptItemContext);
+  const publicId = useContext(TranscriptItemIdContext);
   const isInside = registry !== null && key !== null;
   const ref = useCallback(
     (element: HTMLElement | null) => {
@@ -125,7 +128,7 @@ export function useTranscriptMessage({
   return {
     ref,
     tabIndex,
-    'data-message-id': id ?? key ?? undefined,
+    'data-message-id': id ?? publicId ?? undefined,
     'aria-posinset': position,
     'aria-setsize': position === undefined ? undefined : setSize,
     'data-highlighted': isHighlighted ? 'true' : undefined,

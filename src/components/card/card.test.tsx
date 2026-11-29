@@ -717,12 +717,13 @@ describe('CardGrid', () => {
 
   it('UIC-CARD-5.3 follows controlled selection across virtualization without reporting changes', () => {
     const onSelectionChange = vi.fn();
+    const selected = ['nairobi'].values();
     const grid = (virtualized: boolean) => (
       <CardGrid
         aria-label="Cities"
         items={cities}
         selectionMode="multiple"
-        selectedKeys={['nairobi']}
+        selectedKeys={selected}
         onSelectionChange={onSelectionChange}
         virtualized={virtualized}
       >
@@ -738,6 +739,49 @@ describe('CardGrid', () => {
     rerender(grid(false));
     expect(screen.getByRole('row', { name: 'Nairobi' })).toHaveAttribute('data-selected', 'true');
     expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-CARD-5.3 rereads controlled selection when the host changes the same set', () => {
+    const keys = new Set(['nairobi']);
+    const grid = () => (
+      <CardGrid aria-label="Cities" items={cities} selectionMode="multiple" selectedKeys={keys}>
+        {(city) => (
+          <CardGridItem textValue={city.name}>
+            <Card title={city.name} role="group" />
+          </CardGridItem>
+        )}
+      </CardGrid>
+    );
+    const { rerender } = render(grid());
+    const nairobi = screen.getByRole('row', { name: 'Nairobi' });
+    const lisbon = screen.getByRole('row', { name: 'Lisbon' });
+    expect(nairobi).toHaveAttribute('aria-selected', 'true');
+    keys.delete('nairobi');
+    keys.add('lisbon');
+    rerender(grid());
+    expect(nairobi).toHaveAttribute('aria-selected', 'false');
+    expect(lisbon).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('UIC-CARD-5.3 updates disabled cards when the host reuses the same set', () => {
+    const disabled = new Set(['nairobi']);
+    const grid = () => (
+      <CardGrid aria-label="Cities" items={cities} selectionMode="multiple" disabledKeys={disabled}>
+        {(city) => (
+          <CardGridItem textValue={city.name}>
+            <Card title={city.name} role="group" />
+          </CardGridItem>
+        )}
+      </CardGrid>
+    );
+    const { rerender } = render(grid());
+    const row = (name: string) => screen.getByRole('row', { name });
+    expect(row('Nairobi')).toHaveAttribute('aria-disabled', 'true');
+    disabled.delete('nairobi');
+    disabled.add('lisbon');
+    rerender(grid());
+    expect(row('Nairobi')).not.toHaveAttribute('aria-disabled', 'true');
+    expect(row('Lisbon')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('UIC-CARD-5.3 UIC-CARD-6.3 draws the selection checkbox at the start of the card header row', async () => {

@@ -5,6 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { readOwn } from '../../utils/read-own.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useNativeReset } from '../../utils/use-native-reset.js';
 import {
   type QuestionnaireAnswers,
   questionnaireHooks as hooks,
@@ -141,6 +142,8 @@ function useSnapshot(given: QuestionnaireAnswers | undefined) {
     return next;
   };
   const refreshRef = useLatest(refresh);
+  // Native resets change input values without firing a change event.
+  useNativeReset(formRef, refresh);
   useLayoutEffect(() => {
     const form = formRef.current;
     return form ? observeAncestorDisabled(form, () => refreshRef.current()) : undefined;

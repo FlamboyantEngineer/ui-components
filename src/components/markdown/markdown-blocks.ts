@@ -1,7 +1,12 @@
 // Leaf block readers of the Markdown parser: code, headings, breaks, tables and paragraphs with
 // their link reference definitions (specs/MARKDOWN.md).
 
-import { type LinkTarget, normalizeLabel, unescapeMarkdown } from './markdown-inline-syntax.js';
+import {
+  fitsLinkLabel,
+  type LinkTarget,
+  normalizeLabel,
+  unescapeMarkdown,
+} from './markdown-inline-syntax.js';
 import {
   decodeBlockText,
   indentOf,
@@ -48,7 +53,7 @@ export type BlockReader = (
 ) => BlockResult | null;
 
 const definitionPattern =
-  /^\[((?:[^\\[\]]|\\.){1,999})\]:[ \t]*(<[^<>\n]*>|\S+)(?:[ \t]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t]*$/;
+  /^\[((?:[^\\[\]]|\\.){1,999})\]:[ \t]*(<[^<>\n]*>|\S+)(?:[ \t]+("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t]*$/u;
 
 /** An inline array filled after the block pass, when every link definition is known. */
 function deferInlines(context: BlockContext, text: string): MarkdownInline[] {
@@ -131,7 +136,7 @@ function takeDefinitions(lines: string[], context: BlockContext): string[] {
   for (const line of lines) {
     const match = definitionPattern.exec(line);
     const label = match?.[1];
-    if (!match || !label?.trim()) break;
+    if (!match || !label?.trim() || !fitsLinkLabel(label, 0, label.length)) break;
     const key = normalizeLabel(label);
     const destination = (match[2] ?? '').replace(/^<(.*)>$/, '$1');
     const title = match[3] ? unescapeMarkdown(match[3].slice(1, -1)) : null;

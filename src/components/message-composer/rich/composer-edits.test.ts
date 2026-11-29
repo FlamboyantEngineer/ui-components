@@ -12,6 +12,7 @@ import {
 } from './composer-edits.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { toDocumentPosition, toTextOffset } from './composer-offsets.js';
+import { composerSchema } from './composer-schema.js';
 
 const ana = { kind: 'mention', id: 'ana', label: 'Ana Lopez' } as const;
 
@@ -25,6 +26,19 @@ const stateOf = (message: MessageComposerMessage) =>
   EditorState.create({ doc: parseComposerMessage(message) });
 
 describe('Rich composer text offsets', () => {
+  it('UIC-MESSAGE-COMPOSER-4.11 measures a long line of pill runs through its last caret', () => {
+    const pill = composerSchema.node('pill', { kind: 'mention', id: 'a', label: 'A' });
+    const count = 150_000;
+    const line = composerSchema.node(
+      'paragraph',
+      null,
+      Array.from({ length: count }, () => pill),
+    );
+    const doc = composerSchema.node('doc', null, line);
+    expect(toTextOffset(doc, count + 1)).toBe(count * 2);
+    expect(toDocumentPosition(doc, count * 2, 1)).toBe(count + 1);
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.11 discards fractional and non-finite token ranges in replacement fragments', () => {
     const fragment = {
       text: 'name',

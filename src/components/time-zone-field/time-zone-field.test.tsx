@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { UiProvider } from '../../core/provider.js';
 import { TimeZoneField } from './time-zone-field.js';
 import { describeZones, sortZones } from './time-zones.js';
 
@@ -30,6 +31,29 @@ describe('describeZones', () => {
     const winter = describeZones(zones, 'en-US', january);
     expect(winter.find((entry) => entry.id === 'America/New_York')?.offset).toBe(-300);
     expect(winter.find((entry) => entry.id === 'Australia/Lord_Howe')?.offset).toBe(660);
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 orders historical offsets that differ by seconds', () => {
+    const entries = describeZones(
+      ['Africa/Blantyre', 'Africa/Khartoum'],
+      'en-US',
+      new Date('1900-01-01T00:00:00Z'),
+    );
+    expect(sortZones(entries).map(({ id }) => id)).toEqual(['Africa/Khartoum', 'Africa/Blantyre']);
+    expect(entries[0]?.offset).toBeCloseTo(130 + 18 / 60);
+    expect(entries[1]?.offset).toBeCloseTo(130 + 8 / 60);
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 keeps the sortable offset when the displayed locale uses other digits', () => {
+    const id = 'Asia/Kathmandu';
+    const locale = 'ar-EG';
+    const displayed = new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longOffset' });
+    expect(describeZones([id], locale, january)[0]).toMatchObject({
+      id,
+      offset: 345,
+      offsetText: displayed.formatToParts(january).find((part) => part.type === 'timeZoneName')
+        ?.value,
+    });
   });
 
   it('UIC-TIME-ZONE-FIELD-1.3 leaves out unreadable zones and offsets without a reference', () => {
@@ -115,6 +139,105 @@ describe('TimeZoneField', () => {
     expect(screen.getByText('Not a known time zone')).toBeInTheDocument();
   });
 
+  it('UIC-TIME-ZONE-FIELD-1.3 offers the actual uncontrolled selection after the list changes', async () => {
+    const user = userEvent.setup();
+    const show = (ids: string[]) => (
+      <TimeZoneField label="Zone" zones={ids} defaultValue="UTC" referenceDate={july} />
+    );
+    const { rerender } = render(show(['UTC', 'America/New_York']));
+    await user.click(trigger());
+    await user.click(screen.getByRole('option', { name: /New York/ }));
+    rerender(show(['UTC']));
+    await user.click(trigger());
+    expect(screen.getByRole('option', { name: /New York/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 reports an unknown nonempty identifier on a required field', () => {
+    render(<TimeZoneField label="Zone" value=" " isRequired />);
+    expect(screen.getByText('Not a known time zone')).toBeInTheDocument();
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 keeps an explicit empty selection separate from the default', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeZoneField
+        label="Zone"
+        zones={['UTC']}
+        defaultValue="US/Eastern"
+        value={null}
+        referenceDate={july}
+      />,
+    );
+    await user.click(trigger());
+    expect(optionLabels()).toEqual(['UTC']);
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.3 describes the committed initial selection outside the offered zones', async () => {
+    const user = userEvent.setup();
+    render(
+      <TimeZoneField
+        label="Zone"
+        zones={['UTC']}
+        defaultValue="UTC"
+        committedValue="America/New_York"
+        referenceDate={july}
+      />,
+    );
+    expect(trigger()).toHaveTextContent('America/New York');
+    await user.click(trigger());
+    expect(screen.getByRole('option', { name: /New York/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 resolves an explicit instant on either side of an off-quarter-hour transition', () => {
+    const ids = ['Africa/Monrovia'];
+    const show = (instant: Date) => (
+      <TimeZoneField label="Zone" zones={ids} referenceDate={instant} defaultOpen />
+    );
+    const { rerender } = render(show(new Date('1972-01-07T00:44:29.999Z')));
+    const option = () => screen.getByRole('option', { name: /Monrovia/ });
+    expect(option()).toHaveTextContent('GMT-00:44:30');
+    const transition = new Date('1972-01-07T00:44:30.000Z');
+    rerender(show(transition));
+    expect(option()).not.toHaveTextContent('GMT-00:44:30');
+    expect(option()).toHaveTextContent(/GMT(?:\+00:00)? · /);
+    const formats = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      rerender(show(new Date(transition.getTime())));
+      expect(formats.mock.calls.filter(([, options]) => options?.timeZoneName)).toHaveLength(0);
+    } finally {
+      formats.mockRestore();
+    }
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 reuses the provider clock offset until the next quarter hour', () => {
+    const ids = ['Africa/Monrovia'];
+    const show = (instant: string) => (
+      <UiProvider getNow={() => new Date(instant)}>
+        <TimeZoneField label="Zone" zones={ids} defaultOpen />
+      </UiProvider>
+    );
+    const { rerender } = render(show('1972-01-07T00:44:29.999Z'));
+    const option = () => screen.getByRole('option', { name: /Monrovia/ });
+    expect(option()).toHaveTextContent('GMT-00:44:30');
+    const formats = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      rerender(show('1972-01-07T00:44:30.000Z'));
+      expect(option()).toHaveTextContent('GMT-00:44:30');
+      expect(formats.mock.calls.filter(([, options]) => options?.timeZoneName)).toHaveLength(0);
+      rerender(show('1972-01-07T00:45:00.000Z'));
+      expect(option()).not.toHaveTextContent('GMT-00:44:30');
+      expect(option()).toHaveTextContent(/GMT(?:\+00:00)? · /);
+    } finally {
+      formats.mockRestore();
+    }
+  });
+
   it('UIC-TIME-ZONE-FIELD-1.2 describes the listed zones once while the chosen zone changes', async () => {
     const user = userEvent.setup();
     const { rerender } = render(
@@ -134,7 +257,7 @@ describe('TimeZoneField', () => {
       rerender(
         <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="Europe/Paris" />,
       );
-      expect(described()).toBe(3);
+      expect(described()).toBe(2);
     } finally {
       formats.mockRestore();
     }

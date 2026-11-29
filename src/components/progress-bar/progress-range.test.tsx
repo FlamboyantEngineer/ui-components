@@ -10,6 +10,32 @@ const ratio = (value: number, minValue: number, maxValue: number) =>
   toProgressRatio(resolveProgressRange({ value, minValue, maxValue }));
 
 describe('Progress range shares', () => {
+  it('UIC-PROGRESS-BAR-1.5 writes ARIA decimals without exponents for small ranges too', () => {
+    const { rerender } = render(
+      <ProgressBar
+        label="Range"
+        value={1.25e-8}
+        minValue={-1e-7}
+        maxValue={2e-7}
+        render={(props) => <div {...props} />}
+      />,
+    );
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuemin', '-0.0000001');
+    expect(bar).toHaveAttribute('aria-valuemax', '0.0000002');
+    expect(bar).toHaveAttribute('aria-valuenow', '0.0000000125');
+    rerender(
+      <ProgressBar
+        label="Range"
+        isIndeterminate
+        value={1.25e-8}
+        minValue={-1e-7}
+        maxValue={2e-7}
+      />,
+    );
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow');
+  });
+
   it.each([
     [0, -max, max, 0.5],
     [-max, -max, max, 0],

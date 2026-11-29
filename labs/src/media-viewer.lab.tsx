@@ -78,6 +78,7 @@ const mixed: MediaViewerItem[] = [
 const typed: MediaViewerItem[] = [
   { ...requireDefined(photos[0]), id: 1 },
   { ...requireDefined(photos[1]), id: '1' },
+  { ...requireDefined(photos[2]), id: NaN },
 ];
 const sets = { photos, mixed, single: [photos[2] as MediaViewerItem], typed } as const;
 type SetName = keyof typeof sets;
@@ -185,7 +186,7 @@ mountLab(
   <>
     <LabSection
       title="Sets"
-      description="Photos of three shapes, a mixed set, a single photo, and two photos with distinct numeric and text keys of the same spelling. In the mixed set, focus the PDF pages to use Page Up and Page Down within the document. Focus the outer viewport to use those keys to move between files."
+      description="Photos of three shapes, a mixed set, a single photo, and three photos identified by the numeric key 1, the text key “1” and NaN. In the mixed set, focus the PDF pages to use Page Up and Page Down within the document. Focus the outer viewport to use those keys to move between files."
     >
       <StateMatrix
         axes={{ set: Object.keys(sets) as SetName[], opens: ['first', 'last'] }}

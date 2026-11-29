@@ -3,6 +3,8 @@
 import { type KeyboardEvent, useLayoutEffect, useState } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { Group, Input, TextField as AriaTextField, useLocale } from '../../primitives/index.js';
+import { clamp } from '../../utils/clamp.js';
+import { expandAriaRange } from '../../utils/expand-aria-range.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import {
@@ -32,6 +34,11 @@ import {
 import { DecimalValueStepper } from './decimal-value-stepper.js';
 import type { NumberFieldCommitBehavior } from './number-field.js';
 import { numberFieldHooks } from './number-field-parts.js';
+
+/** The nearest finite number for the spinbutton's numeric range; its value text stays exact. */
+function approximateDecimal(value: string | null | undefined): number | undefined {
+  return value == null ? undefined : clamp(Number(value), -Number.MAX_VALUE, Number.MAX_VALUE);
+}
 
 export interface NumberDecimalFieldProps
   extends
@@ -137,10 +144,17 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
     state.commit();
   };
   // Steps the decimal the input shows, or the value while its text spells none.
-  const step = (direction: 1 | -1) => {
-    const shown = parsed === null ? state.value : parsed.value;
-    const from = shown === null ? null : toCanonicalDecimal(shown);
-    move(stepFrom(from, direction, rules));
+  const shown = parsed === null ? state.value : parsed.value;
+  const from = shown === null ? null : toCanonicalDecimal(shown);
+  const nextStep = (direction: 1 | -1) => stepFrom(from, direction, rules);
+  const step = (direction: 1 | -1) => move(nextStep(direction));
+  const canStep = (direction: 1 | -1) => {
+    const bound = direction === 1 ? rules.maxValue : rules.minValue;
+    return (
+      from === null ||
+      bound === undefined ||
+      compareDecimals(nextStep(direction), from) === direction
+    );
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (isComposingKey(event.nativeEvent) || state.isReadOnly) return;
@@ -154,14 +168,7 @@ function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntr
     }
   };
   const edit = (text: string) => setDraft({ text, isEdited: true });
-  return { draft: draft.text, edit, finish, step, onKeyDown };
-}
-
-/** Whether the value sits at an end, so a step toward it cannot move. */
-function isAtBound(value: string | null, bound: string | undefined, direction: 1 | -1) {
-  const decimal = value === null ? null : toCanonicalDecimal(value);
-  if (decimal === null || bound === undefined) return false;
-  return compareDecimals(decimal, bound) * direction >= 0;
+  return { draft: draft.text, edit, finish, step, canStep, onKeyDown };
 }
 
 /**
@@ -215,13 +222,11 @@ export function DecimalValueField({
           {...{ state, control, entry, showStepper, placeholder, autoComplete, enterKeyHint }}
           name={rest.name}
           aria={{
-            'aria-valuenow': decimal === null ? undefined : Number(decimal),
+            'aria-valuenow': approximateDecimal(decimal),
             'aria-valuetext': decimal === null ? undefined : writeDecimal(decimal),
-            'aria-valuemin': rules.minValue === undefined ? undefined : Number(rules.minValue),
-            'aria-valuemax': rules.maxValue === undefined ? undefined : Number(rules.maxValue),
+            'aria-valuemin': approximateDecimal(rules.minValue),
+            'aria-valuemax': approximateDecimal(rules.maxValue),
           }}
-          isAtMinimum={isAtBound(state.value, rules.minValue, -1)}
-          isAtMaximum={isAtBound(state.value, rules.maxValue, 1)}
         />
       )}
     </Field>
@@ -243,8 +248,6 @@ interface DecimalValueControlProps extends Pick<
     'aria-valuemin': number | undefined;
     'aria-valuemax': number | undefined;
   };
-  isAtMinimum: boolean;
-  isAtMaximum: boolean;
 }
 
 /** The spinbutton on React Aria's text field, between its step buttons, and the form value. */
@@ -255,8 +258,6 @@ function DecimalValueControl({
   showStepper,
   aria,
   name,
-  isAtMinimum,
-  isAtMaximum,
   ...text
 }: DecimalValueControlProps) {
   const [input, inputRef] = useForwardedRef<HTMLInputElement>(control.ref);
@@ -266,9 +267,7 @@ function DecimalValueControl({
       slot={hooks.slot(direction === 1 ? 'increment' : 'decrement')}
       controlId={control.id}
       labelledBy={control['aria-labelledby']}
-      isDisabled={
-        state.isDisabled || state.isReadOnly || (direction === 1 ? isAtMaximum : isAtMinimum)
-      }
+      isDisabled={state.isDisabled || state.isReadOnly || !entry.canStep(direction)}
       onStep={() => {
         entry.step(direction);
         input.current?.focus();
@@ -287,6 +286,7 @@ function DecimalValueControl({
         <Input
           {...hooks.slot('input')}
           {...aria}
+          {...expandAriaRange(aria)}
           {...text}
           role="spinbutton"
           inputMode="decimal"

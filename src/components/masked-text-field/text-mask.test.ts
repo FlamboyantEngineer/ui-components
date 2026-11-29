@@ -37,6 +37,23 @@ describe('text masks', () => {
     expect(isNumericMask(reference)).toBe(false);
   });
 
+  it('UIC-MASKED-TEXT-FIELD-1.1 UIC-MASKED-TEXT-FIELD-1.3 keeps upper-case letters in a single Unicode slot', () => {
+    const single = parseTextMask('A');
+    for (const [input, expected] of [
+      ['ß', 'ß'],
+      ['ﬃ', 'ﬃ'],
+      ['é', 'É'],
+      ['𐐨', '𐐀'],
+    ] as const) {
+      expect(readMaskValue(input, single)).toBe(expected);
+      expect(maskText(input, single)).toBe(expected);
+      expect(isMaskComplete(unmaskText(input, single), single)).toBe(true);
+    }
+    const pair = parseTextMask('A-A');
+    expect(maskText('ß', pair)).toBe('ß');
+    expect(isMaskComplete(unmaskText('ß', pair), pair)).toBe(false);
+  });
+
   it.each([/^\d$/g, /^\d$/y])(
     'UIC-MASKED-TEXT-FIELD-1.1 checks each character independently with %s',
     (pattern) => {

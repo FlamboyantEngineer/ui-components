@@ -100,12 +100,25 @@ function compareEvents(first: PlacedEvent, second: PlacedEvent): number {
   return first.start - second.start || first.event.title.localeCompare(second.event.title);
 }
 
-/** The first lane whose columns from `column` across `span` are free, taking them; lanes hold taken columns. */
-function takeFreeLane(lanes: Array<Set<number>>, column: number, span: number): number {
+/** Takes the first free lane for this span of columns. Earlier lanes remain occupied for the rest of the layout. */
+function takeFreeLane(
+  lanes: Array<Set<number>>,
+  nextBySpan: Map<string, number>,
+  { column, span }: { column: number; span: number },
+): number {
+  const key = `${column}:${span}`;
   const columns = Array.from({ length: span }, (_, index) => column + index);
-  const found = lanes.findIndex((lane) => columns.every((entry) => !lane.has(entry)));
-  const index = found >= 0 ? found : lanes.push(new Set()) - 1;
-  for (const entry of columns) lanes[index]?.add(entry);
+  let index = nextBySpan.get(key) ?? 0;
+  let lane = lanes[index];
+  while (lane && columns.some((entry) => lane?.has(entry))) {
+    lane = lanes[++index];
+  }
+  if (!lane) {
+    lane = new Set();
+    lanes.push(lane);
+  }
+  for (const entry of columns) lane.add(entry);
+  nextBySpan.set(key, index + 1);
   return index;
 }
 
@@ -138,12 +151,13 @@ export function layoutWeek(
     (placed) => (!spansOnly || placed.isSpan) && placed.startDay <= last && placed.endDay >= first,
   );
   const lanes: Array<Set<number>> = [];
+  const nextBySpan = new Map<string, number>();
   const segments = inWeek
     .filter((placed) => !placed.isPreview)
     .sort(compareEvents)
     .map((placed) => {
       const { column, span, ...ends } = readWeekSpan(placed, days);
-      const lane = takeFreeLane(lanes, column, span);
+      const lane = takeFreeLane(lanes, nextBySpan, { column, span });
       return { placed, column, span, lane, ...ends };
     });
   const previews = inWeek

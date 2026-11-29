@@ -5,7 +5,7 @@ import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
-import { TranscriptItemContext } from './transcript-context.js';
+import { TranscriptItemContext, TranscriptItemIdContext } from './transcript-context.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import { transcriptHooks as hooks } from './transcript-hooks.js';
 import type { TranscriptItem } from './transcript-items.js';
@@ -14,8 +14,8 @@ import type { WindowModel } from './transcript-window.js';
 /** One child, telling the message inside which child it is. */
 function renderItem(item: TranscriptItem) {
   return (
-    <TranscriptItemContext key={`item:${item.key}`} value={item.key}>
-      {item.node}
+    <TranscriptItemContext key={`item:${item.identity}`} value={item.identity}>
+      <TranscriptItemIdContext value={item.key}>{item.node}</TranscriptItemIdContext>
     </TranscriptItemContext>
   );
 }

@@ -16,7 +16,12 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { formatTestListLine, planShards, recordDurations } from './lib/lab-shards.mjs';
+import {
+  formatTestListLine,
+  planShards,
+  recordDurations,
+  verifyShardSelection,
+} from './lib/lab-shards.mjs';
 import { root } from './lib/root.mjs';
 
 const DURATIONS = join(root, 'scripts/lab-durations.json');
@@ -51,15 +56,11 @@ function plan(options) {
   const durations = JSON.parse(readFileSync(DURATIONS, 'utf8'));
   const shards = planShards(listTests(options.project), durations, count);
   // The shard number was checked against the count above.
-  const lines = (shards[shard - 1]?.tests ?? []).map((test) =>
-    formatTestListLine(options.project, test),
-  );
+  const planned = shards[shard - 1]?.tests ?? [];
+  const lines = planned.map((test) => formatTestListLine(options.project, test));
   writeFileSync(options.out, `${lines.join('\n')}\n`);
   // Playwright skips a line that names no test, so check that the list selects exactly its tests.
-  const selected = listTests(options.project, options.out).length;
-  if (selected !== lines.length) {
-    throw new Error(`${options.out} selects ${selected} tests, not the ${lines.length} it lists`);
-  }
+  verifyShardSelection(planned, listTests(options.project, options.out));
   const plannedSeconds = shards.map((each) => Math.round(each.seconds)).join(', ');
   console.log(
     `shard ${shard} of ${count}: ${lines.length} tests; planned seconds ${plannedSeconds}`,

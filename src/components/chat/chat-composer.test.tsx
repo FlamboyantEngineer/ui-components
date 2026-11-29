@@ -159,8 +159,11 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-2.4 shows the quote of a reply and jumps to the message it answers', async () => {
     const reply = message('m4', 'ana', { text: 'Gate B', replyTo: 'm2' });
-    const { user, rerenderWith } = renderChat({ messages: [message('m2', 'sam'), reply] });
+    const prefix = 'x'.repeat(138);
+    const original = message('m2', 'sam', { text: prefix + '🚲 route' });
+    const { user, rerenderWith } = renderChat({ messages: [original, reply] });
     const quote = within(article('m4')).getByRole('button', { name: /^Quote from Sam Reed/ });
+    expect(quote).toHaveAccessibleName('Quote from Sam Reed: ' + prefix + '…');
     await user.click(quote);
     expect(article('m2')).toHaveAttribute('data-highlighted', 'true');
     await waitFor(() => expect(article('m2')).toHaveFocus());
