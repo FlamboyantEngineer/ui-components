@@ -48,7 +48,7 @@ Verification: `src/components/projection/projection.test.tsx`, `e2e/projection.s
 
 ### UIC-PROJECTION-1.7 - Scoped providers
 
-A `ProjectionProvider` given `slots` shall own only those slots: `ProjectionContent` and `ProjectionOutlet` of any other slot below it reach the enclosing provider, as if the scoped one were not there, so a component can own a few private slots without hiding the host's own. Without an enclosing provider, a scoped provider owns every slot.
+A `ProjectionProvider` given `slots` shall own only those slots: `ProjectionContent` and `ProjectionOutlet` of any other slot below it reach the enclosing provider, as if the scoped one were not there, so a component can own a few private slots without hiding the host's own. Without an enclosing provider, a scoped provider owns every slot. Changing ownership of one slot preserves publisher order and mounted content in other slots whose owner stays the same.
 
 Implementation: `src/components/projection/projection.tsx`
 Verification: `src/components/projection/projection.test.tsx`

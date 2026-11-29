@@ -44,6 +44,9 @@ export type BoardMoveDirection = 'up' | 'down' | 'previous' | 'next';
 export interface BoardLayout {
   /** The cards of each cell, by column, then by lane. */
   cells: ReadonlyMap<Key, ReadonlyMap<Key | null, readonly Key[]>>;
+  /** Card counts across cells, shared by every header and limit indicator. */
+  columnCounts: ReadonlyMap<Key, number>;
+  laneCounts: ReadonlyMap<Key | null, number>;
   /** Each card's cell. */
   addresses: ReadonlyMap<Key, BoardCellAddress>;
   /** The columns, in order: a keyboard move reaches every one, collapsed or open. */
@@ -82,10 +85,21 @@ export function createBoardLayout<T>(options: BoardLayoutOptions<T>): BoardLayou
     const address = { column: getColumn(item), lane: getLane ? getLane(item) : null };
     const cell = cells.get(address.column)?.get(address.lane);
     if (!cell) continue;
-    cell.push(getKey(item));
-    addresses.set(getKey(item), address);
+    const key = getKey(item);
+    cell.push(key);
+    addresses.set(key, address);
   }
-  return { cells, addresses, columns };
+  const columnCounts = new Map<Key, number>();
+  const laneCounts = new Map<Key | null, number>();
+  for (const [column, columnCells] of cells) {
+    let total = 0;
+    for (const [lane, cards] of columnCells) {
+      total += cards.length;
+      laneCounts.set(lane, (laneCounts.get(lane) ?? 0) + cards.length);
+    }
+    columnCounts.set(column, total);
+  }
+  return { cells, addresses, columns, columnCounts, laneCounts };
 }
 
 /** The move that lands `key` at `index` among the other cards of `address`. */

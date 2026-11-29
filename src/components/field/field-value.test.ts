@@ -28,6 +28,32 @@ describe('field values', () => {
     expect(isFieldValueEqual([file], [new File(['b'], 'b.txt')])).toBe(false);
   });
 
+  it('UIC-FIELD-2.3 keeps non-finite numbers distinct from one another and null', () => {
+    const choices = [null, NaN, Infinity, -Infinity];
+    for (const left of choices) {
+      for (const right of choices) {
+        expect(isFieldValueEqual({ amount: left }, { amount: right })).toBe(Object.is(left, right));
+      }
+    }
+  });
+
+  it('UIC-FIELD-2.3 compares class instances by identity and plain records across windows by content', () => {
+    class Measurement {
+      value = 1;
+    }
+    const value = new Measurement();
+    expect(isFieldValueEqual([value], [value])).toBe(true);
+    expect(isFieldValueEqual([value], [new Measurement()])).toBe(false);
+    class NullMeasurement extends null {}
+    const measurement = Object.create(NullMeasurement.prototype);
+    expect(isFieldValueEqual(measurement, Object.create(NullMeasurement.prototype))).toBe(false);
+    const frame = createFrameRealm();
+    const records = [Object.create(null), new frame.Object(), frame.Object.create(null)];
+    for (const record of records) {
+      expect(isFieldValueEqual(Object.assign(record, { value: 1 }), { value: 1 })).toBe(true);
+    }
+  });
+
   it('UIC-FIELD-2.3 walks an object value once however often it is compared', () => {
     const entries = vi.spyOn(Object, 'entries');
     const nested = { text: 'one' };

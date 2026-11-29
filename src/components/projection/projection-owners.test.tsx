@@ -68,6 +68,25 @@ describe('Projection publisher identity', () => {
     },
   );
 
+  it('UIC-PROJECTION-1.4 UIC-PROJECTION-1.7 preserves publisher order when a different slot changes owner', async () => {
+    const user = userEvent.setup();
+    function Scoped({ slots }: { slots: string[] }) {
+      return (
+        <ProjectionProvider>
+          <ProjectionOutlet slot="tools" />
+          <ProjectionProvider slots={slots}>
+            <Editor name="A" />
+          </ProjectionProvider>
+          <Editor name="B" />
+        </ProjectionProvider>
+      );
+    }
+    const { rerender } = render(<Scoped slots={['caption']} />);
+    await user.type(editor('B'), ' draft');
+    rerender(<Scoped slots={['caption', 'status']} />);
+    expect(editor('B')).toHaveValue('B draft');
+  });
+
   it('UIC-PROJECTION-1.9 keeps a publisher state across its own updates', async () => {
     const user = userEvent.setup();
     function Counter() {

@@ -64,6 +64,22 @@ describe('calendar event change', () => {
     });
   });
 
+  it.each(['', '+00:00', '+00:00[UTC]'])(
+    'UIC-CALENDAR-VIEW-6.2 preserves the length and precision of a sub-minute event with suffix %s',
+    (suffix) => {
+      const event = place({
+        id: 'precise',
+        title: 'Signal',
+        start: '2026-03-18T12:00:30.125' + suffix,
+        end: '2026-03-18T12:00:40.750' + suffix,
+      });
+      expect(changeEvent(event, move(0, 15), 'UTC')).toMatchObject({
+        start: '2026-03-18T12:15:30.125' + suffix,
+        end: '2026-03-18T12:15:40.75' + suffix,
+      });
+    },
+  );
+
   it('UIC-CALENDAR-VIEW-6.2 keeps the wall-clock start across a change of the clocks', () => {
     const zone = 'America/New_York';
     const standup = place(
@@ -98,6 +114,61 @@ describe('calendar event change', () => {
     expect(changeEvent(named, move(1), zone)?.start).toBe(
       '2026-03-08T10:00:00-04:00[America/New_York]',
     );
+  });
+
+  it.each([
+    ['America/New_York', '2026-11-01', '-04:00'],
+    ['America/New_York', '2026-11-01', '-05:00'],
+    ['Australia/Lord_Howe', '2026-04-05', '+10:30'],
+  ])(
+    'UIC-CALENDAR-VIEW-6.2 stays on the same pass of a repeated hour in %s at %s%s',
+    (zone, day, offset) => {
+      const before = day + 'T01:30:00' + offset;
+      const after = day + 'T01:45:00' + offset;
+      const event = place({ id: 'check', title: 'Check', start: before }, zone);
+      expect(changeEvent(event, move(0, 15), zone)?.start).toBe(after);
+    },
+  );
+
+  it.each([
+    ['America/New_York', '2026-11-01', '00:30', '01:15', 60, '01:30', '01:15:00-05:00'],
+    ['America/New_York', '2026-11-01', '02:30', '03:00', -45, '01:45:00-05:00', '02:15'],
+    ['Australia/Lord_Howe', '2026-04-05', '00:45', '01:15', 60, '01:45', '01:45:00+10:30'],
+  ] as const)(
+    'UIC-CALENDAR-VIEW-6.2 preserves elapsed length moving floating %s %s %s–%s by %i minutes',
+    (zone, day, begins, ends, minutes, movedStart, movedEnd) => {
+      const event = place(
+        { id: 'x', title: 'Rounds', start: day + 'T' + begins, end: day + 'T' + ends },
+        zone,
+      );
+      const moved = changeEvent(event, move(0, minutes), zone);
+      if (!moved) throw new Error('The move did not change the event');
+      expect(moved).toMatchObject({ start: day + 'T' + movedStart, end: day + 'T' + movedEnd });
+      const shown = place(moved, zone);
+      expect(shown.end - shown.start).toBe(event.end - event.start);
+    },
+  );
+
+  it('UIC-CALENDAR-VIEW-6.2 keeps the original date text when a timed move lands at the same instant', () => {
+    const zone = 'America/New_York';
+    // One hour back from 03:15 requests the skipped 02:15; it resolves forward to 03:15.
+    const skipped = place({ id: 'check', title: 'Check', start: '2026-03-08T07:15Z' }, zone);
+    expect(changeEvent(skipped, move(0, -60), zone)).toBeNull();
+    const last = place({ id: 'last', title: 'Last', start: '9999-12-31T12:00Z' });
+    expect(changeEvent(last, move(1), 'UTC')).toBeNull();
+  });
+
+  it('UIC-CALENDAR-VIEW-6.2 reports no change when resizing cannot move the boundary', () => {
+    const day = place({ id: 'check', title: 'Check', start: '2026-03-18' });
+    expect(changeEvent(day, start(1), 'UTC')).toBeNull();
+    const timed = place({
+      id: 'call',
+      title: 'Call',
+      start: '2026-03-18T12:00Z',
+      end: '2026-03-18T12:15Z',
+    });
+    expect(changeEvent(timed, start(0, 15), 'UTC')).toBeNull();
+    expect(changeEvent(timed, resize(0, -15), 'UTC')).toBeNull();
   });
 
   it('UIC-CALENDAR-VIEW-6.2 moves a start alone, never past the end', () => {

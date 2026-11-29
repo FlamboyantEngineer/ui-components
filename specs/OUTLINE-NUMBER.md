@@ -13,7 +13,7 @@ Verification: `src/utils/outline-number.test.ts`
 
 ### UIC-OUTLINE-NUMBER-1.2 - Styles
 
-`styles` shall set the style of each level from the top, the last style repeating for deeper levels (`['decimal']` by default): `decimal`, `lower-alpha` and `upper-alpha` (a to z, then aa, ab and on), and `lower-roman` and `upper-roman` (up to 3999). A level whose number its style cannot write (below 1 for letters and numerals, above 3999 for numerals) is written in decimal.
+`styles` shall set the style of each level from the top, the last style repeating for deeper levels (`['decimal']` by default): `decimal`, `lower-alpha` and `upper-alpha` (a to z, then aa, ab and on), and `lower-roman` and `upper-roman` (up to 3999). A level whose number its style cannot write (below 1 or nonfinite for letters and numerals, above 3999 for numerals) is written in decimal.
 
 Implementation: `src/utils/outline-number.ts`
 Verification: `src/utils/outline-number.test.ts`

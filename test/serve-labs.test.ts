@@ -53,6 +53,10 @@ describe('static lab server', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(await response.text()).toContain('<title>Labs</title>');
+    const head = await fetch(baseUrl, { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(head.headers.get('content-length')).toBe(response.headers.get('content-length'));
+    expect(await head.text()).toBe('');
   });
 
   it('UIC-LABS-1.1 rejects malformed paths and keeps serving subsequent requests', async () => {

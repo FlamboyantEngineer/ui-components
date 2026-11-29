@@ -52,8 +52,7 @@ function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMat
   const texts = [item.label, ...(item.keywords ?? [])];
   for (const [position, text] of texts.entries()) {
     const base = position === 0 ? 0 : 4;
-    if (match.startsWith(text, query) && match.startsWith(query, text)) return base;
-    if (match.startsWith(text, query)) return base + 1;
+    if (match.startsWith(text, query)) return match.startsWith(query, text) ? base : base + 1;
     if (text.split(wordSeparator).some((word) => match.startsWith(word, query))) return base + 2;
     if (match.contains(text, query)) return base + 3;
   }
@@ -88,7 +87,8 @@ export function rankCommands(
   // Commands sort among the commands around them; sections stay where they were.
   let run: Array<{ entry: CommandPaletteItem; score: number }> = [];
   const flush = () => {
-    kept.push(...run.sort((a, b) => a.score - b.score).map(({ entry }) => entry));
+    run.sort((a, b) => a.score - b.score);
+    for (const { entry } of run) kept.push(entry);
     run = [];
   };
   for (const entry of entries) {

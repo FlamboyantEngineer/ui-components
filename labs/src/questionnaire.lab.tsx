@@ -24,10 +24,12 @@ function TripQuestions({
   isStepping,
   label,
   isCrossingDisabled = false,
+  multiline = false,
 }: {
   isStepping: boolean;
   label: string;
   isCrossingDisabled?: boolean;
+  multiline?: boolean;
 }) {
   const [answers, setAnswers] = useState<QuestionnaireAnswers | null>(null);
   return (
@@ -63,7 +65,11 @@ function TripQuestions({
         </QuestionnaireItem>
         <QuestionnaireItem name="note" isRequired>
           <QuestionnaireTitle>A note for the crew</QuestionnaireTitle>
-          <QuestionnaireInput placeholder="Such as a window seat" />
+          {multiline ? (
+            <textarea name="note" aria-label="A note for the crew" />
+          ) : (
+            <QuestionnaireInput placeholder="Such as a window seat" />
+          )}
           <QuestionnaireError>Write a short note first.</QuestionnaireError>
         </QuestionnaireItem>
         <QuestionnaireActions>
@@ -213,7 +219,7 @@ mountLab(
       description="Submit with unanswered questions, then disable the enclosing fieldset. Validation messages disappear until you enable the fieldset again."
     >
       <EnclosingFieldset>
-        <TripQuestions isStepping={false} label="Survey in an enclosing fieldset" />
+        <TripQuestions isStepping={false} label="Survey in an enclosing fieldset" multiline />
       </EnclosingFieldset>
     </LabSection>
   </>,

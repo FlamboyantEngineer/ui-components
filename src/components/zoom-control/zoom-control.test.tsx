@@ -123,6 +123,30 @@ describe('ZoomControl', () => {
     expect(findNextZoomLevel([], 100, 1)).toBeUndefined();
   });
 
+  it('UIC-ZOOM-CONTROL-1.3 UIC-ZOOM-CONTROL-1.4 UIC-ZOOM-CONTROL-1.6 keeps distinct close levels reachable', async () => {
+    const user = userEvent.setup();
+    const first = 100;
+    const second = 100 + 1e-10;
+    const fineLevels = [first, second];
+    const onChange = vi.fn();
+    render(
+      <ZoomControl
+        levels={fineLevels}
+        defaultValue={second}
+        resetValue={first}
+        onChange={onChange}
+      />,
+    );
+    expect(findNearestZoomLevelIndex(fineLevels, second)).toBe(1);
+    expect(slider()).toHaveValue('1');
+    await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
+    expect(onChange).toHaveBeenLastCalledWith(first);
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(onChange).toHaveBeenLastCalledWith(second);
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(onChange).toHaveBeenLastCalledWith(first);
+  });
+
   it('UIC-ZOOM-CONTROL-1.3 disables a step at the last level but keeps it focusable', async () => {
     function Controlled() {
       const [zoom, setZoom] = useState(125);

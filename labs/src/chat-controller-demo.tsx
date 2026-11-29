@@ -84,6 +84,8 @@ const fakeUpload: ChatUploadFunction = (file, { signal, onProgress }) =>
       }
       const url = URL.createObjectURL(file);
       resolve(file.type.startsWith('image/') ? { url, thumbnailUrl: url } : { url });
+      // A transport may already have queued the last progress notification.
+      setTimeout(() => onProgress(1), 0);
     }, 250);
     signal.addEventListener('abort', () => clearInterval(timer));
   });

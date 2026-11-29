@@ -59,6 +59,14 @@ describe('command palette entries', () => {
     expect(rankCommands(entries, { query: 'zzz', match })).toEqual([]);
   });
 
+  it('UIC-COMMAND-PALETTE-2.7 retains the order of a large run of matching commands', () => {
+    const many = Array.from({ length: 600_000 }, (_, id) => ({ id, label: 'Edit' }));
+    const result = rankCommands(many, { query: 'Edit', match, filter: () => true });
+    expect(result).toHaveLength(many.length);
+    expect(result[0]).toBe(many[0]);
+    expect(result.at(-1)).toBe(many.at(-1));
+  });
+
   it('UIC-COMMAND-PALETTE-2.7 lets a filter keep or drop by label and keywords, in the given order', () => {
     const exact = (text: string, input: string) => text === input;
     expect(labels(rankCommands(entries, { query: 'appearance', match, filter: exact }))).toEqual([

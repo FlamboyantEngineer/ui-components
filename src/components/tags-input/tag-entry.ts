@@ -31,7 +31,7 @@ interface TagValues {
 }
 
 /** Text that splits into several tags: a pasted line break always splits. */
-const lineBreak = String.raw`\r?\n`;
+const lineBreak = String.raw`\r\n?|\n`;
 
 function escapePattern(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);

@@ -68,11 +68,25 @@ function SiteMenu({ route = '/', labels = english, ...rest }: SiteMenuProps) {
 /** The menu over an in-page router, with the route and the open item read back. */
 function RoutedMenu() {
   const [route, setRoute] = useState('/');
+  const [openOnHover, setOpenOnHover] = useState(true);
   const [openKey, setOpenKey] = useState<Key | null>(null);
   return (
     <UiProvider navigate={setRoute} useHref={(href) => `#${href}`}>
       <div data-lab-demo="site">
-        <SiteMenu route={route} openKey={openKey} onOpenKeyChange={setOpenKey} />
+        <label>
+          <input
+            type="checkbox"
+            checked={openOnHover}
+            onChange={(event) => setOpenOnHover(event.target.checked)}
+          />
+          Open panels on hover
+        </label>
+        <SiteMenu
+          route={route}
+          openKey={openKey}
+          onOpenKeyChange={setOpenKey}
+          openOnHover={openOnHover}
+        />
         <LabOutput name="route">{route}</LabOutput>
         <LabOutput name="open">{openKey === null ? 'none' : String(openKey)}</LabOutput>
       </div>

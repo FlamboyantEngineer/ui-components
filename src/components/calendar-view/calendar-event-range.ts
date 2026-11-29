@@ -1,4 +1,4 @@
-import { formatIsoDate, parseIsoDateTime, toCalendarDateTime } from '../../primitives/index.js';
+import { formatIsoDate, fromDate, toCalendarDateTime, toZoned } from '../../primitives/index.js';
 
 /** Whether a date-time text names its offset or zone, rather than a wall clock. */
 function isAnchored(text: string): boolean {
@@ -11,11 +11,17 @@ const zoneName = /\[[^\]]*\]$/;
 /**
  * A date-time a gesture wrote, in the form of the event's start: with its offset and zone name
  * when the start names a zone, with its offset alone when the start gives an offset or `Z` (a text
- * `Date` reads), else as the wall clock in the calendar's zone, as the event gave it.
+ * `Date` reads), else as the wall clock in the calendar's zone. A wall time on the second pass
+ * of a repeated hour needs its offset to recover the same instant when the host applies the edit.
  */
-export function toEventText(text: string, like: string, timeZone: string): string {
-  if (zoneName.test(like)) return text;
-  if (isAnchored(like)) return text.replace(zoneName, '');
-  const value = parseIsoDateTime(text, timeZone);
-  return value ? formatIsoDate(toCalendarDateTime(value)) : text;
+export function toEventText(instant: number, like: string, timeZone: string): string {
+  const zoned = fromDate(new Date(instant), timeZone);
+  if (!isAnchored(like)) {
+    const wall = toCalendarDateTime(zoned);
+    if (toZoned(wall, timeZone).offset === zoned.offset) {
+      return wall.second || wall.millisecond ? wall.toString() : formatIsoDate(wall);
+    }
+  }
+  const text = zoned.toString();
+  return zoneName.test(like) ? text : text.replace(zoneName, '');
 }

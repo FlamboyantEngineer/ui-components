@@ -86,6 +86,14 @@ describe('filter matching', () => {
     expect(test('published', 'after', '2024-03-02')(new Date(Number.NaN))).toBe(false);
   });
 
+  it('UIC-FILTER-BAR-3.1 compares only real calendar days in text records', () => {
+    const after = test('published', 'after', '2023-02-01');
+    expect(after('2023-02-29T08:30:00Z')).toBe(false);
+    expect(after('2023-99-99')).toBe(false);
+    expect(after('2024-02-29T08:30:00Z')).toBe(true);
+    expect(test('published', 'before', '0001-01-02')('0000-01-01')).toBe(false);
+  });
+
   it.each([1, 99, 999, 1000, 2024])(
     'UIC-FILTER-BAR-3.1 reads a Date in year %i as the same day as its ISO text',
     (year) => {

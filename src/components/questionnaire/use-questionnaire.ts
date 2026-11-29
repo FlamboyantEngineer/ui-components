@@ -88,7 +88,9 @@ function focusItem(form: HTMLFormElement | null, name: string | null) {
   if (containsFocus(item)) return;
   const control =
     item?.querySelector<HTMLInputElement>('input[type="radio"]:checked:not(:disabled)') ??
-    item?.querySelector<HTMLInputElement>('input:not([type="hidden"]):not(:disabled)');
+    item?.querySelector<HTMLElement>(
+      ':is(input:not([type="hidden"]), select, textarea, button):not(:disabled)',
+    );
   (control ?? item)?.focus();
 }
 

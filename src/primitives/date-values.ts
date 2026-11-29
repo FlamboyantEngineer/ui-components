@@ -50,7 +50,9 @@ const pad = (part: number) => String(part).padStart(2, '0');
 
 /** A `YYYY-MM-DD` text as a calendar date, or `null` when it is not a real date. */
 export function parseIsoDate(text: string | null | undefined): CalendarDate | null {
-  return text && isoDatePattern.test(text) ? attempt(() => parseDate(text)) : null;
+  // CalendarDate constrains year zero to 0001, which would silently change the supplied day.
+  if (!text || !isoDatePattern.test(text) || text.startsWith('0000')) return null;
+  return attempt(() => parseDate(text));
 }
 
 /** An `HH:mm` or `HH:mm:ss` text (fractions of a second ignored) as a time of day, or `null`. */

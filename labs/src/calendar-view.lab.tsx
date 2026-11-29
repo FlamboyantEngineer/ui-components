@@ -152,6 +152,18 @@ function IconMenuCalendar() {
 
 const draggable: CalendarViewEvent[] = [
   { id: 'standup', title: 'Standup', start: '2026-11-02T09:00', end: '2026-11-02T09:30' },
+  {
+    id: 'early-round',
+    title: 'First round',
+    start: '2026-11-01T01:30',
+    end: '2026-11-01T01:45',
+  },
+  {
+    id: 'late-round',
+    title: 'Second round',
+    start: '2026-11-01T01:30:10.125-05:00',
+    end: '2026-11-01T01:45:40.625-05:00',
+  },
   { id: 'night-shift', title: 'Night shift', start: '2026-10-31T22:00', end: '2026-11-01T06:00' },
   { id: 'offsite', title: 'Offsite', start: '2026-11-03', end: '2026-11-05', tone: 'info' },
   {
@@ -544,7 +556,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Moving and resizing"
-      description="Pick a drag mode; no handle is drawn. Move and end: drag an event to move it, keeping its length, and drag its end edge (the right edge of a bar, the bottom of a block) to change its end. Start and end: drag its start edge or its end edge to change that end alone; the event itself does not move. Dragging, by the event or either edge, fades the event where it stands and shows a dashed preview where it would land, timed events snap to 15 minutes, and a click without dragging reports the host action. With the keyboard, focus an event (Move and end) or Tab to an edge and use the arrow keys: Left and Right a day, Up and Down 15 minutes on the time grid or a week on a bar. Arrows with Shift, Control, Alt or Meta are left to the browser and change nothing. While held, the preview sits at the left of its day or on the first row of bars, over the others, which keep their places; the events are packed as usual once it is released. Escape or a cancelled pointer abandons a drag, and with Decline changes the host keeps each event as it was. Re-render with copied events re-renders the host four times a second with fresh copies of its events, and a drag carries on. Wednesday is crowded with blocks side by side and two rows of bars. Night shift crosses midnight and the clocks going back on 1 November; Offsite is a multi-day bar changed as one event; Fixed-length review only moves; Locked audit is read-only."
+      description="Pick a drag mode; no handle is drawn. Move and end: drag an event to move it, keeping its length, and drag its end edge (the right edge of a bar, the bottom of a block) to change its end. Start and end: drag its start edge or its end edge to change that end alone; the event itself does not move. Dragging, by the event or either edge, fades the event where it stands and shows a dashed preview where it would land, timed events snap to 15 minutes, and a click without dragging reports the host action. With the keyboard, focus an event (Move and end) or Tab to an edge and use the arrow keys: Left and Right a day, Up and Down 15 minutes on the time grid or a week on a bar. Arrows with Shift, Control, Alt or Meta are left to the browser and change nothing. While held, the preview sits at the left of its day or on the first row of bars, over the others, which keep their places; the events are packed as usual once it is released. Escape or a cancelled pointer abandons a drag, and with Decline changes the host keeps each event as it was. Re-render with copied events re-renders the host four times a second with fresh copies of its events, and a drag carries on. Wednesday is crowded with blocks side by side and two rows of bars. Move First round down one 15-minute step on 1 November: its end reads 1:00 AM EST after its 1:45 AM EDT start, and its output includes the offset on the end. Night shift crosses midnight and the clocks going back on 1 November; Offsite is a multi-day bar changed as one event; Fixed-length review only moves; Locked audit is read-only."
     >
       <DraggableCalendar />
     </LabSection>

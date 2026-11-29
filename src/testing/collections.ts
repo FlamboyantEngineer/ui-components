@@ -32,14 +32,12 @@ export function getTableCell(
     queries.queryByRole('rowheader', { name: rowName })?.closest('tr, [role="row"]') ??
     queries.getByRole('row', { name: rowName });
   const cells = cellsOf(row);
-  const column = header.getAttribute('aria-colindex');
   const position = headerRow ? cellsOf(headerRow).indexOf(header) : -1;
+  const column = header.getAttribute('aria-colindex') ?? String(position + 1);
   const positional = cells[position];
   const cell =
-    column === null
-      ? positional
-      : (cells.find((candidate) => candidate.getAttribute('aria-colindex') === column) ??
-        (positional?.hasAttribute('aria-colindex') ? undefined : positional));
+    cells.find((candidate) => candidate.getAttribute('aria-colindex') === column) ??
+    (positional?.hasAttribute('aria-colindex') ? undefined : positional);
   if (!cell) throw new Error(`No cell in row ${String(rowName)} under ${String(columnName)}.`);
   return cell as HTMLElement;
 }

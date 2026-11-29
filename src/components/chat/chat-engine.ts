@@ -200,6 +200,7 @@ function resetConversation(engine: ChatEngineContext, messages: readonly ChatMes
   if (engine.run) abandonRun(engine, engine.run);
   abortUploads(engine);
   engine.lastRun = undefined;
+  engine.editingQueuedId = undefined;
   engine.isHeldForEdit = false;
   patchState(engine, { messages, isPending: false, queue: [], attachments: [] });
 }

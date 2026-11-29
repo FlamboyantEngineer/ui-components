@@ -7,6 +7,8 @@ export function sortZoomLevels(levels: readonly number[]): number[] {
 
 /** The nearest index and both step targets of an already normalised ladder. */
 export function resolveZoomLevels(levels: readonly number[], value: number) {
+  const exact = levels.indexOf(value);
+  if (exact >= 0) return { index: exact, previous: levels[exact - 1], next: levels[exact + 1] };
   let index = 0;
   let previous: number | undefined;
   let next: number | undefined;
@@ -26,6 +28,8 @@ export function resolveZoomLevels(levels: readonly number[], value: number) {
  * value stays where the slider can return to it. `index` is the value's stop.
  */
 export function resolveSliderStops(levels: readonly number[], value: number) {
+  const exact = levels.indexOf(value);
+  if (exact >= 0) return { stops: levels, index: exact };
   const onLevel = levels.findIndex((level) => Math.abs(level - value) < tolerance);
   if (onLevel !== -1) return { stops: levels, index: onLevel };
   const after = levels.findIndex((level) => level > value);

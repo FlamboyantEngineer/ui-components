@@ -45,6 +45,16 @@ describe('time columns model', () => {
     expect(enabledIds(buildTimeColumns(at(10), { ...settings, bounds: noTime })[0])).toEqual([]);
   });
 
+  it('UIC-DATE-TIME-FIELD-4.6 enables only times expressible at the chosen precision', () => {
+    const settings = { hourCycle: 24, bounds: { min: 9 * 3600 + 15, max: 9 * 3600 + 75 } } as const;
+    expect(enabledIds(buildTimeColumns(at(9), { ...settings, granularity: 'minute' })[1])).toEqual([
+      1,
+    ]);
+    const hours = buildTimeColumns(at(9), { ...settings, granularity: 'hour', hourCycle: 12 });
+    expect(enabledIds(hours[0])).toEqual([]);
+    expect(enabledIds(hours[1])).toEqual([]);
+  });
+
   it('UIC-DATE-TIME-FIELD-4.6 picks a part, keeping the others and staying within the bounds', () => {
     const settings = { granularity: 'minute', hourCycle: 24, bounds: wholeDay } as const;
     expect(pickTimePart(null, { unit: 'hour', id: 9 }, settings)).toEqual(at(9));

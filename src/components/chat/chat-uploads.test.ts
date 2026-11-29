@@ -50,6 +50,21 @@ describe('useChatController attachments', () => {
     });
   });
 
+  it('UIC-CHAT-14.1 ignores progress delivered after an upload settles', async () => {
+    const { upload, calls } = createTestUpload();
+    const { result } = renderController({ upload });
+    act(() => result.current.props.onAttach?.([photo(), notes()]));
+    calls[0]?.resolve({});
+    calls[1]?.reject(new Error('Offline'));
+    await settle();
+    const settled = result.current.props.attachments;
+    act(() => {
+      calls[0]?.context.onProgress(0.4);
+      calls[1]?.context.onProgress(0.6);
+    });
+    expect(result.current.props.attachments).toBe(settled);
+  });
+
   it('UIC-CHAT-14.1 marks a failed upload and uploads it again on retry', async () => {
     const { upload, calls } = createTestUpload();
     const { result } = renderController({ upload });

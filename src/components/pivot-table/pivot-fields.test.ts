@@ -46,6 +46,17 @@ describe('pivot field cards', () => {
     });
   });
 
+  it('UIC-PIVOT-TABLE-3.2 uses the first offered field with a matching id across zones', () => {
+    const first = { id: 'fruit', label: 'Fruit' };
+    const later = { id: 'fruit', label: 'Later label' };
+    const cards = createFieldCards([first, later], {
+      rows: ['fruit'],
+      columns: [],
+      values: [{ field: 'fruit' }],
+    });
+    expect(cards.map((card) => card.field)).toEqual([first, first]);
+  });
+
   it('UIC-PIVOT-TABLE-3.3 moves fields between and within zones', () => {
     const move = (key: string, column: string, targetKey: string | null, position = 'before') =>
       applyFieldMove(layout, fields, {

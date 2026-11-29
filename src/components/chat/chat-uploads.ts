@@ -16,8 +16,9 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
   if (!upload) return;
   const controller = new AbortController();
   engine.uploads.set(id, { file, controller });
+  let isSettled = false;
   const isCurrent = () =>
-    engine.uploads.get(id)?.controller === controller && !controller.signal.aborted;
+    !isSettled && engine.uploads.get(id)?.controller === controller && !controller.signal.aborted;
   // A throw before `upload` returns its promise fails this file as a rejection would, and leaves
   // the rest of the batch to start.
   new Promise<Partial<AttachmentData>>((resolve) => {
@@ -31,11 +32,13 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
     );
   }).then(
     (data) => {
-      if (isCurrent())
-        patchAttachment(engine, id, { ...data, id, status: 'complete', progress: undefined });
+      if (!isCurrent()) return;
+      isSettled = true;
+      patchAttachment(engine, id, { ...data, id, status: 'complete', progress: undefined });
     },
     (error: unknown) => {
       if (!isCurrent()) return;
+      isSettled = true;
       const message = error instanceof Error && error.message ? error.message : undefined;
       patchAttachment(engine, id, { status: 'error', error: message });
     },

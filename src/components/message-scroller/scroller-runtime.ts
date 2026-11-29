@@ -148,7 +148,8 @@ function watchContent(state: ScrollerState, keeper: ScrollKeeper, viewport: HTML
     if (next !== content) {
       resetRows(state, keeper);
       content = next;
-      state.spacer = next?.querySelector<HTMLElement>(`.${hooks.slotClass('spacer')}`) ?? null;
+      state.spacer =
+        next?.querySelector<HTMLElement>(`:scope > .${hooks.slotClass('spacer')}`) ?? null;
       resize?.disconnect();
       resize?.observe(viewport);
       if (next) resize?.observe(next);

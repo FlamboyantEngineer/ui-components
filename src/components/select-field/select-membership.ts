@@ -60,8 +60,10 @@ export function toSelectMembershipValue(
   baseline: SelectMembershipBaseline,
   edits: SelectMembershipEdits,
 ): Key[] {
-  const kept = baseline.selectedKeys.filter((key) => !edits.removed.includes(key));
-  return [...kept, ...edits.added.filter((key) => !kept.includes(key))];
+  const removed = new Set(edits.removed);
+  const kept = baseline.selectedKeys.filter((key) => !removed.has(key));
+  const keptKeys = new Set(kept);
+  return [...kept, ...edits.added.filter((key) => !keptKeys.has(key))];
 }
 
 /** The options with `isIndeterminate` set on the mixed ones that carry no edit. */
@@ -70,10 +72,13 @@ export function markSelectMembershipOptions(
   baseline: SelectMembershipBaseline,
   edits: SelectMembershipEdits,
 ): SelectFieldItem[] {
+  const mixed = new Set(baseline.partialKeys);
+  for (const keys of [baseline.selectedKeys, edits.added, edits.removed]) {
+    for (const key of keys) mixed.delete(key);
+  }
   const mark = (option: SelectFieldOption): SelectFieldOption => ({
     ...option,
-    isIndeterminate:
-      readBaseline(baseline, option.id) === 'some' && readEdit(edits, option.id) === null,
+    isIndeterminate: mixed.has(option.id),
   });
   return items.map((item) =>
     'options' in item ? { ...item, options: item.options.map(mark) } : mark(item),
@@ -94,15 +99,17 @@ export function applySelectMembershipValue(options: {
   const { baseline, edits, next } = options;
   const listed = flattenPickerItems(options.items);
   const shown = toSelectMembershipValue(baseline, edits);
+  const shownKeys = new Set(shown);
+  const nextKeys = new Set(next);
   const toggled = [
-    ...next.filter((key) => !shown.includes(key)),
-    ...shown.filter((key) => !next.includes(key)),
+    ...next.filter((key) => !shownKeys.has(key)),
+    ...shown.filter((key) => !nextKeys.has(key)),
   ].filter((key) => isEditable(listed, key));
   if (toggled.length === 0) return edits;
   let added = [...edits.added];
   let removed = [...edits.removed];
   for (const key of toggled) {
-    const edit = toggleEdit(readBaseline(baseline, key), readEdit(edits, key), next.includes(key));
+    const edit = toggleEdit(readBaseline(baseline, key), readEdit(edits, key), nextKeys.has(key));
     added = added.filter((candidate) => candidate !== key);
     removed = removed.filter((candidate) => candidate !== key);
     if (edit === 'add') added.push(key);
@@ -116,9 +123,10 @@ export function toSelectMembershipChanges(
   baseline: SelectMembershipBaseline,
   edits: SelectMembershipEdits,
 ): SelectMembershipChanges {
+  const edited = new Set([...edits.added, ...edits.removed]);
   return {
     added: edits.added,
     removed: edits.removed,
-    retained: baseline.partialKeys.filter((key) => readEdit(edits, key) === null),
+    retained: baseline.partialKeys.filter((key) => !edited.has(key)),
   };
 }

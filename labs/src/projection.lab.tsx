@@ -120,12 +120,12 @@ function ScopedPanel() {
       <div data-lab-title="">
         <strong>Page title:</strong> <ProjectionOutlet slot="page-title" fallback={<em>None</em>} />
       </div>
-      <ProjectionProvider slots={['caption']}>
+      <ProjectionProvider slots={captioned ? ['caption'] : []}>
         <figure data-lab-figure="">
           <p>A bowl of cherries.</p>
           <Caption />
         </figure>
-        <ProjectionContent slot="page-title">Still life</ProjectionContent>
+        <ProjectionContent slot="page-title">Gallery</ProjectionContent>
         {captioned ? <ProjectionContent slot="caption">Cherries, 1890</ProjectionContent> : null}
         <label>
           <input
@@ -136,6 +136,7 @@ function ScopedPanel() {
           Caption
         </label>
       </ProjectionProvider>
+      <ProjectionContent slot="page-title">Still life</ProjectionContent>
     </ProjectionProvider>
   );
 }
@@ -161,7 +162,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Scoped provider"
-      description="An inner provider owns only the caption slot, read with useProjectedContent so the caption element exists only while it has content; the page title passes through to the outer outlet."
+      description="Clear Caption to release the inner provider’s caption slot. The shared page title keeps its most recent publisher."
     >
       <ScopedPanel />
     </LabSection>

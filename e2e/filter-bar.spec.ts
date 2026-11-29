@@ -103,7 +103,8 @@ test.describe('Filter Bar lab', () => {
   }) => {
     await lab.open('filter-bar');
     const results = page.locator('[data-lab-helpers] [data-lab-call]');
-    await expect(results).toHaveText(['true', 'false', 'true', 'false']);
+    // The invalid leap day matches no date, and two newly created ranges are separate values.
+    await expect(results).toHaveText(['true', 'false', 'true', 'false', 'false']);
   });
 });
 

@@ -52,7 +52,15 @@ function ConversationCase() {
                 {history.map((entry) => (
                   <MessageScrollerItem key={entry} messageId={entry}>
                     <Message>
-                      <MessageContent>{entry}</MessageContent>
+                      <MessageContent>
+                        {entry}
+                        {entry === earlier[0] && (
+                          <details>
+                            <summary>Related conversation</summary>
+                            <OpeningCase position="start" autoScroll={false} label="Ferry notes" />
+                          </details>
+                        )}
+                      </MessageContent>
                     </Message>
                   </MessageScrollerItem>
                 ))}
@@ -93,16 +101,18 @@ function ConversationCase() {
 function OpeningCase({
   position,
   autoScroll,
+  label,
 }: {
   position: MessageScrollerDefaultScrollPosition;
   autoScroll: boolean;
+  label?: string;
 }) {
   return (
     <div style={{ height: 144, width: 220 }}>
       <MessageScrollerProvider autoScroll={autoScroll} defaultScrollPosition={position}>
         <MessageScroller>
           <MessageScrollerViewport
-            aria-label={`Opens at ${position}, following ${autoScroll ? 'on' : 'off'}`}
+            aria-label={label ?? `Opens at ${position}, following ${autoScroll ? 'on' : 'off'}`}
           >
             <MessageScrollerContent>
               {earlier.map((entry, index) => (

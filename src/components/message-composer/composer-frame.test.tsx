@@ -55,6 +55,25 @@ describe('MessageComposer frame', () => {
     });
   });
 
+  it('UIC-MESSAGE-COMPOSER-3.2 ends an active file drag when attachment is disabled', () => {
+    const onAttach = vi.fn();
+    const compose = (isDisabled: boolean) => (
+      <MessageComposer isDisabled={isDisabled} onAttach={onAttach} onSubmit={() => undefined} />
+    );
+    const { container, rerender } = render(compose(false));
+    const dataTransfer = filesTransfer([file('Note.txt')]);
+    fireEvent.dragEnter(input(), { dataTransfer });
+    expect(root(container)).toHaveAttribute('data-drop-target');
+    rerender(compose(true));
+    fireEvent.dragLeave(root(container), { dataTransfer });
+    rerender(compose(false));
+    expect(root(container)).not.toHaveAttribute('data-drop-target');
+    fireEvent.dragEnter(input(), { dataTransfer });
+    fireEvent.dragLeave(input(), { dataTransfer });
+    expect(root(container)).not.toHaveAttribute('data-drop-target');
+    expect(onAttach).not.toHaveBeenCalled();
+  });
+
   it('UIC-MESSAGE-COMPOSER-3.2 attaches files from the chooser, a drop and a paste', async () => {
     const user = userEvent.setup();
     const onAttach = vi.fn();

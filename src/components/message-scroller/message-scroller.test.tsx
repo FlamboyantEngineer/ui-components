@@ -88,6 +88,25 @@ describe('MessageScroller', () => {
     expectHooksMatchSpec(container, 'MESSAGE-SCROLLER', { slots: 'all' });
   });
 
+  it('UIC-MESSAGE-SCROLLER-2.1 reserves room for its own anchor when a message contains another thread', () => {
+    render(
+      <MessageScrollerProvider defaultScrollPosition="last-anchor">
+        <MessageScrollerViewport aria-label="Outer thread">
+          <MessageScrollerContent>
+            <MessageScrollerItem messageId="nested">
+              <Conversation ids={['Nested message']} />
+            </MessageScrollerItem>
+            <MessageScrollerItem messageId="prompt" scrollAnchor>
+              <Message aria-label="Outer prompt">Prompt</Message>
+            </MessageScrollerItem>
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+      </MessageScrollerProvider>,
+    );
+    expect(offsetInViewport(message('Outer prompt'))).toBe(0);
+    expect(viewport().scrollHeight).toBe(layout.viewportHeight);
+  });
+
   it('UIC-MESSAGE-SCROLLER-2.1 holds the prompt at the top, then follows after the reply fills the reserve', async () => {
     const { rerender } = render(<Conversation />);
     expect(viewport().scrollTop).toBe(100);

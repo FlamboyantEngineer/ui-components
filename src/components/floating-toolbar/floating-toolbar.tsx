@@ -1,18 +1,13 @@
 'use client';
 
-import {
-  type FocusEventHandler,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useState,
-} from 'react';
+import type { FocusEventHandler, KeyboardEvent, ReactNode, Ref, RefObject } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Placement, RefProps } from '../../core/props.js';
-import { Popover, useLocale } from '../../primitives/index.js';
+import { Popover } from '../../primitives/index.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { DEFAULT_OVERLAY_GAP } from '../../utils/overlay-defaults.js';
+import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useLayerZIndex } from '../portal/portal.js';
 import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
 
@@ -30,7 +25,7 @@ export interface FloatingToolbarProps extends RefProps<HTMLElement>, BaseProps, 
   targetKey?: string | undefined;
   /** Where the toolbar goes against the target. Defaults to `top start`. */
   placement?: Placement | undefined;
-  /** Called on Escape inside the toolbar, for the caller to hide it and return focus. */
+  /** Called on an unhandled Escape inside the toolbar, for the caller to hide it and return focus. */
   onDismiss?: (() => void) | undefined;
   /** The toolbar row, the element its controls are in. */
   rowRef?: Ref<HTMLDivElement> | undefined;
@@ -46,29 +41,10 @@ export interface FloatingToolbarProps extends RefProps<HTMLElement>, BaseProps, 
 
 const hooks = createHooks('floating-toolbar', ['row']);
 
-// The physical spelling of a logical placement, for the reading direction.
-function physicalOf(placement: Placement, direction: 'ltr' | 'rtl'): Placement {
-  const [side, align] = placement.split(' ');
-  if (align !== 'start' && align !== 'end') return placement;
-  const isLeft = (align === 'start') === (direction === 'ltr');
-  return `${side ?? 'top'} ${isLeft ? 'left' : 'right'}` as Placement;
-}
-
-/**
- * React Aria places an open popover again only when its placement changes, so a moved target
- * alternates between the logical and the physical spelling of the same placement.
- */
-function useFollowedPlacement(key: string, placement: Placement): Placement {
-  const { direction } = useLocale();
-  const [spelling, setSpelling] = useState({ key, isPhysical: false });
-  if (spelling.key !== key) setSpelling({ key, isPhysical: !spelling.isPhysical });
-  return spelling.isPhysical ? physicalOf(placement, direction) : placement;
-}
-
 /**
  * A toolbar floating over a box, such as selected text: a non-modal popover holding a toolbar row,
  * which never takes focus as it opens or moves, so typing and selecting carry on beneath it. The
- * caller moves focus into it, and Escape inside it calls `onDismiss`.
+ * caller moves focus into it, and an unhandled Escape inside it calls `onDismiss`.
  */
 export function FloatingToolbar({
   ref,
@@ -87,9 +63,15 @@ export function FloatingToolbar({
   ...rest
 }: FloatingToolbarProps) {
   const zIndex = useLayerZIndex('dropdown');
-  const followed = useFollowedPlacement(targetKey, placement);
+  const shouldUpdatePosition = useFollowAnchor({ isOpen, target: targetKey });
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !onDismiss) return;
+    if (
+      event.key !== 'Escape' ||
+      !onDismiss ||
+      event.defaultPrevented ||
+      isComposingKey(event.nativeEvent)
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
     onDismiss();
@@ -103,7 +85,8 @@ export function FloatingToolbar({
       isNonModal
       triggerRef={triggerRef}
       {...(getTargetRect ? { getTargetRect } : {})}
-      placement={followed}
+      placement={placement}
+      shouldUpdatePosition={shouldUpdatePosition}
       offset={DEFAULT_OVERLAY_GAP}
       style={{ zIndex }}
     >

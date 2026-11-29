@@ -1,3 +1,4 @@
+import { isPlainRecord } from '../../utils/is-plain-record.js';
 import type { MiniAppState } from './mini-app-document.js';
 
 // The mini-app's script shares the frame with the bridge and can post on the port directly, and a
@@ -5,13 +6,6 @@ import type { MiniAppState } from './mini-app-document.js';
 
 /** How deep a saved state may nest; a cycle or a deeper value is refused. */
 const maxStateDepth = 64;
-
-/** Whether a value is a plain object, from any realm: what `JSON.parse` would make. */
-function isPlainRecord(value: object): value is Record<string, unknown> {
-  if (Object.prototype.toString.call(value) !== '[object Object]') return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === null || Object.getPrototypeOf(prototype) === null;
-}
 
 /** Whether a posted value is a JSON value, nested no deeper than `maxStateDepth`. */
 export function isMiniAppState(value: unknown, depth = 0): value is MiniAppState {

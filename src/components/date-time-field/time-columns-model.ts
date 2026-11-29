@@ -66,7 +66,7 @@ function stepOf(granularity: DateTimeFieldGranularity): number {
 
 /** An option is disabled when none of the seconds it spans, `start` to `end`, is allowed. */
 function option(id: number, [start, end]: [number, number], bounds: DayBounds): TimeOption {
-  return { id, isDisabled: end < bounds.min || start > bounds.max };
+  return { id, isDisabled: Math.max(start, bounds.min) > Math.min(end, bounds.max) };
 }
 
 function range(count: number): number[] {
@@ -80,7 +80,13 @@ function range(count: number): number[] {
  * hour or a period when they allow none of its time at all.
  */
 export function buildTimeColumns(value: TimeParts | null, settings: ColumnSettings): TimeColumn[] {
-  const { granularity, hourCycle, bounds } = settings;
+  const { granularity, hourCycle } = settings;
+  const step = stepOf(granularity);
+  // An enabled option must contain an instant the field can actually write.
+  const bounds = {
+    min: Math.ceil(settings.bounds.min / step) * step,
+    max: Math.floor(settings.bounds.max / step) * step,
+  };
   const time = value ?? { hour: 0, minute: 0, second: 0 };
   const is12 = hourCycle === 12;
   const period = time.hour >= 12 ? 1 : 0;

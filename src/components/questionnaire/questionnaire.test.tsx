@@ -357,6 +357,32 @@ it('UIC-QUESTIONNAIRE-2.3 submits from the last question, or returns to the firs
   expect(onSubmit).toHaveBeenCalledWith({ crossing: ['ferry'], extras: [], note: ['Window seat'] });
 });
 
+it('UIC-QUESTIONNAIRE-1.2 focuses a composed answer control when stepping to its question', async () => {
+  const user = userEvent.setup();
+  render(
+    <Questionnaire items={['note', 'seat']}>
+      <QuestionnaireItem name="note">
+        <QuestionnaireTitle>Note</QuestionnaireTitle>
+        <textarea aria-label="Note" name="note" />
+      </QuestionnaireItem>
+      <QuestionnaireItem name="seat">
+        <QuestionnaireTitle>Seat</QuestionnaireTitle>
+        <select aria-label="Seat" name="seat">
+          <option>Window</option>
+        </select>
+      </QuestionnaireItem>
+      <QuestionnaireActions>
+        <QuestionnairePrevious />
+        <QuestionnaireNext />
+      </QuestionnaireActions>
+    </Questionnaire>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByRole('combobox', { name: 'Seat' })).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Previous' }));
+  expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
+});
+
 it('UIC-QUESTIONNAIRE-2.3 moves on with Enter in an input before the last question', async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn();

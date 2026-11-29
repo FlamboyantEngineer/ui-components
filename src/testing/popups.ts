@@ -1,5 +1,5 @@
 import { waitFor, within } from '@testing-library/dom';
-import { getReferencedElement, getTreeScope } from './tree-scope.js';
+import { getTreeScope } from './tree-scope.js';
 
 /** The popups with `role` a trigger may have opened: in its shadow root, else in the document. */
 function listPopups(trigger: Element, role: string): HTMLElement[] {
@@ -12,21 +12,22 @@ function listPopups(trigger: Element, role: string): HTMLElement[] {
 }
 
 /**
- * The popup a trigger opened: the element its `aria-controls` names in the trigger's own tree
- * (document or shadow root) when that has `role` or holds one, otherwise the last element with
- * `role` in the trigger's shadow root, else in the document (overlays render at the end of the
- * body). While the element it names holds no such popup, the helper keeps waiting rather than
- * return another one. Waits for it, since React Aria opens overlays after the press.
+ * Waits for a popup named in aria-controls to appear in the trigger's document or shadow root.
+ * Each referenced ID can name the popup or a container around it. Without a named target the
+ * helper takes the last matching popup in the trigger's shadow root, then in the document.
  */
 export function findPopup(trigger: Element, role: 'listbox' | 'menu'): Promise<HTMLElement> {
   return waitFor(() => {
-    const id = trigger.getAttribute('aria-controls');
-    const controlled = id ? getReferencedElement(trigger, id) : null;
-    if (controlled) {
-      if (controlled.getAttribute('role') === role) return controlled;
-      const inner = controlled.querySelector<HTMLElement>(`[role="${role}"]`);
-      if (inner) return inner;
-      throw new Error(`The element the trigger controls (${id ?? ''}) holds no ${role}.`);
+    const controls = trigger.getAttribute('aria-controls')?.trim();
+    if (controls) {
+      const scope = getTreeScope(trigger);
+      for (const id of controls.split(/\s+/)) {
+        const target = scope.getElementById(id);
+        if (target?.getAttribute('role') === role) return target;
+        const inner = target?.querySelector<HTMLElement>(`[role="${role}"]`);
+        if (inner) return inner;
+      }
+      throw new Error(`No ${role} in the elements the trigger controls (${controls}).`);
     }
     const popup = listPopups(trigger, role).at(-1);
     if (!popup) throw new Error(`No ${role} is open.`);

@@ -1,5 +1,6 @@
 // Tests records against filter conditions, so a host filters its own data the way the bar reads.
 
+import { parseIsoDate } from '../../primitives/index.js';
 import { isDate } from '../../utils/is-date.js';
 import { toLocalDay } from '../../utils/local-day.js';
 import {
@@ -21,16 +22,14 @@ export type FilterValueGetter<T> = (record: T, fieldId: string) => FilterRecordV
 
 type Scalar = string | number | boolean | Date;
 
-const isoDay = /^\d{4}-\d{2}-\d{2}/;
-
 function isEmptyRecordValue(value: FilterRecordValue): boolean {
   if (value === null || value === undefined || value === '') return true;
   return Array.isArray(value) && value.length === 0;
 }
 
-function toScalars(value: FilterRecordValue): Scalar[] {
+function toScalars(value: FilterRecordValue): readonly Scalar[] {
   if (value === null || value === undefined) return [];
-  return Array.isArray(value) ? [...value] : [value as Scalar];
+  return Array.isArray(value) ? value : [value as Scalar];
 }
 
 /**
@@ -39,7 +38,9 @@ function toScalars(value: FilterRecordValue): Scalar[] {
  */
 function toDay(value: Scalar): string | null {
   if (isDate(value)) return toLocalDay(value);
-  return typeof value === 'string' && isoDay.test(value) ? value.slice(0, 10) : null;
+  if (typeof value !== 'string') return null;
+  const day = value.slice(0, 10);
+  return parseIsoDate(day) ? day : null;
 }
 
 /**

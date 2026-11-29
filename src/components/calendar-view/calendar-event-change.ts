@@ -1,7 +1,7 @@
 // Moving and resizing an event by days and minutes of the wall clock, in the calendar's zone
 // (specs/CALENDAR-VIEW.md, UIC-CALENDAR-VIEW-6).
 
-import { formatIsoDate, fromDate, toCalendarDateTime, toZoned } from '../../primitives/index.js';
+import { fromDate, toCalendarDateTime, toZoned } from '../../primitives/index.js';
 import { type EditKey, isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { shiftDay } from './calendar-days.js';
 import { toEventText } from './calendar-event-range.js';
@@ -33,15 +33,17 @@ const minuteMs = 60_000;
 
 /** An instant shifted by wall-clock days and minutes in `timeZone`; a skipped time resolves later. */
 function shiftWall(instant: number, shift: EventShift, timeZone: string): number {
-  const wall = toCalendarDateTime(fromDate(new Date(instant), timeZone)).add({
+  const source = fromDate(new Date(instant), timeZone);
+  const wall = toCalendarDateTime(source).add({
     days: shift.days,
     minutes: shift.minutes,
   });
-  return toZoned(wall, timeZone).toDate().getTime();
-}
-
-function writeInstant(instant: number, like: string, timeZone: string): string {
-  return toEventText(formatIsoDate(fromDate(new Date(instant), timeZone)), like, timeZone);
+  const compatible = toZoned(wall, timeZone);
+  if (compatible.offset === source.offset) return compatible.toDate().getTime();
+  // When clocks go back, keep a move within the second pass on that pass. Skipped wall times
+  // still resolve forward as usual.
+  const later = toZoned(wall, timeZone, 'later');
+  return (later.offset === source.offset ? later : compatible).toDate().getTime();
 }
 
 /**
@@ -62,7 +64,8 @@ function changeAllDay(
   }
   if (gesture === 'start') {
     const start = shiftDay(startDay, { days });
-    return { ...event, start: start > endDay ? endDay : start, end: endDay };
+    const bounded = start > endDay ? endDay : start;
+    return bounded === startDay ? event : { ...event, start: bounded, end: endDay };
   }
   const moved = { ...event, start: shiftDay(startDay, { days }) };
   return event.end === undefined ? moved : { ...moved, end: shiftDay(endDay, { days }) };
@@ -80,16 +83,19 @@ function changeTimed(
 ): CalendarViewEvent {
   const { event } = placed;
   const least = leastChangeMinutes * minuteMs;
-  const write = (instant: number) => writeInstant(instant, event.start, timeZone);
+  const write = (instant: number) => toEventText(instant, event.start, timeZone);
   if (gesture === 'end') {
     const end = Math.max(shiftWall(placed.end, shift, timeZone), placed.start + least);
-    return { ...event, end: write(end) };
+    return end === placed.end ? event : { ...event, end: write(end) };
   }
   if (gesture === 'start') {
     const start = Math.min(shiftWall(placed.start, shift, timeZone), placed.end - least);
-    return { ...event, start: write(start), end: event.end ?? write(placed.end) };
+    return start === placed.start
+      ? event
+      : { ...event, start: write(start), end: event.end ?? write(placed.end) };
   }
   const start = shiftWall(placed.start, shift, timeZone);
+  if (start === placed.start) return event;
   const moved = { ...event, start: write(start) };
   if (event.end === undefined) return moved;
   return { ...moved, end: write(start + placed.end - placed.start) };

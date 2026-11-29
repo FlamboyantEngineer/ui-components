@@ -27,7 +27,7 @@ Verification: `test/tooling.test.ts`
 
 ### UIC-TOOLING-1.4 - Script library
 
-The package shall export the helpers its scripts share as `./tooling/lib/<name>.mjs`, so a repository's own scripts use the same ones: `script.mjs` (the root, file listing, options and problem report), `npm.mjs` (npm run through one helper on every platform), `tar.mjs` (gzipped tar archives written and read in Node, refusing entries that leave the target directory), `unexported-types.mjs` (public declarations that name a type the package does not export), `imports.mjs` (the import graph and its cycles) and `markdown-links.mjs` (relative links between Markdown files).
+The package shall export the helpers its scripts share as `./tooling/lib/<name>.mjs`, so a repository's own scripts use the same ones: `script.mjs` (the root, file listing, options and problem report), `npm.mjs` (npm run through one helper on every platform), `tar.mjs` (gzipped tar archives written and read in Node, accepting dot-prefixed names within the destination and rejecting an incomplete payload before writing the affected file or an entry that leaves the target directory), `unexported-types.mjs` (public declarations that name a type the package does not export), `imports.mjs` (the import graph and its cycles) and `markdown-links.mjs` (relative links between Markdown files).
 
 Implementation: `package.json`, `tooling/lib/npm.mjs`, `tooling/lib/tar.mjs`, `tooling/lib/unexported-types.mjs`
 Verification: `test/tooling.test.ts`, `test/script-lib.test.ts`
@@ -57,7 +57,7 @@ Verification: `test/tooling.test.ts`
 
 ### UIC-TOOLING-2.4 - Needless exports
 
-`check-exports` shall fail on a declaration that a library module in `src/` exports when no entry point reaches it and no other library module, test or file under `labs/`, `e2e/`, `examples/`, `test/` or `scripts/` references its symbol. Entry points are the `./dist/` targets of the package's `exports` map, read as `src/` modules, and `exports.entries`. An export wildcard shall match nested paths. A type another module's declarations infer, a re-export, or a module namespace reference counts as a use. It shall resolve references with the repository's own TypeScript. `--fix` drops the `export` keyword of each flagged declaration its own file still uses. One used nowhere is reported for deletion.
+`check-exports` shall fail on a declaration that a library module in `src/` exports when no entry point reaches it and no other library module, test or file under `labs/`, `e2e/`, `examples/`, `test/` or `scripts/` references its symbol. Entry points are the `./dist/` targets of the package's `exports` map, read as `src/` modules, and `exports.entries`. An export wildcard shall match nested paths. A type another module's declarations infer, a re-export, or a module namespace reference counts as a use. It shall resolve references with the repository's own TypeScript. `--fix` drops the `export` keyword of each flagged declaration its own file still uses. It removes the keyword from all signatures of an overloaded function together. A shared binding declaration that also exports another name requires a manual edit. One used nowhere is reported for deletion.
 
 Implementation: `tooling/check-exports.mjs`, `tooling/package-entries.mjs`
 Verification: `test/tooling.test.ts`

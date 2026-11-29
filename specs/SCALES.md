@@ -8,7 +8,7 @@ The linear and time scales return a scale whose `map` turns a value into a posit
 
 ### UIC-SCALES-1.1 - Mapping
 
-`createLinearScale({ domain, range })` shall map a value to a position in proportion: the first end of the domain to the first end of the range and the second to the second, so reversed ends flip the scale (a vertical axis whose values grow upward). Finite endpoints shall keep mapping correctly when their difference overflows. Values beyond the domain extrapolate unless `clamp` is set, which keeps positions inside the range. `invert` maps a position back to its value, also clamped when `clamp` is set. The scale exposes its `domain` and `range`.
+`createLinearScale({ domain, range })` shall map a value to a position in proportion: the first end of the domain to the first end of the range and the second to the second, so reversed ends flip the scale (a vertical axis whose values grow upward). Finite endpoints shall map exactly, including when their difference overflows or one end is much smaller than the other. Values beyond the domain extrapolate unless `clamp` is set, which keeps positions inside the range. `invert` maps a position back to its value, also clamped when `clamp` is set. The scale exposes its `domain` and `range`.
 
 Implementation: `src/utils/linear-scale.ts`
 Verification: `src/utils/linear-scale.test.ts`, `e2e/chart-sparkline.spec.ts`
@@ -103,7 +103,7 @@ Verification: `src/utils/band-scale.test.ts`
 
 ### UIC-SCALES-3.3 - Truthful edges
 
-A category that is not in the domain shall map to `NaN`; a repeated category keeps its first band; an end of the range that is not a finite number reads as 0; an empty domain has a step and bandwidth of 0 and no ticks.
+A category that is not in the domain shall map to `NaN`; a repeated category keeps its first band; finite range ends produce the band positions even when the full span overflows (an individual step or bandwidth too large to represent reads as infinity); an end of the range that is not a finite number reads as 0; an empty domain has a step and bandwidth of 0 and no ticks.
 
 Implementation: `src/utils/band-scale.ts`
 Verification: `src/utils/band-scale.test.ts`

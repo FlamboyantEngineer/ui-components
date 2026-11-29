@@ -142,6 +142,69 @@ describe('NavigationMenu', () => {
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('UIC-NAVIGATION-MENU-2.3 cancels a delayed open when the host changes the menu or removes its target', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const change = vi.fn();
+    const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
+    await user.hover(trigger('Guides'));
+    rerender(<Menu openKey={null} showGuides={false} onOpenKeyChange={change} />);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(change).not.toHaveBeenCalled();
+    rerender(<Menu openKey={null} onOpenKeyChange={change} />);
+    await user.hover(trigger('Guides'));
+    rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(change).not.toHaveBeenCalled();
+    rerender(<Menu openKey={null} onOpenKeyChange={change} />);
+    await user.hover(trigger('Fruit'));
+    rerender(<Menu openKey={null} openOnHover={false} onOpenKeyChange={change} />);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('UIC-NAVIGATION-MENU-2.3 leaves a panel the host reopened after a prior hover', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const change = vi.fn();
+    const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
+    await user.hover(trigger('Fruit'));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(change).toHaveBeenCalledWith('fruit');
+    rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
+    rerender(<Menu openKey={null} onOpenKeyChange={change} />);
+    rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
+    await user.unhover(trigger('Fruit'));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-NAVIGATION-MENU-2.3 leaves a later host opening alone after the pointer leaves a declined hover', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const change = vi.fn();
+    const { rerender } = render(<Menu openKey={null} onOpenKeyChange={change} />);
+    await user.hover(trigger('Fruit'));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(change.mock.calls).toEqual([['fruit']]);
+    await user.unhover(trigger('Fruit'));
+    rerender(<Menu openKey="fruit" onOpenKeyChange={change} />);
+    await user.hover(trigger('Guides'));
+    expect(change.mock.calls).toEqual([['fruit']]);
+  });
+
   it('UIC-NAVIGATION-MENU-2.3 pins a hovered panel on press and ignores a disabled item', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

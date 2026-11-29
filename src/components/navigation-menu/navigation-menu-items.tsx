@@ -2,7 +2,14 @@
 
 // The items and links a navigation menu lists.
 
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useContext, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { PressEvent } from '../../core/events.js';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -57,6 +64,8 @@ export function NavigationMenuItem({
 }: NavigationMenuItemProps) {
   const menu = useNavigationMenu();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const { cancelHover } = menu;
+  useLayoutEffect(() => () => cancelHover(id), [cancelHover, id, isDisabled]);
   const isOpen = menu.openKey === id && !isDisabled;
   const changeExpanded = (isExpanded: boolean) => {
     // A press on a panel the pointer opened keeps it open rather than closing it under the press.

@@ -211,7 +211,7 @@ describe('shared tooling', () => {
         include: ['src'],
       }),
       'src/index.ts':
-        "export { make } from './maker.js';\nexport * as tables from './tables.js';\n",
+        "export { make } from './maker.js';\nexport * as tables from './tables.js';\nexport { label } from './format.js';\n",
       'src/maker.ts': [
         "import { shape } from './shape.js';",
         'export interface Options { size: number }',
@@ -230,11 +230,21 @@ describe('shared tooling', () => {
       ].join('\n'),
       'src/shape.test.ts': "import { tested } from './shape.js';\nvoid tested;\n",
       'src/tables.ts': 'export const table = 1;\n',
+      'src/format.ts': [
+        'export function format(value: number): string;',
+        'export function format(value: string): string;',
+        'export function format(value: number | string) { return String(value); }',
+        "export const { label, count } = { label: 'Total', count: 3 };",
+        'void format(count);',
+        '',
+      ].join('\n'),
       'src/components/editor/rich/index.ts': 'export const rich = 1;\n',
       'labs/same-name.ts': 'const helper = 1;\nvoid helper;\n',
+      'labs/build/bundle.js': "import { unused } from '../../src/maker.js';\nvoid unused;\n",
       'scripts/probe.mjs': "import { twice as run } from '../src/shape.js';\nrun();\n",
     });
     symlinkSync(join(repository, 'node_modules'), join(dir, 'node_modules'), 'dir');
+    symlinkSync('old-bundle.js', join(dir, 'labs', 'build', 'old-output.js'), 'file');
     const result = run(dir, 'check-exports');
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
@@ -250,7 +260,11 @@ describe('shared tooling', () => {
       expect(result.stderr).not.toContain(` ${used} is`);
     }
 
-    run(dir, 'check-exports', '--fix');
+    const fixed = run(dir, 'check-exports', '--fix');
+    const formatted = readFileSync(join(dir, 'src', 'format.ts'), 'utf8');
+    expect(formatted).not.toContain('export function format');
+    expect(formatted).toContain('export const { label, count }');
+    expect(fixed.stderr).toContain('count is used only in this file');
     expect(readFileSync(join(dir, 'src', 'maker.ts'), 'utf8')).toContain(
       'const helper = (options: Options)',
     );

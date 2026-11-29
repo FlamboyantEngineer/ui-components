@@ -89,6 +89,15 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
     expect(await isRejected('src/components/probe/probe.tsx', primitivesProbe)).toBe(false);
   });
 
+  it('UIC-PRIMITIVES-1.2 accepts real four-digit calendar days in years 0001 through 9999', () => {
+    for (const text of ['0001-01-01', '0096-02-29', '0099-12-31', '9999-12-31']) {
+      expect(primitives.parseIsoDate(text)?.toString()).toBe(text);
+    }
+    for (const text of ['0000-01-01', '0099-02-29', '10000-01-01']) {
+      expect(primitives.parseIsoDate(text)).toBeNull();
+    }
+  });
+
   it('UIC-PRIMITIVES-1.2 groups the inventory by area and re-exports every area by name', () => {
     const { areas, exported } = areaExports();
     const index = readFileSync(join(primitivesDir, 'index.ts'), 'utf8');

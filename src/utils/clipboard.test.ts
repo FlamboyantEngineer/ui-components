@@ -257,6 +257,30 @@ describe('copyImage', () => {
     expect(core.copyImage).toBe(copyImage);
   });
 
+  it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    try {
+      const view = frame.contentWindow as Window & typeof globalThis;
+      const image = new view.Blob(['image'], { type: 'image/webp' });
+      const write = vi.fn(async () => undefined);
+      await expect(copyImage(image, { clipboard: { write }, ClipboardItem: Item })).resolves.toBe(
+        true,
+      );
+      expect(write).toHaveBeenCalledWith([new Item({ 'image/webp': expect.any(Promise) })]);
+    } finally {
+      frame.remove();
+    }
+  });
+
+  it('UIC-CLIPBOARD-1.7 resolves false if the image for a sized copy fails', async () => {
+    const result = copyImage(Promise.reject(new Error('image unavailable')), {
+      clipboard: { write: async () => undefined },
+      ClipboardItem: Item,
+      size: { width: 32, height: 32 },
+    });
+    await expect(result).resolves.toBe(false);
+  });
+
   it('UIC-CLIPBOARD-1.7 resolves false without the API, once withdrawn, or when refused', async () => {
     const image = new Blob(['png'], { type: 'image/png' });
     await expect(copyImage(image, { clipboard: null, ClipboardItem: Item })).resolves.toBe(false);

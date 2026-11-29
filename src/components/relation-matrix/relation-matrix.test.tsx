@@ -88,6 +88,25 @@ describe('RelationMatrix', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('UIC-RELATION-MATRIX-2.2 leaves handled and composing keys to their owner', async () => {
+    const user = userEvent.setup();
+    const onCellAction = vi.fn();
+    render(<Matrix onCellAction={onCellAction} />);
+    await user.tab();
+    const first = cell(0, 0);
+    expect(first).toHaveFocus();
+    first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+    await user.keyboard('{Enter}');
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing.
+    fireEvent.keyDown(first, { key: 'Enter', isComposing: true });
+    expect(onCellAction).not.toHaveBeenCalled();
+    first.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+    await user.keyboard('{ArrowRight}');
+    expect(first).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onCellAction).toHaveBeenCalledOnce();
+  });
+
   it('UIC-RELATION-MATRIX-1.5 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(<Matrix ref={ref} />);

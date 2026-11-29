@@ -52,6 +52,41 @@ describe('useChatController stream coalescing', () => {
     ]);
   });
 
+  it.each(['stop', 'steer', 'sendNow'] as const)(
+    'UIC-CHAT-12.1 keeps already received text when %s interrupts before the next frame',
+    async (action) => {
+      const { result, at } = renderCounted();
+      act(() => result.current.send('Hello'));
+      const original = at();
+      original.push({ type: 'text-delta', text: 'Good' });
+      await settle();
+      const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+      const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+      try {
+        original.push({ type: 'text-delta', text: ' morning' });
+        await deliver();
+        expect(result.current.messages[1]?.parts[0]).toMatchObject({ text: 'Good' });
+        act(() => {
+          if (action === 'stop') result.current.stop();
+          else if (action === 'sendNow') result.current.sendNow('Next');
+          else {
+            result.current.props.onQueueChange([{ id: 'next', text: 'Next' }]);
+            result.current.steer('next');
+          }
+          original.push({ type: 'text-delta', text: ', and later' });
+        });
+        await deliver();
+        expect(result.current.messages[1]).toMatchObject({
+          status: 'cancelled',
+          parts: [{ text: 'Good morning' }],
+        });
+      } finally {
+        frame.mockRestore();
+        cancel.mockRestore();
+      }
+    },
+  );
+
   it('UIC-CHAT-12.1 writes an approval request and the end of the reply at once', async () => {
     const { result, at } = renderCounted();
     act(() => result.current.send('Clean up'));

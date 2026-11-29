@@ -60,7 +60,8 @@ interface ProjectionStore {
 }
 
 // The store never changes for a provider's lifetime, so publishing re-renders only the slot's readers.
-const ProjectionStoreContext = createContext<ProjectionStore | null>(null);
+type SlotOwner = (slot: string) => ProjectionStore;
+const ProjectionStoreContext = createContext<SlotOwner | null>(null);
 
 const noSlots: readonly string[] = [];
 
@@ -104,42 +105,20 @@ function createProjectionStore(): ProjectionStore {
   };
 }
 
-/** A store whose `owned` slots are its own and whose other slots are the parent's. */
-function routeSlots(
-  owned: ReadonlySet<string>,
-  own: ProjectionStore,
-  parent: ProjectionStore,
-): ProjectionStore {
-  const storeOf = (slot: string) => (owned.has(slot) ? own : parent);
-  return {
-    get: (slot) => storeOf(slot).get(slot),
-    subscribe: (slot, listener) => storeOf(slot).subscribe(slot, listener),
-    publish: (slot, owner, content) => storeOf(slot).publish(slot, owner, content),
-    withdraw: (slot, owner) => storeOf(slot).withdraw(slot, owner),
-  };
-}
-
-/** The slots a provider shares with its parent: every slot but its own, while it has a parent. */
-function useSlotOwnership(slots: readonly string[] | undefined, parent: ProjectionStore | null) {
-  const hasSlots = slots !== undefined;
-  const slotList = useStableArray(slots ?? noSlots);
-  return useMemo(
-    () => (hasSlots && parent ? new Set(slotList) : null),
-    [hasSlots, slotList, parent],
-  );
-}
-
 /** Owns the named slots that `ProjectionContent` publishes to and `ProjectionOutlet` renders. */
 export function ProjectionProvider({ slots, children }: ProjectionProviderProps) {
   const parent = useContext(ProjectionStoreContext);
-  const owned = useSlotOwnership(slots, parent);
+  const slotList = useStableArray(slots ?? noSlots);
+  const hasSlots = slots !== undefined;
   const [own] = useState(createProjectionStore);
-  // Outlets and content of the slots this provider does not own reach the parent's store.
-  const store = useMemo(
-    () => (owned && parent ? routeSlots(owned, own, parent) : own),
-    [owned, parent, own],
-  );
-  return <ProjectionStoreContext value={store}>{children}</ProjectionStoreContext>;
+  // Effects depend on the owner of their individual slot, so rerouting another slot keeps a
+  // publisher's place in the stack and the state of the editor the reader is using.
+  const owner = useMemo<SlotOwner>(() => {
+    if (!hasSlots || !parent) return () => own;
+    const owned = new Set(slotList);
+    return (slot) => (owned.has(slot) ? own : parent(slot));
+  }, [hasSlots, parent, own, slotList]);
+  return <ProjectionStoreContext value={owner}>{children}</ProjectionStoreContext>;
 }
 
 /**
@@ -147,7 +126,7 @@ export function ProjectionProvider({ slots, children }: ProjectionProviderProps)
  * Without a provider above, it renders its children in place.
  */
 export function ProjectionContent({ slot, children }: ProjectionContentProps) {
-  const actions = useContext(ProjectionStoreContext);
+  const actions = useContext(ProjectionStoreContext)?.(slot);
   const owner = useId();
 
   // Leaving the slot (unmount or a new slot name) withdraws the content.
@@ -170,7 +149,7 @@ export function ProjectionContent({ slot, children }: ProjectionContentProps) {
  * by its publisher: state inside it survives the publisher's updates and never passes to another.
  */
 export function useProjectedContent(slot: string): ReactNode {
-  const store = useContext(ProjectionStoreContext);
+  const store = useContext(ProjectionStoreContext)?.(slot);
   const subscribe = useCallback(
     (listener: () => void) => store?.subscribe(slot, listener) ?? (() => {}),
     [store, slot],

@@ -32,6 +32,20 @@ describe('createBandScale', () => {
     ]);
   });
 
+  it('UIC-SCALES-3.1 UIC-SCALES-3.2 positions bands across a range whose span overflows', () => {
+    const edge = 2 ** 1023;
+    const scale = createBandScale({ domain: ['a', 'b'], range: [edge, -edge], padding: 0.5 });
+    expect(scale.step).toBe(edge);
+    expect(scale.bandwidth).toBe(edge / 2);
+    expect([scale.map('a'), scale.map('b')]).toEqual([edge / 4, -edge * 0.75]);
+    expect(scale.ticks().map((tick) => tick.position)).toEqual([edge / 2, -edge / 2]);
+    const single = createBandScale({ domain: ['a'], range: [-edge, edge], padding: 0.5 });
+    expect(single.step).toBe(Infinity);
+    expect(single.bandwidth).toBe(edge);
+    expect(single.map('a')).toBe(-edge / 2);
+    expect(single.ticks()[0]?.position).toBe(0);
+  });
+
   it('UIC-SCALES-3.3 keeps unknown, repeated and empty input truthful', () => {
     const scale = createBandScale({ domain: ['a', 'b', 'a'], range: [0, Number.NaN] });
     expect(scale.domain).toEqual(['a', 'b']);

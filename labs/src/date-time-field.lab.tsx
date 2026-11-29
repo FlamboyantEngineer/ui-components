@@ -460,7 +460,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Hour granularity"
-      description="The segments stop at the hour and the committed value keeps whole hours. The date and time's picker lists hours only, and on 13 April only those from 8:00 to 18:00."
+      description="The segments stop at the hour and the committed value keeps whole hours. The date and time's picker lists hours only, and on 13 April the 07:45 lower bound makes 08:00 the first available hour."
     >
       <HourGranularity />
     </LabSection>

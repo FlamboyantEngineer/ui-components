@@ -56,6 +56,13 @@ describe('Collection selection identity', () => {
     expect(primitive).toEqual(new Set([toCollectionKey(1)]));
   });
 
+  it('UIC-COMPOSITION-4.1 accepts a string iterable of character keys', () => {
+    expect(toCollectionSelection('a🟢')).toEqual(
+      new Set([toCollectionKey('a'), toCollectionKey('🟢')]),
+    );
+    expect(toCollectionSelection('')).toEqual(new Set());
+  });
+
   it('UIC-COMPOSITION-4.1 encodes an unchanged selection once and returns the same set', () => {
     const selected = new Set([1, 'a b']);
     const first = toCollectionSelection(selected);

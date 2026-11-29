@@ -1,6 +1,7 @@
 // Value comparisons shared by the field state, its history and its menu.
 
 import { isDate } from '../../utils/is-date.js';
+import { isPlainRecord } from '../../utils/is-plain-record.js';
 
 /**
  * Keys already built, by object: field values are immutable, and a large one (a document) is
@@ -28,11 +29,9 @@ function toObjectKey(value: object): string {
     const time = value.getTime();
     return Number.isNaN(time) ? 'date:invalid' : `date:${new Date(time).toISOString()}`;
   }
-  // A map, set, file or other built-in keeps its content out of its entries: compared by identity.
-  if (Object.prototype.toString.call(value) !== '[object Object]') return toIdentityKey(value);
-  const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
-    left < right ? -1 : 1,
-  );
+  // Built-ins and class instances can have state outside their entries. Compare them by identity.
+  if (!isPlainRecord(value)) return toIdentityKey(value);
+  const entries = Object.entries(value).sort(([left], [right]) => (left < right ? -1 : 1));
   return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${toFieldValueKey(entry)}`).join(',')}}`;
 }
 
@@ -43,6 +42,7 @@ function toObjectKey(value: object): string {
  */
 export function toFieldValueKey(value: unknown): string {
   if (value === undefined) return 'undefined';
+  if (typeof value === 'number') return String(value);
   if (typeof value === 'bigint') return `bigint:${String(value)}`;
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? String(value);
   if (isDate(value)) return toObjectKey(value);

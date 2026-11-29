@@ -44,12 +44,6 @@ type BoardModelProps<T extends { id: Key }> = Pick<
   | 'persistKey'
 >;
 
-function sum(values: Iterable<number>): number {
-  let total = 0;
-  for (const value of values) total += value;
-  return total;
-}
-
 function useLaneKeys(lanes: readonly BoardLane[] | undefined): readonly (Key | null)[] {
   return useMemo(() => (lanes ? lanes.map((lane) => lane.id) : [null]), [lanes]);
 }
@@ -85,8 +79,7 @@ export function useBoardModel<T extends { id: Key }>(props: BoardModelProps<T>):
     [columnKeys, laneKeys, lanes, items, getColumn, getLane],
   );
   const itemsByKey = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const countColumn = (column: Key) =>
-    sum([...(layout.cells.get(column)?.values() ?? [])].map((keys) => keys.length));
+  const countColumn = (column: Key) => layout.columnCounts.get(column) ?? 0;
   return {
     columns,
     columnKeys,
@@ -97,8 +90,7 @@ export function useBoardModel<T extends { id: Key }>(props: BoardModelProps<T>):
     columnTitleId: (index) => `${baseId}-column-${index}`,
     laneTitleId: (index) => `${baseId}-lane-${index}`,
     countColumn,
-    countLane: (lane) =>
-      sum(columnKeys.map((column) => getCellCards(layout, { column, lane }).length)),
+    countLane: (lane) => layout.laneCounts.get(lane) ?? 0,
     isOverLimit: (column) => column.limit !== undefined && countColumn(column.id) > column.limit,
     getCellItems: (column, lane) =>
       getCellCards(layout, { column, lane }).flatMap((key) => itemsByKey.get(key) ?? []),

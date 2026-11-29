@@ -14,7 +14,7 @@ import type {
 } from '../../utils/pivot.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { TableProps } from '../table/table.js';
-import { findField } from './pivot-fields.js';
+import { createFieldLookup } from './pivot-fields.js';
 import { pivotTableHooks as hooks } from './pivot-table-hooks.js';
 
 /** A field the pivot table offers, by its id in the records. */
@@ -39,13 +39,17 @@ export interface PivotTableRow {
   order: number;
 }
 
-interface PivotColumnsOptions {
+interface PivotColumnsInput {
   result: PivotResult;
   layout: PivotLayout;
   fields: readonly PivotTableField[];
   strings: UiStrings;
   locale: string;
 }
+
+type PivotColumnsOptions = Omit<PivotColumnsInput, 'fields'> & {
+  fieldFor: (id: string) => PivotTableField;
+};
 
 type PivotTableColumn = TableProps<PivotTableRow>['columns'][number];
 
@@ -91,7 +95,7 @@ function columnLabel(column: PivotColumn, options: PivotColumnsOptions): string 
   return column.path
     .map((key, index) =>
       formatKey(
-        findField(options.fields, requireDefined(options.layout.columns[index])),
+        options.fieldFor(requireDefined(options.layout.columns[index])),
         key,
         options.strings,
       ),
@@ -120,9 +124,8 @@ function createFormatter(value: PivotValue, field: PivotTableField, locale: stri
 }
 
 function createRowColumn(options: PivotColumnsOptions): PivotTableColumn {
-  const { layout, fields, strings } = options;
-  const header =
-    layout.rows.map((id) => findField(fields, id).label).join(' / ') || strings.pivotRows;
+  const { layout, fieldFor, strings } = options;
+  const header = layout.rows.map((id) => fieldFor(id).label).join(' / ') || strings.pivotRows;
   return {
     id: 'row',
     header,
@@ -132,7 +135,7 @@ function createRowColumn(options: PivotColumnsOptions): PivotTableColumn {
     renderCell: (row) => (
       <span {...hooks.slot('key', { total: row.group === null })}>
         {row.group
-          ? formatKey(findField(fields, row.group.field), row.group.value, strings)
+          ? formatKey(fieldFor(row.group.field), row.group.value, strings)
           : strings.pivotTotal}
       </span>
     ),
@@ -255,11 +258,13 @@ function createTotalColumns(
  * Several values group each column key's value columns under its header; one value groups every
  * column key under the value's header.
  */
-export function createPivotColumns(options: PivotColumnsOptions): PivotColumns {
-  const { layout, fields, strings, locale } = options;
+export function createPivotColumns({ fields, ...input }: PivotColumnsInput): PivotColumns {
+  const fieldFor = createFieldLookup(fields);
+  const options = { ...input, fieldFor };
+  const { layout, strings, locale } = options;
   const ids = getValueIds(layout.values);
   const values = layout.values.map((value, index) => {
-    const field = findField(fields, value.field);
+    const field = fieldFor(value.field);
     return {
       id: requireDefined(ids[index]),
       label: getValueLabel(value, field, strings),

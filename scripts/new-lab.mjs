@@ -28,7 +28,7 @@ function sync() {
       writeFileSync(join(labsDir, `${lab.name}.html`), renderLabPage(lab));
     }
   }
-  writeFileSync(join(labsDir, 'index.html'), renderIndex(collectLabs()));
+  writeFileSync(join(labsDir, 'index.html'), renderIndex(labs));
   writeFileSync(join(labsDir, 'reference.css'), renderReferenceIndex());
   writeFileSync(join(labsDir, 'shadcn.css'), renderShadcnIndex());
   console.log(
@@ -73,7 +73,7 @@ writeFileSync(
 
 mountLab(
   <>
-    <LabSection title="${title}">
+    <LabSection title={${JSON.stringify(title)}}>
       <p>Render the component here.</p>
     </LabSection>
   </>,

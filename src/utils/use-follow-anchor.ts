@@ -4,8 +4,8 @@ import { type RefObject, useEffect, useLayoutEffect, useState } from 'react';
 import { autoUpdateOverlay } from './overlay-auto-update.js';
 
 interface FollowAnchorOptions {
-  /** The element the overlay is placed against. */
-  anchorRef: RefObject<Element | null>;
+  /** The element to observe for movement. Omit it when the caller signals each move through `target`. */
+  anchorRef?: RefObject<Element | null> | undefined;
   /** Whether the overlay is open; a closed one follows nothing. */
   isOpen: boolean;
   /** Where the overlay points when it is not the anchor's box, such as a point; a new value places it again. */
@@ -33,7 +33,7 @@ export function useFollowAnchor({ anchorRef, isOpen, target }: FollowAnchorOptio
     if (isPaused) setPaused(false);
   }, [isPaused, target]);
   useEffect(() => {
-    const anchor = anchorRef.current;
+    const anchor = anchorRef?.current;
     if (!isOpen || !anchor) return undefined;
     let isStarting = true;
     const stop = autoUpdateOverlay({
