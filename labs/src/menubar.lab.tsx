@@ -94,6 +94,7 @@ function ApplicationBar() {
   const [last, setLast] = useState('none');
   const [panels, setPanels] = useState<Selection>(new Set(['ruler']));
   const [zoom, setZoom] = useState<Selection>(new Set(['100']));
+  const [helpOpen, setHelpOpen] = useState(false);
   const onAction = (key: Key) => setLast(String(key));
   return (
     <>
@@ -128,12 +129,18 @@ function ApplicationBar() {
             Full screen
           </MenuItem>
         </MenubarMenu>
-        {/* Built only while the Help menu is open (UIC-MENUBAR-2.8). */}
-        <MenubarMenu label="Help" items={() => helpEntries} onAction={onAction} />
+        {/* Built only while the Help menu is open (UIC-MENUBAR-2.8), which it reports (2.9). */}
+        <MenubarMenu
+          label="Help"
+          items={() => helpEntries}
+          onAction={onAction}
+          onOpenChange={setHelpOpen}
+        />
       </Menubar>
       <Feedback name="Action">{last}</Feedback>
       <Feedback name="Panels">{list(panels)}</Feedback>
       <Feedback name="Zoom">{list(zoom)}</Feedback>
+      <Feedback name="Help open">{helpOpen ? 'yes' : 'no'}</Feedback>
     </>
   );
 }

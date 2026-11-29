@@ -136,6 +136,13 @@ describe('MessageScroller', () => {
     expect(screen.getByRole('button', { name: 'Jump to latest' })).toBeInTheDocument();
   });
 
+  it('UIC-MESSAGE-SCROLLER-2.1 lets a reader leave the end by one pixel, as a slow first frame of keyboard scrolling does', () => {
+    render(<Conversation />);
+    expect(distanceToBottom(viewport())).toBe(0);
+    scrollViewport(viewport(), viewport().scrollTop - 1);
+    expect(distanceToBottom(viewport())).toBe(1);
+  });
+
   it('UIC-MESSAGE-SCROLLER-2.1 holds an explicit anchor with following disabled', async () => {
     const { rerender } = render(<Conversation autoScroll={false} />);
     rerender(<Conversation ids={turn} anchor="Prompt" autoScroll={false} />);
