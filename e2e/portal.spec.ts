@@ -263,6 +263,7 @@ test.describe('Portal lab', () => {
   for (const edge of [
     'checked radios',
     'unchecked radios',
+    'editable and inert',
     'empty',
     'two portals',
     'nested',

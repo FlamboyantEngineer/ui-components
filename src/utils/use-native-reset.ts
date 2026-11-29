@@ -13,6 +13,48 @@ export interface NativeResetOptions {
   onCancel?: (() => void) | undefined;
 }
 
+interface NativeResetListener extends NativeResetOptions {
+  setHeld: (held: boolean) => void;
+  onReset: () => void;
+}
+
+/**
+ * Holds changes while the listeners for resets of the current owner run, then applies an accepted
+ * reset once. A later cancelled attempt cannot undo a native reset that already took effect.
+ */
+export function listenForNativeReset(
+  element: Element,
+  getForm: () => HTMLFormElement | null,
+  handlers: NativeResetListener,
+): (() => void) | undefined {
+  const view = element.ownerDocument.defaultView;
+  if (!view) return undefined;
+  // A reset does not leave a shadow root. Watch the element's tree and resolve its form each time.
+  const root = getTreeRoot(element);
+  const pending: Event[] = [];
+  let timer: number | undefined;
+  const onEvent = (event: Event) => {
+    if (event.target !== getForm()) return;
+    pending.push(event);
+    if (pending.length > 1) return;
+    timer = view.setTimeout(() => {
+      const accepted = pending.some((attempt) => !attempt.defaultPrevented);
+      pending.length = 0;
+      if (!accepted) handlers.onCancel?.();
+      handlers.setHeld(pending.length > 0);
+      if (accepted) handlers.onReset();
+    }, 0);
+    handlers.setHeld(true);
+    handlers.onStart?.();
+  };
+  root.addEventListener('reset', onEvent, true);
+  return () => {
+    view.clearTimeout(timer);
+    root.removeEventListener('reset', onEvent, true);
+    handlers.setHeld(false);
+  };
+}
+
 /**
  * Runs `onReset` after a native reset of the form `ref`'s element takes part in (a reset button or
  * `form.reset()`), once every listener has seen the reset, and not for one a listener cancelled
@@ -32,31 +74,15 @@ export function useNativeReset(
   const isResetting = useRef(false);
   useEffect(() => {
     const element = ref.current;
-    const view = element?.ownerDocument.defaultView;
-    if (!element || !view) return undefined;
-    // A reset does not leave a shadow root, so the listener sits on the root of the element's tree.
-    const root = getTreeRoot(element);
-    let timer: number | undefined;
-    // The tree root's capture phase sees the reset first; the timer runs after every listener.
-    const onEvent = (event: Event) => {
-      const current = ref.current;
-      if (!current || event.target !== findFormOwner(current)) return;
-      view.clearTimeout(timer);
-      if (!isResetting.current) latest.current.onStart?.();
-      isResetting.current = true;
-      timer = view.setTimeout(() => {
-        const handlers = latest.current;
-        if (event.defaultPrevented) handlers.onCancel?.();
-        isResetting.current = false;
-        if (!event.defaultPrevented) handlers.onReset();
-      }, 0);
-    };
-    root.addEventListener('reset', onEvent, true);
-    return () => {
-      view.clearTimeout(timer);
-      isResetting.current = false;
-      root.removeEventListener('reset', onEvent, true);
-    };
+    if (!element) return undefined;
+    return listenForNativeReset(element, () => (ref.current ? findFormOwner(ref.current) : null), {
+      setHeld: (held) => {
+        isResetting.current = held;
+      },
+      onStart: () => latest.current.onStart?.(),
+      onCancel: () => latest.current.onCancel?.(),
+      onReset: () => latest.current.onReset(),
+    });
   }, [ref, latest]);
   return () => isResetting.current;
 }

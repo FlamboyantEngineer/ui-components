@@ -9,7 +9,7 @@ import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import {
   type HeatmapDayFormats,
-  type HeatmapLegendItem,
+  useHeatmapLegendItems,
   useHeatmapModel,
 } from './calendar-heatmap-model.js';
 import { Chart, type ChartViewProps } from './chart.js';
@@ -56,7 +56,8 @@ export interface CalendarHeatmapProps
 }
 
 /** The legend of levels: a list, each entry a swatch beside the values it stands for. */
-function HeatmapLegend({ items }: { items: readonly HeatmapLegendItem[] }) {
+function HeatmapLegend({ geometry, format }: Pick<HeatmapPlotProps, 'geometry' | 'format'>) {
+  const items = useHeatmapLegendItems(geometry, format);
   const strings = useUiStrings();
   return (
     <ul {...hooks.slot('legend')} aria-label={strings.heatmapLegend}>
@@ -227,7 +228,11 @@ export function CalendarHeatmap({
       summary={summary ?? model.generated}
       showSummary={showSummary}
       table={model.table}
-      legend={showLegend && !model.isEmpty ? <HeatmapLegend items={model.legend} /> : null}
+      legend={
+        showLegend && !model.isEmpty && model.geometry ? (
+          <HeatmapLegend geometry={model.geometry} format={format} />
+        ) : null
+      }
     >
       {model.isEmpty || !model.geometry ? (
         <p {...chartHooks.slot('empty')}>{strings.noData}</p>

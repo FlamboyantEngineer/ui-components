@@ -90,6 +90,13 @@ describe('code editing', () => {
     expect(insertPair('a', caret(1), 'x')).toBeNull();
   });
 
+  it('UIC-CODE-EDITOR-6.4 leaves quotes typed after Unicode words unpaired', () => {
+    for (const word of ['café', 'cafe\u0301', '東京', '𐐀', '١']) {
+      expect(insertPair(word, caret(word.length), "'")).toBeNull();
+    }
+    expect(applied('📝', insertPair('📝', caret(2), "'"))).toBe("📝'|'");
+  });
+
   it('UIC-CODE-EDITOR-6.4 steps over a closer and deletes an empty pair', () => {
     expect(applied('()', skipCloser('()', caret(1), ')'))).toBe('()|');
     expect(skipCloser('()', caret(1), ']')).toBeNull();

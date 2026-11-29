@@ -35,6 +35,14 @@ const layout: FormLayoutValue<{ source: string }> = [
 ];
 
 describe('form layout tree', () => {
+  it('UIC-FORM-LAYOUT-1.2 recognizes only type keys supplied by the host', () => {
+    const node = { id: 'method', type: 'toString' };
+    expect(validateFormLayout([node], { types: {} })).toEqual([
+      { id: 'method', reason: 'unknown-type' },
+    ]);
+    expect(validateFormLayout([node], { types: { toString: {} } })).toEqual([]);
+  });
+
   it('UIC-FORM-LAYOUT-1.2 reports repeated ids, unknown types, leaves with children and refused places', () => {
     expect(validateFormLayout(layout, rules)).toEqual([]);
     const broken: FormLayoutValue = [

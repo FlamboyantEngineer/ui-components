@@ -139,13 +139,17 @@ export function isQuestionAnswered(item: ChatQuestionItem, given: QuestionDraft 
   return draft.optionIds.length > 0;
 }
 
+/** Selected options in the same order the question offers them. */
+function chosenOptions(item: ChatQuestionItem, ids: readonly string[]) {
+  const selected = new Set(ids);
+  return item.options.filter((option) => selected.has(option.id));
+}
+
 /** The answer a draft gives: the options chosen in offered order, and trimmed words when given. */
 export function toAnswer(item: ChatQuestionItem, given: QuestionDraft = emptyDraft) {
   const draft = normalizeDraft(item, given);
   const isText = item.selectionMode === 'none';
-  const optionIds = isText
-    ? []
-    : item.options.filter((option) => draft.optionIds.includes(option.id)).map(({ id }) => id);
+  const optionIds = isText ? [] : chosenOptions(item, draft.optionIds).map(({ id }) => id);
   const answer: ChatQuestionAnswer = { questionId: item.id, optionIds };
   if (isText || draft.isOther) answer.otherText = draft.otherText.trim();
   return answer;
@@ -167,6 +171,11 @@ export function pickMultiple(draft: QuestionDraft, values: readonly string[], ot
   };
 }
 
+/** A preview needs visible Markdown text to occupy the preview column. */
+export function hasOptionPreview(option: ChatQuestionOption): boolean {
+  return hasText(option.preview);
+}
+
 /**
  * The option whose preview shows: the focused option, or else the first chosen option with a
  * preview. A focused option without a preview shows none.
@@ -175,18 +184,16 @@ export function findPreviewOption(
   item: ChatQuestionItem,
   { draft, focusedId }: { draft: QuestionDraft; focusedId: string | null },
 ): ChatQuestionOption | undefined {
-  const shown =
-    focusedId === null
-      ? item.options.find((option) => option.preview && draft.optionIds.includes(option.id))
-      : item.options.find((option) => option.id === focusedId);
-  return hasText(shown?.preview) ? shown : undefined;
+  if (focusedId !== null) {
+    return item.options.find((option) => option.id === focusedId && hasOptionPreview(option));
+  }
+  const selected = new Set(draft.optionIds);
+  return item.options.find((option) => selected.has(option.id) && hasOptionPreview(option));
 }
 
 /** The labels a summary lists: the options chosen in offered order, then the words for Other. */
 export function listAnswerLabels(item: ChatQuestionItem, answer: ChatQuestionAnswer): string[] {
-  const labels = item.options
-    .filter((option) => answer.optionIds.includes(option.id))
-    .map(({ label }) => label);
+  const labels = chosenOptions(item, answer.optionIds).map(({ label }) => label);
   const text = readAnswerText(answer);
   return text ? [...labels, text] : labels;
 }

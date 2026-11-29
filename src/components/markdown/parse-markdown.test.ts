@@ -227,6 +227,27 @@ describe('parseMarkdown', () => {
     ]);
   });
 
+  it('UIC-MARKDOWN-1.3 preserves authored nonbreaking spaces and reads hard breaks from source spaces', () => {
+    expect(inlines('North\n\u00a0\nSouth\u00a0')).toEqual([text('North\n\u00a0\nSouth\u00a0')]);
+    expect(inlines('North&nbsp;\nSouth')).toEqual([text('North\u00a0\nSouth')]);
+    expect(inlines('North&#32;&#32;\nSouth')).toEqual([text('North  \nSouth')]);
+    expect(inlines('North&#32;  \nSouth')).toEqual([
+      text('North '),
+      { type: 'lineBreak' },
+      text('South'),
+    ]);
+  });
+
+  it('UIC-MARKDOWN-1.10 trims one ASCII space around code containing a tab or nonbreaking space', () => {
+    expect(inlines('` \t ` / ` \u00a0 ` / `   `')).toEqual([
+      { type: 'inlineCode', text: '\t' },
+      text(' / '),
+      { type: 'inlineCode', text: '\u00a0' },
+      text(' / '),
+      { type: 'inlineCode', text: '   ' },
+    ]);
+  });
+
   it('UIC-MARKDOWN-1.4 reads fenced and indented code blocks verbatim', () => {
     expect(
       blocks(

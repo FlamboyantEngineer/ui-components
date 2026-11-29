@@ -24,6 +24,7 @@ import {
   readLinkTarget,
   runEnd,
 } from './markdown-inline-syntax.js';
+import { lineContentEnd } from './markdown-lines.js';
 import type { MarkdownInline } from './markdown-nodes.js';
 
 /** Link reference definitions by normalized label. */
@@ -177,8 +178,9 @@ function readEntity(state: InlineState): boolean {
 
 /** Ends a line. The text before it is flushed, so the buffer only ever holds one line. */
 function readNewline(state: InlineState): boolean {
-  const isHard = state.buffer.endsWith('  ');
-  state.buffer = state.buffer.trimEnd();
+  const isHard = state.text.endsWith('  ', state.at);
+  const trailing = state.at - lineContentEnd(state.text, state.at);
+  state.buffer = state.buffer.slice(0, state.buffer.length - trailing);
   const next = skipSpaces(state.text, state.at + 1);
   if (isHard) return push(state, { type: 'lineBreak' }, next);
   state.buffer += '\n';

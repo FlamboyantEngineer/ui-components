@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { PivotTable, type PivotTableField } from '../../src/components/pivot-table/pivot-table.js';
-import type { PivotLayout } from '../../src/utils/pivot.js';
+import { pivot, type PivotLayout } from '../../src/utils/pivot.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 const regions = ['North', 'South', 'East'] as const;
@@ -246,6 +246,21 @@ mountLab(
             { label: 'Average', field: 'reading', aggregate: 'average' },
           ],
         }}
+      />
+    </LabSection>
+    <LabSection
+      title="Average of large readings"
+      description="Both readings are the largest finite number. Their average is the same number."
+    >
+      <Output
+        name="Average reading"
+        value={String(
+          pivot(
+            [{ reading: Number.MAX_VALUE }, { reading: Number.MAX_VALUE }],
+            { rows: [], columns: [], values: [{ field: 'reading', aggregate: 'average' }] },
+            'en-US',
+          ).grandTotal[0],
+        )}
       />
     </LabSection>
     <LabSection

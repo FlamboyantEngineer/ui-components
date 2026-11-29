@@ -26,16 +26,19 @@ function tempDir() {
   return dir;
 }
 
-function scan(files: Record<string, string>, denylist: 'sample' | 'repository' = 'sample') {
+function scan(
+  files: Record<string, string>,
+  denylist: typeof sampleDenylist | 'repository' = sampleDenylist,
+) {
   const dir = tempDir();
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   const args = [...command, '--dir', dir];
-  if (denylist === 'sample') {
+  if (denylist !== 'repository') {
     const listFile = join(tempDir(), 'denylist.json');
-    writeFileSync(listFile, JSON.stringify(sampleDenylist));
+    writeFileSync(listFile, JSON.stringify(denylist));
     args.push('--denylist', listFile);
   }
-  return spawnSync(process.execPath, args, { encoding: 'utf8' });
+  return spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 5000 });
 }
 
 afterEach(() => {
@@ -91,6 +94,16 @@ describe('no-reference check', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('probe.md:1: matches denylist entry #2');
     expect(result.stderr).toContain('probe.md:2: matches denylist entry #2');
+  });
+
+  it('UIC-TOOLING-2.1 locates empty Unicode matches once per code point and reports the source line', () => {
+    const result = scan({ 'probe.md': '😀X\n😀' }, [encode('(?=😀)', 'u')]);
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(1);
+    expect(result.stderr.match(/probe\.md:\d: matches/g)).toEqual([
+      'probe.md:1: matches',
+      'probe.md:2: matches',
+    ]);
   });
 
   it('fails on a term in a file path', () => {

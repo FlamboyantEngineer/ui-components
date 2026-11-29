@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { encodeQr, type QrErrorCorrection, type QrSymbol } from './encode-qr.js';
 
 /** The symbol drawn as rows of `#` (dark) and `.` (light). */
@@ -96,6 +96,12 @@ describe('encodeQr', () => {
     expect(encodeQr('k'.repeat(2332))).toBeUndefined();
     expect(encodeQr('k'.repeat(2953), { errorCorrection: 'low' })?.version).toBe(40);
     expect(encodeQr('é'.repeat(1477), { errorCorrection: 'low' })).toBeUndefined();
+  });
+
+  it('UIC-QR-CODE-1.1 rejects obviously oversized text without allocating its UTF-8 buffer', () => {
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode');
+    expect(encodeQr('界'.repeat(10_000))).toBeUndefined();
+    expect(encode.mock.calls).toHaveLength(0);
   });
 
   it('UIC-QR-CODE-1.3 draws the finder, timing and version patterns', () => {

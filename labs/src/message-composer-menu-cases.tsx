@@ -217,7 +217,7 @@ export function ComposerMenuSection() {
   return (
     <LabSection
       title="Composer menu"
-      description="The + button, placed first among the start controls, opens a menu upward from it (below it when there is no room above): Add (attach files through the system chooser, insert a goal prompt at the caret, the Plan mode toggle, which keeps the menu open, and a voice note that is unavailable and says why) and Integrations with icons and notes, a submenu of files and a shortcut hint; the list scrolls. Choosing an insertion puts focus back in the text after it. The rich composer's menu leads with a search field that narrows the items by label and note, and its commands go in as pills."
+      description="The + button, placed first among the start controls, opens a menu upward from it (below it when there is no room above): Add (attach files through the system chooser, insert a goal prompt at the caret, the Plan mode toggle, which keeps the menu open, and a voice note that is unavailable and says why) and Integrations with icons and notes, a submenu of files and a shortcut hint; the list scrolls. After an insertion, the menu returns focus to the text unless you have already moved on to another control. The rich composer's menu leads with a search field that narrows the items by label and note, and its commands go in as pills."
     >
       <MenuComposers />
     </LabSection>

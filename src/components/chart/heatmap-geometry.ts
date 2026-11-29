@@ -1,6 +1,7 @@
 // The days of a calendar heatmap: a week per column, a weekday per row (specs/CHART.md).
 
 import { parseIsoDate, startOfWeek } from '../../primitives/index.js';
+import { createLinearScale, type LinearScale } from '../../utils/linear-scale.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 
 /** A day of the week, as the date fields name it. */
@@ -42,12 +43,10 @@ interface HeatmapMonth {
   x: number;
 }
 
-/** The levels' bounds: values at or below `low` are level 0; each level spans `step` above it. */
-export interface HeatmapScale {
-  low: number;
-  high: number;
+/** The scale maps each value into one of the equal levels above its lower bound. */
+interface HeatmapScale {
+  axis: Pick<LinearScale, 'domain' | 'map' | 'invert'>;
   levels: number;
-  step: number;
 }
 
 export interface HeatmapGeometryInput {
@@ -125,7 +124,19 @@ export function resolveHeatmapScale(
   const { min, max } = summarizeNumbers(values);
   const low = bounds.minValue ?? Math.min(0, min);
   const high = Math.max(low, bounds.maxValue ?? max);
-  return { low, high, levels, step: (high - low) / levels };
+  const domain = [low, high] as const;
+  const step = (high - low) / levels;
+  // Keep exact step boundaries (7 of 100, for example). When subtraction overflows or step
+  // division loses subnormal precision, use the shared scale’s proportional interpolation.
+  const axis =
+    Number.isFinite(step) && step >= 2 ** -1022
+      ? {
+          domain,
+          map: (value: number) => (value - low) / step,
+          invert: (level: number) => low + level * step,
+        }
+      : createLinearScale({ domain, range: [0, levels], clamp: true });
+  return { axis, levels };
 }
 
 /** A value's level, and whether it lies beyond the bounds. */
@@ -133,10 +144,11 @@ export function toLevel(
   value: number,
   scale: HeatmapScale,
 ): { level: number; outlier: 'low' | 'high' | undefined } {
-  const outlier = value < scale.low ? 'low' : value > scale.high ? 'high' : undefined;
-  if (value <= scale.low) return { level: 0, outlier };
-  if (scale.step === 0) return { level: scale.levels, outlier };
-  const level = Math.ceil((value - scale.low) / scale.step);
+  const [low, high] = scale.axis.domain;
+  const outlier = value < low ? 'low' : value > high ? 'high' : undefined;
+  if (value <= low) return { level: 0, outlier };
+  if (value >= high) return { level: scale.levels, outlier };
+  const level = Math.ceil(scale.axis.map(value));
   return { level: Math.min(scale.levels, Math.max(1, level)), outlier };
 }
 

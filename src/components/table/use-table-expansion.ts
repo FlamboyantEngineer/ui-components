@@ -4,6 +4,8 @@ import { type ReactNode, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import type { TableGroup, TableGroupBy } from './table-groups.js';
 
 /** A table's row grouping: the groupings, the group headers and which groups are collapsed. */
@@ -36,7 +38,7 @@ export interface TableExpansion {
 }
 
 function toSet(keys: Iterable<Key> | undefined): Set<Key> | undefined {
-  return keys === undefined ? undefined : new Set(keys);
+  return keys === undefined ? undefined : new Set(materializeIterator(keys));
 }
 
 function isSameSet(left: ReadonlySet<Key>, right: ReadonlySet<Key>): boolean {
@@ -53,8 +55,8 @@ export function useTableExpansion(
   options: ExpansionOptions,
   groupKeys: readonly string[],
 ): TableExpansion {
-  const controlledRows = useMemo(() => toSet(options.expandedKeys), [options.expandedKeys]);
-  const controlledGroups = useMemo(() => toSet(options.collapsedGroups), [options.collapsedGroups]);
+  const controlledRows = useKeySet(options.expandedKeys);
+  const controlledGroups = useKeySet(options.collapsedGroups);
   const [rows, setRows] = useControllableState(
     controlledRows,
     toSet(options.defaultExpandedKeys) ?? new Set<Key>(),

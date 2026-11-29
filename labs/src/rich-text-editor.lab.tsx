@@ -76,7 +76,7 @@ mountLab(
     <RichTextFieldSections />
     <LabSection
       title="Toolbar, selection toolbar, slash menu and block handle"
-      description="Type a slash and a command label or keyword. Only choices that fit the current block are shown. Undo restores the slash query in one step."
+      description="Type a slash and a command label or keyword. Only choices that fit the current block are shown. Undo restores the slash query in one step. Choose a block type, then keep typing in the document when the menu closes."
     >
       <FullEditor />
     </LabSection>

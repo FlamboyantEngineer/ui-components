@@ -58,7 +58,13 @@ export function decodeBlockText(text: string): string {
 }
 
 export function isBlank(line: string): boolean {
-  return /^[\s\0]*$/.test(line);
+  return /^[ \t\0]*$/.test(line);
+}
+
+/** End of a source line excluding its trailing spaces and tabs. */
+export function lineContentEnd(text: string, end = text.length): number {
+  while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) end -= 1;
+  return end;
 }
 
 /** The columns of a line's leading whitespace. */

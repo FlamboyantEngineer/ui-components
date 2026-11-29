@@ -34,9 +34,20 @@ describe('shipped reference stylesheet', () => {
   it('UIC-LABS-1.6 UIC-LABS-3.1 rejects the lab page rules and rules outside its layer', async () => {
     const { referenceStylesheetProblems } = await loadReference();
     expect(referenceStylesheetProblems(required)).toEqual([]);
+    const quoted = required + '@layer ui-reference{.a::before{content:"/*"}}';
+    expect(referenceStylesheetProblems(quoted + '.ui-button{} /* end */')).toContain(
+      'labs/build/reference.css does not sit in the ui-reference layer',
+    );
+    expect(referenceStylesheetProblems(required + '.ui-button{color:red}')).toContain(
+      'labs/build/reference.css does not sit in the ui-reference layer',
+    );
+    expect(referenceStylesheetProblems(required + '@layer other{.ui-button{}}')).toContain(
+      'labs/build/reference.css does not sit in the ui-reference layer',
+    );
     expect(
       referenceStylesheetProblems(`${required} #lab-root{padding:0} [data-lab-cell] td{}`),
     ).toEqual([
+      'labs/build/reference.css does not sit in the ui-reference layer',
       'labs/build/reference.css styles the lab page (#lab-root)',
       'labs/build/reference.css styles the lab page ([data-lab-cell)',
     ]);

@@ -34,7 +34,11 @@ const REQUIRED_RULES = [
 /** The preludes of a stylesheet's top-level blocks, skipping comments and quoted text. */
 function topLevelBlocks(css) {
   const preludes = [];
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  // Quotes can hold comment delimiters as ordinary CSS content.
+  const text = css.replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g,
+    (_, quoted) => quoted ?? '',
+  );
   let depth = 0;
   let quote = '';
   let start = 0;
@@ -77,7 +81,9 @@ export function referenceStylesheetProblems(css) {
   for (const rule of REQUIRED_RULES) {
     if (!css.includes(rule)) problems.push(`${REFERENCE_STYLESHEET} lacks ${rule}`);
   }
-  if (!new RegExp(`^\\s*@layer ${REFERENCE_LAYER}\\s*\\{`).test(css)) {
+  const blocks = topLevelBlocks(css);
+  const reference = new RegExp(`^@layer\\s+${REFERENCE_LAYER}$`);
+  if (blocks.length === 0 || blocks.some((prelude) => !reference.test(prelude))) {
     problems.push(`${REFERENCE_STYLESHEET} does not sit in the ${REFERENCE_LAYER} layer`);
   }
   return [...problems, ...selfContainedProblems(REFERENCE_STYLESHEET, css)];

@@ -196,6 +196,26 @@ describe('PeoplePicker', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 UIC-PEOPLE-PICKER-3.5 lists each id once across repeated idle records', async () => {
+    const user = userEvent.setup();
+    const current = { id: NaN, name: 'Morgan' };
+    const known = { id: 1, name: 'Noor' };
+    const recent = { id: '1', name: 'Sal' };
+    render(
+      <PeoplePicker
+        label="Owner"
+        currentUser={current}
+        knownPeople={[known, current, known]}
+        recent={[current, recent, recent, known]}
+        loadItems={async () => []}
+      />,
+    );
+    await user.click(input());
+    await user.keyboard('{ArrowDown}');
+    await screen.findByRole('listbox');
+    expect(optionNames()).toEqual(['Morgan (you)', 'Noor', 'Sal']);
+  });
+
   it('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 lists the current user and recent people before a search', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

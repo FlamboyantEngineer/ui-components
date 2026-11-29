@@ -48,6 +48,17 @@ describe('PdfViewer find owned by the caller', () => {
     expect(onSearchQueryChange).toHaveBeenLastCalledWith('');
   });
 
+  it('UIC-PDF-VIEWER-5.5 keeps a readable first match with a non-finite index or reveal request', async () => {
+    const view = await renderReady({
+      searchQuery: 'harvest',
+      matchIndex: NaN,
+      matchRevealRequest: NaN,
+    });
+    await waitFor(() => expect(status()).toHaveTextContent('1 of 4'));
+    view.update({ searchQuery: 'harvest', matchIndex: Infinity, matchRevealRequest: NaN });
+    expect(status()).toHaveTextContent('1 of 4');
+  });
+
   it('UIC-PDF-VIEWER-5.5 follows the caller match, wrapping it, and proposes steps', async () => {
     const onMatchIndexChange = vi.fn();
     const props = { searchQuery: 'harvest', onMatchIndexChange };
@@ -116,6 +127,7 @@ describe('PdfViewer find owned by the caller', () => {
     scroller.scrollTop = 1500;
     onMatchIndexChange.mockClear();
     view.update({ ...props, matchRevealRequest: 0 });
+    view.update({ ...props, matchIndex: -0, matchRevealRequest: -0 });
     expect(scroller.scrollTop).toBe(1500);
     view.update({ ...props, matchRevealRequest: 1 });
     await waitFor(() => expect(scroller.scrollTop).toBeLessThan(500));

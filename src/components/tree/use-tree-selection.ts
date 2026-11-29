@@ -6,6 +6,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { mapTree } from '../../utils/map-tree.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySelection } from '../../utils/use-key-set.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 
@@ -145,18 +147,19 @@ export function useTreeSelection<T extends TreeItemData>(
   // A single selection holds one row, so it never cascades.
   const isPropagating = options.selectionPropagation === true && selectionMode === 'multiple';
   const [own, setOwn] = useState<Selection>(() =>
-    defaultSelectedKeys === 'all' ? 'all' : new Set(defaultSelectedKeys ?? []),
+    defaultSelectedKeys === 'all' ? 'all' : new Set(materializeIterator(defaultSelectedKeys ?? [])),
   );
   const cascade = useMemo(
     () => ({ getChildren, disabled: new Set<Key>(disabledKeys ?? []) }),
     [getChildren, disabledKeys],
   );
-  const current = selectedKeys === undefined ? own : selectedKeys;
+  const controlled = useKeySelection(isPropagating ? selectedKeys : undefined);
+  const current = controlled ?? own;
   const selected = useMemo(
     () =>
       isPropagating
         ? withDescendants(items, {
-            keys: toKeySet(current === 'all' ? 'all' : new Set(current), { items, cascade }),
+            keys: toKeySet(current, { items, cascade }),
             cascade,
           })
         : noKeys,
@@ -171,7 +174,7 @@ export function useTreeSelection<T extends TreeItemData>(
     // Held here, not by React Aria, so the tree mounting afresh keeps an uncontrolled selection.
     return {
       props: {
-        selectedKeys: current,
+        selectedKeys: selectedKeys ?? own,
         onSelectionChange(next) {
           if (selectedKeys === undefined) setOwn(next);
           onSelectionChange?.(next);

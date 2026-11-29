@@ -36,6 +36,7 @@ function LiveDiff() {
   const [before, setBefore] = useState('The quick brown fox');
   const [after, setAfter] = useState('The quick red fox');
   const [view, setView] = useState<InlineTextDiffView>('changes');
+  const [context, setContext] = useState(24);
   return (
     <div data-lab-live>
       <p>
@@ -48,6 +49,16 @@ function LiveDiff() {
         <label htmlFor={afterId}>After </label>
         <input id={afterId} value={after} onChange={(event) => setAfter(event.target.value)} />
       </p>
+      <label>
+        Context characters{' '}
+        <input
+          type="number"
+          min={0}
+          step="any"
+          value={context}
+          onChange={(event) => setContext(Number(event.target.value))}
+        />
+      </label>
       <SegmentedChoice
         aria-label="Show"
         sizing="content"
@@ -61,7 +72,7 @@ function LiveDiff() {
       <p>
         Changed:{' '}
         <InlineTextDiff
-          segments={createInlineTextDiffExcerpt(before, after)}
+          segments={createInlineTextDiffExcerpt(before, after, { context })}
           view={view}
           finalText={after}
         />

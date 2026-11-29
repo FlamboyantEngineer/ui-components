@@ -20,6 +20,14 @@ describe('slider scales', () => {
     );
   });
 
+  it('UIC-NUMBER-FIELD-5.8 maps finite logarithmic bounds even when their ratio overflows', () => {
+    const wide = { minValue: 1e-200, maxValue: 1e200 };
+    expect(logarithmicScale.toPosition(wide.maxValue, wide)).toBe(1);
+    expect(logarithmicScale.toValue(0, wide)).toBe(wide.minValue);
+    expect(logarithmicScale.toValue(1, wide)).toBe(wide.maxValue);
+    expect(logarithmicScale.toValue(0.5, wide)).toBeCloseTo(1);
+  });
+
   it('UIC-NUMBER-FIELD-5.8 keeps the linear default and clamps positions into the track', () => {
     expect(resolveSliderScale(undefined, bounds)).toBeNull();
     expect(resolveSliderScale('linear', bounds)).toBeNull();

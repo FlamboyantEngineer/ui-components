@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { CollectionSelectionProps } from '../../core/events.js';
 import type { Key, Selection } from '../../core/props.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TableRow } from './table-rows.js';
 import type { TableNode } from './table-tree.js';
@@ -21,7 +23,7 @@ export interface TableSelection<T> {
 function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undefined {
   if (keys === undefined) return undefined;
   if (keys === 'all') return 'all';
-  return keys instanceof Set ? keys : new Set(keys);
+  return keys instanceof Set ? keys : new Set(materializeIterator(keys));
 }
 
 /**
@@ -35,13 +37,13 @@ export function useTableSelection<T extends TableRow>(
   >,
   presented: readonly TableNode<T>[],
 ): TableSelection<T> {
-  const controlled = useMemo(() => toSelection(options.selectedKeys), [options.selectedKeys]);
+  const controlled = useKeySelection(options.selectedKeys);
   const [selection, setSelection] = useControllableState(
     controlled,
     toSelection(options.defaultSelectedKeys) ?? new Set<Key>(),
     options.onSelectionChange,
   );
-  const disabled = useMemo(() => new Set(options.disabledKeys ?? []), [options.disabledKeys]);
+  const disabled = useKeySet(options.disabledKeys ?? []);
   const isRowDisabled = useMemo(() => (row: T) => disabled.has(row.id), [disabled]);
   const selectedRows = useMemo(() => {
     const keys = selection === 'all' ? null : selection;
@@ -52,5 +54,14 @@ export function useTableSelection<T extends TableRow>(
     }
     return rows;
   }, [presented, selection, isRowDisabled]);
-  return { selection, setSelection, selectedRows, isRowDisabled, disabledKeys: disabled };
+  // Event selections carry the primitive's Shift-selection anchor at the collection boundary.
+  const collectionSelection =
+    options.selectedKeys instanceof Set ? options.selectedKeys : selection;
+  return {
+    selection: collectionSelection,
+    setSelection,
+    selectedRows,
+    isRowDisabled,
+    disabledKeys: disabled,
+  };
 }

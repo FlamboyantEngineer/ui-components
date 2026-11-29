@@ -142,9 +142,11 @@ describe('shared tooling', () => {
       'src/client/provider.ts': "import { start } from '../server/room.js';\nexport { start };\n",
       'src/server/room.ts': "import { cwd } from 'node:process';\nexport const start = cwd;\n",
       'src/server/outside.ts': "export { x } from '../../test/fixture.js';\n",
+      'src/client/lazy.ts': "export const load = () => import('../server/room.js');\n",
+      'src/client/file.ts': "export const read = () => import('node:fs');\n",
       'src/a.ts': "import { b } from './b.js';\nexport const a = b;\n",
       'src/b.ts': "import { a } from './a.js';\nexport const b = () => a;\n",
-      'src/types-a.ts': "import type { B } from './types-b.js';\nexport type A = B;\n",
+      'src/types-a.ts': "export type A = import('./types-b.js').B;\n",
       'src/types-b.ts': "import type { A } from './types-a.js';\nexport type B = A | 1;\n",
     });
     const result = run(dir, 'check-structure');
@@ -156,6 +158,10 @@ describe('shared tooling', () => {
       'src/protocol/codec.ts: protocol/ runs in a browser and cannot import node:fs',
     );
     expect(problems).toContain('src/client/provider.ts: client/ cannot import server/');
+    expect(problems).toContain('src/client/lazy.ts: client/ cannot import server/');
+    expect(problems).toContain(
+      'src/client/file.ts: client/ runs in a browser and cannot import node:fs',
+    );
     expect(problems).not.toContain('src/server/room.ts');
     expect(problems).toContain(
       'src/server/outside.ts: library source cannot import ../../test/fixture.js',

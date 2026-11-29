@@ -81,6 +81,7 @@
 }
 
 .ui-color-field__popover {
+  --ref-color-field-alpha-direction: to right;
   box-sizing: border-box;
   padding: 12px;
   border: 1px solid var(--ref-border);
@@ -89,6 +90,11 @@
   box-shadow: var(--ref-shadow);
   color: var(--ref-text);
   font-size: var(--ref-font-size-md);
+}
+
+/* The popover's dir follows the same locale provider as the slider's thumb and keyboard controls. */
+.ui-color-field__popover[dir='rtl'] {
+  --ref-color-field-alpha-direction: to left;
 }
 
 .ui-color-field__dialog {
@@ -131,6 +137,26 @@
   border-radius: var(--ref-radius-sm);
   background-image: repeating-conic-gradient(var(--ref-border) 0 25%, var(--ref-canvas) 0 50%);
   background-size: 8px 8px;
+}
+
+.ui-color-field__alpha-value {
+  color: var(--ref-muted);
+  white-space: nowrap;
+}
+
+.ui-color-field__track:has(> .ui-color-field__alpha-fill) {
+  position: relative;
+}
+
+.ui-color-field__alpha-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.ui-color-field__track > .ui-color-field__alpha-fill {
+  mask-image: linear-gradient(var(--ref-color-field-alpha-direction), transparent, var(--ref-text));
 }
 
 .ui-color-field__track {

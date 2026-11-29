@@ -276,7 +276,7 @@ export function ChatQuestionCases() {
       </LabSection>
       <LabSection
         title="Previews"
-        description="Each option's preview shows beside the options for the focused option, else the chosen one: code in one card, Markdown in the other."
+        description="Focus an option to read its preview. When focus leaves the options, the first selection with nonblank Markdown supplies the preview."
       >
         <Recorded name="preview-code" questions={[databaseQuestion]} />
         <Recorded name="preview-markdown" questions={[layoutQuestion]} />

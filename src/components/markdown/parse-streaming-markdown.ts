@@ -4,6 +4,7 @@
 
 import {
   type Fence,
+  isBlank,
   isFenceClose,
   readFence,
   readListMarker,
@@ -62,7 +63,7 @@ function findSettledEnd(source: string, from: number): number {
       if (previousBlank && freshStart.test(line) && !readListMarker(line)) end = start;
       fence = readFence(line);
     }
-    previousBlank = line.trim() === '';
+    previousBlank = isBlank(line);
     start = lineEnd + 1;
   }
   return end;

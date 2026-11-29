@@ -166,6 +166,24 @@ describe('Table row groups', { timeout: 20_000 }, () => {
     expect(dataNames()).toEqual(['Apple', 'Pear', 'Kale']);
   });
 
+  it('UIC-TABLE-13.4 updates the visible groups when the owner mutates its collapsed keys', () => {
+    const collapsed = new Set(['ui-table-group:kind=Herb']);
+    const view = () => (
+      <Table
+        aria-label="Items"
+        rows={items}
+        columns={columns}
+        groupBy={['kind']}
+        collapsedGroups={collapsed}
+      />
+    );
+    const { rerender } = render(view());
+    collapsed.clear();
+    collapsed.add('ui-table-group:kind=Fruit');
+    rerender(view());
+    expect(dataNames()).toEqual(['Mint', 'Kale']);
+  });
+
   it('UIC-TABLE-13.4 takes controlled and default collapsed groups and keeps keys of groups not drawn', async () => {
     const user = userEvent.setup();
     const onCollapsedGroupsChange = vi.fn();

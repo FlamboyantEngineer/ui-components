@@ -62,9 +62,9 @@ function Assignee() {
       <PeoplePicker
         label="Assignee"
         placeholder="Search people"
-        description="Pick yourself or someone recent, or type to search."
+        description="Pick yourself or someone recent. Repeated visits appear once. Type to search."
         currentUser={me}
-        recent={recent}
+        recent={[...recent, ...recent]}
         loadItems={searchDirectory}
         onChange={setAssignee}
       />

@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { FieldIssue, FieldRegistration } from '../field/field.js';
 import { createFormProblemStore } from './form-problems.js';
+import { createFormValidityStore } from './form-validity.js';
 
 function registration(label: string, issues: FieldIssue[], element: HTMLElement | null) {
   return {
@@ -14,6 +15,27 @@ function registration(label: string, issues: FieldIssue[], element: HTMLElement 
     getRealtimeValidation: () => ({ status: 'valid' as const }),
   } satisfies FieldRegistration;
 }
+
+it('UIC-FORM-2.2 orders only blocking fields when reading the verdict', () => {
+  const first = document.createElement('input');
+  const second = document.createElement('input');
+  const group = document.createElement('div');
+  group.append(first, second);
+  const issues: FieldIssue[] = [{ severity: 'error', message: 'Required' }];
+  const ready = registration('Ready', [], group);
+  const position = vi.spyOn(ready, 'getElement');
+  const fields = new Set([
+    registration('Last', issues, second),
+    ready,
+    registration('First', issues, first),
+  ]);
+  expect(
+    createFormValidityStore(fields)
+      .getBlockers()
+      .map(({ label }) => label),
+  ).toEqual(['First', 'Last']);
+  expect(position).not.toHaveBeenCalled();
+});
 
 describe('createFormProblemStore', () => {
   it('UIC-FORM-1.7 lists the fields issues in document order with stable keys', () => {

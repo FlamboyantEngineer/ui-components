@@ -1,7 +1,7 @@
 // Cases of the timeline lab for expansion owned by the host, and for a row height and selection
 // mode other than the defaults.
 
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import {
@@ -68,6 +68,7 @@ const isView = (value: unknown): value is TimelineView =>
  */
 export function ControlledExpansion() {
   const [expanded, setExpanded] = useState<Set<Key>>(new Set(['shed']));
+  const keys = useMemo(() => expanded.values(), [expanded]);
   const [view, setView] = useState<TimelineView>('chart');
   return (
     <div data-lab-demo="controlled-expansion" style={box}>
@@ -101,7 +102,7 @@ export function ControlledExpansion() {
         range={range}
         today="2026-03-10"
         view={view}
-        expandedKeys={expanded}
+        expandedKeys={keys}
         onExpandedChange={setExpanded}
       />
       <p>

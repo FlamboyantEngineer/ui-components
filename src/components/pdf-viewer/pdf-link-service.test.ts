@@ -26,6 +26,16 @@ describe('PDF link service', () => {
     expect(link).not.toHaveAttribute('target');
   });
 
+  it('UIC-PDF-VIEWER-2.4 keeps drawing annotations when a destination name has an unmatched surrogate', () => {
+    const actions = createActions();
+    const service = createLinkService(actions);
+    const unreadable = 'chapter\uD800';
+    expect(service.getDestinationHash(unreadable)).toBe('#');
+    expect(service.getDestinationHash('a 📎')).toBe('#a%20%F0%9F%93%8E');
+    service.goToDestination(unreadable);
+    expect(actions.followDestination).toHaveBeenCalledWith(unreadable);
+  });
+
   it('UIC-PDF-VIEWER-2.4 sends destinations to the viewer instead of the browser', () => {
     const actions = createActions();
     const service = createLinkService(actions);

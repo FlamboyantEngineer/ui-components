@@ -53,13 +53,14 @@ function editNatively(input: HTMLTextAreaElement, edit: CodeEdit, next: string):
  * `onChange`, selecting the edit's selection once the new value is rendered.
  */
 export function useCodeEdits({ inputRef, value, onChange }: CodeEditsOptions) {
-  const pending = useRef<CodeSelection | null>(null);
+  const pending = useRef<{ text: string; selection: CodeSelection } | null>(null);
   useLayoutEffect(() => {
     const input = inputRef.current;
-    const selection = pending.current;
-    if (!input || !selection || input.value !== value) return;
+    const edit = pending.current;
     pending.current = null;
-    input.setSelectionRange(selection.start, selection.end);
+    if (input && edit?.text === value) {
+      input.setSelectionRange(edit.selection.start, edit.selection.end);
+    }
   }, [inputRef, value]);
   return useCallback(
     (edit: CodeEdit) => {
@@ -68,7 +69,7 @@ export function useCodeEdits({ inputRef, value, onChange }: CodeEditsOptions) {
       const current = input.value;
       const next = `${current.slice(0, edit.start)}${edit.text}${current.slice(edit.end)}`;
       if (next !== current && !editNatively(input, edit, next)) {
-        pending.current = edit.selection;
+        pending.current = { text: next, selection: edit.selection };
         onChange?.(next);
         return;
       }

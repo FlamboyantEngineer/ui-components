@@ -13,6 +13,7 @@ import {
 } from '../../utils/compare-trees.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Tree } from '../tree/tree.js';
 import {
@@ -68,17 +69,15 @@ function useCompareExpansion<T extends CompareTreeNode>(
   props: ExpansionProps,
 ) {
   const { expandedKeys, defaultExpandedKeys, onExpandedChange } = props;
-  const initial = useMemo(
-    () => (defaultExpandedKeys ? new Set(defaultExpandedKeys) : collectKeysAboveChanges(rows)),
-    [defaultExpandedKeys, rows],
-  );
+  const controlled = useKeySet(expandedKeys);
+  const defaults = useKeySet(defaultExpandedKeys);
+  const initial = useMemo(() => defaults ?? collectKeysAboveChanges(rows), [defaults, rows]);
   const [own, setOwn] = useStateFor(trees, initial);
-  const isControlled = expandedKeys !== undefined;
   const setExpanded = (next: Set<Key>) => {
-    if (!isControlled) setOwn(next);
+    if (!controlled) setOwn(next);
     onExpandedChange?.(next);
   };
-  return [isControlled ? new Set(expandedKeys) : own, setExpanded] as const;
+  return [controlled ?? own, setExpanded] as const;
 }
 
 /** Everything the comparison draws: the aligned rows shown, the filter, expansion and navigation. */

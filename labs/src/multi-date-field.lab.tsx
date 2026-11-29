@@ -31,8 +31,9 @@ function Picking() {
     <>
       <MultiDateField
         label="Team days"
+        minValue="invalid date"
         defaultValue={['2026-04-20', '2026-04-08', '2026-04-08']}
-        description="Press days to add or remove them; remove a date from its tag too. The repeated 8 April shows once."
+        description="An unreadable minimum imposes no lower bound. Press days to add or remove them; remove a date from its tag too. The repeated 8 April shows once."
         onCommit={setCommitted}
         data-lab-field="picking"
       />

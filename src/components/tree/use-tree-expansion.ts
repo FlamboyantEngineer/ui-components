@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import type { Key } from '../../core/props.js';
 import { usePersistentState } from '../../core/provider.js';
 import { keyListCodec } from '../../utils/json-codec.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import type { TreeItemData, TreeProps } from './tree-props.js';
 
 type TreeExpansionOptions = Pick<
@@ -34,13 +36,10 @@ export function useTreeExpansion({
   const isControlled = expandedKeys !== undefined;
   const [storedKeys, setStoredKeys] = usePersistentState<Key[]>(
     persistKey,
-    () => (defaultExpandedKeys ? [...defaultExpandedKeys] : []),
+    () => Array.from(materializeIterator(defaultExpandedKeys ?? [])),
     { codec: keyListCodec },
   );
-  const expanded = useMemo(
-    () => new Set<Key>(isControlled ? expandedKeys : storedKeys),
-    [isControlled, expandedKeys, storedKeys],
-  );
+  const expanded = useKeySet(expandedKeys ?? storedKeys);
   const setExpandedKeys = useCallback(
     (keys: Set<Key>) => {
       if (!isControlled) setStoredKeys([...keys]);

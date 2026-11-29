@@ -72,7 +72,7 @@ mountLab(
           ) : cell.case === 'version 40' ? (
             <QrCode value={'k'.repeat(2331)} moduleSize={1} />
           ) : (
-            <QrCode value={'k'.repeat(2400)} />
+            <QrCode value={'界'.repeat(20_000)} />
           )
         }
       />

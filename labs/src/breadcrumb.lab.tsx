@@ -108,8 +108,8 @@ function SiblingTrail() {
 function GrowingTrail() {
   const [isDeeper, setDeeper] = useState(false);
   const items: BreadcrumbItem[] = [
-    { id: 'home', label: 'Home', href: '#home' },
-    { id: 'recipes', label: 'Recipes', href: '#recipes' },
+    { id: 1, label: 'Home', href: '#home' },
+    { id: '1', label: 'Recipes', href: '#recipes' },
     ...(isDeeper ? [{ id: 'tart', label: 'Lemon tart' }] : []),
   ];
   return (

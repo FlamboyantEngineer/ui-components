@@ -55,6 +55,7 @@ const symbols: CharacterGridCategory[] = [
     label: 'Marks',
     characters: [
       { char: '©', name: 'Copyright sign' },
+      { char: '/', name: 'Slash' },
       { char: '®', name: 'Registered sign' },
       { char: '™', name: 'Trade mark sign' },
       { char: '§', name: 'Section sign' },

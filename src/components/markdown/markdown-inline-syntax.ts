@@ -90,7 +90,7 @@ export function readCodeSpan(
   const search = firstStartFrom(runs.get(size) ?? [], openEnd);
   if (search === undefined) return null;
   const content = text.slice(openEnd, search).replaceAll('\n', ' ');
-  const isPadded = content.startsWith(' ') && content.endsWith(' ') && content.trim() !== '';
+  const isPadded = content.startsWith(' ') && content.endsWith(' ') && /[^ ]/.test(content);
   return { text: isPadded ? content.slice(1, -1) : content, end: search + size };
 }
 

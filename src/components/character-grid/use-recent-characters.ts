@@ -58,7 +58,7 @@ export function useRecentCharacters(
       setStored((previous) => {
         const recent = new Set([character.char]);
         for (const char of previous) {
-          recent.add(char);
+          if (known.has(char)) recent.add(char);
           if (recent.size === recentLimit) break;
         }
         return [...recent];

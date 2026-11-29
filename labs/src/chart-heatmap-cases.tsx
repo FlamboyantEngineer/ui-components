@@ -69,6 +69,15 @@ export function ChartHeatmapCases() {
         ]}
         firstDayOfWeek="mon"
       />
+      <CalendarHeatmap
+        label="Signed measurements"
+        days={[
+          { date: '2028-03-01', value: -Number.MAX_VALUE },
+          { date: '2028-03-02', value: 0 },
+          { date: '2028-03-03', value: Number.MAX_VALUE },
+        ]}
+        formatOptions={{ notation: 'scientific', maximumSignificantDigits: 2 }}
+      />
     </LabSection>
   );
 }

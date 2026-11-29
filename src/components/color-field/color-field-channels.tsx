@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useRef } from 'react';
+import { type Ref, useCallback, useContext, useRef } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import {
   ColorField as AriaColorField,
@@ -8,12 +8,15 @@ import {
   ColorPickerStateContext,
   Input,
   Label,
+  NumberField,
   useLocale,
 } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
+import { isFocused } from '../../utils/focus-target.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
+import { type ColorFieldAlphaScale, useAlphaControl } from './color-field-alpha.js';
 import { colorFieldHooks as hooks } from './color-field-hooks.js';
 import {
   type ColorFieldFormat,
@@ -69,9 +72,11 @@ function ChannelLabel({ shown, name }: { shown: string; name: string }) {
 function ChannelInput({
   channel,
   space,
+  inputRef,
 }: {
   channel: ColorFormatChannel;
   space: ColorFormatSpace | undefined;
+  inputRef?: Ref<HTMLInputElement> | undefined;
 }) {
   const { locale } = useLocale();
   const picker = useContext(ColorPickerStateContext);
@@ -91,8 +96,35 @@ function ChannelInput({
   return (
     <AriaColorField ref={ref} {...hooks.slot('channel')} channel={channel} colorSpace={space}>
       <ChannelLabel shown={name.charAt(0).toLocaleUpperCase(locale)} name={name} />
-      <Input {...hooks.slot('input')} />
+      <Input {...hooks.slot('input')} ref={inputRef} />
     </AriaColorField>
+  );
+}
+
+/** A localized, editable opacity in the host's scale. */
+function AlphaInput({
+  scale,
+  inputRef,
+}: {
+  scale: ColorFieldAlphaScale;
+  inputRef: Ref<HTMLInputElement>;
+}) {
+  const { name, props } = useAlphaControl(scale);
+  const { locale } = useLocale();
+  const ref = useRef<HTMLDivElement>(null);
+  useWheelSteps(ref, (direction) => {
+    props.onChange(Number((props.value + direction * props.step).toFixed(2)));
+  });
+  return (
+    <NumberField
+      {...props}
+      {...hooks.slot('channel', { channel: 'alpha' })}
+      ref={ref}
+      isWheelDisabled
+    >
+      <ChannelLabel shown={name.charAt(0).toLocaleUpperCase(locale)} name={name} />
+      <Input {...hooks.slot('input')} ref={inputRef} />
+    </NumberField>
   );
 }
 
@@ -131,17 +163,37 @@ function HexInput({ showsAlpha }: { showsAlpha: boolean }) {
 export function ColorChannelInputs({
   format,
   showsAlpha,
+  alphaScale,
 }: {
   format: ColorFieldFormat;
   showsAlpha: boolean;
+  alphaScale: ColorFieldAlphaScale | undefined;
 }) {
+  const hadFocus = useRef(false);
+  // Each unit has its own text buffer. Keep focus when replacing the old input for a new scale.
+  const focusInput = useCallback((element: HTMLInputElement | null) => {
+    if (!element) return undefined;
+    if (hadFocus.current) element.focus({ preventScroll: true });
+    return () => {
+      hadFocus.current = isFocused(element);
+    };
+  }, []);
   const { hasHex, space, channels } = describeFormatInputs(format, showsAlpha);
   return (
     <div {...hooks.slot('channels')}>
       {hasHex ? <HexInput showsAlpha={showsAlpha} /> : null}
-      {channels.map((channel) => (
-        <ChannelInput key={channel} channel={channel} space={space} />
-      ))}
+      {channels.map((channel) =>
+        channel === 'alpha' && alphaScale ? (
+          <AlphaInput key={alphaScale} scale={alphaScale} inputRef={focusInput} />
+        ) : (
+          <ChannelInput
+            key={channel}
+            channel={channel}
+            space={space}
+            inputRef={channel === 'alpha' ? focusInput : undefined}
+          />
+        ),
+      )}
     </div>
   );
 }

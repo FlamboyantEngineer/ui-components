@@ -73,6 +73,14 @@ const cells = (name: string) =>
 const compareRow = (name: string) => row(name).querySelector('.ui-tree-compare__row');
 
 describe('TreeCompare', () => {
+  it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
+    const expandedKeys = ['intro'].values();
+    const { rerender } = render(<Compare expandedKeys={expandedKeys} />);
+    rerender(<Compare expandedKeys={expandedKeys} />);
+    expect(row('Introduction')).toHaveAttribute('aria-expanded', 'true');
+    expect(row('Terms')).toBeInTheDocument();
+  });
+
   it('UIC-TREE-COMPARE-6.2 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(<Compare ref={ref} />);
@@ -286,6 +294,25 @@ describe('TreeCompare', () => {
     expect(screen.queryAllByRole('row').filter((element) => element.ariaLabel)).toHaveLength(0);
     expect(screen.getByRole('treegrid')).toHaveTextContent('No differences');
   });
+
+  it.each(['row', 'next difference'])(
+    'UIC-TREE-COMPARE-4.1 a newer %s focus supersedes a deferred reveal',
+    async (target) => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Compare expandedKeys={[]} />);
+      const next = screen.getByRole('button', { name: 'Next difference' });
+      await user.click(next);
+      if (target === 'row') {
+        await user.click(row('Notes, removed'));
+      } else {
+        await user.click(next);
+        await user.click(next);
+      }
+      expect(row('Notes, removed')).toHaveFocus();
+      rerender(<Compare expandedKeys={['intro', 'setup']} />);
+      expect(row('Notes, removed')).toHaveFocus();
+    },
+  );
 
   it('UIC-TREE-COMPARE-4.1 steps between differences from the focused row, wrapping around', async () => {
     const user = userEvent.setup();

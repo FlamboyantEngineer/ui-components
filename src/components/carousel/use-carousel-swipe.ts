@@ -1,8 +1,9 @@
 'use client';
 
-import { type MouseEvent, type PointerEvent, useRef, useState } from 'react';
+import { type MouseEvent, type PointerEvent, useLayoutEffect, useRef } from 'react';
 import { isElement } from '../../utils/is-element.js';
-import { capturePointer } from '../../utils/pointer-drag.js';
+import { capturePointer, releasePointer } from '../../utils/pointer-drag.js';
+import { useStateFor } from '../../utils/use-state-for.js';
 
 /** The distance in pixels a pointer travels before the carousel reads its direction. */
 const swipeSlop = 10;
@@ -19,6 +20,7 @@ interface CarouselSwipeOptions {
 }
 
 interface SwipeGesture {
+  viewport: HTMLElement;
   pointerId: number;
   x: number;
   y: number;
@@ -68,6 +70,27 @@ function startsOwnGesture(target: EventTarget | null, viewport: Element): boolea
   return owner !== null && viewport.contains(owner);
 }
 
+/** The unfinished gesture and offset belong to the enabled viewport and expire when it leaves. */
+function useSwipeState(isEnabled: boolean) {
+  const gestureRef = useRef<SwipeGesture | null>(null);
+  const suppressClickRef = useRef(false);
+  const [offset, setOffset] = useStateFor<number | null>(isEnabled, null);
+  useLayoutEffect(() => {
+    if (!isEnabled) return;
+    return () => {
+      const gesture = gestureRef.current;
+      gestureRef.current = null;
+      suppressClickRef.current = false;
+      if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
+    };
+  }, [isEnabled]);
+  const end = () => {
+    gestureRef.current = null;
+    setOffset(null);
+  };
+  return { gestureRef, suppressClickRef, offset, setOffset, end };
+}
+
 /**
  * Swipe navigation for a carousel's viewport: a touch, pen or mouse drag that travels mostly across
  * the slides and far enough moves one step, a leftward drag moving on in left-to-right reading.
@@ -77,13 +100,7 @@ function startsOwnGesture(target: EventTarget | null, viewport: Element): boolea
  * content stays theirs. While dragging, the offset is measured for the stylesheet.
  */
 export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipeOptions) {
-  const gestureRef = useRef<SwipeGesture | null>(null);
-  const suppressClickRef = useRef(false);
-  const [offset, setOffset] = useState<number | null>(null);
-  const end = () => {
-    gestureRef.current = null;
-    setOffset(null);
-  };
+  const { gestureRef, suppressClickRef, offset, setOffset, end } = useSwipeState(isEnabled);
   if (!isEnabled) {
     return { isEnabled, isSwiping: false, offset: null, handlers: {} };
   }
@@ -95,6 +112,7 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
     if (!event.isPrimary || event.button !== 0) return;
     if (startsOwnGesture(event.target, event.currentTarget)) return;
     gestureRef.current = {
+      viewport: event.currentTarget,
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,

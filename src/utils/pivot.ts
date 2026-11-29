@@ -141,7 +141,15 @@ function aggregateValue(records: readonly PivotRecord[], value: PivotValue): num
   if (aggregate === 'count') return values.filter(isPresent).length;
   const summary = summarizeNumbers(values);
   if (summary.count === 0) return null;
-  return aggregate === 'average' ? summary.sum / summary.count : summary[aggregate];
+  if (aggregate !== 'average') return summary[aggregate];
+  if (Number.isFinite(summary.sum)) return summary.sum / summary.count;
+  // The mean stays between the extrema even when adding finite values overflowed.
+  const scale = Math.max(Math.abs(summary.min), Math.abs(summary.max));
+  let scaled = 0;
+  for (const entry of values) {
+    if (typeof entry === 'number' && Number.isFinite(entry)) scaled += entry / scale;
+  }
+  return (scaled / summary.count) * scale;
 }
 
 function aggregateAll(records: readonly PivotRecord[], layout: PivotLayout): PivotAggregates {

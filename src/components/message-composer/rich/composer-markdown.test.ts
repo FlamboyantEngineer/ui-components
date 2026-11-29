@@ -13,6 +13,24 @@ const message: MessageComposerMessage = {
 };
 
 describe('rich composer Markdown', () => {
+  it('UIC-MESSAGE-COMPOSER-4.2 keeps draft text intact when imported pill offsets are invalid', () => {
+    const text = 'Say @Jo now';
+    const token = { kind: 'mention' as const, id: 'jo', label: 'Jo', start: 4, end: 7 };
+    const invalid = [
+      { start: 0, end: -1 },
+      { start: 1.5, end: 2 },
+      { start: 2, end: 2 },
+      { start: 3, end: 2 },
+      { start: 8, end: NaN },
+      { start: 8, end: 20 },
+    ];
+    const tokens = [...invalid.map((range) => ({ ...token, ...range })), token];
+    expect(serializeComposerDocument(parseComposerMessage({ text, tokens }))).toEqual({
+      text,
+      tokens: [token],
+    });
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.2 reads a message as lines, pills and code blocks and writes it back', () => {
     const doc = parseComposerMessage(message);
     expect(doc.childCount).toBe(4);

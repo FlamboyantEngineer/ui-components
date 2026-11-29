@@ -43,6 +43,26 @@ describe('listTabbables', () => {
     ]);
   });
 
+  it('UIC-PORTAL-3.4 includes native editing hosts without adding their nested editors', () => {
+    const root = mount(`
+      <div contenteditable="plaintext-only" aria-label="Plain"></div>
+      <div contenteditable="" aria-label="Rich"><span contenteditable="true">Nested</span></div>
+      <div contenteditable="true" tabindex="-1">Programmatic</div>
+      <div contenteditable="invalid">Inherited</div>
+    `);
+    expect(listTabStops(root).map((element) => element.ariaLabel)).toEqual(['Plain', 'Rich']);
+  });
+
+  it('UIC-PORTAL-3.4 skips controls assigned to an inert slot or inside an inert shadow host', () => {
+    const root = mount('<div><button>Slotted</button></div><button>Visible</button>');
+    const host = root.firstElementChild as HTMLElement;
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<div inert><slot></slot></div><button>Inner</button>';
+    expect(listTabbables(root).map((element) => element.textContent)).toEqual(['Visible']);
+    host.setAttribute('inert', '');
+    expect(listTabbables(shadow)).toEqual([]);
+  });
+
   for (const option of ['visibilityProperty', 'checkVisibilityCSS'] as const) {
     it(`UIC-PORTAL-3.4 skips invisible controls with only ${option} supported`, () => {
       Object.defineProperty(Element.prototype, 'checkVisibility', {

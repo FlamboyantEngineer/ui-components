@@ -65,12 +65,13 @@ export function TypedKeyTabs() {
 }
 
 export function DisabledRemovalTabs() {
+  const [disabledKeys] = useState(() => ['summer'].values());
   const [isDisabled, setDisabled] = useState(false);
   const [removed, setRemoved] = useState('(none)');
   return (
     <div data-lab-demo="disabled-removal">
       <Button onPress={() => setDisabled(!isDisabled)}>Toggle disabled tabs</Button>
-      <Tabs isDisabled={isDisabled} disabledKeys={['summer']}>
+      <Tabs isDisabled={isDisabled} disabledKeys={disabledKeys}>
         <TabsList
           aria-label="Removable seasons"
           onRemove={(keys) => setRemoved([...keys].join(', '))}

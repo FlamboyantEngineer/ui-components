@@ -159,6 +159,14 @@ describe('CodeBlock', () => {
     expect(await navigator.clipboard.readText()).toBe('ok\ndone');
   });
 
+  it('UIC-CODE-BLOCK-2.1 UIC-CODE-BLOCK-3.1 preserves CRLF command continuations and drops the following output', async () => {
+    const user = userEvent.setup();
+    const transcript = ['$ print \\', '    report', 'Printed', '$', '$ list', 'File'].join('\r\n');
+    render(<CodeBlock variant="terminal" code={transcript} />);
+    await user.click(screen.getByRole('button', { name: 'Copy commands' }));
+    expect(await navigator.clipboard.readText()).toBe('print \\\r\n    report\r\n\r\nlist');
+  });
+
   it('UIC-CODE-BLOCK-2.1 UIC-CODE-BLOCK-3.1 keeps a command’s continuation lines', async () => {
     const user = userEvent.setup();
     const { container } = render(

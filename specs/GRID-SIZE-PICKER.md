@@ -36,7 +36,7 @@ Verification: `src/components/grid-size-picker/grid-size-picker.test.tsx`, `e2e/
 
 ### UIC-GRID-SIZE-PICKER-2.1 - Keyboard
 
-In the grid, the arrow keys shall move focus and the preview one cell from the focused cell, whatever cell the pointer previews, left and right following the reading direction of the provider locale; Home and End move it to the first and last column of its row (the last allowed by `maxColumns`), and with Ctrl or Cmd to the first cell and to the cell at the maximum size. Neither leaves 1 to the maximum on either axis. Focus follows the preview to its cell once the grid has grown to show it, and the grid keeps the keys it handles from the surface around it.
+In the grid, the arrow keys shall move focus and the preview one cell from the focused cell, whatever cell the pointer previews, left and right following the reading direction of the provider locale; Home and End move it to the first and last column of its row (the last allowed by `maxColumns`), and with Ctrl or Cmd to the first cell and to the cell at the maximum size. The picker leaves composing keys, previously handled keys and other modified chords to the browser or host. Neither axis leaves 1 to the maximum. Focus follows the preview to its cell once the grid has grown to show it, and the grid keeps the keys it handles from the surface around it.
 
 Implementation: `src/components/grid-size-picker/grid-size-picker.tsx`, `src/components/grid-size-picker/grid-size.ts`
 Verification: `src/components/grid-size-picker/grid-size.test.ts`, `src/components/grid-size-picker/grid-size-picker.test.tsx`, `e2e/grid-size-picker.spec.ts`

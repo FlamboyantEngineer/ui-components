@@ -82,18 +82,21 @@ export async function bundleConsumer(consumer, contents, { externals = {}, name 
       });
     });
     const { compilation } = stats;
-    const chunks = [...compilation.chunks].map((chunk) => ({
-      initial: chunk.canBeInitial(),
-      files: [...chunk.files].filter((file) => file.endsWith('.js')),
-      modules: chunkModules(compilation, chunk),
-    }));
-    const read = (file) => readFileSync(join(output, file), 'utf8');
+    const chunks = [...compilation.chunks].map((chunk) => {
+      const files = [...chunk.files].filter((file) => file.endsWith('.js'));
+      return {
+        initial: chunk.canBeInitial(),
+        files,
+        modules: chunkModules(compilation, chunk),
+        code: files.map((file) => readFileSync(join(output, file), 'utf8')).join('\n'),
+      };
+    });
     return {
       code: chunks
-        .filter((chunk) => chunk.initial)
-        .flatMap((chunk) => chunk.files.map(read))
+        .filter((chunk) => chunk.initial && chunk.files.length > 0)
+        .map((chunk) => chunk.code)
         .join('\n'),
-      chunks: chunks.map((chunk) => ({ ...chunk, code: chunk.files.map(read).join('\n') })),
+      chunks,
     };
   } finally {
     await new Promise((resolve, reject) => {

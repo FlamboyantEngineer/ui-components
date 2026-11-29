@@ -8,7 +8,7 @@
 
 `CodeEditor` shall render its `value` in a `<textarea>` (`ui-code-editor__input`), the control, with spelling, autocorrection, autocapitalization and autocomplete off, and report each edit through `onChange`. Behind it, a `<pre>` (`ui-code-editor__highlight`) hidden from assistive technology draws the same text, so a stylesheet can make the text area's text transparent and let the copy paint it. The text area takes the caller's `placeholder`, `name` (so a form submits the source under it), labelling props (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-details`), `aria-errormessage`, `isRequired` (as `aria-required`) and its focus and keyboard handlers (`onFocus`, `onBlur`, `onKeyDown`, `onKeyUp`), which run after the editor's own.
 
-Both variants render imported CRLF and CR as LF, as the native textarea does. Tokens, diagnostic and hover positions, line numbers, search ranges and native selections share that representation. Rendering an imported value does not report an edit. Editing reports the textarea's LF text.
+Both variants render imported CRLF and CR as LF, as the native textarea does. Tokens, diagnostic and hover positions, line numbers, search ranges and native selections share that representation. Rendering an imported value does not report an edit. Editing reports the textarea's LF text. The editor restores an edit’s requested selection when the owner accepts that source. Replacing the source independently leaves the replacement’s native selection intact.
 
 Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-field.tsx`, `src/components/code-editor/code-editing.ts`, `src/components/code-editor/code-layers.tsx`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-search.test.tsx`, `src/components/code-editor/code-json.test.tsx`, `e2e/code-editor.spec.ts`
@@ -234,7 +234,7 @@ Verification: `src/components/code-editor/code-editing.test.ts`, `src/utils/find
 
 ### UIC-CODE-EDITOR-6.4 - Bracket and quote pairs
 
-With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a letter, digit, `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it, and Backspace between an empty pair deletes both characters.
+With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it, and Backspace between an empty pair deletes both characters.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
 Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`

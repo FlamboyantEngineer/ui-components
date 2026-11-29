@@ -76,7 +76,15 @@ export function findFormLayoutNode<D>(
 
 /** Every node of the layout in document order, containers before their children. */
 export function flattenFormLayout<D>(layout: FormLayoutValue<D>): FormLayoutNode<D>[] {
-  return layout.flatMap((node) => [node, ...flattenFormLayout(node.children ?? [])]);
+  const nodes: FormLayoutNode<D>[] = [];
+  const append = (children: FormLayoutValue<D>) => {
+    for (const node of children) {
+      nodes.push(node);
+      if (node.children) append(node.children);
+    }
+  };
+  append(layout);
+  return nodes;
 }
 
 function acceptsChild(parent: FormLayoutRule | undefined, type: string): boolean {
@@ -105,7 +113,7 @@ export function validateFormLayout<D>(
     for (const node of nodes) {
       if (seen.has(node.id)) issues.push({ id: node.id, reason: 'duplicate-id' });
       seen.add(node.id);
-      const rule = rules.types[node.type];
+      const rule = Object.hasOwn(rules.types, node.type) ? rules.types[node.type] : undefined;
       if (!rule) issues.push({ id: node.id, reason: 'unknown-type' });
       else if (node.children && !rule.arrangement) {
         issues.push({ id: node.id, reason: 'not-container' });

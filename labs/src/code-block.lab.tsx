@@ -372,7 +372,7 @@ mountLab(
       <div data-lab-demo="terminal" style={{ display: 'grid', gap: 12, maxWidth: 520 }}>
         <CodeBlock code={session} variant="terminal" />
         <CodeBlock
-          code={'PS> Get-Date\nSaturday, 2 May 2026 08:30:00'}
+          code={'PS> Get-Date\r\nSaturday, 2 May 2026 08:30:00\r\nPS> Get-Location\r\n/home'}
           variant="terminal"
           prompt="PS>"
           title="PowerShell"

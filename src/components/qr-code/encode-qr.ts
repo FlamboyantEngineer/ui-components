@@ -4,6 +4,7 @@
 import {
   encodeDataCodewords,
   interleaveCodewords,
+  maxQrByteLength,
   type QrErrorCorrection,
   selectQrVersion,
 } from './qr-codewords.js';
@@ -43,6 +44,8 @@ export interface QrSymbol {
  */
 export function encodeQr(text: string, options: QrEncodeOptions = {}): QrSymbol | undefined {
   const errorCorrection = options.errorCorrection ?? 'medium';
+  // UTF-8 takes at least as many bytes as the string has UTF-16 code units.
+  if (text.length > maxQrByteLength(errorCorrection)) return undefined;
   const bytes = new TextEncoder().encode(text);
   const version = selectQrVersion(bytes.length, errorCorrection);
   if (version === undefined) return undefined;

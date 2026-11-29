@@ -6,6 +6,7 @@ import {
   type ColorFieldHueControl,
 } from '../../src/components/color-field/color-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { AlphaScales } from './color-field-alpha-scales.js';
 import {
   fieldLayouts,
   type FieldStateName,
@@ -334,6 +335,7 @@ mountLab(
     >
       <Transparency />
     </LabSection>
+    <AlphaScales />
     <LabSection
       title="Hue wheel"
       description="A wheel hue control edits the hue on a ring in place of the slider, keeping saturation, brightness and alpha; the button switches back to the slider."

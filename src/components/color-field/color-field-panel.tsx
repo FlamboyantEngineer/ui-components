@@ -16,6 +16,7 @@ import { Button } from '../button/button.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch.js';
 import type { FieldState } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
+import { AlphaSlider, type ColorFieldAlphaScale } from './color-field-alpha.js';
 import { ColorChannelInputs, ColorFormatChoice } from './color-field-channels.js';
 import { ColorFieldEyeDropper } from './color-field-eye-dropper.js';
 import { colorFieldHooks } from './color-field-hooks.js';
@@ -29,6 +30,7 @@ interface ColorFieldPanelProps {
   onFormatChange: (format: ColorFieldFormat) => void;
   /** Adds the alpha slider and input, and the hex input's visible `#`. */
   showsAlpha: boolean;
+  alphaScale: ColorFieldAlphaScale | undefined;
   /** Preset colors, offered as swatches. */
   swatches: readonly string[];
   /** Draws the eye dropper where the browser has one. */
@@ -95,6 +97,7 @@ export function ColorFieldPanel({
   formats,
   onFormatChange,
   showsAlpha,
+  alphaScale,
   swatches,
   allowsEyeDropper,
   hueControl,
@@ -124,8 +127,14 @@ export function ColorFieldPanel({
                 <ColorThumb {...hooks.slot('thumb')} />
               </ColorArea>
               {hueControl === 'wheel' ? <HueWheel /> : <ChannelSlider channel="hue" />}
-              {showsAlpha ? <ChannelSlider channel="alpha" /> : null}
-              <ColorChannelInputs format={format} showsAlpha={showsAlpha} />
+              {showsAlpha ? (
+                alphaScale ? (
+                  <AlphaSlider scale={alphaScale} />
+                ) : (
+                  <ChannelSlider channel="alpha" />
+                )
+              ) : null}
+              <ColorChannelInputs format={format} showsAlpha={showsAlpha} alphaScale={alphaScale} />
               {swatches.length > 0 ? (
                 <ColorSwatchPicker className={hooks.slotClass('swatches')} size="sm">
                   {swatches.map((swatch, index) => (

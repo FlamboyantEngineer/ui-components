@@ -8,6 +8,7 @@ import { keyCodec } from '../../utils/json-codec.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionItemKey, toCollectionKey } from '../../utils/to-collection-key.js';
 import { useIsClient } from '../../utils/use-is-client.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { TabsSharedContext, useTabsShared } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
@@ -119,10 +120,8 @@ export function Tabs({
     onSelectionChange,
   });
   const isClient = useIsClient();
-  const disabledKeys = useMemo(
-    () => rest.disabledKeys && Array.from(rest.disabledKeys, toCollectionKey),
-    [rest.disabledKeys],
-  );
+  const blocked = useKeySet(rest.disabledKeys);
+  const disabledKeys = useMemo(() => blocked && Array.from(blocked, toCollectionKey), [blocked]);
   const shared = useTabsShared({
     orientation: rest.orientation ?? 'horizontal',
     isDisabled: rest.isDisabled ?? false,

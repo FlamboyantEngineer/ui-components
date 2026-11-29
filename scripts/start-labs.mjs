@@ -39,28 +39,30 @@ function stat(path, follow = true) {
   }
 }
 
-/** The newest change under a path, 0 when it is missing; a folder changes when an entry is added or removed. */
-function lastChange(path) {
+/** A directory's timestamp also records an added or removed entry. */
+function changedSince(path, builtAt) {
   const entry = stat(path);
-  if (!entry?.isDirectory()) return entry?.mtimeMs ?? 0;
-  return readdirSync(path).reduce(
-    (newest, name) => Math.max(newest, lastChange(join(path, name))),
-    entry.mtimeMs,
+  if (!entry) return false;
+  if (entry.mtimeMs > builtAt) return true;
+  return (
+    entry.isDirectory() && readdirSync(path).some((name) => changedSince(join(path, name), builtAt))
   );
 }
 
 function installReason() {
   const installed = stat(join(root, 'node_modules', '.package-lock.json'));
   if (!installed) return 'the dependencies are not installed';
-  if (lastChange(join(root, 'package-lock.json')) > installed.mtimeMs)
+  if (changedSince(join(root, 'package-lock.json'), installed.mtimeMs))
     return 'package-lock.json changed since the last install';
   return undefined;
 }
 
 function buildReason() {
   const built = stat(join(root, 'labs', 'build', 'index.js'));
-  if (!built) return 'the labs are not built';
-  const source = BUILD_SOURCES.find((path) => lastChange(join(root, path)) > built.mtimeMs);
+  // The index and the page boot script are produced by independent builds.
+  if (!built?.isFile() || !stat(join(root, 'labs', 'build', 'boot.js'))?.isFile())
+    return 'the labs are not built';
+  const source = BUILD_SOURCES.find((path) => changedSince(join(root, path), built.mtimeMs));
   return source && `${source} changed since the last build`;
 }
 

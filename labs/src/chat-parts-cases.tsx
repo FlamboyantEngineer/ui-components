@@ -232,6 +232,19 @@ export function ChatPartsCases() {
         description="Message m-1 with call p and message m with call 1-p would both join to m-1-p; the message id is written with its hyphens encoded (m%2D1-p), so the two calls keep their own DOM ids."
       >
         <HyphenatedIds />
+        <ChatParts
+          messageId={'\uD800'}
+          parts={[
+            {
+              type: 'tool-call',
+              id: 'lookup',
+              name: 'lookup',
+              label: 'Read imported record',
+              status: 'succeeded',
+            },
+          ]}
+          expandedParts={{ 'steps:lookup': true }}
+        />
       </LabSection>
     </div>
   );

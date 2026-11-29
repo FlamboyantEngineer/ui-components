@@ -9,10 +9,14 @@ import {
 
 describe('color values', () => {
   it('UIC-COLOR-FIELD-3.1 writes alpha while transparency is allowed or the color is translucent', () => {
-    expect(formatColor('#33669980', 'rgb', true)).toBe('rgba(51, 102, 153, 0.5)');
-    expect(formatColor('#33669980', 'hex', true)).toBe('#33669980');
-    expect(formatColor('#336699', 'hex', true)).toBe('#336699FF');
-    expect(formatColor('#336699', 'hsl', true)).toBe('hsla(210, 50%, 40%, 1)');
+    expect(formatColor('#33669980', 'rgb', { allowsTransparency: true })).toBe(
+      'rgba(51, 102, 153, 0.5)',
+    );
+    expect(formatColor('#33669980', 'hex', { allowsTransparency: true })).toBe('#33669980');
+    expect(formatColor('#336699', 'hex', { allowsTransparency: true })).toBe('#336699FF');
+    expect(formatColor('#336699', 'hsl', { allowsTransparency: true })).toBe(
+      'hsla(210, 50%, 40%, 1)',
+    );
     // Without transparency an opaque color has no alpha, and a translucent one keeps it.
     expect(formatColor('#336699', 'hex')).toBe('#336699');
     expect(formatColor('#33669980', 'hex')).toBe('#33669980');
@@ -23,9 +27,13 @@ describe('color values', () => {
   it('UIC-COLOR-FIELD-3.1 keeps every hex alpha byte exact', () => {
     for (let byte = 0; byte < 256; byte += 1) {
       const text = `#123456${byte.toString(16).padStart(2, '0')}`;
-      expect(storeColorText(formatColor(text, 'hex', true), 'hex', true)).toBe(text);
+      expect(
+        storeColorText(formatColor(text, 'hex', { allowsTransparency: true }), 'hex', true),
+      ).toBe(text);
     }
-    expect(formatColor('#1234567f', 'rgb', true)).toBe('rgba(18, 52, 86, 0.5)');
+    expect(formatColor('#1234567f', 'rgb', { allowsTransparency: true })).toBe(
+      'rgba(18, 52, 86, 0.5)',
+    );
   });
 
   it('UIC-COLOR-FIELD-3.2 lists the inputs of each format', () => {

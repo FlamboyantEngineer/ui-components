@@ -2,6 +2,7 @@
 // read yet and closes the inline syntax the last paragraph leaves open (specs/MARKDOWN.md,
 // UIC-MARKDOWN-2.11). Pure text in, text out: the parser stays as it is.
 
+import { isBlank, lineContentEnd } from './markdown-lines.js';
 import { closeStreamingInlines } from './markdown-streaming-inlines.js';
 
 /** Indentation, block quote markers and list markers before a line's content. */
@@ -26,10 +27,10 @@ function scanLines(lines: readonly string[]): { fence: string | null; lastBlock:
     const marker = match?.[1] ?? '';
     if (fence !== null) {
       const closes = marker.startsWith(fence.charAt(0)) && marker.length >= fence.length;
-      if (closes && match?.[2]?.trim() === '') [fence, lastBlock] = [null, index + 1];
+      if (closes && isBlank(match?.[2] ?? '')) [fence, lastBlock] = [null, index + 1];
     } else if (match && !(marker.startsWith('`') && match[2]?.includes('`'))) {
       fence = marker;
-    } else if (content.trim() === '') {
+    } else if (isBlank(content)) {
       lastBlock = index + 1;
     }
   });
@@ -47,13 +48,13 @@ function isPartialFenceClose(line: string, fence: string): boolean {
  * that may become a fence, a list item, a heading, a break or a setext underline, or a table row.
  */
 function isPendingLine(line: string): boolean {
-  if (line.trim() === '') return true;
-  const content = contentOf(line).trim();
+  const unprefixed = contentOf(line);
+  const content = unprefixed.slice(0, lineContentEnd(unprefixed));
   if (/^(?:`+|~+)/.test(content) && /^(?:`{1,2}|~{1,2}|`{3,}[^`]*|~{3,}.*)$/.test(content)) {
     return true;
   }
   return (
-    /^[-=*_+#~\s]*$/.test(content) || /^\d{1,9}[.)]?$/.test(content) || content.startsWith('|')
+    /^[-=*_+#~ \t]*$/.test(content) || /^\d{1,9}[.)]?$/.test(content) || content.startsWith('|')
   );
 }
 

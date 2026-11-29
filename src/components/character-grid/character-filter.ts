@@ -1,6 +1,10 @@
 // Searching a character grid's categories, and naming a character's code points.
 
-import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
+import {
+  createFoldedTermsTest,
+  normalizeMatchText,
+  splitMatchTerms,
+} from '../text-match/match-ranges.js';
 
 /** A character a grid offers. */
 export interface CharacterGridCharacter {
@@ -47,7 +51,9 @@ export function formatCharacterCode(char: string): string {
 function createCharacterMatch(query: string): (character: CharacterGridCharacter) => boolean {
   const code = codePointQuery.exec(query)?.[1];
   const codePoint = code === undefined ? undefined : Number.parseInt(code, 16);
-  const terms = splitMatchTerms(query, { ignoreAccents: true });
+  const options = { ignoreAccents: true };
+  const terms = splitMatchTerms(query, options);
+  const matchesName = createFoldedTermsTest(terms, options);
   return (character) => {
     if (query === character.char) return true;
     if (
@@ -56,7 +62,7 @@ function createCharacterMatch(query: string): (character: CharacterGridCharacter
       character.char.codePointAt(0) === codePoint
     )
       return true;
-    return textMatchesTerms(character.name, terms, { ignoreAccents: true });
+    return terms.length > 0 && matchesName(normalizeMatchText(character.name, options));
   };
 }
 

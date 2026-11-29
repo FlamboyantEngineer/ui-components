@@ -384,6 +384,18 @@ describe('Breadcrumb', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
+  it('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 keeps focus with distinct numeric and string ids when crumbs move', () => {
+    const shelf = { id: 1, label: 'Shelf', href: '/shelf' };
+    const book = { id: '1', label: 'Book', href: '/book' };
+    const page = { id: 'page', label: 'Page' };
+    const { rerender } = render(<Breadcrumb items={[shelf, book, page]} />);
+    const original = screen.getByRole('link', { name: 'Book' });
+    act(() => original.focus());
+    rerender(<Breadcrumb items={[book, shelf, page]} />);
+    expect(screen.getByRole('link', { name: 'Book' })).toBe(original);
+    expect(original).toHaveFocus();
+  });
+
   it('UIC-BREADCRUMB-1.7 UIC-OVERFLOW-LIST-1.7 keeps a focused crumb as the trail grows past two crumbs and back', () => {
     const { rerender } = render(<Breadcrumb items={trail.slice(0, 2)} overflow="menu" />);
     const home = crumb('Home');

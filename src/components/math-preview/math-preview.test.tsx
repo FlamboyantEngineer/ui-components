@@ -136,6 +136,22 @@ describe('MathPreview', () => {
     expect(rootOf(container)).not.toHaveAttribute('data-stale');
   });
 
+  it('UIC-MATH-PREVIEW-1.3 keeps a repeated source pending until its latest request settles', async () => {
+    const { renderer, calls } = createRenderer();
+    const { container, rerender } = render(<MathPreview source="a" renderer={renderer} />);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('first') }));
+    rerender(<MathPreview source="b" renderer={renderer} />);
+    rerender(<MathPreview source="a" renderer={renderer} />);
+    await waitFor(() => expect(calls).toHaveLength(3));
+    expect(rootOf(container)).toHaveAttribute('data-status', 'pending');
+    expect(rootOf(container)).toHaveAttribute('data-stale', 'true');
+    expect(container.querySelector('mi')).toHaveTextContent('first');
+    await act(async () => calls[2]?.settle({ ok: true, mathml: mathml('latest') }));
+    expect(rootOf(container)).toHaveAttribute('data-status', 'ready');
+    expect(container.querySelector('mi')).toHaveTextContent('latest');
+  });
+
   it('UIC-MATH-PREVIEW-1.3 ignores answers after unmounting and keeps instances apart', async () => {
     const { renderer, calls } = createRenderer();
     const { container, unmount } = render(
@@ -150,7 +166,13 @@ describe('MathPreview', () => {
     expect(roots[0]).toHaveAttribute('data-status', 'pending');
     expect(roots[1]).toHaveAttribute('data-status', 'ready');
     unmount();
-    await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('p') }));
+    const parse = vi.spyOn(DOMParser.prototype, 'parseFromString');
+    try {
+      await act(async () => calls[0]?.settle({ ok: true, mathml: mathml('p') }));
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
     expect(container).toBeEmptyDOMElement();
   });
 });

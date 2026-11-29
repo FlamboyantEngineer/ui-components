@@ -24,6 +24,24 @@ describe('testing pickers', () => {
     expect(onChange).toHaveBeenLastCalledWith('plum');
   });
 
+  it('UIC-TESTING-2.1 keeps surrogate halves, replacement characters and escape text distinct when picking options', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const options = [
+      { id: '\ud800', label: 'High half' },
+      { id: '\udc00', label: 'Low half' },
+      { id: '\ufffd', label: 'Replacement' },
+      { id: '\\ud800', label: 'Literal escape' },
+    ];
+    const { container } = render(
+      <SelectField label="Symbols" options={options} onChange={onChange} />,
+    );
+    for (const option of options) {
+      await selectOption(user, getHookElement(container, 'select-field'), option.label);
+      expect(onChange).toHaveBeenLastCalledWith(option.id);
+    }
+  });
+
   it('UIC-TESTING-2.1 picks several options of a multiple selection from the open list', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -60,6 +78,22 @@ describe('testing pickers', () => {
     await pickComboboxOption(user, input, { text: 'Pear' });
     expect(onChange).toHaveBeenLastCalledWith('pear', { reason: 'select' });
     expect(input).toHaveValue('Pear');
+  });
+
+  it('UIC-TESTING-2.2 types literal brackets and braces in a combobox query', async () => {
+    const user = userEvent.setup();
+    const name = 'Fruit [ripe] {red}';
+    const onChange = vi.fn();
+    render(
+      <Combobox label="Fruit" defaultItems={[{ id: 'apple', label: name }]} onChange={onChange} />,
+    );
+    await pickComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), { text: name });
+    expect(onChange).toHaveBeenLastCalledWith('apple', { reason: 'select' });
+    await pickComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), {
+      text: '',
+      option: name,
+    });
+    expect(onChange).toHaveBeenLastCalledWith('apple', { reason: 'select' });
   });
 
   it('UIC-TESTING-2.4 types an ISO date into the segments in locale order', async () => {

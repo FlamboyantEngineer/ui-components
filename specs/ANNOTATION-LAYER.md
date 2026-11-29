@@ -107,7 +107,7 @@ Verification: `src/components/annotation-layer/stack-cards.test.ts`
 
 ### UIC-ANNOTATION-LAYER-2.9 - Focus leaving the margin
 
-With `clearsActiveOnBlur`, focus leaving the margin, and any popup a card opened elsewhere in the document, shall make no annotation active (`onCurrentKeyChange(null)`), once focus has settled outside. Focus moving between cards, or between a card and a popup it rendered, keeps the active annotation. Without it, the active annotation stays until another becomes active.
+With `clearsActiveOnBlur`, focus leaving the margin, and any popup a card opened elsewhere in the document, shall make no annotation active (`onCurrentKeyChange(null)`), once focus has settled outside. Focus moving between cards, or between a card and a popup it rendered, keeps the active annotation. Turning off the option before focus settles cancels the pending clear. Without it, the active annotation stays until another becomes active.
 
 Implementation: `src/components/annotation-layer/margin-focus.ts`, `src/components/annotation-layer/annotation-margin.tsx`
 Verification: `src/components/annotation-layer/annotation-margin.test.tsx`

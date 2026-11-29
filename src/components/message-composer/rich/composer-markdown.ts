@@ -1,7 +1,11 @@
 // The rich composer's document as Markdown text with token ranges, and back.
 
 import type { Node } from 'prosemirror-model';
-import type { MessageComposerMessage, MessageComposerToken } from '../composer-message.js';
+import {
+  type MessageComposerMessage,
+  type MessageComposerToken,
+  orderedMessageTokens,
+} from '../composer-message.js';
 import {
   composerSchema as schema,
   getPillText,
@@ -136,8 +140,7 @@ function createFenceFinder(lines: readonly string[]) {
 }
 
 /** Hands out each line's tokens in order, reading the sorted tokens once over all lines. */
-function createLineTokens(tokens: readonly MessageComposerToken[]) {
-  const sorted = [...tokens].sort((a, b) => a.start - b.start);
+function createLineTokens(sorted: readonly MessageComposerToken[]) {
   let next = 0;
   return (start: number, end: number): MessageComposerToken[] => {
     while (next < sorted.length && (sorted[next]?.start ?? 0) < start) next += 1;
@@ -159,7 +162,7 @@ function createLineTokens(tokens: readonly MessageComposerToken[]) {
 export function parseComposerMessage(message: MessageComposerMessage): Node {
   const lines = message.text.split('\n');
   const findClosingFence = createFenceFinder(lines);
-  const lineTokens = createLineTokens(message.tokens);
+  const lineTokens = createLineTokens(orderedMessageTokens(message));
   const blocks: Node[] = [];
   let start = 0;
   for (let index = 0; index < lines.length;) {

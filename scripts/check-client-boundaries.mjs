@@ -17,7 +17,7 @@
 // helper is defined in a server-safe module and exported from there, so a server component can call
 // it rather than receive a client reference.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { flag, reportProblems, walk } from '../tooling/lib/script.mjs';
@@ -81,14 +81,26 @@ const specifierOf = (statement) =>
 const isFunction = (node) =>
   node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
 
-function hasDirective(source) {
-  const [first] = source.statements;
-  return (
-    first !== undefined &&
-    ts.isExpressionStatement(first) &&
-    ts.isStringLiteral(first.expression) &&
-    first.expression.text === 'use client'
-  );
+/** Only the initial string-literal statements are directives. */
+function clientDirectives(source) {
+  const directives = [];
+  for (const statement of source.statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break;
+    if (statement.expression.text === 'use client') directives.push(statement);
+  }
+  return directives;
+}
+
+function fixDirectives(source, redundant, missing) {
+  let text = source.text;
+  for (const directive of redundant.toReversed()) {
+    const rest = text.slice(directive.end).replace(/^(?:\r?\n){1,2}/, '');
+    text = text.slice(0, directive.getStart(source)) + rest;
+  }
+  if (!missing) return text;
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const prefix = /^(?:\uFEFF)?(?:#![^\r\n]*\r?\n)?/.exec(text)?.[0] ?? '';
+  return prefix + DIRECTIVE + newline + newline + text.slice(prefix.length);
 }
 
 /** Value names a declaration imports or re-exports from its module, skipping type-only ones. */
@@ -166,14 +178,16 @@ for (const path of walk(join(root, 'src')).filter(
   const text = readFileSync(path, 'utf8');
   const kind = path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, kind);
-  modules.set(path, { path, text, source, reason: clientReason(source) });
+  modules.set(path, { path, source, reason: clientReason(source) });
 }
 
 /** The source file a relative module specifier names, or null for a package. */
 function resolveModule(from, specifier) {
   if (!specifier.startsWith('.')) return null;
   const base = resolve(dirname(from), specifier).replace(/\.js$/, '');
-  return [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find(existsSync) ?? null;
+  return (
+    [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find((path) => modules.has(path)) ?? null
+  );
 }
 
 /** Whether a module declares an export of that name, or re-exports it from a package. */
@@ -307,11 +321,12 @@ for (let changed = true; changed;) {
 }
 
 const problems = [];
-for (const { path, text, source, reason } of modules.values()) {
-  const marked = hasDirective(source);
+for (const { path, source, reason } of modules.values()) {
   const name = relative(root, path);
   const starred = source.statements
-    .filter((s) => ts.isExportDeclaration(s) && !s.exportClause && s.moduleSpecifier)
+    .filter(
+      (s) => ts.isExportDeclaration(s) && !s.isTypeOnly && !s.exportClause && s.moduleSpecifier,
+    )
     .map((s) => resolveModule(path, specifierOf(s)));
   if (reason && starred.length > 0) {
     problems.push(`${name}: a client module re-exports with \`export *\``);
@@ -319,12 +334,13 @@ for (const { path, text, source, reason } of modules.values()) {
   for (const target of starred.filter((item) => modules.get(item)?.reason)) {
     problems.push(`${name}: re-exports client ${relative(root, target)} with \`export *\``);
   }
-  if (Boolean(reason) === marked) continue;
+  const directives = clientDirectives(source);
+  const keepFirst = reason && directives.length > 0 && directives[0] === source.statements[0];
+  const redundant = keepFirst ? directives.slice(1) : directives;
+  const missing = Boolean(reason && !keepFirst);
+  if (redundant.length === 0 && !missing) continue;
   if (fix) {
-    writeFileSync(
-      path,
-      marked ? text.replace(/^'use client';\n\n?/, '') : `${DIRECTIVE}\n\n${text}`,
-    );
+    writeFileSync(path, fixDirectives(source, redundant, missing));
   } else if (reason) {
     problems.push(`${name}: ${reason}, so it starts with ${DIRECTIVE}`);
   } else {

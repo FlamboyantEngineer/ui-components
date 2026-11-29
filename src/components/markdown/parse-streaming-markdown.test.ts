@@ -58,6 +58,15 @@ describe('parseStreamingMarkdown', () => {
     }
   });
 
+  it('UIC-MARKDOWN-2.13 settles tab-only separator lines and retains nonbreaking spaces in a streamed paragraph', () => {
+    const separator = '# Part\n\t\n';
+    const source = separator + 'North\n\u00a0\nSouth\n';
+    const parsed = parseStreamingMarkdown(source, null);
+    expect(parsed.settled).toBe(separator);
+    expect(parsed.document).toEqual(parseMarkdown(source));
+    expect(prepareStreamingMarkdown('North\n\u00a0')).toBe('North\n\u00a0');
+  });
+
   it('UIC-MARKDOWN-2.13 keeps the settled blocks as they were parsed', () => {
     const parses = streamPrefixes(reply).map(({ parse }) => parse);
     const last = requireDefined(parses.at(-1));

@@ -52,9 +52,10 @@ const hooks = multiDateFieldHooks;
 function toCalendarUnavailable(dates: readonly string[], rules: MultiDateRules) {
   const isFull = rules.maxValues !== undefined && dates.length >= rules.maxValues;
   if (!isFull && !rules.isDateUnavailable) return undefined;
+  const selected = isFull ? new Set(dates) : null;
   return (date: DateValue) => {
     const text = date.toString().slice(0, 10);
-    if (isFull && !dates.includes(text)) return true;
+    if (selected && !selected.has(text)) return true;
     return Boolean(rules.isDateUnavailable?.(text));
   };
 }

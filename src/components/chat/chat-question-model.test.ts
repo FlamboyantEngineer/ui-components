@@ -86,6 +86,15 @@ describe('chat question model', () => {
     );
   });
 
+  it('UIC-CHAT-31.8 skips a chosen blank preview when a later choice has content', () => {
+    const blank = { id: 'blank', label: 'Blank', preview: '  \n ' };
+    const full = { id: 'full', label: 'Full', preview: 'Example' };
+    const item = { ...featuresQuestion, options: [blank, full] };
+    const draft = { ...emptyDraft, optionIds: ['blank', 'full'] };
+    expect(findPreviewOption(item, { draft, focusedId: null })).toBe(full);
+    expect(findPreviewOption(item, { draft, focusedId: 'blank' })).toBeUndefined();
+  });
+
   it('UIC-CHAT-34.1 lists the labels of an answer and its words', () => {
     expect(
       listAnswerLabels(featuresQuestion, {

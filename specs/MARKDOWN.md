@@ -20,7 +20,7 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 
 ### UIC-MARKDOWN-1.3 - Paragraphs and line breaks
 
-Consecutive non-blank lines that start no other block shall form a `paragraph`, its lines joined by a newline in the text (a soft break, shown as a space) with their leading spaces removed. A line ending in two or more spaces or a backslash shall end in a `lineBreak`. A paragraph ends at a blank line or at a line that starts a heading, fence, block quote, thematic break, table or list (an ordered list only when it starts at 1); indented lines continue it.
+Consecutive non-blank lines that start no other block shall form a `paragraph`, its lines joined by a newline in the text (a soft break, shown as a space) with their leading spaces removed. A line ending in two or more literal spaces or a backslash shall end in a `lineBreak`. Spaces supplied by a character reference stay text. Only ASCII spaces and tabs make a blank line. Nonbreaking spaces stay in paragraph text, including at line ends. A paragraph ends at a blank line or at a line that starts a heading, fence, block quote, thematic break, table or list (an ordered list only when it starts at 1); indented lines continue it.
 
 Implementation: `src/components/markdown/markdown-blocks.ts`, `src/components/markdown/markdown-inlines.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`
@@ -69,7 +69,7 @@ Verification: `src/components/markdown/parse-markdown.test.ts`
 
 ### UIC-MARKDOWN-1.10 - Inline formatting
 
-The inline parser shall read `*` and `_` runs into `emphasis` and `strong` nodes under CommonMark's flanking and delimiter rules (no emphasis inside words with `_`), `~` and `~~` runs into `strikethrough`, backtick runs into `inlineCode` (closed by a run of the same length), backslash escapes of ASCII punctuation into literal characters, and character references into their characters. An unclosed delimiter or backtick run stays text. A paragraph may contain a hundred thousand inline spans without exceeding the function argument limit.
+The inline parser shall read `*` and `_` runs into `emphasis` and `strong` nodes under CommonMark's flanking and delimiter rules (no emphasis inside words with `_`), `~` and `~~` runs into `strikethrough`, backtick runs into `inlineCode` (closed by a run of the same length), backslash escapes of ASCII punctuation into literal characters, and character references into their characters. A code span drops one padding space from each end when it contains anything other than ASCII spaces, including a tab or nonbreaking space. An unclosed delimiter or backtick run stays text. A paragraph may contain a hundred thousand inline spans without exceeding the function argument limit.
 
 Implementation: `src/components/markdown/markdown-inlines.ts`, `src/components/markdown/markdown-inline-syntax.ts`, `src/utils/markup.ts`
 Verification: `src/components/markdown/parse-markdown.test.ts`

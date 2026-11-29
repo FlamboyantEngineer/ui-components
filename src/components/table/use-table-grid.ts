@@ -230,11 +230,14 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const structure = useStructure(options, layout.visibleColumns, grouped.isGrouped);
   const body = useBodyNodes(grouped, view);
   const visibleRows = useVisibleRows<T>(body);
-  const { editing, historyProps } = useEditingParts(options, {
-    rows: visibleRows,
-    structure,
-    isRowDisabled,
-  });
+  const { editing, historyProps } = useEditingParts(
+    { ...options, disabledKeys: selection.disabledKeys },
+    {
+      rows: visibleRows,
+      structure,
+      isRowDisabled,
+    },
+  );
   const columnReorder = useColumnReorder({
     columns: layout.visibleColumns,
     moveColumn: layout.moveColumn,

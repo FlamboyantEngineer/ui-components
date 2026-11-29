@@ -64,9 +64,11 @@ function useFrozenOrder(value: readonly string[]) {
  * order: values whose options come and go as counts refresh stay ticked.
  */
 function orderTicked(options: readonly FacetListOption[], ticked: readonly string[]): string[] {
-  const known = new Set(options.map((option) => option.value));
+  const values = options.map((option) => option.value);
+  const known = new Set(values);
+  const selected = new Set(ticked);
   return [
-    ...options.map((option) => option.value).filter((entry) => ticked.includes(entry)),
+    ...values.filter((entry) => selected.has(entry)),
     ...ticked.filter((entry) => !known.has(entry)),
   ];
 }

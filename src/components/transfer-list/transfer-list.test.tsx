@@ -42,6 +42,17 @@ function Controlled({ onChange }: { onChange?: (value: Key[]) => void }) {
 }
 
 describe('TransferList', () => {
+  it('UIC-TRANSFER-LIST-2.5 keeps iterator-disabled items in place after the options change', async () => {
+    const user = userEvent.setup();
+    const disabledKeys = ['quito'].values();
+    const { rerender } = render(
+      <TransferList aria-label="Cities" items={cities} disabledKeys={disabledKeys} />,
+    );
+    rerender(<TransferList aria-label="Cities" items={[...cities]} disabledKeys={disabledKeys} />);
+    await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
+    expect(rows('Available')).toEqual(['Quito']);
+  });
+
   it('UIC-TRANSFER-LIST-2.1 UIC-TRANSFER-LIST-2.3 transfers numeric and textual keys independently through its row collections', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -33,7 +33,8 @@ export async function selectOption(user: TestUser, field: Element, option: NameM
 /** Clears a combobox input, types `pick.text` and presses the suggested option. */
 export async function pickComboboxOption(user: TestUser, input: Element, pick: ComboboxPick) {
   await user.clear(input);
-  await user.type(input, pick.text);
+  // user-event reads an opening bracket or brace as a key descriptor unless it is doubled.
+  if (pick.text) await user.type(input, pick.text.replaceAll('[', '[[').replaceAll('{', '{{'));
   await pressOption(user, input, pick.option ?? pick.text);
 }
 

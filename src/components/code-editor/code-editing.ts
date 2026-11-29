@@ -26,7 +26,8 @@ const closers = new Set([')', ']', '}']);
 /** Characters before which an opening bracket or quote gets its partner. */
 const pairFollower = /^(?:$|[\s)\]},;:])/;
 
-const wordCharacter = /[\w$]/;
+/** Checks immediately before the UTF-16 caret, including a letter's combining marks. */
+const afterWordCharacter = /(?<=[\p{L}\p{Nd}_$]\p{M}*)/uy;
 
 function lineEndAt(value: string, offset: number): number {
   const end = value.indexOf('\n', offset);
@@ -126,7 +127,8 @@ export function breakLine(value: string, selection: CodeSelection, size: number)
 function canPair(value: string, selection: CodeSelection, character: string): boolean {
   if (!pairFollower.test(value.slice(selection.end))) return false;
   if (!quotes.has(character)) return true;
-  return !wordCharacter.test(value[selection.start - 1] ?? '');
+  afterWordCharacter.lastIndex = selection.start;
+  return !afterWordCharacter.test(value);
 }
 
 /**

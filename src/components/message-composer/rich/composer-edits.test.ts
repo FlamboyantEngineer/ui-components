@@ -25,6 +25,21 @@ const stateOf = (message: MessageComposerMessage) =>
   EditorState.create({ doc: parseComposerMessage(message) });
 
 describe('Rich composer text offsets', () => {
+  it('UIC-MESSAGE-COMPOSER-4.11 discards fractional and non-finite token ranges in replacement fragments', () => {
+    const fragment = {
+      text: 'name',
+      tokens: [
+        { ...ana, start: 0, end: 1.5 },
+        { ...ana, start: NaN, end: 1 },
+        { ...ana, start: 0, end: 4 },
+      ],
+    };
+    expect(spliceMessage({ text: '!', tokens: [] }, { start: 0, end: 0 }, fragment)).toEqual({
+      text: 'name!',
+      tokens: [{ ...ana, start: 0, end: 4 }],
+    });
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.11 maps every caret place to its offset in the message text and back', () => {
     const doc = parseComposerMessage(MESSAGE);
     const { text } = serializeComposerDocument(doc);

@@ -27,9 +27,30 @@ export type NumberSliderScaleOption = 'linear' | 'logarithmic' | NumberSliderSca
 
 /** Equal distances along the track are equal ratios of values: for bounds above zero. */
 export const logarithmicScale: NumberSliderScale = {
+  toPosition(value, { minValue, maxValue }) {
+    if (maxValue <= minValue) return 0;
+    const span = maxValue / minValue;
+    if (Number.isFinite(span)) return Math.log(value / minValue) / Math.log(span);
+    // The finite bounds can straddle more decades than their ratio can represent.
+    const start = Math.log(minValue);
+    return (Math.log(value) - start) / (Math.log(maxValue) - start);
+  },
+  toValue(position, { minValue, maxValue }) {
+    if (position === 0) return minValue;
+    if (position === 1) return maxValue;
+    const span = maxValue / minValue;
+    return Number.isFinite(span)
+      ? minValue * span ** position
+      : Math.exp((1 - position) * Math.log(minValue) + position * Math.log(maxValue));
+  },
+};
+
+// A finite linear range can be wider than a Number. Halving before subtracting keeps its
+// position finite, and weighting the two ends maps a pointer position back into that range.
+const wideLinearScale: NumberSliderScale = {
   toPosition: (value, { minValue, maxValue }) =>
-    maxValue > minValue ? Math.log(value / minValue) / Math.log(maxValue / minValue) : 0,
-  toValue: (position, { minValue, maxValue }) => minValue * (maxValue / minValue) ** position,
+    (value / 2 - minValue / 2) / (maxValue / 2 - minValue / 2),
+  toValue: (position, { minValue, maxValue }) => (1 - position) * minValue + position * maxValue,
 };
 
 /**
@@ -40,7 +61,14 @@ export function resolveSliderScale(
   scale: NumberSliderScaleOption | undefined,
   bounds: SliderBounds,
 ): NumberSliderScale | null {
-  if (scale === undefined || scale === 'linear') return null;
+  if (scale === undefined || scale === 'linear') {
+    const { minValue, maxValue } = bounds;
+    return Number.isFinite(minValue) &&
+      Number.isFinite(maxValue) &&
+      maxValue - minValue === Infinity
+      ? wideLinearScale
+      : null;
+  }
   if (scale !== 'logarithmic') return scale;
   if (!(bounds.minValue > 0 && bounds.maxValue > 0)) {
     throw new RangeError('A logarithmic slider needs a minValue and a maxValue above 0.');

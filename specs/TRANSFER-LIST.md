@@ -77,7 +77,7 @@ Verification: `src/components/transfer-list/transfer-moves.test.ts`, `src/compon
 
 ### UIC-TRANSFER-LIST-2.5 - Disabled items and list
 
-Items in `disabledKeys` shall show disabled and never be selected or moved. With `isDisabled`, the root publishes `data-disabled` and every row, filter and button is disabled.
+Items in `disabledKeys` shall show disabled and never be selected or moved. With `isDisabled`, the root publishes `data-disabled` and every row, filter and button is disabled. A one-shot iterator retains its disabled keys after the item list changes. Reusable key collections reflect changes on rerender.
 
 Implementation: `src/components/transfer-list/transfer-list.tsx`, `src/components/transfer-list/use-transfer-list.ts`
 Verification: `src/components/transfer-list/transfer-list.test.tsx`

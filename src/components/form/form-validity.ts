@@ -47,8 +47,8 @@ export interface FormValidityStore extends FormValidity {
 const owners = new WeakMap<FormBlocker, FieldRegistration>();
 
 function readBlockers(fields: ReadonlySet<FieldRegistration>): FormBlocker[] {
-  return inDocumentOrder(fields).flatMap((field) => {
-    if (!field.isBlocking()) return [];
+  const blocking = [...fields].filter((field) => field.isBlocking());
+  return inDocumentOrder(blocking).map((field) => {
     const { status, message } = field.getRealtimeValidation();
     const blocker: FormBlocker = {
       label: field.getLabel(),
@@ -57,7 +57,7 @@ function readBlockers(fields: ReadonlySet<FieldRegistration>): FormBlocker[] {
       focus: () => field.focus(),
     };
     owners.set(blocker, field);
-    return [blocker];
+    return blocker;
   });
 }
 

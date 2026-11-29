@@ -33,6 +33,23 @@ export interface MessageComposerMessage {
   tokens: MessageComposerToken[];
 }
 
+/** Nonempty token ranges within the text's UTF-16 offsets, in document order. */
+export function orderedMessageTokens({
+  text,
+  tokens,
+}: MessageComposerMessage): MessageComposerToken[] {
+  return tokens
+    .filter(
+      ({ start, end }) =>
+        Number.isInteger(start) &&
+        Number.isInteger(end) &&
+        start >= 0 &&
+        start < end &&
+        end <= text.length,
+    )
+    .sort((a, b) => a.start - b.start);
+}
+
 /**
  * The character that opens a built-in token's completions and starts its text; a reference has
  * none, and a host trigger's token keeps the text it was inserted with.

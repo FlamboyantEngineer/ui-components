@@ -45,7 +45,7 @@ Verification: `src/components/people-picker/people-picker.test.tsx`, `e2e/people
 
 ### UIC-PEOPLE-PICKER-3.1 - Searching people
 
-`loadItems(query, signal)` shall search people and groups once the reader types, as the combobox's remote search does: after `searchDelay`, aborting a replaced search, with the search status in the empty list and further pages from `{ items, cursor }` results. Every person a search returns, on any page, stays known while the picker is mounted and is handed to the combobox as a known option (UIC-COMBOBOX-3.7), so their chip keeps their avatar and name, and a single input their name, after later results leave them out, including when the caller sets a value that holds them afterwards. Known people are not listed before a search; an id no source gives shows itself on a chip and empties a single input.
+`loadItems(query, signal)` shall search people and groups once the reader types, as the combobox's remote search does: after `searchDelay`, aborting a replaced search, with the search status in the empty list and further pages from `{ items, cursor }` results. Every person a search returns, on any page, stays known while the picker is mounted and is handed to the combobox as a known option (UIC-COMBOBOX-3.7), so their chip keeps their avatar and name, and a single input their name, after later results leave them out, including when the caller sets a value that holds them afterwards. People known only from earlier searches are not listed before a search; an id no source gives shows itself on a chip and empties a single input.
 
 Implementation: `src/components/people-picker/people-picker.tsx`
 Verification: `src/components/people-picker/people-picker.test.tsx`, `e2e/people-picker.spec.ts`
@@ -59,7 +59,7 @@ Verification: `src/components/people-picker/people-picker.test.tsx`, `e2e/people
 
 ### UIC-PEOPLE-PICKER-3.3 - Recent people
 
-Before a search, `recent` people other than the current user shall be listed, in the given order, in a section headed by the provider string `recentPeople`. Without recent people there is no section.
+Before a search, `recent` people other than the current user shall be listed, in the given order, in a section headed by the provider string `recentPeople`. A repeated id appears once at its first position, even within a single source. Without recent people there is no section.
 
 Implementation: `src/components/people-picker/people-picker.tsx`, `src/core/strings/field.ts`
 Verification: `src/components/people-picker/people-picker.test.tsx`, `e2e/people-picker.spec.ts`

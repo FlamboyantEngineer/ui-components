@@ -78,9 +78,16 @@ describe('comment mention tokens', () => {
     ]);
   });
 
+  it('UIC-COMMENT-COMPOSER-2.4 skips an escaped opening backtick and closes on a whole matching run', () => {
+    const text = '\\`` @[Inside](i) ``` ` @[Outside](o)';
+    expect(parseMentions(text).filter((entry) => entry.kind === 'mention')).toEqual([
+      { kind: 'mention', text: '@[Outside](o)', id: 'o', name: 'Outside', mentionKind: 'person' },
+    ]);
+  });
+
   it('UIC-COMMENT-COMPOSER-2.4 reads long unclosed tokens and backtick runs in linear time', () => {
     const tokens = '@['.repeat(50_000);
-    const runs = Array.from({ length: 400 }, (_, index) => `${'`'.repeat(index + 1)}a`).join('');
+    const runs = Array.from({ length: 1800 }, (_, index) => `${'`'.repeat(index + 1)}a`).join('');
     const started = performance.now();
     expect(parseMentions(`${tokens} @[Ana](ana)`).at(-1)).toMatchObject({ id: 'ana' });
     expect(parseMentions(runs)).toEqual([{ kind: 'text', text: runs }]);

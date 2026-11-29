@@ -17,10 +17,10 @@ export function createFontBundle() {
     for (const sheet of ['index.css', 'wght-italic.css']) {
       let css = readFileSync(resolvePackage(`${name}/${sheet}`), 'utf8');
       css = css.replaceAll(`'${label} Variable'`, `'${label}'`);
-      for (const [, file] of [...css.matchAll(/url\(\.\/files\/([^)]+)\)/g)]) {
+      css = css.replace(/url\(\.\/files\/([^)]+)\)/g, (_, file) => {
         files[`${FONT_DIRECTORY}/${file}`] = resolvePackage(`${name}/files/${file}`);
-        css = css.replaceAll(`url(./files/${file})`, `url('./vendor/fonts/${file}')`);
-      }
+        return `url('./vendor/fonts/${file}')`;
+      });
       styles.push(css.trim());
     }
   }

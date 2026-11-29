@@ -69,14 +69,14 @@ describe('table tree helpers', () => {
     });
     const sorted = sortTableNodes(filtered, (left, right) => left.name.localeCompare(right.name));
     let level = sorted;
-    let depth = 0;
-    while (level.length > 0) {
-      expect(level).toHaveLength(1);
-      expect(level[0]?.id).toBe(String(depth));
-      level = requireDefined(level[0]).children;
-      depth += 1;
+    const ids: Array<TableNode<Place>['id']> = [];
+    while (level.length === 1) {
+      const node = requireDefined(level[0]);
+      ids.push(node.id);
+      level = node.children;
     }
-    expect(depth).toBe(20_000);
+    expect(level).toHaveLength(0);
+    expect(ids).toEqual(Array.from({ length: 20_000 }, (_, index) => String(index)));
     expect(visits).toHaveLength(20_000);
     expect(visits[0]).toBe('19999');
     expect(visits.at(-1)).toBe('0');

@@ -211,6 +211,42 @@ describe('Field in a form', () => {
     expect(note).toHaveValue('initial');
   });
 
+  it('UIC-FIELD-2.6 restores the value when an accepted reset is followed by a cancelled one', async () => {
+    const user = userEvent.setup();
+    render(
+      <form aria-label="Choices">
+        <SetField />
+      </form>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Pick B' }));
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Choices' });
+    act(() => {
+      form.reset();
+      form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
+      form.reset();
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(screen.getByRole('textbox', { name: 'Custom selection' })).toHaveValue('A');
+  });
+
+  it('UIC-FIELD-2.6 settles an accepted reset from the prior owner after a form ID changes', async () => {
+    const user = userEvent.setup();
+    const view = (form: string) => (
+      <>
+        <form id="first" aria-label="First" />
+        <form id="second" aria-label="Second" />
+        <TextField label="Note" options={{ defaultValue: 'initial' }} form={form} />
+      </>
+    );
+    const { rerender } = render(view('first'));
+    const input = screen.getByRole('textbox', { name: 'Note' });
+    await user.type(input, ' edited');
+    resetForm('first');
+    rerender(view('second'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(input).toHaveValue('initial');
+  });
+
   it('UIC-FIELD-2.6 resets with the form its control belongs to now', async () => {
     const user = userEvent.setup();
     const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
