@@ -208,6 +208,42 @@ describe('FormLayoutDesigner', () => {
     await user.pointer({ keys: '[/MouseLeft]', target: handle });
   });
 
+  it.each([
+    ['city', 'zip'],
+    ['zip', 'zip'],
+  ])(
+    'UIC-FORM-LAYOUT-3.5 refuses a palette subtree with conflicting child ids %s and %s',
+    async (first, second) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const bundle: FormLayoutPaletteEntry = {
+        key: 'address',
+        type: 'row',
+        label: 'Address fields',
+        create: () => ({
+          id: 'address',
+          type: 'row',
+          children: [
+            { id: first, type: 'text' },
+            { id: second, type: 'text' },
+          ],
+        }),
+      };
+      render(
+        <FormLayoutDesigner
+          value={layout}
+          defaultSelectedId="name"
+          types={types}
+          palette={[bundle]}
+          onChange={onChange}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Address fields' }));
+      expect(onChange).not.toHaveBeenCalled();
+      expect(node('Name')).toHaveAttribute('aria-current', 'true');
+    },
+  );
+
   it('UIC-FORM-LAYOUT-3.5 adds palette nodes where the selection and rules allow', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

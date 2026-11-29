@@ -10,6 +10,7 @@ import {
   chatQuestionHooks as hooks,
   type ChatQuestionItem,
   findPreviewOption,
+  hasOptionPreview,
   pickMultiple,
   pickSingle,
   type QuestionDraft,
@@ -105,7 +106,7 @@ export function QuestionChoices({ item, draft, onDraftChange, isRevealed }: Ques
   };
   return (
     <div
-      {...hooks.slot('answer', { hasPreview: item.options.some((option) => option.preview) })}
+      {...hooks.slot('answer', { hasPreview: item.options.some(hasOptionPreview) })}
       onKeyDownCapture={(event) => {
         isArrowKey.current = event.key.startsWith('Arrow');
       }}

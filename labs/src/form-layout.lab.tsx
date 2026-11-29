@@ -147,6 +147,17 @@ function createPalette(): FormLayoutPaletteEntry<SampleField>[] {
       columns: 2,
       children: [],
     })),
+    {
+      key: 'delivery',
+      type: 'row',
+      label: 'Delivery address',
+      create: () => ({
+        id: nextId('delivery'),
+        type: 'row',
+        label: 'Delivery address',
+        children: [{ id: 'delivery-postcode', type: 'text', label: 'Delivery postcode' }],
+      }),
+    },
     entry('section', 'Section', (id) => ({
       id,
       type: 'section',
@@ -275,7 +286,7 @@ mountLab(
   <>
     <LabSection
       title="Designer and rendered form"
-      description="Add nodes from the palette, move them by handle or Alt+Arrow keys, remove them with Delete, and edit the selected node in the inspector. The form below draws the same tree with real fields."
+      description="Add nodes from the palette, move them by handle or Alt+Arrow keys, remove them with Delete, and edit the selected node in the inspector. Delivery address adds a row and its postcode field. Adding the preset again leaves the layout and selection in place because the postcode already exists. The form below draws the same tree with real fields."
     >
       <DesignerDemo />
     </LabSection>

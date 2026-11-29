@@ -71,6 +71,7 @@ const upToDate = {
   'src/button.ts': 100,
   'labs/src/button.lab.tsx': 100,
   'labs/build/index.js': 300,
+  'labs/build/boot.js': 300,
 };
 
 describe('lab start', () => {
@@ -83,6 +84,12 @@ describe('lab start', () => {
 
   it('UIC-LABS-1.3 does nothing while the install and the build are current', () => {
     expect(dryRun(checkout(upToDate))).toEqual(['The labs are up to date.']);
+  });
+
+  it('UIC-LABS-1.3 rebuilds a partial build that is missing its page boot script', () => {
+    const fixture = checkout(upToDate);
+    rmSync(join(fixture, 'labs/build/boot.js'));
+    expect(dryRun(fixture)).toEqual(['npm run build:labs: the labs are not built']);
   });
 
   it('UIC-LABS-1.3 reinstalls and rebuilds after the lockfile changes', () => {

@@ -30,7 +30,11 @@ const people = [
 
 const startDraft: MessageComposerMessage = {
   text: 'Ask @Ana Lopez about the **plan**\nthen book the room',
-  tokens: [{ kind: 'mention', id: 'ana', label: 'Ana Lopez', start: 4, end: 14 }],
+  tokens: [
+    { kind: 'mention', id: 'ana', label: 'Ana Lopez', start: 4, end: 14 },
+    // A stale entry from stored data must not change the draft text or its valid mention.
+    { kind: 'mention', id: 'old', label: 'Old contact', start: 3, end: 1 },
+  ],
 };
 
 const linkPattern = /^https:\/\/example\.test\/doc\/([a-z0-9-]+)$/;

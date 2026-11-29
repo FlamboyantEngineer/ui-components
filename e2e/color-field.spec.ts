@@ -345,6 +345,89 @@ test.describe('Color Field lab', () => {
     await expect(output(page, 'Format committed')).toHaveText('#33659982');
   });
 
+  test('UIC-COLOR-FIELD-3.5 UIC-COLOR-FIELD-2.4 submits each edited alpha byte exactly', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('color-field');
+    const demo = page.getByRole('region', { name: 'Alpha scales' });
+    const trigger = field(page, 'alpha-scale').locator('.ui-color-field__trigger');
+    const typed = field(page, 'typed-alpha-scale');
+    const dialog = page.getByRole('dialog', { name: 'Sample ink' });
+    const alpha = dialog.getByRole('textbox', { name: 'Alpha' });
+    for (const [byte, color] of [
+      ['1', '#33669901'],
+      ['128', '#33669980'],
+      ['255', '#336699ff'],
+      ['0', '#33669900'],
+    ] as const) {
+      await trigger.click();
+      await alpha.fill(byte);
+      await alpha.press('Enter');
+      await expect(dialog.getByRole('slider', { name: 'Alpha' })).toHaveAttribute(
+        'aria-valuetext',
+        byte,
+      );
+      await alpha.press('Escape');
+      await expect(trigger).toContainText(color.toUpperCase());
+      await expect(trigger.locator('.ui-color-field__alpha-value')).toHaveText(
+        `Alpha: ${byte}/255`,
+      );
+      await expect(typed.getByRole('textbox', { name: 'Typed sample ink' })).toHaveValue(
+        color.toUpperCase(),
+      );
+      await expect(typed.locator('.ui-color-field__alpha-value')).toHaveText(`Alpha: ${byte}/255`);
+      await demo.getByRole('button', { name: 'Read ink form value' }).click();
+      await expect(output(page, 'Ink form value')).toHaveText(color);
+    }
+  });
+
+  test('UIC-COLOR-FIELD-3.5 switches the scale of an open picker and edits alpha by pointer and keyboard', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('color-field');
+    const demo = page.locator('[data-lab-section="Alpha scales"]');
+    const scale = demo.getByLabel('Alpha scale', { exact: true });
+    const trigger = field(page, 'alpha-scale').locator('.ui-color-field__trigger');
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Sample ink' });
+    const input = dialog.getByRole('textbox', { name: 'Alpha' });
+    const slider = dialog.getByRole('slider', { name: 'Alpha' });
+    await slider.press('Home');
+    await slider.press('ArrowRight');
+    await expect(input).toHaveValue('1');
+
+    // Change the host prop without an outside pointer press dismissing the popover.
+    await scale.selectOption('normalized');
+    await expect(input).toHaveValue('0.00');
+    await expect(slider).toHaveAttribute('aria-valuetext', '0.00');
+    await expect(trigger).toContainText('#33669901');
+    await expect(trigger.locator('.ui-color-field__alpha-value')).toHaveText('Alpha: 0.00');
+    await scale.selectOption('byte');
+    await expect(input).toHaveValue('1');
+    const track = dialog.locator('[data-channel="alpha"] .ui-color-field__track');
+    await track.click();
+    await expect(input).toHaveValue(/^12[6-9]$/);
+    const midpoint = Number(await input.inputValue());
+    await slider.press('ArrowRight');
+    await expect(input).toHaveValue(String(midpoint + 1));
+
+    await scale.selectOption('normalized');
+    await input.fill('0.25');
+    await input.press('Enter');
+    await expect(slider).toHaveAttribute('aria-valuetext', '0.25');
+    await input.press('Escape');
+    await expect(
+      field(page, 'typed-alpha-scale').getByRole('textbox', { name: 'Typed sample ink' }),
+    ).toHaveValue('#33669940');
+    await expect(
+      field(page, 'typed-alpha-scale').locator('.ui-color-field__alpha-value'),
+    ).toHaveText('Alpha: 0.25');
+    await demo.getByRole('button', { name: 'Read ink form value' }).click();
+    await expect(output(page, 'Ink form value')).toHaveText('#33669940');
+  });
+
   test('UIC-COLOR-FIELD-3.4 stores the value in its value format', async ({ page, lab }) => {
     await lab.open('color-field');
     const trigger = field(page, 'value-format').locator('.ui-color-field__trigger');

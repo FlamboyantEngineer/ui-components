@@ -12,6 +12,21 @@ const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const isMarked = (path: string) => read(path).startsWith("'use client';\n");
 
+/** Put the fixture beside the installed TypeScript so the checker resolves its parser. */
+function checkerFixture() {
+  const dir = mkdtempSync(join(root, 'node_modules', '.client-boundaries-'));
+  for (const file of [
+    'scripts/check-client-boundaries.mjs',
+    'scripts/lib/root.mjs',
+    'tooling/lib/script.mjs',
+  ]) {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    copyFileSync(join(root, file), join(dir, file));
+  }
+  mkdirSync(join(dir, 'src'));
+  return dir;
+}
+
 // Three tests run the checker over the whole source tree, which takes seconds on its own and longer
 // on a loaded runner, past Vitest's five-second default.
 describe('client boundaries', { timeout: 60_000 }, () => {
@@ -44,20 +59,8 @@ describe('client boundaries', { timeout: 60_000 }, () => {
   }, 30_000);
 
   it('UIC-SERVER-COMPONENTS-1.1 reports a server module that calls or reads a client export', () => {
-    // A scratch library beside the checker; inside node_modules so it resolves TypeScript.
-    const dir = mkdtempSync(join(root, 'node_modules', '.client-boundaries-'));
+    const dir = checkerFixture();
     try {
-      mkdirSync(join(dir, 'scripts/lib'), { recursive: true });
-      mkdirSync(join(dir, 'tooling/lib'), { recursive: true });
-      mkdirSync(join(dir, 'src'));
-      const scripts = [
-        'scripts/check-client-boundaries.mjs',
-        'scripts/lib/root.mjs',
-        'tooling/lib/script.mjs',
-      ];
-      for (const script of scripts) {
-        copyFileSync(join(root, script), join(dir, script));
-      }
       const files = {
         'client.ts': [
           "'use client';",
@@ -94,19 +97,8 @@ describe('client boundaries', { timeout: 60_000 }, () => {
   });
 
   it('UIC-SERVER-COMPONENTS-1.1 reports a server module that calls a pure helper through a client re-export', () => {
-    const dir = mkdtempSync(join(root, 'node_modules', '.client-boundaries-'));
+    const dir = checkerFixture();
     try {
-      mkdirSync(join(dir, 'scripts/lib'), { recursive: true });
-      mkdirSync(join(dir, 'tooling/lib'), { recursive: true });
-      mkdirSync(join(dir, 'src'));
-      const scripts = [
-        'scripts/check-client-boundaries.mjs',
-        'scripts/lib/root.mjs',
-        'tooling/lib/script.mjs',
-      ];
-      for (const script of scripts) {
-        copyFileSync(join(root, script), join(dir, script));
-      }
       const files = {
         'pure.ts': ['export const isReady = (text: string) => text !== "";'],
         'widget.tsx': [
@@ -131,6 +123,42 @@ describe('client boundaries', { timeout: 60_000 }, () => {
       expect(result.stderr.replaceAll('\\', '/')).toContain(
         'src/server.ts: uses isReady through client src/widget.tsx; import it from src/pure.ts',
       );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('UIC-SERVER-COMPONENTS-1.1 fixes parsed directives and leaves type-only re-exports on the server', () => {
+    const dir = checkerFixture();
+    try {
+      const pure = join(dir, 'src/pure.ts');
+      const header = '/* Copyright 2026 */\r\n"use strict";\r\n';
+      const value = 'export const value = 1;\r\n';
+      writeFileSync(pure, header + '"use client"\r\n\r\n"use client";\r\n' + value);
+      const client = join(dir, 'src/client.ts');
+      const hashbang = '#!/usr/bin/env node\r\n';
+      const clientBody = [
+        "import { useState } from 'react';",
+        'export type Data = number;',
+        'export const useCount = () => useState(1);',
+        '',
+      ].join('\r\n');
+      const laterDirective = '"use strict";\r\n';
+      writeFileSync(client, hashbang + laterDirective + '"use client";\r\n' + clientBody);
+      writeFileSync(join(dir, 'src/index.ts'), "export type * from './client.js';\n");
+      const run = (...args: string[]) =>
+        spawnSync(process.execPath, ['scripts/check-client-boundaries.mjs', ...args], {
+          cwd: dir,
+          encoding: 'utf8',
+        });
+      const fixed = run('--fix');
+      expect(fixed.stderr).toBe('');
+      expect(fixed.status).toBe(0);
+      expect(readFileSync(pure, 'utf8')).toBe(header + value);
+      expect(readFileSync(client, 'utf8')).toBe(
+        hashbang + "'use client';\r\n\r\n" + laterDirective + clientBody,
+      );
+      expect(run().status).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

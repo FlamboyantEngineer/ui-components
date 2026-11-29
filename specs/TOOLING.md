@@ -36,7 +36,7 @@ Verification: `test/tooling.test.ts`, `test/script-lib.test.ts`
 
 ### UIC-TOOLING-2.1 - No host references
 
-`check-references` shall scan every tracked and untracked, non-ignored file and file path (or every file under `--dir <path>`) against one shared, base64-encoded denylist (`tooling/reference-denylist.json`), and fail naming each file, line and denylist entry it matches. `--encode <regex> [flags]` prints a new entry, and `--denylist <path>` reads another list of the same shape. A file listed in `references.verbatim` passes only when it is byte for byte the installed package file it copies.
+`check-references` shall scan every tracked and untracked, non-ignored file and file path (or every file under `--dir <path>`) against one shared, base64-encoded denylist (`tooling/reference-denylist.json`), and fail naming each file, line and denylist entry it matches, including zero-width matches at Unicode code points. `--encode <regex> [flags]` prints a new entry, and `--denylist <path>` reads another list of the same shape. A file listed in `references.verbatim` passes only when it is byte for byte the installed package file it copies.
 
 Implementation: `tooling/check-references.mjs`, `tooling/reference-denylist.json`
 Verification: `test/check-references.test.ts`
@@ -50,7 +50,7 @@ Verification: `test/check-specs.test.ts`
 
 ### UIC-TOOLING-2.3 - Structure
 
-`check-structure` shall fail on a file or directory name that is not kebab-case under `structure.names`, an `index.ts` in `src/` that does anything but re-export, a relative import from library source that leaves `src/`, an import from one layer of `src/` to a layer it does not list, a Node module imported by a browser layer, and a cycle of library modules (with `cyclesAcross`, only a cycle that spans two of its directories; type-only imports count only with `typeImportCycles`). It then adds the problems of `structure.rules`.
+`check-structure` shall fail on a file or directory name that is not kebab-case under `structure.names`, an `index.ts` in `src/` that does anything but re-export, a relative import from library source that leaves `src/`, an import from one layer of `src/` to a layer it does not list, a Node module imported by a browser layer, and a cycle of library modules (with `cyclesAcross`, only a cycle that spans two of its directories; type-only imports count only with `typeImportCycles`). Literal dynamic imports follow the same layer rules, and inline import types follow the configured type-cycle rule. It then adds the problems of `structure.rules`.
 
 Implementation: `tooling/check-structure.mjs`, `tooling/lib/imports.mjs`
 Verification: `test/tooling.test.ts`

@@ -10,6 +10,7 @@ import {
   isFenceClose,
   isTableStart,
   isThematicBreak,
+  lineContentEnd,
   readAtxHeading,
   readFence,
   readSetextLevel,
@@ -162,7 +163,8 @@ function collectParagraph(lines: readonly string[], at: number) {
 export const readParagraph: BlockReader = (lines, at, context) => {
   const { collected, index, level } = collectParagraph(lines, at);
   const rest = takeDefinitions(collected, context);
-  const text = rest.join('\n').trimEnd();
+  const content = rest.join('\n');
+  const text = content.slice(0, lineContentEnd(content));
   if (!text) return { block: null, next: index };
   if (level) return { block: createHeading(context, level, text), next: index + 1 };
   return { block: { type: 'paragraph', children: deferInlines(context, text) }, next: index };

@@ -113,7 +113,7 @@ const layouts = {
     },
   ],
   'rule problems': [
-    { id: 'mystery', type: 'unknown', label: 'Unknown type' },
+    { id: 'mystery', type: 'toString', label: 'Unknown type' },
     { id: 'field-with-children', type: 'text', label: 'Field with children', children: [] },
     {
       id: 'row-of-groups',

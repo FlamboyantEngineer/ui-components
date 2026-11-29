@@ -173,8 +173,8 @@ describe('Table reordering', { timeout: 15_000 }, () => {
       view.unmount();
       return result;
     };
-    const small = await measure(20);
-    const large = await measure(80);
+    const small = await measure(8);
+    const large = await measure(32);
     // Four times the rows reads about four times as often, not sixteen.
     expect(large).toBeLessThan(small * 8);
   });

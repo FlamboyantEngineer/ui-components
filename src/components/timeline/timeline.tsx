@@ -7,6 +7,8 @@ import type { AriaLabellingProps, ExpansionProps, SelectionProps } from '../../c
 import type { BaseProps, Key, RefProps, Selection, SelectionMode } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
+import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { TimelineChart, type TimelineChartActions } from './timeline-chart.js';
 import type {
   TimelineDependency,
@@ -93,7 +95,7 @@ type StoredSelection = ReadonlySet<Key> | 'all';
 
 function toStored(keys: Iterable<Key> | 'all' | undefined): StoredSelection | undefined {
   if (keys === undefined) return undefined;
-  return keys === 'all' ? 'all' : new Set(keys);
+  return keys === 'all' ? 'all' : new Set(materializeIterator(keys));
 }
 
 /**
@@ -124,7 +126,7 @@ function useItemSelection(
 ) {
   const { selectionMode = 'none', onSelectionChange } = props;
   const [stored, setStored] = useControllableState<StoredSelection>(
-    toStored(props.selectedKeys),
+    useKeySelection(props.selectedKeys),
     toStored(props.defaultSelectedKeys) ?? new Set(),
     onSelectionChange
       ? (keys) => onSelectionChange(new Set(resolveSelected(keys, items, selectionMode)))
@@ -153,13 +155,10 @@ function useRowExpansion(props: ExpansionProps, rows: readonly TimelineRow[]) {
   const { expandedKeys, defaultExpandedKeys, onExpandedChange } = props;
   const followsGroups = expandedKeys === undefined && defaultExpandedKeys === undefined;
   const [collapsed, setCollapsed] = useState<ReadonlySet<Key>>(() => new Set());
-  const controlled = useMemo(
-    () => (expandedKeys === undefined ? undefined : new Set(expandedKeys)),
-    [expandedKeys],
-  );
+  const controlled = useKeySet(expandedKeys);
   const [stored, setStored] = useControllableState<ReadonlySet<Key>>(
     controlled,
-    new Set(defaultExpandedKeys),
+    new Set(materializeIterator(defaultExpandedKeys ?? [])),
     onExpandedChange ? (keys) => onExpandedChange(new Set(keys)) : undefined,
   );
   const expanded = useMemo(

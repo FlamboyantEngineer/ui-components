@@ -92,23 +92,36 @@ describe('heatmap levels', () => {
   it('UIC-CHART-11.2 scales large inputs and uses four levels for a nonfinite count', () => {
     const values = Array.from({ length: 160_001 }, (_, index) => index - 80_000);
     for (const levels of [Infinity, NaN]) {
-      expect(resolveHeatmapScale(values, { levels })).toEqual({
-        low: -80_000,
-        high: 80_000,
-        levels: 4,
-        step: 40_000,
-      });
+      const scale = resolveHeatmapScale(values, { levels });
+      expect(scale.axis.domain).toEqual([-80_000, 80_000]);
+      expect(scale.levels).toBe(4);
+      expect(scale.axis.invert(1)).toBe(-40_000);
+    }
+  });
+
+  it('UIC-CHART-11.2 assigns finite levels even when the span overflows or a step underflows', () => {
+    const max = Number.MAX_VALUE;
+    const min = Number.MIN_VALUE;
+    for (const [low, middle, high] of [
+      [-max, 0, max],
+      [0, min, 2 * min],
+    ] as const) {
+      const scale = resolveHeatmapScale([low, middle, high], { levels: 4 });
+      expect([low, middle, high].map((value) => toLevel(value, scale).level)).toEqual([0, 2, 4]);
     }
   });
 
   it('UIC-CHART-11.2 bounds the scale and marks outliers at the nearest level', () => {
     const scale = resolveHeatmapScale([0, 2, 40], { minValue: 0, maxValue: 20, levels: 4 });
-    expect(scale).toEqual({ low: 0, high: 20, levels: 4, step: 5 });
+    expect(scale.axis.domain).toEqual([0, 20]);
+    expect(scale.axis.invert(1)).toBe(5);
     expect(toLevel(0, scale)).toEqual({ level: 0, outlier: undefined });
     expect(toLevel(5, scale)).toEqual({ level: 1, outlier: undefined });
     expect(toLevel(5.1, scale)).toEqual({ level: 2, outlier: undefined });
     expect(toLevel(40, scale)).toEqual({ level: 4, outlier: 'high' });
     expect(toLevel(-1, scale)).toEqual({ level: 0, outlier: 'low' });
+    const hundred = resolveHeatmapScale([0, 100], { levels: 100 });
+    expect(toLevel(7, hundred).level).toBe(7);
     const flat = resolveHeatmapScale([3, 3], { levels: 4 });
     expect(toLevel(3, flat).level).toBe(4);
   });

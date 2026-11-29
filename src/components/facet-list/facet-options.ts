@@ -26,7 +26,7 @@ interface FacetOptionsQuery {
 
 interface FacetOptions {
   /** The options to draw, in order. */
-  shown: FacetListOption[];
+  shown: readonly FacetListOption[];
   /** How many options matching the search the fold hides. */
   hiddenCount: number;
   /** How many options match the search. */
@@ -44,12 +44,17 @@ export function listFacetOptions({
   const needle = normalizeMatchText(query.trim());
   const matches = needle
     ? options.filter((option) => normalizeMatchText(option.label).includes(needle))
-    : [...options];
-  const first = new Set(firstValues ?? []);
-  const ordered = [
-    ...matches.filter((option) => first.has(option.value)),
-    ...matches.filter((option) => !first.has(option.value)),
-  ];
+    : options;
+  let ordered = matches;
+  if (firstValues?.length) {
+    const first = new Set(firstValues);
+    const selected: FacetListOption[] = [];
+    const others: FacetListOption[] = [];
+    for (const option of matches) {
+      (first.has(option.value) ? selected : others).push(option);
+    }
+    ordered = selected.concat(others);
+  }
   const isFolded = !needle && !isExpanded && ordered.length > limit;
   const shown = isFolded ? ordered.slice(0, limit) : ordered;
   return { shown, hiddenCount: ordered.length - shown.length, matchCount: matches.length };

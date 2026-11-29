@@ -117,6 +117,27 @@ describe('ChatParts part views', () => {
     );
   });
 
+  it('UIC-CHAT-25.2 accepts opaque message ids with isolated UTF-16 code units without collisions', () => {
+    const view = (messageId: string) => (
+      <ChatParts messageId={messageId} parts={[approvalCall, question]} />
+    );
+    const { container, rerender } = render(view('📄-1'));
+    expect(toolCard(container)).toHaveAttribute(
+      'id',
+      expect.stringMatching(/-%F0%9F%93%84%2D1-call-1$/),
+    );
+    const controls = new Set<string | undefined>();
+    for (const id of ['\ud800', '\ud801', '\udc00', '\ufffd', '%uD800', '\\ud800']) {
+      rerender(view(id));
+      const tool = toolCard(container);
+      const card = container.querySelector('.ui-chat-question');
+      expect(card).toHaveAttribute('id');
+      controls.add(tool?.id);
+    }
+    expect(controls.has(undefined)).toBe(false);
+    expect(controls.size).toBe(6);
+  });
+
   it('UIC-CHAT-25.2 keeps the DOM ids of two messages apart whatever hyphens their ids hold', () => {
     const call = (id: string): ChatPart => ({ ...approvalCall, id });
     const { container } = render(

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { Tree } from '../../src/components/tree/tree.js';
+import { Tree, type TreeHandle } from '../../src/components/tree/tree.js';
 import type { Key, Selection } from '../../src/core/props.js';
 import { applyTreeMove, type TreeMove } from '../../src/utils/tree-reorder.js';
 
@@ -157,13 +157,22 @@ const nestedPlaces = createNestedPlaces();
 /** Filtering and cascading selection share the same loaded, deeply nested branch. */
 export function NestedTree() {
   const [query, setQuery] = useState('');
+  const [result, setResult] = useState('');
+  const handle = useRef<TreeHandle>(null);
+  const reveal = async () => {
+    const row = await handle.current?.revealKey('nested-24');
+    if (row) setResult(row.found ? 'Found' : row.reason);
+  };
   return (
     <div data-lab-nested-tree>
       <label>
         Filter levels{' '}
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
+      <Button onPress={() => void reveal()}>Reveal Level 24</Button>{' '}
+      <output aria-label="Level 24 reveal result">{result}</output>
       <Tree
+        handleRef={handle}
         aria-label="Nested levels"
         items={nestedPlaces}
         getTextValue={name}

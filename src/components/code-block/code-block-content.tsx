@@ -11,6 +11,8 @@ import { TextMatch } from '../text-match/text-match.js';
 /** One line of a terminal block: a command typed after the prompt, or output. */
 export interface TerminalLine {
   kind: 'command' | 'output';
+  /** The original line break when it was CRLF. Other lines use the usual LF separator. */
+  lineBreak?: '\r\n' | undefined;
   /** The line without its prompt. */
   text: string;
   /**
@@ -62,7 +64,9 @@ const hooks = codeBlockHooks;
  */
 export function splitTerminalLines(code: string, prompt: string): TerminalLine[] {
   let continues = false;
-  return code.split('\n').map((line): TerminalLine => {
+  return code.split('\n').map((part, index, parts): TerminalLine => {
+    const hasCrlf = index < parts.length - 1 && part.endsWith('\r');
+    const line = hasCrlf ? part.slice(0, -1) : part;
     const read: TerminalLine = continues
       ? { kind: 'command', text: line, isContinuation: true }
       : line === prompt
@@ -70,6 +74,7 @@ export function splitTerminalLines(code: string, prompt: string): TerminalLine[]
         : line.startsWith(`${prompt} `)
           ? { kind: 'command', text: line.slice(prompt.length + 1) }
           : { kind: 'output', text: line };
+    if (hasCrlf) read.lineBreak = '\r\n';
     continues = read.kind === 'command' && endsInContinuation(read.text);
     return read;
   });
@@ -77,7 +82,10 @@ export function splitTerminalLines(code: string, prompt: string): TerminalLine[]
 
 /** What Copy and Apply use: a terminal block's commands without their prompts, or else the code. */
 export function readCodeBlockValue(code: string, commands: readonly TerminalLine[]): string {
-  return commands.length === 0 ? code : commands.map((line) => line.text).join('\n');
+  if (commands.length === 0) return code;
+  return commands
+    .map((line, index) => line.text + (index < commands.length - 1 ? (line.lineBreak ?? '\n') : ''))
+    .join('');
 }
 
 /**
@@ -123,20 +131,20 @@ interface LineProps {
   /** The line's number, drawn by the stylesheet from `data-line-number`; none without numbers. */
   number: number | null;
   kind?: TerminalLine['kind'] | undefined;
-  /** Whether a line break follows, kept inside the line so a line can be a block. */
-  isBroken: boolean;
+  /** The line break after this line, kept inside it so a line can be a block. */
+  lineBreak: string;
   children: ReactNode;
 }
 
 /** One line; its number is an empty decoration, so it never reaches the text, a selection or Copy. */
-function Line({ number, kind, isBroken, children }: LineProps) {
+function Line({ number, kind, lineBreak, children }: LineProps) {
   return (
     <span {...hooks.slot('line', { kind })}>
       {number === null ? null : (
         <span {...hooks.slot('line-number')} data-line-number={number} aria-hidden="true" />
       )}
       {children}
-      {isBroken ? '\n' : null}
+      {lineBreak}
     </span>
   );
 }
@@ -165,7 +173,11 @@ export function CodeTokens({ code, tokenize, numbered }: CodeTokensProps) {
   const lines = useMemo(() => (isNumbered ? splitTokenLines(tokens) : null), [isNumbered, tokens]);
   if (!lines) return <Tokens tokens={tokens} />;
   return lines.map((line, index) => (
-    <Line key={index} number={readLineNumber(index, numbered)} isBroken={index < lines.length - 1}>
+    <Line
+      key={index}
+      number={readLineNumber(index, numbered)}
+      lineBreak={index < lines.length - 1 ? '\n' : ''}
+    >
       <Tokens tokens={line} />
     </Line>
   ));
@@ -185,7 +197,7 @@ export function TerminalLines({ lines, prompt, numbered }: TerminalLinesProps) {
       key={index}
       number={readLineNumber(index, numbered)}
       kind={line.kind}
-      isBroken={index < lines.length - 1}
+      lineBreak={index < lines.length - 1 ? (line.lineBreak ?? '\n') : ''}
     >
       {line.kind === 'command' && !line.isContinuation ? (
         <span {...hooks.slot('prompt')} aria-hidden="true">

@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tree, type TreeHandle, type TreeProps } from './tree.js';
+import { useTreeHandle } from './tree-reveal.js';
 
 interface Node {
   id: string | number;
@@ -95,6 +96,35 @@ describe('Tree handle', () => {
     expect(await filtered().revealKey('apple')).toEqual({ found: false, reason: 'filtered' });
     // A filter reveals the ancestors of its matches.
     expect(await filtered().revealKey('pear')).toEqual({ found: true });
+  });
+
+  it('UIC-TREE-9.2 stops looking through loaded branches after it finds a visible target', async () => {
+    const children = vi.fn((node: Node) => node.children);
+    const { handle } = renderTree({ getChildren: children });
+    children.mockClear();
+    expect(await handle().revealKey('fruit')).toEqual({ found: true });
+    expect(children).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TREE-9.2 reports a collapsed descendant in a deeply loaded model', async () => {
+    let item: Node = { id: 'leaf', name: 'Leaf' };
+    for (let index = 0; index < 20_000; index += 1) {
+      item = { id: index, name: 'Folder', children: [item] };
+    }
+    const source = { items: [item], getChildren: (node: Node) => node.children };
+    const ref = createRef<TreeHandle>();
+    renderHook(() =>
+      useTreeHandle(ref, {
+        all: source,
+        shown: source,
+        expandedKeys: new Set(),
+        isVirtualized: false,
+      }),
+    );
+    await expect(ref.current?.revealKey('leaf')).resolves.toEqual({
+      found: false,
+      reason: 'collapsed',
+    });
   });
 
   it('UIC-TREE-9.3 draws an offscreen row of a virtualized tree, and settles when it unmounts', async () => {

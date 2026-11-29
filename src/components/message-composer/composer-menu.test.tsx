@@ -138,6 +138,7 @@ describe('MessageComposer menu', () => {
     await user.click(within(submenu).getByRole('menuitem', { name: 'Maria Santos' }));
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     expect(input()).toHaveValue('@Maria Santos ');
+    await waitFor(() => expect(input()).toHaveFocus());
   });
 
   it('UIC-MESSAGE-COMPOSER-5.3 inserts text at the caret and gives focus back to the input after it', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '../../src/components/badge/badge.js';
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
@@ -183,6 +183,7 @@ function Baselines() {
 /** Two revisions of a product structure, with the expansion controlled from outside. */
 function ProductStructure() {
   const [expanded, setExpanded] = useState<Set<Key>>(new Set(['drive', 'cockpit']));
+  const keys = useMemo(() => expanded.values(), [expanded]);
   return (
     <div data-lab-demo="parts">
       <Button size="sm" onPress={() => setExpanded(new Set(ALL_PARTS))}>
@@ -197,7 +198,7 @@ function ProductStructure() {
         right={BIKE_B}
         leftLabel="Revision A"
         rightLabel="Revision B"
-        expandedKeys={expanded}
+        expandedKeys={keys}
         onExpandedChange={setExpanded}
       />
     </div>

@@ -165,6 +165,7 @@ const cards = ['Alder', 'Birch', 'Cedar', 'Elm', 'Fir', 'Hazel', 'Larch'];
 function CardRow() {
   const [index, setIndex] = useState(0);
   const [perPage, setPerPage] = useState('3');
+  const [allowsSwiping, setAllowsSwiping] = useState(true);
   return (
     <div>
       <SegmentedChoice
@@ -178,13 +179,21 @@ function CardRow() {
         value={perPage}
         onChange={(value) => setPerPage(value ?? '3')}
       />
+      <label>
+        <input
+          type="checkbox"
+          checked={allowsSwiping}
+          onChange={(event) => setAllowsSwiping(event.target.checked)}
+        />
+        Allow swiping
+      </label>
       <Carousel
         aria-label="Trees"
         slidesPerPage={Number(perPage)}
         slidesPerMove={perPage === '3' ? 2 : 1}
         index={index}
         onIndexChange={setIndex}
-        allowsSwiping
+        allowsSwiping={allowsSwiping}
         data-lab-carousel="cards"
       >
         {cards.map((card) => (

@@ -18,6 +18,21 @@ describe('listFacetOptions', () => {
     expect(listFacetOptions({ ...base, limit: 10 }).hiddenCount).toBe(0);
   });
 
+  it('UIC-FACET-LIST-1.4 folds a long list without reading or sorting its unselected values', () => {
+    let valueReads = 0;
+    const options = Array.from({ length: 1000 }, (_, index) => ({
+      label: String(index),
+      get value() {
+        valueReads += 1;
+        return String(index);
+      },
+    }));
+    const result = listFacetOptions({ ...base, options, firstValues: [] });
+    expect(labels(result)).toEqual(['0', '1', '2']);
+    expect(result.hiddenCount).toBe(997);
+    expect(valueReads).toBe(0);
+  });
+
   it('UIC-FACET-LIST-1.3 shows every match of a query, ignoring case', () => {
     const result = listFacetOptions({ ...base, query: ' LI ' });
     expect(labels(result)).toEqual(['Lisbon', 'Lima']);

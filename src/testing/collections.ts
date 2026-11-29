@@ -16,6 +16,16 @@ export async function toggleTreeItem(user: TestUser, tree: Element, name: NameMa
   await user.click(button);
 }
 
+const tableSelector = 'table, [role="table"], [role="grid"], [role="treegrid"]';
+
+/** A matching accessible name belonging to this grid, excluding any table rendered inside a cell. */
+function tableName(table: Element, name: NameMatch) {
+  if (!table.matches(tableSelector)) return name;
+  return (text: string, element: Element | null) =>
+    element?.closest(tableSelector) === table &&
+    (typeof name === 'string' ? text === name : text.search(name) >= 0);
+}
+
 /**
  * The cell of a table or grid at the row named `rowName` (rows are named by their row header) and
  * the column whose header is named `columnName`.
@@ -26,11 +36,12 @@ export function getTableCell(
   columnName: NameMatch,
 ): HTMLElement {
   const queries = within(table as HTMLElement);
-  const header = queries.getByRole('columnheader', { name: columnName });
+  const header = queries.getByRole('columnheader', { name: tableName(table, columnName) });
   const headerRow = header.closest('tr, [role="row"]');
+  const owner = { name: tableName(table, rowName) };
   const row =
-    queries.queryByRole('rowheader', { name: rowName })?.closest('tr, [role="row"]') ??
-    queries.getByRole('row', { name: rowName });
+    queries.queryByRole('rowheader', owner)?.closest('tr, [role="row"]') ??
+    queries.getByRole('row', owner);
   const cells = cellsOf(row);
   const position = headerRow ? cellsOf(headerRow).indexOf(header) : -1;
   const column = header.getAttribute('aria-colindex') ?? String(position + 1);

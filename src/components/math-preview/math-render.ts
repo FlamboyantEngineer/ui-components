@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
+import { useGeneration } from '../../utils/use-generation.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { renderMathMarkup } from './math-markup.js';
 
@@ -24,8 +25,8 @@ export type MathRenderer = (
 export type MathPreviewStatus = 'empty' | 'pending' | 'ready' | 'invalid';
 
 interface Typeset {
-  /** The source and display the answer is for. */
-  key: string;
+  /** The typesetting request that produced this answer. */
+  generation: number;
   math: ReactNode;
   message: string | null;
 }
@@ -59,51 +60,53 @@ export function useMathRender(options: {
 }) {
   const { source, display, maxLength } = options;
   const rendererRef = useLatest(options.renderer);
-  const key = `${display}\n${source}`;
   const isEmpty = source.trim() === '';
   const isTooLong = source.length > maxLength;
+  const generation = useGeneration(isTooLong || isEmpty ? null : `${display}\n${source}`);
   const [typeset, setTypeset] = useState<Typeset | null>(null);
   useEffect(() => {
     if (isEmpty || isTooLong) return undefined;
     let isCurrent = true;
-    const settle = (next: Typeset) => {
-      if (isCurrent) setTypeset(next);
-    };
     Promise.resolve()
       .then(() => rendererRef.current(source, { displayMode: display === 'display' }))
       .then(
-        (answer) =>
-          settle(
+        (answer) => {
+          if (!isCurrent) return;
+          setTypeset(
             answer.ok
-              ? { key, math: renderMathMarkup(answer.mathml), message: null }
-              : { key, math: null, message: answer.message },
-          ),
-        (error: unknown) =>
-          settle({
-            key,
-            math: null,
-            message: error instanceof Error ? error.message : String(error),
-          }),
+              ? { generation, math: renderMathMarkup(answer.mathml), message: null }
+              : { generation, math: null, message: answer.message },
+          );
+        },
+        (error: unknown) => {
+          if (isCurrent) {
+            setTypeset({
+              generation,
+              math: null,
+              message: error instanceof Error ? error.message : String(error),
+            });
+          }
+        },
       );
     return () => {
       isCurrent = false;
     };
-  }, [key, source, display, isEmpty, isTooLong, rendererRef]);
-  return readPreview({ typeset, key, isEmpty, isTooLong });
+  }, [generation, source, display, isEmpty, isTooLong, rendererRef]);
+  return readPreview({ typeset, generation, isEmpty, isTooLong });
 }
 
 /** What the preview shows for the latest typeset answer and the current source. */
 function readPreview(options: {
   typeset: Typeset | null;
-  key: string;
+  generation: number;
   isEmpty: boolean;
   isTooLong: boolean;
 }): MathPreviewState {
-  const { typeset, key } = options;
+  const { typeset, generation } = options;
   const base = { math: null, message: null, isStale: false, isTooLong: false };
   if (options.isEmpty) return { ...base, status: 'empty' };
   if (options.isTooLong) return { ...base, status: 'invalid', isTooLong: true };
-  const isCurrent = typeset?.key === key;
+  const isCurrent = typeset?.generation === generation;
   if (isCurrent && typeset.message !== null) {
     return { ...base, status: 'invalid', message: typeset.message };
   }

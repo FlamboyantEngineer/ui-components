@@ -341,6 +341,18 @@ function CustomValueReset() {
       </Field>
       <Button onPress={() => state.setValue(new Set(['blue']))}>Pick blue</Button>
       <Button type="reset">Reset</Button>
+      <button
+        type="button"
+        onClick={(event) => {
+          const form = event.currentTarget.form;
+          if (!form) return;
+          form.reset();
+          form.addEventListener('reset', (reset) => reset.preventDefault(), { once: true });
+          form.reset();
+        }}
+      >
+        Reset, then cancel a second reset
+      </button>
     </form>
   );
 }

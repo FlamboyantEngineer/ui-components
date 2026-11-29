@@ -327,6 +327,26 @@ function LogarithmicScale() {
       />
       <LabOutput name="Sample size">{value}</LabOutput>
       <NumberField
+        display="slider"
+        label="Magnitude"
+        scale="logarithmic"
+        minValue={1e-200}
+        maxValue={1e200}
+        defaultValue={1}
+        formatOptions={{ notation: 'scientific' }}
+        description="A value of one sits halfway between ten to the powers of −200 and 200."
+      />
+      <NumberField
+        display="slider"
+        label="Net balance"
+        minValue={-1e308}
+        maxValue={1e308}
+        defaultValue={5e307}
+        fillOffset={0}
+        formatOptions={{ notation: 'scientific' }}
+        marks={[{ value: 0, label: 'Zero' }]}
+      />
+      <NumberField
         range
         display="slider"
         label="Band"

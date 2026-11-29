@@ -61,6 +61,30 @@ function highlight(container: HTMLElement) {
 }
 
 describe('CodeEditor', () => {
+  it('UIC-CODE-EDITOR-1.1 keeps a rejected edit’s caret out of a replacement source', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const editor = (value: string) => (
+      <CodeEditor
+        variant="surface"
+        aria-label="Source"
+        value={value}
+        onChange={onChange}
+        indentWithTab
+        indent={4}
+      />
+    );
+    const { rerender } = render(editor('abc'));
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Source' });
+    await user.click(input);
+    await user.keyboard('{End}{Tab}');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('abc ');
+    const replacement = 'A different document';
+    rerender(editor(replacement));
+    expect(input).toHaveValue(replacement);
+    expect(input.selectionStart).toBe(replacement.length);
+  });
+
   it('UIC-CODE-EDITOR-1.1 edits the source in a text area over a hidden highlighted copy', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

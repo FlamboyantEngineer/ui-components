@@ -20,7 +20,7 @@ Verification: `src/components/math-preview/math-preview.test.tsx`, `e2e/math-pre
 
 ### UIC-MATH-PREVIEW-1.3 - Latest source wins
 
-Each new source or display shall typeset again. An answer for an older source, or one that arrives after unmounting, is dropped, so out-of-order answers never replace a newer preview. While newer source typesets, the last typeset math stays shown and the root publishes `data-stale="true"`. Each preview holds its own state, so several on a page are independent.
+Each new source or display shall typeset again. Returning to an earlier source starts a new pending request, even when its previous math is still visible. An answer for an older source, or one that arrives after unmounting, is dropped, so out-of-order answers never replace a newer preview. While newer source typesets, the last typeset math stays shown and the root publishes `data-stale="true"`. Each preview holds its own state, so several on a page are independent.
 
 Implementation: `src/components/math-preview/math-render.ts`
 Verification: `src/components/math-preview/math-preview.test.tsx`

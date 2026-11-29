@@ -100,7 +100,7 @@ function SlowDemo() {
     <div data-lab-demo="slow" style={column}>
       <MathField
         label="Slow renderer"
-        description="This renderer answers after 800 ms: the last math stays shown, marked stale."
+        description="This renderer takes 800 ms. Type a character and delete it before the answer arrives. The previous math stays marked stale until the restored source finishes."
         value={source}
         onChange={setSource}
         renderer={slowRenderer}

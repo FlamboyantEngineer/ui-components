@@ -64,6 +64,7 @@ function StateSample({ state }: { state: (typeof states)[number] }) {
 }
 
 function ReportColumns() {
+  const [fixedColumns] = useState(() => ['size'].values());
   const [value, setValue] = useState<Key[]>(['name', 'status']);
   return (
     <>
@@ -74,7 +75,7 @@ function ReportColumns() {
         onChange={setValue}
         availableLabel="Hidden columns"
         chosenLabel="Shown columns"
-        disabledKeys={['size']}
+        disabledKeys={fixedColumns}
         reorderable
         data-lab-field="columns"
       />

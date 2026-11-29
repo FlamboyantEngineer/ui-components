@@ -340,6 +340,9 @@ function EditingEditor() {
       <button type="button" data-lab-after="editing">
         After the editor
       </button>
+      <button type="button" onClick={() => setValue('let basket = []')}>
+        Replace the source
+      </button>
     </>
   );
 }
@@ -520,7 +523,7 @@ mountLab(
       </LabSection>
       <LabSection
         title="Editing keys, search and completion sources"
-        description="Tab replaces a selection within one line with spaces to the next stop, or indents selected lines by four spaces. Shift+Tab removes indentation and keeps a caret inside those spaces on the same line. Escape then Tab leaves; brackets and quotes pair up; Enter keeps the indentation; the bracket at the caret and its partner are marked. Ctrl+F finds and replaces; Ctrl+Z in the source undoes each Replace or Replace all as one step. Typing or Ctrl+Space asks the source: statements with snippets (Tab moves between fields until Escape, an undo or an edit outside the field ends it), or fields after fruit. Keys an input method uses to pick or confirm a candidate stay with it."
+        description="Tab replaces a selection within one line with spaces to the next stop, or indents selected lines by four spaces. Shift+Tab removes indentation and keeps a caret inside those spaces on the same line. Escape then Tab leaves; brackets and quotes pair up, and a quote typed after a word such as café stays single; Enter keeps the indentation; the bracket at the caret and its partner are marked. Ctrl+F finds and replaces; Ctrl+Z in the source undoes each Replace or Replace all as one step. Typing or Ctrl+Space asks the source: statements with snippets (Tab moves between fields until Escape, an undo or an edit outside the field ends it), or fields after fruit. Keys an input method uses to pick or confirm a candidate stay with it."
       >
         <EditingEditor />
       </LabSection>

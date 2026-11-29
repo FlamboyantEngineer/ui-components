@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { readTreeChildren } from '../../utils/tree-reorder.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { useTreeItemRenderer } from './tree-item.js';
 import type {
@@ -200,21 +201,10 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
   });
   // A sectioned tree does not reorder (UIC-TREE-8.1).
   const reorder = features.getSection ? undefined : state.reorder;
-  const disabledKeys = useMemo(
-    () => (state.disabledKeys ? new Set(state.disabledKeys) : undefined),
-    [state.disabledKeys],
-  );
-  const defaultSelectedKeys = useMemo(
-    () =>
-      features.selection.defaultSelectedKeys === 'all'
-        ? ('all' as const)
-        : features.selection.defaultSelectedKeys && new Set(features.selection.defaultSelectedKeys),
-    [features.selection.defaultSelectedKeys],
-  );
+  const disabledKeys = useKeySet(state.disabledKeys);
   const selection = useTreeSelection({
     ...features.selection,
     selectionMode: parts.aria.selectionMode,
-    defaultSelectedKeys,
     items: state.items,
     getChildren: getAllChildren,
     disabledKeys,

@@ -16,8 +16,10 @@ interface TreeCompareNavigationOptions<T extends CompareTreeNode> {
 }
 
 function findRowElement(tree: HTMLElement | null, key: Key): HTMLElement | undefined {
-  const rows = tree?.querySelectorAll<HTMLElement>('[role="row"]') ?? [];
-  return [...rows].find((row) => row.getAttribute('data-key') === toCollectionKey(key));
+  return (
+    tree?.querySelector<HTMLElement>(`[role="row"][data-key="${toCollectionKey(key)}"]`) ??
+    undefined
+  );
 }
 
 /**
@@ -53,6 +55,7 @@ export function useTreeCompareNavigation<T extends CompareTreeNode>(
       ancestor = index.parent.get(ancestor);
     }
     currentKey.current = key;
+    pendingKey.current = null;
     if (hidden.length === 0 && focusRow(key)) return;
     pendingKey.current = key;
     setExpandedKeys(new Set([...expandedKeys, ...hidden.reverse()]));
@@ -70,7 +73,10 @@ export function useTreeCompareNavigation<T extends CompareTreeNode>(
       const key = row?.getAttribute('data-key');
       const focused =
         key === null || key === undefined ? undefined : index.byId.get(fromCollectionKey(key));
-      if (focused) currentKey.current = focused.id;
+      if (focused) {
+        currentKey.current = focused.id;
+        pendingKey.current = null;
+      }
     },
   };
 }

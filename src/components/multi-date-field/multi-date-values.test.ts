@@ -42,4 +42,13 @@ describe('multi-date values', () => {
     // Repeats count once.
     expect(findDatesIssue(['2026-04-01', '2026-04-01', '2026-04-02'], rules)).toBeNull();
   });
+  it('UIC-MULTI-DATE-FIELD-1.4 ignores unreadable bounds just as the calendar does', () => {
+    const selected = ['2026-04-12'];
+    expect(findDatesIssue(selected, { minValue: 'later', maxValue: '0000-01-01' })).toBeNull();
+    expect(findDatesIssue(selected, { minValue: '2026-04-31', maxValue: '2026-04-10' })).toEqual({
+      kind: 'bound',
+      bound: 'max',
+      limit: '2026-04-10',
+    });
+  });
 });

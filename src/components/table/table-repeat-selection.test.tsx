@@ -10,6 +10,27 @@ const rows = [
 ];
 const columns = [{ id: 'name', header: 'Name' }];
 
+it('UIC-TABLE-3.1 UIC-COMPOSITION-4.1 follows controlled row and disabled key arrays changed in place', () => {
+  const selectedKeys = ['alpha'];
+  const disabledKeys = ['blue'];
+  const view = () => (
+    <Table
+      aria-label="Rows"
+      rows={rows}
+      columns={columns}
+      selectionMode="multiple"
+      selectedKeys={selectedKeys}
+      disabledKeys={disabledKeys}
+    />
+  );
+  const { rerender } = render(view());
+  selectedKeys[0] = 'blue';
+  disabledKeys[0] = 'alpha';
+  rerender(view());
+  expect(screen.getByRole('row', { name: 'Blue' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('row', { name: 'Alpha' })).toHaveAttribute('aria-disabled', 'true');
+});
+
 it.each([undefined, false, true])(
   'UIC-TABLE-3.5 reports repeated pointer and keyboard selection only when enabled=%s',
   async (enabled) => {

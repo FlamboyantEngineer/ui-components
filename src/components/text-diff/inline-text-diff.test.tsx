@@ -9,6 +9,18 @@ import {
 } from './inline-word-diff.js';
 
 describe('text diff helpers', () => {
+  it('UIC-TEXT-DIFF-4.2 keeps no characters for limits below one', () => {
+    expect(
+      createInlineTextDiffExcerpt('long prefix 🙂 tail', 'long prefix 🙃 tail', {
+        context: 0.5,
+        run: 1,
+      }),
+    ).toEqual([
+      { kind: 'removed', text: '🙂' },
+      { kind: 'added', text: '🙃' },
+    ]);
+  });
+
   it('UIC-TEXT-DIFF-4.1 splits around one contiguous change', () => {
     expect(splitTextDiff('The red apple', 'The green apple')).toEqual({
       prefix: 'The ',

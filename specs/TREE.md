@@ -72,7 +72,7 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-ari
 
 The selection props (`selectionMode`, `selectionBehavior`, `selectedKeys`, `defaultSelectedKeys`, `disallowEmptySelection`, and `onSelectionChange` with the new `Selection`) shall select rows: selected rows carry `aria-selected` and `data-selected`. Rows in `disabledKeys` carry `aria-disabled` and `data-disabled` and cannot be selected, activated or expanded.
 
-Initial selection and disabled key iterables are read once for the model and primitive, so a one-shot generator has the same effect as a set or array.
+Initial selection and disabled key iterables are read once for the model and primitive, so a one-shot generator has the same effect as a set or array. The current contents of controlled expansion, selection and disabled key collections apply on rerender, including propagated selection; one-shot iterators retain their keys.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-aria-keys.ts`
 Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-aria-keys.test.tsx`
@@ -242,7 +242,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 
 ### UIC-TREE-9.2 - Rows the tree does not show
 
-A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. The handle never expands rows or loads children; the caller does that and reveals again.
+A row the tree does not show shall resolve `{ found: false, reason }`: `missing` when no loaded item has the id (children not loaded yet included), `filtered` when the filter hides it, and `collapsed` when a collapsed ancestor holds it; the ancestors a filter reveals count as expanded. The handle never expands rows or loads children; the caller does that and reveals again. Lookup walks loaded descendants iteratively and stops when it finds the requested row, including under a collapsed ancestor.
 
 Implementation: `src/components/tree/tree-reveal.ts`
 Verification: `src/components/tree/tree-reveal.test.tsx`

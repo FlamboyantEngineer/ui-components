@@ -51,8 +51,15 @@ export function createLinkService(actions: LinkServiceActions): PdfLinkService {
       // Links in a document are the author's, not this site's: search engines do not follow them.
       link.rel = mergeSafeRel(link.target, 'nofollow') ?? '';
     },
-    getDestinationHash: (destination) =>
-      typeof destination === 'string' && destination ? `#${encodeURIComponent(destination)}` : '#',
+    getDestinationHash(destination) {
+      if (typeof destination !== 'string' || !destination) return '#';
+      try {
+        return `#${encodeURIComponent(destination)}`;
+      } catch {
+        // An unmatched surrogate has no URI spelling. The engine can still follow its raw name.
+        return '#';
+      }
+    },
     getAnchorUrl: (hash) => hash || '#',
     goToDestination: (destination) => actions.followDestination(destination),
     executeNamedAction(action) {

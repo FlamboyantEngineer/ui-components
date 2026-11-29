@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Key } from '../../core/props.js';
 import { toAnchorTop } from './anchor-geometry.js';
 import { AnnotationContext } from './annotation-context.js';
@@ -54,6 +54,10 @@ function MenuCards({ clearsActiveOnBlur }: { clearsActiveOnBlur?: boolean }) {
   );
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('AnnotationMargin', () => {
   it('UIC-ANNOTATION-LAYER-2.10 opens a card menu without making the card active', async () => {
     const user = userEvent.setup();
@@ -83,6 +87,22 @@ describe('AnnotationMargin', () => {
     expect(screen.getByRole('status')).toHaveTextContent('first');
     await user.click(screen.getByRole('button', { name: 'Outside' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('null'));
+  });
+
+  it('UIC-ANNOTATION-LAYER-2.9 cancels a pending blur clear when the host disables it', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<MenuCards clearsActiveOnBlur />);
+    act(() => {
+      screen.getByRole('button', { name: 'Note first' }).focus();
+    });
+    act(() => {
+      screen.getByRole('button', { name: 'Outside' }).focus();
+    });
+    rerender(<MenuCards clearsActiveOnBlur={false} />);
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('first');
   });
 
   it('UIC-ANNOTATION-LAYER-2.2 finds the first anchor line in a large set of rectangles', () => {

@@ -23,38 +23,58 @@ export interface TextDiffExcerptOptions {
   run?: number | undefined;
 }
 
+/** Whether a UTF-16 offset lies between the two units of one code point. */
+function splitsPair(text: string, at: number): boolean {
+  const before = text.charCodeAt(at - 1);
+  const after = text.charCodeAt(at);
+  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+}
+
 function shorten(value: string, limit: number, keepEnd: boolean): string {
-  const characters = Array.from(value);
-  if (characters.length <= limit) return value;
-  // Nothing kept, so no ellipsis either (`slice(-0)` would keep everything).
-  if (limit <= 0) return '';
-  return keepEnd
-    ? `…${characters.slice(-limit).join('')}`
-    : `${characters.slice(0, limit).join('')}…`;
+  const count = Math.trunc(limit);
+  if (!(count > 0)) return '';
+  if (value.length <= count) return value;
+  // Only visit the characters the excerpt can keep, from the end nearest the change.
+  const step = keepEnd ? -1 : 1;
+  const boundary = keepEnd ? 0 : value.length;
+  let cut = keepEnd ? value.length : 0;
+  for (let used = 0; used < count; used += 1) {
+    cut += step;
+    if (splitsPair(value, cut)) cut += step;
+    if (cut === boundary) return value;
+  }
+  return keepEnd ? `…${value.slice(cut)}` : `${value.slice(0, cut)}…`;
 }
 
 /**
  * Splits two values around their one contiguous change: the longest common prefix and suffix are
- * kept, and the middle of each value is what was removed and added. Compares by code point.
+ * kept, and the middle of each value is what was removed and added. A cut never divides a code point.
  */
 export function splitTextDiff(before: string, after: string): TextDiffParts {
-  const left = Array.from(before);
-  const right = Array.from(after);
   let start = 0;
-  while (start < left.length && start < right.length && left[start] === right[start]) start += 1;
-  let end = 0;
+  const shorter = Math.min(before.length, after.length);
+  while (start < shorter && before.charCodeAt(start) === after.charCodeAt(start)) start += 1;
+  if (splitsPair(before, start) || splitsPair(after, start)) start -= 1;
+
+  let leftEnd = before.length;
+  let rightEnd = after.length;
   while (
-    start + end < left.length &&
-    start + end < right.length &&
-    left[left.length - 1 - end] === right[right.length - 1 - end]
+    leftEnd > start &&
+    rightEnd > start &&
+    before.charCodeAt(leftEnd - 1) === after.charCodeAt(rightEnd - 1)
   ) {
-    end += 1;
+    leftEnd -= 1;
+    rightEnd -= 1;
+  }
+  if (splitsPair(before, leftEnd) || splitsPair(after, rightEnd)) {
+    leftEnd += 1;
+    rightEnd += 1;
   }
   return {
-    prefix: right.slice(0, start).join(''),
-    removed: left.slice(start, left.length - end).join(''),
-    added: right.slice(start, right.length - end).join(''),
-    suffix: end > 0 ? right.slice(-end).join('') : '',
+    prefix: after.slice(0, start),
+    removed: before.slice(start, leftEnd),
+    added: after.slice(start, rightEnd),
+    suffix: after.slice(rightEnd),
   };
 }
 

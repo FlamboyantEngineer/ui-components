@@ -65,6 +65,17 @@ function neighbourOf<D>(layout: FormLayoutValue<D>, id: string): string | null {
   return siblings[found.index + 1]?.id ?? siblings[found.index - 1]?.id ?? found.parentId ?? null;
 }
 
+/** Whether a palette subtree would repeat an id within itself or in the host's current layout. */
+function repeatsNodeId<D>(layout: FormLayoutValue<D>, node: FormLayoutNode<D>): boolean {
+  if (!node.children?.length) return findFormLayoutNode(layout, node.id) !== null;
+  const ids = new Set(flattenFormLayout(layout).map((item) => item.id));
+  for (const item of flattenFormLayout([node])) {
+    if (ids.has(item.id)) return true;
+    ids.add(item.id);
+  }
+  return false;
+}
+
 /** Moves focus to the node `id` names, or the canvas for null, once the edit has rendered. */
 function useNodeFocus(canvasRef: RefObject<HTMLDivElement | null>) {
   const requestFocus = useFocusRequest();
@@ -140,7 +151,7 @@ function useFormLayoutEdits<D>({
     )
       return;
     const node = entry.create();
-    if (findFormLayoutNode(layout, node.id)) return;
+    if (repeatsNodeId(layout, node)) return;
     place(node, insertFormLayoutNode(layout, node, to), { to, kind: 'insert' });
   };
   const remove = (id: string) => {

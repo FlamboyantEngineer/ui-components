@@ -3,25 +3,13 @@
 import { type Ref, useRef } from 'react';
 import type { CollectionRevealMiss } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { type RevealLayout, useCollectionHandle } from '../../utils/use-collection-handle.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import type { TreeHandle, TreeItemData } from './tree-props.js';
 
 type ReadChildren<T> = (item: T) => readonly T[] | undefined;
-
-/** The ids from the top-level item down to the item with `key`, or `null` without one. */
-function findPath<T extends TreeItemData>(
-  items: readonly T[],
-  { key, getChildren }: { key: Key; getChildren: ReadChildren<T> },
-): Key[] | null {
-  for (const item of items) {
-    if (item.id === key) return [item.id];
-    const below = findPath(getChildren(item) ?? [], { key, getChildren });
-    if (below) return [item.id, ...below];
-  }
-  return null;
-}
 
 interface TreeHandleOptions<T extends TreeItemData> {
   /** Every item, as the caller gives them, and how to reach their children. */
@@ -43,12 +31,28 @@ function locateTreeItem<T extends TreeItemData>(
   key: Key,
   { all, shown, expandedKeys }: Omit<TreeHandleOptions<T>, 'isVirtualized' | 'ref'>,
 ): CollectionRevealMiss | null {
-  let isKnown = false;
-  for (const item of walkTree(all.items, all.getChildren)) isKnown ||= item.id === key;
-  if (!isKnown) return 'missing';
-  const path = findPath(shown.items, { key, getChildren: shown.getChildren });
-  if (!path) return 'filtered';
-  return path.slice(0, -1).every((id) => expandedKeys.has(id)) ? null : 'collapsed';
+  const levels = [{ items: shown.items, index: 0, isVisible: true }];
+  while (levels.length > 0) {
+    const level = requireDefined(levels.at(-1));
+    const item = level.items[level.index++];
+    if (!item) {
+      levels.pop();
+      continue;
+    }
+    if (item.id === key) return level.isVisible ? null : 'collapsed';
+    const children = shown.getChildren(item);
+    if (children?.length) {
+      levels.push({
+        items: children,
+        index: 0,
+        isVisible: level.isVisible && expandedKeys.has(item.id),
+      });
+    }
+  }
+  if (all.items !== shown.items || all.getChildren !== shown.getChildren) {
+    for (const item of walkTree(all.items, all.getChildren)) if (item.id === key) return 'filtered';
+  }
+  return 'missing';
 }
 
 /**

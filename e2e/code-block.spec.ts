@@ -119,15 +119,21 @@ test.describe('Code Block lab', () => {
       '{ "city": "Lisbon", "nights": 3 }',
     );
     const terminal = page.locator('[data-lab-demo="terminal"]');
-    await terminal.getByRole('button', { name: 'Copy commands' }).click();
+    await terminal
+      .getByRole('group', { name: 'Terminal', exact: true })
+      .getByRole('button', { name: 'Copy commands' })
+      .click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       'npm install trip-kit\nnpx trip-kit plan --to Porto',
     );
     const custom = terminal.getByRole('group', { name: 'PowerShell' });
-    await expect(custom.locator('.ui-code-block__prompt')).toHaveText('PS> ');
-    await expect(custom.locator('.ui-code-block__prompt')).toHaveCSS('user-select', 'none');
-    await custom.getByRole('button', { name: 'Copy command' }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Get-Date');
+    const prompts = custom.locator('.ui-code-block__prompt');
+    await expect(prompts).toHaveText(['PS> ', 'PS> ']);
+    await expect(prompts.first()).toHaveCSS('user-select', 'none');
+    await custom.getByRole('button', { name: 'Copy commands' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'Get-Date\r\nGet-Location',
+    );
     await expect(terminal.getByRole('button', { name: 'Copy output' })).toBeVisible();
   });
 

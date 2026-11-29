@@ -16,6 +16,7 @@ import {
   FieldValueTrigger,
   useFieldControl,
 } from '../field/field.js';
+import { AlphaValue, type ColorFieldAlphaScale } from './color-field-alpha.js';
 import { ColorEntry } from './color-field-entry.js';
 import { colorFieldHooks as hooks } from './color-field-hooks.js';
 import { type ColorFieldHueControl, ColorFieldPanel } from './color-field-panel.js';
@@ -55,6 +56,8 @@ export interface ColorFieldProps extends FieldInputProps<string | null>, ColorFi
    * an opaque one, and an opaque color stays opaque.
    */
   allowsTransparency?: boolean | undefined;
+  /** Show and edit opacity as 0–255 or 0.00–1.00. Without a scale, the picker uses percentages. */
+  alphaScale?: ColorFieldAlphaScale | undefined;
   /** Preset colors the picker offers as swatches. */
   swatches?: readonly string[] | undefined;
   /** Adds a picker button that samples a color from the screen, where the browser can. */
@@ -71,6 +74,7 @@ interface ColorTriggerProps {
   /** The value as a CSS color, or `null` without one. */
   color: string | null;
   text: string;
+  alphaScale: ColorFieldAlphaScale | undefined;
 }
 
 /** A value that is no color, such as one loaded from elsewhere, is invalid rather than empty. */
@@ -89,19 +93,48 @@ const emptyPickerColor = '#808080';
  * Backspace or Delete clears an optional value; every other key goes on to the field, for its undo
  * chords.
  */
-function ColorTrigger({ control, state, color, text }: ColorTriggerProps) {
+function ColorTrigger({ control, state, color, text, alphaScale }: ColorTriggerProps) {
+  const readout = alphaScale && color ? <AlphaValue color={color} scale={alphaScale} /> : null;
   return (
     <FieldValueTrigger control={control} state={state} hook={hooks.slot('trigger')}>
-      {(valueId) => (
-        <>
-          <ColorSwatch color={color} size="sm" className={hooks.slotClass('swatch')} />
-          <span {...hooks.slot('value', { placeholder: color === null })} id={valueId}>
+      {(valueId) => {
+        const value = (
+          <span
+            {...hooks.slot('value', { placeholder: color === null })}
+            id={readout ? undefined : valueId}
+          >
             {text}
           </span>
-        </>
-      )}
+        );
+        return (
+          <>
+            <ColorSwatch color={color} size="sm" className={hooks.slotClass('swatch')} />
+            {readout ? (
+              <span id={valueId}>
+                {value} {readout}
+              </span>
+            ) : (
+              value
+            )}
+          </>
+        );
+      }}
     </FieldValueTrigger>
   );
+}
+
+/** The displayed color stays copyable when the separate opacity readout carries the rounding. */
+function getColorDisplay(
+  color: string | null,
+  format: ColorFieldFormat,
+  {
+    allowsTransparency,
+    alphaScale,
+  }: { allowsTransparency: boolean; alphaScale: ColorFieldAlphaScale | undefined },
+) {
+  const preserveAlpha = alphaScale !== undefined;
+  const text = color ? formatColor(color, format, { allowsTransparency, preserveAlpha }) : '';
+  return { color, alphaScale, text };
 }
 
 /**
@@ -173,6 +206,7 @@ export function ColorField({
   allowsEyeDropper = false,
   allowsTyping = false,
   allowsTransparency = false,
+  alphaScale,
   hueControl = 'slider',
   placeholder,
   autoComplete,
@@ -194,9 +228,8 @@ export function ColorField({
     valueFormat,
     allowsTransparency,
   });
-  const triggerText = color
-    ? formatColor(color, shownFormat, allowsTransparency)
-    : shownPlaceholder;
+  const display = getColorDisplay(color, shownFormat, { allowsTransparency, alphaScale });
+  const trigger = { ...display, text: display.text || shownPlaceholder };
   return (
     <Field
       {...field}
@@ -212,15 +245,14 @@ export function ColorField({
                 control={control}
                 state={state}
                 label={field.label}
-                color={color}
-                format={shownFormat}
+                {...display}
                 valueFormat={valueFormat}
                 allowsTransparency={allowsTransparency}
                 placeholder={shownPlaceholder}
                 textInput={{ autoComplete, inputMode, spellCheck, enterKeyHint }}
               />
             ) : (
-              <ColorTrigger control={control} state={state} color={color} text={triggerText} />
+              <ColorTrigger {...trigger} control={control} state={state} />
             )}
             <ColorFieldPanel
               label={field.label}
@@ -229,6 +261,7 @@ export function ColorField({
               formats={formats}
               onFormatChange={setFormat}
               showsAlpha={showsAlpha}
+              alphaScale={alphaScale}
               swatches={swatches}
               allowsEyeDropper={allowsEyeDropper}
               hueControl={hueControl}
@@ -241,5 +274,6 @@ export function ColorField({
   );
 }
 
+export type { ColorFieldAlphaScale } from './color-field-alpha.js';
 export type { ColorFieldHueControl } from './color-field-panel.js';
 export type { ColorFieldFormat } from './color-values.js';

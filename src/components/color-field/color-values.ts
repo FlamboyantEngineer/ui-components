@@ -82,17 +82,21 @@ export function toColorText(value: string | null | undefined): string | null {
  * A color text written in a format, with its alpha while transparency is allowed or the color is
  * translucent: a decimal alpha to two decimals, so a hex alpha (`80`) reads `0.5` rather than
  * `0.5019607843137255`. Hex keeps its exact alpha byte, as its digits are edited as they are. Text
- * that is no color is kept.
+ * that is no color is kept. A separate opacity readout can carry rounding, leaving this text exact.
  */
 export function formatColor(
   text: string,
   format: ColorFieldFormat,
-  allowsTransparency = false,
+  {
+    allowsTransparency = false,
+    preserveAlpha = false,
+  }: { allowsTransparency?: boolean; preserveAlpha?: boolean } = {},
 ): string {
   const color = attemptParse(text);
   if (!color) return text;
   const notation = toNotation(color, format, allowsTransparency);
   if (format === 'hex') return toHexText(color, notation);
+  if (preserveAlpha) return color.toString(notation);
   const alpha = color.getChannelValue('alpha');
   return color.withChannelValue('alpha', Math.round(alpha * 100) / 100).toString(notation);
 }

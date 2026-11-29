@@ -13,7 +13,7 @@ Verification: `src/utils/pivot.test.ts`
 
 ### UIC-PIVOT-TABLE-1.2 - Aggregation
 
-Each value (`PivotValue`) of the layout shall aggregate its `field` over a set of records by its `aggregate`, `sum` by default: `count` counts the non-empty values, `sum`, `min`, `max` and `average` read the finite numbers and give `null` without one, and a function receives every value of the field (empty ones included, a field the record lacks as `undefined`, read as in UIC-PIVOT-TABLE-1.1) and returns a number or `null`. Aggregates (`PivotAggregates`) list one number or `null` per value, in layout order.
+Each value (`PivotValue`) of the layout shall aggregate its `field` over a set of records by its `aggregate`, `sum` by default: `count` counts the non-empty values, `sum`, `min`, `max` and `average` read the finite numbers and give `null` without one, and a function receives every value of the field (empty ones included, a field the record lacks as `undefined`, read as in UIC-PIVOT-TABLE-1.1) and returns a number or `null`. An average stays finite even when the sum of the finite inputs overflows. Aggregates (`PivotAggregates`) list one number or `null` per value, in layout order.
 
 Built-in numeric aggregates shall not depend on the runtime limit on function arguments.
 

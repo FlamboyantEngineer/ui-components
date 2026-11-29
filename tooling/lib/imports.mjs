@@ -49,12 +49,23 @@ export function isReExportOnly(source) {
  */
 export function moduleImports(source) {
   const found = [];
-  for (const statement of source.statements) {
-    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
-    const specifier = statement.moduleSpecifier;
-    if (!specifier || !ts.isStringLiteral(specifier)) continue;
-    found.push({ specifier: specifier.text, typeOnly: isTypeOnly(statement) });
+  /** @param {ts.Node} node */
+  function visit(node) {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      const specifier = node.moduleSpecifier;
+      if (specifier && ts.isStringLiteral(specifier))
+        found.push({ specifier: specifier.text, typeOnly: isTypeOnly(node) });
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      const [specifier] = node.arguments;
+      if (specifier && ts.isStringLiteralLike(specifier))
+        found.push({ specifier: specifier.text, typeOnly: false });
+    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      const specifier = node.argument.literal;
+      if (ts.isStringLiteral(specifier)) found.push({ specifier: specifier.text, typeOnly: true });
+    }
+    ts.forEachChild(node, visit);
   }
+  visit(source);
   return found;
 }
 

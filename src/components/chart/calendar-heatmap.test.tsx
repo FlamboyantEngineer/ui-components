@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CalendarHeatmap, type CalendarHeatmapDay } from './calendar-heatmap.js';
 
@@ -17,6 +17,41 @@ const readings: CalendarHeatmapDay[] = [
 const cell = (name: string) => screen.getByRole('img', { name });
 
 describe('CalendarHeatmap', () => {
+  it('UIC-CHART-11.2 keeps finite legend boundaries for a wide signed range', () => {
+    render(
+      <CalendarHeatmap
+        label="Measurements"
+        days={[{ date: '2026-03-02', value: 0 }]}
+        minValue={-Number.MAX_VALUE}
+        maxValue={Number.MAX_VALUE}
+        formatOptions={{ notation: 'scientific', maximumSignificantDigits: 2 }}
+      />,
+    );
+    expect(cell('Mar 2, 2026: 0E0')).toHaveAttribute('data-level', '2');
+    const labels = within(screen.getByRole('list', { name: 'Scale' })).getAllByRole('listitem');
+    expect(labels.map((item) => item.textContent)).toEqual([
+      '-1.8E308 or less',
+      '-1.8E308 to -9E307',
+      '-9E307 to 0E0',
+      '0E0 to 9E307',
+      '9E307 or more',
+    ]);
+  });
+
+  it('UIC-CHART-11.2 formats level labels only when the legend is shown', () => {
+    // The standard exposes format as a getter returning a bound function.
+    const prototype: { readonly format: unknown } = Intl.NumberFormat.prototype;
+    const format = vi.spyOn(prototype, 'format', 'get');
+    const heatmap = (showLegend: boolean) => (
+      <CalendarHeatmap label="Readings" days={readings} levels={500} showLegend={showLegend} />
+    );
+    const { rerender } = render(heatmap(false));
+    expect(format.mock.calls.length).toBeLessThan(500);
+    format.mockClear();
+    rerender(heatmap(true));
+    expect(format.mock.calls.length).toBeGreaterThan(500);
+  });
+
   it('UIC-CHART-11.1 UIC-CHART-11.2 names every day by its date and value, apart from color', () => {
     render(
       <CalendarHeatmap

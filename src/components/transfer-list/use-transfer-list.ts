@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key, Selection } from '../../core/props.js';
+import { useKeySet } from '../../utils/use-key-set.js';
 import {
   createFoldedTermsTest,
   normalizeMatchText,
@@ -80,9 +81,10 @@ export function useTransferList(options: TransferListOptions) {
     chosen: noKeys,
   });
   // A stable set, so the sides' lists keep their rows across unrelated renders.
+  const disabled = useKeySet(disabledKeys ?? []);
   const blocked = useMemo<ReadonlySet<Key>>(
-    () => (isDisabled ? new Set(items.map((item) => item.id)) : new Set(disabledKeys ?? [])),
-    [isDisabled, items, disabledKeys],
+    () => (isDisabled ? new Set(items.map((item) => item.id)) : disabled),
+    [isDisabled, items, disabled],
   );
   const byId = new Map(items.map((item) => [item.id, item]));
   const held = new Set(chosen);

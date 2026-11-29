@@ -155,12 +155,21 @@ function StepsView({ item, isRunning, context }: StepsViewProps) {
   );
 }
 
+/** Escapes the message segment without losing lone UTF-16 surrogates or the id separator. */
+function encodeMessageId(id: string): string {
+  let encoded: string;
+  try {
+    encoded = encodeURIComponent(id);
+  } catch {
+    // JSON escapes unmatched surrogates. Percent-u cannot start a normal URI escape.
+    encoded = '%u' + encodeURIComponent(JSON.stringify(id));
+  }
+  return encoded.replace(/-/g, '%2D');
+}
+
 /** Keep instance identity separate from opaque message/part ids; encoded message suffixes cannot collide. */
 function toPartDomId(scope: string, messageId: string | undefined, partId: string): string {
-  const suffix =
-    messageId === undefined
-      ? partId
-      : `${encodeURIComponent(messageId).replace(/-/g, '%2D')}-${partId}`;
+  const suffix = messageId === undefined ? partId : `${encodeMessageId(messageId)}-${partId}`;
   return `${scope}-${suffix}`;
 }
 

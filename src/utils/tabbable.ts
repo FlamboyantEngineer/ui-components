@@ -2,6 +2,9 @@
 
 import { getOwnerWindow } from './owner-window.js';
 
+const editingSelector =
+  '[contenteditable=""], [contenteditable="true" i], [contenteditable="plaintext-only" i]';
+
 /** Elements that can join the tab order. */
 export const tabbableSelector = [
   'a[href]',
@@ -14,7 +17,7 @@ export const tabbableSelector = [
   'summary',
   'audio[controls]',
   'video[controls]',
-  '[contenteditable]:not([contenteditable="false"])',
+  editingSelector,
   '[tabindex]',
 ].join(', ');
 
@@ -50,14 +53,21 @@ function isVisible(element: HTMLElement): boolean {
   return true;
 }
 
+/** An editing host is a native tab stop even where the tabIndex property reports -1. */
+function isEditingHost(element: HTMLElement): boolean {
+  if (element.hasAttribute('tabindex') || !element.matches(editingSelector)) return false;
+  const ancestor = element.parentElement?.closest(
+    `${editingSelector}, [contenteditable="false" i]`,
+  );
+  return !ancestor?.matches(editingSelector);
+}
+
 /** Whether Tab reaches `element`: in the tab order, enabled, rendered and not hidden or inert. */
 function isTabbable(element: HTMLElement): boolean {
-  if (
-    element.tabIndex < 0 ||
-    element.matches(':disabled') ||
-    element.closest('[inert], [hidden]')
-  ) {
+  if ((element.tabIndex < 0 && !isEditingHost(element)) || element.matches(':disabled'))
     return false;
+  for (let node: Element | null = element; node; node = getRenderedParent(node)) {
+    if (node.hasAttribute('inert') || node.hasAttribute('hidden')) return false;
   }
   return typeof element.checkVisibility === 'function'
     ? element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true })
@@ -98,10 +108,24 @@ export function isSameRadioGroup(a: Element, b: Element): boolean {
  */
 export function listTabStops(root: ParentNode): HTMLElement[] {
   const tabbables = listTabbables(root);
-  return tabbables.filter((element) => {
-    if (!asGroupedRadio(element)) return true;
-    const group = tabbables.filter((other) => isSameRadioGroup(element, other));
-    const checked = group.find((radio) => (radio as HTMLInputElement).checked);
-    return element === (checked ?? group[0]);
-  });
+  // A query stays in one tree. Within it, form ownership and name identify each group.
+  const byForm = new Map<HTMLFormElement | null, Map<string, HTMLInputElement>>();
+  const skipped = new Set<HTMLElement>();
+  for (const element of tabbables) {
+    const radio = asGroupedRadio(element);
+    if (!radio) continue;
+    const form = radio.form;
+    let groups = byForm.get(form);
+    if (!groups) {
+      groups = new Map();
+      byForm.set(form, groups);
+    }
+    const chosen = groups.get(radio.name);
+    if (!chosen) groups.set(radio.name, radio);
+    else if (radio.checked && !chosen.checked) {
+      skipped.add(chosen);
+      groups.set(radio.name, radio);
+    } else skipped.add(radio);
+  }
+  return tabbables.filter((element) => !skipped.has(element));
 }

@@ -66,10 +66,6 @@ function listFiles() {
   return { base: root, files };
 }
 
-function lineOf(text, offset) {
-  return text.slice(0, offset).split('\n').length;
-}
-
 const denylist = loadDenylist();
 const { base, files } = listFiles();
 const findings = [];
@@ -99,10 +95,12 @@ for (const file of files) {
   }
   for (const { index, pattern } of denylist) {
     pattern.lastIndex = 0;
-    let match;
-    while ((match = pattern.exec(text)) !== null) {
-      findings.push(`${file}:${lineOf(text, match.index)}: matches denylist entry #${index}`);
-      if (match[0].length === 0) pattern.lastIndex += 1;
+    let line = 1;
+    let previous = 0;
+    for (const match of text.matchAll(pattern)) {
+      line += text.slice(previous, match.index).split('\n').length - 1;
+      findings.push(`${file}:${line}: matches denylist entry #${index}`);
+      previous = match.index;
     }
   }
 }

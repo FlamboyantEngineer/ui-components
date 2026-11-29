@@ -74,6 +74,19 @@ describe('filterCharacterCategories', () => {
     expect(filterCharacterCategories(categories, 'u+31')).toEqual([]);
   });
 
+  it('UIC-CHARACTER-GRID-2.1 searches for punctuation and combining marks as literal characters', () => {
+    const characters = [
+      { char: '/', name: 'Slash' },
+      { char: '_', name: 'Low line' },
+      { char: '\u0301', name: 'Combining acute accent' },
+    ];
+    const marks = [{ id: 'marks', label: 'Marks', characters }];
+    for (const character of characters) {
+      expect(filterCharacterCategories(marks, character.char)[0]?.characters).toEqual([character]);
+    }
+    expect(filterCharacterCategories(marks, '-')).toEqual([]);
+  });
+
   it('UIC-CHARACTER-GRID-2.1 matches a name that reads like a code point', () => {
     const signs = [
       {
@@ -106,5 +119,8 @@ describe('filterCharacterCategories', () => {
     }));
     expect(filterCharacterCategories([{ id: 'all', label: 'All', characters }], 'Ω')).toEqual([]);
     expect(normalize.mock.contexts.filter((context) => String(context) === 'Ω')).toHaveLength(1);
+    expect(
+      normalize.mock.contexts.filter((context) => String(context) === 'ω').length,
+    ).toBeLessThan(10);
   });
 });

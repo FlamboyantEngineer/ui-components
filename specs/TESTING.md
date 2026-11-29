@@ -29,7 +29,7 @@ Verification: `src/testing/pickers.test.tsx`
 
 ### UIC-TESTING-2.2 - Pick a combobox suggestion
 
-`pickComboboxOption(user, input, { text, option })` shall clear a combobox input, type `text`, wait for the list box and press the option named `option` (`text` when omitted). The typed text and the option travel in one object, since helpers take at most three parameters.
+`pickComboboxOption(user, input, { text, option })` shall clear a combobox input, type `text` literally, including square brackets and braces, wait for the list box and press the option named `option` (`text` when omitted). The typed text and the option travel in one object, since helpers take at most three parameters.
 
 Implementation: `src/testing/pickers.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/pickers.test.tsx`
@@ -57,7 +57,7 @@ Verification: `src/testing/collections.test.tsx`
 
 ### UIC-TESTING-2.6 - Find a table cell
 
-`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching the header’s explicit `aria-colindex` or its one-based position against indexed cells, and using the header’s position for unindexed cells, and throw when there is none, including when an indexed row omits the requested column. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
+`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching the header’s explicit `aria-colindex` or its one-based position against indexed cells, and using the header’s position for unindexed cells, and throw when there is none, including when an indexed row omits the requested column. A table nested inside a cell owns its own rows and headers, even when their accessible names repeat those in the outer table. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
 
 Implementation: `src/testing/collections.ts`
 Verification: `src/testing/collections.test.tsx`

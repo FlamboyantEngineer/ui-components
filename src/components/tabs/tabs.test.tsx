@@ -51,6 +51,16 @@ afterEach(() => {
 });
 
 describe('Tabs', () => {
+  it('UIC-TABS-2.2 UIC-COMPOSITION-4.1 updates disabled tabs when the caller mutates its set', () => {
+    const keys = new Set(['banana']);
+    const { rerender } = render(<Fruit disabledKeys={keys} />);
+    keys.delete('banana');
+    keys.add('cherry');
+    rerender(<Fruit disabledKeys={keys} />);
+    expect(screen.getByRole('tab', { name: 'Cherry' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('tab', { name: 'Banana' })).not.toHaveAttribute('aria-disabled');
+  });
+
   it('UIC-TABS-1.1 renders a named tab list, tabs and the selected panel', () => {
     const { container } = render(<Fruit />);
     const list = screen.getByRole('tablist', { name: 'Fruit' });

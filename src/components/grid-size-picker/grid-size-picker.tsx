@@ -8,6 +8,7 @@ import { useUiStrings } from '../../core/provider.js';
 import { useHover, useLocale, usePress } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { isFocusLost } from '../../utils/focus-target.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useScopedDisabled } from '../field/field.js';
@@ -134,10 +135,19 @@ function useGridPreview(max: GridSize, autoFocus: boolean) {
     cellRef.current?.focus();
   });
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const isCorner = event.ctrlKey || event.metaKey;
+    if (
+      event.defaultPrevented ||
+      isComposingKey(event.nativeEvent) ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    if (isCorner && event.key !== 'Home' && event.key !== 'End') return;
     const next = moveGridSize(focused, {
       key: event.key,
       isRtl: direction === 'rtl',
-      isCorner: event.ctrlKey || event.metaKey,
+      isCorner,
       max,
     });
     if (!next) return;

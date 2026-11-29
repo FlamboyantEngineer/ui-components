@@ -75,6 +75,11 @@ function countBits(version: number): number {
   return version < 10 ? 8 : 16;
 }
 
+/** The most UTF-8 bytes a byte-mode symbol can hold at this level, after its mode and length. */
+export function maxQrByteLength(level: QrErrorCorrection): number {
+  return countDataCodewords(qrMaxVersion, level) - Math.ceil((4 + countBits(qrMaxVersion)) / 8);
+}
+
 /** The smallest version whose data codewords hold `length` bytes at `level`, if any does. */
 export function selectQrVersion(length: number, level: QrErrorCorrection): number | undefined {
   for (let version = qrMinVersion; version <= qrMaxVersion; version += 1) {

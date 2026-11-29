@@ -242,6 +242,7 @@ type EdgeCase =
   | 'CSS hidden'
   | 'all CSS hidden'
   | 'slotted CSS hidden'
+  | 'editable and inert'
   | 'two portals'
   | 'nested'
   | 'nested host'
@@ -260,14 +261,15 @@ function EdgePortal({ id, mode, children }: { id: string; mode: EdgeMode; childr
 }
 
 /** Light-DOM controls can be hidden by a wrapper in their slot's shadow tree. */
-function HiddenSlottedTool({ children }: { children: ReactNode }) {
+function HiddenSlottedTool({ children, inert }: { children: ReactNode; inert?: boolean }) {
   return (
     <div
       ref={(host) => {
         if (!host || host.shadowRoot) return;
         const shadow = host.attachShadow({ mode: 'open' });
         const wrapper = document.createElement('div');
-        wrapper.style.display = 'none';
+        if (inert) wrapper.inert = true;
+        else wrapper.style.display = 'none';
         wrapper.append(document.createElement('slot'));
         shadow.append(wrapper);
       }}
@@ -279,6 +281,13 @@ function HiddenSlottedTool({ children }: { children: ReactNode }) {
 
 function EdgeContent({ id, mode, edge }: { id: string; mode: EdgeMode; edge: EdgeCase }) {
   switch (edge) {
+    case 'editable and inert':
+      return (
+        <EdgePortal id={id} mode={mode}>
+          <HiddenSlottedTool inert>Unavailable tool</HiddenSlottedTool>
+          <div contentEditable="plaintext-only" role="textbox" aria-label="Portal note" />
+        </EdgePortal>
+      );
     case 'slotted CSS hidden':
       return (
         <EdgePortal id={id} mode={mode}>
@@ -479,6 +488,7 @@ mountLab(
             'CSS hidden',
             'all CSS hidden',
             'slotted CSS hidden',
+            'editable and inert',
             'two portals',
             'nested',
             'nested host',

@@ -396,6 +396,8 @@ describe('CharacterGrid', () => {
       ]),
     );
     expect(recentCells(container)).toEqual(many.slice(4, 20));
+    await user.click(cell('Circled 40'));
+    expect(recentCells(container)).toEqual([many[39], ...many.slice(4, 19)]);
     rerender(grid('repeated'));
     // The lost write does not stop the choice leading the list while the grid is mounted.
     await user.click(cell('Yen sign'));

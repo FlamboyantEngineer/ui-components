@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Table } from './table.js';
+import { Table, type TableProps } from './table.js';
 import type { TableCellValue, TableColumn } from './table-rows.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 
@@ -50,9 +50,8 @@ const columns: TableColumn<Fruit>[] = [
   },
 ];
 
-interface FruitsProps {
+interface FruitsProps extends Pick<TableProps<Fruit>, 'disabledKeys'> {
   onCellsChange: (edits: readonly TableCellEdit<Fruit>[]) => void;
-  disabledKeys?: readonly string[];
 }
 
 function Fruits({ onCellsChange, disabledKeys }: FruitsProps) {
@@ -214,7 +213,7 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
   it('UIC-TABLE-11.4 opens no editor on a disabled row by pointer, keyboard or typing', async () => {
     const user = userEvent.setup();
     const onCellsChange = vi.fn();
-    render(<Fruits onCellsChange={onCellsChange} disabledKeys={['apple']} />);
+    render(<Fruits onCellsChange={onCellsChange} disabledKeys={['apple'].values()} />);
     await user.dblClick(cell('30'));
     await user.dblClick(cell('Red'));
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

@@ -13,7 +13,7 @@ Verification: `src/components/form-layout/form-layout-tree.test.ts`
 
 ### UIC-FORM-LAYOUT-1.2 - Rules and validation
 
-`validateFormLayout(layout, { types, rootAccepts })` shall list every rule the layout breaks, in document order, as `{ id, reason }`: `duplicate-id` for an id seen before, `unknown-type` for a type `types` lacks, `not-container` for children on a type without an arrangement, and `placement` for a node its container's `accepts`, or the top level's `rootAccepts`, refuses. Both rules take every type by default. Children of nodes with duplicate ids are checked against their own container.
+`validateFormLayout(layout, { types, rootAccepts })` shall list every rule the layout breaks, in document order, as `{ id, reason }`: `duplicate-id` for an id seen before, `unknown-type` for a type `types` lacks, `not-container` for children on a type without an arrangement, and `placement` for a node its container's `accepts`, or the top level's `rootAccepts`, refuses. Both rules take every type by default. Only the type map's own keys declare types. Children of nodes with duplicate ids are checked against their own container.
 
 Implementation: `src/components/form-layout/form-layout-tree.ts`
 Verification: `src/components/form-layout/form-layout-tree.test.ts`
@@ -80,7 +80,7 @@ Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/f
 
 ### UIC-FORM-LAYOUT-3.5 - Palette and inspector
 
-Pressing a palette entry shall add the node its `create` returns into the selected container at its end, else after the selected node, else at the end of the top level, taking the first of these the rules allow; an entry whose node's id the layout already holds adds nothing. `renderInspector(node, update)` draws the selected node's properties, for example as a [Property Panel](PROPERTY-PANEL.md), and `update(node)` replaces it in the layout.
+Pressing a palette entry shall add the node its `create` returns into the selected container at its end, else after the selected node, else at the end of the top level, taking the first of these the rules allow; a palette subtree with an id already in the layout, or repeated within the subtree, adds nothing and leaves the selection in place. `renderInspector(node, update)` draws the selected node's properties, for example as a [Property Panel](PROPERTY-PANEL.md), and `update(node)` replaces it in the layout.
 
 Implementation: `src/components/form-layout/use-form-layout-designer.ts`, `src/components/form-layout/form-layout-designer.tsx`
 Verification: `src/components/form-layout/form-layout-designer.test.tsx`, `e2e/form-layout.spec.ts`

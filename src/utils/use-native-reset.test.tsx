@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
-import { useNativeReset } from './use-native-reset.js';
+import { listenForNativeReset, useNativeReset } from './use-native-reset.js';
 
 function Control({ form, onReset }: { form?: string; onReset: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -42,6 +42,71 @@ describe('useNativeReset', () => {
     resetForm('second', true);
     await settle();
     expect(onReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-FIELD-2.6 preserves an accepted reset when another reset in the same turn is cancelled', async () => {
+    const onReset = vi.fn();
+    render(
+      <form id="owner">
+        <Control onReset={onReset} />
+      </form>,
+    );
+    resetForm('owner');
+    resetForm('owner', true);
+    await settle();
+    expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it('UIC-FIELD-2.6 keeps the hold for resets dispatched from a start or cancellation handler', async () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const held: boolean[] = [];
+    const onReset = vi.fn();
+    const attempt = () => form.dispatchEvent(new Event('reset', { cancelable: true }));
+    // The first two attempts, including one made during capture, are cancelled.
+    const cancel = (event: Event) => event.preventDefault();
+    form.addEventListener('reset', cancel);
+    const onStart = vi.fn().mockImplementationOnce(attempt);
+    const stop = listenForNativeReset(form, () => form, {
+      setHeld: (value) => held.push(value),
+      onStart,
+      onCancel: () => {
+        form.removeEventListener('reset', cancel);
+        attempt();
+      },
+      onReset,
+    });
+    try {
+      attempt();
+      await vi.waitFor(() => expect(onReset).toHaveBeenCalledOnce());
+      expect(onStart).toHaveBeenCalledTimes(2);
+      expect(held.slice(0, -1)).not.toContain(false);
+      expect(held.at(-1)).toBe(false);
+    } finally {
+      stop?.();
+      form.remove();
+    }
+  });
+
+  it('UIC-FIELD-2.6 drops pending callbacks and releases the hold on cleanup during capture', async () => {
+    const form = document.createElement('form');
+    document.body.append(form);
+    const onReset = vi.fn();
+    const held = vi.fn();
+    const stop = listenForNativeReset(form, () => form, {
+      setHeld: held,
+      onStart: () => stop?.(),
+      onReset,
+    });
+    try {
+      form.reset();
+      await settle();
+      expect(held.mock.calls).toEqual([[true], [false]]);
+      expect(onReset).not.toHaveBeenCalled();
+    } finally {
+      stop?.();
+      form.remove();
+    }
   });
 
   it('UIC-FIELD-2.6 follows a form replaced under the id the control names', async () => {

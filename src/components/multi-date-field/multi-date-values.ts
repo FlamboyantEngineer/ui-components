@@ -52,12 +52,16 @@ export function findDatesIssue(
   if (!dates.every(isReadableDate)) return { kind: 'unreadable' };
   // Dates of one format compare as text.
   const compare = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+  const limits = {
+    minValue: parseIsoDate(minValue)?.toString(),
+    maxValue: parseIsoDate(maxValue)?.toString(),
+  };
   for (const date of dates) {
-    const bound = findOrderedBoundIssue(date, compare, { minValue, maxValue });
+    const bound = findOrderedBoundIssue(date, compare, limits);
     if (bound) return { kind: 'bound', ...bound };
   }
   if (isDateUnavailable && dates.some(isDateUnavailable)) return { kind: 'unavailable' };
-  if (maxValues !== undefined && normalizeDates(dates).length > maxValues) {
+  if (maxValues !== undefined && new Set(dates).size > maxValues) {
     return { kind: 'too-many', maxValues };
   }
   return null;

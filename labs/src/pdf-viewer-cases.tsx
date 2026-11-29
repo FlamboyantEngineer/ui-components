@@ -246,8 +246,11 @@ export function CallerOwnedFind() {
         <Button size="sm" onPress={() => setMatchRevealRequest((request) => request + 1)}>
           Reveal current match
         </Button>{' '}
+        <Button size="sm" onPress={() => setMatchIndex(NaN)}>
+          Use an unreadable match index
+        </Button>{' '}
         Query: <output data-lab-output="query">{query}</output>; match:{' '}
-        <output data-lab-output="match">{matchIndex}</output>; case:{' '}
+        <output data-lab-output="match">{String(matchIndex)}</output>; case:{' '}
         <output data-lab-output="case">{searchOptions.matchCase ? 'same' : 'any'}</output>
       </p>
       <div style={{ height: 420, maxWidth: 1000 }}>

@@ -147,9 +147,14 @@ function toIdleItems(
 ): ComboboxItem[] {
   const { currentUser, knownPeople = [], recent = [] } = sources;
   const option = (id: Key) => toOption(requireDefined(people.get(id)));
-  const known = knownPeople.filter((person) => person.id !== currentUser?.id);
-  const listed = new Set([currentUser?.id, ...known.map((person) => person.id)]);
-  const others = recent.filter((person) => !listed.has(person.id));
+  const listed = new Set<Key>(currentUser ? [currentUser.id] : []);
+  const isFirst = ({ id }: PeoplePickerPerson) => {
+    if (listed.has(id)) return false;
+    listed.add(id);
+    return true;
+  };
+  const known = knownPeople.filter(isFirst);
+  const others = recent.filter(isFirst);
   return [
     ...(currentUser ? [option(currentUser.id)] : []),
     ...known.map((person) => option(person.id)),
@@ -227,6 +232,7 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
   const { people, learn } = useKnownPeople(given);
   const load = usePeopleSearch(loadItems, learn);
   const knownOptions = useMemo(() => Array.from(people.values(), toOption), [people]);
+  const current = currentUser ? people.get(currentUser.id) : undefined;
   return (
     <Combobox<M>
       {...rest}
@@ -238,11 +244,7 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
       renderOption={(option) => {
         const person = people.get(option.id);
         return person ? (
-          <PersonRow
-            person={person}
-            isCurrent={person.id === currentUser?.id}
-            size={identitySizes[size]}
-          />
+          <PersonRow person={person} isCurrent={person === current} size={identitySizes[size]} />
         ) : (
           option.label
         );

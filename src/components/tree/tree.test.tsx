@@ -42,6 +42,30 @@ const rowNames = () =>
   screen.queryAllByRole('row').map((element) => element.getAttribute('aria-label'));
 
 describe('Tree', () => {
+  it('UIC-TREE-3.2 UIC-COMPOSITION-4.1 follows mutated controlled expansion, propagated selection and disabled keys', () => {
+    const expandedKeys = new Set(['fruit']);
+    const selectedKeys = new Set(['fruit']);
+    const disabledKeys = new Set(['nuts']);
+    const view = () => (
+      <FoodTree
+        expandedKeys={expandedKeys}
+        disabledKeys={disabledKeys}
+        selectionMode="multiple"
+        selectionPropagation
+        selectedKeys={selectedKeys}
+      />
+    );
+    const { rerender } = render(view());
+    expandedKeys.add('vegetables');
+    selectedKeys.clear();
+    selectedKeys.add('vegetables');
+    disabledKeys.add('pear');
+    rerender(view());
+    expect(row('Kale')).toHaveAttribute('aria-selected', 'true');
+    expect(row('Apple')).toHaveAttribute('aria-selected', 'false');
+    expect(row('Pear')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('UIC-TREE-1.1 renders a named tree grid with one row per visible item', () => {
     const { container } = render(<FoodTree defaultExpandedKeys={['fruit']} />);
     expect(screen.getByRole('treegrid', { name: 'Food' })).toHaveClass('ui-tree');

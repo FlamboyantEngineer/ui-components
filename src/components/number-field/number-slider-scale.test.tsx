@@ -47,6 +47,41 @@ describe('NumberField slider scale', () => {
     expect(container.querySelector('.ui-number-field__slider')).toHaveAttribute('role', 'group');
   });
 
+  it('UIC-NUMBER-FIELD-5.8 aligns a neutral fill, thumb and marks across a finite linear range whose width overflows', () => {
+    const { container } = render(
+      <NumberField
+        display="slider"
+        label="Balance"
+        minValue={-1e308}
+        maxValue={1e308}
+        defaultValue={5e307}
+        fillOffset={0}
+        marks={[{ value: -1e308 }, { value: 0 }, { value: 1e308 }]}
+      />,
+    );
+    const marks = [...container.querySelectorAll<HTMLElement>('.ui-number-field__mark')];
+    expect(marks.map((mark) => percentOf(mark.style.insetInlineStart))).toEqual([0, 50, 100]);
+    expect(percentOf(thumbOf(screen.getByRole('slider'))?.style.left)).toBeCloseTo(75);
+    expect(
+      percentOf(container.querySelector<HTMLElement>('.ui-number-field__fill')?.style.width),
+    ).toBeCloseTo(25);
+  });
+
+  it('UIC-NUMBER-FIELD-5.8 places the midpoint of a wide logarithmic range halfway along the track', () => {
+    render(
+      <NumberField
+        display="slider"
+        scale="logarithmic"
+        label="Magnitude"
+        minValue={1e-200}
+        maxValue={1e200}
+        defaultValue={1}
+      />,
+    );
+    const thumb = screen.getByRole('slider');
+    expect(percentOf(thumbOf(thumb)?.style.left)).toBeCloseTo(50);
+  });
+
   it('UIC-NUMBER-FIELD-5.8 steps by value with the arrows and by a tenth of the track with Page', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

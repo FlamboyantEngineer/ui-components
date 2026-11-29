@@ -336,7 +336,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Live review"
-      description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Adding an intro moves the phrases: the layer measures them again and the cards follow."
+      description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Turn off blur clearing to keep the active note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
     >
       <LiveReview />
     </LabSection>

@@ -728,6 +728,28 @@ describe('Carousel', () => {
       expect(onIndexChange).toHaveBeenCalledTimes(1);
     });
 
+    it('UIC-CAROUSEL-2.3 abandons a swipe when navigation is disabled and enabled again', async () => {
+      const user = userEvent.setup();
+      const change = vi.fn();
+      const deck = (allowsSwiping: boolean) => (
+        <Carousel aria-label="Cities" allowsSwiping={allowsSwiping} onIndexChange={change}>
+          {slides()}
+        </Carousel>
+      );
+      const { container, rerender } = render(deck(true));
+      const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 170, clientY: 20 } },
+        { target: viewport, coords: { clientX: 90, clientY: 20 } },
+      ]);
+      expect(viewport).toHaveAttribute('data-swiping');
+      rerender(deck(false));
+      rerender(deck(true));
+      expect(viewport).not.toHaveAttribute('data-swiping');
+      await user.pointer({ keys: '[/MouseLeft]', target: viewport });
+      expect(change).not.toHaveBeenCalled();
+    });
+
     it('UIC-CAROUSEL-2.3 drops a press released outside before it became a swipe', async () => {
       const user = userEvent.setup();
       const onIndexChange = vi.fn();

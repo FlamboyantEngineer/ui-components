@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { Key } from '../../core/props.js';
 import { type CollectionRenderer, CollectionRendererContext } from '../../primitives/index.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
 
 type CollectionRootProps = ComponentProps<CollectionRenderer['CollectionRoot']>;
 
@@ -42,7 +43,7 @@ function VisibleCollectionRoot({ collection }: CollectionRootProps) {
     () =>
       [...collection]
         .filter((node) => keys?.has(node.key) ?? true)
-        .map((node) => <Fragment key={String(node.key)}>{node.render?.(node)}</Fragment>),
+        .map((node) => <Fragment key={toKeyIdentity(node.key)}>{node.render?.(node)}</Fragment>),
     [collection, keys],
   );
   if (!visible) return null;

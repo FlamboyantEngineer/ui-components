@@ -13,7 +13,6 @@ import {
   type HeatmapCell,
   type HeatmapGeometry,
   type HeatmapGeometryInput,
-  type HeatmapScale,
   resolveHeatmapGeometry,
   toDayNumber,
 } from './heatmap-geometry.js';
@@ -22,7 +21,7 @@ import { useLabelMargin } from './use-chart-box.js';
 const monthRoom = 18;
 
 /** A legend entry: a level, or the missing or absent days, with the text that names it. */
-export interface HeatmapLegendItem {
+interface HeatmapLegendItem {
   key: string;
   level?: number | undefined;
   state?: 'missing' | 'absent' | undefined;
@@ -48,19 +47,18 @@ function useDayFormats() {
 export type HeatmapDayFormats = ReturnType<typeof useDayFormats>;
 
 /** The legend: each level by the values it spans, then the missing and absent days drawn. */
-function useLegendItems(geometry: HeatmapGeometry | null, format: Intl.NumberFormat) {
+export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.NumberFormat) {
   const strings = useUiStrings();
-  if (!geometry) return [];
-  const { low, levels, step }: HeatmapScale = geometry.scale;
+  const { axis, levels } = geometry.scale;
   const items: HeatmapLegendItem[] = [
-    { key: 'level-0', level: 0, label: strings.heatmapAtMost(format.format(low)) },
+    { key: 'level-0', level: 0, label: strings.heatmapAtMost(format.format(axis.domain[0])) },
   ];
   for (let level = 1; level <= levels; level += 1) {
-    const from = format.format(low + (level - 1) * step);
+    const from = format.format(axis.invert(level - 1));
     const label =
       level === levels
         ? strings.heatmapAtLeast(from)
-        : strings.heatmapRange(from, format.format(low + level * step));
+        : strings.heatmapRange(from, format.format(axis.invert(level)));
     items.push({ key: `level-${level}`, level, label });
   }
   const has = (state: HeatmapCell['state']) => geometry.cells.some((cell) => cell.state === state);
@@ -118,7 +116,6 @@ export function useHeatmapModel(input: HeatmapModelInput) {
       direction,
     ],
   );
-  const legend = useLegendItems(geometry, format);
   const cells = geometry?.cells ?? [];
   const summary = summarizeNumbers(
     cells.flatMap((cell) => (cell.value === null ? [] : [cell.value])),
@@ -141,7 +138,7 @@ export function useHeatmapModel(input: HeatmapModelInput) {
         cell.value === null ? strings.heatmapMissing : format.format(cell.value),
       ]),
   });
-  return { geometry, legend, generated, table, formats, isEmpty: summary.count === 0 };
+  return { geometry, generated, table, formats, isEmpty: summary.count === 0 };
 }
 
 export type { CalendarHeatmapDay };

@@ -1,10 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { Button as AriaButton, Input, TextField } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { joinIds } from '../../utils/join-ids.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import { ColorSwatch } from '../color-swatch/color-swatch.js';
@@ -16,8 +17,9 @@ import {
   toSpellCheckAttribute,
 } from '../field/field.js';
 import type { ColorFieldTextInputProps } from './color-field.js';
+import { AlphaValue, type ColorFieldAlphaScale } from './color-field-alpha.js';
 import { colorFieldHooks as hooks } from './color-field-hooks.js';
-import { type ColorFieldFormat, formatColor, storeColorText } from './color-values.js';
+import { type ColorFieldFormat, storeColorText } from './color-values.js';
 
 interface ColorEntryProps {
   control: FieldControlProps;
@@ -25,8 +27,9 @@ interface ColorEntryProps {
   label: string;
   /** The value as a CSS color, or `null` without one. */
   color: string | null;
-  format: ColorFieldFormat;
+  text: string;
   valueFormat: ColorFieldFormat;
+  alphaScale: ColorFieldAlphaScale | undefined;
   /** Writes and stores the color with its alpha. */
   allowsTransparency: boolean;
   placeholder: string;
@@ -79,13 +82,17 @@ export function ColorEntry({
   state,
   label,
   color,
-  format,
+  text,
+  alphaScale,
   valueFormat,
   allowsTransparency,
   placeholder,
   textInput,
 }: ColorEntryProps) {
   const strings = useUiStrings();
+  const alphaId = useId();
+  const { spellCheck, ...typing } = textInput;
+  const aria = toAriaControlProps(control);
   const [draft, setDraft] = useState<ColorDraft | null>(null);
   // A value that is not the one the text left the field with comes from elsewhere.
   if (draft && draft.value !== state.value) setDraft(null);
@@ -133,10 +140,14 @@ export function ColorEntry({
         <ColorSwatch color={color} size="sm" className={hooks.slotClass('swatch')} />
       </AriaButton>
       <TextField
-        {...toAriaControlProps(control)}
+        {...aria}
+        aria-describedby={joinIds(
+          aria['aria-describedby'],
+          alphaScale && color ? alphaId : undefined,
+        )}
         className={hooks.slotClass('entry')}
-        spellCheck={toSpellCheckAttribute(textInput.spellCheck)}
-        value={current?.text ?? (color ? formatColor(color, format, allowsTransparency) : '')}
+        spellCheck={toSpellCheckAttribute(spellCheck)}
+        value={current?.text ?? text}
         onChange={type}
         onBlur={() => finish({ shouldCommit: false })}
         onKeyDown={(event) => {
@@ -147,15 +158,9 @@ export function ColorEntry({
           else event.continuePropagation();
         }}
       >
-        <Input
-          {...hooks.slot('input')}
-          ref={inputRef}
-          placeholder={placeholder}
-          autoComplete={textInput.autoComplete}
-          inputMode={textInput.inputMode}
-          enterKeyHint={textInput.enterKeyHint}
-        />
+        <Input {...typing} {...hooks.slot('input')} ref={inputRef} placeholder={placeholder} />
       </TextField>
+      {alphaScale && color ? <AlphaValue color={color} scale={alphaScale} id={alphaId} /> : null}
     </div>
   );
 }

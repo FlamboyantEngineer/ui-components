@@ -108,23 +108,17 @@ export function serializeMention(
   return `@${prefix}[${escapeMentionPart(candidate.name, ']')}](${escapeMentionPart(candidate.id, ')')})`;
 }
 
-/**
- * The end of the code span opening at `at` (a run of backticks closed by an equal run), or -1.
- * `unclosed` holds the run lengths already known to have no closer further on, so a text of many
- * unclosed runs is searched once per length, not once per run.
- */
-function findCodeSpanEnd(text: string, at: number, unclosed: Set<number>): number {
-  let run = at;
-  while (text[run] === '`') run += 1;
-  const fence = text.slice(at, run);
-  if (unclosed.has(fence.length)) return -1;
-  for (let close = text.indexOf(fence, run); close >= 0; close = text.indexOf(fence, close + 1)) {
-    const end = close + fence.length;
-    if (text[close - 1] !== '`' && text[end] !== '`') return end;
-    while (text[close + 1] === '`') close += 1;
+/** The end offsets of whole backtick runs by length, nearest last for the forward scanner. */
+function indexCodeFences(text: string): Map<number, number[]> {
+  const fences = new Map<number, number[]>();
+  for (const { 0: run, index } of text.matchAll(/`+/g)) {
+    const ends = fences.get(run.length);
+    const end = index + run.length;
+    if (ends) ends.push(end);
+    else fences.set(run.length, [end]);
   }
-  unclosed.add(fence.length);
-  return -1;
+  for (const ends of fences.values()) ends.reverse();
+  return fences;
 }
 
 /** The mention token that starts at `at`, or null. */
@@ -149,7 +143,7 @@ function readMention(text: string, at: number): CommentTextSegment | null {
  */
 export function parseMentions(text: string): CommentTextSegment[] {
   const segments: CommentTextSegment[] = [];
-  const unclosed = new Set<number>();
+  let fences: Map<number, number[]> | undefined;
   let plain = 0;
   let at = 0;
   while (at < text.length) {
@@ -159,10 +153,13 @@ export function parseMentions(text: string): CommentTextSegment[] {
       continue;
     }
     if (char === '`') {
-      const end = findCodeSpanEnd(text, at, unclosed);
-      let run = at;
-      while (text[run] === '`') run += 1;
-      at = end < 0 ? run : end;
+      let runEnd = at + 1;
+      while (text[runEnd] === '`') runEnd += 1;
+      fences ??= indexCodeFences(text);
+      const ends = fences.get(runEnd - at);
+      let close = ends?.pop();
+      while (close !== undefined && close <= runEnd) close = ends?.pop();
+      at = close ?? runEnd;
       continue;
     }
     const mention = char === '@' ? readMention(text, at) : null;

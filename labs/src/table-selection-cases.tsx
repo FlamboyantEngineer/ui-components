@@ -7,6 +7,7 @@ import { LabOutput } from './lab-output.js';
 function RepeatSelectionTable({ enabled }: { enabled: boolean }) {
   const [selected, setSelected] = useState<Selection>(new Set(['alpha']));
   const [events, setEvents] = useState(0);
+  const [disabledKeys] = useState(() => ['blue'].values());
   const [renders, setRenders] = useState(0);
   const [inspections, setInspections] = useState(0);
   const name = enabled ? 'enabled' : 'default';
@@ -18,7 +19,7 @@ function RepeatSelectionTable({ enabled }: { enabled: boolean }) {
         selectionBehavior="replace"
         selectedKeys={selected}
         allowDuplicateSelectionEvents={enabled}
-        disabledKeys={['blue']}
+        disabledKeys={disabledKeys}
         onSelectionChange={(keys) => {
           setSelected(keys);
           setEvents((value) => value + 1);

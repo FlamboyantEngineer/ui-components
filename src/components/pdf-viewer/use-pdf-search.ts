@@ -91,13 +91,23 @@ function resolveSearchOptions(options: PdfSearchOptions): Required<PdfSearchOpti
 }
 
 function wrapIndex(index: number, total: number): number {
-  return total > 0 ? ((Math.trunc(index) % total) + total) % total : 0;
+  if (total === 0 || !Number.isFinite(index)) return 0;
+  return ((Math.trunc(index) % total) + total) % total;
+}
+
+/** Both signs of zero name the same counter, as do repeated unreadable values. */
+function sameCounter(left: number, right: number): boolean {
+  return left === right || Object.is(left, right);
 }
 
 /** A key that changes whenever the matches change or the current match is moved. */
 function useRevealKey(matches: readonly PdfMatch[], move: number, request = 0): number {
   const [reveal, setReveal] = useState({ matches, move, request, key: 0 });
-  if (reveal.matches !== matches || reveal.move !== move || reveal.request !== request) {
+  if (
+    reveal.matches !== matches ||
+    !sameCounter(reveal.move, move) ||
+    !sameCounter(reveal.request, request)
+  ) {
     setReveal({ matches, move, request, key: reveal.key + 1 });
   }
   return reveal.key;

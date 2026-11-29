@@ -124,6 +124,28 @@ function OwnedTimeline({ onItemChange }: { onItemChange: TimelineProps['onItemCh
 }
 
 describe('Timeline', () => {
+  it('UIC-TIMELINE-2.4 UIC-COMPOSITION-4.1 keeps a controlled selection iterator and reads updated expansion', () => {
+    const selectedKeys = ['measure'].values();
+    const expandedKeys = new Set(['plan']);
+    const view = () => (
+      <Timeline
+        rows={rows}
+        items={items}
+        range={march}
+        aria-label="Plan"
+        selectionMode="multiple"
+        selectedKeys={selectedKeys}
+        expandedKeys={expandedKeys}
+      />
+    );
+    const { rerender } = render(view());
+    rerender(view());
+    expect(item('Measure rooms')).toHaveAttribute('aria-pressed', 'true');
+    expandedKeys.clear();
+    rerender(view());
+    expect(screen.queryByRole('button', { name: 'Measure rooms' })).not.toBeInTheDocument();
+  });
+
   it('UIC-TIMELINE-1.4 UIC-TIMELINE-1.5 keeps numeric and text row and item identities when reordered', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

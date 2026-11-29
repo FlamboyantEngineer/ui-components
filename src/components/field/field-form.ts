@@ -6,9 +6,9 @@
 import { type Ref, useEffect, useImperativeHandle, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { hasNativeFormOwner } from '../../utils/form-owner.js';
-import { getTreeRoot } from '../../utils/owner-window.js';
 import type { SlotRegistry } from '../../utils/slot-registry.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { listenForNativeReset } from '../../utils/use-native-reset.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { findFormById } from './field-form-owner.js';
 import { isOwnFieldTarget } from './field-root.js';
@@ -117,40 +117,23 @@ function readResetContract(state: FieldState<unknown>): FieldResetContract<unkno
  * own value equality finds it already there.
  */
 function useFormReset(state: FieldState<unknown>, slots: FieldSlots, form: string | undefined) {
-  const latest = useLatest(state);
+  const latest = useLatest({ state, form });
   const [initial] = useState(() => state.value);
   useEffect(() => {
     const node = slots.read('root') ?? slots.read('control');
-    const view = node?.ownerDocument.defaultView;
-    if (!node || !view) return undefined;
-    // A reset does not leave a shadow root, so the listener sits on the root of the field's tree.
-    const root = getTreeRoot(node);
-    // The same hold for the field's whole life.
-    const hold = readResetContract(latest.current)?.hold;
-    let timer: number | undefined;
-    const restore = (event: Event) => {
-      if (hold) hold.isHeld = false;
-      if (event.defaultPrevented) return;
-      // The field's own equality, as its dirty state and history use, decides whether to restore.
-      const isEqual = readResetContract(latest.current)?.isEqual ?? isFieldValueEqual;
-      if (!isEqual(latest.current.value, initial)) latest.current.setValue(initial);
-    };
-    const onReset = (event: Event) => {
-      // The form that owns the control now, read at each reset, so a control moved to another
-      // form (its `form` attribute, a form replaced) follows its current owner.
-      const owner = findForm(slots, form);
-      if (!owner || event.target !== owner) return;
-      if (hold) hold.isHeld = true;
-      view.clearTimeout(timer);
-      timer = view.setTimeout(() => restore(event), 0);
-    };
-    root.addEventListener('reset', onReset, true);
-    return () => {
-      view.clearTimeout(timer);
-      if (hold) hold.isHeld = false;
-      root.removeEventListener('reset', onReset, true);
-    };
-  }, [slots, initial, latest, form]);
+    if (!node) return undefined;
+    const hold = readResetContract(latest.current.state)?.hold;
+    return listenForNativeReset(node, () => findForm(slots, latest.current.form), {
+      setHeld: (held) => {
+        if (hold) hold.isHeld = held;
+      },
+      onReset: () => {
+        const current = latest.current.state;
+        const isEqual = readResetContract(current)?.isEqual ?? isFieldValueEqual;
+        if (!isEqual(current.value, initial)) current.setValue(initial);
+      },
+    });
+  }, [slots, initial, latest]);
 }
 
 /**

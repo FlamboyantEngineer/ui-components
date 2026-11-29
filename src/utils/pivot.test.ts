@@ -118,6 +118,22 @@ describe('pivot', () => {
     expect(result.grandTotal).toEqual([0, 199_999, 99_999.5]);
   });
 
+  it('UIC-PIVOT-TABLE-1.2 keeps an average finite when its intermediate sum overflows', () => {
+    const max = Number.MAX_VALUE;
+    for (const [values, mean] of [
+      [[max, max, max], max],
+      [[-max, -max, -max], -max],
+      [[max, max, -max, -max], 0],
+    ] as const) {
+      const result = pivot(
+        values.map((value) => ({ value })),
+        { rows: [], columns: [], values: [{ field: 'value', aggregate: 'average' }] },
+        'en-US',
+      );
+      expect(result.grandTotal).toEqual([mean]);
+    }
+  });
+
   it('UIC-PIVOT-TABLE-1.2 aggregates by sum, count, min, max, average or a function', () => {
     const result = pivot(
       sales,

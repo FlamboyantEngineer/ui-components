@@ -5,7 +5,11 @@
 import { closeHistory } from 'prosemirror-history';
 import type { Node } from 'prosemirror-model';
 import { EditorState, Selection, TextSelection, type Transaction } from 'prosemirror-state';
-import type { MessageComposerMessage, MessageComposerToken } from '../composer-message.js';
+import {
+  type MessageComposerMessage,
+  type MessageComposerToken,
+  orderedMessageTokens,
+} from '../composer-message.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { type OffsetBias, toDocumentPosition, toTextOffset } from './composer-offsets.js';
 
@@ -43,11 +47,8 @@ function placeFragmentTokens(
 ): MessageComposerToken[] {
   const placed: MessageComposerToken[] = [];
   let reached = 0;
-  const sorted = [...fragment.tokens].sort((a, b) => a.start - b.start);
-  for (const token of sorted) {
-    if (token.start < reached || token.end > fragment.text.length || token.start >= token.end) {
-      continue;
-    }
+  for (const token of orderedMessageTokens(fragment)) {
+    if (token.start < reached) continue;
     placed.push({ ...token, start: token.start + shift, end: token.end + shift });
     reached = token.end;
   }

@@ -1,6 +1,7 @@
 'use client';
 
-import { type FocusEvent, useEffect, useRef } from 'react';
+import { type FocusEvent, useLayoutEffect, useRef } from 'react';
+import { useLatest } from '../../utils/use-latest.js';
 
 /** Whether the element is a button that opens a menu or another popup. */
 function isPopupButton(element: Element): boolean {
@@ -28,13 +29,14 @@ export function isActivatingFocus(event: FocusEvent<HTMLElement>): boolean {
  */
 export function useLeaveFocus(isEnabled: boolean, onLeave: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const leave = useLatest(onLeave);
+  useLayoutEffect(() => () => clearTimeout(timer.current), [isEnabled]);
   return {
     onFocus: () => clearTimeout(timer.current),
     onBlur: () => {
       if (!isEnabled) return;
       clearTimeout(timer.current);
-      timer.current = setTimeout(onLeave, 0);
+      timer.current = setTimeout(() => leave.current(), 0);
     },
   };
 }

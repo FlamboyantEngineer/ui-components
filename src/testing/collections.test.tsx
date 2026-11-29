@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Table, type TableColumn } from '../components/table/index.js';
 import { Tree } from '../components/tree/tree.js';
@@ -55,6 +56,35 @@ describe('testing collections', () => {
     expect(getTableCell(table, 'Apple', 'Color')).toHaveTextContent('Red');
     expect(getTableCell(table, 'Banana', /^Weight/)).toHaveTextContent('120');
     expect(getTableCell(table, 'Banana', 'Name')).toHaveAttribute('role', 'rowheader');
+  });
+
+  it('UIC-TESTING-2.6 resolves row and column names in the requested table when a cell contains another table', () => {
+    const table = (name: string, inner?: ReactNode) => (
+      <table aria-label={name}>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Color</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Apple</th>
+            <td>{name}</td>
+          </tr>
+          {inner ? (
+            <tr>
+              <td colSpan={2}>{inner}</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+    );
+    render(table('Outer', table('Inner')));
+    for (const name of ['Outer', 'Inner']) {
+      const grid = screen.getByRole('table', { name });
+      expect(getTableCell(grid, 'Apple', 'Color')).toHaveTextContent(name);
+    }
   });
 
   it.each([false, true])(

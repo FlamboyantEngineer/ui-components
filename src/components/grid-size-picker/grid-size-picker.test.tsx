@@ -164,6 +164,31 @@ describe('GridSizePicker', () => {
     expect(onSelect).toHaveBeenCalledWith({ rows: 1, columns: 1 });
   });
 
+  it('UIC-GRID-SIZE-PICKER-2.1 leaves browser shortcuts and previously handled keys to their owner', async () => {
+    const user = userEvent.setup();
+    const key = vi.fn<(key: string) => void>();
+    render(
+      <div
+        onKeyDown={(event) => key(event.key)}
+        onKeyDownCapture={(event) => {
+          if (event.key === 'ArrowDown') event.preventDefault();
+        }}
+      >
+        <GridSizePicker onSelect={() => {}} />
+      </div>,
+    );
+    await user.tab();
+    await user.keyboard(
+      '{Alt>}{ArrowRight}{/Alt}{Control>}{ArrowRight}{/Control}{Shift>}{End}{/Shift}{ArrowDown}',
+    );
+    expect(cell(1, 1)).toHaveFocus();
+    expect(key.mock.calls.flat()).toEqual(
+      expect.arrayContaining(['ArrowRight', 'End', 'ArrowDown']),
+    );
+    await user.keyboard('{Control>}{End}{/Control}');
+    expect(cell(10, 10)).toHaveFocus();
+  });
+
   it('UIC-GRID-SIZE-PICKER-2.1 moves the preview and focus with the keyboard and keeps the keys', async () => {
     const user = userEvent.setup();
     const outer = vi.fn();

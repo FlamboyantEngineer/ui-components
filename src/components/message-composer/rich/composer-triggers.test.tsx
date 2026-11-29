@@ -65,23 +65,24 @@ function deferredSource() {
 
 describe('RichMessageComposer custom triggers', () => {
   it('UIC-MESSAGE-COMPOSER-4.13 lets a spaced query that finds nothing close the list and end the lookup', async () => {
+    const entries = [{ id: 'ab', label: 'A B' }];
     const getCompletions = vi.fn((query: string) =>
-      TOOLS.filter((tool) => `${tool.label} text`.toLowerCase().startsWith(query.toLowerCase())),
+      entries.filter((entry) => entry.label.toLowerCase().startsWith(query.toLowerCase())),
     );
     const { user } = renderComposer({
       triggers: [{ ...tools, allowsSpaces: true, getCompletions }],
     });
     await user.click(box());
-    await user.keyboard('$sum');
-    expect(await screen.findByRole('option', { name: 'Summarize Shorten a text' })).toBeVisible();
-    await user.keyboard('marize t');
-    expect(getCompletions).toHaveBeenLastCalledWith('summarize t', expect.anything());
+    await user.keyboard('$a');
+    expect(await screen.findByRole('option', { name: 'A B' })).toBeVisible();
+    await user.keyboard(' b');
+    expect(getCompletions).toHaveBeenLastCalledWith('a b', expect.anything());
     expect(screen.getByRole('listbox', { name: 'Tools' })).toBeVisible();
     await user.keyboard('o');
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     expect(emptyNotice()).toBeNull();
     const asked = getCompletions.mock.calls.length;
-    await user.keyboard('day');
+    await user.keyboard('z');
     expect(getCompletions).toHaveBeenCalledTimes(asked);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     await user.keyboard('{Escape} $');
