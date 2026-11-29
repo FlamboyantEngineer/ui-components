@@ -361,6 +361,41 @@ describe('Menubar', () => {
     await waitFor(() => expect(top('Edit')).toHaveFocus());
   });
 
+  it('UIC-MENUBAR-2.8 builds the entries of a menu only while it is open', async () => {
+    const user = userEvent.setup();
+    const buildFile = vi.fn(() => fileEntries);
+    const buildEdit = vi.fn(() => editEntries);
+    function LazyBar({ count }: { count: number }) {
+      return (
+        <Menubar aria-label={`Editor ${count}`}>
+          <MenubarMenu label="File" items={buildFile} />
+          <MenubarMenu label="Edit" items={buildEdit} />
+        </Menubar>
+      );
+    }
+    const { rerender } = render(<LazyBar count={0} />);
+    rerender(<LazyBar count={1} />);
+    rerender(<LazyBar count={2} />);
+    expect(buildFile).not.toHaveBeenCalled();
+    expect(buildEdit).not.toHaveBeenCalled();
+
+    await user.click(top('File'));
+    const menu = screen.getByRole('menu', { name: 'File' });
+    expect(within(menu).getByRole('menuitem', { name: /New/ })).toBeInTheDocument();
+    expect(buildFile).toHaveBeenCalled();
+    // An open menu builds its entries again as the bar draws, so it shows the latest.
+    const calls = buildFile.mock.calls.length;
+    rerender(<LazyBar count={3} />);
+    expect(buildFile.mock.calls.length).toBeGreaterThan(calls);
+    expect(buildEdit).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(openMenus()).toHaveLength(0));
+    buildFile.mockClear();
+    rerender(<LazyBar count={4} />);
+    expect(buildFile).not.toHaveBeenCalled();
+  });
+
   it('UIC-MENUBAR-2.5 draws menu content with selection, controlled or not, and keeps the page reachable', async () => {
     const user = userEvent.setup();
     function Controlled() {

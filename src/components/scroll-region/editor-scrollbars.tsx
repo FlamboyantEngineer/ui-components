@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentHooks } from '../../core/hooks.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import type { FieldSeverity } from '../field/field.js';
@@ -43,6 +43,8 @@ export function useEditorScrollbars(viewport: RefObject<HTMLElement | null>) {
   const observer = useSharedViewportObserver(viewport);
   const measurement = useOverlayMetrics({ viewport, observer, enabled: true, headerInset: false });
   const [marks, setMarks] = useState<readonly ScrollTrackMark[]>([]);
+  // The marks shown, compared here: an updater that returns the previous state still renders.
+  const shown = useRef(marks);
   const { schedule } = measurement;
   useEffect(() => {
     const element = viewport.current;
@@ -52,17 +54,18 @@ export function useEditorScrollbars(viewport: RefObject<HTMLElement | null>) {
     return () => element.removeEventListener('scroll', schedule);
   }, [viewport, schedule]);
   const updateMarks = useCallback((next: readonly ScrollTrackMark[]) => {
-    setMarks((previous) =>
+    const previous = shown.current;
+    const isSame =
       previous.length === next.length &&
       previous.every(
         (mark, index) =>
           mark.top === next[index]?.top &&
           mark.height === next[index]?.height &&
           mark.severity === next[index]?.severity,
-      )
-        ? previous
-        : next,
-    );
+      );
+    if (isSame) return;
+    shown.current = next;
+    setMarks(next);
   }, []);
   return { viewport, measurement, marks, updateMarks };
 }

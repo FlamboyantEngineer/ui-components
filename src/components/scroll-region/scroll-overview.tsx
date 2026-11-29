@@ -1,6 +1,6 @@
 'use client';
 
-import { type MouseEvent, type RefObject, useEffect, useMemo, useState } from 'react';
+import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { measureScale } from '../../utils/element-scale.js';
@@ -55,10 +55,14 @@ function useOverviewMetrics(
   layers: readonly ScrollOverviewSourceLayer[],
 ): OverviewMetrics {
   const [metrics, setMetrics] = useState(noMetrics);
+  // The last measure, compared here: an updater that returns the previous state still renders
+  // and commits once after each change.
+  const shown = useRef(noMetrics);
   useEffect(() => {
     const container = scrollRef.current;
     const view = container?.ownerDocument.defaultView;
     if (!container || !view) {
+      shown.current = noMetrics;
       setMetrics(noMetrics);
       return undefined;
     }
@@ -68,7 +72,9 @@ function useOverviewMetrics(
         scrollHeight: container.scrollHeight,
         layers: measureMarkerLayers(container, layers),
       };
-      setMetrics((current) => (isSameMetrics(current, next) ? current : next));
+      if (isSameMetrics(shown.current, next)) return;
+      shown.current = next;
+      setMetrics(next);
     };
     const observer = observeViewport(container, view, {
       measure,
