@@ -31,10 +31,14 @@ export interface MenubarProps
   size?: ControlSize | undefined;
 }
 
-export interface MenubarMenuProps
-  extends Pick<MenuProps, 'items' | 'children' | 'onAction'>, BaseProps {
+export interface MenubarMenuProps extends Pick<MenuProps, 'children' | 'onAction'>, BaseProps {
   /** The top-level item's text, which also names its menu. */
   label: ReactNode;
+  /**
+   * The menu's entries, or a function that builds them, called only while the menu is drawn
+   * (UIC-MENUBAR-2.8).
+   */
+  items?: MenuProps['items'] | (() => MenuProps['items']) | undefined;
 }
 
 const hooks = createHooks('menubar', ['trigger'], { root: 'menubar', trigger: 'menubar-trigger' });
@@ -112,6 +116,14 @@ function MenubarTrigger({ itemKey, isOpen, label, className, ...rest }: MenubarT
   );
 }
 
+/** The open menu, inside its popover, which draws nothing while the menu is closed. */
+function MenubarMenuContent({
+  items,
+  ...rest
+}: Pick<MenubarMenuProps, 'items' | 'children' | 'onAction'> & Pick<MenuProps, 'size'>) {
+  return <Menu {...rest} items={typeof items === 'function' ? items() : items} />;
+}
+
 /**
  * One top-level item of a `Menubar` and the menu it opens (React Aria `MenuTrigger` with the
  * library `Menu`, so the menu takes items, sections, separators, selection, shortcuts and submenus).
@@ -132,9 +144,9 @@ export function MenubarMenu({ items, children, onAction, ...trigger }: MenubarMe
         shouldCloseOnInteractOutside={(element) => !bar.isInside(element)}
       >
         <DataSlotNames names={menubarSlotNames}>
-          <Menu items={items} onAction={onAction} size={bar.size}>
+          <MenubarMenuContent items={items} onAction={onAction} size={bar.size}>
             {children}
-          </Menu>
+          </MenubarMenuContent>
         </DataSlotNames>
       </MenuOverlay>
     </MenuTrigger>

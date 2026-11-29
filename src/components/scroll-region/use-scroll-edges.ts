@@ -46,6 +46,16 @@ export function readScrollEdges(element: HTMLElement): ScrollEdges {
   };
 }
 
+/** Calls the edge callbacks for the edges a scroll from `before` to `next` reached. */
+function reportEdgesReached(
+  before: ScrollEdges,
+  next: ScrollEdges,
+  { onTopReached, onBottomReached }: Pick<ScrollEdgesOptions, 'onTopReached' | 'onBottomReached'>,
+) {
+  if (before.yStart > 0 && next.yStart === 0) onTopReached?.();
+  if (before.yEnd > 0 && next.yEnd === 0) onBottomReached?.();
+}
+
 /**
  * Whether the browser draws `element`: not while an ancestor hides its content, as a collapsed
  * panel does. Where the browser cannot tell, the element counts as drawn.
@@ -86,11 +96,9 @@ export function useScrollEdges(
       const before = previous.current;
       previous.current = next;
       if (isReader) isPinned.current = next.yEnd <= 1;
-      if (fromScroll) {
-        if (before.yStart > 0 && next.yStart === 0) latestRef.current.onTopReached?.();
-        if (before.yEnd > 0 && next.yEnd === 0) latestRef.current.onBottomReached?.();
-      }
-      setEdges((current) => (isShallowEqual(current, next) ? current : next));
+      if (fromScroll) reportEdgesReached(before, next, latestRef.current);
+      // Compared with the last read, not in an updater, which would still render and commit.
+      if (!isShallowEqual(before, next)) setEdges(next);
     },
     [viewportRef, latestRef],
   );
