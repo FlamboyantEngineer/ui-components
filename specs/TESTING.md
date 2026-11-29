@@ -36,7 +36,7 @@ Verification: `src/testing/pickers.test.tsx`
 
 ### UIC-TESTING-2.3 - Open a menu and choose an item
 
-`openMenu(user, trigger)` shall press a menu trigger and return the menu it opened. Popup helpers find a popup in the tree that holds the trigger: the element the trigger names in `aria-controls`, looked up in the trigger's shadow root when it is inside one and else in its document, when that has the role or holds an element with it (while the element it names holds none, the helper keeps waiting rather than return another popup), else the last with the role in the trigger's shadow root, else the last in the document. `chooseMenuItem(user, trigger, name)` shall open the menu and press its item named `name`, whether a plain, checkbox or radio item.
+`openMenu(user, trigger)` shall press a menu trigger and return the menu it opened. Popup helpers resolve the whitespace-separated IDs in `aria-controls` in the trigger's own document or shadow root. They wait for a named element to have the requested role or contain a popup with it, checking targets in the listed order. Without a named target, they use the last popup of that role in the trigger's shadow root, else the last in the document. `chooseMenuItem(user, trigger, name)` shall open the menu and press its item named `name`, whether a plain, checkbox or radio item.
 
 Implementation: `src/testing/menus.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/menus.test.tsx`
@@ -57,7 +57,7 @@ Verification: `src/testing/collections.test.tsx`
 
 ### UIC-TESTING-2.6 - Find a table cell
 
-`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching `aria-colindex` when the row's cells carry it and the header's position otherwise, and throw when there is none, including when an indexed row omits the requested column. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
+`getTableCell(table, rowName, columnName)` shall return the cell of a table or grid in the row named `rowName` (rows are named by their row header cells) under the column header named `columnName`, matching the header’s explicit `aria-colindex` or its one-based position against indexed cells, and using the header’s position for unindexed cells, and throw when there is none, including when an indexed row omits the requested column. Native `tr`, `th` and `td` elements work through their implicit roles, without explicit `role` attributes.
 
 Implementation: `src/testing/collections.ts`
 Verification: `src/testing/collections.test.tsx`

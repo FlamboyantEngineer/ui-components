@@ -289,7 +289,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Trigger characters"
-      description="Type @ and a name (spaces allowed) to mention a person, or # and a number for a reference; the chosen token replaces the trigger and its query. An address such as alice@example.com opens nothing. Making the note read-only closes completions; enabling editing needs a new lookup."
+      description="Type @ and a name (spaces allowed) to mention a person. Type # or 📎 and a number for a reference. Choosing a suggestion replaces the trigger and its query. An address such as alice@example.com opens nothing. Making the note read-only closes completions; enabling editing needs a new lookup."
     >
       <TriggeredNote />
     </LabSection>

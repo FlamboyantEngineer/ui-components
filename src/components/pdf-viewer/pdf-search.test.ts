@@ -149,6 +149,22 @@ describe('PDF search', () => {
     expect(found('e pear', { ignoreAccents: true })).toEqual(['é Pear', 'e\u0301 pear']);
   });
 
+  it('UIC-PDF-VIEWER-5.7 finds Korean syllables with either spelling when ignoring accents', () => {
+    const word = '한글';
+    const decomposed = word.normalize('NFD');
+    const mixed = '한' + '글'.normalize('NFD');
+    const text = [word, decomposed, mixed].join(' ');
+    const page = createPageText({ items: [{ str: text, hasEOL: false }] });
+    for (const query of [word, decomposed]) {
+      const matches = findTextMatches([page], query, { ignoreAccents: true, wholeWords: true });
+      expect(matches.map(({ start, end }) => text.slice(start, end))).toEqual([
+        word,
+        decomposed,
+        mixed,
+      ]);
+    }
+  });
+
   it('UIC-PDF-VIEWER-5.7 highlights only the current match without highlight all', () => {
     const matches = findTextMatches(pages, 'harvest');
     const ranges = groupWithCurrent(pages, matches, { current: 1, highlightAll: false });

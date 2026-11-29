@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,8 +13,12 @@ function Host(props: Partial<FloatingToolbarProps>) {
         Text
       </button>
       <FloatingToolbar isOpen triggerRef={anchor} aria-label="Actions" {...props}>
-        <button type="button">First</button>
-        <button type="button">Second</button>
+        {props.children ?? (
+          <>
+            <button type="button">First</button>
+            <button type="button">Second</button>
+          </>
+        )}
       </FloatingToolbar>
     </>
   );
@@ -32,6 +36,23 @@ describe('FloatingToolbar', () => {
     expect(screen.getByRole('toolbar', { name: 'Actions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Text' })).toHaveFocus();
   });
+
+  it.each(['top', 'bottom right', 'end top'] as const)(
+    'UIC-FLOATING-TOOLBAR-1.1 follows a moved target with placement %s without moving focus',
+    async (placement) => {
+      const first = vi.fn(() => new DOMRect(30, 80, 25, 12));
+      const next = vi.fn(() => new DOMRect(80, 90, 25, 12));
+      const { rerender } = render(
+        <Host placement={placement} targetKey="first" getTargetRect={first} />,
+      );
+      const button = await screen.findByRole('button', { name: 'First' });
+      expect(first).toHaveBeenCalled();
+      button.focus();
+      rerender(<Host placement={placement} targetKey="next" getTargetRect={next} />);
+      expect(next).toHaveBeenCalled();
+      expect(button).toHaveFocus();
+    },
+  );
 
   it('UIC-FLOATING-TOOLBAR-1.2 reaches the row, hears focus and calls onDismiss on Escape', async () => {
     const user = userEvent.setup();
@@ -57,6 +78,26 @@ describe('FloatingToolbar', () => {
     await user.keyboard('{Escape}');
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(toolbar).toBeInTheDocument();
+  });
+
+  it('UIC-FLOATING-TOOLBAR-1.2 leaves Escape to a composing input or a child that handles it', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    render(
+      <Host onDismiss={onDismiss}>
+        <input aria-label="Find" />
+        <button type="button" onKeyDown={(event) => event.preventDefault()}>
+          Cancel edit
+        </button>
+      </Host>,
+    );
+    const input = await screen.findByRole('textbox', { name: 'Find' });
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(onDismiss).not.toHaveBeenCalled();
+    screen.getByRole('button', { name: 'Cancel edit' }).focus();
+    await user.keyboard('{Escape}');
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it('UIC-FLOATING-TOOLBAR-1.3 carries its hooks, the caller class and data attributes', async () => {

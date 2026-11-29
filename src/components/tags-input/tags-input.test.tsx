@@ -273,6 +273,14 @@ describe('TagsInput', () => {
     expect(tagTexts()).toEqual(['Fig', 'Kiwi', 'Lime', 'Mango', 'Ap', 'Plum']);
   });
 
+  it('UIC-TAGS-INPUT-2.2 splits a paste made of carriage-return lines without a tag delimiter', async () => {
+    const user = userEvent.setup();
+    render(<TagsInput label="Fruit" delimiters={[]} />);
+    await user.click(screen.getByRole('textbox', { name: 'Fruit' }));
+    await user.paste('Apricot\rPlum');
+    expect(tagTexts()).toEqual(['Apricot', 'Plum']);
+  });
+
   it('UIC-TAGS-INPUT-2.3 takes controlled text and reports every change of it', async () => {
     const user = userEvent.setup();
     const changes: string[] = [];

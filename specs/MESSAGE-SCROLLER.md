@@ -20,7 +20,7 @@ Verification: `src/components/message-scroller/message-scroller.test.tsx`
 
 ### UIC-MESSAGE-SCROLLER-2.1 - Anchoring and following
 
-A newly appended or newly marked `scrollAnchor` turns its item into the reading line at the viewport's top. A spacer reserves room below it for the reply and shrinks as the reply grows. With `autoScroll`, the scroller follows the live end once growth uses up the reserve or the reader returns to the end. A reader scrolling away keeps their place as the reply grows.
+A newly appended or newly marked `scrollAnchor` turns its item into the reading line at the viewport's top. Each log uses its own trailing spacer to reserve room below the anchor for the reply. The spacer shrinks as the reply grows. A conversation nested in a message retains its own scroll range. With `autoScroll`, the scroller follows the live end once growth uses up the reserve or the reader returns to the end. A reader scrolling away keeps their place as the reply grows.
 
 Implementation: `src/components/message-scroller/scroller-runtime.ts`, `src/components/chat-transcript/transcript-scroll.ts`
 Verification: `src/components/message-scroller/message-scroller.test.tsx`, `e2e/message-scroller.spec.ts`

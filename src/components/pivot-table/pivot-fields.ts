@@ -32,12 +32,13 @@ interface PivotFieldMove {
   position: 'before' | 'after';
 }
 
-/** The offered field with `id`, or one labelled by the id when none is offered. */
-export function findField<F extends PivotFieldInfo>(
-  fields: readonly F[],
-  id: string,
-): F | PivotFieldInfo {
-  return fields.find((field) => field.id === id) ?? { id, label: id };
+/** Looks up the first offered field with an id, or labels an unlisted field by its id. */
+export function createFieldLookup<F extends PivotFieldInfo>(fields: readonly F[]) {
+  const byId = new Map<string, F>();
+  for (const field of fields) {
+    if (!byId.has(field.id)) byId.set(field.id, field);
+  }
+  return (id: string): F | PivotFieldInfo => byId.get(id) ?? { id, label: id };
 }
 
 function insertAt<T>(items: readonly T[], index: number, item: T): T[] {
@@ -72,9 +73,10 @@ export function createFieldCards(
   fields: readonly PivotFieldInfo[],
   layout: PivotLayout,
 ): PivotFieldCard[] {
+  const fieldFor = createFieldLookup(fields);
   const used = new Set([...layout.rows, ...layout.columns, ...layout.values.map((v) => v.field)]);
   const axis = (zone: 'rows' | 'columns') =>
-    layout[zone].map((id) => ({ zone, field: findField(fields, id), value: null }));
+    layout[zone].map((id) => ({ zone, field: fieldFor(id), value: null }));
   return keyCards([
     ...fields
       .filter((field) => !used.has(field.id))
@@ -83,7 +85,7 @@ export function createFieldCards(
     ...axis('columns'),
     ...layout.values.map((value, index) => ({
       zone: 'values' as const,
-      field: findField(fields, value.field),
+      field: fieldFor(value.field),
       value: { index, value },
     })),
   ]);

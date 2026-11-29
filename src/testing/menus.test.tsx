@@ -20,6 +20,29 @@ describe('testing menus', () => {
     expect(menu).toHaveTextContent('CutCopy');
   });
 
+  it.each([
+    ['delayed-menu', '<div id="delayed-menu" role="menu">Edit menu</div>'],
+    [' state\tchoices\n', '<div id="choices"><div role="menu">Edit menu</div></div>'],
+  ])('UIC-TESTING-2.3 waits for a menu named by aria-controls %j', async (controls, popup) => {
+    const user = userEvent.setup();
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Edit';
+    trigger.setAttribute('aria-controls', controls);
+    document.body.append(trigger);
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div id="state">Closed</div><div role="menu">Other menu</div>',
+    );
+    try {
+      const result = openMenu(user, trigger);
+      await waitFor(() => expect(trigger).toHaveFocus());
+      document.body.insertAdjacentHTML('beforeend', popup);
+      expect(await result).toHaveTextContent('Edit menu');
+    } finally {
+      document.body.replaceChildren();
+    }
+  });
+
   it('UIC-TESTING-2.3 chooses a plain or checkbox menu item from its trigger', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

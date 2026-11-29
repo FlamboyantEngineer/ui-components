@@ -30,6 +30,11 @@ interface RelationColumnsOptions<T extends { id: Key }> {
 
 export const emptyRelationPath: RelationColumnsPath = { upstream: [], downstream: [] };
 
+/** Relation keys follow Map equality, including NaN and both signs of zero. */
+export function relationKeysEqual(left: Key | null, right: Key | null): boolean {
+  return left === right || Object.is(left, right);
+}
+
 /** The columns of one side, nearest first: one per chosen item, plus the one after the last. */
 function resolveSide<T extends { id: Key }>(
   options: RelationColumnsOptions<T>,
@@ -41,7 +46,8 @@ function resolveSide<T extends { id: Key }>(
   for (let depth = 1; source !== undefined; depth += 1) {
     const items = options.getRelated(source, direction);
     const key = keys[depth - 1];
-    const selected = key === undefined ? undefined : items.find((entry) => entry.id === key);
+    const selected =
+      key === undefined ? undefined : items.find((entry) => relationKeysEqual(entry.id, key));
     columns.push({ direction, depth, source, items, selectedKey: selected?.id ?? null });
     source = selected;
   }
@@ -74,7 +80,7 @@ export function listRelationTrail<T extends { id: Key }>(
 ): { item: T; column: RelationColumn<T> }[] {
   return columns.flatMap((column) => {
     const key = column.direction === 'item' ? column.source.id : column.selectedKey;
-    const item = column.items.find((entry) => entry.id === key);
+    const item = column.items.find((entry) => relationKeysEqual(entry.id, key));
     return item ? [{ item, column }] : [];
   });
 }

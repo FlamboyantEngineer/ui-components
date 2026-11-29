@@ -23,13 +23,17 @@ function crc32(bytes: Uint8Array): number {
 /** An `iTXt` chunk: keyword, no compression, no language or translated keyword, UTF-8 text. */
 function textChunk(keyword: string, text: string): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();
-  const data = [...encoder.encode(keyword), 0, 0, 0, 0, 0, ...encoder.encode(text)];
-  const chunk = new Uint8Array(12 + data.length);
+  const keywordBytes = encoder.encode(keyword);
+  const textBytes = encoder.encode(text);
+  const textOffset = keywordBytes.length + 5;
+  const length = textOffset + textBytes.length;
+  const chunk = new Uint8Array(12 + length);
   const view = new DataView(chunk.buffer);
-  view.setUint32(0, data.length);
+  view.setUint32(0, length);
   chunk.set(encoder.encode('iTXt'), 4);
-  chunk.set(data, 8);
-  view.setUint32(8 + data.length, crc32(chunk.subarray(4, 8 + data.length)));
+  chunk.set(keywordBytes, 8);
+  chunk.set(textBytes, 8 + textOffset);
+  view.setUint32(8 + length, crc32(chunk.subarray(4, 8 + length)));
   return chunk;
 }
 
@@ -51,26 +55,27 @@ export async function withPngText(png: Blob, entries: Record<string, string>): P
 /** The text a PNG carries in `tEXt` and uncompressed `iTXt` chunks, by keyword; empty otherwise. */
 export async function readPngText(image: Blob): Promise<Record<string, string>> {
   const bytes = new Uint8Array(await image.arrayBuffer());
-  const found: Record<string, string> = {};
-  if (!isPng(bytes)) return found;
+  if (!isPng(bytes)) return {};
+  const found = new Map<string, string>();
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const latin = new TextDecoder('latin1');
-  const utf8 = new TextDecoder();
+  // iTXt has a fixed UTF-8 encoding. A leading U+FEFF is part of the stored text.
+  const utf8 = new TextDecoder('utf-8', { ignoreBOM: true });
   for (let at = SIGNATURE.length; at + 12 <= bytes.length;) {
     const length = view.getUint32(at);
     const type = latin.decode(bytes.subarray(at + 4, at + 8));
     const data = bytes.subarray(at + 8, Math.min(bytes.length, at + 8 + length));
     if (type === 'IEND') break;
-    const end = data.indexOf(0);
+    const end = type === 'tEXt' || type === 'iTXt' ? data.indexOf(0) : -1;
     if (end > 0 && type === 'tEXt')
-      found[latin.decode(data.subarray(0, end))] = latin.decode(data.subarray(end + 1));
+      found.set(latin.decode(data.subarray(0, end)), latin.decode(data.subarray(end + 1)));
     if (end > 0 && type === 'iTXt' && data[end + 1] === 0) {
       const language = data.indexOf(0, end + 3);
       const translated = language < 0 ? -1 : data.indexOf(0, language + 1);
       if (translated >= 0)
-        found[latin.decode(data.subarray(0, end))] = utf8.decode(data.subarray(translated + 1));
+        found.set(latin.decode(data.subarray(0, end)), utf8.decode(data.subarray(translated + 1)));
     }
     at += 12 + length;
   }
-  return found;
+  return Object.fromEntries(found);
 }

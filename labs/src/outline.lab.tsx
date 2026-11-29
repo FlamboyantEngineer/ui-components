@@ -180,7 +180,7 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="Plain and numbered, with Tart apples current: expanded, collapsed below level 1 (the collapsed Apples holds the current heading), loading and empty."
+      description="Plain and numbered, with Tart apples current: expanded, collapsed below level 1 (the collapsed Apples holds the current heading), loading and empty. Apples and Pears begin separate top-level entries because neither has a shallower heading before it."
     >
       <StateMatrix
         axes={{ numbering: ['plain', 'numbered'], state: states }}

@@ -44,6 +44,14 @@ const commands: CommandPaletteEntry[] = [
       { id: 'new-note', label: 'New note', keywords: ['create', 'add'] },
       { id: 'pin-note', label: 'Pin note', keywords: ['favourite'] },
       { id: 'note-export', label: 'Export notes', keywords: ['download', 'save as'] },
+      {
+        id: 'browse-archive',
+        label: 'Browse archive',
+        commands: Array.from({ length: 200 }, (_, index) => ({
+          id: `note-${index + 1}`,
+          label: `Open note ${index + 1}`,
+        })),
+      },
     ],
   },
 ];
@@ -77,7 +85,7 @@ export function CommandPalettePagesCases() {
   return (
     <LabSection
       title="Keywords and pages"
-      description="Type “dark mode” or “locale”: keywords find a command without showing in it, and matches rank by the whole label, its start, a word's start, anywhere, then keywords. Change theme and Change language open a page in place; Back, or Escape or Backspace on the empty field, returns with the text typed before."
+      description="Type “dark mode” or “locale”: keywords find a command without showing in it, and matches rank by the whole label, its start, a word's start, anywhere, then keywords. Browse archive has 200 numbered notes. Type “Open” on that page to see them in order. Change theme and Change language open a page in place; Back, or Escape or Backspace on the empty field, returns with the text typed before."
     >
       <PagedPalette />
     </LabSection>

@@ -12,6 +12,14 @@ const context = (value: string, caret = value.length) => ({
 });
 
 describe('createTriggerCompletions', () => {
+  it('UIC-COMPLETION-LIST-2.5 matches a supplementary trigger at UTF-16 source offsets', () => {
+    const getCompletions = vi.fn(() => references);
+    const source = createTriggerCompletions([{ character: '📎', getCompletions }]);
+    expect(source(context('See 📎12', 5))).toEqual([]);
+    expect(source(context('See 📎12'))).toEqual({ options: references, from: 4, filter: false });
+    expect(getCompletions).toHaveBeenCalledExactlyOnceWith('12');
+  });
+
   it('UIC-COMPLETION-LIST-2.5 asks the trigger for the query after it and replaces both', () => {
     const findPeople = vi.fn(() => people);
     const findReferences = vi.fn(() => references);

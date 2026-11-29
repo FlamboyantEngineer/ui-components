@@ -13,7 +13,7 @@ Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ### UIC-OUTLINE-1.2 - Nesting
 
-Each heading shall nest under the nearest heading before it with a lower level, so a skipped level nests one step deeper, and a heading with no lower-level heading before it is a top entry.
+Each heading shall nest under the nearest heading before it with a lower level, so a skipped level nests one step deeper, and a heading with no lower-level heading before it is a top entry. The numeric lower bound starts a new top entry as well.
 
 Implementation: `src/components/outline/outline-tree.ts`
 Verification: `src/components/outline/outline.test.tsx`

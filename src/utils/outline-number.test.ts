@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { formatOutlineNumber } from './outline-number.js';
 
 describe('formatOutlineNumber', () => {
+  it('UIC-OUTLINE-NUMBER-1.2 writes an overflowing letter index in decimal form', () => {
+    expect(
+      formatOutlineNumber([Number.MAX_VALUE], { start: Number.MAX_VALUE, styles: ['lower-alpha'] }),
+    ).toBe('Infinity');
+    expect(formatOutlineNumber([Number.NaN], { styles: ['upper-roman'] })).toBe('NaN');
+  });
+
   it('UIC-OUTLINE-NUMBER-1.1 numbers each level from one and joins the levels with dots', () => {
     expect(formatOutlineNumber([0])).toBe('1');
     expect(formatOutlineNumber([0, 1])).toBe('1.2');

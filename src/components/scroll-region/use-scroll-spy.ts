@@ -24,16 +24,23 @@ export function resolveScrollSpy(
   viewport: HTMLElement,
   { ids, offset = 0 }: ScrollSpyOptions,
 ): string | undefined {
-  const sections = ids.flatMap((id) => {
-    const element = getElementByIdFrom(viewport, id);
-    return element ? [{ id, element }] : [];
-  });
-  const atEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 1;
-  if (atEnd && viewport.scrollTop > 0) return sections.at(-1)?.id;
-  // `offset` counts the viewport's own pixels; the sections' edges are read in viewport pixels.
-  const line = viewport.getBoundingClientRect().top + (offset + 1) * measureScale(viewport).y;
-  const reached = sections.filter(({ element }) => element.getBoundingClientRect().top <= line);
-  return (reached.at(-1) ?? sections[0])?.id;
+  const atEnd =
+    viewport.scrollTop > 0 &&
+    viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 1;
+  // The last matching section wins, so earlier sections need no layout reads after a match.
+  const line = atEnd
+    ? 0
+    : viewport.getBoundingClientRect().top + (offset + 1) * measureScale(viewport).y;
+  let first: string | undefined;
+  for (let index = ids.length - 1; index >= 0; index -= 1) {
+    const id = ids[index];
+    if (id === undefined) continue;
+    const section = getElementByIdFrom(viewport, id);
+    if (!section) continue;
+    first = id;
+    if (atEnd || section.getBoundingClientRect().top <= line) return id;
+  }
+  return first;
 }
 
 /**

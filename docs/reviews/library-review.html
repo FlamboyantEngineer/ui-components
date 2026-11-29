@@ -515,7 +515,7 @@
     </style>
   </head>
   <body id="top">
-    <a class="skip" href="#summary">Skip to review</a>
+    <a class="skip" href="#round-two">Skip to review</a>
     <header class="top">
       <div class="wrap">
         <div class="mast">
@@ -525,19 +525,18 @@
         <div class="hero">
           <h1>Component library review</h1>
           <p>
-            Invalid layout moves could delete subtrees. Cancelled gestures could leave edits
-            unsaved. Some numeric and calendar inputs could crash a render or produce the wrong
-            result. This review traces those failures to fixes and regression tests, alongside the
-            costs of several operations in large collections.
+            Two rounds traced defects from their public entry points to regression tests. The latest
+            fixes preserve an editor draft when slots change, keep calendar moves on the intended
+            side of a clock change, and prevent code cleanup from removing public exports.
           </p>
           <div class="actions">
             <!-- pr-link:start --><a
               class="cta"
-              href="https://github.com/FlamboyantEngineer/ui-components/pull/139/files"
-              >Review branch changes ↗</a
+              href="https://github.com/FlamboyantEngineer/ui-components/pull/141"
+              >Review second-round changes ↗</a
             ><!-- pr-link:end -->
             <a href="library-review.html" download>Download HTML</a>
-            <span class="meta">codex/library-review-fixes → dev</span>
+            <span class="meta">codex/library-review-round-two → dev</span>
           </div>
         </div>
         <div class="scope" aria-label="Coverage">
@@ -549,12 +548,498 @@
     </header>
     <div class="wrap">
       <nav class="nav" aria-label="Report sections">
-        <a href="#summary">Summary</a><a href="#findings">Findings and fixes</a
-        ><a href="#performance">Performance</a><a href="#verification">Verification and scope</a>
+        <a href="#round-two">Second review</a><a href="#summary">First review</a
+        ><a href="#findings">Findings and fixes</a><a href="#performance">Performance</a
+        ><a href="#verification">Verification and scope</a>
       </nav>
       <main>
+        <section id="round-two">
+          <h2>Second review</h2>
+          <p class="intro">
+            Six reviewers rotated to different parts of the library. This pass followed updates that
+            arrive between frames, values near numeric and calendar limits, and work repeated for
+            each item in a collection. The tests link to the exact scenarios.
+          </p>
+          <section class="finding-group">
+            <h3>Editing, focus and asynchronous work</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Projection</th>
+                  <td>
+                    Changing an unrelated slot on a nested provider could bring an older publisher
+                    to the front and discard the active editor’s draft. Each publisher and outlet
+                    now follows the store that owns its particular slot.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/projection/projection-owners.test.tsx"
+                      >Publisher ordering</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Chat uploads and queue edits</th>
+                  <td>
+                    Late progress notifications could change an upload after it had settled, and a
+                    new conversation could inherit the previous conversation’s edit when both used
+                    the same queued ID. Both callbacks and edit state now follow the operation that
+                    owns them.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/chat/chat-uploads.test.ts"
+                      >Upload progress</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/chat/chat-controller.test.tsx"
+                      >Conversation reset</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">MessageComposer</th>
+                  <td>
+                    Disabling file attachments while a file was being dragged over the composer
+                    could leave its drop highlight stuck when attachments were re-enabled. Both
+                    plain and rich composers now reset the drag state when attachment input becomes
+                    unavailable.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/message-composer/composer-frame.test.tsx"
+                      >Drag state</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">MessageScroller</th>
+                  <td>
+                    When one conversation contained another, the outer scroller could resize the
+                    inner spacer. The regression measured the outer prompt 150 pixels below its
+                    reading line before the fix. Each scroller now adjusts its own spacer.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/message-scroller/message-scroller.test.tsx"
+                      >Nested scroll ownership</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">NavigationMenu and FloatingToolbar</th>
+                  <td>
+                    A delayed hover could open a menu item after it disappeared. A floating toolbar
+                    could also stay behind when a new selection used the same placement string. The
+                    menu cancels stale requests, and the toolbar remeasures when its target key
+                    changes while retaining focus. Escape also respects an active input method and a
+                    child control that already handled the key. A host-opened menu also stays open
+                    after declining an earlier hover request for the same item.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/navigation-menu/navigation-menu.test.tsx"
+                      >Hover lifetime</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/floating-toolbar/floating-toolbar.test.tsx"
+                      >Position updates</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Questionnaire and RelationMatrix</th>
+                  <td>
+                    Stepping to a question now focuses an answer control inside a composed field.
+                    The relation matrix leaves keyboard events claimed by a nested control or an
+                    active input method with their owner.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/questionnaire/questionnaire.test.tsx"
+                      >Answer focus</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/relation-matrix/relation-matrix.test.tsx"
+                      >Keyboard handling</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Popup and table testing helpers</th>
+                  <td>
+                    A driver waiting for its controlled popup could activate another open menu. The
+                    driver now waits for the trigger’s actual popup, including the second target in
+                    an aria-controls list. A dense native header above sparsely rendered, indexed
+                    cells could return the wrong column. Tests now exercise both through the public
+                    drivers.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/testing/menus.test.tsx"
+                      >Owned popup</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/testing/collections.test.tsx"
+                      >Sparse rows</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="finding-group">
+            <h3>Dates, numeric values and text</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">CalendarView</th>
+                  <td>
+                    Moving an event by fifteen minutes in the repeated autumn hour could move it
+                    forty-five minutes backward in New York. Calendar edits now preserve the
+                    starting UTC offset where possible, including Lord Howe’s half-hour transition.
+                    A resize clamped to its original endpoint no longer writes a spurious change.
+                    Moving a short event also preserves its subminute duration. A 45-minute floating
+                    event dragged across a repeated hour keeps its elapsed duration after the host
+                    saves and reloads it. As requested, only an otherwise ambiguous endpoint gains
+                    an explicit UTC offset.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/calendar-view/calendar-event-change.test.ts"
+                      >Clock changes and resize</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/calendar-view/calendar-event-handles.test.tsx"
+                      >Keyboard round trip</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">FilterBar and DateTimeField</th>
+                  <td>
+                    Impossible date strings could pass a record filter, and the shared parser
+                    silently turned year 0000 into 0001. Record filtering validates the calendar
+                    date while retaining date-time suffix handling. The time picker disables options
+                    that contain no time it can express at the chosen precision.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/filter-bar/filter-matching.test.ts"
+                      >Date filtering</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/test/primitives.test.ts"
+                      >Year boundaries</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/date-time-field/time-columns-model.test.ts"
+                      >Time precision</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Field and ZoomControl</th>
+                  <td>
+                    Structural comparisons distinguish nonfinite numeric values from null and
+                    preserve identity for class instances. Closely spaced zoom levels can each be
+                    reached and reset even when their separation is smaller than the rounding
+                    tolerance.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/field/field-value.test.ts"
+                      >Field comparisons</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/zoom-control/zoom-control.test.tsx"
+                      >Zoom steps</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Search, completions and pasted tags</th>
+                  <td>
+                    Ignoring accents could prevent a Korean word from matching itself. PDF search
+                    handles composed and decomposed Hangul while keeping highlight offsets. Trigger
+                    completions accept supplementary characters, and tag paste recognizes
+                    carriage-return-only lines.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/pdf-viewer/pdf-search.test.ts"
+                      >Korean text</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/completion-list/trigger-completions.test.ts"
+                      >Trigger characters</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/tags-input/tags-input.test.tsx"
+                      >Pasted lines</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Scale and outline helpers</th>
+                  <td>
+                    Floating-point cancellation could lose the endpoint of a linear scale. The scale
+                    now returns exact output endpoints. Alpha outline numbering also terminates when
+                    two finite inputs add up to an unrepresentable index. Band scales retain
+                    representable positions and centers even when subtracting the finite range
+                    endpoints would overflow.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/linear-scale.test.ts"
+                      >Scale endpoints</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/outline-number.test.ts"
+                      >Overflow</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/band-scale.test.ts"
+                      >Wide band ranges</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Clipboard and PNG</th>
+                  <td>
+                    Cross-window image blobs keep their MIME type when copied. A failing sized image
+                    is reported to the caller even if the writer ignores the HTML representation.
+                    PNG text also preserves unusual valid keywords and a leading Unicode byte-order
+                    mark; large text chunks are written directly into typed arrays.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/clipboard.test.ts"
+                      >Clipboard representations</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/png-text.test.ts"
+                      >PNG round trips</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">RelationColumns</th>
+                  <td>
+                    A numeric NaN key could cause a render loop or disappear from the trail. The
+                    component now uses the same equality rules as the map that stores the columns,
+                    including signed zero.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/relation-columns/relation-columns.test.tsx"
+                      >Key handling</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Outline</th>
+                  <td>
+                    A numeric heading at the lower bound could keep the tree builder popping an
+                    already-empty stack. The walk now terminates and places the heading at the top
+                    when there is no shallower predecessor.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/outline/outline.test.tsx"
+                      >Heading nesting</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="finding-group">
+            <h3>Collection work and development tooling</h3>
+            <table class="findings">
+              <thead>
+                <tr>
+                  <th scope="col">Area</th>
+                  <th scope="col">What changed</th>
+                  <th scope="col">Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">CommandPalette and Board</th>
+                  <td>
+                    Ranking 150,000 matching commands could exhaust the JavaScript function-argument
+                    limit. The sorter now appends matches without a variadic call. Board builds
+                    column and lane counts once per layout so its headers and limit indicators can
+                    reuse them.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/command-palette/command-palette-entries.test.ts"
+                      >Large command pages</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/board/board-moves.test.ts"
+                      >Cell counts</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">SelectField and collection keys</th>
+                  <td>
+                    Multi-select membership uses indexed lookups during rendering and updates while
+                    preserving order and duplicates. In a 6,000-option helper benchmark the median
+                    fell from 24.97 ms to 1.31 ms over seven warmed runs on Node 22. Across 8,000
+                    seeded inputs the old and new results matched. Passing a string as the
+                    documented iterable of selection keys also works for empty strings and
+                    supplementary characters.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/select-field/select-membership.ts"
+                      >Membership lookup</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/collection-selection.test.ts"
+                      >String keys</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">ScrollSpy and initials</th>
+                  <td>
+                    ScrollSpy walks backward to the last reached section and stops there. With
+                    section 991 active in a 1,000-section fixture that required 10 section rectangle
+                    reads instead of 1,000. The initials helper stops segmenting once it has the
+                    characters it needs. Two helper calls on a 20,000-character name took 17.74 ms
+                    before and 0.095 ms after, as medians of seven warmed Node 22 calls. The timings
+                    and layout-read counts describe synthetic inputs.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/scroll-region/use-scroll-spy.test.tsx"
+                      >Layout reads</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/utils/initials.ts"
+                      >Initials</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">PivotTable and Barcode</th>
+                  <td>
+                    Pivot field choices and row labels reuse an index that retains the first
+                    duplicate. For 5,000 fields and 4,000 selections, full output matched and median
+                    time over nine Node 22 runs fell from 96.06 ms to 4.56 ms. Code 128 scans each
+                    digit run once. Across 22,850 comparison inputs, every encoded result matched.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/pivot-table/pivot-fields.test.ts"
+                      >Field labels</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/src/components/barcode/encode-barcode.test.ts"
+                      >Code 128</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">TypeScript export cleanup</th>
+                  <td>
+                    The automatic fix could strip a public name from a destructuring declaration or
+                    leave overload signatures partly exported. It now handles overloads together and
+                    reports shared declarations for manual editing. Generated folders and
+                    dependencies are excluded before traversal, so stale files there cannot stop the
+                    checker.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/test/tooling.test.ts"
+                      >CLI regression fixture</a
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Labs and archives</th>
+                  <td>
+                    Quoted lab titles now produce buildable JSX, and regenerating the index reuses
+                    the metadata already read. A HEAD request keeps GET headers and opens zero file
+                    streams. Archive extraction accepts names such as ..notes.txt and rejects an
+                    incomplete payload before replacing that destination file.
+                  </td>
+                  <td>
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/test/lab-scaffold.test.ts"
+                      >Scaffolding</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/test/serve-labs.test.ts"
+                      >HTTP headers</a
+                    >
+                    ·
+                    <a
+                      href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/test/script-lib.test.ts"
+                      >Archive extraction</a
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <aside class="decision">
+            <h3>What Chat keeps when a reply is stopped</h3>
+            <p>
+              If “Good” is on screen and “ morning” has already arrived, Stop and Steer keep “Good
+              morning.” Text that arrives after cancellation is ignored. The specification and
+              controller tests record the requested behavior.
+              <a
+                href="https://github.com/FlamboyantEngineer/ui-components/blob/4a0164a3569869e394a26c1ea980da5b4d8915c4/specs/CHAT.md"
+                >Chat specification</a
+              >
+            </p>
+          </aside>
+          <p class="note">
+            <a href="https://github.com/FlamboyantEngineer/ui-components/pull/141/checks"
+              >Second review on GitHub</a
+            >
+          </p>
+        </section>
         <section id="summary">
-          <h2>Where the fixes matter most</h2>
+          <h2>First review highlights</h2>
           <div class="lead">
             <article>
               <h3>Prevent lost work</h3>
@@ -1148,6 +1633,60 @@
         </section>
         <section id="verification">
           <h2>Verification and scope</h2>
+          <h3>Second review</h3>
+          <ul class="verify">
+            <li>
+              <strong>Unit and package regressions</strong
+              ><span
+                >The related unit run selected 7,143 cases in 736 files. Twelve initially failed on
+                timeouts or because npm could not create its default cache here. With the workspace
+                cache, all 441 tests in the 49 affected and final regression files passed on one
+                worker at their usual timeouts.</span
+              >
+            </li>
+            <li>
+              <strong>Repository and package</strong
+              ><span
+                >Lint, formatting, type checking and the repository checks passed. The packed
+                package resolved 3,272 source-map references, and all 1,619 public declaration files
+                passed. All nine consumer bundle budgets passed. A clean Next.js 16.4.3 app built,
+                served and hydrated the installed package.</span
+              >
+            </li>
+            <li>
+              <strong>Public behavior and performance</strong
+              ><span
+                >The focused tests exercise controlled UI updates, clock transitions, Unicode, and
+                collection size limits. ScrollSpy matched its previous result across 3,000 generated
+                section layouts. Band-scale output exactly matched the previous implementation
+                across 10,000 ordinary inputs. Synthetic timing comparisons are identified alongside
+                the change they measure.</span
+              >
+            </li>
+            <li>
+              <strong>Browser and accessibility</strong
+              ><span
+                >All 811 selected Chromium cases across 74 interaction specs and the affected labs
+                passed across the recorded runs. The 179-lab accessibility and harness runs covered
+                554 cases. Two MiniApp iframe scans were incomplete under concurrent load and passed
+                unchanged in isolation. The FilterBar helper test was updated to verify the new
+                invalid-date example. The browser sets overlap.</span
+              >
+            </li>
+            <li>
+              <strong>Hosted verification</strong
+              ><span
+                >The second-round pull request links its complete CI run, including separate
+                Chromium shards, Firefox, WebKit, and mobile WebKit. The first-round run passed all
+                16 jobs with 8,347 unit and 3,558 browser cases.
+                <a
+                  href="https://github.com/FlamboyantEngineer/ui-components/actions/runs/46280454509"
+                  >First-round CI</a
+                ></span
+              >
+            </li>
+          </ul>
+          <h3>First review</h3>
           <!-- verification:start -->
           <ul class="verify">
             <li>
@@ -1199,7 +1738,7 @@
             fallbacks use targeted fixtures, and synthetic workloads bound the performance claims.
           </p>
           <p class="fine">
-            The branch is based on <code>540f13b4</code>.
+            The first review was based on <code>540f13b4</code>.
             <a
               href="https://github.com/FlamboyantEngineer/ui-components/commit/540f13b44e0cd0c49dbfdca3fe382be150e42f3e"
               >Base commit</a

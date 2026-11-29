@@ -30,6 +30,7 @@ const noteCompletions = createTriggerCompletions([
     allowsSpaces: true,
     getCompletions: (query) => Promise.resolve(byQuery(people, query)),
   },
+  { character: '📎', getCompletions: (query) => byQuery(references, query) },
   { character: '#', getCompletions: (query) => byQuery(references, query.replace(/^\D*/, '')) },
 ]);
 

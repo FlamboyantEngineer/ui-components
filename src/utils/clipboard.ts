@@ -240,11 +240,16 @@ export async function copyImage(
   blob.catch(() => undefined);
   if (typeof clipboard?.write !== 'function' || !Item || options.signal?.aborted) return false;
   try {
-    const type = image instanceof Blob && image.type ? image.type : 'image/png';
+    const type = 'type' in image && image.type ? image.type : 'image/png';
     const formats: Record<string, Promise<Blob>> = { [type]: blob };
     if (options.size) formats['text/html'] = imageHtml(blob, options.size, options);
+    // An early refusal or a writer that skips the HTML must still observe every format's result.
+    const readable = Promise.all(Object.values(formats)).then(
+      () => true,
+      () => false,
+    );
     await clipboard.write([new Item(formats) as never]);
-    return true;
+    return readable;
   } catch {
     return false;
   }

@@ -81,9 +81,9 @@ export function HourGranularity() {
         mode="date-time"
         granularity="hour"
         hourCycle={24}
-        minValue="2026-04-13T08:00"
+        minValue="2026-04-13T07:45"
         maxValue="2026-04-13T18:00"
-        description="On 13 April, between 8:00 and 18:00."
+        description="On 13 April, the 07:45 lower bound makes 08:00 the first available hour."
         defaultValue="2026-04-13T14:00"
         onCommit={setInstant}
         data-lab-field="hour-date-time"

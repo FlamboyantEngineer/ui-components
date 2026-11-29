@@ -135,7 +135,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Walking relations"
-      description="Choose an item to open the items related to it further along; ArrowLeft and ArrowRight move between columns. Press Enter, or double-click an item, to start the walk from it. The trail above the columns trims the walk back. Back to the first item starts its walk again empty."
+      description="Choose an item to open the items related to it further along; ArrowLeft and ArrowRight move between columns. Press Enter, or double-click an item, to start the walk from it. The trail above the columns trims the walk back. Changing the starting item’s key clears an uncontrolled walk. Updating its label with the same key keeps the path."
     >
       <TraceWalk />
     </LabSection>

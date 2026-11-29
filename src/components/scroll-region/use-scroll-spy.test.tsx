@@ -172,12 +172,17 @@ describe('useScrollSpy', () => {
     scroll(viewport);
     const pears = requireDefined(document.getElementById('pears'));
     const read = vi.spyOn(pears, 'getBoundingClientRect');
+    const earlier = vi.spyOn(
+      requireDefined(document.getElementById('apples')),
+      'getBoundingClientRect',
+    );
     viewportBox.scrollTop = 300;
     for (let index = 0; index < 20; index += 1) fireEvent.scroll(viewport);
     expect(read).not.toHaveBeenCalled();
     expect(toc()).toHaveTextContent('apples');
     flushFrames();
     expect(read).toHaveBeenCalledTimes(1);
+    expect(earlier).not.toHaveBeenCalled();
     expect(toc()).toHaveTextContent('pears');
   });
 });

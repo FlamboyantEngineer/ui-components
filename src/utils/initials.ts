@@ -11,8 +11,12 @@ function createSegmenter(): GraphemeSegmenter | null {
 }
 
 /** Splits text into user-perceived characters, or code points where the runtime cannot segment. */
-function graphemes(text: string): string[] {
-  return segmenter ? Array.from(segmenter.segment(text), (part) => part.segment) : Array.from(text);
+function* graphemes(text: string): Generator<string, void> {
+  if (segmenter) {
+    for (const part of segmenter.segment(text)) yield part.segment;
+  } else {
+    yield* text;
+  }
 }
 
 /**
@@ -26,9 +30,12 @@ export function getInitials(name: string): string {
   const first = words[0];
   const last = words.at(-1);
   if (first !== undefined && last !== undefined && words.length >= 2) {
-    return `${graphemes(first)[0] ?? ''}${graphemes(last)[0] ?? ''}`.toUpperCase();
+    const [initial = ''] = graphemes(first);
+    const [final = ''] = graphemes(last);
+    return (initial + final).toUpperCase();
   }
-  return graphemes(trimmed).slice(0, 2).join('').toUpperCase() || '?';
+  const [initial = '', second = ''] = graphemes(trimmed);
+  return (initial + second).toUpperCase() || '?';
 }
 
 /**
@@ -38,8 +45,11 @@ export function getInitials(name: string): string {
  * such as `ß`, keeps its own form.
  */
 export function getLeadingLetter(name: string): string | undefined {
-  const letter = graphemes(name).find((character) => /^[\p{L}\p{N}]/u.test(character));
-  if (letter === undefined) return undefined;
-  const capital = letter.toUpperCase();
-  return graphemes(capital).length === 1 ? capital : letter;
+  for (const letter of graphemes(name)) {
+    if (!/^[\p{L}\p{N}]/u.test(letter)) continue;
+    const capital = letter.toUpperCase();
+    const [, second] = graphemes(capital);
+    return second === undefined ? capital : letter;
+  }
+  return undefined;
 }

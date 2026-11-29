@@ -153,6 +153,16 @@ mountLab(
             String(matchesFilterCondition(earlyDate, earlyDay, publishedField)),
           ],
           [
+            "matchesFilterCondition('2023-02-29', { operator: 'after', value: '0099-01-02' }, published)",
+            String(
+              matchesFilterCondition(
+                '2023-02-29',
+                { ...earlyDay, operator: 'after' },
+                publishedField,
+              ),
+            ),
+          ],
+          [
             'createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value',
             String(
               createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value,

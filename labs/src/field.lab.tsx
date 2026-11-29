@@ -310,6 +310,21 @@ function DirtyAndRestore() {
   );
 }
 
+function MeasurementState() {
+  const state = useFieldState<number | null>({ committedValue: null });
+  return (
+    <>
+      <Button onPress={() => state.setValue(NaN)}>Set unreadable measurement</Button>
+      <Button onPress={state.restore} isDisabled={!state.isDirty}>
+        Restore empty measurement
+      </Button>
+      <LabOutput name="Measurement">
+        {state.value === null ? 'Empty' : String(state.value)}
+      </LabOutput>
+    </>
+  );
+}
+
 const sameMembers = (left: ReadonlySet<string>, right: ReadonlySet<string>) =>
   left.size === right.size && [...left].every((member) => right.has(member));
 
@@ -531,6 +546,12 @@ mountLab(
         showRestoreButton
         data-lab-field="parts"
       />
+    </LabSection>
+    <LabSection
+      title="Missing and unreadable measurements"
+      description="An unreadable numeric result differs from the saved empty value. Restore becomes available after setting it."
+    >
+      <MeasurementState />
     </LabSection>
     <CompactFieldsSection />
     <TooltipMessagesSection />

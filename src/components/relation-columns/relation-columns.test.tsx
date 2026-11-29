@@ -219,6 +219,28 @@ describe('RelationColumns', () => {
     expect(crumbs()).toEqual(['Item 1']);
   });
 
+  it('UIC-RELATION-COLUMNS-1.3 keeps a numeric NaN key in the path and as the current item', () => {
+    const fruit = { id: 1, title: 'Fruit' };
+    const unknown = { id: NaN, title: 'Unknown' };
+    const walk = (item: typeof fruit) => (
+      <RelationColumns
+        aria-label="Produce"
+        item={item}
+        getTextValue={(entry) => entry.title}
+        getRelated={(entry, direction) =>
+          entry.id === 1 && direction === 'downstream' ? [unknown] : []
+        }
+        defaultPath={{ upstream: [], downstream: [NaN] }}
+      />
+    );
+    const { rerender, unmount } = render(walk(unknown));
+    rerender(walk({ ...unknown, title: 'Unassigned' }));
+    expect(crumbs()).toEqual(['Unassigned']);
+    unmount();
+    render(walk(fruit));
+    expect(crumbs()).toEqual(['Fruit', 'Unknown']);
+  });
+
   it('UIC-RELATION-COLUMNS-1.3 keeps a controlled path across a change of item', () => {
     const controlled = { upstream: [], downstream: ['plan'] };
     const { rerender } = render(<Walk path={controlled} />);

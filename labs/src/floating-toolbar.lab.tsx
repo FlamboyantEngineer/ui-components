@@ -63,6 +63,7 @@ function SelectionDemo() {
       <FloatingToolbar
         isOpen={isOpen}
         triggerRef={passage}
+        placement="top left"
         getTargetRect={() => picked?.rect ?? null}
         targetKey={picked?.key ?? ''}
         rowRef={row}

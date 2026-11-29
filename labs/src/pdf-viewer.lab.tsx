@@ -309,7 +309,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Accents and whole words"
-      description="A page built in the lab writes café with a composed accent, with a separate combining accent and without one, beside cafeteria and cafes. The caller's find controls toggle each find option; the table gives the matches each query and option set finds. Mark every match is on by default; off, only the current match is marked."
+      description="A page built in the lab writes café with a composed accent, with a separate combining accent and without one, beside cafeteria and cafes. The caller's find controls toggle each find option; the table gives the matches each query and option set finds. Mark every match is on by default; off, only the current match is marked. Any accent also recognizes composed or decomposed Korean syllables in a document you open."
     >
       <AccentFind />
     </LabSection>

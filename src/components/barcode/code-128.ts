@@ -49,10 +49,10 @@ function letterValue(code: number, set: CodeSet): number {
   return set === 'A' && code < 32 ? code + 64 : code - 32;
 }
 
-/** Whether a run of digits is worth code set C: four at the end, six in the middle. */
+/** Whether the remaining run goes into digit pairs: at least four at the end, six in the middle. */
 function opensDigitRun(text: string, from: number): boolean {
   const run = countDigits(text, from);
-  return run >= 6 || (run >= 4 && from + run === text.length);
+  return run % 2 === 0 && (run >= 6 || (run >= 4 && from + run === text.length));
 }
 
 /**
@@ -69,7 +69,7 @@ export function code128Values(text: string): number[] {
   let index = 0;
   while (index < text.length) {
     if (set === 'C') {
-      if (countDigits(text, index) >= 2) {
+      if (isDigit(text.charCodeAt(index)) && isDigit(text.charCodeAt(index + 1))) {
         values.push(Number(text.slice(index, index + 2)));
         index += 2;
         continue;
@@ -78,7 +78,7 @@ export function code128Values(text: string): number[] {
       values.push(switchValue[set]);
       continue;
     }
-    if (opensDigitRun(text, index) && countDigits(text, index) % 2 === 0) {
+    if (opensDigitRun(text, index)) {
       set = 'C';
       values.push(switchValue.C);
       continue;

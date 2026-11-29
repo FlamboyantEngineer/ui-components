@@ -42,10 +42,13 @@ describe('board moves', () => {
     expect(getCellCards(plain, { column: 'todo', lane: null })).toEqual(['a', 'b', 'c']);
     expect(getCellCards(plain, { column: 'done', lane: null })).toEqual(['e']);
     expect(plain.addresses.has('lost')).toBe(false);
+    expect(plain.laneCounts.get(null)).toBe(5);
     const laned = layoutOf({ lanes: true });
     expect(getCellCards(laned, { column: 'done', lane: 'north' })).toEqual([]);
     expect(getCellCards(laned, { column: 'done', lane: 'south' })).toEqual(['e']);
     expect(getCellCards(laned, { column: 'missing', lane: 'south' })).toEqual([]);
+    expect([...laned.columnCounts.values()]).toEqual([3, 1, 1]);
+    expect([...laned.laneCounts.values()]).toEqual([4, 1]);
   });
 
   it('UIC-BOARD-2.2 resolves drops beside cards and on cells', () => {

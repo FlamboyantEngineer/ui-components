@@ -1,6 +1,6 @@
 'use client';
 
-import { type DragEvent, useRef, useState } from 'react';
+import { type DragEvent, useState } from 'react';
 
 interface FileDrop {
   /** A drag carrying files is over the composer. */
@@ -56,17 +56,16 @@ export function attachPastedFiles(
  * follows the native drag events, counting entries into the composer's children.
  */
 export function useFileDrop(onAttach: ((files: File[]) => void) | undefined): FileDrop {
-  const [isDropTarget, setDropTarget] = useState(false);
-  const depth = useRef(0);
+  const [depth, setDepth] = useState(0);
+  if (!onAttach && depth > 0) setDepth(0);
   const accepts = (event: DragEvent) => Boolean(onAttach) && carriesFiles(event);
   return {
-    isDropTarget: isDropTarget && Boolean(onAttach),
+    isDropTarget: depth > 0 && Boolean(onAttach),
     dropProps: {
       onDragEnter(event) {
         if (!accepts(event)) return;
         event.preventDefault();
-        depth.current += 1;
-        setDropTarget(true);
+        setDepth((current) => current + 1);
       },
       onDragOver(event) {
         if (!accepts(event)) return;
@@ -75,14 +74,12 @@ export function useFileDrop(onAttach: ((files: File[]) => void) | undefined): Fi
       },
       onDragLeave(event) {
         if (!accepts(event)) return;
-        depth.current = Math.max(0, depth.current - 1);
-        if (depth.current === 0) setDropTarget(false);
+        setDepth((current) => Math.max(0, current - 1));
       },
       onDrop(event) {
         if (!accepts(event)) return;
         event.preventDefault();
-        depth.current = 0;
-        setDropTarget(false);
+        setDepth(0);
         const files = Array.from(event.dataTransfer.files);
         if (files.length > 0) onAttach?.(files);
       },

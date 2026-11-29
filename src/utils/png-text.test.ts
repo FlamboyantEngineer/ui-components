@@ -9,8 +9,17 @@ const pixel = () =>
   new Blob([Uint8Array.from(atob(PIXEL), (char) => char.charCodeAt(0))], { type: 'image/png' });
 
 describe('PNG text', () => {
+  it('UIC-CLIPBOARD-1.9 reads every printable keyword as an own entry', async () => {
+    const entries = Object.fromEntries([
+      ['__proto__', 'Diagram'],
+      ['toString', 'Summary'],
+    ]);
+    const png = await withPngText(pixel(), entries);
+    expect(Object.entries(await readPngText(png))).toEqual(Object.entries(entries));
+  });
+
   it('UIC-CLIPBOARD-1.9 writes text chunks after the header and reads them back', async () => {
-    const source = String.raw`\int_0^1 x^2 \, dx = \tfrac{1}{3} → ∞`;
+    const source = '\ufeff' + String.raw`\int_0^1 x^2 \, dx = \tfrac{1}{3} → ∞`;
     const png = await withPngText(pixel(), { LaTeX: source, 'LaTeX display': 'display' });
     expect(png.type).toBe('image/png');
     const bytes = new Uint8Array(await png.arrayBuffer());

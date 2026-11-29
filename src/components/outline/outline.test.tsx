@@ -96,6 +96,17 @@ describe('Outline', () => {
     expect(item('Introduction')).toContainElement(terms);
   });
 
+  it('UIC-OUTLINE-1.2 starts at the top when a heading reaches the numeric lower bound', () => {
+    const tree = nestOutlineHeadings([
+      { id: 'first', label: 'First', level: 1 },
+      { id: 'next', label: 'Next', level: -Infinity },
+      { id: 'details', label: 'Details', level: 2 },
+      { id: 'last', label: 'Last', level: -Infinity },
+    ]);
+    expect(tree.map(({ heading }) => heading.id)).toEqual(['first', 'next', 'last']);
+    expect(tree[1]?.children[0]?.heading.id).toBe('details');
+  });
+
   it('UIC-OUTLINE-1.3 numbers entries by their place in the outline', () => {
     const { container, rerender } = render(<Outline headings={headings} isNumbered />);
     expect(screen.getByRole('navigation')).toHaveAttribute('data-numbered', 'true');

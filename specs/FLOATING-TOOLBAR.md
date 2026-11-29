@@ -6,14 +6,14 @@
 
 ### UIC-FLOATING-TOOLBAR-1.1 - Placing
 
-While `isOpen`, `FloatingToolbar` shall render a non-modal React Aria popover (`ui-floating-toolbar`) on the `dropdown` overlay layer against `triggerRef`, or against the viewport box `getTargetRect` gives when it gives one, at `placement` (`top start` by default), kept inside the viewport. It is placed again whenever `targetKey` changes, as the caller changes it when its box moves. Opening and moving it leave focus where it is, and it hides nothing of the page.
+While `isOpen`, `FloatingToolbar` shall render a non-modal React Aria popover (`ui-floating-toolbar`) on the `dropdown` overlay layer against `triggerRef`, or against the viewport box `getTargetRect` gives when it gives one, at `placement` (`top start` by default), kept inside the viewport. Every placement, including centered and physically aligned placements, is measured again whenever `targetKey` changes, as the caller changes it when its box moves. Opening and moving it leave focus where it is, and it hides nothing of the page.
 
 Implementation: `src/components/floating-toolbar/floating-toolbar.tsx`
 Verification: `src/components/floating-toolbar/floating-toolbar.test.tsx`, `e2e/floating-toolbar.spec.ts`
 
 ### UIC-FLOATING-TOOLBAR-1.2 - The row and focus
 
-The popover shall hold a `ToolbarRow` (`ui-floating-toolbar__row`, beside `ui-toolbar-row` and the caller's `rowClassName`) named by `aria-label` or `aria-labelledby`, holding `children`, with arrow keys moving focus among them. `rowRef` reaches the row, so the caller can move focus into it, and `onFocus` and `onBlur` hear focus entering and leaving its controls. Escape inside the row calls `onDismiss`, and goes no further, for the caller to hide the toolbar and return focus.
+The popover shall hold a `ToolbarRow` (`ui-floating-toolbar__row`, beside `ui-toolbar-row` and the caller's `rowClassName`) named by `aria-label` or `aria-labelledby`, holding `children`, with arrow keys moving focus among them. `rowRef` reaches the row, so the caller can move focus into it, and `onFocus` and `onBlur` hear focus entering and leaving its controls. Escape during input method composition or already handled by a child remains with that control. An unhandled Escape inside the row calls `onDismiss`, and goes no further, for the caller to hide the toolbar and return focus.
 
 Implementation: `src/components/floating-toolbar/floating-toolbar.tsx`
 Verification: `src/components/floating-toolbar/floating-toolbar.test.tsx`, `e2e/floating-toolbar.spec.ts`

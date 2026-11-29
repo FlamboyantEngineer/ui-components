@@ -241,6 +241,7 @@ function Recalling() {
 /** A composer its host disables a second after a press, as a send in flight does. */
 function DisabledWhilePicking() {
   const [isDisabled, setIsDisabled] = useState(false);
+  const [attached, setAttached] = useState<string[]>([]);
   return (
     <div data-lab-case="disabled-while-picking">
       <p>
@@ -253,6 +254,8 @@ function DisabledWhilePicking() {
       </p>
       <MessageComposer
         aria-label="Lockable message"
+        attachments={attached.join(', ')}
+        onAttach={(files) => setAttached(files.map((file) => file.name))}
         isDisabled={isDisabled}
         onSubmit={() => undefined}
         startControls={<MessageComposerEmojiButton />}

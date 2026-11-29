@@ -16,6 +16,8 @@ export interface NavigationMenuState {
   setOpen: (key: Key | null, reason: NavigationMenuOpenReason) => void;
   /** The reason the open panel opened. */
   getOpenReason: () => NavigationMenuOpenReason;
+  /** Cancels a pending pointer action for an item removed or disabled before the delay ends. */
+  cancelHover: (key: Key) => void;
   /** Starts the hover delay before the panel of `key` opens; at once while another is open. */
   hoverStart: (key: Key) => void;
   /** Starts the grace delay before a panel opened by hover closes. */
@@ -42,6 +44,7 @@ const closedMenu: NavigationMenuState = {
   openKey: null,
   setOpen: () => {},
   getOpenReason: () => 'press',
+  cancelHover: () => {},
   hoverStart: () => {},
   hoverEnd: () => {},
   panelRef: null,

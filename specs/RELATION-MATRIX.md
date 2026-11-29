@@ -103,7 +103,7 @@ The matrix shall render its own grid rather than React Aria's `Table` or `GridLi
 - One tab stop: Tab and Shift+Tab leave the grid from the focused cell and return to it.
 - Movement by UIC-RELATION-MATRIX-2.1 only, through the headers too. Typed characters do not move focus: there is no typeahead.
 - No selection: no cell, row or column is selected, nothing publishes `aria-selected` or `data-selected`, and Shift with a movement key only moves.
-- Enter and Space act on a body cell (UIC-RELATION-MATRIX-2.2) and do nothing on a header.
+- Enter and Space act on a body cell (UIC-RELATION-MATRIX-2.2) and do nothing on a header. Already-handled keys and keys used to compose text neither act on a relation nor move focus.
 
 The provider's `related` text is looked up once per row, not per cell.
 

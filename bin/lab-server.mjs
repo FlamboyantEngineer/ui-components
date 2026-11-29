@@ -7,6 +7,7 @@ import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { isIPv6 } from 'node:net';
 import { extname, join, normalize, resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 
 /** Where the lab server listens unless told otherwise. */
 export const DEFAULT_LABS_HOST = '127.0.0.1';
@@ -90,7 +91,13 @@ function createLabServer(dir) {
       'content-length': stat.size,
       'cache-control': 'no-store',
     });
-    createReadStream(realFile).pipe(response);
+    if (request.method === 'HEAD') {
+      response.end();
+      return;
+    }
+    pipeline(createReadStream(realFile), response, (error) => {
+      if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(error.message);
+    });
   });
 }
 

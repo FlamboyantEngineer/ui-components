@@ -55,11 +55,17 @@ function findCompletionTrigger(
   const lineStart = findLineStart(value, caret);
   const spaces = triggers.some((trigger) => trigger.allowsSpaces);
   for (let at = caret - 1; at >= lineStart; at -= 1) {
-    const character = value[at] ?? '';
-    const trigger = triggers.find((candidate) => candidate.character === character);
-    const query = value.slice(at + 1, caret);
-    if (trigger && isTriggerStart(value, at) && isQuery(query, trigger)) {
-      return { trigger, at, query };
+    const point = value.codePointAt(at);
+    if (point === undefined) continue;
+    const character = String.fromCodePoint(point);
+    const end = at + character.length;
+    const trigger =
+      end <= caret && isTriggerStart(value, at)
+        ? triggers.find((candidate) => candidate.character === character)
+        : undefined;
+    if (trigger) {
+      const query = value.slice(end, caret);
+      if (isQuery(query, trigger)) return { trigger, at, query };
     }
     if (spacePattern.test(character) && !spaces) return null;
   }

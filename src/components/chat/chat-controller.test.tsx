@@ -493,6 +493,20 @@ describe('useChatController props', () => {
     expect(result.current.props.messages).toEqual([]);
   });
 
+  it('UIC-CHAT-15.3 clears the edited queue id even when a new conversation reuses it', () => {
+    const { result, send } = renderController();
+    act(() => {
+      result.current.props.onQueueChange([{ id: 'draft', text: 'First question' }]);
+      result.current.props.onQueuedEditChange('draft');
+      result.current.resetConversation();
+      result.current.props.onQueueChange([{ id: 'draft', text: 'New question' }]);
+      result.current.steer('draft');
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result.current.queue).toEqual([]);
+    expect(result.current.messages[0]?.parts[0]).toMatchObject({ text: 'New question' });
+  });
+
   it('UIC-CHAT-15.3 rejects the old reply waiters and ignores late responses', async () => {
     const { result, at, send } = renderController();
     act(() => result.current.send('Delete the draft'));

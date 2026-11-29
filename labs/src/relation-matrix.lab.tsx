@@ -379,7 +379,7 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="Rotated and cut column labels, with and without cell actions. Requirement 4 and Test 4 have no relation: their headers count none and are marked uncovered."
+      description="Rotated and cut column labels, with and without cell actions. Requirement 4 and Test 4 have no relation: their headers count none and are marked uncovered. Keys consumed by an input method leave the cell and its relation alone."
     >
       <StateMatrix
         axes={{ cells: ['read only', 'actionable'], labels: ['rotated', 'truncated'] }}

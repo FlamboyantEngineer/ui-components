@@ -50,10 +50,10 @@ Verification: `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts
 
 ### UIC-MINI-APP-2.3 - State
 
-`miniApp.state` shall be `initialState` (a JSON value, `null` by default) as it was when the mini-app started, and `miniApp.setState(state)` shall pass a JSON copy of `state` to `onStateChange`. The host checks what reaches it, since the mini-app's code can post on the channel directly: a state that is not a JSON value (a `Map`, a `Date`, a cycle, a non-finite number, or nesting deeper than 64 levels) is dropped and reported to `onError` as a `script` error. A later `initialState` is read only at the next start (UIC-MINI-APP-3.3), so a host that passes back what it saved does not restart the mini-app. Where the state is kept, for how long and for whom is the host's decision: the component persists nothing itself.
+`miniApp.state` shall be `initialState` (a JSON value, `null` by default) as it was when the mini-app started, and `miniApp.setState(state)` shall pass a JSON copy of `state` to `onStateChange`. The host accepts plain JSON records from any realm, including records with a null prototype. It checks what reaches it, since the mini-app's code can post on the channel directly: a state that is not a JSON value (a `Map`, a `Date`, a cycle, a non-finite number, or nesting deeper than 64 levels) is dropped and reported to `onError` as a `script` error. A later `initialState` is read only at the next start (UIC-MINI-APP-3.3), so a host that passes back what it saved does not restart the mini-app. Where the state is kept, for how long and for whom is the host's decision: the component persists nothing itself.
 
-Implementation: `src/components/mini-app/mini-app-document.ts`, `src/components/mini-app/mini-app-bridge.ts`, `src/components/mini-app/use-mini-app-session.ts`
-Verification: `src/components/mini-app/mini-app-document.test.ts`, `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`
+Implementation: `src/components/mini-app/mini-app-document.ts`, `src/components/mini-app/mini-app-bridge.ts`, `src/components/mini-app/mini-app-state.ts`, `src/utils/is-plain-record.ts`, `src/components/mini-app/use-mini-app-session.ts`
+Verification: `src/components/mini-app/mini-app-document.test.ts`, `src/components/mini-app/mini-app-state.test.ts`, `src/components/mini-app/mini-app.test.tsx`, `e2e/mini-app.spec.ts`
 
 ## UIC-MINI-APP-3 - Lifecycle
 

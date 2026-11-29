@@ -66,18 +66,29 @@ function readFoldedText(page: PdfPageText): string {
   return folded;
 }
 
+const trailingMarks = '\\p{M}*';
+
+/** A folded query character can match the original syllable or its decomposed letters. */
+function accentPattern(character: string): string {
+  if (character.charCodeAt(0) < 128) return escapeRegExp(character) + trailingMarks;
+  const base = character.normalize('NFD').replace(combiningMarks, '');
+  const letters = [...base].map((letter) => escapeRegExp(letter) + trailingMarks).join('');
+  // Page folding preserves characters such as Hangul whose decompositions would move offsets.
+  return base.length === character.length
+    ? letters
+    : `(?:${escapeRegExp(character)}${trailingMarks}|${letters})`;
+}
+
 /**
  * The query as a pattern: whitespace matches any whitespace; ignoring accents, any combining mark
  * may follow each character, so a decomposed accent in the page's text matches too.
  */
 function createQueryPattern(query: string, options: PdfSearchOptions): RegExp | null {
-  const text = options.ignoreAccents ? query.normalize('NFD').replace(combiningMarks, '') : query;
+  const text = options.ignoreAccents ? query.normalize('NFC').replace(combiningMarks, '') : query;
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
-  const mark = options.ignoreAccents ? '\\p{M}*' : '';
-  const body = words
-    .map((word) => [...word].map((character) => escapeRegExp(character) + mark).join(''))
-    .join('\\s+');
+  const pattern = options.ignoreAccents ? accentPattern : escapeRegExp;
+  const body = words.map((word) => [...word].map(pattern).join('')).join('\\s+');
   const source = options.wholeWords ? `${wordBefore}${body}${wordAfter}` : body;
   return new RegExp(source, options.matchCase ? 'gu' : 'giu');
 }

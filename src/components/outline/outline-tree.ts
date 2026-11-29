@@ -29,8 +29,11 @@ export function nestOutlineHeadings(headings: readonly OutlineHeading[]): Outlin
   const roots: OutlineEntry[] = [];
   const open: OutlineEntry[] = [];
   for (const heading of headings) {
-    while ((open.at(-1)?.heading.level ?? -Infinity) >= heading.level) open.pop();
-    const parent = open.at(-1);
+    let parent = open.at(-1);
+    while (parent && parent.heading.level >= heading.level) {
+      open.pop();
+      parent = open.at(-1);
+    }
     const siblings = parent ? parent.children : roots;
     const entry: OutlineEntry = {
       heading,

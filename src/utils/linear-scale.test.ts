@@ -20,6 +20,18 @@ describe('createLinearScale', () => {
     expect(extrapolated.map(1e308)).toBe(200);
   });
 
+  it('UIC-SCALES-1.1 maps both endpoints exactly at unequal magnitudes', () => {
+    const options = {
+      domain: [10_000_000_000_000_000, 1] as const,
+      range: [10_000, 0.1] as const,
+      clamp: true,
+    };
+    const scale = createLinearScale(options);
+    expect(scale.map(1)).toBe(options.range[1]);
+    expect(scale.invert(0.1)).toBe(1);
+    expect(scale.invert(-1)).toBe(1);
+  });
+
   it('UIC-SCALES-1.3 bounds an excessive tick request and handles an overflowing step', () => {
     const many = createLinearScale({
       domain: [0, 1],

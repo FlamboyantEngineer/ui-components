@@ -4,7 +4,8 @@ import {
   type CSSProperties,
   type FocusEvent,
   type ReactNode,
-  useEffect,
+  useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useInteractOutside } from '../../primitives/index.js';
 import { useElementSize } from '../../utils/use-element-size.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   NavigationMenuContext,
@@ -63,47 +65,58 @@ function useMenuState(
   setOpenKey: (key: Key | null) => void,
   { panelRef, openOnHover, openDelay, closeDelay }: MenuStateOptions,
 ): NavigationMenuState {
-  const reasonRef = useRef<NavigationMenuOpenReason>('press');
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) clearTimeout(timerRef.current);
-    },
-    [],
-  );
+  const hovered = useRef<Key | null>(null);
+  const timer = useRef<{ key: Key; handle: ReturnType<typeof setTimeout> } | null>(null);
+  const latestSetKey = useLatest(setOpenKey);
+  const cancelHover = useCallback((key?: Key) => {
+    const pending = timer.current;
+    if (!pending || (key !== undefined && key !== pending.key)) return;
+    clearTimeout(pending.handle);
+    timer.current = null;
+  }, []);
+  useLayoutEffect(() => {
+    if (!openOnHover || hovered.current !== openKey) hovered.current = null;
+    return () => cancelHover();
+  }, [cancelHover, openKey, openOnHover]);
 
   return useMemo<NavigationMenuState>(() => {
-    const clearTimer = () => {
-      if (timerRef.current !== null) clearTimeout(timerRef.current);
-      timerRef.current = null;
-    };
     const setOpen = (key: Key | null, reason: NavigationMenuOpenReason) => {
-      clearTimer();
-      reasonRef.current = reason;
-      setOpenKey(key);
+      cancelHover();
+      hovered.current = reason === 'hover' ? key : null;
+      latestSetKey.current(key);
     };
+    const getOpenReason = () =>
+      openKey !== null && openKey === hovered.current ? 'hover' : 'press';
     return {
       openKey,
       setOpen,
-      getOpenReason: () => reasonRef.current,
+      getOpenReason,
+      cancelHover,
       hoverStart: (key) => {
         if (!openOnHover) return;
-        clearTimer();
+        cancelHover();
         // A pressed panel stays until pressed again; one the pointer opened switches at once.
         if (openKey === key) return;
-        if (openKey !== null && reasonRef.current === 'press') return;
+        if (openKey !== null && getOpenReason() === 'press') return;
         if (openKey !== null) setOpen(key, 'hover');
-        else timerRef.current = setTimeout(() => setOpen(key, 'hover'), openDelay);
+        else timer.current = { key, handle: setTimeout(() => setOpen(key, 'hover'), openDelay) };
       },
       hoverEnd: () => {
-        clearTimer();
-        if (openKey === null || reasonRef.current !== 'hover') return;
-        timerRef.current = setTimeout(() => setOpen(null, 'hover'), closeDelay);
+        cancelHover();
+        if (openKey === null || getOpenReason() !== 'hover') {
+          // A controlled menu can decline a hover. Once the pointer leaves, the host owns any
+          // later opening of that item.
+          hovered.current = null;
+          return;
+        }
+        timer.current = {
+          key: openKey,
+          handle: setTimeout(() => setOpen(null, 'hover'), closeDelay),
+        };
       },
       panelRef,
     };
-  }, [openKey, setOpenKey, panelRef, openOnHover, openDelay, closeDelay]);
+  }, [openKey, latestSetKey, cancelHover, panelRef, openOnHover, openDelay, closeDelay]);
 }
 
 /**

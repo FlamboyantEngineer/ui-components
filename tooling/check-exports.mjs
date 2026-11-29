@@ -7,11 +7,11 @@
 // The checker follows symbol references from library modules, tests and supporting scripts.
 // It also follows module namespaces and the types named in inferred declarations.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { loadConfig } from './config.mjs';
-import { flag, relativePosix, reportProblems, root, walk } from './lib/script.mjs';
+import { flag, relativePosix, reportProblems, root } from './lib/script.mjs';
 import { findPackageEntries } from './package-entries.mjs';
 
 const SOURCE = /\.(?:tsx?|mts)$/;
@@ -24,13 +24,17 @@ const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build']);
 /** @type {typeof import('typescript')} */
 const ts = createRequire(join(root, 'package.json'))('typescript');
 
-/** @param {string} dir */
-function listFiles(dir) {
+/** @param {string} dir @returns {string[]} */
+function listScripts(dir) {
   if (!existsSync(dir)) return [];
-  return walk(dir).filter((path) => {
-    const parts = relativePosix(root, path).split('/');
-    return !parts.some((part) => SKIPPED_DIRS.has(part) || part.startsWith('.'));
-  });
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      if (SKIPPED_DIRS.has(name) || name.startsWith('.')) return [];
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) return listScripts(path);
+      return SCRIPT.test(name) ? [path] : [];
+    });
 }
 
 /** Reads imports and re-exports without loading the supporting scripts into the type checker. */
@@ -141,31 +145,29 @@ function readLocalUses(checker, source, exports) {
   return used;
 }
 
-/** The `export` keyword of a declaration statement, if it has one. */
-function exportKeyword(/** @type {import('typescript').Node} */ declaration) {
-  let node = declaration;
-  while (node && !ts.canHaveModifiers(node)) node = node.parent;
-  if (ts.isVariableDeclaration(declaration)) node = declaration.parent.parent;
-  const modifiers = node && ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined;
-  return modifiers?.find((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
-}
-
-/** Whether `export` marks the declaration itself, not an `export { … }` list. */
-function isSingleDeclaration(/** @type {import('typescript').Node} */ declaration) {
-  if (!ts.isVariableDeclaration(declaration)) return true;
-  const list = declaration.parent;
-  return ts.isVariableDeclarationList(list) && list.declarations.length === 1;
+/** The export keyword that can be removed without changing another binding in its statement. */
+function removableExport(/** @type {import('typescript').Node} */ declaration) {
+  let statement = declaration;
+  if (ts.isVariableDeclaration(declaration)) {
+    const list = declaration.parent;
+    if (!ts.isVariableDeclarationList(list) || list.declarations.length !== 1) return;
+    statement = list.parent;
+  }
+  if (!ts.isSourceFile(statement.parent) || !ts.canHaveModifiers(statement)) return;
+  return ts
+    .getModifiers(statement)
+    ?.find((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
 }
 
 const config = await loadConfig(root);
 const entriesOption = config.exports?.entries ?? [];
-const all = listFiles(join(root, 'src')).filter((path) => SCRIPT.test(path));
+const all = listScripts(join(root, 'src'));
 const modules = all.filter(
   (path) => SOURCE.test(path) && !TEST.test(path) && !path.endsWith('.d.ts'),
 );
 const others = [
   ...all.filter((path) => TEST.test(path)),
-  ...OTHER_DIRS.flatMap((dir) => listFiles(join(root, dir)).filter((path) => SCRIPT.test(path))),
+  ...OTHER_DIRS.flatMap((dir) => listScripts(join(root, dir))),
 ];
 const parsed = ts.getParsedCommandLineOfConfigFile(
   join(root, 'tsconfig.json'),
@@ -212,12 +214,15 @@ for (const path of modules) {
       problems.push(`${at}: ${exported.name} is exported and used nowhere; delete it`);
       continue;
     }
-    const keyword = exportKeyword(declaration);
-    if (flag('fix') && keyword && isSingleDeclaration(declaration)) {
-      const list = fixes.get(path) ?? [];
-      list.push({ start: keyword.getStart(source), end: keyword.getEnd() });
-      fixes.set(path, list);
-      continue;
+    if (flag('fix')) {
+      const keywords = (exported.declarations ?? []).map(removableExport);
+      if (keywords.every((keyword) => keyword !== undefined)) {
+        const list = fixes.get(path) ?? [];
+        for (const keyword of keywords)
+          list.push({ start: keyword.getStart(source), end: keyword.getEnd() });
+        fixes.set(path, list);
+        continue;
+      }
     }
     problems.push(`${at}: ${exported.name} is used only in this file; drop its export`);
   }

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useFocusWithin, useLocale } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/focus-target.js';
+import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
@@ -138,8 +139,9 @@ export function useMatrixNavigation({
     revealCell(root.current, cell, focus);
   });
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.defaultPrevented || event.altKey || isComposingKey(event.nativeEvent)) return;
     const from = readPosition(event.target);
-    if (event.altKey || from === null) return;
+    if (from === null) return;
     const pageSize = measurePage(event.currentTarget, event.target as Element);
     if (actionKeys.has(event.key) && from.row >= 0 && from.column >= 0) {
       event.preventDefault();

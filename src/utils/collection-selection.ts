@@ -29,6 +29,8 @@ export function toCollectionSelection(
  */
 export function toCollectionSelection(keys: Iterable<Key> | 'all' | undefined) {
   if (keys === undefined || keys === 'all') return keys;
+  // A string iterates its code points but cannot serve as a WeakMap key.
+  if (typeof keys === 'string') return new Set(Array.from(keys, toCollectionKey));
   const raw = Array.from(materializeIterator(keys));
   const known = encodedSelections.get(keys);
   // A caller may mutate its set between renders: the cache holds only while the keys are the same.

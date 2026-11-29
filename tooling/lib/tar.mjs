@@ -104,7 +104,9 @@ export function extractTarGz(archive, dir) {
     const header = buffer.subarray(offset, offset + BLOCK);
     if (header.every((byte) => byte === 0)) break;
     const size = Number.parseInt(readText(header, 124, 12).trim() || '0', 8);
+    if (!Number.isSafeInteger(size) || size < 0) throw new Error('Invalid tar entry size');
     const type = readText(header, 156, 1) || '0';
+    if (size > buffer.length - offset - BLOCK) throw new Error('Truncated tar entry');
     const data = buffer.subarray(offset + BLOCK, offset + BLOCK + size);
     offset += BLOCK + Math.ceil(size / BLOCK) * BLOCK;
     if (type === 'x' || type === 'L') {
@@ -116,7 +118,8 @@ export function extractTarGz(archive, dir) {
     nextPath = undefined;
     const target = resolve(dir, path);
     const inside = relative(resolve(dir), target);
-    if (inside.startsWith('..') || isAbsolute(inside)) throw new Error(`${path} leaves ${dir}`);
+    if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside))
+      throw new Error(`${path} leaves ${dir}`);
     if (type === '5') {
       mkdirSync(target, { recursive: true });
     } else if (type === '0') {

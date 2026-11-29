@@ -2,7 +2,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import local from '../eslint-rules/index.js';
@@ -34,10 +34,24 @@ describe('script helpers', () => {
     mkdirSync(join(dir, 'labs', 'build', 'a'.repeat(90)), { recursive: true });
     writeFileSync(join(dir, deep), 'export {};\n');
     writeFileSync(join(dir, 'labs', 'index.html'), '<!doctype html>');
-    createTarGz(join(dir, 'labs.tgz'), dir, ['labs/index.html', 'labs/build']);
+    writeFileSync(join(dir, '..notes.txt'), 'release notes');
+    createTarGz(join(dir, 'labs.tgz'), dir, ['labs/index.html', 'labs/build', '..notes.txt']);
     extractTarGz(join(dir, 'labs.tgz'), join(dir, 'out'));
     expect(readFileSync(join(dir, 'out', deep), 'utf8')).toBe('export {};\n');
     expect(readFileSync(join(dir, 'out', 'labs', 'index.html'), 'utf8')).toBe('<!doctype html>');
+    expect(readFileSync(join(dir, 'out', '..notes.txt'), 'utf8')).toBe('release notes');
+  });
+
+  it('UIC-TOOLING-1.4 rejects a truncated file before replacing its destination', () => {
+    const dir = tempDir();
+    const archive = join(dir, 'notes.tgz');
+    const notes = join(dir, 'notes.txt');
+    writeFileSync(notes, 'new notes');
+    createTarGz(archive, dir, ['notes.txt']);
+    writeFileSync(archive, gzipSync(gunzipSync(readFileSync(archive)).subarray(0, 515)));
+    writeFileSync(notes, 'old notes');
+    expect(() => extractTarGz(archive, dir)).toThrow(/truncated/i);
+    expect(readFileSync(notes, 'utf8')).toBe('old notes');
   });
 
   it('UIC-LABS-1.2 refuses an archive entry that leaves the target directory', () => {

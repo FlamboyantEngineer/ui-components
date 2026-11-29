@@ -55,13 +55,13 @@ function toRoman(value: number): string {
 
 /** One level's number in its style; a value the style cannot write is written in decimal. */
 function formatLevel(value: number, style: OutlineNumberStyle): string {
+  if (!Number.isFinite(value) || value < 1) return String(value);
   if (style === 'lower-alpha' || style === 'upper-alpha') {
-    if (value < 1) return String(value);
     const letters = toLetters(value);
     return style === 'upper-alpha' ? letters.toUpperCase() : letters;
   }
   if (style === 'lower-roman' || style === 'upper-roman') {
-    if (value < 1 || value > 3999) return String(value);
+    if (value > 3999) return String(value);
     const numeral = toRoman(value);
     return style === 'upper-roman' ? numeral.toUpperCase() : numeral;
   }

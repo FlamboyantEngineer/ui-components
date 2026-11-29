@@ -121,6 +121,9 @@ function interpolate(from: ScaleInterval, to: ScaleInterval, isClamped: boolean)
         : point / span - from[0] / span
       : (point / 2 - from[0] / 2) / (from[1] / 2 - from[0] / 2);
     const position = isClamped ? clamp(ratio, 0, 1) : ratio;
+    // Subtracting and adding widely different ends can erase the smaller endpoint.
+    if (position === 0) return to[0];
+    if (position === 1) return to[1];
     const extent = to[1] - to[0];
     return Number.isFinite(extent)
       ? to[0] + position * extent

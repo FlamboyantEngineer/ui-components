@@ -146,14 +146,17 @@ function ZoomSlider({ id, levels, value, valueText, isDisabled, onRequest }: Zoo
 /** The reset button, disabled but focusable while the zoom is already at `resetValue`. */
 function ZoomResetButton({
   current,
+  isExactLevel,
   resetValue,
   ...props
 }: Pick<ZoomButtonProps, 'size' | 'isDisabled' | 'onRequest'> & {
   current: number;
+  isExactLevel: boolean;
   resetValue: number;
 }) {
   const strings = useUiStrings();
-  const isAtReset = Math.abs(current - resetValue) < tolerance;
+  const isAtReset =
+    current === resetValue || (!isExactLevel && Math.abs(current - resetValue) < tolerance);
   return (
     <ZoomButton
       {...props}
@@ -217,6 +220,7 @@ export function ZoomControl({
   const formatter = useZoomFormatter(formatOptions);
   const valueText = formatter.format(current);
   const buttonProps = { size, isDisabled, onRequest: request };
+  const resetProps = { ...buttonProps, current, isExactLevel: sorted[targets.index] === current };
   const setRootRef = useZoomWheel(ref, isDisabled || !zoomsOnWheel ? null : targets, request);
 
   return (
@@ -264,7 +268,7 @@ export function ZoomControl({
         formatter={formatter}
       />
       {resetValue === undefined ? null : (
-        <ZoomResetButton {...buttonProps} current={current} resetValue={resetValue} />
+        <ZoomResetButton {...resetProps} resetValue={resetValue} />
       )}
     </div>
   );

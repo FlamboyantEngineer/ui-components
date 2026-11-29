@@ -17,10 +17,11 @@ type Change = (next: CalendarViewEvent, previous: CalendarViewEvent) => void;
 
 /** A host that applies every change. */
 function Calendar({
+  events: initialEvents = events,
   onEventChange,
   ...props
 }: Partial<CalendarViewProps> & { onEventChange?: Change }) {
-  const [current, setCurrent] = useState(events);
+  const [current, setCurrent] = useState(initialEvents);
   return (
     <UiProvider locale="en-US">
       <CalendarView
@@ -97,6 +98,33 @@ describe('CalendarView event drags', () => {
       expect.objectContaining({ start: '2026-03-26', end: '2026-03-26' }),
       expect.objectContaining({ end: '2026-03-27' }),
     );
+  });
+
+  it('UIC-CALENDAR-VIEW-6.3 keeps both offsets when a keyboard move crosses a repeated hour', async () => {
+    const user = userEvent.setup();
+    const onEventChange = vi.fn();
+    const round = {
+      id: 'round',
+      title: 'Rounds',
+      start: '2026-11-01T01:30',
+      end: '2026-11-01T01:45',
+    };
+    render(
+      <Calendar
+        events={[round]}
+        timeZone="America/New_York"
+        defaultDate="2026-11-01"
+        defaultView="day"
+        onEventChange={onEventChange}
+      />,
+    );
+    eventButton('Rounds').focus();
+    await user.keyboard('{ArrowDown}');
+    expect(onEventChange).toHaveBeenCalledWith(
+      { ...round, start: '2026-11-01T01:45', end: '2026-11-01T01:00:00-05:00' },
+      round,
+    );
+    expect(eventButton('Rounds')).toHaveAccessibleName(/1:45\s+AM EDT.*1:00\s+AM EST/);
   });
 
   it('UIC-CALENDAR-VIEW-6.3 steps only on plain arrows, not on shortcuts, composition or handled keys', async () => {

@@ -230,6 +230,10 @@ mountLab(
         calls={[
           ['defaultZoomLevels', defaultZoomLevels.join(', ')],
           [
+            'findNextZoomLevel([100, 100.0000000001], 100, 1)',
+            String(findNextZoomLevel([100, 100.0000000001], 100, 1)),
+          ],
+          [
             'findNextZoomLevel(defaultZoomLevels, 110, 1)',
             String(findNextZoomLevel(defaultZoomLevels, 110, 1)),
           ],
