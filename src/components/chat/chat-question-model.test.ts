@@ -8,7 +8,7 @@ import {
   emptyDraft,
   findPreviewOption,
   isQuestionAnswered,
-  listAnswerLabels,
+  listAnswerChoices,
   pickMultiple,
   pickSingle,
   readAnswerText,
@@ -95,17 +95,32 @@ describe('chat question model', () => {
     expect(findPreviewOption(item, { draft, focusedId: 'blank' })).toBeUndefined();
   });
 
-  it('UIC-CHAT-34.1 lists the labels of an answer and its words', () => {
+  it('UIC-CHAT-34.1 lists the choices of an answer and its words', () => {
     expect(
-      listAnswerLabels(featuresQuestion, {
-        questionId: 'features',
-        optionIds: ['export', 'missing', 'search'],
-        otherText: ' Sync ',
+      listAnswerChoices(databaseQuestion, {
+        questionId: 'database',
+        optionIds: ['missing', 'sqlite'],
+        otherText: ' Redis ',
       }),
-    ).toEqual(['Search', 'Export to CSV', 'Sync']);
-    expect(listAnswerLabels(featuresQuestion, { questionId: 'features', optionIds: [] })).toEqual(
+    ).toEqual([
+      { key: 'option:sqlite', label: 'SQLite', description: 'One file, no server.' },
+      { key: 'text', label: 'Redis' },
+    ]);
+    expect(
+      listAnswerChoices(featuresQuestion, {
+        questionId: 'features',
+        optionIds: ['export', 'search'],
+      }),
+    ).toEqual([
+      { key: 'option:search', label: 'Search', description: undefined },
+      { key: 'option:export', label: 'Export to CSV', description: undefined },
+    ]);
+    expect(listAnswerChoices(featuresQuestion, { questionId: 'features', optionIds: [] })).toEqual(
       [],
     );
+    expect(
+      listAnswerChoices(nameQuestion, { questionId: 'name', optionIds: ['x'], otherText: 'N' }),
+    ).toEqual([{ key: 'text', label: 'N' }]);
     expect(readAnswerText({ questionId: 'name', optionIds: [], otherText: '  ' })).toBe(undefined);
     expect(readAnswerText(undefined)).toBe(undefined);
     expect(readAnswerText({ questionId: 'name', optionIds: [], otherText: ' N ' })).toBe('N');

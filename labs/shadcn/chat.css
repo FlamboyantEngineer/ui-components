@@ -3,7 +3,8 @@
  * The composer is an input group, with the input border, a small shadow and the focus ring while
  * its text has focus; the queue box on its top edge takes the muted fill. Enter in an empty Other
  * field of a question marks it invalid; the field carries the message, so the choices keep their
- * input border.
+ * input border. A question's options are rows, so their descriptions start under their labels; a
+ * chosen row takes the neutral selected fill, without an outline.
  */
 
 .ui-chat__composer.ui-message-composer {
@@ -24,4 +25,13 @@
   .ui-choice__button[data-invalid]:not([data-selected])
   .ui-choice__indicator {
   border-color: var(--ref-field-border);
+}
+
+.ui-chat-question .ui-chat-question__option .ui-choice__description {
+  margin-inline-start: 0;
+}
+
+.ui-chat-question {
+  --ref-chat-question-chosen: var(--ref-selected);
+  --ref-chat-question-chosen-edge: none;
 }

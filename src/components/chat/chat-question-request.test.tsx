@@ -94,7 +94,7 @@ describe('ChatQuestion requests', () => {
         answers={[{ questionId: 'database', optionIds: ['sqlite'] }]}
       />,
     );
-    expect(screen.getByRole('definition')).toHaveTextContent('You chose SQLite');
+    expect(screen.getByRole('listitem')).toHaveTextContent('SQLiteOne file, no server.');
   });
 
   it('UIC-CHAT-32.7 calls onSubmit once when Submit is pressed twice quickly', async () => {

@@ -41,12 +41,10 @@ test.describe('Languages lab', () => {
     await lab.open('languages');
     const cell = (count: string, language: string) =>
       matrixCell(page, `count=${count} language=${language}`);
-    await expect(cell('1', 'en')).toHaveText('1 item · You chose Ana');
-    await expect(cell('2', 'es')).toHaveText('2 elementos · Elegiste Ana y Ben');
-    await expect(cell('1200', 'fr')).toHaveText(
-      /^1\s200 éléments · Vous avez choisi Ana, Ben et Chloé$/,
-    );
-    await expect(cell('3', 'ja')).toHaveText('3 件 · Ana、Ben、Chloéを選択しました');
+    await expect(cell('1', 'en')).toHaveText('1 item · Assigned to Ana');
+    await expect(cell('2', 'es')).toHaveText('2 elementos · Asignado a Ana y Ben');
+    await expect(cell('1200', 'fr')).toHaveText(/^1\s200 éléments · Attribué à Ana, Ben et Chloé$/);
+    await expect(cell('3', 'ja')).toHaveText('3 件 · 担当: Ana、Ben、Chloé');
   });
 });
 
@@ -59,7 +57,7 @@ test.describe('Languages lab in a French browser', () => {
   }) => {
     await lab.open('languages');
     await expect(page.locator('[data-lab-output="browser-locale"]')).toHaveText(
-      /^1\s200 éléments · Vous avez choisi Ana, Ben et Chloé$/,
+      /^1\s200 éléments · Attribué à Ana, Ben et Chloé$/,
     );
   });
 });

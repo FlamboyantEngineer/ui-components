@@ -51,7 +51,9 @@ const fixedNow = () => new Date('2026-03-12T12:00:00');
 /** The text of one language for a message key, the same way components read it. */
 function Counted({ count }: { count: number }) {
   const strings = useUiStrings();
-  return <>{`${strings.itemCount(count)} · ${strings.questionChose(guests.slice(0, count))}`}</>;
+  return (
+    <>{`${strings.itemCount(count)} · ${strings.timelineAssignedTo(guests.slice(0, count))}`}</>
+  );
 }
 
 function GuestLine({ language }: { language: Language }) {

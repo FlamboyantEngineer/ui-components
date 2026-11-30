@@ -30,13 +30,13 @@ test.describe('Chat Question lab', () => {
     }
     const several = page.getByRole('group', { name: `3 questions: ${database}` }).first();
     await expect(several.getByRole('tablist', { name: 'Questions' })).toBeVisible();
-    await expect(cell(page, 'questions=several status=answered')).toContainText(
-      'You chose Search, Export to CSV, and Offline mode',
-    );
-    await expect(cell(page, 'questions=one status=answered')).toContainText('You chose PostgreSQL');
-    await expect(cell(page, 'questions=several status=answered')).toContainText(
-      'You answered: Pocket Notes',
-    );
+    // An answered card shows only what was chosen or written, each in its own row.
+    await expect(
+      cell(page, 'questions=several status=answered').locator('.ui-chat-question__summary-label'),
+    ).toHaveText(['PostgreSQL', 'Search', 'Export to CSV', 'Offline mode', 'Pocket Notes']);
+    await expect(
+      cell(page, 'questions=one status=answered').locator('.ui-chat-question__summary-choice'),
+    ).toHaveText(['PostgreSQLRelational, with JSON columns and full-text search.']);
     await lab.expectAccessible('[data-lab-section="Statuses"]');
     await lab.expectAccessible('[data-lab-section="Selection modes"]');
     await lab.expectAccessible('[data-lab-section="Several questions"]');
@@ -57,7 +57,9 @@ test.describe('Chat Question lab', () => {
     await expect(pending.locator('.ui-chat-question__description strong')).toHaveText(
       'line by line',
     );
-    await expect(demo(page, 'rich-answered')).toContainText('You chose Merge edits');
+    await expect(
+      demo(page, 'rich-answered').locator('.ui-chat-question__summary-description strong'),
+    ).toHaveText('line by line');
     await expect(demo(page, 'rich-dismissed').locator('.ui-chat-question__question')).toHaveText(
       title,
     );
@@ -131,10 +133,11 @@ test.describe('Chat Question lab', () => {
     await expect(
       matrix(page, 'chat-question').locator('[data-lab-output="interactive"]'),
     ).toContainText('"otherText": "Offline mode"');
-    await expect(card.getByRole('definition')).toHaveText([
-      'You chose SQLite',
-      'You chose Search and Offline mode',
-      'You answered: Pocket Notes',
+    await expect(card.locator('.ui-chat-question__summary-label')).toHaveText([
+      'SQLite',
+      'Search',
+      'Offline mode',
+      'Pocket Notes',
     ]);
     await lab.expectAccessible('[data-lab-section="Interactive"]');
   });
@@ -312,9 +315,9 @@ test.describe('Chat Question lab', () => {
     await submit.click();
     await expect(card).toHaveAttribute('data-status', 'answered');
     await expect(record).toHaveText('Attempt 2 accepted');
-    await expect(card.getByRole('definition')).toHaveText([
-      'You chose Redis',
-      'You answered: Pocket Notes',
+    await expect(card.locator('.ui-chat-question__summary-label')).toHaveText([
+      'Redis',
+      'Pocket Notes',
     ]);
     await expect(card).toBeFocused();
   });

@@ -62,6 +62,7 @@ function ChoiceGroup({ item, draft, otherValue, onPick }: ChoiceGroupProps) {
           key={option.id}
           option={option}
           isSelected={draft.optionIds.includes(option.id)}
+          isSingle={!isMultiple}
         />
       ))}
       {item.allowsOther ? (
@@ -69,6 +70,7 @@ function ChoiceGroup({ item, draft, otherValue, onPick }: ChoiceGroupProps) {
           option={{ id: otherValue, label: strings.questionOther }}
           isSelected={draft.isOther}
           isOther
+          isSingle={!isMultiple}
         />
       ) : null}
     </QuestionnaireChoices>

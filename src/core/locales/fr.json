@@ -87,8 +87,6 @@
   "questionSubmitFailed": "Les réponses n’ont pas pu être envoyées. Réessayez.",
   "questionPreview": "Aperçu de {label}",
   "questionAsked": "{count, plural, one {Question : {question}} other {# questions : {question}}}",
-  "questionChose": "Vous avez choisi {answers}",
-  "questionAnsweredText": "Vous avez répondu : {text}",
   "questionNoAnswer": "Aucune réponse",
   "questionDismissed": "Ignorée",
   "chatSourcesLabel": "Sources ({count})",

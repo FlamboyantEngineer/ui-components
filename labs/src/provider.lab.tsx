@@ -141,8 +141,6 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   questionProgress: [2, 3],
   questionPreview: ['A quiet room'],
   questionAsked: ['Which room should I book?', 2],
-  questionChose: [['A quiet room']],
-  questionAnsweredText: ['Any room near the station'],
   chatCitationLabel: [1, 'Train timetable'],
   newMessageAnnouncement: ['Ana Lopez', 'See you at nine.'],
   toolCallStatus: ['running'],
