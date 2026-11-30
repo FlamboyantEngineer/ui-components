@@ -255,6 +255,28 @@ test.describe('Annotation Layer lab', () => {
     await expect(card).not.toHaveAttribute('data-orphaned', 'true');
   });
 
+  test('UIC-ANNOTATION-LAYER-2.11 acts on a held press of a control in a card below the active one', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('annotation-layer');
+    const demo = page.locator('[data-lab-demo="pressed"]');
+    await demo.scrollIntoViewIfNeeded();
+    await expect(demo.locator('[data-lab-active]')).toHaveText('oven');
+    const card = demo.locator('.ui-annotation-layer__card').filter({ hasText: 'Line the tins' });
+    const done = await boxOf(card.getByRole('button', { name: 'Done' }));
+    await page.mouse.move(done.x + done.width / 2, done.y + done.height / 2);
+    await page.mouse.down();
+    // A person holds a press for several frames; the card must not move meanwhile.
+    for (let frame = 0; frame < 2; frame += 1) {
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    }
+    expect((await boxOf(card.getByRole('button', { name: 'Done' }))).y).toBeCloseTo(done.y, 0);
+    await page.mouse.up();
+    await expect(demo.locator('[data-lab-done]')).toHaveText('tins');
+    await expect(card).toHaveCount(0);
+  });
+
   test('UIC-ANNOTATION-LAYER-2.5 UIC-ANNOTATION-LAYER-2.6 shows markers that open several cards', async ({
     page,
     lab,

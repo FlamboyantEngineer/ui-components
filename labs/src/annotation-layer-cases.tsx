@@ -1,6 +1,6 @@
 // Cases of the annotation layer lab in which the layer's surroundings change how its anchors show:
 // a zoomed surface around the layer, and sheets of different widths whose markers follow each
-// sheet's edge.
+// sheet's edge; and cards whose own controls take the first press.
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -99,6 +99,55 @@ export function StaggeredSheets() {
           presentation="icons"
           getInlineOffset={(annotation) => (sheetOf(annotation.id) === 'narrow' ? -narrowInset : 0)}
           renderCard={(annotation) => `Note on ${String(annotation.id)}`}
+        />
+      </AnnotationLayer>
+    </div>
+  );
+}
+
+const taskNotes = [
+  { id: 'oven', targetId: 'task-oven', text: 'Check the oven runs hot.' },
+  { id: 'tins', targetId: 'task-tins', text: 'Line the tins with paper.' },
+  { id: 'cool', targetId: 'task-cool', text: 'Cool on a rack.' },
+] as const;
+
+/**
+ * Notes close together, the active one taller with a reply line, each with a Done button: a press on
+ * the Done of a note below the active one marks it done before the notes move around it.
+ */
+export function PressedControls() {
+  const [currentKey, setCurrentKey] = useState<Key | null>('oven');
+  const [done, setDone] = useState<readonly Key[]>([]);
+  const open = taskNotes.filter((note) => !done.includes(note.id));
+  return (
+    <div data-lab-demo="pressed">
+      <p>
+        Active: <output data-lab-active>{currentKey ?? 'none'}</output> Done:{' '}
+        <output data-lab-done>{done.join(', ') || 'none'}</output>
+      </p>
+      <AnnotationLayer
+        annotations={open.map(({ id, targetId }) => ({ id, targetId }))}
+        currentKey={currentKey}
+        onCurrentKeyChange={setCurrentKey}
+      >
+        <p>
+          <span id="task-oven">Heat the oven</span>, <span id="task-tins">grease the tins</span> and{' '}
+          <span id="task-cool">set out a rack</span>.
+        </p>
+        <AnnotationMargin
+          aria-label="Task notes"
+          renderCard={(annotation, { isActive }) => {
+            const note = taskNotes.find((each) => each.id === annotation.id);
+            return (
+              <div>
+                <p>{note?.text}</p>
+                {isActive ? <p>Reply to this note, or mark it done.</p> : null}
+                <Button size="sm" onPress={() => setDone((current) => [...current, annotation.id])}>
+                  Done
+                </Button>
+              </div>
+            );
+          }}
         />
       </AnnotationLayer>
     </div>

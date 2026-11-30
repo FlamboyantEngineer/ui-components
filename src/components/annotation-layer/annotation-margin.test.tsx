@@ -10,8 +10,18 @@ import { AnnotationMargin } from './annotation-margin.js';
 
 const rectAt = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
 
-/** A margin over two annotations whose cards each hold a menu button that opens a portal menu. */
-function MenuCards({ clearsActiveOnBlur }: { clearsActiveOnBlur?: boolean }) {
+/**
+ * A margin over two annotations whose cards each hold a note button, a reply box and a menu button
+ * that opens a portal menu.
+ */
+function MenuCards({
+  clearsActiveOnBlur,
+  onNote,
+}: {
+  clearsActiveOnBlur?: boolean;
+  /** Called with the note button's name when it is clicked. */
+  onNote?: (name: string) => void;
+}) {
   const [currentKey, setCurrentKey] = useState<Key | null>(null);
   const [menuFor, setMenuFor] = useState<Key | null>(null);
   const anchors = ['first', 'second'].map((id, index) => ({
@@ -26,7 +36,7 @@ function MenuCards({ clearsActiveOnBlur }: { clearsActiveOnBlur?: boolean }) {
           clearsActiveOnBlur={clearsActiveOnBlur}
           renderCard={(annotation, { isActive }) => (
             <>
-              <button type="button">
+              <button type="button" onClick={(event) => onNote?.(event.currentTarget.textContent)}>
                 Note {annotation.id}
                 {isActive ? ' (active)' : ''}
               </button>
@@ -73,6 +83,36 @@ describe('AnnotationMargin', () => {
     const user = userEvent.setup();
     render(<MenuCards />);
     await user.click(screen.getByRole('textbox', { name: 'Reply to second' }));
+    expect(screen.getByRole('status')).toHaveTextContent('second');
+  });
+
+  it('UIC-ANNOTATION-LAYER-2.11 activates a pressed card only once the press is released and its click has run', async () => {
+    const user = userEvent.setup();
+    const clicks: string[] = [];
+    render(<MenuCards onNote={(name) => clicks.push(name)} />);
+    const note = screen.getByRole('button', { name: 'Note second' });
+    await user.pointer({ keys: '[MouseLeft>]', target: note });
+    expect(note).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent('null');
+    await user.pointer({ keys: '[/MouseLeft]', target: note });
+    // The control acted while its card was still where it was pressed, inactive.
+    expect(clicks).toEqual(['Note second']);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('second'));
+  });
+
+  it('UIC-ANNOTATION-LAYER-2.11 leaves a pressed card inactive when its control sends focus elsewhere', async () => {
+    const user = userEvent.setup();
+    render(<MenuCards onNote={() => screen.getByRole('button', { name: 'Outside' }).focus()} />);
+    await user.click(screen.getByRole('button', { name: 'Note second' }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(screen.getByRole('status')).toHaveTextContent('null');
+  });
+
+  it('UIC-ANNOTATION-LAYER-2.11 activates a card at once when focus comes from the keyboard', () => {
+    render(<MenuCards />);
+    act(() => {
+      screen.getByRole('button', { name: 'Note second' }).focus();
+    });
     expect(screen.getByRole('status')).toHaveTextContent('second');
   });
 
