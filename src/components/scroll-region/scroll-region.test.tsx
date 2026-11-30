@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table } from '../table/table.js';
@@ -679,6 +680,32 @@ describe('ScrollRegion', () => {
       requireDefined(viewports.get('quiet')).scrollHeight = scrollHeight;
       expect(await type('a')).toBe(1);
       expect(await type('bcdefghij')).toBe(0);
+    }
+  });
+
+  it('UIC-SCROLL-REGION-2.7 draws only itself when drawn again with only new children', async () => {
+    viewports.set('host', {
+      clientHeight: 100,
+      scrollHeight: 300,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
+    const region = (text: string) => (
+      <ScrollRegion id="host" scrollbar="overlay" scrollbarVisibility="always" overview={markers}>
+        <p>{text}</p>
+      </ScrollRegion>
+    );
+    const { rerender } = render(region('Some text'));
+    flushFrames();
+    flushFrames();
+    expect(thumb('host')).not.toBeNull();
+    const counts = await countCommits(() => {
+      rerender(region('Some text'));
+    });
+    expect(counts.drawn).toMatchObject({ ScrollRegion: 1 });
+    for (const inner of ['ScrollOverview', 'OverlayScrollbars', 'OverlayTrack', 'OverlayThumb']) {
+      expect(counts.drawn[inner]).toBeUndefined();
     }
   });
 

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { Button } from '../button/button.js';
 import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
@@ -117,5 +118,20 @@ describe('Announcer', () => {
     for (const live of container.querySelectorAll('.ui-announcer__polite')) {
       expect(live).not.toHaveTextContent('Nowhere');
     }
+  });
+
+  it('UIC-ANNOUNCER-1.5 draws only itself when drawn again with only new children', async () => {
+    const page = (text: string) => (
+      <Announcer data-scope="page">
+        <p>{text}</p>
+      </Announcer>
+    );
+    const { rerender } = render(page('Some text'));
+    const counts = await countCommits(() => {
+      rerender(page('Some text'));
+    });
+    expect(counts.drawn).toMatchObject({ Announcer: 1 });
+    expect(counts.drawn.AnnouncerRegions).toBeUndefined();
+    expect(counts.drawn.VisuallyHidden).toBeUndefined();
   });
 });

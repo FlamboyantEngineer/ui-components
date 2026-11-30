@@ -77,5 +77,10 @@ export function useScrollOverview(
         : 'none',
     [activeLayers, hasMarkers, metrics.height, metrics.scrollHeight],
   );
-  return { visible: hasMarkers && image !== 'none', image, height: metrics.height };
+  const visible = hasMarkers && image !== 'none';
+  // One object while nothing it holds changes, so the memoized overview draws only for a change.
+  return useMemo(
+    () => ({ visible, image, height: metrics.height }),
+    [visible, image, metrics.height],
+  );
 }

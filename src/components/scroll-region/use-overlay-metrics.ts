@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import type { SharedViewportObserver } from './use-shared-viewport-observer.js';
@@ -165,11 +165,10 @@ export function useOverlayMetrics({
     };
   }, [enabled, headerInset, observer, viewport]);
 
-  return {
-    metrics,
-    schedule,
-    registerHeader: enabled && headerInset ? registerHeader : undefined,
-    verticalTrackRef,
-    horizontalTrackRef,
-  };
+  const header = enabled && headerInset ? registerHeader : undefined;
+  // One object while nothing it holds changes, so the memoized scrollbars draw only for a change.
+  return useMemo(
+    () => ({ metrics, schedule, registerHeader: header, verticalTrackRef, horizontalTrackRef }),
+    [metrics, schedule, header, verticalTrackRef, horizontalTrackRef],
+  );
 }

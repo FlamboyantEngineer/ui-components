@@ -3,6 +3,7 @@
 import {
   createContext,
   type CSSProperties,
+  memo,
   type RefCallback,
   type RefObject,
   useContext,
@@ -136,8 +137,12 @@ function useViewportId(id: string | undefined, overlay: boolean): string | undef
   return id ?? (overlay ? `${generatedId}-viewport` : undefined);
 }
 
-/** The decorative overview layer, as tall as the viewport's visible height. */
-function ScrollOverview({ paint }: { paint: ScrollOverviewPaint }) {
+/**
+ * The decorative overview layer, as tall as the viewport's visible height. Memoized, with the
+ * overlay scrollbars, so a region drawn again with only new children draws neither
+ * (UIC-SCROLL-REGION-2.7).
+ */
+const ScrollOverview = memo(function ScrollOverview({ paint }: { paint: ScrollOverviewPaint }) {
   if (!paint.visible) return null;
   return (
     <div
@@ -146,7 +151,7 @@ function ScrollOverview({ paint }: { paint: ScrollOverviewPaint }) {
       style={{ height: paint.height, pointerEvents: 'none' }}
     />
   );
-}
+});
 
 /**
  * A ref callback for a sticky header inside an overlay-scrollbar `ScrollRegion` with
