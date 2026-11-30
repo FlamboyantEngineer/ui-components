@@ -34,3 +34,26 @@
   min-height: 0;
   margin-top: 0;
 }
+
+/*
+ * The plain text box standing in for the mention field (`deferMentions`), a bare text area drawn
+ * as that field is at rest: its frame, padding and editor's line, so nothing moves as one replaces
+ * the other.
+ */
+.ui-comment-composer[data-deferred] .ui-comment-composer__field {
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ref-field-border);
+  border-radius: var(--ref-radius);
+  background: var(--ref-field-fill);
+  color: var(--ref-text);
+  font: var(--ref-font-size) / 1.25rem var(--ref-font);
+  resize: none;
+  overflow: hidden;
+}
+
+.ui-comment-composer[data-deferred] .ui-comment-composer__field::placeholder {
+  color: var(--ref-muted);
+}

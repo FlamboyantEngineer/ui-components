@@ -253,3 +253,36 @@ describe('CommentComposer mentions', () => {
     await waitFor(() => expect(box).toHaveFocus());
   });
 });
+
+describe('CommentComposer deferred mentions', () => {
+  it('UIC-COMMENT-COMPOSER-2.6 draws the plain text box until focus enters, then the mention field with focus', async () => {
+    const { container, user, box, search } = renderComposer({ deferMentions: true, minRows: 1 });
+    const root = container.querySelector('.ui-comment-composer');
+    expect(root).toHaveAttribute('data-deferred', 'true');
+    expect(box.closest('.ui-comment-composer__field')).not.toHaveClass('ui-message-composer');
+    await user.click(box);
+    const field = screen.getByRole('textbox', { name: 'Add a comment' });
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field.closest('.ui-comment-composer__field')).toHaveClass('ui-message-composer');
+    expect(root).not.toHaveAttribute('data-deferred');
+    await user.click(field);
+    await user.keyboard('Ask @');
+    await waitFor(() => expect(search).toHaveBeenCalled());
+    expect(await screen.findByRole('listbox', { name: 'Suggestions' })).toBeInTheDocument();
+  });
+
+  it('UIC-COMMENT-COMPOSER-2.6 keeps the mention field once reached, and for a draft that holds a mention', async () => {
+    const draft = `See ${serializeMention({ id: 'ana', name: 'Ana Lopez' })}`;
+    const view = renderComposer({ deferMentions: true, defaultValue: draft });
+    expect(view.box.closest('.ui-comment-composer__field')).toHaveClass('ui-message-composer');
+    view.unmount();
+    const { container, user, box, rerender, onSubmit } = renderComposer({ deferMentions: true });
+    await user.click(box);
+    await user.tab();
+    const mentions = createCommentMentions({ search: searchPeople });
+    rerender(<CommentComposer onSubmit={onSubmit} mentions={mentions} deferMentions />);
+    expect(container.querySelector('.ui-comment-composer__field')).toHaveClass(
+      'ui-message-composer',
+    );
+  });
+});

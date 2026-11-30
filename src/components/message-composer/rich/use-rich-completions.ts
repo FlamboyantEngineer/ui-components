@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEditorEffect,
   useEditorEventCallback,
   useEditorEventListener,
   useEditorState,
@@ -199,6 +200,10 @@ export function useRichCompletions(options: RichCompletionsOptions) {
   const activeIndex = active.query === query ? Math.min(active.index, matches.length - 1) : 0;
   const activeItem = isOpen ? matches[activeIndex] : undefined;
 
+  // A view focused before it heard focus, as one handed the focus as it mounts, has it already.
+  useEditorEffect((view) => {
+    if (view.hasFocus()) setFocus(true);
+  }, []);
   useEditorEventListener('focus', () => (setFocus(true), false));
   useEditorEventListener('blur', () => (setFocus(false), false));
   const choose = useEditorEventCallback((view, item: RichCompletionItem) => {

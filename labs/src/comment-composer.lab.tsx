@@ -94,6 +94,31 @@ function MentionComposer() {
   );
 }
 
+/**
+ * Two one-row reply boxes with mentions: the first stands in as a plain text box until focus
+ * enters, then hands the draft and focus to the mention field; the second has the field from the
+ * start, so the two can be compared.
+ */
+function DeferredComposers() {
+  return (
+    <div>
+      {[true, false].map((deferred) => (
+        <CommentComposer
+          key={String(deferred)}
+          mentions={sampleMentions}
+          deferMentions={deferred}
+          minRows={1}
+          actionsOnFocus
+          label="Reply"
+          submitLabel="Reply"
+          onSubmit={() => undefined}
+          data-lab-composer={deferred ? 'deferred' : 'not-deferred'}
+        />
+      ))}
+    </div>
+  );
+}
+
 const threads = ['Orchard', 'Market'] as const;
 
 /** One composer that moves between threads, each with its own stored draft, sending slowly. */
@@ -173,6 +198,12 @@ mountLab(
       description="With mentions, type @ and a few letters: the list shows the people the host's search finds after a short delay. Arrows and Enter insert a person as a chip that Backspace removes whole. Ctrl+Enter sends the text with each mention as its @[Name](id) token, listed below."
     >
       <MentionComposer />
+    </LabSection>
+    <LabSection
+      title="Deferred mentions"
+      description="The first reply box, with deferMentions, is a plain text box until you click or tab into it; it then becomes the mention field, with the focus, and stays one. The second has the mention field from the start. Both look the same at rest."
+    >
+      <DeferredComposers />
     </LabSection>
     <CommentComposerHostCases />
   </>,

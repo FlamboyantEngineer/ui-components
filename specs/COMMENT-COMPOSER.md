@@ -97,14 +97,22 @@ With `resolvePaste`, pasted plain text shall first go to it: segments it answers
 Implementation: `src/components/comment-composer/rich/comment-mention-field.tsx`, `src/components/comment-composer/rich/create-comment-mentions.tsx`
 Verification: `src/components/comment-composer/rich/comment-mention-field.test.tsx`
 
+### UIC-COMMENT-COMPOSER-2.6 - Deferred mention field
+
+With `mentions` and `deferMentions`, the composer shall draw a plain text area in the mention field's place, as its `ui-comment-composer__field` slot, carrying `data-deferred` on its root, while focus has not entered the composer and the draft holds no mention: a composer far from view, such as the reply box of one of many comment cards, then costs a text area rather than an editor: no field parts, no measured rows. The text area has the same label, placeholder, draft and rows. Once focus enters it, the mention field shall take its place with the draft and take the focus, so the reader types on in it and `@` lists people at once, including the first keys after a click or Tab; the field then stays for the composer's life, whatever `deferMentions` later says. A draft holding a mention, or `deferMentions` false, draws the mention field from the start. A mention field focused before it has heard focus, as this one is, lists suggestions all the same. The reference stylesheet, which the shadcn/ui one builds on here, draws the stand-in as the field at rest, its frame, padding and editor's line, so nothing moves as one replaces the other.
+
+Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/components/comment-composer/deferred-mentions.tsx`, `src/components/message-composer/rich/use-rich-completions.ts`, `labs/reference/comment-composer.css`
+Verification: `src/components/comment-composer/rich/comment-mention-field.test.tsx`, `e2e/comment-composer.spec.ts`
+
 ## Hooks
 
-| Hook                           | Kind  | Values | Description                                                                                                        |
-| ------------------------------ | ----- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| `ui-comment-composer`          | root  |        | The composer.                                                                                                      |
-| `ui-comment-composer__field`   | slot  |        | The multi-line text field (also `ui-text-field`), or with `mentions` the rich editor (also `ui-message-composer`). |
-| `ui-comment-composer__actions` | slot  |        | The row of buttons under the text box.                                                                             |
-| `ui-comment-composer__cancel`  | slot  |        | The cancel button (also `ui-button`).                                                                              |
-| `ui-comment-composer__submit`  | slot  |        | The submit button (also `ui-button`).                                                                              |
-| `data-pending`                 | state | `true` | A submit is in progress.                                                                                           |
-| `data-disabled`                | state | `true` | The composer refuses typing and submitting.                                                                        |
+| Hook                           | Kind  | Values | Description                                                                                                                                                      |
+| ------------------------------ | ----- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-comment-composer`          | root  |        | The composer.                                                                                                                                                    |
+| `ui-comment-composer__field`   | slot  |        | The multi-line text field (also `ui-text-field`), or with `mentions` the rich editor (also `ui-message-composer`), or its plain text area while `data-deferred`. |
+| `ui-comment-composer__actions` | slot  |        | The row of buttons under the text box.                                                                                                                           |
+| `ui-comment-composer__cancel`  | slot  |        | The cancel button (also `ui-button`).                                                                                                                            |
+| `ui-comment-composer__submit`  | slot  |        | The submit button (also `ui-button`).                                                                                                                            |
+| `data-pending`                 | state | `true` | A submit is in progress.                                                                                                                                         |
+| `data-disabled`                | state | `true` | The composer refuses typing and submitting.                                                                                                                      |
+| `data-deferred`                | state | `true` | The plain text box stands in for the mention field until focus enters (`deferMentions`).                                                                         |
