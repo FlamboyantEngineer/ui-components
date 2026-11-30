@@ -22,6 +22,7 @@ function createIsolationFixture() {
     process.platform === 'win32' ? 'junction' : 'dir',
   );
   copyFileSync(join(process.cwd(), 'test/setup.ts'), join(fixture, 'setup.ts'));
+  copyFileSync(join(process.cwd(), 'test/render-counts.ts'), join(fixture, 'render-counts.ts'));
   writeFileSync(join(fixture, 'package.json'), '{"type":"module"}');
   writeFileSync(
     join(fixture, 'first.test.ts'),

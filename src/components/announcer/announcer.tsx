@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, memo, type ReactNode, useContext, useEffect, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
@@ -64,12 +64,38 @@ function createAnnounce(setMessages: (update: (current: Messages) => Messages) =
     setMessages((current) => ({ ...current, [politeness]: nextText(current[politeness], text) }));
 }
 
+type AnnouncerRegionsProps = Omit<AnnouncerProps, 'children'> & Messages;
+
+/**
+ * The two live regions. Memoized, and given the messages and the caller's props one by one, so an
+ * announcer drawn again with only new `children` leaves them alone (UIC-ANNOUNCER-1.5).
+ */
+const AnnouncerRegions = memo(function AnnouncerRegions({
+  ref,
+  className,
+  id,
+  polite,
+  assertive,
+  ...rest
+}: AnnouncerRegionsProps) {
+  return (
+    <VisuallyHidden ref={ref} id={id} {...hooks.root({ className, props: rest })}>
+      <div {...hooks.slot('polite')} role="status" aria-live="polite" aria-atomic="true">
+        {polite}
+      </div>
+      <div {...hooks.slot('assertive')} role="alert" aria-live="assertive" aria-atomic="true">
+        {assertive}
+      </div>
+    </VisuallyHidden>
+  );
+});
+
 /**
  * Two visually hidden live regions, one polite and one assertive, that `useAnnounce` calls in
  * `children` read out. Each announcer serves the components inside it, so a page may hold several
  * and an inner one serves its own part; nothing is shared through a global.
  */
-export function Announcer({ ref, children, className, id, ...rest }: AnnouncerProps) {
+export function Announcer({ children, ...regions }: AnnouncerProps) {
   const [messages, setMessages] = useState<Messages>({ polite: '', assertive: '' });
   const [announce] = useState(() => createAnnounce(setMessages));
   useClearAfterDelay(messages.polite, 'polite', setMessages);
@@ -77,14 +103,7 @@ export function Announcer({ ref, children, className, id, ...rest }: AnnouncerPr
   return (
     <AnnounceContext value={announce}>
       {children}
-      <VisuallyHidden ref={ref} id={id} {...hooks.root({ className, props: rest })}>
-        <div {...hooks.slot('polite')} role="status" aria-live="polite" aria-atomic="true">
-          {messages.polite}
-        </div>
-        <div {...hooks.slot('assertive')} role="alert" aria-live="assertive" aria-atomic="true">
-          {messages.assertive}
-        </div>
-      </VisuallyHidden>
+      <AnnouncerRegions {...regions} polite={messages.polite} assertive={messages.assertive} />
     </AnnounceContext>
   );
 }

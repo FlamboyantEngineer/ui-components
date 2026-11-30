@@ -32,6 +32,13 @@ Verification: `src/components/announcer/announcer.test.tsx`
 Implementation: `src/components/announcer/announcer.tsx`
 Verification: `src/components/announcer/announcer.test.tsx`
 
+### UIC-ANNOUNCER-1.5 - Drawn alone for new children
+
+An `Announcer` drawn again with new `children` and the same messages and props shall not draw its live regions again, so a host may hand its page down through it as `children` without drawing the regions for every change of the page.
+
+Implementation: `src/components/announcer/announcer.tsx`
+Verification: `src/components/announcer/announcer.test.tsx`
+
 ## Hooks
 
 | Hook                      | Kind | Values | Description                                                         |
