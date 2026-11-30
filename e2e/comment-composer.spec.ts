@@ -250,4 +250,28 @@ test.describe('Comment Composer host cases', () => {
     await page.keyboard.press('Enter');
     await expect(box.locator('.ui-message-composer__pill')).toHaveText(['Lena Ortiz', 'Bakers']);
   });
+
+  test('UIC-COMMENT-COMPOSER-2.6 stands in a plain text box for the mention field until focus enters', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const deferred = page.locator('[data-lab-composer="deferred"]');
+    const field = page.locator('[data-lab-composer="not-deferred"]');
+    await expect(deferred).toHaveAttribute('data-deferred', 'true');
+    await expect(deferred.locator('.ui-message-composer')).toHaveCount(0);
+    // The stand-in is as tall as the field it stands in for.
+    const rest = await deferred.locator('.ui-comment-composer__field').boundingBox();
+    const shown = await field.locator('.ui-comment-composer__field').boundingBox();
+    expect(Math.round(rest?.height ?? 0)).toBe(Math.round(shown?.height ?? -1));
+    await deferred.getByRole('textbox', { name: 'Reply' }).click();
+    const box = deferred.locator('.ui-message-composer [role="textbox"]');
+    await expect(box).toBeFocused();
+    await expect(deferred).not.toHaveAttribute('data-deferred');
+    await page.keyboard.type('Ask @ma');
+    await expect(box).toContainText('Ask @ma');
+    const list = page.getByRole('listbox', { name: 'Suggestions' });
+    await expect(list.getByRole('option', { name: /Maria Santos/ })).toBeVisible();
+    await lab.expectAccessible('[data-lab-composer="deferred"]');
+  });
 });

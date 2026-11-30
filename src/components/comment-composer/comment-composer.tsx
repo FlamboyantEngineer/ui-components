@@ -14,6 +14,7 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
+import { findTextBox, StandInField, useMentionsDeferred } from './deferred-mentions.js';
 
 export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement> {
   /** The draft, controlled. */
@@ -54,6 +55,13 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
    * each mention as its token. Keep the object stable: a new one asks its source again.
    */
   mentions?: CommentMentions | undefined;
+  /**
+   * With `mentions`, draws the plain text box in their field's place until the reader comes to
+   * it: while true, focus has not entered the composer and the draft holds no mention. Focus entering
+   * hands the draft and focus to the mention field, which then stays. For a composer far from view,
+   * such as one of many comment cards, so it costs a text box rather than an editor.
+   */
+  deferMentions?: boolean | undefined;
 }
 
 const hooks = createHooks('comment-composer', ['field', 'actions', 'cancel', 'submit']);
@@ -159,19 +167,17 @@ function handleComposerKey(event: KeyboardEvent, actions: ComposerActions, cance
   }
 }
 
-/** The composer's text box, whichever field draws it. */
-function findTextBox(root: HTMLElement | null) {
-  return root?.querySelector<HTMLElement>('textarea, [role="textbox"]');
-}
-
-/** The text box: a multi-line `TextField`, or the one `mentions` draws. */
+/** The text box: a multi-line `TextField`, the one `mentions` draws, or its stand-in. */
 function ComposerField({
   field,
   mentions,
+  isDeferred,
 }: {
   field: CommentMentionFieldProps;
   mentions: CommentMentions | undefined;
+  isDeferred: boolean;
 }) {
+  if (isDeferred) return <StandInField field={field} />;
   if (mentions) return mentions.renderField(field);
   return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
 }
@@ -253,6 +259,7 @@ export function CommentComposer({
   minRows = 2,
   actionsOnFocus = false,
   mentions,
+  deferMentions,
   className,
   ref,
   ...rest
@@ -280,18 +287,21 @@ export function CommentComposer({
     if (actionsOnFocus) leaveComposer(rootRef.current);
     else focusTextBox();
   };
+  const isDeferred = useMentionsDeferred({ mentions, deferMentions, draft, isFocused, rootRef });
+  const data = { disabled: isDisabled, pending: actions.isPending, deferred: isDeferred };
   const fieldLabel = label ?? strings.addComment;
   const showsActions = !actionsOnFocus || isFocused || draft.trim() !== '' || actions.isPending;
   return (
     <div
       {...rest}
       ref={setRootRef}
-      {...hooks.root({ className, data: { disabled: isDisabled, pending: actions.isPending } })}
+      {...hooks.root({ className, data })}
       {...focusHandlers}
       onKeyDown={(event) => handleComposerKey(event, actions, cancel)}
     >
       <ComposerField
         mentions={mentions}
+        isDeferred={isDeferred}
         field={{
           className: hooks.slotClass('field'),
           label: fieldLabel,
