@@ -87,8 +87,6 @@
   "questionSubmitFailed": "No se pudieron enviar las respuestas. Inténtalo de nuevo.",
   "questionPreview": "Vista previa de {label}",
   "questionAsked": "{count, plural, one {Pregunta: {question}} other {# preguntas: {question}}}",
-  "questionChose": "Elegiste {answers}",
-  "questionAnsweredText": "Respondiste: {text}",
   "questionNoAnswer": "Sin respuesta",
   "questionDismissed": "Descartada",
   "chatSourcesLabel": "Fuentes ({count})",

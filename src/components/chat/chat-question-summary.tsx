@@ -1,32 +1,62 @@
 'use client';
 
 import { type ReactNode, useMemo } from 'react';
+import { CheckGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
-import type { UiStrings } from '../../core/strings.js';
+import { Icon } from '../icon/icon.js';
 import {
+  type AnswerChoice,
   type ChatQuestionAnswer,
   chatQuestionHooks as hooks,
   type ChatQuestionItem,
-  listAnswerLabels,
-  readAnswerText,
+  listAnswerChoices,
 } from './chat-question-model.js';
-import { readQuestionText } from './chat-question-text.js';
+import { readQuestionText, renderOptionDescription } from './chat-question-text.js';
 
-/** What a summary says of one question's answer. */
-function describeAnswer(
-  item: ChatQuestionItem,
-  answer: ChatQuestionAnswer | undefined,
-  strings: UiStrings,
-): string {
-  if (item.selectionMode === 'none') {
-    const text = readAnswerText(answer);
-    return text ? strings.questionAnsweredText(text) : strings.questionNoAnswer;
-  }
-  const labels = answer ? listAnswerLabels(item, answer) : [];
-  return labels.length > 0 ? strings.questionChose(labels) : strings.questionNoAnswer;
+/** One thing the reader answered: its label, the option's description, and a check after them. */
+function SummaryChoice({ choice }: { choice: AnswerChoice }) {
+  const description = useMemo(
+    () => (choice.description ? renderOptionDescription(choice.description) : null),
+    [choice.description],
+  );
+  return (
+    <li {...hooks.slot('summary-choice')}>
+      <span {...hooks.slot('summary-label')}>{choice.label}</span>
+      {description ? <span {...hooks.slot('summary-description')}>{description}</span> : null}
+      <Icon icon={CheckGlyph} className={hooks.slotClass('check')} />
+    </li>
+  );
 }
 
-/** An answered card: each question's title with what the reader chose or wrote. */
+/** What the reader answered to one question: a list of their choices, or "No answer". */
+function SummaryAnswer({
+  item,
+  answer,
+}: {
+  item: ChatQuestionItem;
+  answer: ChatQuestionAnswer | undefined;
+}) {
+  const strings = useUiStrings();
+  const choices = answer ? listAnswerChoices(item, answer) : [];
+  return (
+    <dd {...hooks.slot('summary-answer')}>
+      {choices.length > 0 ? (
+        <ul {...hooks.slot('summary-choices')}>
+          {choices.map((choice) => (
+            <SummaryChoice key={choice.key} choice={choice} />
+          ))}
+        </ul>
+      ) : (
+        strings.questionNoAnswer
+      )}
+    </dd>
+  );
+}
+
+/**
+ * An answered card: each question's title with what the reader chose or wrote, each choice in its
+ * own row with the option's description and a check.
+ */
 export function QuestionSummary({
   questions,
   answers = [],
@@ -34,7 +64,6 @@ export function QuestionSummary({
   questions: readonly ChatQuestionItem[];
   answers?: readonly ChatQuestionAnswer[] | undefined;
 }) {
-  const strings = useUiStrings();
   const titles = useMemo(
     () => questions.map((item) => readQuestionText(item.question).title),
     [questions],
@@ -44,13 +73,10 @@ export function QuestionSummary({
       {questions.map((item, index) => (
         <div key={item.id} {...hooks.slot('summary-item')}>
           <dt {...hooks.slot('summary-question')}>{titles[index]}</dt>
-          <dd {...hooks.slot('summary-answer')}>
-            {describeAnswer(
-              item,
-              answers.find((answer) => answer.questionId === item.id),
-              strings,
-            )}
-          </dd>
+          <SummaryAnswer
+            item={item}
+            answer={answers.find((answer) => answer.questionId === item.id)}
+          />
         </div>
       ))}
     </dl>

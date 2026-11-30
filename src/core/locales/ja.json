@@ -87,8 +87,6 @@
   "questionSubmitFailed": "回答を送信できませんでした。もう一度お試しください。",
   "questionPreview": "{label}のプレビュー",
   "questionAsked": "{count, plural, =1 {質問: {question}} other {# 件の質問: {question}}}",
-  "questionChose": "{answers}を選択しました",
-  "questionAnsweredText": "回答: {text}",
   "questionNoAnswer": "回答なし",
   "questionDismissed": "スキップしました",
   "chatSourcesLabel": "出典 ({count})",

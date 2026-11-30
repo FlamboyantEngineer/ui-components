@@ -1211,7 +1211,7 @@ Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-quest
 
 ### UIC-CHAT-31.3 - Single choice
 
-A `single` question shall draw its options as `QuestionnaireChoices` (`ui-chat-question__options`, role `radiogroup`, named by the question's text), one `QuestionnaireChoice` radio per option, in order, each a `ui-chat-question__option` that publishes `data-selected` while chosen. The group follows the radio group pattern of the WAI-ARIA Authoring Practices: Tab enters it once, on the chosen radio or else the first; the arrow keys move to the next or previous radio, wrapping at the ends, and choose it; Space chooses the focused radio.
+A `single` question shall draw its options as `QuestionnaireChoices` (`ui-chat-question__options`, role `radiogroup`, named by the question's text), one `QuestionnaireChoice` radio per option, in order, each a `ui-chat-question__option` that publishes `data-selected` while chosen. The chosen option ends its label with a decorative check glyph (`ui-chat-question__check`, hidden from assistive technology), so a stylesheet may draw the options as rows without radios. The group follows the radio group pattern of the WAI-ARIA Authoring Practices: Tab enters it once, on the chosen radio or else the first; the arrow keys move to the next or previous radio, wrapping at the ends, and choose it; Space chooses the focused radio.
 
 Implementation: `src/components/chat/chat-question-choices.tsx`, `src/components/chat/chat-question-fields.tsx`
 Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-question.spec.ts`
@@ -1380,9 +1380,9 @@ Verification: `src/components/chat/chat-question-pending.test.tsx`, `e2e/chat-ch
 
 ### UIC-CHAT-34.1 - Answered
 
-An `answered` card shall collapse to a description list (`ui-chat-question__summary`) of `ui-chat-question__summary-item` groups, one per question, each holding the question's text (`ui-chat-question__summary-question`, a term) and what the reader answered from `answers` (`ui-chat-question__summary-answer`, its definition): `questionChose` with the chosen options' labels in offered order and then the words given for Other ("You chose PostgreSQL and Redis"), `questionAnsweredText` with the words of a `none` question, or `questionNoAnswer` for a question without an answer.
+An `answered` card shall collapse to a description list (`ui-chat-question__summary`) of `ui-chat-question__summary-item` groups, one per question, each holding the question's title (`ui-chat-question__summary-question`, a term) and what the reader answered from `answers` (`ui-chat-question__summary-answer`, its definition). An answer is a list (`ui-chat-question__summary-choices`) with one item (`ui-chat-question__summary-choice`) per chosen option in offered order and then one for the words given for Other or for a `none` question. Each item holds the option's label or the words (`ui-chat-question__summary-label`), the option's description as in [UIC-CHAT-31.6](#uic-chat-316---options) (`ui-chat-question__summary-description`) when it has one, and a decorative check glyph (`ui-chat-question__check`). Only the chosen options show. A question without an answer shows the provider's `questionNoAnswer` string instead of the list.
 
-Implementation: `src/components/chat/chat-question-summary.tsx`, `src/components/chat/chat-question-model.ts`, `src/core/strings/chat-question.ts`
+Implementation: `src/components/chat/chat-question-summary.tsx`, `src/components/chat/chat-question-model.ts`
 Verification: `src/components/chat/chat-question.test.tsx`, `e2e/chat-chat-question.spec.ts`
 
 ### UIC-CHAT-34.2 - Dismissed
@@ -1831,6 +1831,7 @@ Verification: `e2e/assistant-chat.spec.ts`
 | `ui-chat-question__option`                  | slot      |                                                                                          | One option: its radio or checkbox and description.                                 |
 | `ui-chat-question__recommended`             | slot      |                                                                                          | The "Recommended" badge (also `ui-badge`).                                         |
 | `ui-chat-question__description`             | slot      |                                                                                          | An option's description.                                                           |
+| `ui-chat-question__check`                   | slot      |                                                                                          | The check after a chosen single option or an answered choice (also `ui-icon`).     |
 | `ui-chat-question__other`                   | slot      |                                                                                          | The field for the words given for Other (also `ui-text-field`).                    |
 | `ui-chat-question__text`                    | slot      |                                                                                          | The field of a free-text question (also `ui-text-field`).                          |
 | `ui-chat-question__preview`                 | slot      |                                                                                          | The preview of the focused or chosen option.                                       |
@@ -1845,6 +1846,10 @@ Verification: `e2e/assistant-chat.spec.ts`
 | `ui-chat-question__summary-item`            | slot      |                                                                                          | One question and its answer.                                                       |
 | `ui-chat-question__summary-question`        | slot      |                                                                                          | The question's text (`<dt>`).                                                      |
 | `ui-chat-question__summary-answer`          | slot      |                                                                                          | What the reader answered (`<dd>`).                                                 |
+| `ui-chat-question__summary-choices`         | slot      |                                                                                          | The list of what the reader chose or wrote (`<ul>`).                               |
+| `ui-chat-question__summary-choice`          | slot      |                                                                                          | One chosen option or the words given (`<li>`).                                     |
+| `ui-chat-question__summary-label`           | slot      |                                                                                          | A choice's label, or the words given.                                              |
+| `ui-chat-question__summary-description`     | slot      |                                                                                          | A chosen option's description.                                                     |
 | `ui-chat-question__status`                  | slot      |                                                                                          | "Dismissed" on a dismissed card.                                                   |
 | `data-status`                               | attribute | `pending`, `answered`, `dismissed`                                                       | On the root: whether the card asks or sums up.                                     |
 | `data-stepped`                              | state     | `true`                                                                                   | On the root: more than one question, asked one at a time while pending.            |

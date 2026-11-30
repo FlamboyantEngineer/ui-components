@@ -89,6 +89,7 @@ export const chatQuestionHooks = createHooks('chat-question', [
   'option',
   'recommended',
   'description',
+  'check',
   'other',
   'text',
   'preview',
@@ -103,6 +104,10 @@ export const chatQuestionHooks = createHooks('chat-question', [
   'summary-item',
   'summary-question',
   'summary-answer',
+  'summary-choices',
+  'summary-choice',
+  'summary-label',
+  'summary-description',
   'status',
 ]);
 
@@ -191,11 +196,30 @@ export function findPreviewOption(
   return item.options.find((option) => selected.has(option.id) && hasOptionPreview(option));
 }
 
-/** The labels a summary lists: the options chosen in offered order, then the words for Other. */
-export function listAnswerLabels(item: ChatQuestionItem, answer: ChatQuestionAnswer): string[] {
-  const labels = chosenOptions(item, answer.optionIds).map(({ label }) => label);
+/** One thing an answer holds, as a summary shows it: a chosen option, or the reader's words. */
+export interface AnswerChoice {
+  key: string;
+  label: string;
+  /** The chosen option's description, as Markdown. */
+  description?: string | undefined;
+}
+
+/**
+ * What an answer holds: the chosen options in offered order, then the reader's words; a `none`
+ * question holds only the words.
+ */
+export function listAnswerChoices(
+  item: ChatQuestionItem,
+  answer: ChatQuestionAnswer,
+): AnswerChoice[] {
+  const options = item.selectionMode === 'none' ? [] : chosenOptions(item, answer.optionIds);
+  const choices: AnswerChoice[] = options.map(({ id, label, description }) => ({
+    key: `option:${id}`,
+    label,
+    description,
+  }));
   const text = readAnswerText(answer);
-  return text ? [...labels, text] : labels;
+  return text ? [...choices, { key: 'text', label: text }] : choices;
 }
 
 /** The reader's own words in an answer, trimmed, when they gave any. */

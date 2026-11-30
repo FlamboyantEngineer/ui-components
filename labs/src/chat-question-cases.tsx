@@ -215,7 +215,7 @@ export function ChatQuestionCases() {
     <div data-lab-family="chat-question">
       <LabSection
         title="Statuses"
-        description="One question and three asked one at a time, pending, answered (a summary of the answers) and dismissed. A pending card announces itself once to assistive technology."
+        description="One question and three asked one at a time, pending, answered (each question over the options chosen, or the words given, in checked rows) and dismissed. A pending card announces itself once to assistive technology."
       >
         <StateMatrix
           axes={{ questions: ['one', 'several'] as const, status: statuses }}

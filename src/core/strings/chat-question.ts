@@ -31,10 +31,6 @@ interface ChatQuestionStrings {
   questionPreview: (label: string) => string;
   /** Announces a new card by its first question and how many questions it asks. */
   questionAsked: (question: string, count: number) => string;
-  /** Sums up a choice: the labels chosen, then any words given for Other. */
-  questionChose: (answers: readonly string[]) => string;
-  /** Sums up an answer given in the reader's own words. */
-  questionAnsweredText: (text: string) => string;
   /** Stands in for the answer of a question left unanswered. */
   questionNoAnswer: string;
   /** Marks a card the reader dismissed without answering. */
@@ -48,6 +44,4 @@ export const chatQuestionStrings = defineStrings<ChatQuestionStrings>({
   questionCounter: (position, count) => ({ position, count }),
   questionPreview: (label) => ({ label }),
   questionAsked: (question, count) => ({ question, count }),
-  questionChose: (answers) => ({ answers }),
-  questionAnsweredText: (text) => ({ text }),
 });

@@ -202,14 +202,14 @@ describe('text', () => {
           {[
             strings.itemCount(0),
             strings.itemCount(1200),
-            strings.questionChose(['A', 'B', 'C']),
+            strings.timelineAssignedTo(['A', 'B', 'C']),
           ].join(' | ')}
         </output>
       );
     }
     const messages = {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
-      questionChose: 'Vous avez choisi {answers}',
+      timelineAssignedTo: 'Attribué à {names}',
     };
     render(
       <UiProvider locale="fr-FR" messages={messages}>
@@ -217,7 +217,7 @@ describe('text', () => {
       </UiProvider>,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      '0 élément | 1\u202f200 éléments | Vous avez choisi A, B et C',
+      '0 élément | 1\u202f200 éléments | Attribué à A, B et C',
       { normalizeWhitespace: false },
     );
   });

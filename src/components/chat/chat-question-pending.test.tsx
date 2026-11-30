@@ -180,7 +180,7 @@ describe('ChatQuestion answering', () => {
     const root = screen.getByRole('group', { name: `Question: ${databaseQuestion.question}` });
     expect(root).toHaveAttribute('data-status', 'answered');
     await waitFor(() => expect(root).toHaveFocus());
-    expect(screen.getByRole('definition')).toHaveTextContent('You chose SQLite');
+    expect(screen.getByRole('listitem')).toHaveTextContent('SQLiteOne file, no server.');
   });
 
   it('UIC-CHAT-32.6 keeps focus in the card once the reader dismisses it', async () => {

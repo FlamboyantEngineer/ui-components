@@ -1,9 +1,11 @@
 'use client';
 
 import { type KeyboardEvent, useMemo } from 'react';
+import { CheckGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { Badge } from '../badge/badge.js';
+import { Icon } from '../icon/icon.js';
 import { QuestionnaireChoice, useQuestionnaireItem } from '../questionnaire/questionnaire.js';
 import { TextField } from '../text-field/text-field.js';
 import {
@@ -30,6 +32,8 @@ interface ChoiceOptionProps {
   isSelected: boolean;
   /** The option is the "Other" choice. */
   isOther?: boolean | undefined;
+  /** The question takes one option, so a chosen one shows a check after its label. */
+  isSingle?: boolean | undefined;
 }
 
 /** Enter outside an input method's composition: `plain` without a modifier, else `modified`. */
@@ -82,9 +86,10 @@ export function QuestionTextField({
 
 /**
  * One option, a `QuestionnaireChoice`: its radio or checkbox, named by the label and the
- * "Recommended" badge, and described by the option's description, drawn as Markdown.
+ * "Recommended" badge, and described by the option's description, drawn as Markdown. A chosen
+ * option of a single-choice question ends with a check.
  */
-export function ChoiceOption({ option, isSelected, isOther }: ChoiceOptionProps) {
+export function ChoiceOption({ option, isSelected, isOther, isSingle }: ChoiceOptionProps) {
   const strings = useUiStrings();
   const description = useMemo(
     () => (option.description ? renderOptionDescription(option.description) : null),
@@ -112,6 +117,9 @@ export function ChoiceOption({ option, isSelected, isOther }: ChoiceOptionProps)
             {strings.questionRecommended}
           </Badge>
         </>
+      ) : null}
+      {isSingle && isSelected ? (
+        <Icon icon={CheckGlyph} className={hooks.slotClass('check')} />
       ) : null}
     </QuestionnaireChoice>
   );

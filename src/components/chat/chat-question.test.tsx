@@ -86,6 +86,12 @@ describe('ChatQuestion', () => {
     await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(first).toBeChecked();
     expect(container.querySelectorAll('.ui-chat-question__option[data-selected]')).toHaveLength(1);
+    // Only the chosen option ends with the check, which leaves its name alone.
+    const checks = container.querySelectorAll('.ui-chat-question__check');
+    expect(checks).toHaveLength(1);
+    expect(checks[0]?.closest('.ui-chat-question__option')).toHaveAttribute('data-selected');
+    expect(checks[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(first).toHaveAccessibleName('PostgreSQL Recommended');
   });
 
   it('UIC-CHAT-31.4 draws a multiple-choice question as a checkbox group toggled with Space', async () => {
@@ -109,6 +115,8 @@ describe('ChatQuestion', () => {
     const search = screen.getByRole('checkbox', { name: 'Search' });
     expect(search).toBeChecked();
     expect(search.closest('.ui-chat-question__option')).toHaveAttribute('data-selected', 'true');
+    // Ticked boxes carry their own mark: no check follows the label.
+    expect(container.querySelector('.ui-chat-question__check')).not.toBeInTheDocument();
     await user.keyboard(' ');
     expect(search).not.toBeChecked();
   });
@@ -261,11 +269,15 @@ describe('ChatQuestion', () => {
       featuresQuestion.question,
       nameQuestion.question,
     ]);
-    const answers = screen.getAllByRole('definition').map((answer) => answer.textContent);
+    const answers = screen.getAllByRole('definition').map((answer) =>
+      within(answer)
+        .getAllByRole('listitem')
+        .map((choice) => choice.textContent),
+    );
     expect(answers).toEqual([
-      'You chose PostgreSQL',
-      'You chose Sign-in, Export to CSV, and Offline',
-      'You answered: Notebook',
+      ['PostgreSQLRelational, with JSON columns.'],
+      ['Sign-in', 'Export to CSV', 'Offline'],
+      ['Notebook'],
     ]);
     expectHooksMatchSpec(container, 'CHAT', {
       slots: [
@@ -273,6 +285,11 @@ describe('ChatQuestion', () => {
         'ui-chat-question__summary-item',
         'ui-chat-question__summary-question',
         'ui-chat-question__summary-answer',
+        'ui-chat-question__summary-choices',
+        'ui-chat-question__summary-choice',
+        'ui-chat-question__summary-label',
+        'ui-chat-question__summary-description',
+        'ui-chat-question__check',
       ],
     });
   });
