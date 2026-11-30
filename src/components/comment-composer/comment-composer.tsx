@@ -167,18 +167,30 @@ function handleComposerKey(event: KeyboardEvent, actions: ComposerActions, cance
   }
 }
 
-/** The text box: a multi-line `TextField`, the one `mentions` draws, or its stand-in. */
+/**
+ * The text box: a multi-line `TextField`, the one `mentions` draws, or its stand-in, which stays
+ * while the field it hands over to focuses itself. Each keeps its place, so neither is drawn anew
+ * and loses focus as the other comes or goes.
+ */
 function ComposerField({
   field,
   mentions,
-  isDeferred,
+  phase,
 }: {
   field: CommentMentionFieldProps;
   mentions: CommentMentions | undefined;
-  isDeferred: boolean;
+  phase: ReturnType<typeof useMentionsDeferred>;
 }) {
-  if (isDeferred) return <StandInField field={field} />;
-  if (mentions) return mentions.renderField(field);
+  if (mentions) {
+    return (
+      <>
+        {phase === 'field' ? null : <StandInField field={field} />}
+        {phase === 'deferred'
+          ? null
+          : mentions.renderField(phase === 'handing' ? { ...field, autoFocus: true } : field)}
+      </>
+    );
+  }
   return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
 }
 
@@ -287,8 +299,8 @@ export function CommentComposer({
     if (actionsOnFocus) leaveComposer(rootRef.current);
     else focusTextBox();
   };
-  const isDeferred = useMentionsDeferred({ mentions, deferMentions, draft, isFocused, rootRef });
-  const data = { disabled: isDisabled, pending: actions.isPending, deferred: isDeferred };
+  const phase = useMentionsDeferred({ mentions, deferMentions, draft, isFocused, rootRef });
+  const data = { disabled: isDisabled, pending: actions.isPending, deferred: phase === 'deferred' };
   const fieldLabel = label ?? strings.addComment;
   const showsActions = !actionsOnFocus || isFocused || draft.trim() !== '' || actions.isPending;
   return (
@@ -301,7 +313,7 @@ export function CommentComposer({
     >
       <ComposerField
         mentions={mentions}
-        isDeferred={isDeferred}
+        phase={phase}
         field={{
           className: hooks.slotClass('field'),
           label: fieldLabel,

@@ -274,4 +274,23 @@ test.describe('Comment Composer host cases', () => {
     await expect(list.getByRole('option', { name: /Maria Santos/ })).toBeVisible();
     await lab.expectAccessible('[data-lab-composer="deferred"]');
   });
+
+  test('UIC-COMMENT-COMPOSER-2.6 keeps what is typed the moment the plain text box is reached', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('comment-composer');
+    const deferred = page.locator('[data-lab-composer="deferred"]');
+    // Text typed into whichever box holds focus a task after focus enters, while the mention
+    // field takes over from the plain box, is never lost.
+    await deferred.evaluate(async (root) => {
+      root.querySelector('textarea')?.focus();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      document.execCommand('insertText', false, 'Typed at once');
+    });
+    const box = deferred.locator('.ui-message-composer [role="textbox"]');
+    await expect(box).toBeFocused();
+    await expect(box).toContainText('Typed at once');
+    await expect(deferred.locator('textarea')).toHaveCount(0);
+  });
 });

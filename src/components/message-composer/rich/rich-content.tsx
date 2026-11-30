@@ -221,6 +221,8 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   const hasCompletions = Boolean(
     props.mentions?.length || props.commands?.length || props.triggers?.length,
   );
+  // Before the completions, which read on mount whether the view holds focus.
+  useAutoFocus(Boolean(editor.autoFocus));
   const completions = useRichCompletions({
     mentions: props.mentions,
     commands: props.commands,
@@ -232,7 +234,6 @@ export function RichComposerContent(editor: RichComposerEditorProps) {
   const [contentRef, docRef] = useForwardedRef(props.ref);
   useRowLimits(contentRef, props.minRows ?? 1, props.maxRows ?? 8);
   useEditorHandle(editor.handleRef);
-  useAutoFocus(Boolean(editor.autoFocus));
   useSelectionReport(props.onSelectionChange);
   const actions = { ...state, keys: editor.keys, onCancel: props.onCancel };
   useRichKeys(completions, actions, (label) => setStatus(strings.removedFromMessage(label)));

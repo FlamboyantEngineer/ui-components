@@ -1,10 +1,10 @@
 'use client';
 
 // The plain text area a comment composer draws in its mention field's place until the reader comes
-// to it (UIC-COMMENT-COMPOSER-2.6), and the focus it hands the field then.
+// to it (UIC-COMMENT-COMPOSER-2.6), and how it hands the field focus then.
 
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
-import { focusWithRetry } from '../../utils/use-focus-request.js';
+import { type RefObject, useLayoutEffect, useState } from 'react';
+import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import type { CommentMentionFieldProps, CommentMentions } from './comment-mentions.js';
 
 /** The composer's text box, whichever field draws it. */
@@ -34,9 +34,17 @@ export function StandInField({ field }: { field: CommentMentionFieldProps }) {
 const holdsMention = (mentions: CommentMentions, draft: string) =>
   mentions.parse(draft).some((segment) => segment.kind === 'mention');
 
+/** Which text box a deferring composer draws: the plain one, both while handing over, or the field. */
+type DeferredPhase = 'deferred' | 'handing' | 'field';
+
+/** Whether focus has gone from the plain box into the field, or elsewhere in the composer. */
+const fieldHoldsFocus = (root: HTMLElement) =>
+  containsFocus(root) && getComposedActiveElement(root)?.tagName !== 'TEXTAREA';
+
 /**
- * Whether the plain box stands in for the mention field now (UIC-COMMENT-COMPOSER-2.6). Once
- * focus enters, the field stays, and it takes the focus from the plain box as it is drawn.
+ * Which text box the composer draws now (UIC-COMMENT-COMPOSER-2.6). Focus entering the plain box
+ * draws the field beside it, which focuses itself once its editor exists; the plain box keeps focus
+ * and typing until then, so no key is lost in between, and goes once focus has moved on.
  */
 export function useMentionsDeferred({
   mentions,
@@ -50,16 +58,20 @@ export function useMentionsDeferred({
   draft: string;
   isFocused: boolean;
   rootRef: RefObject<HTMLElement | null>;
-}) {
-  const [isReached, setIsReached] = useState(false);
-  const isDeferred =
-    mentions !== undefined && deferMentions && !isReached && !holdsMention(mentions, draft);
-  if (isDeferred && isFocused) setIsReached(true);
-  const wasDeferred = useRef(isDeferred);
+}): DeferredPhase {
+  const [reached, setReached] = useState<DeferredPhase>('deferred');
+  const defers = mentions !== undefined && deferMentions && !holdsMention(mentions, draft);
+  const phase = defers ? reached : 'field';
+  if (phase === 'deferred' && isFocused) setReached('handing');
   useLayoutEffect(() => {
-    const handsFocus = wasDeferred.current && !isDeferred && isReached;
-    wasDeferred.current = isDeferred;
-    return handsFocus ? focusWithRetry(() => findTextBox(rootRef.current)) : undefined;
-  });
-  return isDeferred;
+    const root = rootRef.current;
+    if (phase !== 'handing' || !root) return undefined;
+    const moveOn = () => {
+      if (fieldHoldsFocus(root)) setReached('field');
+    };
+    moveOn();
+    root.addEventListener('focusin', moveOn);
+    return () => root.removeEventListener('focusin', moveOn);
+  }, [phase, rootRef]);
+  return phase;
 }
