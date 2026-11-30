@@ -264,6 +264,17 @@ test.describe('Comment Composer host cases', () => {
     const rest = await deferred.locator('.ui-comment-composer__field').boundingBox();
     const shown = await field.locator('.ui-comment-composer__field').boundingBox();
     expect(Math.round(rest?.height ?? 0)).toBe(Math.round(shown?.height ?? -1));
+    // Nor does it widen a composer that fits its content, such as a card sized to its text.
+    const fitted = await page.evaluate(() =>
+      ['deferred', 'not-deferred'].map((name) => {
+        const root = document.querySelector<HTMLElement>(`[data-lab-composer="${name}"]`);
+        if (root) root.style.width = 'fit-content';
+        const width = root?.getBoundingClientRect().width ?? -1;
+        if (root) root.style.width = '';
+        return Math.round(width);
+      }),
+    );
+    expect(fitted[0]).toBeLessThanOrEqual(fitted[1] ?? 0);
     await deferred.getByRole('textbox', { name: 'Reply' }).click();
     const box = deferred.locator('.ui-message-composer [role="textbox"]');
     await expect(box).toBeFocused();

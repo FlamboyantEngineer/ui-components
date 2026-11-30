@@ -36,13 +36,17 @@
 }
 
 /*
- * The plain text box standing in for the mention field (`deferMentions`), a bare text area drawn
- * as that field is at rest: its frame, padding and editor's line, so nothing moves as one replaces
- * the other.
+ * The plain text box standing in for the mention field (`deferMentions`), while deferred and while
+ * it hands over, a bare text area drawn as that field is at rest: its frame, padding and editor's
+ * line, so nothing moves as one replaces the other. It fills the composer and gives it no width of
+ * its own, so a composer that fits its content, such as a card sized to its text, is no wider for
+ * it than for the field. The shadcn/ui stylesheet takes it as it is.
  */
-.ui-comment-composer[data-deferred] .ui-comment-composer__field {
+.ui-comment-composer textarea.ui-comment-composer__field {
   display: block;
   box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
   margin: 0;
   padding: 10px 12px;
   border: 1px solid var(--ref-field-border);
@@ -54,6 +58,6 @@
   overflow: hidden;
 }
 
-.ui-comment-composer[data-deferred] .ui-comment-composer__field::placeholder {
+.ui-comment-composer textarea.ui-comment-composer__field::placeholder {
   color: var(--ref-muted);
 }
