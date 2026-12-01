@@ -36,6 +36,38 @@ test.describe('Toolbar Row lab', () => {
     expect(surface).toBe('solid');
   });
 
+  test('UIC-TOOLBAR-ROW-1.1 walks the row past closed pickers without changing them', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row');
+    const toolbar = page.getByRole('toolbar', { name: 'Text tools' });
+    const style = toolbar.getByRole('button', { name: /Text style$/ });
+    const size = toolbar.getByRole('combobox', { name: 'Size' });
+    await toolbar.getByRole('button', { name: 'Undo' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(style).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(size).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(toolbar.getByRole('button', { name: 'Redo' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(toolbar.getByRole('button', { name: 'Undo' })).toBeFocused();
+    const output = page.locator('[data-lab-output="style"]');
+    await expect(output).toHaveText('Style: body');
+    await expect(size).toHaveValue('small');
+
+    await style.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(output).toHaveText('Style: title');
+    await expect(style).toBeFocused();
+  });
+
   test('UIC-TOOLBAR-ROW-1.2 UIC-TOOLBAR-ROW-1.3 lays toolbar groups out along the row with separators across it', async ({
     page,
     lab,

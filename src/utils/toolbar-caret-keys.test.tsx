@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PinInput } from '../components/pin-input/pin-input.js';
+import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
 import { ToolbarRow } from '../components/toolbar-row/toolbar-row.js';
 
@@ -59,6 +60,85 @@ describe('text controls inside toolbars', () => {
     expect(requireCell(cells, 2)).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(requireCell(cells, 1)).toHaveFocus();
+  });
+});
+
+const styles = [
+  { id: 'body', label: 'Body' },
+  { id: 'title', label: 'Title' },
+  { id: 'heading', label: 'Heading' },
+];
+
+describe('pickers inside toolbars', () => {
+  it('UIC-TOOLBAR-ROW-1.1 moves along the row past a closed select without changing its value', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ToolbarRow aria-label="Tools">
+        <button type="button">Bold</button>
+        <SelectField label="Style" options={styles} defaultValue="body" onChange={onChange} />
+        <button type="button">Italic</button>
+      </ToolbarRow>,
+    );
+    const field = screen.getByRole('button', { name: /Style$/ });
+    await user.click(screen.getByRole('button', { name: 'Bold' }));
+    await user.keyboard('{ArrowRight}');
+    expect(field).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveTextContent('Body');
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 changes a select in a toolbar only from its open list', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ToolbarRow aria-label="Tools">
+        <SelectField label="Style" options={styles} defaultValue="body" onChange={onChange} />
+        <button type="button">Italic</button>
+      </ToolbarRow>,
+    );
+    const field = screen.getByRole('button', { name: /Style$/ });
+    field.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith('title');
+    expect(field).toHaveFocus();
+  });
+
+  it('UIC-TOOLBAR-ROW-1.2 keeps Left and Right from a select across a vertical toolbar', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ToolbarRow aria-label="Tools" orientation="vertical">
+        <SelectField label="Style" options={styles} defaultValue="body" onChange={onChange} />
+        <button type="button">Italic</button>
+      </ToolbarRow>,
+    );
+    const field = screen.getByRole('button', { name: /Style$/ });
+    field.focus();
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+    expect(field).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TOOLBAR-ROW-1.1 moves along the row past a native select', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToolbarRow aria-label="Tools">
+        <SelectField mode="native" label="Style" options={styles} defaultValue="body" />
+        <button type="button">Italic</button>
+      </ToolbarRow>,
+    );
+    const field = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Style' });
+    field.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveFocus();
+    expect(field.value).toBe('body');
   });
 });
 
