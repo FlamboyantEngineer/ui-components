@@ -2,7 +2,7 @@
 
 import type { ComponentProps, KeyboardEvent } from 'react';
 import { isComposingKey } from './is-composing-key.js';
-import { isHTMLElement } from './is-element.js';
+import { isElement, isHTMLElement } from './is-element.js';
 import { isInTextControl } from './text-control-keys.js';
 
 type ToolbarKeyEvent = KeyboardEvent<HTMLDivElement>;
@@ -17,6 +17,25 @@ function isFieldArrow(event: ToolbarKeyEvent): boolean {
 }
 
 const backwardKeys = new Set(['ArrowLeft', 'ArrowUp']);
+
+/** Closed pickers that would step their value on Left and Right: selects and listbox buttons. */
+const pickers = [
+  'select',
+  'button[aria-haspopup="listbox"]',
+  '[role="button"][aria-haspopup="listbox"]',
+].join(', ');
+
+/**
+ * Left or Right, unmodified, on a picker in the toolbar. A closed picker steps its value on them,
+ * so in a toolbar the row takes them instead: along a horizontal row they move focus, and across a
+ * vertical one they do nothing. The value changes only from the open list.
+ */
+function isPickerSideArrow(event: ToolbarKeyEvent): boolean {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false;
+  if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return false;
+  const { target } = event;
+  return target !== event.currentTarget && isElement(target) && target.closest(pickers) !== null;
+}
 
 /** Whether a text field's caret sits at the end of its text the arrow points to. */
 function isAtEdge(field: HTMLInputElement | HTMLTextAreaElement, key: string): boolean {
@@ -56,6 +75,7 @@ function keepsArrow(event: ToolbarKeyEvent): boolean {
  * Draws a toolbar element whose arrow keys leave a text control's caret alone: React Aria moves
  * focus on an arrow before any control sees it, so from a text control it moves only when the
  * caret is at the end of the text in the arrow's direction, with no modifier and no composition.
+ * A closed picker never sees Left or Right: the row moves on, and the picker's value stays.
  */
 export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
   const { onKeyDownCapture: move } = props;
@@ -63,7 +83,11 @@ export function renderCaretKeyToolbar(props: ComponentProps<'div'>) {
     <div
       {...props}
       onKeyDownCapture={(event) => {
-        if (!isFieldArrow(event) || !keepsArrow(event)) move?.(event);
+        if (isPickerSideArrow(event)) {
+          move?.(event);
+          event.preventDefault();
+          event.stopPropagation();
+        } else if (!isFieldArrow(event) || !keepsArrow(event)) move?.(event);
       }}
     />
   );

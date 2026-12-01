@@ -2,6 +2,7 @@
 import { type CSSProperties, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Stack } from '../../src/components/layout/layout.js';
+import { SelectField } from '../../src/components/select-field/select-field.js';
 import {
   ToolbarRow,
   ToolbarRowGroup,
@@ -242,5 +243,45 @@ export function ToolbarAlignment() {
         </div>
       )}
     />
+  );
+}
+
+const textStyles = [
+  { id: 'body', label: 'Body' },
+  { id: 'title', label: 'Title' },
+  { id: 'heading', label: 'Heading' },
+];
+
+/**
+ * A select and a native select among tools: Left and Right walk the row past them without
+ * changing their value; Enter, Space or Down open the list, the only place the value changes.
+ */
+export function ToolbarPickers() {
+  const [style, setStyle] = useState<string | number | null>('body');
+  return (
+    <div data-lab-case="pickers" style={frameStyle(520)}>
+      <ToolbarRow aria-label="Text tools" justify="start" space="xs">
+        <Button icon={UndoGlyph} label="Undo" size="sm" />
+        <SelectField
+          label="Text style"
+          labelLayout="control-only"
+          options={textStyles}
+          value={style}
+          onChange={setStyle}
+        />
+        <SelectField
+          mode="native"
+          label="Size"
+          labelLayout="control-only"
+          options={[
+            { id: 'small', label: 'Small' },
+            { id: 'large', label: 'Large' },
+          ]}
+          defaultValue="small"
+        />
+        <Button icon={RedoGlyph} label="Redo" size="sm" />
+      </ToolbarRow>
+      <p data-lab-output="style">Style: {String(style)}</p>
+    </div>
   );
 }

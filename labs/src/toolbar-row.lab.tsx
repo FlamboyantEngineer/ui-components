@@ -11,6 +11,7 @@ import {
   ToolbarAlignment,
   ToolbarEdgeFades,
   ToolbarOverflow,
+  ToolbarPickers,
   ToolbarScrollButtons,
 } from './toolbar-row-cases.js';
 import { ToolbarMenuSections } from './toolbar-row-menu-cases.js';
@@ -97,6 +98,12 @@ mountLab(
       description="An attached group joins its tools into one segmented run; each tool stays a toolbar stop."
     >
       <AttachedGroups />
+    </LabSection>
+    <LabSection
+      title="Pickers in a toolbar"
+      description="Left and Right walk the row past a select and a native select without changing them; Enter, Space or Down open the list, the only place the value changes."
+    >
+      <ToolbarPickers />
     </LabSection>
     <LabSection
       title="Pending toolbar"
