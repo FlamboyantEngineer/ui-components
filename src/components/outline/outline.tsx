@@ -25,6 +25,7 @@ import {
 } from './outline-tree.js';
 import { useOutlineExpansion } from './use-outline-expansion.js';
 import { useOutlineFocusRecovery } from './use-outline-focus.js';
+import { useOutlineKeys } from './use-outline-keys.js';
 
 export type { OutlineHeading } from './outline-tree.js';
 
@@ -57,6 +58,8 @@ interface OutlineContext {
   currentKey: string | null | undefined;
   currentAncestors: ReadonlySet<string>;
   hasToggles: boolean;
+  /** The heading whose link is the outline's one tab stop. */
+  tabStop: string | undefined;
   isNumbered: boolean;
   numberOptions: FormatOutlineNumberOptions | undefined;
   isExpanded: (entry: OutlineEntry) => boolean;
@@ -133,12 +136,14 @@ function OutlineItem({ entry, context }: { entry: OutlineEntry; context: Outline
             onExpandedChange={(next) => context.setExpanded(entry, next)}
             label={strings.sectionsIn(heading.label)}
             aria-controls={hasChildren ? listId : undefined}
+            excludeFromTabOrder
           />
         ) : null}
         <a
           {...hooks.slot('link')}
           href={`#${heading.id}`}
           aria-current={isCurrent ? 'location' : undefined}
+          tabIndex={heading.id === context.tabStop ? 0 : -1}
           onClick={(event) => context.onFollow(event, heading.id)}
         >
           {context.isNumbered ? (
@@ -192,11 +197,13 @@ export function Outline(props: OutlineProps) {
   const rootRef = useRef<HTMLElement>(null);
   const mergedRef = useMergedRefs(rootRef, ref);
   useOutlineFocusRecovery(rootRef, entries);
+  const keys = useOutlineKeys({ rootRef, entries, current, isExpanded, setExpanded });
   const context: OutlineContext = {
     baseId,
     currentKey: current,
     currentAncestors,
     hasToggles: parents.length > 0,
+    tabStop: keys.tabStop,
     isNumbered,
     numberOptions,
     isExpanded,
@@ -220,6 +227,8 @@ export function Outline(props: OutlineProps) {
       aria-describedby={describedBy}
       aria-details={details}
       aria-busy={isPending || undefined}
+      onFocus={keys.onFocus}
+      onKeyDown={keys.onKeyDown}
     >
       {hasNotice ? (
         <EmptyState

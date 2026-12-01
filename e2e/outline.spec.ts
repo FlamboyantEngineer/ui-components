@@ -153,16 +153,14 @@ test.describe('Outline lab', () => {
     await expect(outline.getByRole('link', { name: 'III.c Hills' })).toBeVisible();
     await expect(outline.getByRole('link', { name: 'III.c.1 Viewpoints' })).toBeHidden();
 
-    await districts.focus();
-    await page.keyboard.press('Tab');
-    await expect(outline.getByRole('link', { name: 'III Districts' })).toBeFocused();
-    await page.keyboard.press('Tab');
+    await outline.getByRole('link', { name: 'III Districts' }).focus();
+    await page.keyboard.press('ArrowDown');
     await expect(outline.getByRole('link', { name: 'III.a Old town' })).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Shift+Tab');
-    await expect(districts).toBeFocused();
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowLeft');
+    await expect(outline.getByRole('link', { name: 'III Districts' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
     await expect(districts).toHaveAttribute('aria-expanded', 'false');
+    await expect(outline.getByRole('link', { name: 'III Districts' })).toBeFocused();
     await expect(outline.getByRole('link', { name: 'III.a Old town' })).toBeHidden();
     await expect(demo.locator('[data-lab-expanded]')).toHaveText('none');
     await expect(outline.locator('.ui-outline__item[data-current-within]').first()).toContainText(
@@ -184,6 +182,29 @@ test.describe('Outline lab', () => {
       'IV Food',
       'V Practical notes',
     ]);
+  });
+
+  test('UIC-OUTLINE-5.1 takes one tab stop and walks the headings with the arrow keys', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('outline');
+    const demo = page.locator('[data-lab-demo="controlled"]');
+    const outline = demo.getByRole('navigation', { name: 'Guide sections' });
+    const links = outline.getByRole('link');
+    await expect(outline.locator('a[tabindex="0"]')).toHaveCount(1);
+    await expect(outline.locator('.ui-expand-toggle[tabindex="0"]')).toHaveCount(0);
+    await outline.locator('a[tabindex="0"]').focus();
+    await page.keyboard.press('Home');
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(outline.locator(':focus')).toHaveCount(0);
+    await page.keyboard.press('Shift+Tab');
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(links.last()).toBeFocused();
+    await page.keyboard.press('w');
+    await expect(outline.getByRole('link', { name: 'I Welcome' })).toBeFocused();
   });
 
   test('UIC-OUTLINE-5.1 passes axe', async ({ page, lab }) => {

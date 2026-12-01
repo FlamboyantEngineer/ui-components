@@ -77,9 +77,9 @@ Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ### UIC-OUTLINE-5.1 - Keyboard and reading order
 
-Each visible link and toggle shall be one tab stop in document order: a toggle before its link. Enter follows a link; Enter and Space press a toggle. Entries of a collapsed section are out of the tab order and the accessibility tree.
+The outline shall be one tab stop, on one shown link: the entry focused last, else the current heading's entry or, while that is collapsed away, its closest shown ancestor, else the first entry; the other links and every toggle take `tabindex="-1"`, so Tab crosses the outline in one press. On a focused link, Down and Up move to the next and previous shown entry, Home and End to the first and last; Right expands a collapsed section and, on an expanded one, moves to its first entry; Left collapses an expanded section and otherwise moves to the entry it nests under; a typed letter moves to the next shown entry whose label starts with it, and letters typed within half a second search for the whole text (the tree pattern, with links kept as links). Left and Right swap in a right-to-left locale. Enter follows a link; Enter and Space press a toggle, which a pointer still reaches. Entries of a collapsed section are out of the tab order and the accessibility tree.
 
-Implementation: `src/components/outline/outline.tsx`
+Implementation: `src/components/outline/outline.tsx`, `src/components/outline/use-outline-keys.ts`
 Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ### UIC-OUTLINE-5.2 - Hooks and caller attributes

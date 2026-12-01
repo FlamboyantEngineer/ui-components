@@ -219,7 +219,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Controlled sections"
-      description="The caller holds the expanded sections, numbered in Roman numerals, then letters, then digits."
+      description="The caller holds the expanded sections, numbered in Roman numerals, then letters, then digits. The outline is one tab stop: Up and Down walk the headings, Left and Right collapse, expand and move between levels, Home and End go to the ends, and letters jump by label."
     >
       <ControlledSections />
     </LabSection>
