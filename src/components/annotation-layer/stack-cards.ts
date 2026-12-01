@@ -22,19 +22,28 @@ interface StackOptions {
   currentKey: Key | null;
   /** Space kept between two cards, in pixels. */
   gap: number;
-  /** Lets cards start above the margin's top, so the active card always stays level with its anchor. */
-  allowsOverflowAbove?: boolean | undefined;
+  /** What the cards before the active one do where they do not fit above it (`push` by default). */
+  crowding?: CardCrowding | undefined;
 }
 
 /**
+ * What the cards before the active one do where they do not fit between the margin's top and the
+ * active card's anchor: start at the top and push the active card down (`push`), start above the
+ * top (`overflow`), or overlap one another above the active card, each later one covering the one
+ * before it but its first lines (`overlap`). With `overflow` and `overlap` the active card always
+ * stays level with its anchor.
+ */
+export type CardCrowding = 'push' | 'overflow' | 'overlap';
+
+/**
  * Stacks cards in the order of their anchors, each as close to its anchor as the cards before it
- * allow and never above the margin's top, unless `allowsOverflowAbove`. The active card stays level with its anchor where the
- * cards before it fit above it: they move up from it, and the cards after it move down. Cards whose
- * anchor is gone follow the others in their given order.
+ * allow. The active card stays level with its anchor where the cards before it fit above it: they
+ * move up from it, and the cards after it move down; where they do not fit, `crowding` says what
+ * they do. Cards whose anchor is gone follow the others in their given order.
  */
 export function stackAnnotationCards(
   cards: readonly CardInput[],
-  { currentKey, gap, allowsOverflowAbove = false }: StackOptions,
+  { currentKey, gap, crowding = 'push' }: StackOptions,
 ): CardPlacement[] {
   const anchored = cards
     .filter((card) => card.anchorTop !== null)
@@ -48,9 +57,11 @@ export function stackAnnotationCards(
     const below = requireDefined(tops[index + 1]) - gap - requireDefined(anchored[index]).height;
     tops[index] = Math.min(requireDefined(tops[index]), below);
   }
+  const overlaps = crowding === 'overlap' && (tops[0] ?? 0) < 0;
+  if (overlaps) overlapAbove(tops, anchored, { active, gap });
   // Downwards from the margin's top: cards that did not fit above the active one push it down.
-  tops[0] = allowsOverflowAbove ? (tops[0] ?? 0) : Math.max(0, tops[0] ?? 0);
-  for (let index = 1; index < anchored.length; index += 1) {
+  else if (crowding === 'push') tops[0] = Math.max(0, tops[0] ?? 0);
+  for (let index = overlaps ? active + 1 : 1; index < anchored.length; index += 1) {
     const above =
       requireDefined(tops[index - 1]) + requireDefined(anchored[index - 1]).height + gap;
     tops[index] = Math.max(requireDefined(tops[index]), above);
@@ -71,4 +82,19 @@ export function stackAnnotationCards(
     bottom += card.height + gap;
   }
   return placements;
+}
+
+/**
+ * Spreads the cards before the active one evenly between the margin's top and the active card, each
+ * no lower than its anchor, so each later one covers all but the first lines of the one before it.
+ */
+function overlapAbove(
+  tops: number[],
+  anchored: readonly CardInput[],
+  { active, gap }: { active: number; gap: number },
+): void {
+  const step = Math.max(0, requireDefined(tops[active]) - gap) / active;
+  for (let index = 0; index < active; index += 1) {
+    tops[index] = Math.min(requireDefined(anchored[index]).anchorTop ?? 0, index * step);
+  }
 }
