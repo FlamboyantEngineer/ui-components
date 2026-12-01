@@ -4,10 +4,12 @@ import {
   type AnnotationCardState,
   AnnotationLayer,
   AnnotationMargin,
+  type CardCrowding,
 } from '../../src/components/annotation-layer/annotation-layer.js';
 import { Button } from '../../src/components/button/button.js';
 import { CommentThread } from '../../src/components/comment-thread/comment-thread.js';
 import { CommentThreadReply } from '../../src/components/comment-thread/index.js';
+import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
@@ -181,14 +183,22 @@ function NumericAndTextIds() {
 function LiveReview() {
   const [currentKey, setCurrentKey] = useState<Key | null>(null);
   const [isLong, setLong] = useState(false);
-  const [overflows, setOverflows] = useState(false);
+  const [crowding, setCrowding] = useState<CardCrowding>('push');
   const [clears, setClears] = useState(false);
   return (
     <div data-lab-demo="live">
       <p>
-        <Switch isSelected={overflows} onChange={setOverflows}>
-          Let cards start above the margin
-        </Switch>{' '}
+        <SegmentedChoice
+          aria-label="Cards that do not fit above the active one"
+          sizing="content"
+          options={[
+            { value: 'push', label: 'Push it down' },
+            { value: 'overflow', label: 'Start above the margin' },
+            { value: 'overlap', label: 'Overlap' },
+          ]}
+          value={crowding}
+          onChange={(value) => setCrowding((value as CardCrowding | null) ?? 'push')}
+        />{' '}
         <Switch isSelected={clears} onChange={setClears}>
           Clear the active note when focus leaves
         </Switch>
@@ -208,7 +218,7 @@ function LiveReview() {
         <AnnotationMargin
           aria-label="Review notes"
           renderCard={renderCard}
-          allowsOverflowAbove={overflows}
+          crowding={crowding}
           clearsActiveOnBlur={clears}
         />
       </AnnotationLayer>
@@ -336,7 +346,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Live review"
-      description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Turn off blur clearing to keep the active note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
+      description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Where the notes before the active one do not fit above it, they push it down, start above the margin, or overlap one another so it stays level with its phrase. Turn off blur clearing to keep the active note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
     >
       <LiveReview />
     </LabSection>

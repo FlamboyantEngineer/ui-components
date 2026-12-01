@@ -56,7 +56,7 @@ Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/
 
 ### UIC-ANNOTATION-LAYER-2.2 - Stacking without overlap
 
-`stackAnnotationCards` shall place each anchored card at the top of its anchor, measured from the top of the margin, unless the card before it reaches lower, then `gap` pixels (8 by default) under that card. No card starts above the margin's top. The active card stays level with its anchor where the cards before it fit above it: they move up from it, and the cards after it move down; where they do not fit, they start at the margin's top and push the active card down. Cards without an anchor follow the lowest card, one under another. Each card is placed with `position: absolute` and its `top` inline, and the margin (`position: relative`) takes the `min-height` that holds every card.
+`stackAnnotationCards` shall place each anchored card at the top of its anchor, measured from the top of the margin, unless the card before it reaches lower, then `gap` pixels (8 by default) under that card. No card starts above the margin's top, unless `crowding` lets it (UIC-ANNOTATION-LAYER-2.8). The active card stays level with its anchor where the cards before it fit above it: they move up from it, and the cards after it move down; where they do not fit, they start at the margin's top and push the active card down. Cards without an anchor follow the lowest card, one under another. Each card is placed with `position: absolute` and its `top` inline, and the margin (`position: relative`) takes the `min-height` that holds every card.
 
 Finding an anchor’s first rectangle shall use a reduction without allocating a list of tops or depending on an argument limit.
 
@@ -98,9 +98,9 @@ Verification: `src/components/annotation-layer/annotation-margin-icons.test.tsx`
 Implementation: `src/components/annotation-layer/annotation-margin.tsx`, `src/components/annotation-layer/annotation-marker.tsx`
 Verification: `src/components/annotation-layer/annotation-margin.test.tsx`, `e2e/annotation-layer.spec.ts`
 
-### UIC-ANNOTATION-LAYER-2.8 - Cards above the margin's top
+### UIC-ANNOTATION-LAYER-2.8 - Cards that do not fit above the active one
 
-With `allowsOverflowAbove`, `stackAnnotationCards` (and the margin, through the prop of the same name) shall not hold the first card at the margin's top: where the cards before the active one do not fit between the top and the active card's anchor, they start above the top, so the active card stays level with its anchor even in a dense cluster at the start of the content. Below, cards already extend the margin's `min-height` (UIC-ANNOTATION-LAYER-2.2). The host's stylesheet lets the margin's overflow show.
+`crowding` (`stackAnnotationCards` option and margin prop, `'push'` by default) shall say what the cards before the active one do where they do not fit between the margin's top and the active card's anchor: `push` starts them at the top and pushes the active card down (UIC-ANNOTATION-LAYER-2.2); `overflow` starts them above the top (the host's stylesheet lets the margin's overflow show); `overlap` spreads them evenly between the top and the active card, each no lower than its anchor, so each later card, drawn over the one before it, leaves its first lines showing. With `overflow` and `overlap` the active card stays level with its anchor even in a dense cluster at the start of the content; cards after it stack below it as before. Where the cards before it fit, every option stacks them as `push` does. Below, cards already extend the margin's `min-height` (UIC-ANNOTATION-LAYER-2.2).
 
 Implementation: `src/components/annotation-layer/stack-cards.ts`, `src/components/annotation-layer/annotation-margin.tsx`
 Verification: `src/components/annotation-layer/stack-cards.test.ts`

@@ -27,7 +27,7 @@ import {
   type EntryPlace,
 } from './annotation-marker.js';
 import { useLeaveFocus } from './margin-focus.js';
-import { stackAnnotationCards } from './stack-cards.js';
+import { type CardCrowding, stackAnnotationCards } from './stack-cards.js';
 
 /** What a card shows about its annotation. */
 export interface AnnotationCardState {
@@ -62,10 +62,12 @@ export interface AnnotationMarginProps
    */
   getInlineOffset?: ((annotation: Annotation) => number | undefined) | undefined;
   /**
-   * Lets cards start above the margin's top where the cards before the active one do not fit
-   * above it, so the active card stays level with its anchor. Defaults to `false`.
+   * What the cards before the active one do where they do not fit above it: push the active card
+   * down (`push`, the default), start above the margin's top (`overflow`), or overlap one another,
+   * each showing its first lines (`overlap`); with the last two the active card stays level with
+   * its anchor.
    */
-  allowsOverflowAbove?: boolean | undefined;
+  crowding?: CardCrowding | undefined;
   /** Makes no annotation active once focus leaves the margin and its popups. Defaults to `false`. */
   clearsActiveOnBlur?: boolean | undefined;
 }
@@ -137,9 +139,9 @@ function useOpenKeys(
 /** The cards' places beside their anchors, the margin's tab stop and the height that holds them. */
 function useMarginLayout(
   margin: HTMLElement | null,
-  options: { gap: number; allowsOverflowAbove: boolean; clearsActiveOnBlur: boolean },
+  options: { gap: number; crowding: CardCrowding; clearsActiveOnBlur: boolean },
 ) {
-  const { gap, allowsOverflowAbove } = options;
+  const { gap, crowding } = options;
   const context = useAnnotationContext();
   const { anchors, currentKey } = context;
   const { geometry, cards, register } = useMarginGeometry(margin, context.layer);
@@ -149,7 +151,7 @@ function useMarginLayout(
       anchorTop: top === null ? null : top - geometry.offset,
       height: geometry.heights.get(annotation.id) ?? 0,
     })),
-    { currentKey, gap, allowsOverflowAbove },
+    { currentKey, gap, crowding },
   );
   const tabStop = placements.some((card) => card.id === currentKey)
     ? currentKey
@@ -244,7 +246,7 @@ export function AnnotationMargin({
   defaultOpenKeys,
   onOpenChange,
   getInlineOffset,
-  allowsOverflowAbove = false,
+  crowding = 'push',
   clearsActiveOnBlur = false,
   className,
   ...rest
@@ -252,7 +254,7 @@ export function AnnotationMargin({
   const strings = useUiStrings();
   const [margin, setMargin] = useState<HTMLDivElement | null>(null);
   const rootRefs = useMergedRefs(setMargin, ref);
-  const layout = useMarginLayout(margin, { gap, allowsOverflowAbove, clearsActiveOnBlur });
+  const layout = useMarginLayout(margin, { gap, crowding, clearsActiveOnBlur });
   const { placements, currentKey, cards } = layout;
   const markers = useElementMap<HTMLButtonElement>();
   const { open, toggle } = useOpenKeys(openKeys, defaultOpenKeys, onOpenChange);
