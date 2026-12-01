@@ -6,10 +6,10 @@
 
 ### UIC-FLOATING-TOOLBAR-1.1 - Placing
 
-While `isOpen`, `FloatingToolbar` shall render a non-modal React Aria popover (`ui-floating-toolbar`) on the `dropdown` overlay layer against `triggerRef`, or against the viewport box `getTargetRect` gives when it gives one, at `placement` (`top start` by default), kept inside the viewport. Every placement, including centered and physically aligned placements, is measured again whenever `targetKey` changes, as the caller changes it when its box moves. Opening and moving it leave focus where it is, and it hides nothing of the page.
+While `isOpen`, `FloatingToolbar` shall render a non-modal React Aria popover (`ui-floating-toolbar`) on the `dropdown` overlay layer against `triggerRef`, or against the viewport box `getTargetRect` gives when it gives one, at `placement` (`top start` by default), kept inside the viewport. Every placement, including centered and physically aligned placements, is measured again, at most once a frame, whenever anything on the page scrolls (such as the scroller holding the target), the window resizes or the trigger changes size, and whenever `targetKey` changes, as the caller changes it when its box moves otherwise (after a layout or a zoom). While the target box (the trigger's own without `getTargetRect`) is scrolled out of the viewport or out of any element around the trigger that scrolls or clips its overflow, the toolbar is not rendered, and it comes back with the box, unless focus is in the toolbar, which then stays; a null box keeps the last answer. Opening and moving it leave focus where it is, and it hides nothing of the page.
 
-Implementation: `src/components/floating-toolbar/floating-toolbar.tsx`
-Verification: `src/components/floating-toolbar/floating-toolbar.test.tsx`, `e2e/floating-toolbar.spec.ts`
+Implementation: `src/components/floating-toolbar/floating-toolbar.tsx`, `src/components/floating-toolbar/use-target-in-view.ts`, `src/utils/box-in-view.ts`
+Verification: `src/components/floating-toolbar/floating-toolbar.test.tsx`, `src/utils/box-in-view.test.ts`, `e2e/floating-toolbar.spec.ts`
 
 ### UIC-FLOATING-TOOLBAR-1.2 - The row and focus
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,20 @@ describe('FloatingToolbar', () => {
       expect(button).toHaveFocus();
     },
   );
+
+  it('UIC-FLOATING-TOOLBAR-1.1 hides while its target is out of view, unless focus is in it', async () => {
+    const below = new DOMRect(10, window.innerHeight + 200, 30, 10);
+    const { rerender } = render(<Host getTargetRect={() => below} targetKey="out" />);
+    expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
+    rerender(<Host getTargetRect={() => new DOMRect(10, 20, 30, 10)} targetKey="in" />);
+    const first = await screen.findByRole('button', { name: 'First' });
+    act(() => first.focus());
+    rerender(<Host getTargetRect={() => below} targetKey="out again" />);
+    expect(screen.getByRole('toolbar', { name: 'Actions' })).toBeInTheDocument();
+    expect(first).toHaveFocus();
+    act(() => screen.getByRole('button', { name: 'Text' }).focus());
+    expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
+  });
 
   it('UIC-FLOATING-TOOLBAR-1.2 reaches the row, hears focus and calls onDismiss on Escape', async () => {
     const user = userEvent.setup();
