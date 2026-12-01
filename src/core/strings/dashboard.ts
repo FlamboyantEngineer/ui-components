@@ -30,6 +30,12 @@ interface DashboardStrings {
   chartLower: string;
   chartUpper: string;
   chartComparison: string;
+  /** Names a channel's horizontal resting level in a chart legend. */
+  chartBaseline: string;
+  /** Names a channel's band of accepted values in a chart legend. */
+  chartBand: string;
+  /** Names a channel's crossing level in a chart legend. */
+  chartThreshold: string;
   chartCursor: (name: string) => string;
   chartMarker: (name: string) => string;
   /** Toggles a chart between its drawing and a table of its values. */

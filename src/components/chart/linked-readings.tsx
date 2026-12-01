@@ -90,7 +90,7 @@ function positionName(mark: ReadingPosition, s: ReturnType<typeof useUiStrings>)
         <span
           {...hooks.slot('mark-name', { 'mark-id': mark.mark.id })}
           tabIndex={0}
-          aria-haspopup="menu"
+          aria-haspopup={mark.mark.remove ? 'menu' : undefined}
         >
           {mark.label}
         </span>

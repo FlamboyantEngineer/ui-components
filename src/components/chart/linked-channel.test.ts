@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { drawChannel, prepareChannel, readCursors } from './linked-model.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import type { LinkedChartChannel } from './linked-channel.js';
+import { drawChannel, prepareChannels, readCursors } from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
+
+function prepareChannel(channel: LinkedChartChannel, height: number) {
+  return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
+}
 
 const samples = Array.from({ length: 20000 }, (_, x) => ({
   x: x * 1e-11,

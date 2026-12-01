@@ -899,3 +899,88 @@
 .ui-linked-line-chart__delta-band[data-highlighted] {
   fill-opacity: 0.12;
 }
+
+/* Overlay: one plot beside a vertical legend, each channel in its series color. */
+.ui-linked-line-chart__overlay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ui-linked-line-chart__surface {
+  min-width: 0;
+}
+
+.ui-linked-line-chart__overlay > .ui-chart__legend {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 20px;
+}
+
+.ui-linked-line-chart__overlay .ui-chart-legend[data-orientation='vertical'] {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.ui-linked-line-chart__legend-group :is(.ui-chart-legend__item, .ui-chart-legend__swatch) {
+  --ref-chart-series: inherit;
+}
+
+.ui-linked-line-chart__legend-group .ui-chart-legend__item:first-child {
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-linked-line-chart__legend-group .ui-chart-legend__swatch[data-key='baseline'] {
+  border-block-start-style: dotted;
+}
+
+.ui-linked-line-chart__legend-group .ui-chart-legend__swatch[data-key='reference'] {
+  opacity: 0.7;
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__line {
+  stroke: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__comparison {
+  stroke: var(--ref-chart-series);
+  stroke-opacity: 0.6;
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__envelope {
+  fill: var(--ref-chart-series);
+  fill-opacity: 0.12;
+}
+
+.ui-linked-line-chart__baseline {
+  stroke: var(--ref-muted);
+  stroke-width: 1;
+  stroke-dasharray: 1 3;
+}
+
+.ui-linked-line-chart__series .ui-linked-line-chart__baseline {
+  stroke: var(--ref-chart-series);
+  stroke-width: 1.25;
+}
+
+.ui-linked-line-chart__y-axis[data-series] :is(.ui-chart-axis__line, .ui-chart-axis__tick) {
+  stroke: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__y-axis[data-series]
+  :is(.ui-chart-axis__label, .ui-linked-line-chart__axis-title) {
+  fill: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__axis-title {
+  fill: var(--ref-text);
+  font-size: var(--ref-font-size-sm);
+  font-weight: var(--ref-font-weight-strong);
+}
+
+.ui-linked-line-chart__dot {
+  fill: var(--ref-chart-series);
+}

@@ -19,14 +19,22 @@ const swatches = {
   measured: 'line',
   reference: 'dashed',
   envelope: 'band',
+  baseline: 'dashed',
   threshold: 'dashed',
 } as const;
 
-function legendItems(channel: LinkedChartChannel): ChartLegendItem[] {
-  if (!channel.legend) return [];
+/**
+ * The channel's toggles for the layers it draws. Without `defaults`, only the layers its legend
+ * names; with them, every drawn layer, named by the channel's legend first.
+ */
+export function legendItems(
+  channel: LinkedChartChannel,
+  defaults?: Readonly<Record<LinkedChartLayer, string>>,
+): ChartLegendItem[] {
+  if (!channel.legend && !defaults) return [];
   const items: ChartLegendItem[] = [];
   const add = (key: LinkedChartLayer, present: boolean) => {
-    const label = channel.legend?.labels[key];
+    const label = channel.legend?.labels[key] ?? defaults?.[key];
     if (label && present) items.push({ id: key, label, swatch: swatches[key] });
   };
   const validY = (value: number | null | undefined) =>
@@ -34,16 +42,13 @@ function legendItems(channel: LinkedChartChannel): ChartLegendItem[] {
   const usable = (p: { x: number; y: number | null }) => Number.isFinite(p.x) && validY(p.y);
   add('measured', channel.samples.some(usable));
   add('reference', Boolean(channel.reference?.some(usable)));
-  add(
-    'envelope',
-    channel.samples.some(
-      (p) =>
-        Number.isFinite(p.x) &&
-        validY(p.lower) &&
-        validY(p.upper) &&
-        Number(p.lower) <= Number(p.upper),
-    ),
-  );
+  const bounded = (p: { x: number; lower?: number | undefined; upper?: number | undefined }) =>
+    Number.isFinite(p.x) &&
+    validY(p.lower) &&
+    validY(p.upper) &&
+    Number(p.lower) <= Number(p.upper);
+  add('envelope', channel.samples.some(bounded) || Boolean(channel.band?.some(bounded)));
+  add('baseline', validY(channel.baseline));
   add('threshold', validY(channel.threshold));
   return items;
 }
@@ -93,12 +98,17 @@ export function LinkedTraces({
   emphasized,
 }: {
   lane: DrawnChannel;
-  layers: ReturnType<typeof useLinkedLegend>;
+  layers: Pick<ReturnType<typeof useLinkedLegend>, 'front' | 'visible'>;
   level: readonly PlacedReference[];
   emphasized: boolean;
   clip: string;
 }) {
+  const [left, right] = lane.x.range;
+  const base = lane.y.map(lane.baseline ?? NaN);
   const paths = {
+    baseline: Number.isFinite(base) ? (
+      <line {...hooks.slot('baseline')} x1={left} x2={right} y1={base} y2={base} />
+    ) : null,
     measured: (
       <path {...hooks.slot('line', { highlighted: emphasized })} d={lane.line.path} fill="none" />
     ),
@@ -107,7 +117,9 @@ export function LinkedTraces({
     ) : null,
     threshold: <ChartReferences placed={level} />,
   };
-  const order = (['reference', 'measured', 'threshold'] as const).filter(layers.visible);
+  const order = (['reference', 'baseline', 'measured', 'threshold'] as const).filter(
+    layers.visible,
+  );
   const front = order.find((key) => key === layers.front);
   const paint = front ? [...order.filter((key) => key !== front), front] : order;
   return (

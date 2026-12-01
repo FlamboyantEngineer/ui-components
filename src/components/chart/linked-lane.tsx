@@ -7,20 +7,18 @@ import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
 import { chartHooks, linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartBox } from './chart-layout.js';
 import type { ChartHiddenKeysProps } from './chart-legend.js';
-import {
-  type ChartPlacement,
-  getChartMarks,
-  MovableChartMarks,
-  usePlacementMenu,
-} from './chart-placement.js';
-import { type ChartReferenceLine, ChartReferences, placeReferences } from './chart-references.js';
+import { type ChartPlacement, getChartMarks, MovableChartMarks } from './chart-placement.js';
+import { type ChartReferenceLine, ChartReferences } from './chart-references.js';
 import { type NumericViewport, ViewportSurface } from './chart-viewport.js';
 import { DifferentialMarks, getDifferentialMarks } from './differential-marks.js';
+import { placeLaneReferences } from './lane-references.js';
+import type { LinkedChartGetPlotActions } from './linked-actions.js';
 import { LinkedTraces, useLinkedLegend } from './linked-legend.js';
 import type { LinkedChartHighlight } from './linked-measurements.js';
 import type { DrawnChannel } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
+import { usePlacementMenu } from './placement-menu.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
 
 interface LaneProps {
@@ -35,32 +33,10 @@ interface LaneProps {
   xLabel: string;
   highlights: readonly LinkedChartHighlight[];
   legendPlacement: ChartLegendPlacement;
+  getPlotActions: LinkedChartGetPlotActions | undefined;
 }
 
-function useLaneReferences(
-  lane: DrawnChannel,
-  references: readonly ChartReferenceLine[],
-  plot: ChartBox,
-) {
-  const { direction } = useLocale();
-  const layout = { plot, isRtl: direction === 'rtl' };
-  const { x, y, channel } = lane;
-  const markers = placeReferences(
-    references,
-    { map: x.map, format: x.format, direction: 'x' },
-    layout,
-  );
-  const threshold = channel.threshold;
-  if (threshold === undefined) return markers;
-  const level = placeReferences(
-    [{ id: 'threshold', label: y.format(threshold), value: threshold }],
-    { map: y.map, format: y.format, direction: 'y' },
-    layout,
-  );
-  return [...markers, ...level];
-}
-
-function markAt<T extends { id: string }>(target: EventTarget, marks: readonly T[]) {
+export function markAt<T extends { id: string }>(target: EventTarget, marks: readonly T[]) {
   const id = isElement(target)
     ? target.closest('[data-mark-id]')?.getAttribute('data-mark-id')
     : null;
@@ -111,7 +87,8 @@ function LaneDrawing({
   const [left, right] = axis.range;
   const [bottom, top] = y.range;
   const plot = { top, bottom, left, right };
-  const fixed = useLaneReferences(lane, references, plot);
+  const { direction } = useLocale();
+  const fixed = placeLaneReferences({ lane, references, plot, isRtl: direction === 'rtl' });
   return (
     <svg
       {...chartHooks.slot('plot')}
@@ -154,7 +131,7 @@ function LaneDrawing({
         selection={placement.selection}
         marks={marks}
         view={view}
-        lane={lane}
+        lanes={[lane]}
         draggedMark={draggedMark}
       />
       <DifferentialMarks marks={diff} placement={placement} lane={lane} dragged={draggedMark} />
@@ -170,7 +147,10 @@ export function LinkedLane(settings: LaneProps) {
   const layers = useLinkedLegend(channel, visibility);
   const marks = getChartMarks(placement, [lane]);
   const diff = getDifferentialMarks(placement, lane);
-  const getItems = usePlacementMenu(lane, placement, view);
+  const getItems = usePlacementMenu([lane], placement, {
+    view,
+    getPlotActions: settings.getPlotActions,
+  });
   return (
     <section
       {...hooks.slot('channel', { key: channel.id, 'y-scale': channel.yScale ?? 'linear' })}

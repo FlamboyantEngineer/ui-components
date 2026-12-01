@@ -1,8 +1,13 @@
 import { expect, it } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import { readCursorSample, snapCursorX } from './cursor-sampling.js';
-import type { LinkedChartSample } from './linked-channel.js';
-import { drawChannel, prepareChannel } from './linked-model.js';
+import type { LinkedChartChannel, LinkedChartSample } from './linked-channel.js';
+import { drawChannel, prepareChannels } from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
+
+function prepareChannel(channel: LinkedChartChannel, height: number) {
+  return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
+}
 
 const axis = createNumericAxis({ kind: 'linear', domain: [0, 100], range: [0, 200] });
 function draw(samples: LinkedChartSample[], x = axis) {

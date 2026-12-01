@@ -23,7 +23,14 @@ export interface LinkedChartPoint {
   y: number;
 }
 
-export type LinkedChartLayer = 'measured' | 'reference' | 'envelope' | 'threshold';
+/** Limits of an acceptance band at one x coordinate, sampled independently of the measurement. */
+export interface LinkedChartBandSample {
+  x: number;
+  lower: number;
+  upper: number;
+}
+
+export type LinkedChartLayer = 'measured' | 'reference' | 'envelope' | 'baseline' | 'threshold';
 
 /** A channel's legend. Each named layer can be toggled independently of the other channels. */
 export interface LinkedChartLegend extends ChartHiddenKeysProps {
@@ -44,6 +51,12 @@ export interface LinkedChartChannel {
   formatY?: ((value: number) => string) | undefined;
   /** Level in amplitude units used for rising and falling crossing placement. */
   threshold?: number | undefined;
+  /** Horizontal level in amplitude units, such as the signal's resting value. */
+  baseline?: number | undefined;
+  /** Acceptance band sampled on its own x grid, drawn with the sample bounds as the envelope. */
+  band?: readonly LinkedChartBandSample[] | undefined;
+  /** In the overlay layout, channels naming the same axis with the same unit and scale share it. */
+  yAxis?: Key | undefined;
 }
 
 export function orderSamples(samples: readonly LinkedChartSample[]) {
@@ -58,6 +71,11 @@ export function findChannelExtent(channel: LinkedChartChannel): ScaleInterval {
       yield p.upper ?? NaN;
     }
     for (const p of channel.reference ?? []) yield p.y ?? NaN;
+    for (const p of channel.band ?? []) {
+      yield p.lower;
+      yield p.upper;
+    }
+    yield channel.baseline ?? NaN;
   }
   return findAxisExtent(values(), channel.yScale ?? 'linear');
 }
@@ -173,7 +191,8 @@ export function measureChannel(
       isAxisValue(p.y, channel.yScale ?? 'linear'),
   );
   const extremes = findExtremes(values);
-  const outside = values.find(validBandViolation)?.x;
+  const band = orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []);
+  const outside = values.find((p) => validBandViolation(p) || isOutsideBand(band, p))?.x;
   let rising: number | undefined;
   let falling: number | undefined;
   let previous: LinkedChartSample | undefined;
@@ -220,6 +239,20 @@ function validBandViolation(p: LinkedChartSample) {
     lower <= upper &&
     (y < lower || y > upper)
   );
+}
+
+/** Interpolate the separately sampled band between its neighbors. Limits are inclusive. */
+function isOutsideBand(band: readonly LinkedChartSample[], p: LinkedChartSample) {
+  const index = findStart(band, p.x);
+  const after = band[index];
+  const before = after?.x === p.x ? after : band[index - 1];
+  if (!before || !after || p.y === null) return false;
+  const t = after.x === before.x ? 0 : (p.x - before.x) / (after.x - before.x);
+  const at = (key: 'lower' | 'upper') =>
+    Number(before[key]) + t * (Number(after[key]) - Number(before[key]));
+  const lower = at('lower');
+  const upper = at('upper');
+  return lower <= upper && (p.y < lower || p.y > upper);
 }
 
 function findCrossing(
