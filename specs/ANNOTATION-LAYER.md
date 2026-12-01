@@ -72,7 +72,7 @@ Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/
 
 ### UIC-ANNOTATION-LAYER-2.4 - Keyboard
 
-The cards shall form one tab stop (`tabIndex` 0 on the active card, else the first, -1 on the others). While a card itself has focus, ArrowDown and ArrowUp focus the next and the previous card, and Home and End the first and the last. Focus moving into a card, from the keyboard or a press, makes its annotation active.
+The cards shall form one tab stop (`tabIndex` 0 on the active card, else the first, -1 on the others). While a card itself has focus, ArrowDown and ArrowUp focus the next and the previous card, and Home and End the first and the last. Focus moving into a card, from the keyboard or a press, makes its annotation active (a press once it is released, UIC-ANNOTATION-LAYER-2.11).
 
 Implementation: `src/components/annotation-layer/annotation-margin.tsx`
 Verification: `src/components/annotation-layer/annotation-layer.test.tsx`, `e2e/annotation-layer.spec.ts`
@@ -118,6 +118,13 @@ Focus that lands on a button in a card that opens a menu or another popup (a but
 
 Implementation: `src/components/annotation-layer/margin-focus.ts`, `src/components/annotation-layer/annotation-margin.tsx`
 Verification: `src/components/annotation-layer/annotation-margin.test.tsx`
+
+### UIC-ANNOTATION-LAYER-2.11 - Pressing a card's control
+
+Focus that a primary pointer press brings into a card, or in the icons presentation into an entry, shall make its annotation active (UIC-ANNOTATION-LAYER-2.4) only once the press is released or cancelled and the click it brings has run, and then only while focus is still in that card or entry. So the cards are not laid out again around the newly active one while the press is held, and the first press on a control of an inactive card, such as a card below the active one that would move up, acts on that control: its click lands where it was pressed. Focus from the keyboard activates at once, as before.
+
+Implementation: `src/components/annotation-layer/margin-focus.ts`, `src/components/annotation-layer/annotation-card-entry.tsx`, `src/components/annotation-layer/annotation-marker.tsx`
+Verification: `src/components/annotation-layer/annotation-margin.test.tsx`, `e2e/annotation-layer.spec.ts`
 
 ## UIC-ANNOTATION-LAYER-3 - Accessibility and hooks
 

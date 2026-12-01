@@ -3,11 +3,11 @@
 // The icons presentation of an annotation margin: a marker per annotation, which opens its card
 // below it (specs/ANNOTATION-LAYER.md, UIC-ANNOTATION-LAYER-2.5).
 
-import { type FocusEvent, type KeyboardEvent, type ReactNode, type Ref, useId } from 'react';
+import { type KeyboardEvent, type ReactNode, type Ref, useId } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import type { Annotation } from './anchor-geometry.js';
 import { annotationLayerHooks as hooks } from './annotation-hooks.js';
-import { isActivatingFocus } from './margin-focus.js';
+import { useEntryActivation } from './margin-focus.js';
 
 /** What a marker shows about its annotation. */
 export interface AnnotationMarkerState {
@@ -67,6 +67,7 @@ export function AnnotationMarkerEntry({
 }: AnnotationMarkerEntryProps) {
   const strings = useUiStrings();
   const cardId = useId();
+  const activation = useEntryActivation(onFocus);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || event.defaultPrevented || !state.isOpen) return;
     event.preventDefault();
@@ -83,9 +84,7 @@ export function AnnotationMarkerEntry({
         open: state.isOpen,
       })}
       style={style}
-      onFocus={(event: FocusEvent<HTMLElement>) => {
-        if (isActivatingFocus(event)) onFocus();
-      }}
+      {...activation}
       onKeyDown={onKeyDown}
     >
       <button

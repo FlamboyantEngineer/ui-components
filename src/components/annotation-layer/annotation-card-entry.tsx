@@ -3,12 +3,12 @@
 // The cards presentation of an annotation margin: one card per annotation, which takes focus
 // (specs/ANNOTATION-LAYER.md, UIC-ANNOTATION-LAYER-2.1).
 
-import { type FocusEvent, type KeyboardEvent, memo, type ReactNode, type Ref } from 'react';
+import { type KeyboardEvent, memo, type ReactNode, type Ref } from 'react';
 import type { Annotation } from './anchor-geometry.js';
 import { annotationLayerHooks as hooks } from './annotation-hooks.js';
 import type { AnnotationCardState } from './annotation-margin.js';
 import type { EntryPlace } from './annotation-marker.js';
-import { isActivatingFocus } from './margin-focus.js';
+import { useEntryActivation } from './margin-focus.js';
 
 interface AnnotationCardEntryProps {
   annotation: Annotation;
@@ -44,6 +44,7 @@ export const AnnotationCardEntry = memo(function AnnotationCardEntry({
   onActivate,
   onKeyDown,
 }: AnnotationCardEntryProps) {
+  const activation = useEntryActivation(() => onActivate(annotation));
   const style: EntryPlace =
     inset === undefined
       ? { position: 'absolute', top }
@@ -55,9 +56,7 @@ export const AnnotationCardEntry = memo(function AnnotationCardEntry({
       tabIndex={isTabStop ? 0 : -1}
       {...hooks.slot('card', { active: isActive, orphaned: isOrphaned })}
       style={style}
-      onFocus={(event: FocusEvent<HTMLElement>) => {
-        if (isActivatingFocus(event)) onActivate(annotation);
-      }}
+      {...activation}
       onKeyDown={(event) => onKeyDown(event, index)}
     >
       {renderCard(annotation, { isActive, isOrphaned })}

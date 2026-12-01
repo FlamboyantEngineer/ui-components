@@ -11,7 +11,7 @@ import { CommentThreadReply } from '../../src/components/comment-thread/index.js
 import { Switch } from '../../src/components/switch/switch.js';
 import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { StaggeredSheets, ZoomedReview } from './annotation-layer-cases.js';
+import { PressedControls, StaggeredSheets, ZoomedReview } from './annotation-layer-cases.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
@@ -339,6 +339,12 @@ mountLab(
       description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Turn off blur clearing to keep the active note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
     >
       <LiveReview />
+    </LabSection>
+    <LabSection
+      title="Pressing a card's control"
+      description="The active note is taller, with a reply line. Holding Done on a note below it marks that note done when released: the note becomes active only after its button has acted, so the notes do not move from under the pointer while it is held."
+    >
+      <PressedControls />
     </LabSection>
     <LabSection
       title="Icons"
