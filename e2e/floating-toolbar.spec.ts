@@ -63,4 +63,44 @@ test.describe('Floating Toolbar lab', () => {
     await expect(toolbar(page)).toHaveCount(0);
     await expect(passage(page)).toBeFocused();
   });
+
+  test('UIC-FLOATING-TOOLBAR-1.1 follows its target as the frame scrolls and hides it out of view', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('floating-toolbar');
+    const frame = page.locator('[data-lab-frame]');
+    const actions = page.getByRole('toolbar', { name: 'Frame actions' });
+    await frame.evaluate((element) => {
+      const text = element.querySelectorAll('p')[1]?.firstChild;
+      if (!text) return;
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, 12);
+      (element as HTMLElement).focus();
+      document.getSelection()?.removeAllRanges();
+      document.getSelection()?.addRange(range);
+    });
+    await expect(actions).toBeVisible();
+    const gap = async () =>
+      page.evaluate(() => {
+        const range = document.getSelection()?.getRangeAt(0).getBoundingClientRect();
+        const bar = document.querySelector('[aria-label="Frame actions"]')?.getBoundingClientRect();
+        return range && bar ? Math.round(range.top - bar.bottom) : null;
+      });
+    const before = await gap();
+    await frame.evaluate((element) => {
+      element.scrollTop = 20;
+    });
+    await expect.poll(gap).toBe(before);
+    await frame.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(actions).toHaveCount(0);
+    await frame.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(actions).toBeVisible();
+    await expect.poll(gap).toBe(before);
+  });
 });

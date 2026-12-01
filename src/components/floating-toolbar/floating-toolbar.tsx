@@ -1,15 +1,24 @@
 'use client';
 
-import type { FocusEventHandler, KeyboardEvent, ReactNode, Ref, RefObject } from 'react';
+import {
+  type FocusEventHandler,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useState,
+} from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Placement, RefProps } from '../../core/props.js';
 import { Popover } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isNode } from '../../utils/is-element.js';
 import { DEFAULT_OVERLAY_GAP } from '../../utils/overlay-defaults.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useLayerZIndex } from '../portal/portal.js';
 import { ToolbarRow } from '../toolbar-row/toolbar-row.js';
+import { useTargetInView } from './use-target-in-view.js';
 
 export interface FloatingToolbarProps extends RefProps<HTMLElement>, BaseProps, AriaLabellingProps {
   /** Shows the toolbar. */
@@ -21,7 +30,11 @@ export interface FloatingToolbarProps extends RefProps<HTMLElement>, BaseProps, 
    * the trigger's own box. Null keeps the toolbar where it is.
    */
   getTargetRect?: (() => DOMRect | null) | undefined;
-  /** Changes whenever the target box moves, which places the toolbar again. */
+  /**
+   * Changes whenever the target box moves other than by a scroll, a window resize or a change of
+   * the trigger's size (which the toolbar follows itself), such as after a layout or a zoom; a new
+   * value places the toolbar again.
+   */
   targetKey?: string | undefined;
   /** Where the toolbar goes against the target. Defaults to `top start`. */
   placement?: Placement | undefined;
@@ -43,8 +56,10 @@ const hooks = createHooks('floating-toolbar', ['row']);
 
 /**
  * A toolbar floating over a box, such as selected text: a non-modal popover holding a toolbar row,
- * which never takes focus as it opens or moves, so typing and selecting carry on beneath it. The
- * caller moves focus into it, and an unhandled Escape inside it calls `onDismiss`.
+ * which never takes focus as it opens or moves, so typing and selecting carry on beneath it. It
+ * follows the box as the page scrolls or resizes and hides while the box is scrolled out of view,
+ * unless focus is in it. The caller moves focus into it, and an unhandled Escape inside it calls
+ * `onDismiss`.
  */
 export function FloatingToolbar({
   ref,
@@ -63,7 +78,13 @@ export function FloatingToolbar({
   ...rest
 }: FloatingToolbarProps) {
   const zIndex = useLayerZIndex('dropdown');
-  const shouldUpdatePosition = useFollowAnchor({ isOpen, target: targetKey });
+  const shouldUpdatePosition = useFollowAnchor({
+    anchorRef: triggerRef,
+    isOpen,
+    target: targetKey,
+  });
+  const inView = useTargetInView({ isOpen, triggerRef, getTargetRect, targetKey });
+  const [holdsFocus, setHoldsFocus] = useState(false);
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       event.key !== 'Escape' ||
@@ -81,7 +102,7 @@ export function FloatingToolbar({
     <Popover
       ref={ref}
       {...hooks.root({ className, props })}
-      isOpen={isOpen}
+      isOpen={isOpen && (inView || holdsFocus)}
       isNonModal
       triggerRef={triggerRef}
       {...(getTargetRect ? { getTargetRect } : {})}
@@ -93,8 +114,17 @@ export function FloatingToolbar({
       <ToolbarRow
         ref={rowRef}
         className={mergeClassNames(hooks.slotClass('row'), rowClassName)}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        onFocus={(event) => {
+          setHoldsFocus(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget;
+          if (!isNode(next) || !event.currentTarget.contains(next)) {
+            setHoldsFocus(false);
+          }
+          onBlur?.(event);
+        }}
         aria-label={label}
         aria-labelledby={labelledBy}
         justify="start"

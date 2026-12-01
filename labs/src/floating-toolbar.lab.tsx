@@ -93,6 +93,67 @@ function SelectionDemo() {
   );
 }
 
+// The live box of the selection inside the element, read afresh each time, or null.
+function liveRect(element: HTMLElement | null): DOMRect | null {
+  const selection = element?.ownerDocument.getSelection();
+  if (!element || !selection || selection.isCollapsed || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  return element.contains(range.commonAncestorContainer) ? range.getBoundingClientRect() : null;
+}
+
+const paragraphs = Array.from(
+  { length: 12 },
+  (_, index) =>
+    `Paragraph ${String(index + 1)}. Select words here, then scroll the frame: the toolbar keeps to the selection and hides while it is scrolled out of the frame.`,
+);
+
+/**
+ * A selection in a scrolling frame: the toolbar reads the selection's live box and is told only
+ * when the selection changes, so following the scroll and hiding out of view are its own.
+ */
+function ScrollingDemo() {
+  const frame = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState('');
+  useEffect(() => {
+    const document = frame.current?.ownerDocument;
+    if (!document) return undefined;
+    const update = () => {
+      const range = liveRect(frame.current) ? document.getSelection()?.getRangeAt(0) : null;
+      setSelected(range ? `${range.startOffset}:${range.endOffset}:${range.toString()}` : '');
+    };
+    document.addEventListener('selectionchange', update);
+    return () => document.removeEventListener('selectionchange', update);
+  }, []);
+  return (
+    <div data-lab-demo="scrolling">
+      <div
+        ref={frame}
+        tabIndex={0}
+        data-lab-frame=""
+        aria-label="Scrolling passage"
+        role="document"
+        style={{ height: 180, overflow: 'auto', border: '1px solid currentColor', padding: 8 }}
+      >
+        {paragraphs.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </div>
+      <FloatingToolbar
+        isOpen={selected !== ''}
+        triggerRef={frame}
+        placement="top left"
+        getTargetRect={() => liveRect(frame.current)}
+        targetKey={selected}
+        aria-label="Frame actions"
+      >
+        <Button size="sm" preventFocusOnPress>
+          Count
+        </Button>
+      </FloatingToolbar>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -100,6 +161,12 @@ mountLab(
       description="Select words in the passage: the toolbar floats above them, focus stays in the passage, Alt+F10 moves into the toolbar and Escape hides it until the selection changes."
     >
       <SelectionDemo />
+    </LabSection>
+    <LabSection
+      title="In a scrolling frame"
+      description="Select words in the frame, then scroll it: the toolbar follows the selection by itself, and hides while the selection is scrolled out of the frame, coming back with it."
+    >
+      <ScrollingDemo />
     </LabSection>
   </>,
 );
