@@ -376,14 +376,98 @@ describe('Outline', () => {
     expect(item('Introduction')).not.toHaveAttribute('data-expanded');
     expect(screen.queryByRole('link', { name: 'Scope' })).not.toBeInTheDocument();
 
-    await userEvent.tab();
-    expect(screen.getByRole('link', { name: 'Introduction' })).toHaveFocus();
-    await userEvent.tab();
-    expect(toggle('Design')).toHaveFocus();
+    act(() => toggle('Design').focus());
     await userEvent.keyboard('{Enter}');
     expect(toggle('Design')).toHaveAttribute('aria-expanded', 'false');
     await userEvent.keyboard(' ');
     expect(toggle('Design')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('UIC-OUTLINE-5.1 is one tab stop, on the current heading until an entry is focused', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Outline headings={headings} currentKey="terms" />
+        <button type="button">After</button>
+      </>,
+    );
+    act(() => screen.getByRole('button', { name: 'Before' }).focus());
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('link', { name: 'Abbreviations' })).toHaveFocus();
+    expect(screen.getAllByRole('link').filter((link) => link.tabIndex === 0)).toHaveLength(1);
+    expect(toggle('Introduction')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('UIC-OUTLINE-5.1 moves between headings, collapses and expands with the arrow keys', async () => {
+    const user = userEvent.setup();
+    const link = (name: string) => screen.getByRole('link', { name });
+    render(<Outline headings={headings} />);
+    act(() => link('Introduction').focus());
+    await user.keyboard('{ArrowDown}');
+    expect(link('Scope')).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(link('Layout')).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(link('Design')).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(toggle('Design')).toHaveAttribute('aria-expanded', 'false');
+    expect(link('Design')).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(link('Abbreviations')).toHaveFocus();
+    await user.keyboard('{Home}{ArrowLeft}');
+    expect(toggle('Introduction')).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{ArrowDown}');
+    expect(link('Design')).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(toggle('Design')).toHaveAttribute('aria-expanded', 'true');
+    expect(link('Design')).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(link('Layout')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(link('Layout')).toHaveFocus();
+  });
+
+  it('UIC-OUTLINE-5.1 jumps to the next heading starting with the typed letters', async () => {
+    const user = userEvent.setup();
+    const link = (name: string) => screen.getByRole('link', { name });
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 550));
+    render(<Outline headings={headings} />);
+    act(() => link('Introduction').focus());
+    await user.keyboard('t');
+    expect(link('Terms')).toHaveFocus();
+    await user.keyboard('e');
+    expect(link('Terms')).toHaveFocus();
+    await user.keyboard('x');
+    expect(link('Terms')).toHaveFocus();
+    await pause();
+    await user.keyboard('l');
+    expect(link('Layout')).toHaveFocus();
+    await pause();
+    await user.keyboard('A');
+    expect(link('Abbreviations')).toHaveFocus();
+  });
+
+  it('UIC-OUTLINE-5.1 swaps Left and Right in a right-to-left locale', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale="ar">
+        <Outline headings={headings} />
+      </UiProvider>,
+    );
+    act(() => screen.getByRole('link', { name: 'Introduction' }).focus());
+    await user.keyboard('{ArrowRight}');
+    expect(toggle('Introduction')).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{ArrowLeft}');
+    expect(toggle('Introduction')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('UIC-OUTLINE-4.1 draws no toggles for a flat outline', () => {
