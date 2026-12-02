@@ -44,7 +44,7 @@ function axisKey(channel: LinkedChartChannel, layout: LinkedChartLayout) {
 }
 
 /** One numeric axis per group of channels. A shared axis spans every member's domain. */
-export function prepareAxes(
+function prepareAxes(
   channels: readonly LinkedChartChannel[],
   { height, layout }: { height: number; layout: LinkedChartLayout },
 ) {
@@ -99,7 +99,7 @@ export function prepareChannels(
   };
 }
 
-export type PreparedChannel = ReturnType<typeof prepareChannel>;
+type PreparedChannel = ReturnType<typeof prepareChannel>;
 
 /** Scan the original grid once per capture, including comparison-only and band-only channels. */
 export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: ChartAxisScale) {

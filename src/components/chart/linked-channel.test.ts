@@ -79,3 +79,27 @@ describe('linked measurements', () => {
     }
   });
 });
+
+it('UIC-CHART-15.1 finds the first sample outside a separately sampled band and fits its extent', () => {
+  const banded: LinkedChartChannel = {
+    id: 'b',
+    label: 'Banded',
+    samples: [
+      { x: 0, y: 1 },
+      { x: 1, y: 2 },
+      { x: 2, y: 4.5 },
+      { x: 3, y: 2 },
+    ],
+    band: [
+      { x: 0, lower: 0, upper: 2 },
+      { x: 4, lower: 0, upper: 6 },
+    ],
+    baseline: -2,
+  };
+  const x = createNumericAxis({ kind: 'linear', domain: [0, 3], range: [0, 300] });
+  const lane = drawChannel(prepareChannel(banded, 120), x);
+  expect(lane.measurements.outside).toBe(2);
+  expect(lane.y.domain).toEqual([-2, 6]);
+  expect(lane.band).toMatch(/Z$/);
+  expect(lane.baseline).toBe(-2);
+});

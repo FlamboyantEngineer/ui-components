@@ -84,7 +84,7 @@ function usePlacement(
     props.defaultMarkers ?? noMarkers,
     props.onMarkersChange,
   );
-  const selection = useReadingSelection();
+  const selection = useReadingSelection(props.readings !== 'hidden');
   const cursorState = useChartCursors(props, model, (name) => selection.select('cursor:' + name));
   const addMarker = (x: number) => {
     const id = makeId(markers.map((m) => String(m.id)))();

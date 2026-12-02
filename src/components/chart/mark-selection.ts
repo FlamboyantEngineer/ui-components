@@ -1,3 +1,5 @@
+'use client';
+
 import type { Key } from '../../core/props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { differentialKey, type LinkedChartDifferential } from './chart-differentials.js';

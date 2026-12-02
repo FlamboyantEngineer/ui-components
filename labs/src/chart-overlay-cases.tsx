@@ -135,9 +135,9 @@ const overlayStyles = `
 .overlay-capture :is(th, td) { padding: 4px 8px; border-block-end: 1px solid var(--ref-border); text-align: start; }
 .overlay-capture thead th { color: var(--ref-muted); font-weight: var(--ref-font-weight-strong); }
 .overlay-capture thead th:first-child { width: 34%; }
-.overlay-capture thead th[data-series='0'] { color: var(--ref-category-0); }
-.overlay-capture thead th[data-series='1'] { color: var(--ref-category-1); }
-.overlay-capture thead th[data-series='2'] { color: var(--ref-category-2); }
+.overlay-capture thead th[data-series='0'] { box-shadow: inset 0 -3px 0 var(--ref-category-0); }
+.overlay-capture thead th[data-series='1'] { box-shadow: inset 0 -3px 0 var(--ref-category-1); }
+.overlay-capture thead th[data-series='2'] { box-shadow: inset 0 -3px 0 var(--ref-category-2); }
 .overlay-capture tbody th { display: flex; gap: 8px; align-items: baseline; }
 .overlay-capture tbody th button { all: unset; cursor: pointer; font-weight: var(--ref-font-weight-strong); }
 .overlay-capture tbody th button:focus-visible { outline: var(--ref-focus-ring); }

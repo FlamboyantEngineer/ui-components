@@ -1,3 +1,5 @@
+'use client';
+
 import type { ChartBox } from './chart-layout.js';
 import { type ChartReferenceLine, placeReferences } from './chart-references.js';
 import type { DrawnChannel } from './linked-model.js';

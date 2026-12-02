@@ -82,7 +82,7 @@ export function DifferentialMarks({
         role="slider"
         tabIndex={0}
         aria-label={label}
-        aria-details={placement.selection.rowId(mark.row)}
+        aria-details={placement.selection.details(mark.row)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={markPercent(mark.scale, mark.value)}

@@ -22,7 +22,7 @@ import { DifferentialBands, MeasurementHighlights } from './measurement-highligh
 import { hiddenLayers, OverlayLegend } from './overlay-legend.js';
 import { usePlacementMenu } from './placement-menu.js';
 
-export interface OverlayProps {
+interface OverlayProps {
   label: string;
   lanes: readonly DrawnChannel[];
   axes: readonly LinkedChartAxis[];

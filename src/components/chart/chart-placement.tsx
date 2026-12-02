@@ -178,7 +178,7 @@ export function MovableChartMarks({
               })}
               role="slider"
               aria-label={m.label}
-              aria-details={selection.rowId(m.id)}
+              aria-details={selection.details(m.id)}
               onFocus={() => selection.select(m.id)}
               onPointerDown={(event) => {
                 // The contextmenu event can round a fractional pointer position onto a nearby legend.
