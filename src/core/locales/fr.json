@@ -361,6 +361,7 @@
   "chartPeakAmplitude": "Crête à crête",
   "chartZoomCursors": "Zoomer entre les curseurs",
   "chartResetView": "Réinitialiser la vue",
+  "chartResetYZoom": "Réinitialiser le zoom vertical",
   "chartHere": "Ici",
   "chartNearest": "Échantillon affiché le plus proche",
   "chartMinimum": "Minimum",

@@ -1,3 +1,4 @@
+import type { Key } from '../../core/props.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { type LinkedChartCursorSample, readCursorSample } from './cursor-sampling.js';
@@ -43,11 +44,24 @@ function axisKey(channel: LinkedChartChannel, layout: LinkedChartLayout) {
   ]);
 }
 
-/** One numeric axis per group of channels. A shared axis spans every member's domain. */
-function prepareAxes(
-  channels: readonly LinkedChartChannel[],
-  { height, layout }: { height: number; layout: LinkedChartLayout },
-) {
+/** The host's name for an axis: the shared `yAxis` in an overlay, otherwise the channel id. */
+function axisId(channel: LinkedChartChannel, layout: LinkedChartLayout): Key {
+  return layout === 'overlay' && channel.yAxis !== undefined ? channel.yAxis : channel.id;
+}
+
+interface AxisOptions {
+  height: number;
+  layout: LinkedChartLayout;
+  /** Visible y ranges by axis id, which replace the axes' home domains. */
+  ranges?: ReadonlyMap<Key, ScaleInterval> | undefined;
+}
+
+/**
+ * One numeric axis per group of channels. A shared axis spans every member's domain, its home,
+ * unless the host's ranges name another.
+ */
+function prepareAxes(channels: readonly LinkedChartChannel[], options: AxisOptions) {
+  const { height, layout, ranges } = options;
   const groups = new Map<string, LinkedChartChannel[]>();
   for (const channel of channels) {
     const key = axisKey(channel, layout);
@@ -55,15 +69,22 @@ function prepareAxes(
   }
   return [...groups.entries()].map(([key, members]) => {
     const [first] = members as [LinkedChartChannel, ...LinkedChartChannel[]];
+    const kind = first.yScale ?? 'linear';
     const domains = members.map(resolveDomain);
+    const home: ScaleInterval = [
+      Math.min(...domains.map((d) => d[0])),
+      Math.max(...domains.map((d) => d[1])),
+    ];
+    const id = axisId(first, layout);
+    const range = ranges?.get(id);
     const y = createNumericAxis({
-      domain: [Math.min(...domains.map((d) => d[0])), Math.max(...domains.map((d) => d[1]))],
+      domain: range && isAxisRange(range, kind) ? range : home,
       range: [height - 28, plotTop[layout]],
-      kind: first.yScale ?? 'linear',
+      kind,
       format: first.formatY,
       tickCount: 4,
     });
-    return { key, y, members };
+    return { key, id, home, kind, y, members };
   });
 }
 
@@ -84,10 +105,7 @@ function prepareChannel(channel: LinkedChartChannel, axis: LinkedChartAxis) {
 }
 
 /** Channels in caller order, each with the axis of its group. */
-export function prepareChannels(
-  channels: readonly LinkedChartChannel[],
-  options: { height: number; layout: LinkedChartLayout },
-) {
+export function prepareChannels(channels: readonly LinkedChartChannel[], options: AxisOptions) {
   const axes = prepareAxes(channels, options);
   const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
   return {
@@ -139,6 +157,7 @@ export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
     channel,
     x,
     y,
+    axis: prepared.axis,
     line,
     source: prepared.samples,
     measured: prepared.measured,

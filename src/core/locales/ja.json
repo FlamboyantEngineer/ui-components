@@ -361,6 +361,7 @@
   "chartPeakAmplitude": "ピーク間振幅",
   "chartZoomCursors": "カーソル間を拡大",
   "chartResetView": "表示をリセット",
+  "chartResetYZoom": "縦方向のズームをリセット",
   "chartHere": "この位置",
   "chartNearest": "最も近い表示サンプル",
   "chartMinimum": "最小値",

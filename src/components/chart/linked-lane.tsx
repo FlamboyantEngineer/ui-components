@@ -15,11 +15,12 @@ import { placeLaneReferences } from './lane-references.js';
 import type { LinkedChartGetPlotActions } from './linked-actions.js';
 import { LinkedTraces, useLinkedLegend } from './linked-legend.js';
 import type { LinkedChartHighlight } from './linked-measurements.js';
-import type { DrawnChannel } from './linked-model.js';
+import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
 import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { usePlacementMenu } from './placement-menu.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
+import { type LinkedChartYZoom, zoomGutterAxis } from './use-y-zoom.js';
 
 interface LaneProps {
   visibility: ChartHiddenKeysProps;
@@ -34,6 +35,9 @@ interface LaneProps {
   highlights: readonly LinkedChartHighlight[];
   legendPlacement: ChartLegendPlacement;
   getPlotActions: LinkedChartGetPlotActions | undefined;
+  /** The lane's own y axis, which its gutter zooms. */
+  yAxis: LinkedChartAxis | undefined;
+  yZoom: LinkedChartYZoom;
 }
 
 export function markAt<T extends { id: string }>(target: EventTarget, marks: readonly T[]) {
@@ -147,8 +151,10 @@ export function LinkedLane(settings: LaneProps) {
   const layers = useLinkedLegend(channel, visibility);
   const marks = getChartMarks(placement, [lane]);
   const diff = getDifferentialMarks(placement, lane);
+  const { yAxis, yZoom } = settings;
   const getItems = usePlacementMenu([lane], placement, {
     view,
+    yZoom,
     getPlotActions: settings.getPlotActions,
   });
   return (
@@ -167,6 +173,10 @@ export function LinkedLane(settings: LaneProps) {
           label={channel.label}
           getItems={getItems}
           startMark={(target) => markAt(target, marks) ?? markAt(target, diff)}
+          zoomAt={zoomGutterAxis(yZoom, {
+            axes: yAxis ? [yAxis] : [],
+            plotLeft: view.axis.range[0],
+          })}
         >
           {(draggedMark) => (
             <LaneDrawing

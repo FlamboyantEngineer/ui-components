@@ -18,6 +18,8 @@ interface DashboardStrings {
   chartPeakAmplitude: string;
   chartZoomCursors: string;
   chartResetView: string;
+  /** Returns every zoomed y axis of a chart to its full range. */
+  chartResetYZoom: string;
   chartHere: string;
   chartNearest: string;
   chartMinimum: string;
