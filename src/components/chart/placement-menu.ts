@@ -10,6 +10,7 @@ import { differentialMenu } from './differential-menu.js';
 import { type LinkedChartGetPlotActions, toActionEntries } from './linked-actions.js';
 import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
+import type { LinkedChartYZoom } from './use-y-zoom.js';
 
 type Strings = ReturnType<typeof useUiStrings>;
 
@@ -84,8 +85,13 @@ export function usePlacementMenu(
   placement: ChartPlacement,
   {
     view,
+    yZoom,
     getPlotActions,
-  }: { view: NumericViewport; getPlotActions?: LinkedChartGetPlotActions | undefined },
+  }: {
+    view: NumericViewport;
+    yZoom: LinkedChartYZoom;
+    getPlotActions?: LinkedChartGetPlotActions | undefined;
+  },
 ) {
   const s = useUiStrings();
   return (at: number, target?: string): MenuEntry[] => {
@@ -134,6 +140,16 @@ export function usePlacementMenu(
         onAction: () =>
           view.change([Math.min(...placement.cursors), Math.max(...placement.cursors)]),
       },
+      ...(yZoom
+        ? [
+            {
+              id: 'reset-y',
+              label: s.chartResetYZoom,
+              isDisabled: !yZoom.isZoomed,
+              onAction: yZoom.reset,
+            },
+          ]
+        : []),
       peakPairEntry(lanes, placement, s),
       ...toActionEntries(getPlotActions?.({ x: at, channelId }) ?? []),
     ];

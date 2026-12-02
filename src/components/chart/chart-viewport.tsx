@@ -19,7 +19,7 @@ import {
   isAxisRange,
   moveChartRange,
 } from './numeric-axis.js';
-import { plotFraction, usePlotPointer } from './use-plot-pointer.js';
+import { plotFraction, type PlotZoomAt, usePlotPointer } from './use-plot-pointer.js';
 
 export function useChartViewport(
   options: ChartViewportProps,
@@ -99,6 +99,8 @@ interface ViewportSurfaceProps {
   getItems?: ((x: number, target?: string) => MenuEntry[]) | undefined;
   /** Starts a marker drag from the element under the pointer. Other drags pan the plot. */
   startMark?: ((target: EventTarget) => PlotGesture | undefined) | undefined;
+  /** Claims a Ctrl+wheel at a point before it zooms x, as a y axis gutter does. */
+  zoomAt?: PlotZoomAt | undefined;
 }
 
 function navigateByKey(event: KeyboardEvent, view: NumericViewport) {
@@ -225,8 +227,9 @@ export function ViewportSurface({
   children,
   getItems,
   startMark,
+  zoomAt,
 }: ViewportSurfaceProps) {
-  const { rootRef, hint } = usePlotPointer(view);
+  const { rootRef, hint } = usePlotPointer(view, zoomAt);
   const [location, setLocation] = useState<{ x: number; target?: string | undefined }>();
   const locate = (target: EventTarget, x: number) =>
     setLocation({ x, target: startMark?.(target)?.id });

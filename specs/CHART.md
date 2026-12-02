@@ -452,6 +452,15 @@ Verification: `src/components/chart/linked-overlay.test.tsx`, `e2e/chart-overlay
 Implementation: `src/components/chart/linked-line-chart.tsx`, `src/components/chart/mark-selection.ts`, `src/components/chart/linked-actions.ts`, `src/components/chart/cursor-sampling.ts`
 Verification: `src/components/chart/linked-overlay.test.tsx`, `src/components/chart/cursor-sampling.test.ts`, `e2e/chart-overlay.spec.ts`
 
+### UIC-CHART-15.7 - Y-axis zoom
+
+`allowsYZoom` lets a reader zoom a y axis: Ctrl+wheel over the axis's gutter, the space left of the plot, zooms that axis around the amplitude under the pointer, by 0.8 per notch in and 1.25 out, as Ctrl+wheel zooms x over the plot. A stacked plot's gutter belongs to its channel's axis. An overlay divides its gutter equally among its axes in channel order, so each axis's strip ends at its own axis line, and channels sharing an axis zoom together. Zooming leaves the x range and every other y range unchanged. Zooming out stops at the axis's full range, the span of its members' `yRange` or data extent, sliding the view back inside it. A wheel without Ctrl scrolls the page, a Ctrl+wheel over the plot zooms x, and without `allowsYZoom` a Ctrl+wheel over a gutter zooms x as before.
+
+`yRanges`, `defaultYRanges` and `onYRangesChange` hold the visible ranges as a map from axis id, the shared `yAxis` of an overlay axis or otherwise the channel id, to a range in source units. A range replaces its axis's full range until the reader zooms or resets. Invalid ranges, such as nonpositive limits on a logarithmic axis, are ignored. `onYRangesChange(ranges)` reports every zoomed axis after each change, leaving out axes back at their full range. The plot menu's Reset vertical zoom (`chartResetYZoom`) clears every range and is disabled while no axis is zoomed. A host resets a controlled chart by passing an empty map.
+
+Implementation: `src/components/chart/use-y-zoom.ts`, `src/components/chart/y-zoom.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/use-plot-pointer.ts`, `labs/src/chart-overlay-cases.tsx`
+Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/use-y-zoom.test.tsx`, `e2e/chart-overlay.spec.ts`
+
 ## UIC-CHART-16 - Event chart
 
 ### UIC-CHART-16.1 - Exact numeric points and intervals

@@ -361,6 +361,7 @@
   "chartPeakAmplitude": "Pico a pico",
   "chartZoomCursors": "Ampliar entre cursores",
   "chartResetView": "Restablecer vista",
+  "chartResetYZoom": "Restablecer zoom vertical",
   "chartHere": "Aquí",
   "chartNearest": "Muestra visible más cercana",
   "chartMinimum": "Mínimo",

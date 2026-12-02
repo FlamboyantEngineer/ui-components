@@ -21,6 +21,7 @@ import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { hiddenLayers, OverlayLegend } from './overlay-legend.js';
 import { usePlacementMenu } from './placement-menu.js';
+import { type LinkedChartYZoom, zoomGutterAxis } from './use-y-zoom.js';
 
 interface OverlayProps {
   label: string;
@@ -36,6 +37,7 @@ interface OverlayProps {
   xLabel: string;
   highlights: readonly LinkedChartHighlight[];
   getPlotActions: LinkedChartGetPlotActions | undefined;
+  yZoom: LinkedChartYZoom;
 }
 
 /** Axes stand side by side left of the plot in channel order. The innermost draws the grid. */
@@ -230,17 +232,15 @@ export function LinkedOverlay({
   /** Receives the element whose width the plot fills, beside the legend. */
   setSurface: (element: HTMLDivElement | null) => void;
 }) {
-  const { lanes, placement, view, label, xLabel, visibility, getPlotActions } = settings;
+  const { lanes, axes, placement, view, label, xLabel, visibility, getPlotActions, yZoom } =
+    settings;
   const clip = useId();
   const [front, setFront] = useState<Key>();
   const marks = getChartMarks(placement, lanes);
   const diff = lanes.flatMap((lane, index) =>
     getDifferentialMarks(placement, lane).filter((m) => index === 0 || m.axis === 'y'),
   );
-  const getItems = usePlacementMenu(lanes, placement, {
-    view,
-    getPlotActions,
-  });
+  const getItems = usePlacementMenu(lanes, placement, { view, yZoom, getPlotActions });
   return (
     <section {...hooks.slot('overlay')} aria-label={label} aria-describedby={clip + '-x-label'}>
       <div {...hooks.slot('surface')} ref={setSurface}>
@@ -249,6 +249,7 @@ export function LinkedOverlay({
           label={label}
           getItems={getItems}
           startMark={(target) => markAt(target, marks) ?? markAt(target, diff)}
+          zoomAt={zoomGutterAxis(yZoom, { axes, plotLeft: view.axis.range[0] })}
         >
           {(draggedMark) => (
             <OverlayDrawing

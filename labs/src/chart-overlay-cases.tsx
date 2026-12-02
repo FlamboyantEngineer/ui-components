@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
 import {
   type LinkedChartAction,
   type LinkedChartCursor,
@@ -11,6 +12,7 @@ import { Menu } from '../../src/components/menu/menu.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { SuccessGlyph, XCircleGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
+import type { ScaleInterval } from '../../src/utils/linear-scale.js';
 import {
   initialCursors,
   microseconds,
@@ -156,10 +158,19 @@ const overlayStyles = `
 const markRow = (mark: LinkedChartMark) =>
   mark.type === 'cursor' ? 'cursor:' + mark.name : undefined;
 
+function describeRanges(ranges: ReadonlyMap<Key, ScaleInterval>) {
+  const zoomed = [...ranges].map(
+    ([axis, [low, high]]) => `${String(axis)} ${low.toFixed(2)} to ${high.toFixed(2)}`,
+  );
+  return zoomed.length ? 'Y zoom: ' + zoomed.join(', ') : 'Y axes at full range';
+}
+
 export function ChartOverlayCases() {
   const [cursors, setCursors] = useState<readonly LinkedChartCursor[]>(initialCursors);
   const [isOverlay, setOverlay] = useState(true);
   const [withProbe, setProbe] = useState(false);
+  const [allowsYZoom, setAllowsYZoom] = useState(true);
+  const [yRanges, setYRanges] = useState<ReadonlyMap<Key, ScaleInterval>>(new Map());
   const [selected, setSelected] = useState<string>();
   const [entry, setEntry] = useState('No reading logged');
   const start = cursors.find((c) => c.name === 'start')?.x ?? 0;
@@ -183,9 +194,16 @@ export function ChartOverlayCases() {
         <Switch isSelected={withProbe} onChange={setProbe}>
           Second voltage probe (shares the V axis)
         </Switch>
+        <Switch isSelected={allowsYZoom} onChange={setAllowsYZoom}>
+          Ctrl+wheel over a Y axis zooms it
+        </Switch>
         <output>
           Start at {microseconds(start)} · {entry}
         </output>
+        <output>{describeRanges(yRanges)}</output>
+        <Button size="sm" isDisabled={!yRanges.size} onPress={() => setYRanges(new Map())}>
+          Reset Y axes
+        </Button>
       </div>
       <LinkedLineChart
         label="Pulse capture"
@@ -200,6 +218,9 @@ export function ChartOverlayCases() {
         highlights={rows.find((row) => row.id === selected)?.highlights}
         onMarkSelect={(mark) => setSelected(markRow(mark))}
         getPlotActions={getPlotActions}
+        allowsYZoom={allowsYZoom}
+        yRanges={yRanges}
+        onYRangesChange={setYRanges}
       />
       <ReadingsTable
         rows={rows}

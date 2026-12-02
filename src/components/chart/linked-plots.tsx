@@ -47,6 +47,7 @@ export function LinkedPlots({
       xLabel={xLabel}
       highlights={highlights}
       getPlotActions={props.getPlotActions}
+      yZoom={model.yZoom}
       setSurface={model.setSurface}
     />
   ) : (
@@ -65,6 +66,8 @@ export function LinkedPlots({
         xLabel={xLabel}
         highlights={highlights}
         getPlotActions={props.getPlotActions}
+        yAxis={model.axes.find((axis) => axis.key === lane.axis)}
+        yZoom={model.yZoom}
       />
     ))
   );

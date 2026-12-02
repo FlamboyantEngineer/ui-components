@@ -61,3 +61,4 @@ export type { SparklineMarker, SparklineProps, SparklineVariant } from './sparkl
 export { Sparkline } from './sparkline.js';
 export type { ChartCursorProps, LinkedChartCursor } from './use-chart-cursors.js';
 export type { ChartDifferentialProps } from './use-chart-differentials.js';
+export type { LinkedChartYZoomProps } from './use-y-zoom.js';

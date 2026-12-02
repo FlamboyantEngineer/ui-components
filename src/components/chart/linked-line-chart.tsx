@@ -36,13 +36,15 @@ import { useChartFrame, useLabelMargin } from './use-chart-box.js';
 import { type ChartCursorProps, useChartCursors } from './use-chart-cursors.js';
 import { type ChartDifferentialProps, useChartDifferentials } from './use-chart-differentials.js';
 import { useReadingSelection } from './use-reading-selection.js';
+import { type LinkedChartYZoomProps, useHeldMargin, useYRanges } from './use-y-zoom.js';
 
 export interface LinkedLineChartProps
   extends
     Omit<ChartProps, 'children' | 'summary' | 'table' | 'legend' | 'isEmpty'>,
     ChartViewportProps,
     ChartCursorProps,
-    ChartDifferentialProps {
+    ChartDifferentialProps,
+    LinkedChartYZoomProps {
   /** Accepted entry suffixes and their multipliers in source x units. */
   xUnits?: Readonly<Record<string, number>> | undefined;
   /** Additional readout rows, supplied directly or calculated from the current capture and cursors. */
@@ -140,21 +142,23 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceSize = useElementSize(layout === 'overlay' ? surface : null);
   const width = surfaceSize && surfaceSize.width > 0 ? Math.floor(surfaceSize.width) : frameWidth;
+  const { ranges, actions: yZoom } = useYRanges(props);
   const prepared = useMemo(
-    () => prepareChannels(channels, { height, layout }),
-    [channels, height, layout],
+    () => prepareChannels(channels, { height, layout, ranges }),
+    [channels, height, layout, ranges],
   );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
   const labels = useMemo(
     () => prepared.axes.flatMap((axis) => axis.y.ticks().map((t) => t.label)),
     [prepared],
   );
-  const margin = Math.max(24, useLabelMargin(element, labels));
+  const margin = useHeldMargin(Math.max(24, useLabelMargin(element, labels)), ranges.size > 0);
   const left = Math.min(width / 2, margin * (layout === 'overlay' ? prepared.axes.length : 1));
   const view = useChartViewport(props, extent, [left, Math.max(left + 1, width - 32)]);
   const { axis } = view;
   const lanes = useMemo(() => prepared.channels.map((c) => drawChannel(c, axis)), [prepared, axis]);
-  return { frameRef, setSurface, width, extent, lanes, axes: prepared.axes, view, height, hasData };
+  const { axes } = prepared;
+  return { frameRef, setSurface, width, extent, lanes, axes, yZoom, view, height, hasData };
 }
 
 function CaptureView({
@@ -244,6 +248,10 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     formatX,
     xLabel,
     summary,
+    allowsYZoom,
+    yRanges,
+    defaultYRanges,
+    onYRangesChange,
     ...frame
   } = props;
   const strings = useUiStrings();
