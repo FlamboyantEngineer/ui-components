@@ -1,5 +1,12 @@
-import { findNearestSample, findStart, type LinkedChartSample } from './linked-channel.js';
+import {
+  findNearestSample,
+  findStart,
+  type LinkedChartChannel,
+  type LinkedChartSample,
+  orderSamples,
+} from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
+import { type ChartAxisScale, createNumericAxis, isAxisValue } from './numeric-axis.js';
 
 /** An exact acquired sample, or an estimate between consecutive measurements. */
 export interface LinkedChartCursorSample extends LinkedChartSample {
@@ -35,7 +42,10 @@ function acquiredCoordinate(at: number, before?: LinkedChartSample, after?: Link
 }
 
 /** Evaluate the segment in plotted coordinates, including logarithmic axes and explicit breaks. */
-export function readSourceSample(lane: DrawnChannel, at: number): LinkedChartCursorSample | null {
+export function readSourceSample(
+  lane: Pick<DrawnChannel, 'x' | 'y' | 'source' | 'measured'>,
+  at: number,
+): LinkedChartCursorSample | null {
   const { x, y, source, measured } = lane;
   const next = findStart(source, at);
   const a = source[next - 1];
@@ -57,4 +67,31 @@ export function readSourceSample(lane: DrawnChannel, at: number): LinkedChartCur
 /** Readout rows outside the visible range have no reading. Differential bindings use the source. */
 export function readCursorSample(lane: DrawnChannel, at: number) {
   return at >= lane.x.domain[0] && at <= lane.x.domain[1] ? readSourceSample(lane, at) : null;
+}
+
+const ordered = new WeakMap<LinkedChartChannel, Pick<DrawnChannel, 'source' | 'measured'>>();
+
+/** Interpolation only needs each axis's shape: equal steps, or equal ratios on a log axis. */
+function shapeOf(kind: ChartAxisScale) {
+  return createNumericAxis({ kind, domain: kind === 'log' ? [1, 10] : [0, 1], range: [0, 1] });
+}
+
+/**
+ * The reading a cursor at `x` shows for `channel`, whatever the view: the acquired sample, or an
+ * estimate between its neighbors along the plotted segment marked `interpolated`. Null across a
+ * gap, outside the samples or off a logarithmic axis.
+ */
+export function sampleLinkedChannel(
+  channel: LinkedChartChannel,
+  x: number,
+  xScale: ChartAxisScale = 'linear',
+): LinkedChartCursorSample | null {
+  const kind = channel.yScale ?? 'linear';
+  let samples = ordered.get(channel);
+  if (!samples) {
+    const source = orderSamples(channel.samples);
+    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? NaN, kind)) };
+    ordered.set(channel, samples);
+  }
+  return readSourceSample({ ...samples, x: shapeOf(xScale), y: shapeOf(kind) }, x);
 }

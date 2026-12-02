@@ -46,7 +46,7 @@ export function CursorRowMenu({
     controller,
     targetRef,
     isDisabled: false,
-    accepts: (el) => Boolean(cursorAt(el)),
+    accepts: (el) => Boolean(marks.find((m) => m.id === cursorAt(el)?.dataset.markId)?.remove),
     own: {
       onContextMenu: (event) => select(event.target),
       onPointerDownCapture: (event) => {

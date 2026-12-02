@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { ToggleButton, ToggleButtonGroup } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -33,6 +33,8 @@ export interface ChartLegendProps
   swatch?: ChartLegendItem['swatch'];
   /** A visible entry was hovered, focused or restored and can be drawn in front. */
   onHighlight?: ((id: Key) => void) | undefined;
+  /** Lays the items out in a row or a column; the arrow keys follow. Defaults to `horizontal`. */
+  orientation?: Orientation | undefined;
 }
 
 /**
@@ -75,6 +77,7 @@ export function ChartLegend({
   hiddenKeys,
   defaultHiddenKeys,
   onHiddenKeysChange,
+  orientation = 'horizontal',
   className,
   ...rest
 }: ChartLegendProps) {
@@ -85,7 +88,8 @@ export function ChartLegend({
     <ToggleButtonGroup
       aria-label={rest['aria-labelledby'] ? undefined : strings.chartLegend}
       {...rest}
-      {...hooks.root({ className, props: rest })}
+      {...hooks.root({ className, props: rest, data: { orientation } })}
+      orientation={orientation}
       selectionMode="multiple"
       disallowEmptySelection
       selectedKeys={shown}

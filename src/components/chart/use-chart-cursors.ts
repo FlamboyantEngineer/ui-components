@@ -12,6 +12,8 @@ export interface LinkedChartCursor {
   /** Editable display name, initially the stable name when omitted. */
   label?: string | undefined;
   x: number;
+  /** A host-owned cursor, such as a measurement origin: the reader moves it but cannot rename or delete it. */
+  isPermanent?: boolean | undefined;
 }
 
 export interface ChartCursorProps {
@@ -112,6 +114,7 @@ export function useChartCursors(
       change([...cursorList, { name, x }]);
       selectCursor(name);
     },
-    deleteCursor: (name: string) => change(cursorList.filter((c) => c.name !== name)),
+    deleteCursor: (name: string) =>
+      change(cursorList.filter((c) => c.name !== name || c.isPermanent)),
   };
 }

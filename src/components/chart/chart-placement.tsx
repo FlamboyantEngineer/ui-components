@@ -2,19 +2,15 @@
 
 import type { KeyboardEvent } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
-import type { MenuEntry } from '../menu/menu.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartReferenceLine } from './chart-references.js';
 import type { NumericViewport } from './chart-viewport.js';
 import { cursorSnapRadius, readCursorSample, snapCursorX } from './cursor-sampling.js';
-import { differentialMenu } from './differential-menu.js';
-import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
 import type { useChartCursors } from './use-chart-cursors.js';
 import type { useChartDifferentials } from './use-chart-differentials.js';
@@ -52,8 +48,8 @@ export function getChartMarks(
       x: c.x,
       kind: 'cursor' as const,
       move: (x: number) => moveCursor(c.name, snapCursorX(lanes, x)),
-      rename: (label: string) => placement.renameCursor(c.name, label),
-      remove: () => deleteCursor(c.name),
+      rename: c.isPermanent ? undefined : (label: string) => placement.renameCursor(c.name, label),
+      remove: c.isPermanent ? undefined : () => deleteCursor(c.name),
     })),
     ...markers.map((m) => ({
       id: toKeyIdentity(m.id),
@@ -116,34 +112,57 @@ export function markPercent(axis: LinearScale, value: number) {
   return Math.round((10000 * (axis.map(value) - start)) / (end - start)) / 100;
 }
 
+/** The readings at a mark, named by channel when one plot draws several. */
+function describeReadings(lanes: readonly DrawnChannel[], x: number) {
+  return lanes.flatMap((lane) => {
+    const sample = readCursorSample(lane, x);
+    if (sample?.y == null) return [];
+    const value =
+      (sample.interpolated ? '≈ ' : '') +
+      (lane.channel.formatY ?? String)(sample.y) +
+      (lane.channel.unit ? ' ' + lane.channel.unit : '');
+    return [lanes.length > 1 ? lane.channel.label + ' ' + value : value];
+  });
+}
+
+function MarkDots({ lanes, x }: { lanes: readonly DrawnChannel[]; x: number }) {
+  return lanes.map((lane, index) => {
+    const sample = readCursorSample(lane, x);
+    if (sample?.y == null || sample.y < lane.y.domain[0] || sample.y > lane.y.domain[1])
+      return null;
+    return (
+      <circle
+        key={index}
+        {...(lanes.length > 1 ? hooks.slot('dot', { series: index }) : {})}
+        cx={lane.x.map(x)}
+        cy={lane.y.map(sample.y)}
+        r={3}
+      />
+    );
+  });
+}
+
+/** Each mark is drawn once per plot, with a dot on every channel the plot draws. */
 export function MovableChartMarks({
   draggedMark,
   selection,
   marks,
   view,
-  lane,
+  lanes,
 }: {
   selection: ChartPlacement['selection'];
   draggedMark: string | undefined;
   marks: readonly MovableMark[];
   view: NumericViewport;
-  lane: DrawnChannel;
+  lanes: readonly DrawnChannel[];
 }) {
-  const bottom = lane.y.range[0];
+  const bottom = lanes[0]?.y.range[0] ?? 0;
   return (
     <>
       {marks
         .filter((m) => m.x >= view.axis.domain[0] && m.x <= view.axis.domain[1])
         .map((m) => {
           const x = view.axis.map(m.x);
-          const sample = readCursorSample(lane, m.x);
-          const reading =
-            sample?.y != null
-              ? (sample.interpolated ? '≈ ' : '') +
-                (lane.channel.formatY ?? String)(sample.y) +
-                ' ' +
-                (lane.channel.unit ?? '')
-              : '';
           const position = markPercent(view.axis, m.x);
           return (
             <g
@@ -159,7 +178,7 @@ export function MovableChartMarks({
               })}
               role="slider"
               aria-label={m.label}
-              aria-details={selection.rowId(m.id)}
+              aria-details={selection.details(m.id)}
               onFocus={() => selection.select(m.id)}
               onPointerDown={(event) => {
                 // The contextmenu event can round a fractional pointer position onto a nearby legend.
@@ -171,14 +190,12 @@ export function MovableChartMarks({
               aria-valuenow={position}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuetext={[view.writeX(m.x), reading.trim()].filter(Boolean).join(', ')}
+              aria-valuetext={[view.writeX(m.x), ...describeReadings(lanes, m.x)].join(', ')}
               onKeyDown={(e) => moveMarkByKey(e, { ...m, value: m.x }, view.axis)}
             >
               <rect x={x - 8} y={0} width={16} height={bottom} fill="transparent" />
               <line x1={x} x2={x} y1={10} y2={bottom} />
-              {sample?.y != null && sample.y >= lane.y.domain[0] && sample.y <= lane.y.domain[1] ? (
-                <circle cx={x} cy={lane.y.map(sample.y)} r={3} />
-              ) : null}
+              <MarkDots lanes={lanes} x={m.x} />
               <text x={x} y={9} textAnchor="middle">
                 {m.label}
               </text>
@@ -187,81 +204,4 @@ export function MovableChartMarks({
         })}
     </>
   );
-}
-
-export function usePlacementMenu(
-  lane: DrawnChannel,
-  placement: ChartPlacement,
-  view: NumericViewport,
-) {
-  const s = useUiStrings();
-  return (at: number, target?: string): MenuEntry[] => {
-    const { measurements: m } = lane;
-    const sources = [
-      ['position', s.chartHere, at],
-      ['sample', s.chartNearest, findNearestSample(lane.line.displayed, at, view.axis)?.x],
-      ['min', s.chartMinimum, m.min],
-      ['max', s.chartMaximum, m.max],
-      ['rising', s.chartRising, m.rising],
-      ['falling', s.chartFalling, m.falling],
-      ['outside', s.chartOutside, m.outside],
-    ] as const;
-    const entries = (prefix: string, move: (x: number, source: string) => void) =>
-      sources.map(([id, label, value]) => ({
-        id: prefix + '-' + id,
-        label,
-        isDisabled: value === undefined,
-        onAction: () => {
-          if (value !== undefined) move(value, id);
-        },
-      }));
-    const hit = placement.cursorList.find((c) => 'cursor:' + c.name === target);
-    return [
-      ...(hit
-        ? [
-            {
-              id: 'delete-cursor',
-              label: s.chartDeleteCursor,
-              onAction: () => placement.deleteCursor(hit.name),
-            },
-          ]
-        : []),
-      {
-        id: 'insert-cursor',
-        label: s.chartInsertCursor,
-        onAction: () => placement.insertCursor(snapCursorX([lane], at)),
-      },
-      ...placement.cursorList.map((c) => ({
-        id: 'place:' + c.name,
-        label: s.chartCursor(c.label ?? c.name),
-        items: entries('place:' + c.name, (x, source) =>
-          placement.moveCursor(c.name, source === 'position' ? snapCursorX([lane], x) : x),
-        ),
-      })),
-      { id: 'marker', label: s.chartAddMarker, items: entries('marker', placement.addMarker) },
-      ...placement.markers.map((marker) => ({
-        id: 'edit-' + toKeyIdentity(marker.id),
-        label: marker.label,
-        items: entries('edit-' + toKeyIdentity(marker.id), (x) =>
-          placement.setMarker(marker.id, x),
-        ),
-      })),
-      ...differentialMenu({ model: placement.differentials, lane, at, strings: s }, target),
-      {
-        id: 'zoom-cursors',
-        label: s.chartZoomCursors,
-        isDisabled: !placement.hasPair || placement.cursors[0] === placement.cursors[1],
-        onAction: () =>
-          view.change([Math.min(...placement.cursors), Math.max(...placement.cursors)]),
-      },
-      {
-        id: 'p2p',
-        label: s.chartPeakPair,
-        isDisabled: m.min === undefined || m.max === undefined,
-        onAction: () => {
-          if (m.min !== undefined && m.max !== undefined) placement.setCursors([m.min, m.max]);
-        },
-      },
-    ];
-  };
 }

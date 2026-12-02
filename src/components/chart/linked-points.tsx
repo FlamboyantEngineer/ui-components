@@ -39,7 +39,7 @@ function PointButton({
       tabIndex={0}
       aria-label={point.label}
       aria-pressed={selected}
-      aria-details={selection.rowId(key)}
+      aria-details={selection.details(key)}
     >
       <rect x={x - 12} y={y - 12} width={24} height={24} fill="transparent" />
       <circle cx={x} cy={y} r={3.5} />

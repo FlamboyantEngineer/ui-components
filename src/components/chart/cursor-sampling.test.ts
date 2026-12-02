@@ -1,8 +1,13 @@
 import { expect, it } from 'vitest';
-import { readCursorSample, snapCursorX } from './cursor-sampling.js';
-import type { LinkedChartSample } from './linked-channel.js';
-import { drawChannel, prepareChannel } from './linked-model.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import { readCursorSample, sampleLinkedChannel, snapCursorX } from './cursor-sampling.js';
+import type { LinkedChartChannel, LinkedChartSample } from './linked-channel.js';
+import { drawChannel, prepareChannels } from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
+
+function prepareChannel(channel: LinkedChartChannel, height: number) {
+  return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
+}
 
 const axis = createNumericAxis({ kind: 'linear', domain: [0, 100], range: [0, 200] });
 function draw(samples: LinkedChartSample[], x = axis) {
@@ -73,4 +78,32 @@ it('UIC-CHART-15.2 interpolates on a log-log segment and rejects nonpositive log
   expect(readCursorSample(lane, Math.sqrt(10))?.y).toBeCloseTo(10, 12);
   expect(readCursorSample(lane, 42)).toBeNull();
   expect(readCursorSample(lane, 100)).toBeNull();
+});
+
+it('UIC-CHART-15.6 reads a channel as a cursor would, whatever the view', () => {
+  const channel = {
+    id: 1,
+    label: 'Trace',
+    samples: [
+      { x: 2, y: 4 },
+      { x: 0, y: 0 },
+      { x: 4, y: null },
+      { x: 6, y: 1 },
+    ],
+  };
+  expect(sampleLinkedChannel(channel, 2)).toEqual({ x: 2, y: 4 });
+  expect(sampleLinkedChannel(channel, 1)).toEqual({ x: 1, y: 2, interpolated: true });
+  expect(sampleLinkedChannel(channel, 5)).toBeNull();
+  expect(sampleLinkedChannel(channel, 9)).toBeNull();
+  const gain = {
+    id: 2,
+    label: 'Gain',
+    yScale: 'log' as const,
+    samples: [
+      { x: 1, y: 1 },
+      { x: 100, y: 100 },
+    ],
+  };
+  expect(sampleLinkedChannel(gain, 10, 'log')?.y).toBeCloseTo(10);
+  expect(sampleLinkedChannel(gain, -1, 'log')).toBeNull();
 });

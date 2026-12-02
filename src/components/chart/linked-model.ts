@@ -1,4 +1,5 @@
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { type LinkedChartCursorSample, readCursorSample } from './cursor-sampling.js';
 import {
   drawBand,
@@ -18,28 +19,87 @@ import {
   isAxisValue,
 } from './numeric-axis.js';
 
-export function prepareChannel(channel: LinkedChartChannel, height: number) {
+/** The plot's top edge in each layout. An overlay leaves room for its axis titles. */
+const plotTop = { stacked: 12, overlay: 24 } as const;
+
+export type LinkedChartLayout = keyof typeof plotTop;
+
+function resolveDomain(channel: LinkedChartChannel): ScaleInterval {
   const kind = channel.yScale ?? 'linear';
-  const domain =
-    channel.yRange && isAxisRange(channel.yRange, kind)
-      ? channel.yRange
-      : findChannelExtent(channel);
-  const y = createNumericAxis({
-    domain,
-    range: [height - 28, 12],
-    kind,
-    format: channel.formatY,
-    tickCount: 4,
+  return channel.yRange && isAxisRange(channel.yRange, kind)
+    ? channel.yRange
+    : findChannelExtent(channel);
+}
+
+/** Overlay channels share an axis only when they name it and agree on unit and scale. */
+function axisKey(channel: LinkedChartChannel, layout: LinkedChartLayout) {
+  if (layout === 'stacked' || channel.yAxis === undefined)
+    return JSON.stringify(['channel', toKeyIdentity(channel.id)]);
+  return JSON.stringify([
+    'axis',
+    toKeyIdentity(channel.yAxis),
+    channel.unit ?? '',
+    channel.yScale ?? 'linear',
+  ]);
+}
+
+/** One numeric axis per group of channels. A shared axis spans every member's domain. */
+function prepareAxes(
+  channels: readonly LinkedChartChannel[],
+  { height, layout }: { height: number; layout: LinkedChartLayout },
+) {
+  const groups = new Map<string, LinkedChartChannel[]>();
+  for (const channel of channels) {
+    const key = axisKey(channel, layout);
+    groups.set(key, [...(groups.get(key) ?? []), channel]);
+  }
+  return [...groups.entries()].map(([key, members]) => {
+    const [first] = members as [LinkedChartChannel, ...LinkedChartChannel[]];
+    const domains = members.map(resolveDomain);
+    const y = createNumericAxis({
+      domain: [Math.min(...domains.map((d) => d[0])), Math.max(...domains.map((d) => d[1]))],
+      range: [height - 28, plotTop[layout]],
+      kind: first.yScale ?? 'linear',
+      format: first.formatY,
+      tickCount: 4,
+    });
+    return { key, y, members };
   });
+}
+
+export type LinkedChartAxis = ReturnType<typeof prepareAxes>[number];
+
+function prepareChannel(channel: LinkedChartChannel, axis: LinkedChartAxis) {
+  const kind = channel.yScale ?? 'linear';
   const samples = orderSamples(channel.samples);
   return {
     channel,
-    y,
+    y: axis.y,
+    axis: axis.key,
     samples,
     measured: samples.filter((p) => isAxisValue(p.y ?? NaN, kind)),
     reference: orderSamples(channel.reference ?? []),
+    band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
   };
 }
+
+/** Channels in caller order, each with the axis of its group. */
+export function prepareChannels(
+  channels: readonly LinkedChartChannel[],
+  options: { height: number; layout: LinkedChartLayout },
+) {
+  const axes = prepareAxes(channels, options);
+  const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
+  return {
+    axes,
+    channels: channels.flatMap((c) => {
+      const axis = byChannel.get(c);
+      return axis ? [prepareChannel(c, axis)] : [];
+    }),
+  };
+}
+
+type PreparedChannel = ReturnType<typeof prepareChannel>;
 
 /** Scan the original grid once per capture, including comparison-only and band-only channels. */
 export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: ChartAxisScale) {
@@ -62,13 +122,14 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
         if (validY(p.y)) hasData = true;
         yield p.x;
       }
+      for (const p of channel.band ?? []) if (isAxisValue(p.x, kind)) yield p.x;
     }
   }
   const extent = findAxisExtent(coordinates(), kind);
   return { hasData, extent };
 }
 
-export function drawChannel(prepared: ReturnType<typeof prepareChannel>, x: LinearScale) {
+export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
   const { channel, y } = prepared;
   const samples = sliceSamples(prepared.samples, x.domain);
   const visible = samples.filter((p) => Number.isFinite(x.map(p.x)));
@@ -82,7 +143,10 @@ export function drawChannel(prepared: ReturnType<typeof prepareChannel>, x: Line
     source: prepared.samples,
     measured: prepared.measured,
     reference: comparison.path,
-    band: drawBand(samples, x, y),
+    band: [drawBand(samples, x, y), drawBand(sliceSamples(prepared.band, x.domain), x, y)]
+      .filter(Boolean)
+      .join(' '),
+    baseline: channel.baseline,
     points: (channel.points ?? []).filter((p) => Number.isFinite(p.y) && Number.isFinite(p.x)),
     measurements: measureChannel(visible, channel, x.domain),
   };

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { drawChannel, prepareChannel, readCursors } from './linked-model.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import type { LinkedChartChannel } from './linked-channel.js';
+import { drawChannel, prepareChannels, readCursors } from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
+
+function prepareChannel(channel: LinkedChartChannel, height: number) {
+  return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
+}
 
 const samples = Array.from({ length: 20000 }, (_, x) => ({
   x: x * 1e-11,
@@ -72,4 +78,28 @@ describe('linked measurements', () => {
       expect(reading?.y).toBeCloseTo(5 - 3 * Math.log10(reading?.x ?? NaN), 12);
     }
   });
+});
+
+it('UIC-CHART-15.1 finds the first sample outside a separately sampled band and fits its extent', () => {
+  const banded: LinkedChartChannel = {
+    id: 'b',
+    label: 'Banded',
+    samples: [
+      { x: 0, y: 1 },
+      { x: 1, y: 2 },
+      { x: 2, y: 4.5 },
+      { x: 3, y: 2 },
+    ],
+    band: [
+      { x: 0, lower: 0, upper: 2 },
+      { x: 4, lower: 0, upper: 6 },
+    ],
+    baseline: -2,
+  };
+  const x = createNumericAxis({ kind: 'linear', domain: [0, 3], range: [0, 300] });
+  const lane = drawChannel(prepareChannel(banded, 120), x);
+  expect(lane.measurements.outside).toBe(2);
+  expect(lane.y.domain).toEqual([-2, 6]);
+  expect(lane.band).toMatch(/Z$/);
+  expect(lane.baseline).toBe(-2);
 });

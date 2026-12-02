@@ -1,4 +1,5 @@
 import type { useUiStrings } from '../../core/provider.js';
+import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MenuEntry } from '../menu/menu.js';
 import {
   differentialKey,
@@ -11,7 +12,8 @@ import type { useChartDifferentials } from './use-chart-differentials.js';
 
 interface MenuContext {
   model: ReturnType<typeof useChartDifferentials>;
-  lane: DrawnChannel;
+  /** The channels this plot draws: one in a stacked lane, all in an overlay. */
+  lanes: readonly DrawnChannel[];
   at: number;
   strings: ReturnType<typeof useUiStrings>;
 }
@@ -19,7 +21,7 @@ interface MenuContext {
 function endpointChoices(
   reading: LinkedChartDifferentialReading,
   side: 'from' | 'to',
-  context: MenuContext,
+  context: MenuContext & { lane: DrawnChannel },
 ): MenuEntry[] {
   const { model, lane, at, strings: s } = context;
   const { cursor } = reading;
@@ -56,8 +58,31 @@ function endpointChoices(
   ];
 }
 
+function addEntries({ strings: s, model, lanes }: MenuContext): MenuEntry[] {
+  const [first] = lanes;
+  if (!first) return [];
+  const addY =
+    lanes.length === 1
+      ? [
+          {
+            id: 'add-y',
+            label: s.chartAddDifferential('ΔY'),
+            onAction: () => model.add('y', first),
+          },
+        ]
+      : lanes.map((lane) => ({
+          id: 'add-y:' + toKeyIdentity(lane.channel.id),
+          label: s.chartAddDifferential('ΔY') + ' · ' + lane.channel.label,
+          onAction: () => model.add('y', lane),
+        }));
+  return [
+    { id: 'add-x', label: s.chartAddDifferential('ΔX'), onAction: () => model.add('x', first) },
+    ...addY,
+  ];
+}
+
 export function differentialMenu(context: MenuContext, target?: string): MenuEntry[] {
-  const { strings: s, model, lane } = context;
+  const { strings: s, model, lanes } = context;
   const pairs: MenuEntry[] = [];
   const shortcuts: MenuEntry[] = [];
   for (const reading of model.readings) {
@@ -68,15 +93,17 @@ export function differentialMenu(context: MenuContext, target?: string): MenuEnt
       label: s.remove + ' ' + pair.label,
       onAction: () => model.remove(pair.id),
     };
-    if (pair.axis === 'y' && pair.channelId !== lane.channel.id) {
-      if (!model.sources.lanes.some((l) => l.channel.id === pair.channelId))
+    const owner = pair.axis === 'y' ? pair.channelId : undefined;
+    const lane = pair.axis === 'y' ? lanes.find((l) => l.channel.id === owner) : lanes[0];
+    if (!lane) {
+      if (!model.sources.lanes.some((l) => l.channel.id === owner))
         pairs.push({ id, label: pair.label, items: [remove] });
       continue;
     }
     const entries = (['from', 'to'] as const).map((side) => ({
       id: id + side,
       label: side === 'from' ? s.chartFrom : s.chartTo,
-      items: endpointChoices(reading, side, context),
+      items: endpointChoices(reading, side, { ...context, lane }),
     }));
     const hit = entries.find((item) => item.id === target);
     if (hit) shortcuts.push({ ...hit, label: pair.label + ' · ' + hit.label }, remove);
@@ -87,11 +114,7 @@ export function differentialMenu(context: MenuContext, target?: string): MenuEnt
     {
       id: 'differentials',
       label: s.chartDifferentials,
-      items: [
-        { id: 'add-x', label: s.chartAddDifferential('ΔX'), onAction: () => model.add('x', lane) },
-        { id: 'add-y', label: s.chartAddDifferential('ΔY'), onAction: () => model.add('y', lane) },
-        ...pairs,
-      ],
+      items: [...addEntries(context), ...pairs],
     },
   ];
 }

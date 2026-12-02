@@ -21,6 +21,7 @@ import { ChartHeatmapCases } from './chart-heatmap-cases.js';
 import { ChartMeasurementShowcase } from './chart-measurement-cases.js';
 import { ChartMissingCases } from './chart-missing-cases.js';
 import { ChartOptionsCases } from './chart-options-cases.js';
+import { ChartOverlayCases } from './chart-overlay-cases.js';
 import { ChartReferencesCases } from './chart-references-cases.js';
 import { ChartScatterCases } from './chart-scatter-cases.js';
 import { ChartSparklineCases } from './chart-sparkline-cases.js';
@@ -290,6 +291,12 @@ mountLab(
       description="Explore linked scope traces, magnitude and phase, and elapsed-time events."
     >
       <ChartMeasurementShowcase />
+    </LabSection>
+    <LabSection
+      title="Overlay capture"
+      description="Voltage and current in one plot with a left axis each, baselines, references and acceptance bands placed from a host-owned Start cursor, and a readings table of host rows."
+    >
+      <ChartOverlayCases />
     </LabSection>
     <ChartSparklineCases />
     <LabSection
