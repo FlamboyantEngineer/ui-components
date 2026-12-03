@@ -102,9 +102,9 @@ test.describe('Filter Bar lab', () => {
     lab,
   }) => {
     await lab.open('filter-bar');
-    const results = page.locator('[data-lab-helpers] [data-lab-call]');
-    // The invalid leap day matches no date, and two newly created ranges are separate values.
-    await expect(results).toHaveText(['true', 'false', 'true', 'false', 'false']);
+    for (const [call, expected] of matchingExamples) {
+      await expect(page.locator(`[data-lab-call=${JSON.stringify(call)}]`)).toHaveText(expected);
+    }
   });
 });
 
@@ -148,3 +148,18 @@ test('UIC-FILTER-BAR-2.2 fits the two fields of a range filter inside its editor
   expect(to.x).toBeGreaterThan(from.x + from.width);
   expect(to.x + to.width).toBeLessThanOrEqual(body.x + body.width);
 });
+
+const matchingExamples = [
+  ["matchesFilterCondition(' ALPHA ', { operator: 'equals', value: ' Alpha ' }, title)", 'true'],
+  ["matchesFilterCondition('ΛΟΓΟΣ', { operator: 'contains', value: 'σ' }, title)", 'true'],
+  ["matchesFilterCondition('Alpha', { operator: 'equals', value: ' Alpha ' }, title)", 'false'],
+  [
+    "matchesFilterCondition(new Date(99, 0, 2), { operator: 'equals', value: '0099-01-02' }, published)",
+    'true',
+  ],
+  [
+    "matchesFilterCondition('2023-02-29', { operator: 'after', value: '0099-01-02' }, published)",
+    'false',
+  ],
+  ['createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value', 'false'],
+] as const;

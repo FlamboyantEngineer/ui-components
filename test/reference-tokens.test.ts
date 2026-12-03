@@ -34,6 +34,77 @@ afterEach(() => {
 });
 
 describe('reference token check', () => {
+  it('UIC-LABS-3.5 checks a final declaration without a semicolon at its original line', () => {
+    const result = check({
+      'card.css': [
+        '.ui-card {',
+        '  /* colors come from tokens */',
+        '  color: #cdcdcd',
+        '}',
+        '.ui-card__title {',
+        '  color: var(--ref-text);',
+        '  background: #ababab }',
+        '.ui-card__paper {',
+        '  background: #fff /* token-exempt: paper */',
+        '}',
+        '.ui-card__icon {',
+        '  --ref-card-icon: url("data:image/svg+xml;charset=utf8,<svg fill=\'black\'></svg>");',
+        '  mask: var(--ref-card-icon)',
+        '}',
+      ].join('\n'),
+    });
+    expect(result.stderr).toContain('card.css:3: literal color in color');
+    expect(result.stderr).toContain('card.css:7: literal color in background');
+    expect(result.stderr).not.toContain('card.css:9:');
+    expect(result.stderr).toContain('card.css:12: literal color in --ref-card-icon');
+  });
+
+  it('UIC-LABS-3.6 checks ancestor states through nested rules and at-rules once per violation', () => {
+    const result = check(
+      {
+        'card.css': [
+          '.ui-card:hover, .ui-card:focus {',
+          '  @media (orientation: landscape) {',
+          '    padding: 3rem;',
+          '    display: block /* layout-exempt: an overlay */',
+          '  }',
+          '}',
+          '.ui-card[data-selected] {',
+          '  & .ui-card__caption, & .ui-card__title { margin: 2rem }',
+          '}',
+          '.ui-card:not(:hover) { & .ui-card__caption { margin: 1rem } }',
+        ].join('\n'),
+      },
+      '',
+    );
+    expect(result.stderr.match(/changes with a state/g)).toHaveLength(2);
+    expect(result.stderr).toContain('card.css:3: padding changes with a state');
+    expect(result.stderr).toContain('card.css:8: margin changes with a state');
+  });
+
+  it('UIC-LABS-3.1 UIC-LABS-3.5 UIC-LABS-3.7 reads queries and token uses from CSS syntax', () => {
+    const result = check(
+      {
+        'card.css': [
+          '.ui-card::after {',
+          '  content: "@media (width < 60px) { var(--ref-quoted) }";',
+          '  /* token-exempt: @container (width < 7px) { var(--ref-comment) } */',
+          '  margin:',
+          '    var(--ref-real);',
+          '}',
+          '@container ui-card style(--label: "10px") {}',
+          '@supports (color: var(--ref-support)) {}',
+          '@media (width < 20px) {}',
+        ].join('\n'),
+      },
+      '',
+    );
+    expect(result.stderr).toContain('card.css:5: --ref-real is used but never defined');
+    expect(result.stderr).toContain('card.css:8: --ref-support is used but never defined');
+    expect(result.stderr).toContain('card.css:9: a query threshold in px');
+    expect(result.stderr).toContain('3 reference token problem(s)');
+  });
+
   it('UIC-LABS-3.5 passes the repository reference stylesheet', () => {
     const result = spawnSync(process.execPath, [script], { encoding: 'utf8' });
     expect(result.stderr).toBe('');

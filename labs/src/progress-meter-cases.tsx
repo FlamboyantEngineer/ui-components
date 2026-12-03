@@ -125,6 +125,19 @@ export function ProgressMeterCases() {
           </div>
         </LabSection>
         <LabSection
+          title="Meter: Large finite range"
+          description="The midpoint is in the best region even when adding the two endpoints would overflow."
+        >
+          <Meter
+            label="Signal"
+            minValue={1e308}
+            maxValue={1.6e308}
+            value={1.3e308}
+            low={1.2e308}
+            high={1.4e308}
+          />
+        </LabSection>
+        <LabSection
           title="Meter: Right to left"
           description="In a right-to-left page the meter's fill starts at the right edge."
         >

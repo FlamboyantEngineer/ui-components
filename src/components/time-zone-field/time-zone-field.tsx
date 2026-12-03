@@ -1,16 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useNow } from '../../core/clock.js';
+import { useGetNow, useIsClockReadable } from '../../core/clock.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
-import type { FieldStateOptions } from '../field/field.js';
+import { type FieldStateOptions, useFieldControl } from '../field/field.js';
 import {
-  SelectField,
   type SelectFieldOption,
   type SelectFieldProps,
+  SelectListFieldBody,
 } from '../select-field/select-field.js';
 import {
   describeZones,
@@ -48,8 +48,8 @@ export interface TimeZoneFieldProps extends PassedProps, FieldStateOptions<strin
    */
   zones?: readonly string[] | undefined;
   /**
-   * The instant each zone's offset is read at, which daylight saving time changes. Defaults to now
-   * by the provider's clock; before hydration, zones show without offsets.
+   * The exact instant for each zone’s offset. Without it the provider clock is read to the quarter
+   * hour and the field shows names without offsets before hydration.
    */
   referenceDate?: Date | undefined;
 }
@@ -64,17 +64,21 @@ function toOption(entry: TimeZoneEntry): SelectFieldOption {
 
 /**
  * The options: until the list first opens only the chosen zone, so a field that stays closed
- * describes one zone; then every offered zone, described at the reference instant (read to the
- * quarter hour, which every offset change falls on) and in offset order. The offered zones are
- * described once for the list, and a change of the chosen zone describes that zone alone.
+ * describes one zone; then every offered zone, in offset order. The offered zones are described
+ * once for the reference instant, and a change of the chosen zone describes that zone alone.
  */
-function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFieldOption[] {
+function useZoneOptions(
+  props: TimeZoneFieldProps,
+  isOpened: boolean,
+  chosen: string | null,
+): SelectFieldOption[] {
   const { locale } = useLocale();
-  const now = useNow();
-  const at = (props.referenceDate ?? now)?.getTime();
-  const instant =
-    at !== undefined && Number.isFinite(at) ? Math.floor(at / quarterHour) * quarterHour : null;
-  const chosen = props.value ?? props.defaultValue ?? null;
+  const getNow = useGetNow();
+  const canReadClock = useIsClockReadable();
+  const at =
+    props.referenceDate?.getTime() ??
+    (canReadClock ? Math.floor(getNow().getTime() / quarterHour) * quarterHour : NaN);
+  const instant = Number.isFinite(at) ? at : null;
   const { zones } = props;
   const offered = useMemo(() => {
     const ids = isOpened ? (zones ?? listPlatformZones()) : [];
@@ -96,28 +100,33 @@ function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFie
  * platform does not read as a zone shows as itself and is invalid.
  */
 export function TimeZoneField(props: TimeZoneFieldProps) {
-  const { zones: _zones, referenceDate: _reference, className, onOpenChange, ...rest } = props;
-  const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
-  const options = useZoneOptions(props, isOpened || props.isOpen === true);
+  const { zones: _zones, referenceDate: _reference, ...fieldProps } = props;
   const strings = useUiStrings();
-  const { validate } = props;
-  // Every option's id is a string, so the select's keys are the zone identifiers.
-  const select = rest as SelectListProps;
+  const { field, state, rest } = useFieldControl<string | null, typeof fieldProps>(fieldProps, {
+    initialValue: null,
+    emptyValue: null,
+    isEmpty: (value) => value === null || value === '',
+    check: (value) =>
+      value !== null && !isTimeZone(value)
+        ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
+        : null,
+  });
+  const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
+  const options = useZoneOptions(props, isOpened || props.isOpen === true, state.value);
   return (
-    <SelectField
+    <SelectListFieldBody
       filterable
       virtualized
-      {...select}
-      className={mergeClassNames(timeZoneFieldHooks.className, className)}
+      {...rest}
+      field={{
+        ...field,
+        className: mergeClassNames(timeZoneFieldHooks.className, field.className),
+      }}
+      state={state}
       options={options}
-      validate={(value) =>
-        value !== null && !isTimeZone(String(value))
-          ? { severity: 'error', message: strings.timeZoneUnknown, validity: 'typeMismatch' }
-          : validate?.(value === null ? null : String(value))
-      }
       onOpenChange={(isOpen) => {
         if (isOpen) setOpened(true);
-        onOpenChange?.(isOpen);
+        props.onOpenChange?.(isOpen);
       }}
     />
   );

@@ -22,9 +22,9 @@ export function headingAnchor(heading) {
 }
 
 /** Preserve line numbers while omitting fenced examples, including shorter fences inside them. */
-function proseLines(text) {
+export function proseLines(text) {
   let fence = '';
-  return text.split('\n').map((line) => {
+  return text.split(/\r?\n/).map((line) => {
     const [, marker = '', rest = ''] = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
     if (fence) {
       if (marker.startsWith(fence) && !rest.trim()) fence = '';

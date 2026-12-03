@@ -316,6 +316,14 @@ describe('ImageHotspots', () => {
     expectHooksMatchSpec(container, 'IMAGE-HOTSPOTS', { slots: ['hotspot', 'message'] });
   });
 
+  it('UIC-IMAGE-HOTSPOTS-1.7 reports a blank source without making an image request', () => {
+    const { container } = renderSurface({ src: '   ' });
+    expect(container.firstElementChild).toHaveAttribute('data-status', 'error');
+    expect(screen.getByRole('alert')).toHaveTextContent('Front panel drawing');
+    expect(screen.getByRole('img')).not.toHaveAttribute('src');
+    expect(screen.getByRole('button', { name: 'Power switch' })).toBeEnabled();
+  });
+
   it('UIC-IMAGE-HOTSPOTS-1.7 reports each new image from loading to loaded or failed', () => {
     const { container, rerender } = renderSurface();
     const root = container.firstElementChild;

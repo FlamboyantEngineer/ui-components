@@ -43,11 +43,11 @@ export function listPlatformZones(): string[] {
   return zones.includes('UTC') ? zones : ['UTC', ...zones];
 }
 
-/** The minutes of a `GMT±hh:mm` offset text, `GMT` alone being zero. */
+/** The minutes of a GMT offset, including historical seconds as a fraction of a minute. */
 function readOffset(text: string): number {
-  const match = /([+-−])(\d{1,2})(?::?(\d{2}))?/u.exec(text);
+  const match = /([+-−])(\d{1,2})(?::?(\d{2}))?(?::?(\d{2}))?/u.exec(text);
   if (!match) return 0;
-  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0) + Number(match[4] ?? 0) / 60;
   return match[1] === '+' ? minutes : -minutes;
 }
 
@@ -74,12 +74,11 @@ export function describeZones(
       entries.push({ id, offset: null, offsetText: '', name });
       continue;
     }
-    const offsetText = readPart(
-      new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longOffset' }),
-      at,
-    );
-    const neutral = new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'longOffset' });
-    entries.push({ id, offset: readOffset(readPart(neutral, at)), offsetText, name });
+    const offsetOptions = { timeZone: id, timeZoneName: 'longOffset' } as const;
+    const neutral = readPart(new Intl.DateTimeFormat('en-US', offsetOptions), at);
+    const offsetText =
+      locale === 'en-US' ? neutral : readPart(new Intl.DateTimeFormat(locale, offsetOptions), at);
+    entries.push({ id, offset: readOffset(neutral), offsetText, name });
   }
   return entries;
 }

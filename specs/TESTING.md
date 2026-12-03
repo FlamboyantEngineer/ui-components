@@ -36,7 +36,7 @@ Verification: `src/testing/pickers.test.tsx`
 
 ### UIC-TESTING-2.3 - Open a menu and choose an item
 
-`openMenu(user, trigger)` shall press a menu trigger and return the menu it opened. Popup helpers resolve the whitespace-separated IDs in `aria-controls` in the trigger's own document or shadow root. They wait for a named element to have the requested role or contain a popup with it, checking targets in the listed order. Without a named target, they use the last popup of that role in the trigger's shadow root, else the last in the document. `chooseMenuItem(user, trigger, name)` shall open the menu and press its item named `name`, whether a plain, checkbox or radio item.
+`openMenu(user, trigger)` shall press a menu trigger and return the menu it opened. Popup helpers resolve the whitespace-separated IDs in `aria-controls` in the trigger's own document or shadow root. They wait for a named element to have the requested role or contain a popup with it, checking targets in the listed order. Closed popups kept outside the accessible tree are skipped. Without a named target, they use the last popup of that role in the trigger's shadow root, else the last in the document. `chooseMenuItem(user, trigger, name)` shall open the menu and press its item named `name`, whether a plain, checkbox or radio item.
 
 Implementation: `src/testing/menus.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/menus.test.tsx`

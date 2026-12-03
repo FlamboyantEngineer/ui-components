@@ -219,7 +219,7 @@ Verification: `src/components/message-composer/rich/use-composer-handle.test.tsx
 
 ### UIC-MESSAGE-COMPOSER-4.11 - Selection and ranges
 
-Both composers shall put `inputId` on their text box, apart from the root's `id`. The rich composer shall measure selections and ranges as `{ start, end }` offsets in the shown message's `text`, in UTF-16 code units, over the Markdown as sent: a line break between lines, a code block's fence lines, and each pill's whole raw text. A token is atomic: no caret stands inside it. A selection over the whole document (Ctrl or Cmd+A) measures as the whole text, from 0 to its length, whatever its first and last blocks are. The handle (UIC-MESSAGE-COMPOSER-4.10) adds the following:
+Both composers shall put `inputId` on their text box, apart from the root's `id`. The rich composer shall measure selections and ranges as `{ start, end }` offsets in the shown message's `text`, in UTF-16 code units, over the Markdown as sent: a line break between lines, a code block's fence lines, and each pill's whole raw text. Offsets cover the complete text of long paragraphs, including those with hundreds of thousands of tokens. A token is atomic: no caret stands inside it. A selection over the whole document (Ctrl or Cmd+A) measures as the whole text, from 0 to its length, whatever its first and last blocks are. The handle (UIC-MESSAGE-COMPOSER-4.10) adds the following:
 
 - `getSelection()` returns the selection, or the caret as a collapsed range. It keeps the last selection while focus is in a menu or another control, and returns `null` without a mounted editor.
 - `setSelection(range)` selects a range without taking focus. An end inside a pill moves out of it: the start to the pill's start, the end to its end, and a caret to the nearer side.
@@ -287,7 +287,7 @@ The composer asks the source only while the list is wanted: the text box has foc
 - While a later answer is on its way, the list shows only the provider's `loading` string for that query, never an older query's options.
 - An answer for a query that is no longer current is ignored, so answers arriving out of order never show. So is an answer that arrives after the caret left the query, the list was dismissed, focus left or the composer unmounted.
 - A rejection or a synchronous throw shows the provider's `actionFailed` string, and nothing goes unhandled.
-- An empty answer shows `noResults`, except for a query holding a space in a trigger that allows spaces: the list closes, and the composer asks nothing more while the reader types on after that query from the same trigger character, so a name nobody has stops the search.
+- An empty answer shows `noResults`, except for a query holding a space in a trigger that allows spaces: the list closes, and the composer asks nothing more while the reader types on after that query from the same trigger character, so a name nobody has stops the search. Returning focus or replacing the source or draft owner starts a fresh lookup for the current query.
 
 While the list shows no option, Enter and Tab wait (so Enter does not send) and Escape closes the list. With options, the list's keys are those of UIC-MESSAGE-COMPOSER-4.4. Home, End and the side arrows stay with the caret, and moving the caret off the query closes the list. Pressing an option keeps the caret.
 

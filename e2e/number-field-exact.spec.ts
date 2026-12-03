@@ -32,6 +32,11 @@ test.describe('Number Field exact decimal lab', () => {
     );
     await page.getByRole('button', { name: 'Set a long fraction' }).click();
     await expect(input).toHaveValue('-0.1000000000000000000000000000001');
+    await page.getByRole('button', { name: 'Set a 310-digit integer' }).click();
+    const huge = '9'.repeat(310);
+    await expect(input).toHaveValue(new Intl.NumberFormat('en-US').format(BigInt(huge)));
+    await page.getByRole('button', { name: 'Submit exact decimal' }).click();
+    await expect(output(page, 'Exact submitted')).toHaveText(huge);
     await lab.expectAccessible();
   });
 
@@ -53,6 +58,13 @@ test.describe('Number Field exact decimal lab', () => {
     await input.press('Tab');
     await expect(output(page, 'Ratio')).toHaveText('1');
     await expect(ratio.getByRole('button', { name: 'Increase Ratio' })).toBeDisabled();
+    const batch = page.getByRole('spinbutton', { name: 'Batch size' });
+    const increase = page.getByRole('button', { name: 'Increase Batch size' });
+    await expect(increase).toBeDisabled();
+    await batch.fill('57');
+    await increase.click();
+    await expect(batch).toHaveValue('60');
+    await expect(batch).toBeFocused();
   });
 
   test('UIC-NUMBER-FIELD-9.3 UIC-NUMBER-FIELD-9.4 reads locale text and reports an unreadable draft', async ({

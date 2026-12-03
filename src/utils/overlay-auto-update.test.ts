@@ -74,6 +74,33 @@ describe('autoUpdateOverlay', () => {
     expect(FakeResizeObserver.instances[0]?.disconnected).toBe(true);
   });
 
+  it('UIC-OVERLAY-POSITION-3.5 follows scrolling inside a slotted anchor’s enclosing shadow roots', ({
+    onTestFinished,
+  }) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const outer = host.attachShadow({ mode: 'open' });
+    const scroller = outer.appendChild(document.createElement('div'));
+    scroller.appendChild(document.createElement('slot'));
+    const nested = host.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' });
+    const inner = nested.appendChild(document.createElement('div'));
+    const anchor = inner.appendChild(document.createElement('button'));
+    const update = vi.fn();
+    const stop = autoUpdateOverlay({ anchor, update });
+    onTestFinished(stop);
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+    inner.dispatchEvent(new Event('scroll'));
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(3);
+    stop();
+    scroller.dispatchEvent(new Event('scroll'));
+    inner.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(3);
+  });
+
   it('UIC-OVERLAY-POSITION-3.5 follows an anchor that moves on its own with everyFrame', () => {
     const { anchor, overlay, update } = setup();
     let top = 10;

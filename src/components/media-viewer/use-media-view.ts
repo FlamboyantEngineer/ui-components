@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { defaultZoomLevels, findNextZoomLevel } from '../zoom-control/zoom-control.js';
+import { isSameMediaKey } from './media-layout.js';
 
 interface MediaViewOptions {
   /** The shown item's id: another item starts a fresh view. */
@@ -29,7 +30,7 @@ interface MediaView {
 export function useMediaView({ itemKey, zoom, defaultZoom, onZoomChange }: MediaViewOptions) {
   const fresh = { key: itemKey, zoom: defaultZoom, rotation: 0 };
   const [ownView, setView] = useState<MediaView>(fresh);
-  const view = ownView.key === itemKey ? ownView : fresh;
+  const view = isSameMediaKey(ownView.key, itemKey) ? ownView : fresh;
   // Moving to another item shows it afresh, so coming back to one shows it at the start again.
   if (view !== ownView) setView(view);
   const shownZoom = zoom ?? view.zoom;

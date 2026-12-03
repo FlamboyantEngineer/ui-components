@@ -1,5 +1,6 @@
 import { parseIsoDateTime, toCalendarDate } from '../../primitives/index.js';
 import type { ChatMessageDelivery, ChatMessageGroupPosition } from './chat-message.js';
+import { takeTranscriptKey } from './take-transcript-key.js';
 
 /** The fields of a message that decide where it groups. */
 export interface ChatGroupableMessage {
@@ -146,14 +147,6 @@ function placeMessages<M extends ChatGroupableMessage>(
   return { entries, usedKeys };
 }
 
-/** Dividers yield their key to any message or earlier divider that already owns it. */
-function takeDividerKey(preferred: string, usedKeys: Set<string>): string {
-  let key = preferred;
-  while (usedKeys.has(key)) key = `#${key}`;
-  usedKeys.add(key);
-  return key;
-}
-
 /**
  * Turns messages, oldest first, into the sequence to render: a date separator before the first
  * message of each day (in `timeZone`), the unread divider before
@@ -169,7 +162,7 @@ export function groupChatMessages<M extends ChatGroupableMessage>(
   return entries.map((entry, index): ChatSequenceItem<M> => {
     if (!('message' in entry)) {
       const preferred = entry.kind === 'date' ? `date-${entry.date}` : 'unread';
-      return { ...entry, key: takeDividerKey(preferred, usedKeys) };
+      return { ...entry, key: takeTranscriptKey(preferred, usedKeys) };
     }
     const next = entries[index + 1];
     const joinsNext = next !== undefined && 'message' in next && next.joins;

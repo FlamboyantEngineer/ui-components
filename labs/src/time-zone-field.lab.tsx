@@ -88,6 +88,37 @@ mountLab(
       <SupportedZones />
     </LabSection>
     <LabSection
+      title="Historical offsets"
+      description="At the start of 1900, Khartoum and Blantyre had offsets ten seconds apart. Open the field to see how the platform’s historical offsets order the two zones."
+    >
+      <TimeZoneField
+        label="Historical zone"
+        zones={['Africa/Blantyre', 'Africa/Khartoum']}
+        referenceDate={new Date('1900-01-01T00:00:00Z')}
+      />
+    </LabSection>
+    <LabSection
+      title="Liberia’s transition to UTC"
+      description="Open each picker to compare Monrovia’s offset one second before its January 7, 1972 transition and at the instant it switched to UTC."
+    >
+      <StateMatrix
+        axes={{ instant: ['00:44:29Z', '00:44:30Z'] }}
+        render={({ instant }) => (
+          <TimeZoneField
+            label="Monrovia zone"
+            zones={['Africa/Monrovia']}
+            referenceDate={new Date(`1972-01-07T${instant}`)}
+          />
+        )}
+      />
+    </LabSection>
+    <LabSection
+      title="Committed zone outside the list"
+      description="New York starts selected and stays available alongside the offered UTC zone. After choosing UTC, Restore returns to New York."
+    >
+      <TimeZoneField label="Saved zone" zones={['UTC']} committedValue="America/New_York" />
+    </LabSection>
+    <LabSection
       title="Every platform zone"
       description="Without zones the field lists every zone the browser knows, virtualized, at the current instant by the provider's clock."
     >

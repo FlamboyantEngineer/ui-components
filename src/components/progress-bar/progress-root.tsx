@@ -11,8 +11,9 @@ import {
   useNumberFormatter,
 } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
+import { expandAriaRange } from '../../utils/expand-aria-range.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import type { ElementRender } from '../../utils/render-element.js';
+import { type ElementRender, renderElement } from '../../utils/render-element.js';
 import type {
   ProgressBarProps,
   ProgressBarShape,
@@ -128,6 +129,11 @@ export function ProgressRoot({
 }: ProgressRootProps) {
   const range = resolveProgressRange({ value, minValue, maxValue });
   const indeterminate = mode === 'progress' && isIndeterminate;
+  const aria = expandAriaRange({
+    'aria-valuemin': range.minValue,
+    'aria-valuemax': range.maxValue,
+    'aria-valuenow': indeterminate ? undefined : range.value,
+  });
   const valueText = useWideRangeText(range, { valueLabel, formatOptions });
   // React Aria divides by the range's width, which overflows for the widest ranges.
   const toValues = (state: { valueText: string | undefined }): ProgressValues => ({
@@ -148,7 +154,12 @@ export function ProgressRoot({
       valueLabel={valueText}
       formatOptions={formatOptions}
       {...(mode === 'progress' ? { isIndeterminate: indeterminate } : {})}
-      render={render ? (props, state) => render(props, toValues(state)) : undefined}
+      render={
+        render || aria
+          ? (props, state) =>
+              renderElement('div', { ...props, ...aria }, { render, state: toValues(state) })
+          : undefined
+      }
     >
       {(state: Pick<ProgressValues, 'valueText'>) => children(toValues(state))}
     </Root>

@@ -36,13 +36,18 @@ interface RichCompletionsOptions {
   owner: object;
 }
 
+interface Lookup {
+  owner: object;
+  vocabulary: Vocabulary;
+}
+
 /** A vocabulary's answer to one query: its options, or that it is on its way or failed. */
 interface Answer {
   query: string;
   /** Where the query's trigger sits and the text typed after it. */
   range: { from: number; text: string };
-  /** The key of the vocabulary that answered. */
-  vocabulary: string;
+  /** One focused lookup for this draft owner and vocabulary. */
+  lookup: Lookup;
   status: 'ready' | 'pending' | 'error';
   items: readonly RichCompletionItem[];
 }
@@ -93,10 +98,14 @@ function isSpacedMiss(answer: Answer): boolean {
  * Whether the reader typed on after a query holding a space that found nothing: from the same
  * trigger, a query that starts with it is not asked, so a name nobody has stops the search.
  */
-function isExhausted(answer: Answer | null, range: TriggerRange | null): boolean {
+function isExhausted(
+  answer: Answer | null,
+  range: TriggerRange | null,
+  lookup: Lookup | null,
+): boolean {
   if (!answer || !range || !isSpacedMiss(answer)) return false;
   return (
-    answer.vocabulary === range.vocabulary.key &&
+    answer.lookup === lookup &&
     answer.range.from === range.from &&
     range.query.startsWith(answer.range.text)
   );
@@ -112,26 +121,30 @@ function isExhausted(answer: Answer | null, range: TriggerRange | null): boolean
 function useAnswer(range: TriggerRange | null, owner: object, isWanted: boolean): Answer | null {
   const key = toQueryKey(range);
   const vocabulary = range?.vocabulary;
+  const lookup = useMemo(
+    () => (isWanted && vocabulary ? { owner, vocabulary } : null),
+    [owner, vocabulary, isWanted],
+  );
   const [answer, setAnswer] = useState<Answer | null>(null);
   // Declared before the effect, so the effect reads this render's range.
   const latestRange = useLatest(range);
-  const exhausted = isExhausted(answer, range);
+  const exhausted = isExhausted(answer, range, lookup);
   useLayoutEffect(() => {
     const current = latestRange.current;
-    if (!current || !vocabulary || !isWanted || exhausted) return undefined;
+    if (!current || !lookup || exhausted) return undefined;
     const controller = new AbortController();
     const settle = (next: Pick<Answer, 'status' | 'items'>) => {
       if (!controller.signal.aborted)
         setAnswer({
           query: key,
-          vocabulary: vocabulary.key,
+          lookup,
           range: { from: current.from, text: current.query },
           ...next,
         });
     };
     let result: ReturnType<Vocabulary['lookUp']>;
     try {
-      result = vocabulary.lookUp(current.query, { signal: controller.signal });
+      result = lookup.vocabulary.lookUp(current.query, { signal: controller.signal });
     } catch {
       settle({ status: 'error', items: [] });
       return () => controller.abort();
@@ -144,11 +157,11 @@ function useAnswer(range: TriggerRange | null, owner: object, isWanted: boolean)
       );
     } else settle({ status: 'ready', items: result });
     return () => controller.abort();
-  }, [key, vocabulary, owner, isWanted, exhausted, latestRange]);
+  }, [key, lookup, exhausted, latestRange]);
   if (!answer || !vocabulary || answer.query === key) return answer?.query === key ? answer : null;
   // Until this commit's effect asks again, before anything paints, the vocabulary's last answer
   // holds the list open, so it does not close and reopen on every key typed.
-  return answer.vocabulary === vocabulary.key ? answer : null;
+  return answer.lookup.vocabulary === vocabulary ? answer : null;
 }
 
 function isForwardTab(event: KeyboardEvent): boolean {

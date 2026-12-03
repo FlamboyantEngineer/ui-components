@@ -15,11 +15,14 @@ import { MarkdownOverrideSections } from './markdown-override-cases.js';
 import { StreamingDemo } from './markdown-streaming-demo.js';
 import { MarkdownWideTableDemo } from './markdown-wide-table-demo.js';
 
+// The uppercased reference has 999 Unicode characters, including the two S characters from ß.
+const seedLabel = '🌱'.repeat(992) + 'Straße';
+
 const samples = {
   text: [
     '## Orchard notes',
     '',
-    'Pick *ripe* fruit **gently**, never ~~in the rain~~.  ',
+    'Pick 🍎_ripe_🍎 fruit **gently**, never ~~in the rain~~.  ',
     'Store apples cool and pears at room temperature, as the `storage` guide says.',
     '',
     'Pack 2&nbsp;kg of fruit per crate. The label ends in a nonbreaking space:&nbsp;',
@@ -65,10 +68,10 @@ const samples = {
     'After the break.',
   ].join('\n'),
   links: [
-    'Read the [planting guide](/guides/planting "Planting by season"), the [seed catalogue][seeds] or',
+    `Read the [planting guide](/guides/planting "Planting by season"), the [seed catalogue][${seedLabel.toUpperCase()}] or`,
     'the <https://example.com/orchards> page. Write to <orchard@example.com>.',
     '',
-    "[seeds]: https://example.com/seeds 'Seeds for every orchard'",
+    `[${seedLabel}]: https://example.com/seeds 'Seeds for every orchard'`,
   ].join('\n'),
 } as const;
 

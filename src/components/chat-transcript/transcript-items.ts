@@ -2,11 +2,14 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ChatDateSeparator } from './chat-date-separator.js';
 import { ChatTypingIndicator } from './chat-typing-indicator.js';
 import { ChatUnreadDivider } from './chat-unread-divider.js';
+import { explicitTranscriptKey, takeTranscriptKey } from './take-transcript-key.js';
 
 /** One child of the transcript: a message, or a part between messages such as a separator. */
 export interface TranscriptItem {
   /** The child's `id`, else its React key, else its position: how the transcript finds it. */
   key: string;
+  /** Stable identity for reconciliation, measurement and arrival tracking, independent of address collisions. */
+  identity: string;
   node: ReactNode;
   /**
    * The child is one of the family's parts between messages (a date separator, the unread divider,
@@ -32,35 +35,62 @@ const partTypes: ReadonlySet<unknown> = new Set([
   ChatTypingIndicator,
 ]);
 
-/** The child's own key: its `id` prop, else its React key, else its position. */
-function readKey(child: ReactNode, index: number): string {
-  if (!isValidElement(child)) return `#${index}`;
+/** An explicit id or React key has priority over any generated positional key. */
+function readKey(child: ReactNode): string | null {
+  if (!isValidElement(child)) return null;
   const { id } = child.props as { id?: unknown };
-  if (typeof id === 'string' && id !== '') return id;
-  return child.key ?? `#${index}`;
-}
-
-/** Adds the children to `items`, flattening fragments so each child draws one element. */
-function collectInto(children: ReactNode, items: TranscriptItem[], used: Set<string>) {
-  Children.forEach(children, (child) => {
-    if (child === null || child === undefined || typeof child === 'boolean') return;
-    if (isValidElement(child) && child.type === Fragment) {
-      collectInto((child.props as { children?: ReactNode }).children, items, used);
-      return;
-    }
-    let key = readKey(child, items.length);
-    // A repeated key keeps the first child's identity; later ones are told apart by position.
-    if (used.has(key)) key = `${key}#${items.length}`;
-    used.add(key);
-    items.push({ key, node: child, isPart: isValidElement(child) && partTypes.has(child.type) });
-  });
+  return typeof id === 'string' && id !== '' ? id : child.key;
 }
 
 /** The transcript's children, flattened, each with a key unique among them. */
 export function collectTranscriptItems(children: ReactNode): TranscriptItem[] {
   const items: TranscriptItem[] = [];
-  collectInto(children, items, new Set());
+  const used = new Set<string>();
+  const fallbacks: TranscriptItem[] = [];
+  const repeats = new Map<string, number>();
+  let unkeyed = 0;
+  function collect(child: ReactNode) {
+    if (child === null || child === undefined || typeof child === 'boolean') return;
+    if (isValidElement(child) && child.type === Fragment) {
+      Children.forEach((child.props as { children?: ReactNode }).children, collect);
+      return;
+    }
+    const key = readKey(child);
+    const position = items.length;
+    const item = {
+      key: key ?? `#${position}`,
+      identity: key === null ? `#position:${unkeyed++}` : explicitTranscriptKey(key),
+      node: child,
+      isPart: isValidElement(child) && partTypes.has(child.type),
+    };
+    if (key === null || used.has(key)) {
+      if (key !== null) {
+        item.key = `${key}#${position}`;
+        const occurrence = (repeats.get(key) ?? 0) + 1;
+        repeats.set(key, occurrence);
+        item.identity = `#repeat:${occurrence}:${key}`;
+      }
+      fallbacks.push(item);
+    } else {
+      used.add(key);
+    }
+    items.push(item);
+  }
+  Children.forEach(children, collect);
+  for (const item of fallbacks) item.key = takeTranscriptKey(item.key, used);
   return items;
+}
+
+/** Only generated ids and explicit keys beginning with the private prefix need translation. */
+export function indexTranscriptAliases(items: readonly TranscriptItem[]) {
+  const byId = new Map<string, string>();
+  const byKey = new Map<string, string>();
+  for (const item of items) {
+    if (item.identity === item.key) continue;
+    byId.set(item.key, item.identity);
+    byKey.set(item.identity, item.key);
+  }
+  return { byId, byKey };
 }
 
 /**

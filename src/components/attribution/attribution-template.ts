@@ -26,10 +26,8 @@ export function parseAttributionTemplate(template: string): AttributionSegment[]
   return segments;
 }
 
-/** Whether the time token starts the sentence: no visible text comes before it. */
-export function isTimeFirst(segments: readonly AttributionSegment[]): boolean {
-  const index = segments.findIndex((segment) => segment.kind === 'time');
-  return segments
-    .slice(0, Math.max(index, 0))
-    .every((segment) => segment.kind === 'text' && segment.text.trim() === '');
+/** The offset of the time token that opens the sentence, if its first visible part is a time. */
+export function findOpeningTime(segments: readonly AttributionSegment[]): number | undefined {
+  const first = segments.find((segment) => segment.kind !== 'text' || segment.text.trim() !== '');
+  return first?.kind === 'time' ? first.offset : undefined;
 }

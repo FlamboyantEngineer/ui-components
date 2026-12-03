@@ -14,6 +14,12 @@ test('UIC-QUESTIONNAIRE-1.1 shows every question with bordered options', async (
   const form = page.getByRole('form', { name: 'all at once questionnaire' });
   await expect(form.getByRole('radiogroup', { name: 'Which crossing suits you?' })).toBeVisible();
   await expect(form.getByRole('textbox', { name: 'A note for the crew' })).toBeVisible();
+  const note = form.getByRole('group', { name: 'A note for the crew' });
+  await note.getByRole('textbox').fill('Window seat');
+  await expect(note).toHaveAttribute('data-status', 'answered');
+  await form.getByRole('button', { name: 'Reset answers' }).click();
+  await expect(note.getByRole('textbox')).toHaveValue('');
+  await expect(note).toHaveAttribute('data-status', 'unanswered');
   const option = form.locator('.ui-questionnaire__choice').first();
   expect(await option.evaluate((choice) => getComputedStyle(choice).borderTopWidth)).toBe('1px');
   await lab.expectAccessible();
@@ -31,6 +37,10 @@ test('UIC-QUESTIONNAIRE-1.2 steps through the questions with its progress', asyn
   await expect(form.getByRole('progressbar')).toHaveText('Question 2 of 3');
   await expect(form.getByRole('checkbox', { name: 'A bike' })).toBeFocused();
   await expect(form.getByRole('radio', { name: 'Ferry' })).toBeHidden();
+  const empty = page.getByRole('form', { name: 'Empty questionnaire' });
+  await expect(empty.getByRole('progressbar')).toHaveCount(0);
+  await empty.getByRole('button', { name: 'Submit' }).click();
+  await expect(empty.getByRole('status', { name: 'Empty questionnaire answers' })).toHaveText('{}');
   await lab.expectAccessible();
 });
 

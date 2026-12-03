@@ -384,6 +384,68 @@ describe('TabsList', () => {
     expect(shownTabs()).toEqual(['Banana', 'Cherry', 'Fruit 4']);
   });
 
+  it('UIC-TABS-2.8 asks once for the first enabled tab when the host changes to a missing key', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (selectedKey: string) => (
+      <Tabs selectedKey={selectedKey} onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Letters">
+          <TabsTrigger id="alpha" isDisabled>
+            Alpha
+          </TabsTrigger>
+          <TabsTrigger id="bravo">Bravo</TabsTrigger>
+          <TabsTrigger id="charlie">Charlie</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show('charlie'));
+    rerender(show('missing'));
+    await Promise.resolve();
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('bravo');
+    rerender(show('missing'));
+    await Promise.resolve();
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-TABS-2.8 recovers a missing key when the first tab becomes enabled', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (isDisabled: boolean) => (
+      <Tabs selectedKey="missing" onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Letters">
+          <TabsTrigger id="alpha" isDisabled={isDisabled}>
+            Alpha
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show(true));
+    await Promise.resolve();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    rerender(show(false));
+    await Promise.resolve();
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('alpha');
+  });
+
+  it('UIC-TABS-2.8 drops a queued recovery when the host selects another tab first', async () => {
+    const onSelectionChange = vi.fn();
+    const show = (selectedKey: string, ids: string[]) => (
+      <Tabs selectedKey={selectedKey} onSelectionChange={onSelectionChange}>
+        <TabsList aria-label="Letters">
+          {ids.map((id) => (
+            <TabsTrigger key={id} id={id}>
+              {id}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+    );
+    const { rerender } = render(show('bravo', ['alpha', 'bravo', 'charlie']));
+    rerender(show('bravo', ['alpha', 'charlie']));
+    rerender(show('alpha', ['alpha', 'charlie']));
+    await Promise.resolve();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('tab', { name: 'alpha' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it.each(['uncontrolled', 'controlled'] as const)(
     'UIC-TABS-2.8 selects the tab after a removed selected one (%s)',
     async (mode) => {

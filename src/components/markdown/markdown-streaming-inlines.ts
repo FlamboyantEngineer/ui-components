@@ -1,4 +1,5 @@
 import { requireDefined } from '../../utils/require-defined.js';
+import { readCharacterAt } from './markdown-inline-syntax.js';
 // Closes the inline syntax a streaming paragraph leaves open, so its end renders as it will once
 // complete instead of flashing raw markers (specs/MARKDOWN.md, UIC-MARKDOWN-2.11). Pure text in,
 // text out: the parser stays as it is.
@@ -198,8 +199,8 @@ function readDelimiters(masked: string): Delimiter[] {
  * at the end that would open emphasis is kept as an opener.
  */
 function readFlanking(text: string, run: Delimiter, end: number) {
-  const previous = text.charAt(run.start - 1);
-  const next = text.charAt(run.end);
+  const previous = readCharacterAt(text, run.start - 1);
+  const next = readCharacterAt(text, run.end);
   if (previous === '\\') return { canOpen: false, canClose: false };
   const left =
     !isWhitespace(next) &&

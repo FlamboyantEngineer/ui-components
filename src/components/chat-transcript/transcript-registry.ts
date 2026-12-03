@@ -1,5 +1,6 @@
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import type { ChatMessageOrigin, ChatMessageStatus } from './chat-message.js';
+import { explicitTranscriptKey } from './take-transcript-key.js';
 
 /** What a message tells the transcript about itself, for announcements and scrolling. */
 export interface TranscriptMessageEntry {
@@ -50,9 +51,9 @@ export interface TranscriptRegistry {
   /** The key of a message's element. */
   keyOf(element: Element): string | undefined;
   /** The child key of a message id: the same, unless the message registered its own id. */
-  keyFor(id: string): string;
+  keyFor(id: string, fallback?: string): string;
   /** The message id of a child key: the message's own id, else the key. */
-  idFor(key: string): string;
+  idFor(key: string, fallback?: string): string;
   listen(listener: TranscriptEntryListener): () => void;
   /**
    * Forgets the keys and ids of every message that is not registered now, for another
@@ -90,7 +91,7 @@ export function createTranscriptRegistry(): TranscriptRegistry {
       registered.add(key);
       const previousId = idsByKey.get(key);
       if (previousId !== undefined && previousId !== entry.id) forgetId(key, previousId);
-      if (entry.id !== undefined && entry.id !== key) {
+      if (entry.id !== undefined && explicitTranscriptKey(entry.id) !== key) {
         keysById.set(entry.id, key);
         idsByKey.set(key, entry.id);
       }
@@ -117,8 +118,8 @@ export function createTranscriptRegistry(): TranscriptRegistry {
       const key = keys.get(element);
       return key !== undefined && elements.get(key) === element ? key : undefined;
     },
-    keyFor: (id) => keysById.get(id) ?? id,
-    idFor: (key) => idsByKey.get(key) ?? key,
+    keyFor: (id, fallback = id) => keysById.get(id) ?? fallback,
+    idFor: (key, fallback = key) => idsByKey.get(key) ?? fallback,
     listen(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

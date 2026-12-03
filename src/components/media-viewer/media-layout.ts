@@ -1,6 +1,15 @@
 // Which command a key press asks of a media viewer.
 
+import type { Key } from '../../core/props.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+
+/* Collection keys use Map equality: NaN identifies itself and the signs of zero identify one item. */
+export function isSameMediaKey(
+  left: Key | null | undefined,
+  right: Key | null | undefined,
+): boolean {
+  return left === right || Object.is(left, right);
+}
 
 /** What a key press asks of a media viewer, if anything. */
 type MediaKeyCommand = 'previous' | 'next' | 'zoom-in' | 'zoom-out';

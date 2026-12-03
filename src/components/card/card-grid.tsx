@@ -18,10 +18,12 @@ import {
   WaterfallLayout,
 } from '../../primitives/index.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
+import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { isSameArray } from '../../utils/use-stable-array.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { CardSelectionContext, useCardSelectionSlot } from './card-selection.js';
@@ -81,6 +83,22 @@ export interface CardGridItemProps extends RefProps<HTMLDivElement>, Omit<BasePr
 const gridHooks = createHooks('card-grid', ['loader']);
 const itemHooks = createHooks('card-grid-item', ['checkbox']);
 
+const keySnapshots = new WeakMap<Iterable<Key>, { values: Key[]; snapshot: Iterable<Key> }>();
+
+/**
+ * React Aria rereads keys on identity changes. Preserve its event sets and their range anchors
+ * until their contents change, and give it repeatable values for generators.
+ */
+function readGridKeys(keys: Iterable<Key> | undefined): Iterable<Key> | undefined {
+  if (keys === undefined || typeof keys === 'string') return keys;
+  const values = Array.from(materializeIterator(keys));
+  const held = keySnapshots.get(keys);
+  if (held && isSameArray(held.values, values)) return held.snapshot;
+  const snapshot = !held && keys instanceof Set ? keys : values;
+  keySnapshots.set(keys, { values, snapshot });
+  return snapshot;
+}
+
 const defaultItemSize: CardGridItemSize = { width: 200, height: 200 };
 
 /** React Aria's virtual layout and its options for a layout and a smallest card size. */
@@ -135,6 +153,7 @@ export function CardGrid<T extends object>({
   renderEmptyState,
   selectedKeys,
   defaultSelectedKeys,
+  disabledKeys,
   onSelectionChange,
   className,
   ref,
@@ -151,7 +170,9 @@ export function CardGrid<T extends object>({
   const grid = (
     <GridList
       {...rest}
-      {...selection}
+      onSelectionChange={selection.onSelectionChange}
+      selectedKeys={readGridKeys(selection.selectedKeys)}
+      disabledKeys={readGridKeys(disabledKeys)}
       ref={gridRef}
       layout="grid"
       renderEmptyState={emptyState}

@@ -24,12 +24,17 @@ interface Run {
   pos: number;
 }
 
-function collectBlockRuns(block: Node, start: { offset: number; content: number }): Run[] {
-  const runs: Run[] = [];
+/* Appends the block's runs directly, returning the offset where its text ends. */
+function appendBlockRuns(
+  runs: Run[],
+  block: Node,
+  start: { offset: number; content: number },
+): number {
   let { offset } = start;
   const { content } = start;
   if (block.type.spec.code) {
-    const opening = toFence(block.textContent).length + String(block.attrs.language ?? '').length;
+    const fenceLength = toFence(block.textContent).length;
+    const opening = fenceLength + String(block.attrs.language ?? '').length;
     const size = block.content.size;
     runs.push({ kind: 'fence', offset, length: opening + 1, pos: content });
     offset += opening + 1;
@@ -38,10 +43,10 @@ function collectBlockRuns(block: Node, start: { offset: number; content: number 
     runs.push({
       kind: 'fence',
       offset,
-      length: 1 + toFence(block.textContent).length,
+      length: 1 + fenceLength,
       pos: content + size,
     });
-    return runs;
+    return offset + 1 + fenceLength;
   }
   // An empty line still holds a caret place.
   if (block.childCount === 0) runs.push({ kind: 'text', offset, length: 0, pos: content });
@@ -51,7 +56,7 @@ function collectBlockRuns(block: Node, start: { offset: number; content: number 
     runs.push({ kind: child.isText ? 'text' : 'pill', offset, length, pos });
     offset += length;
   });
-  return runs;
+  return offset;
 }
 
 /** The text's runs in order; a line break between blocks lies between two runs. */
@@ -60,10 +65,7 @@ function collectRuns(doc: Node): Run[] {
   let offset = 0;
   doc.forEach((block, blockPos) => {
     if (blockPos > 0) offset += 1;
-    const blockRuns = collectBlockRuns(block, { offset, content: blockPos + 1 });
-    runs.push(...blockRuns);
-    const last = blockRuns.at(-1);
-    if (last) offset = last.offset + last.length;
+    offset = appendBlockRuns(runs, block, { offset, content: blockPos + 1 });
   });
   return runs;
 }

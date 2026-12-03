@@ -59,6 +59,7 @@ function Exact() {
         label="Set a long fraction"
         onPress={() => setValue('-0.1000000000000000000000000000001')}
       />
+      <Button label="Set a 310-digit integer" onPress={() => setValue('9'.repeat(310))} />
       <LabOutput name="Exact value">{value ?? 'none'}</LabOutput>
       <LabOutput name="Exact committed">{committed ?? 'none'}</LabOutput>
       <LabOutput name="Exact submitted">{submitted}</LabOutput>
@@ -84,6 +85,16 @@ function Rules() {
         data-lab-field="ratio"
       />
       <LabOutput name="Ratio">{value ?? 'none'}</LabOutput>
+      <NumberField
+        valueType="decimal"
+        label="Batch size"
+        showStepper
+        defaultValue="100"
+        minValue="0"
+        maxValue="105"
+        step="10"
+        description="100 is the last available step. Type 57 and press Increase to reach 60."
+      />
       <NumberField
         valueType="decimal"
         label="Price"

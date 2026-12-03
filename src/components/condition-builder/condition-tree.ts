@@ -84,7 +84,15 @@ export function moveConditionNode(root: ConditionGroup, id: string, delta: -1 | 
 
 /** The ids of `node` and every node in it. */
 export function listConditionIds(node: ConditionNode): string[] {
-  return node.type === 'rule' ? [node.id] : [node.id, ...node.rules.flatMap(listConditionIds)];
+  const ids: string[] = [];
+  const visit = (current: ConditionNode) => {
+    ids.push(current.id);
+    if (current.type === 'group') {
+      for (const child of current.rules) visit(child);
+    }
+  };
+  visit(node);
+  return ids;
 }
 
 /** A copy of `node` and everything in it under new ids. */

@@ -74,8 +74,10 @@ export function formatLocaleDecimal(
   const [whole = '0', fraction = ''] = value.split('.');
   const padded = fraction.padEnd(minimumFractionDigits, '0');
   const { decimal, digits } = getSymbols(locale);
-  // The exact integer text, so `-0` (the whole part of `-0.5`) keeps its sign.
-  const integer = getNumberFormat(locale, { useGrouping }).format(whole as `${number}`);
+  // Intl formats a BigInt at any magnitude. Its zero has no sign, so preserve the -0 of -0.5.
+  const integer = getNumberFormat(locale, { useGrouping }).format(
+    whole === '-0' ? -0 : BigInt(whole),
+  );
   const fractionText = [...padded].map((digit) => digits[Number(digit)] ?? digit).join('');
   return normalizeIntlSpaces(`${integer}${padded ? `${decimal}${fractionText}` : ''}`);
 }

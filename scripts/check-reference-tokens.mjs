@@ -10,6 +10,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { option, reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
 
@@ -19,71 +20,64 @@ const exemptMarker = 'token-exempt:';
 const layoutExemptMarker = 'layout-exempt:';
 const problems = [];
 
-const stripComments = (css) =>
-  css.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
-    comment.includes(exemptMarker) || comment.includes(layoutExemptMarker)
-      ? comment
-      : comment.replace(/[^\n]/g, ' '),
+// Preserve offsets so a token read in a multiline value points back to the original source.
+const cssSyntax = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, (part) =>
+    part.replace(/[^\n]/g, ' '),
   );
 
-function splitSelectors(text) {
-  const selectors = [];
-  let start = 0;
-  let depth = 0;
-  let quote = '';
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index];
-    if (quote) {
-      if (character === '\\') index += 1;
-      else if (character === quote) quote = '';
-    } else if (character === '"' || character === "'") quote = character;
-    else if (character === '(' || character === '[') depth += 1;
-    else if (character === ')' || character === ']') depth -= 1;
-    else if (character === ',' && depth === 0) {
-      selectors.push(text.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-  selectors.push(text.slice(start).trim());
-  return selectors;
-}
-
 /** Each declaration with its selectors, property, value and original line, from one stylesheet. */
-function readDeclarations(file) {
-  const css = stripComments(readFileSync(join(referenceDir, file), 'utf8'));
+function readDeclarations({ file, tree }) {
   const declarations = [];
-  const rulePattern = /([^{}]*)\{([^{}]*)\}/g;
-  for (const rule of css.matchAll(rulePattern)) {
-    const selectors = splitSelectors(rule[1]);
-    const bodyStart = rule.index + rule[1].length + 1;
-    for (const match of rule[2].matchAll(
-      /(--[\w-]+|[a-z-]+)\s*:\s*([^;]+);([ \t]*\/\*[\s\S]*?\*\/)?/g,
-    )) {
-      const line = css.slice(0, bodyStart + match.index).split('\n').length;
-      const comment = match[3] ?? '';
-      const isExempt = comment.includes(exemptMarker);
-      const isLayoutExempt = comment.includes(layoutExemptMarker);
-      const isMono = rule[2].includes('var(--ref-mono)');
-      for (const selector of selectors)
+  tree.walk((rule) => {
+    if (rule.type !== 'rule' && rule.type !== 'atrule') return;
+    const nodes = rule.nodes ?? [];
+    if (!nodes.some((node) => node.type === 'decl')) return;
+    const ruleSelectors = [];
+    for (let ancestor = rule; ancestor; ancestor = ancestor.parent) {
+      if (ancestor.type === 'rule') ruleSelectors.push(ancestor.selectors);
+    }
+    const selectors = ruleSelectors[0] ?? [''];
+    // A nested declaration depends on the enclosing states, including across conditional at-rules.
+    const stateContext = cssSyntax(ruleSelectors.flat().join(' ')).replace(/:not\([^)]*\)/g, '');
+    const isMono = nodes.some(
+      (node) => node.type === 'decl' && node.value.includes('var(--ref-mono)'),
+    );
+    for (const node of nodes) {
+      if (node.type !== 'decl') continue;
+      const line = node.source?.start?.line;
+      if (line === undefined) throw new Error(`${file}: missing source line for ${node.prop}`);
+      const next = node.next();
+      const comment =
+        next?.type === 'comment' && next.source?.start?.line === (node.source?.end?.line ?? line)
+          ? next.text
+          : '';
+      for (const selector of selectors) {
         declarations.push({
           file,
           selector,
-          property: match[1],
-          value: match[2].trim(),
+          stateContext,
+          property: node.prop,
+          value: node.value.trim(),
           line,
-          isExempt,
-          isLayoutExempt,
+          isExempt: comment.includes(exemptMarker),
+          isLayoutExempt: comment.includes(layoutExemptMarker),
           isMono,
         });
+      }
     }
-  }
+  });
   return declarations;
 }
 
-const files = readdirSync(referenceDir)
+const stylesheets = readdirSync(referenceDir)
   .filter((file) => file.endsWith('.css'))
-  .sort();
-const declarations = files.flatMap(readDeclarations);
+  .sort()
+  .map((file) => {
+    const source = readFileSync(join(referenceDir, file), 'utf8');
+    return { file, tree: postcss.parse(source, { from: file }) };
+  });
+const declarations = stylesheets.flatMap(readDeclarations);
 const where = (declaration) => `labs/reference/${declaration.file}:${declaration.line}`;
 
 const colorLiteral =
@@ -128,7 +122,7 @@ for (const declaration of declarations) {
       problems.push(`${where(declaration)}: literal color in ${property}; use a color token`);
     continue;
   }
-  const isStateRule = transientState.test(selector.replace(/:not\([^)]*\)/g, ''));
+  const isStateRule = transientState.test(declaration.stateContext);
   if (isStateRule && layoutProperty.test(property) && !isLayoutExempt) {
     problems.push(
       `${where(declaration)}: ${property} changes with a state, so the state moves the layout; mark it with color, background, outline, shadow or a positioned part`,
@@ -216,14 +210,14 @@ for (const declaration of declarations) {
   }
   if (
     property === 'opacity' &&
-    /\[data-(?:disabled|dragging)\]/.test(selector) &&
+    /\[data-(?:disabled|dragging)\]/.test(declaration.stateContext) &&
     !/^(?:1|var\(--ref-.*\))$/.test(value)
   ) {
     problems.push(
       `${where(declaration)}: opacity for a disabled or dragged state; use --ref-disabled-opacity or --ref-dragging-opacity`,
     );
   }
-  const isDirtyRule = /\[data-dirty\]/.test(selector.replace(/:not\([^)]*\)/g, ''));
+  const isDirtyRule = /\[data-dirty\]/.test(declaration.stateContext);
   const dirtyMark = { 'border-color': 'var(--ref-dirty)', outline: 'var(--ref-dirty-outline)' };
   if (
     isDirtyRule &&
@@ -245,19 +239,15 @@ for (const declaration of declarations) {
     );
   }
 }
-for (const file of files) {
-  const css = stripComments(readFileSync(join(referenceDir, file), 'utf8'));
-  // Query thresholds share one unit, rem, with the type and control scales (UIC-LABS-3.7).
-  for (const match of css.matchAll(/@(?:container|media)\b[^{]*?\d+(?:\.\d+)?px/g)) {
-    const line = css.slice(0, match.index).split('\n').length;
-    problems.push(`labs/reference/${file}:${line}: a query threshold in px; use rem`);
-  }
-  for (const match of css.matchAll(/@container\s+(?!ui-[\w-]+\s)/g)) {
-    const line = css.slice(0, match.index).split('\n').length;
-    problems.push(
-      `labs/reference/${file}:${line}: a container query without a name; write @container ui-<component> (…)`,
-    );
-  }
+for (const { file, tree } of stylesheets) {
+  tree.walkAtRules(/^(?:container|media)$/i, (rule) => {
+    const params = cssSyntax(rule.params).trim();
+    const at = `labs/reference/${file}:${rule.positionBy().line}`;
+    // Query thresholds share one unit, rem, with the type and control scales (UIC-LABS-3.7).
+    if (/\d+(?:\.\d+)?px\b/i.test(params)) problems.push(`${at}: a query threshold in px; use rem`);
+    if (rule.name.toLowerCase() === 'container' && !/^ui-[\w-]+\s/.test(params))
+      problems.push(`${at}: a container query without a name; write @container ui-<component> (…)`);
+  });
 }
 
 // Controls: a height from the control scale names the scale step of the rule's own size, and the
@@ -329,12 +319,20 @@ for (const declaration of declarations) {
   defined.set(declaration.property, entries);
 }
 const used = new Map();
-for (const file of files) {
-  const css = stripComments(readFileSync(join(referenceDir, file), 'utf8'));
-  for (const match of css.matchAll(/var\(\s*(--[\w-]+)/g)) {
-    const line = css.slice(0, match.index).split('\n').length;
-    used.set(match[1], [...(used.get(match[1]) ?? []), { file, line }]);
-  }
+for (const { file, tree } of stylesheets) {
+  tree.walk((node) => {
+    let text;
+    if (node.type === 'decl') {
+      text = node.prop + (node.raws.between ?? ':') + (node.raws.value?.raw ?? node.value);
+    } else if (node.type === 'atrule') {
+      text = '@' + node.name + (node.raws.afterName ?? '') + (node.raws.params?.raw ?? node.params);
+    } else return;
+    for (const match of cssSyntax(text).matchAll(/(?<![\w-])var\(\s*(--[\w-]+)\s*(?=[,)])/gi)) {
+      const places = used.get(match[1]) ?? [];
+      places.push({ file, line: node.positionInside(match.index).line });
+      used.set(match[1], places);
+    }
+  });
 }
 const baseTokens = new Set(
   [...defined]
@@ -405,7 +403,8 @@ for (const name of baseTokens) {
   else seen.set(key, name);
 }
 
-reportProblems(problems, {
-  heading: `${problems.length} reference token problem(s)`,
-  success: `${files.length} reference stylesheets use ${baseTokens.size} base tokens consistently.`,
+const uniqueProblems = [...new Set(problems)];
+reportProblems(uniqueProblems, {
+  heading: `${uniqueProblems.length} reference token problem(s)`,
+  success: `${stylesheets.length} reference stylesheets use ${baseTokens.size} base tokens consistently.`,
 });

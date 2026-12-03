@@ -13,6 +13,7 @@ import {
 import { toPlainText } from './markdown-headings.js';
 import {
   type CodeRuns,
+  fitsLinkLabel,
   indexCodeRuns,
   isEscapable,
   type LinkTarget,
@@ -45,8 +46,6 @@ interface InlineState {
 }
 
 const imageSchemes = ['http', 'https'];
-/** CommonMark's longest link label. */
-const maxLabelLength = 999;
 const entity = /^&(?:#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/i;
 
 function skipSpaces(text: string, at: number): number {
@@ -98,7 +97,7 @@ function readBracketTarget(state: InlineState, bracket: Bracket): LinkTarget | n
   }
   if (state.definitions.size === 0) return null;
   const reference = text[after] === '[' ? readLinkLabel(text, after) : null;
-  if (!reference?.label.trim() && at - bracket.start > maxLabelLength) return null;
+  if (!reference?.label.trim() && !fitsLinkLabel(text, bracket.start, at)) return null;
   const label = reference?.label.trim() ? reference.label : text.slice(bracket.start, at);
   const definition = state.definitions.get(normalizeLabel(label));
   return definition ? { ...definition, end: reference?.end ?? after } : null;

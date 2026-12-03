@@ -1,6 +1,7 @@
 // Measures the DOM for overlay placement: the boundary an overlay must stay in, the scroll container
 // that bounds it, and the measured geometry to render. Nothing here writes to the DOM.
 
+import { isHTMLElement } from './is-element.js';
 import { DEFAULT_OVERLAY_GUTTER } from './overlay-defaults.js';
 import {
   type OverlayAlign,
@@ -12,6 +13,7 @@ import {
   resolveOverlayPlacement,
   toOverlayRect,
 } from './overlay-position.js';
+import { getRenderedParent } from './rendered-parent.js';
 
 /** The boundary an overlay is solved against, measured by `getOverlayBoundary`. */
 export interface OverlayBoundary {
@@ -257,10 +259,15 @@ export function findOverlayScrollContainer(
   element: Element | null | undefined,
   options: { skip?: ((ancestor: HTMLElement) => boolean) | undefined } = {},
 ): HTMLElement | null {
-  for (let current = element?.parentElement; current; current = current.parentElement) {
+  for (
+    let current = element && getRenderedParent(element);
+    current;
+    current = getRenderedParent(current)
+  ) {
     const { documentElement, body } = current.ownerDocument;
     if (current === documentElement || current === body) return null;
-    if (!options.skip?.(current) && isScrollContainer(current)) return current;
+    if (isHTMLElement(current) && !options.skip?.(current) && isScrollContainer(current))
+      return current;
   }
   return null;
 }

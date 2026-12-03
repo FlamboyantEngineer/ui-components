@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   DiagramCanvas,
@@ -101,6 +101,10 @@ export function GridAndViewport() {
 export function ControlledSelection() {
   const [selected, setSelected] = useState<Selection>(new Set<Key>(['heater']));
   const [view, setView] = useState<DiagramView>('canvas');
+  const selectedKeys = useMemo(
+    () => (selected === 'all' ? selected : selected.values()),
+    [selected],
+  );
   return (
     <div data-lab-demo="controlled">
       <p>
@@ -131,7 +135,7 @@ export function ControlledSelection() {
           data-lab-field="controlled"
           nodes={blockNodes}
           edges={blockEdges}
-          selectedKeys={selected}
+          selectedKeys={selectedKeys}
           onSelectionChange={setSelected}
           view={view}
           onViewChange={setView}

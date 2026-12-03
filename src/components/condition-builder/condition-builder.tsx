@@ -87,12 +87,13 @@ function useNodeFocusRequest(rootRef: RefObject<HTMLElement | null>) {
 
 /** The group that holds the node `id`, searched from `group` down. */
 function findParentGroup(id: string, group: ConditionGroup): ConditionGroup | undefined {
-  return group.rules.some((node) => node.id === id)
-    ? group
-    : group.rules
-        .filter((node): node is ConditionGroup => node.type === 'group')
-        .map((node) => findParentGroup(id, node))
-        .find(Boolean);
+  if (group.rules.some((node) => node.id === id)) return group;
+  for (const node of group.rules) {
+    if (node.type !== 'group') continue;
+    const parent = findParentGroup(id, node);
+    if (parent) return parent;
+  }
+  return undefined;
 }
 
 function useBuilderActions(options: {

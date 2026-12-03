@@ -14,13 +14,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from './config.mjs';
-import { findBrokenLinks } from './lib/markdown-links.mjs';
+import { findBrokenLinks, proseLines } from './lib/markdown-links.mjs';
 import { relativePosix, reportProblems, root, walk } from './lib/script.mjs';
 
 const { prefix, hookPrefix, everyModuleImplemented = false } = (await loadConfig(root)).specs;
 const specsDir = join(root, 'specs');
 
 const ID = String.raw`${prefix}-[A-Z0-9]+(?:-[A-Z0-9]+)*-T?\d+(?:\.\d+)?[a-z]?`;
+const ID_ONLY = new RegExp(`^${ID}$`);
 const HEADING = new RegExp(`^(#{2,3}) (${ID}) - (.+)$`);
 // The group and the number within it: UIC-BUTTON-2 and UIC-BUTTON-2.3.
 const NUMBERS = /-(\d+)(?:\.(\d+))?[a-z]?$/;
@@ -37,6 +38,7 @@ const ids = new Map();
 const implemented = new Set();
 const implementationPaths = new Set();
 const classHooks = new Map();
+const testSources = new Map();
 /** Measured property hooks (`--<hookPrefix>-*`) by the spec that declares them. */
 const propertyHooks = new Map();
 
@@ -60,8 +62,10 @@ function checkRequirement(file, requirement) {
     if (component) implemented.add(component[1]);
   }
 
-  const tests = backticked(verification).filter((entry) => !new RegExp(`^${ID}$`).test(entry));
+  const tests = backticked(verification).filter((entry) => !ID_ONLY.test(entry));
   if (tests.length === 0) problems.push(`${file}: ${id} Verification: names no test file`);
+  // The ID itself, not the start of a longer one: UIC-BUTTON-6.1 is not named by UIC-BUTTON-6.18.
+  const exact = new RegExp(`${id.replaceAll('.', '\\.')}(?![\\da-z]|\\.\\d)`, 'u');
   let named = false;
   for (const path of tests) {
     const full = join(root, path);
@@ -73,9 +77,10 @@ function checkRequirement(file, requirement) {
       problems.push(`${file}: ${id} verification path ${path} is not a test file`);
       continue;
     }
-    // The ID itself, not the start of a longer one: UIC-BUTTON-6.1 is not named by UIC-BUTTON-6.18.
-    const exact = new RegExp(`${id.replaceAll('.', '\\.')}(?![\\da-z]|\\.\\d)`, 'u');
-    if (exact.test(readFileSync(full, 'utf8'))) named = true;
+    if (!named) {
+      if (!testSources.has(full)) testSources.set(full, readFileSync(full, 'utf8'));
+      named = exact.test(testSources.get(full));
+    }
   }
   if (tests.length > 0 && !named) {
     problems.push(`${file}: ${id} is not named by any test it lists in Verification:`);
@@ -147,7 +152,7 @@ for (const name of specFiles) {
   const file = `specs/${name}`;
   if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*\.md$/.test(name))
     problems.push(`${file}: spec file names are UPPER-KEBAB.md`);
-  const lines = readFileSync(join(specsDir, name), 'utf8').split('\n');
+  const lines = proseLines(readFileSync(join(specsDir, name), 'utf8'));
   if (!lines[0]?.startsWith('# ')) problems.push(`${file}: first line must be a "# Title" heading`);
 
   /** @type {{ id: string, lines: string[] } | null} */
@@ -262,15 +267,24 @@ if (existsSync(referenceDir)) {
   const reference = readdirSync(referenceDir)
     .filter((name) => name.endsWith('.css'))
     .map((name) => readFileSync(join(referenceDir, name), 'utf8'))
-    .join('\n');
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, ' ');
+  const styled = new Set();
+  for (const [, selector = ''] of reference.matchAll(/([^{};]+)\{/g)) {
+    if (selector.trimStart().startsWith('@')) continue;
+    for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) styled.add(name);
+  }
+  const read = new Set(
+    [...reference.matchAll(/(?<![\w-])var\(\s*(--[\w-]+)\s*(?=[,)])/gi)].map((match) => match[1]),
+  );
   for (const [hook, file] of classHooks) {
-    if (!new RegExp(`\\.${hook}(?![a-z0-9_-])`).test(reference)) {
+    if (!styled.has(hook)) {
       problems.push(`labs/reference/ does not style ${hook} (declared in ${file})`);
     }
   }
   // A measured property is published for the stylesheet, so the reference shows how to use it.
   for (const [hook, file] of propertyHooks) {
-    if (!reference.includes(`var(${hook}`)) {
+    if (!read.has(hook)) {
       problems.push(`labs/reference/ never reads ${hook} (declared in ${file})`);
     }
   }

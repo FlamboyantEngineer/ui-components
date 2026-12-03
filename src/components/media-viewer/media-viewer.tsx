@@ -10,7 +10,7 @@ import { containsFocus, isFocused } from '../../utils/focus-target.js';
 import { isElement, isNode } from '../../utils/is-element.js';
 import { useRetainedKey } from '../../utils/use-retained-key.js';
 import { Dialog } from '../dialog/dialog.js';
-import { resolveMediaKey } from './media-layout.js';
+import { isSameMediaKey, resolveMediaKey } from './media-layout.js';
 import { MediaStage } from './media-stage.js';
 import {
   isImageItem,
@@ -118,7 +118,7 @@ function MediaViewerDialog({
   const isImageReady = isImageItem(item) && request.status === 'loaded';
   const show = (key: Key) => {
     keepFocusInViewport(viewportRef.current);
-    if (key !== item.id) view.leave();
+    if (!isSameMediaKey(key, item.id)) view.leave();
     setKey(key);
   };
   const move = (offset: 1 | -1) => {
@@ -205,12 +205,12 @@ export function MediaViewer({
       if (next !== undefined) onSelectionChange?.(next);
     },
   );
-  const isItem = (id: Key) => items.some((entry) => entry.id === id);
+  const isItem = (id: Key) => items.some((entry) => isSameMediaKey(entry.id, id));
   // With no selected item among the items, the item shown first stays shown while it is there.
   const shownKey = useRetainedKey(key, isItem, items[0]?.id);
   const index = Math.max(
     0,
-    items.findIndex((entry) => entry.id === shownKey),
+    items.findIndex((entry) => isSameMediaKey(entry.id, shownKey)),
   );
   const item = items[index];
   if (!item) return null;

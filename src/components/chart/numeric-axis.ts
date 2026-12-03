@@ -67,14 +67,28 @@ export function createNumericAxis(options: AxisOptions): LinearScale {
       format,
       ticks: () => linear.ticks().map((t) => ({ ...t, label: format(t.value) })),
     };
-  const transformed = createLinearScale({
-    domain: [Math.log10(domain[0]), Math.log10(domain[1])],
-    range,
-  });
-  const map = (value: number) => transformed.map(Math.log10(value));
-  const invert = (position: number) => 10 ** transformed.invert(position);
+  const [low, high] = domain;
+  const from = Math.log10(low);
+  const to = Math.log10(high);
+  // Nearby frequencies can have identical rounded logarithms. Compute their relative change
+  // directly, falling back to a difference of logarithms across widely separated magnitudes.
+  const distance = (value: number) => {
+    const change = (value - low) / low;
+    return Math.abs(change) <= 0.5 ? Math.log1p(change) * Math.LOG10E : Math.log10(value) - from;
+  };
+  const transformed = createLinearScale({ domain: [0, distance(high)], range });
+  const map = (value: number) => transformed.map(distance(value));
+  const invert = (position: number) => {
+    if (range[0] !== range[1]) {
+      if (position === range[0]) return low;
+      if (position === range[1]) return high;
+    }
+    const exponent = transformed.invert(position);
+    return Math.abs(exponent) <= Math.log10(2)
+      ? low + low * Math.expm1(exponent * Math.LN10)
+      : 10 ** (from + exponent);
+  };
   const ticks = () => {
-    const [from, to] = transformed.domain;
     const step = Math.max(1, Math.ceil((to - from) / (options.tickCount ?? 5)));
     const values: number[] = [];
     for (let power = Math.ceil(from); power <= to; power += step) values.push(10 ** power);

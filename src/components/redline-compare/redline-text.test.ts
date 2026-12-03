@@ -20,6 +20,25 @@ const newBlock: DocumentBlock = {
 };
 
 describe('cutAtMarks', () => {
+  it('UIC-REDLINE-COMPARE-2.3 applies separated marks without reading each one for every run', () => {
+    let reads = 0;
+    const count = 512;
+    const marks = Array.from({ length: count }, (_, index) => ({
+      type: 'bold' as const,
+      get start() {
+        reads += 1;
+        return index * 2;
+      },
+      end: index * 2 + 1,
+    }));
+    const block: DocumentBlock = { type: 'paragraph', text: 'ab'.repeat(count), marks };
+    const runs = cutAtMarks(block.text, { block, start: 0 });
+    expect(runs).toHaveLength(count * 2);
+    expect(runs.at(-2)?.marks[0]).toBe(marks.at(-1));
+    expect(runs.at(-1)?.marks).toEqual([]);
+    expect(reads).toBeLessThan(count * 20);
+  });
+
   it('UIC-REDLINE-COMPARE-2.3 cuts text where marks start and end and keeps those over each cut', () => {
     const block: DocumentBlock = {
       type: 'paragraph',

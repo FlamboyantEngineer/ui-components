@@ -45,11 +45,16 @@ function toDay(value: Scalar): string | null {
 
 /**
  * A text folded for comparison without case, the same in every locale: composed (NFC), so an accent
- * typed apart matches one typed whole, and upper- then lower-cased, so `ß` matches `SS` and a final
- * `ς` matches `σ`.
+ * typed apart matches one typed whole. After casing, fold a remaining sharp S (from `ẞ`) and a
+ * sigma lower-cased at a word’s end to the same forms used in other positions.
  */
 function foldText(text: string): string {
-  return text.normalize('NFC').toUpperCase().toLowerCase();
+  return text
+    .normalize('NFC')
+    .toUpperCase()
+    .toLowerCase()
+    .replaceAll('ß', 'ss')
+    .replaceAll('ς', 'σ');
 }
 
 function testText(operator: FilterCondition['operator'], wanted: string, value: Scalar): boolean {

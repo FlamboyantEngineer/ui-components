@@ -48,6 +48,21 @@ describe('MaskedTextField', () => {
     expect(formValue('phone')).toBe('5551234567');
   });
 
+  it('UIC-MASKED-TEXT-FIELD-1.1 UIC-MASKED-TEXT-FIELD-1.3 UIC-MASKED-TEXT-FIELD-1.4 retains a letter whose uppercase expands through editing and submission', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container, rerender } = render(<Phone mask="A-9" onChange={onChange} />);
+    const input = textbox();
+    await user.click(input);
+    await user.paste('ß1');
+    expect(input).toHaveValue('ß-1');
+    expect(onChange).toHaveBeenLastCalledWith('ß1');
+    expect(container.querySelector('.ui-field')).toHaveAttribute('data-complete', 'true');
+    expect(formValue('phone')).toBe('ß1');
+    rerender(<Phone mask="A-9" formValue="formatted" />);
+    expect(formValue('phone')).toBe('ß-1');
+  });
+
   it('UIC-MASKED-TEXT-FIELD-1.4 submits the formatted text on request', async () => {
     const user = userEvent.setup();
     render(<Phone formValue="formatted" defaultValue="5551234567" />);

@@ -12,12 +12,14 @@ import type {
 import {
   Field,
   type FieldInputProps,
+  type FieldLayoutProps,
+  type FieldState,
   type FieldTextInputProps,
   flattenPickerItems,
   useFieldControl,
 } from '../field/field.js';
 import type { TreeItemData } from '../tree/tree.js';
-import { SelectControl } from './select-control.js';
+import { type SelectConfig, SelectControl, type SelectKeysValue } from './select-control.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
 import { SelectNativeField, type SelectNativeFieldProps } from './select-native-field.js';
 import type { SelectFieldOptionRenderer } from './select-option.js';
@@ -109,7 +111,35 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
       isEmpty: (value) => isNoSelection(value, hasEmptyId),
     },
   );
-  const { mode = 'list', selectionMode = 'single', chipPlacement = 'below', ...config } = rest;
+  const { mode: _mode, ...config } = rest;
+  return (
+    <SelectListFieldBody
+      {...config}
+      field={field}
+      state={state}
+      search={search}
+      hasIcons={options.some((option) => Boolean(option.icon))}
+    />
+  );
+}
+
+/** The field and select control shared by flat choices and the time-zone picker. */
+export function SelectListFieldBody({
+  field,
+  state,
+  hasIcons,
+  selectionMode = 'single',
+  chipPlacement = 'below',
+  ...config
+}: SelectConfig & {
+  field: FieldLayoutProps;
+  state: FieldState<SelectKeysValue>;
+  hasIcons?: boolean | undefined;
+  selectionMode?: SelectFieldSelectionMode | undefined;
+  chipPlacement?: SelectFieldChipPlacement | undefined;
+  isMixed?: boolean | undefined;
+}) {
+  const isMultiple = selectionMode === 'multiple';
   return (
     <Field
       {...field}
@@ -117,10 +147,10 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
         className: field.className,
         props: field,
         data: {
-          mode,
+          mode: 'list',
           selectionMode,
           chipPlacement: isMultiple ? chipPlacement : null,
-          icons: options.some((option) => Boolean(option.icon)),
+          icons: hasIcons,
         },
       })}
       state={state}
@@ -128,7 +158,6 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
       {(control) => (
         <SelectControl
           {...config}
-          search={search}
           control={control}
           state={state}
           label={field.label}

@@ -87,6 +87,7 @@ export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSetting
   if (!settings.onRead || index === undefined || (newest !== undefined && index <= newest)) return;
   runtime.readKey = key;
   const onRead = settings.onRead;
+  const initialId = runtime.aliases.byKey.get(key) ?? key;
   clearTimeout(runtime.timers.get('read'));
   runtime.timers.set(
     'read',
@@ -94,7 +95,7 @@ export function noteSeen(runtime: TranscriptRuntime, settings: TranscriptSetting
       runtime.timers.delete('read');
       if (runtime.readKey === null || runtime.readKey === runtime.reportedKey) return;
       runtime.reportedKey = runtime.readKey;
-      onRead(runtime.registry.idFor(runtime.readKey));
+      onRead(runtime.registry.idFor(key, runtime.aliases.byKey.get(key) ?? initialId));
     }, readDelay),
   );
 }

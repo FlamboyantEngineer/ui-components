@@ -22,6 +22,7 @@ const templates = {
   default: undefined,
   edited: 'Edited {time} by {person}',
   'person first': '{person} commented {time}',
+  repeated: '{time} · last edited {time}',
 } as const;
 
 const times = {
@@ -159,7 +160,7 @@ mountLab(
       <StateMatrix
         axes={{
           time: Object.keys(times) as (keyof typeof times)[],
-          template: ['default', 'edited'],
+          template: ['default', 'edited', 'repeated'],
         }}
         render={({ time, template }) => (
           <Attribution

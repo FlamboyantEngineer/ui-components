@@ -196,8 +196,8 @@ export function TabListCollection({ actions, ...props }: TabsListProps & { actio
  * select the tab that follows a removed selected one.
  */
 export function TabListStateSync({ state }: { state: TabListModel }) {
-  const { stateRef } = useContext(TabsSharedContext);
-  useRemovedTabSuccessor(state);
+  const { stateRef, isSelectionControlled } = useContext(TabsSharedContext);
+  useRemovedTabSuccessor(state, isSelectionControlled);
   useLayoutEffect(() => {
     stateRef.current = state;
   });

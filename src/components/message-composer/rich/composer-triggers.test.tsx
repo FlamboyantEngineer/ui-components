@@ -89,6 +89,27 @@ describe('RichMessageComposer custom triggers', () => {
     expect(await screen.findByRole('listbox', { name: 'Tools' })).toBeVisible();
   });
 
+  it('UIC-MESSAGE-COMPOSER-4.13 retries a spaced miss after refocus or a source replacement', async () => {
+    const entries = [{ id: 'pack', label: 'Pack notes' }];
+    const getCompletions = vi
+      .fn<(query: string) => MessageComposerSuggestion[]>()
+      .mockReturnValue([]);
+    const trigger = { ...tools, allowsSpaces: true, getCompletions };
+    const { user, handle, rerender } = renderComposer({ triggers: [trigger] });
+    render(<button type="button">Outside</button>);
+    await user.click(box());
+    await user.keyboard('$pack n');
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    const asked = getCompletions.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Outside' }));
+    act(() => handle.current?.focus());
+    expect(getCompletions).toHaveBeenCalledTimes(asked + 1);
+    expect(getCompletions).toHaveBeenLastCalledWith('pack n', expect.anything());
+    const updated = { ...trigger, getCompletions: () => entries };
+    rerender(<RichMessageComposer handleRef={handle} triggers={[updated]} />);
+    expect(await screen.findByRole('option', { name: 'Pack notes' })).toBeVisible();
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.13 inserts a host entry as a token with its raw text, label and trigger identity', async () => {
     const { user, handle } = renderComposer();
     await user.click(box());

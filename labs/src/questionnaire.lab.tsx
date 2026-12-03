@@ -20,6 +20,17 @@ import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 const steps = ['crossing', 'extras', 'note'];
 
+function EmptyQuestions() {
+  const [answers, setAnswers] = useState<QuestionnaireAnswers | null>(null);
+  return (
+    <Questionnaire aria-label="Empty questionnaire" items={[]} onSubmit={setAnswers}>
+      <QuestionnaireProgress />
+      <QuestionnaireSubmit />
+      <output aria-label="Empty questionnaire answers">{answers && JSON.stringify(answers)}</output>
+    </Questionnaire>
+  );
+}
+
 function TripQuestions({
   isStepping,
   label,
@@ -77,6 +88,7 @@ function TripQuestions({
           <QuestionnaireSkip />
           <QuestionnaireNext />
           <QuestionnaireSubmit />
+          {!isStepping && <button type="reset">Reset answers</button>}
         </QuestionnaireActions>
       </Questionnaire>
       <output aria-label={`${label} answers`}>{answers ? JSON.stringify(answers) : ''}</output>
@@ -196,6 +208,12 @@ mountLab(
           <TripQuestions isStepping={layout === 'stepping'} label={`${layout} questionnaire`} />
         )}
       />
+    </LabSection>
+    <LabSection
+      title="Empty questionnaire"
+      description="A survey with no questions can still submit its empty answer set."
+    >
+      <EmptyQuestions />
     </LabSection>
     <LabSection
       title="Kept answers"

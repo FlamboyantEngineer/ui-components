@@ -1,6 +1,23 @@
 import { expect, it } from 'vitest';
 import { createNumericAxis, findAxisExtent, moveChartRange } from './numeric-axis.js';
 
+it('UIC-CHART-14.1 keeps nearby frequencies distinct in a narrow logarithmic viewport', () => {
+  const center = 10_000_000;
+  const step = 2 ** -29;
+  const x = createNumericAxis({
+    kind: 'log',
+    domain: [center, center + 4 * step],
+    range: [0, 400],
+  });
+  for (let i = 0; i <= 4; i++) {
+    const frequency = center + i * step;
+    expect(x.map(frequency)).toBeCloseTo(i * 100, 10);
+    expect(x.invert(i * 100)).toBe(frequency);
+  }
+  const wide = createNumericAxis({ kind: 'log', domain: [1, Number.MAX_VALUE], range: [0, 400] });
+  expect(wide.invert(400)).toBe(Number.MAX_VALUE);
+});
+
 it('UIC-CHART-14.1 maps equal frequency ratios to equal distances and zooms about the pointer', () => {
   const x = createNumericAxis({ kind: 'log', domain: [1, 1000], range: [0, 300] });
   expect(x.map(10)).toBe(100);

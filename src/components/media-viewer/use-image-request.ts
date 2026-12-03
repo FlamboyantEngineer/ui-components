@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { isSameMediaKey } from './media-layout.js';
 import { isImageItem, type MediaViewerItem } from './media-viewer-parts.js';
 
 /** Where the shown image's request stands: still loading, drawn, or failed. */
@@ -48,7 +49,7 @@ export function useImageRequest(
     id: 0,
     status: 'loading',
   });
-  if (attempt.key !== key || attempt.source !== source || attempt.isOpen !== isOpen) {
+  if (!isSameMediaKey(attempt.key, key) || attempt.source !== source || attempt.isOpen !== isOpen) {
     setAttempt(
       isOpen
         ? { key, source, isOpen, id: attempt.id + 1, status: 'loading' }

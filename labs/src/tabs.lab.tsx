@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
 import {
   Tabs,
   TabsContent,
@@ -156,6 +157,7 @@ function EditableTabs() {
           </TabsContent>
         ))}
       </Tabs>
+      <Button onPress={() => setSelected('Missing note')}>Restore a missing note</Button>
       <p data-lab-output="notes">Notes: {notes.join(', ')}</p>
     </div>
   );

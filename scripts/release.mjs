@@ -38,7 +38,7 @@ if (changes) {
 }
 if (git(['rev-parse', '--abbrev-ref', 'HEAD']) !== 'main') fail('Release from the main branch.');
 git(['fetch', '--quiet', 'origin', 'main']);
-if (git(['rev-parse', 'HEAD']) !== git(['rev-parse', 'origin/main'])) {
+if (git(['rev-parse', 'HEAD']) !== git(['rev-parse', 'FETCH_HEAD'])) {
   fail('main must match origin/main: pull or push first.');
 }
 if (git(['tag', '--list', tag])) fail(`${tag} already exists.`);

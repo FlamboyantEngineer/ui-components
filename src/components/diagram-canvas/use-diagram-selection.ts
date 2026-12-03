@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
+import { useKeySelection } from '../../utils/use-key-set.js';
 
 interface DiagramSelectionOptions {
   selectionMode: SelectionMode;
@@ -19,11 +20,6 @@ export interface DiagramSelection {
   select: (key: Key, toggle: boolean) => void;
   /** Selects exactly `keys`, or only the first of them in single selection. */
   replace: (keys: readonly Key[]) => void;
-}
-
-function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undefined {
-  if (keys === undefined) return undefined;
-  return keys === 'all' ? 'all' : new Set(keys as Iterable<Key>);
 }
 
 const noKeys: ReadonlySet<Key> = new Set();
@@ -52,8 +48,8 @@ function toEffective(
 export function useDiagramSelection(options: DiagramSelectionOptions): DiagramSelection {
   const { selectionMode, allKeys } = options;
   const [value, setValue] = useControllableState<Selection>(
-    toSelection(options.selectedKeys),
-    toSelection(options.defaultSelectedKeys) ?? new Set(),
+    useKeySelection(options.selectedKeys),
+    useKeySelection(options.defaultSelectedKeys) ?? new Set(),
     options.onSelectionChange,
   );
   const selected = useMemo(

@@ -80,7 +80,7 @@ function SharedOptions() {
     showSummary: summary,
     showLegend: legend,
   };
-  const series = { hiddenKeys: hidden, onHiddenKeysChange: setHidden };
+  const series = { hiddenKeys: hidden.values(), onHiddenKeysChange: setHidden };
   return (
     <div data-lab-demo="shared-options">
       <Switch

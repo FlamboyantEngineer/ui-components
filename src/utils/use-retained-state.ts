@@ -10,6 +10,8 @@ import {
 } from 'react';
 import { createValueStore, type ValueStore } from './value-store.js';
 
+const subscribeToNothing = () => () => {};
+
 /** Ephemeral interactive state retained while a virtualized owner is alive. */
 export const RetainedStateContext = createContext<ValueStore<ReadonlyMap<string, unknown>> | null>(
   null,
@@ -36,7 +38,8 @@ export function useRetainedState<T>(
   const [local, setLocal] = useState(initial);
   const read = (): T =>
     key !== undefined && store?.get().has(key) ? (store.get().get(key) as T) : local;
-  const subscribe = (listener: () => void) => store?.subscribe(listener) ?? (() => undefined);
+  const subscribe =
+    key === undefined ? subscribeToNothing : (store?.subscribe ?? subscribeToNothing);
   const value = useSyncExternalStore(subscribe, read, read);
   const setValue = (next: SetStateAction<T>) => {
     if (!store || key === undefined) return setLocal(next);
@@ -52,8 +55,11 @@ export function useRetainedStateReset(keys: readonly string[], resets: boolean):
   const signature = JSON.stringify(keys);
   useEffect(() => {
     if (!resets || !store) return;
-    const next = new Map(store.get());
-    for (const key of JSON.parse(signature) as string[]) next.delete(key);
+    const current = store.get();
+    const keysToClear = JSON.parse(signature) as string[];
+    if (!keysToClear.some((key) => current.has(key))) return;
+    const next = new Map(current);
+    for (const key of keysToClear) next.delete(key);
     store.set(next);
   }, [store, signature, resets]);
 }

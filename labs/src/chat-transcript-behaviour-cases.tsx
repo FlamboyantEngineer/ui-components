@@ -179,6 +179,9 @@ function HighlightCase() {
         <Button size="sm" onPress={() => setHighlighted('highlight-m25')}>
           Show message 25
         </Button>
+        <Button size="sm" onPress={() => setHighlighted('#0')}>
+          Show flagged reply
+        </Button>
         <Button size="sm" onPress={() => setHighlighted(undefined)}>
           Clear highlight
         </Button>
@@ -189,6 +192,8 @@ function HighlightCase() {
           data-lab-transcript="highlight"
           highlightedMessageId={highlighted}
         >
+          <ChatMessage origin="system">Search started</ChatMessage>
+          <ChatMessage key="#0">Flagged reply</ChatMessage>
           {sampleMessages('highlight', 0, 40).map((message) => (
             <SampleMessageView key={message.id} message={message} />
           ))}

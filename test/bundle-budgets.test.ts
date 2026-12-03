@@ -68,6 +68,10 @@ describe('consumer bundle budgets', () => {
     expect(moduleOwner('../node_modules/@react-aria/button/dist/useButton.mjs')).toBe(
       '@react-aria/button',
     );
+    expect(moduleOwner(`${installed}/node_modules/@scope/dep/index.js`)).toBe('@scope/dep');
+    expect(moduleOwner(String.raw`node_modules\.pnpm\react@19\node_modules\react\index.js`)).toBe(
+      'react',
+    );
     expect(moduleOwner('./entry.js')).toBe('consumer');
     expect(
       attributeModules([
@@ -82,7 +86,9 @@ describe('consumer bundle budgets', () => {
   });
 
   it('UIC-LABS-1.8 finds the heavy modules a simple consumer must leave out', () => {
+    const windowsLocale = String.raw`node_modules\@flamboyantengineer\ui-components\dist\core\locales\de.js`;
     const modules = [
+      { name: windowsLocale, size: 1 },
       { name: `${installed}/core/locales/en.js`, size: 1 },
       { name: `${installed}/core/locales/ja.js`, size: 1 },
       { name: '../node_modules/prosemirror-view/dist/index.js', size: 1 },
@@ -90,6 +96,7 @@ describe('consumer bundle budgets', () => {
     expect(
       forbiddenModules(modules, ['prosemirror', 'ui-components/dist/core/locales/(?!index|en)']),
     ).toEqual([
+      windowsLocale,
       `${installed}/core/locales/ja.js`,
       '../node_modules/prosemirror-view/dist/index.js',
     ]);

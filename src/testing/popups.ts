@@ -1,13 +1,17 @@
-import { waitFor, within } from '@testing-library/dom';
+import { isInaccessible, waitFor, within } from '@testing-library/dom';
 import { getTreeScope } from './tree-scope.js';
+
+/** Popups in the accessible tree, including in a shadow root. */
+function nestedPopups(scope: ParentNode, role: string): HTMLElement[] {
+  return [...scope.querySelectorAll<HTMLElement>(`[role="${role}"]`)].filter(
+    (element) => !isInaccessible(element),
+  );
+}
 
 /** The popups with `role` a trigger may have opened: in its shadow root, else in the document. */
 function listPopups(trigger: Element, role: string): HTMLElement[] {
   const scope = getTreeScope(trigger);
-  const inShadow =
-    scope === trigger.ownerDocument
-      ? []
-      : [...scope.querySelectorAll<HTMLElement>(`[role="${role}"]`)];
+  const inShadow = scope === trigger.ownerDocument ? [] : nestedPopups(scope, role);
   return inShadow.length > 0 ? inShadow : within(trigger.ownerDocument.body).queryAllByRole(role);
 }
 
@@ -23,8 +27,9 @@ export function findPopup(trigger: Element, role: 'listbox' | 'menu'): Promise<H
       const scope = getTreeScope(trigger);
       for (const id of controls.split(/\s+/)) {
         const target = scope.getElementById(id);
-        if (target?.getAttribute('role') === role) return target;
-        const inner = target?.querySelector<HTMLElement>(`[role="${role}"]`);
+        if (!target || isInaccessible(target)) continue;
+        if (target.getAttribute('role') === role) return target;
+        const [inner] = nestedPopups(target, role);
         if (inner) return inner;
       }
       throw new Error(`No ${role} in the elements the trigger controls (${controls}).`);

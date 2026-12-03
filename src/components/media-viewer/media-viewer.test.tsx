@@ -65,6 +65,25 @@ afterEach(() => {
 });
 
 describe('MediaViewer', () => {
+  it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 opens a NaN image key and retains its request through reordering', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const first = { id: NaN, name: 'Numeric image', src: '/numeric.png' };
+    const second = { id: 'NaN', name: 'Text image', src: '/text.png' };
+    const { rerender } = render(
+      <Viewer items={[first, second]} onSelectionChange={onSelectionChange} />,
+    );
+    const image = loadImage(100, 100);
+    const thumb = screen.getByRole('button', { name: first.name });
+    expect(thumb).toHaveAttribute('aria-current', 'true');
+    rerender(<Viewer items={[second, first]} onSelectionChange={onSelectionChange} />);
+    expect(screen.getByRole('img', { name: first.name })).toBe(image);
+    await user.click(screen.getByRole('button', { name: second.name }));
+    await user.click(thumb);
+    expect(title()).toBe(first.name);
+    expect(onSelectionChange.mock.calls).toEqual([['NaN'], [NaN]]);
+  });
+
   it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 keeps numeric and text thumbnail identities and selections', async () => {
     const user = userEvent.setup();
     const onSelectionChange = vi.fn();

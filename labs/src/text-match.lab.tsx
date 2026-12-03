@@ -138,6 +138,16 @@ mountLab(
       <LabHelperCalls
         calls={[
           [
+            "textMatchesTerms('κόσμος', ['ΚΌΣΜΟΣ'])",
+            String(textMatchesTerms('κόσμος', ['ΚΌΣΜΟΣ'])),
+          ],
+          [
+            "findTermRanges('한〮'.normalize('NFD'), ['한'], { ignoreAccents: true })",
+            JSON.stringify(
+              findTermRanges('한〮'.normalize('NFD'), ['한'], { ignoreAccents: true }),
+            ),
+          ],
+          [
             "normalizeMatchText('Crème Brûlée', { ignoreAccents: true })",
             normalizeMatchText('Crème Brûlée', { ignoreAccents: true }),
           ],

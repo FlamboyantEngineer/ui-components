@@ -35,6 +35,12 @@ describe('filter matching', () => {
     expect(test('title', 'equals', 'Cafe\u0301')('CAF\u00c9')).toBe(true);
   });
 
+  it('UIC-FILTER-BAR-3.1 matches sharp S and sigma independently of case and word position', () => {
+    expect(test('title', 'equals', 'strasse')('STRAẞE')).toBe(true);
+    expect(test('title', 'contains', 'σ')('ΛΟΓΟΣ')).toBe(true);
+    expect(test('title', 'not-contains', 'ς')('ΣΕΙΡΑ')).toBe(false);
+  });
+
   it('UIC-FILTER-BAR-3.1 passes every record for a date that is not a day or an inverted range', () => {
     expect(test('published', 'equals', 'next week')('2024-03-05')).toBe(true);
     expect(test('pages', 'between', { min: 9, max: 2 })(5)).toBe(true);

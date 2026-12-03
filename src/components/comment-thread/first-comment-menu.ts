@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, useContext, useLayoutEffect, useSyncExternalStore } from 'react';
 import type { Key } from '../../core/props.js';
+import { useLatest } from '../../utils/use-latest.js';
 import type { MenuEntry } from '../menu/menu.js';
 
 /** The opening comment's menu as it hands it to the thread's header. */
@@ -44,32 +45,17 @@ export function useFirstCommentMenu(store: FirstCommentMenuStore | null): FirstC
   return useSyncExternalStore(store?.subscribe ?? noStore, store?.get ?? noMenu, noMenu);
 }
 
-/** What changes a menu as the reader sees it: its entries' ids and labels. */
-function toSignature(entries: readonly MenuEntry[]): string {
-  return entries
-    .map((entry) => `${String(entry.id)}\u0000${'label' in entry ? entry.label : ''}`)
-    .join('\u0001');
-}
-
 /**
  * Hands the comment's menu to its thread's header when the comment is the opening one of a thread
  * that asks for it. The menu is published again only when its entries change, and withdrawn when
  * it empties or the comment unmounts.
  */
-export function usePublishedMenu(
-  entries: readonly MenuEntry[],
-  run: (key: Key) => void,
-  isOffered: boolean,
-): void {
+export function usePublishedMenu(entries: readonly MenuEntry[], run: (key: Key) => void): void {
   const store = useContext(FirstCommentMenuContext);
-  const latest = useRef({ entries, run });
+  const latestRun = useLatest(run);
   useLayoutEffect(() => {
-    latest.current = { entries, run };
-  });
-  const signature = isOffered ? toSignature(entries) : null;
-  useLayoutEffect(() => {
-    if (!store || signature === null) return undefined;
-    store.set({ entries: latest.current.entries, run: (key) => latest.current.run(key) });
+    if (!store || entries.length === 0) return undefined;
+    store.set({ entries, run: (key) => latestRun.current(key) });
     return () => store.set(null);
-  }, [store, signature]);
+  }, [store, entries, latestRun]);
 }

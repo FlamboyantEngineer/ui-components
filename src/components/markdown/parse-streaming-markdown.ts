@@ -38,7 +38,7 @@ const freshStart = /^[\p{L}\p{N}#|!(]/u;
 // Each character of the prefix has one reading (a space, a tab or `>`, else a marker before a space),
 // so a line of many markers that defines nothing is given up in one pass.
 const definitionStart =
-  /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*\[(?:[^\\[\]\r\n]|\\.){1,999}\]:/m;
+  /^(?:[ \t>]|(?:[-+*]|\d{1,9}[.)])(?=[ \t]))*\[(?:[^\\[\]\r\n]|\\.){1,999}\]:/mu;
 
 /** A paragraph that only the end of a source can reach; it stays out of an unclosed fence. */
 const sentinel = '﷐';

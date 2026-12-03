@@ -34,9 +34,9 @@ Verification: `src/components/progress-bar/progress-bar.test.tsx`, `src/componen
 
 ### UIC-PROGRESS-BAR-1.5 - Truthful values
 
-The bar shall never claim progress it did not measure: `minValue` defaults to 0 and `maxValue` to 100; a non-finite value or minimum falls back to the minimum, a non-finite or lower maximum to the minimum, and a value outside the range is bounded to it. An empty range (a total of zero) shows zero progress with `aria-valuenow` of the minimum, never completion. A range wider than the largest number, such as `-Number.MAX_VALUE` to `Number.MAX_VALUE`, keeps its true share: the fill or ring, the default value text and a loading card's percentage all agree (its middle is 50%).
+The bar shall never claim progress it did not measure: `minValue` defaults to 0 and `maxValue` to 100; a non-finite value or minimum falls back to the minimum, a non-finite or lower maximum to the minimum, and a value outside the range is bounded to it. An empty range (a total of zero) shows zero progress with `aria-valuenow` of the minimum, never completion. A range wider than the largest number, such as `-Number.MAX_VALUE` to `Number.MAX_VALUE`, keeps its true share: the fill or ring, the default value text and a loading card's percentage all agree (its middle is 50%). The meter and progress bar write their numeric ARIA attributes as plain decimals, including values JavaScript prints in exponent notation.
 
-Implementation: `src/components/progress-bar/progress-bar.tsx`, `src/components/progress-bar/progress-root.tsx`
+Implementation: `src/components/progress-bar/progress-bar.tsx`, `src/components/progress-bar/progress-root.tsx`, `src/utils/expand-aria-range.ts`
 Verification: `src/components/progress-bar/progress-bar.test.tsx`, `src/components/progress-bar/progress-range.test.tsx`
 
 ### UIC-PROGRESS-BAR-1.6 - Sizes
@@ -247,7 +247,7 @@ Verification: `src/components/progress-bar/meter.test.tsx`, `e2e/progress-meter.
 
 ### UIC-PROGRESS-BAR-21.7 - Thresholds
 
-`low`, `high` and `optimum` shall split the range into regions as the HTML `meter` element does: `low` (the minimum by default, bounded to the range) ends the low region, `high` (the maximum by default, bounded between `low` and the maximum) starts the high region, and `optimum` (the middle by default, bounded to the range) marks the best region. A value in the optimum's region is `success`. With the optimum between the boundaries, a value below `low` or above `high` is `warning`; with the optimum below `low` or above `high`, a value between the boundaries is `warning` and one in the opposite region `danger`. A value on a boundary counts as between them. `resolveMeterTone` exposes the same judgement.
+`low`, `high` and `optimum` shall split the range into regions as the HTML `meter` element does: `low` (the minimum by default, bounded to the range) ends the low region, `high` (the maximum by default, bounded between `low` and the maximum) starts the high region, and `optimum` (the middle by default, bounded to the range) marks the best region. The default midpoint stays within the range even when adding its finite endpoints would overflow. A value in the optimum's region is `success`. With the optimum between the boundaries, a value below `low` or above `high` is `warning`; with the optimum below `low` or above `high`, a value between the boundaries is `warning` and one in the opposite region `danger`. A value on a boundary counts as between them. `resolveMeterTone` exposes the same judgement.
 
 Implementation: `src/components/progress-bar/progress-meter.ts`
 Verification: `src/components/progress-bar/meter.test.tsx`, `e2e/progress-meter.spec.ts`
