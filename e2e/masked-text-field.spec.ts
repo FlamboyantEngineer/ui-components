@@ -80,4 +80,32 @@ test.describe('Masked Text Field lab', () => {
     await expect(output(page, 'Key')).toHaveText('ABCD12');
     await expect(key).toHaveValue('ABCD 12');
   });
+  test('UIC-MASKED-TEXT-FIELD-2.1 refuses a key into a full mask and a paste too long for it', async ({
+    page,
+    lab,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await lab.open('masked-text-field');
+    await page.getByRole('button', { name: 'Fill a sample' }).click();
+    const input = field(page, 'phone').getByRole('textbox', { name: 'Phone' });
+    await input.click();
+    await input.evaluate((node: HTMLInputElement) => node.setSelectionRange(2, 2));
+    await page.keyboard.type('9');
+    await expect(input).toHaveValue('(555) 012-3456');
+    expect(await input.evaluate((node: HTMLInputElement) => node.selectionStart)).toBe(2);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Delete');
+    await page.evaluate(() => navigator.clipboard.writeText('+1 (555) 123-4567'));
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(input).toHaveValue('');
+    await expect(input).toHaveAccessibleDescription(
+      'Too long for this format. Nothing was pasted.',
+    );
+    await page.evaluate(() => navigator.clipboard.writeText('٥٥٥.١٢٣.٤٥٦٧'));
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(input).toHaveValue('(555) 123-4567');
+    await expect(output(page, 'Raw')).toHaveText('5551234567');
+    await expect(input).toHaveAccessibleDescription(/Digits only/);
+  });
 });
