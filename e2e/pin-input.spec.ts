@@ -292,4 +292,25 @@ test.describe('Pin Input lab', () => {
     );
     await lab.expectAccessible();
   });
+  test('UIC-PIN-INPUT-2.3 UIC-PIN-INPUT-1.3 keeps the cells left to right in a right-to-left page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input');
+    const demo = page.locator('[data-lab-demo="rtl"]');
+    const rtlCells = cells(demo);
+    await rtlCells.first().click();
+    await page.keyboard.type('١٢٣٤');
+    const order = await rtlCells.evaluateAll((nodes) =>
+      nodes
+        .map((node) => [(node as HTMLInputElement).value, node.getBoundingClientRect().x] as const)
+        .sort((a, b) => a[1] - b[1])
+        .map(([value]) => value),
+    );
+    expect(order).toEqual(['1', '2', '3', '4', '', '']);
+    await page.keyboard.press('ArrowLeft');
+    await expect(rtlCells.nth(3)).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(rtlCells.nth(4)).toBeFocused();
+  });
 });

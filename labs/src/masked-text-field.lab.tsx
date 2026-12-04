@@ -117,7 +117,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Phone-shaped mask"
-      description="Type, paste or autofill: only digits stay, the separators appear as slots after them fill, and Backspace next to a separator removes the digit before it."
+      description="Type, paste or autofill: only digits stay, in any script, the separators appear as slots after them fill, and Backspace next to a separator removes the digit before it. A full number refuses a typed key, and a paste with more digits than the free slots, such as +1 (555) 123-4567, is refused whole with a message."
     >
       <PhoneShaped />
     </LabSection>

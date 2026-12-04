@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Group, Input, useLocale } from '../../primitives/index.js';
+import { Group, Input } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { containsFocus } from '../../utils/focus-target.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
@@ -64,7 +64,6 @@ interface CellKeyContext {
   index: number;
   value: string;
   active: number;
-  isRtl: boolean;
   isEditable: boolean;
   focusCell(index: number): void;
   erase(index: number): void;
@@ -82,17 +81,17 @@ const hooks = pinInputHooks;
 type CellSlots = SlotRegistry<'group' | 'cell' | 'separator'>;
 
 /**
- * The arrow keys, Home and End move between cells; Backspace erases and moves back; typing the
+ * The arrow keys, Home and End move between cells, Left and Right as the cells run, left to right
+ * in every page direction; Backspace erases and moves back; typing the
  * character a cell already holds moves on, as no change event follows it.
  */
 function handleCellKey(event: KeyboardEvent<HTMLInputElement>, cell: CellKeyContext) {
   // An input method composing in a text cell owns its arrows and Backspace.
   if (isComposingKey(event.nativeEvent)) return;
   const { index, value } = cell;
-  const step = cell.isRtl ? -1 : 1;
   const moves: Partial<Record<string, number>> = {
-    ArrowLeft: index - step,
-    ArrowRight: index + step,
+    ArrowLeft: index - 1,
+    ArrowRight: index + 1,
     Home: 0,
     End: cell.active,
   };
@@ -227,7 +226,6 @@ const codeTyping = { spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off
 export function PinInputCells({ control, state, cells, name, onComplete }: PinInputCellsProps) {
   const { length, type } = cells;
   const strings = useUiStrings();
-  const { direction } = useLocale();
   const [slots] = useState<CellSlots>(() => createSlotRegistry());
   const firstRef = useMemo(
     () => mergeRefs(control.ref, slots.refAt('cell', 0)),
@@ -239,7 +237,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
   const focusCell = (index: number) => slots.readAll('cell')[clamp(index, 0, active)]?.focus();
   const { fill, erase, remove } = useCellEdits(state, { slots, cells, onComplete });
   const composition = useCellComposition(fill);
-  const keys = { value, active, isRtl: direction === 'rtl', isEditable, focusCell, erase };
+  const keys = { value, active, isEditable, focusCell, erase };
   // One cell is in the tab order: the focused one, else the active one, never past the active one.
   const [focused, setFocused] = useState<number | null>(null);
   const tabbable = Math.min(focused ?? active, active);
@@ -254,6 +252,8 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
       <Group
         {...hooks.slot('group')}
         ref={slots.ref('group')}
+        // A code is written left to right in every script, as in the message it is copied from.
+        dir="ltr"
         aria-label={label}
         aria-labelledby={labelledBy}
         isDisabled={field.isDisabled}

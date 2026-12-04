@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -110,6 +110,38 @@ describe('CompletionList', () => {
     expect(options[1]).not.toHaveAttribute('data-kind');
     expectHooksMatchSpec(document.body, 'COMPLETION-LIST', {
       slots: ['listbox', 'option', 'label', 'description'],
+    });
+  });
+
+  it('UIC-COMPLETION-LIST-1.6 shows neighbouring items of a group under its heading', async () => {
+    const items: CompletionListItem[] = [
+      { id: 'paragraph', label: 'Paragraph', group: 'Text' },
+      { id: 'heading', label: 'Heading', group: 'Text' },
+      { id: 'bullets', label: 'Bulleted list', group: 'Lists' },
+      { id: 'plain', label: 'Plain' },
+    ];
+    render(<Harness items={items} activeKey="heading" />);
+    const listbox = await screen.findByRole('listbox', { name: 'Suggestions' });
+    const groups = within(listbox).getAllByRole('group');
+    expect(groups.map((group) => group.getAttribute('aria-labelledby'))).toHaveLength(2);
+    expect(within(listbox).getByRole('group', { name: 'Text' })).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('group', { name: 'Text' }))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Paragraph', 'Heading']);
+    expect(
+      within(screen.getByRole('group', { name: 'Lists' })).getAllByRole('option'),
+    ).toHaveLength(1);
+    // An item without a group stays in the listbox itself, and every option keeps its id.
+    const plain = screen.getByRole('option', { name: 'Plain' });
+    expect(plain.parentElement).toBe(listbox);
+    expect(screen.getByRole('option', { name: 'Heading' })).toHaveAttribute(
+      'id',
+      getCompletionOptionId('people', 'heading'),
+    );
+    expectHooksMatchSpec(document.body, 'COMPLETION-LIST', {
+      slots: ['listbox', 'group', 'group-header', 'option', 'label'],
     });
   });
 
