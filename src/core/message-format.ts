@@ -128,5 +128,5 @@ export function defineStrings<S>(args: MessageArguments<S>): StringModule<S> {
 
 /** A kebab-case value as a `select` branch name, which cannot hold `-`: `in-progress` → `inProgress`. */
 export function toSelectKey(value: string): string {
-  return value.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+  return value.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 }

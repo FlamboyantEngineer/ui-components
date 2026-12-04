@@ -105,7 +105,7 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
     renderPinned({
       selectionMode: 'multiple',
       onSelectionChange,
-      onCellsChange: onCellsChange,
+      onCellsChange,
       onRowAction,
       reorder: { onMove: vi.fn(), dragTrigger: 'handle' },
     });

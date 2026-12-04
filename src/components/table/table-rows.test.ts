@@ -101,7 +101,7 @@ describe('table row helpers', () => {
       sortTableRows(words, {
         columns,
         sort: { column: 'name', direction: 'ascending' },
-        locale: locale,
+        locale,
       }).map((row) => row.id);
     expect(order('sv-SE')).toEqual(['first', 'third', 'second']);
     expect(order('en-US')).toEqual(['second', 'first', 'third']);

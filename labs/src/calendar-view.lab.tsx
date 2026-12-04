@@ -53,11 +53,9 @@ const crowded: CalendarViewEvent[] = [
   { id: 'retro', title: 'Retrospective', start: '2026-03-18T15:00', end: '2026-03-18T16:00' },
 ];
 
-const editable: CalendarViewEvent[] = [
-  ...crowded.map((event) =>
-    event.id === 'release' ? { ...event, title: 'Release 2.4 (locked)', isReadOnly: true } : event,
-  ),
-];
+const editable: CalendarViewEvent[] = crowded.map((event) =>
+  event.id === 'release' ? { ...event, title: 'Release 2.4 (locked)', isReadOnly: true } : event,
+);
 
 const editMenu: CalendarEventMenuEntry[] = [
   'edit',

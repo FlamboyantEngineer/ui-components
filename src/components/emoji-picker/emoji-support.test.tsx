@@ -102,7 +102,7 @@ describe('emoji support', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     // A platform that draws Emoji 13.1 and no country flags.
     stubPlatform((glyph) =>
-      glyph === flag || (glyph.codePointAt(0) ?? 0) >= 0x1fae0 || glyph === headShaking
+      glyph === flag || (glyph.codePointAt(0) ?? 0) >= 0x1_fa_e0 || glyph === headShaking
         ? 'letters'
         : 'color',
     );

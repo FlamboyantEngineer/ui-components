@@ -25,8 +25,8 @@ const symbolCache = new Map<string, DecimalSymbols>();
 function getSymbols(locale: string): DecimalSymbols {
   const cached = symbolCache.get(locale);
   if (cached) return cached;
-  const parts = getNumberFormat(locale, {}).formatToParts(11111.5);
-  const digitText = getNumberFormat(locale, { useGrouping: false }).format(1234567890);
+  const parts = getNumberFormat(locale, {}).formatToParts(11_111.5);
+  const digitText = getNumberFormat(locale, { useGrouping: false }).format(1_234_567_890);
   const symbols = {
     decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
     group: parts.find((part) => part.type === 'group')?.value ?? ',',
@@ -53,7 +53,7 @@ export function parseLocaleDecimal(text: string, locale: string): { value: strin
   if (hasMalformedGrouping(text, locale)) return null;
   const { decimal, group, digits } = getSymbols(locale);
   let plain = '';
-  for (const character of text.replace(minusSigns, '-')) {
+  for (const character of text.replaceAll(minusSigns, '-')) {
     const digit = digits.indexOf(character);
     if (digit >= 0) plain += String(digit);
     else if (character === decimal) plain += '.';

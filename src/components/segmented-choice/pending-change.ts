@@ -35,7 +35,7 @@ function isSameValue<T>(left: T, right: T): boolean {
 export function usePendingChange<T>(
   value: T | undefined,
   defaultValue: T,
-  onChange?: PendingChangeHandler<T> | undefined,
+  onChange?: PendingChangeHandler<T>,
 ): PendingChange<T> {
   const [own, setOwn] = useState(defaultValue);
   const [initial] = useState(() => value ?? defaultValue);

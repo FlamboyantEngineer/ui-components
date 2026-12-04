@@ -144,7 +144,7 @@ function useInputProps(
     onCompositionEnd: () => completion.endComposition(),
     onChange: (event) => {
       const text = event.target.value;
-      onChange?.(multiline ? text : text.replace(/\r?\n/g, ' '));
+      onChange?.(multiline ? text : text.replaceAll(/\r?\n/g, ' '));
       // The caret with the text, so a key renders once, not again when the selection event comes.
       model.setCaret(caretOf(event.target));
       hover.close();

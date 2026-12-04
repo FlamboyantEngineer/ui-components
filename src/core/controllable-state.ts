@@ -11,7 +11,7 @@ import { useRef, useState } from 'react';
 export function useControllableState<T>(
   value: T | undefined,
   defaultValue: T,
-  onChange?: ((value: T) => void) | undefined,
+  onChange?: (value: T) => void,
 ): [T, (next: T) => void] {
   const [own, setOwn] = useState(defaultValue);
   const isControlled = value !== undefined;

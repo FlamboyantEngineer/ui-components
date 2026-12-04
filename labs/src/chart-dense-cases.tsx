@@ -13,7 +13,7 @@ const readings: LineChartSeries[] = [
       y:
         index === 12_345
           ? 250
-          : index >= 9_000 && index < 9_400
+          : index >= 9000 && index < 9400
             ? null
             : 50 + 30 * Math.sin(index / 400) + (index % 13),
     })),

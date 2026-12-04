@@ -21,7 +21,7 @@ interface Delimiter extends Span {
 }
 
 /** Characters after which a delimiter run may open emphasis besides whitespace. */
-const openingChars: ReadonlySet<string> = new Set([...'([{"\'“‘*_~']);
+const openingChars: ReadonlySet<string> = new Set('([{"\'“‘*_~');
 
 const partialAutolink = /<[A-Za-z][A-Za-z0-9.+-]{1,31}:[^\s<>]*$/;
 

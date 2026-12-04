@@ -57,7 +57,7 @@ function HostReplacement() {
           log(`replace: ${value}`);
         }}
         onReplaceAll={(value) => {
-          setText(text.replace(/\bjam\b/g, value));
+          setText(text.replaceAll(/\bjam\b/g, value));
           log(`replace all: ${value}`);
         }}
       />

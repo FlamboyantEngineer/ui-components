@@ -87,11 +87,11 @@ const escapedPattern = /\\(.)/g;
 const kindPattern = /^[a-z][a-z0-9-]{0,63}$/;
 
 function escapeMentionPart(text: string, closer: string): string {
-  return text.replaceAll('\\', '\\\\').replaceAll(closer, `\\${closer}`);
+  return text.replaceAll('\\', String.raw`\\`).replaceAll(closer, `\\${closer}`);
 }
 
 function unescapeMentionPart(text: string): string {
-  return text.replace(escapedPattern, '$1');
+  return text.replaceAll(escapedPattern, '$1');
 }
 
 /**

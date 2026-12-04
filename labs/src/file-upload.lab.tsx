@@ -32,7 +32,7 @@ const listed: FileUploadItem[] = [
     progress: 45,
     previewUrl: swatch('#3b82f6'),
   },
-  { id: 'notes', name: 'Notes.txt', size: 1_200, progress: 100 },
+  { id: 'notes', name: 'Notes.txt', size: 1200, progress: 100 },
   {
     id: 'map',
     name: 'City map.svg',
@@ -342,7 +342,7 @@ const photos: FileUploadItem[] = Array.from({ length: 40 }, (_, index) => ({
   id: `photo-${index + 1}`,
   name: index === 2 ? 'Photo 3.heic' : `Photo ${index + 1}.svg`,
   type: index === 2 ? 'image/heic' : 'image/svg+xml',
-  size: 24_000 + index * 1_000,
+  size: 24_000 + index * 1000,
   previewUrl:
     index === 2 ? 'data:image/heic;base64,AAAA' : swatch(palette[index % palette.length] ?? 'gray'),
 }));
@@ -395,7 +395,7 @@ function SingleFileUpload({ behavior }: { behavior: 'first' | 'reject' }) {
 
 const sharedFiles: FileUploadItem[] = [
   { id: 'plan', name: 'Floor plan.png', size: 310_000, previewUrl: swatch('#a855f7') },
-  { id: 'minutes', name: 'Minutes.txt', size: 2_400, type: 'text/plain' },
+  { id: 'minutes', name: 'Minutes.txt', size: 2400, type: 'text/plain' },
   { id: 'brief', name: 'Brief.pdf', size: 820_000, type: 'application/pdf' },
 ];
 

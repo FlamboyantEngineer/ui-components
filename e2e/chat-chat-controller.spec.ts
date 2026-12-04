@@ -144,7 +144,7 @@ test.describe('Chat Controller lab', () => {
     await lab.expectAccessible();
     await queue.getByRole('button', { name: 'Remove queued message 2' }).click();
     await queue.getByRole('textbox', { name: 'Queued message 1' }).fill('Second, edited');
-    await expect(transcript(page).getByText('Second, edited')).toBeVisible({ timeout: 20000 });
+    await expect(transcript(page).getByText('Second, edited')).toBeVisible({ timeout: 20_000 });
     await expect(queue).toHaveCount(0);
     await expect(transcript(page).getByText('Third question')).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Sent prompts' })).toContainText('Second, edited');
@@ -165,7 +165,7 @@ test.describe('Chat Controller lab', () => {
     // A fresh turn runs as long as the old reply would have; the old queue never follows it.
     await sendMessage(page, 'Fresh question');
     await expect(demo(page).getByRole('button', { name: 'Stop' })).toBeDisabled({
-      timeout: 20000,
+      timeout: 20_000,
     });
     await expect(transcript(page).getByRole('article')).toHaveCount(2);
     await expect(transcript(page).getByText('Queued question')).toHaveCount(0);
@@ -254,7 +254,7 @@ test.describe('Chat Controller lab: conversation commands', () => {
     await demo(page).getByRole('button', { name: 'Send now: Make it vegetarian' }).click();
     await expect(transcript(page).getByText('Make it vegetarian')).toBeVisible();
     await expect(queue(page).getByRole('listitem')).toHaveCount(1);
-    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20000 });
+    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('list', { name: 'Sent prompts' }).getByRole('listitem')).toHaveText(
       ['What can you cook with beans?', 'First question', 'Make it vegetarian', 'Queued question'],
     );
@@ -275,7 +275,7 @@ test.describe('Chat Controller lab: conversation commands', () => {
     await expect(demo(page).getByRole('button', { name: 'Stop' })).toBeEnabled();
     await expect(queue(page).getByRole('listitem')).toHaveCount(1);
     await expect(fileChip(page, 'pantry.txt')).toHaveAttribute('data-status', 'complete');
-    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20000 });
+    await expect(transcript(page).getByText('Queued question')).toBeVisible({ timeout: 20_000 });
     await expect(
       transcript(page)
         .getByText(/season at the end/)
@@ -301,7 +301,7 @@ test.describe('Chat Controller lab: conversation commands', () => {
     await expect(demo(page).getByRole('button', { name: 'Stop' })).toBeDisabled();
     await sendMessage(page, 'And for dinner?');
     await expect(demo(page).getByRole('button', { name: 'Stop' })).toBeDisabled({
-      timeout: 20000,
+      timeout: 20_000,
     });
     await expect(transcript(page).getByRole('article')).toHaveCount(4);
     await expect(transcript(page).getByText('Queued question')).toHaveCount(0);

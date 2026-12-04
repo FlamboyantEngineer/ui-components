@@ -26,8 +26,8 @@ describe('scroll geometry', () => {
       ({ top: 10, left: 20, width: 204, height: 104.5 }) as DOMRect;
     const element = document.createElement('div');
     element.getBoundingClientRect = () =>
-      ({ top: 12010, left: 22, width: 50, height: 30 }) as DOMRect;
-    expect(measureInScroller(element, scroller).top).toBe(12000 - 2 + 40);
+      ({ top: 12_010, left: 22, width: 50, height: 30 }) as DOMRect;
+    expect(measureInScroller(element, scroller).top).toBe(12_000 - 2 + 40);
   });
 
   it('UIC-SCROLL-REGION-4.5 measures an element in the scroller own pixels under a scale', () => {

@@ -50,7 +50,7 @@ const selectedRows = () =>
 describe('Tree selection', () => {
   it('UIC-TREE-5.2 cascades and clears a deeply nested loaded selection without recursion', () => {
     let leaf: Food = { id: '19999', name: 'Leaf' };
-    for (let index = 19998; index >= 0; index -= 1) {
+    for (let index = 19_998; index >= 0; index -= 1) {
       leaf = { id: String(index), name: String(index), children: [leaf] };
     }
     const onSelectionChange = vi.fn<(keys: Selection) => void>();
@@ -66,7 +66,7 @@ describe('Tree selection', () => {
     );
     act(() => result.current.props.onSelectionChange?.(new Set(['19999'])));
     const selected = requireDefined(onSelectionChange.mock.lastCall)[0] as Set<string>;
-    expect(selected.size).toBe(20000);
+    expect(selected.size).toBe(20_000);
     expect(selected.has('0')).toBe(true);
     const clearedRoot = new Set(selected);
     clearedRoot.delete('0');
@@ -112,7 +112,7 @@ describe('Tree selection', () => {
 
   it('UIC-TREE-5.2 marks deeply nested partial selections without changing controlled keys', () => {
     let leaf: Food = { id: '19999', name: 'Leaf' };
-    for (let index = 19998; index >= 0; index -= 1) {
+    for (let index = 19_998; index >= 0; index -= 1) {
       leaf = { id: String(index), name: String(index), children: [leaf] };
     }
     const selectedKeys = new Set(['19999']);

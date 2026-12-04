@@ -689,7 +689,7 @@ describe('PinInput', () => {
     await user.paste('1234');
     expect(values()).toEqual(['', '', '', '']);
     expect(focusedIndex()).toBe(0);
-    rerender(<Owned key="drop" accept={(next) => next.replace(/[0-9]/g, '')} />);
+    rerender(<Owned key="drop" accept={(next) => next.replaceAll(/[0-9]/g, '')} />);
     await user.click(cells()[0] as HTMLElement);
     await user.paste('1234');
     expect(values()).toEqual(['', '', '', '']);

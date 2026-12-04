@@ -78,7 +78,7 @@ const marks = /\p{M}/gu;
  * lower-cased, so `ß` matches `SS` and a final `ς` matches `σ`.
  */
 function foldText(text: string): string {
-  return text.normalize('NFD').replace(marks, '').toUpperCase().toLowerCase();
+  return text.normalize('NFD').replaceAll(marks, '').toUpperCase().toLowerCase();
 }
 
 function testText(operator: FilterCondition['operator'], wanted: string, value: Scalar): boolean {

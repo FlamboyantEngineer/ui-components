@@ -54,7 +54,7 @@ export const labOptions = [
 ];
 
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /** Every match of `query` in the sections, as the pane's results, in document order. */

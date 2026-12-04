@@ -267,11 +267,11 @@ describe('NumberField', () => {
   });
 
   it.each([
-    { value: 113620.68, step: 0.01 },
-    { value: 5000000.01, step: 0.01 },
-    { value: 999999.99, step: 0.01 },
+    { value: 113_620.68, step: 0.01 },
+    { value: 5_000_000.01, step: 0.01 },
+    { value: 999_999.99, step: 0.01 },
     { value: 0.7, step: 0.2, minValue: 0.1 },
-    { value: 9007199254740990, step: 5 },
+    { value: 9_007_199_254_740_990, step: 5 },
   ])('UIC-NUMBER-FIELD-2.2 takes $value as on the step of $step', ({ value, ...rules }) => {
     const { container } = render(<NumberField label="Amount" defaultValue={value} {...rules} />);
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
@@ -280,7 +280,7 @@ describe('NumberField', () => {
 
   it('UIC-NUMBER-FIELD-2.2 reports a large value off the step', () => {
     const { container } = render(
-      <NumberField label="Amount" defaultValue={113620.685} step={0.01} />,
+      <NumberField label="Amount" defaultValue={113_620.685} step={0.01} />,
     );
     expect(message(container)).toBe('Enter a value in steps of 0.01.');
   });
@@ -628,7 +628,7 @@ describe('NumberField', () => {
     render(
       <NumberField
         label="Count"
-        defaultValue={4503599627370496}
+        defaultValue={4_503_599_627_370_496}
         step={1}
         onChange={onChange}
         onCommit={onCommit}

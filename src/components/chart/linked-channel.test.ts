@@ -8,7 +8,7 @@ function prepareChannel(channel: LinkedChartChannel, height: number) {
   return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
 }
 
-const samples = Array.from({ length: 20000 }, (_, x) => ({
+const samples = Array.from({ length: 20_000 }, (_, x) => ({
   x: x * 1e-11,
   y: x === 8500 ? 4 : x === 8501 ? -3 : x === 9000 ? null : 0,
   lower: -1,
@@ -16,7 +16,7 @@ const samples = Array.from({ length: 20000 }, (_, x) => ({
 }));
 const channel = { id: 'v', label: 'Voltage', threshold: 1, samples };
 const prepare = prepareChannel(channel, 180);
-const axis = createNumericAxis({ kind: 'linear', domain: [0, 19999e-11], range: [0, 200] });
+const axis = createNumericAxis({ kind: 'linear', domain: [0, 19_999e-11], range: [0, 200] });
 
 describe('linked measurements', () => {
   it('UIC-CHART-15.1 UIC-CHART-15.2 preserves same-pixel extremes in source order and breaks at missing samples', () => {

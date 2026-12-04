@@ -145,7 +145,7 @@ const cells: Record<Control, (props: CellProps) => ReactNode> = {
       size={size}
       label="Count"
       labelLayout="control-only"
-      defaultValue={isLong ? 1234567.89 : 4}
+      defaultValue={isLong ? 1_234_567.89 : 4}
     />
   ),
   'date-time-field': ({ size, isLong }) => (

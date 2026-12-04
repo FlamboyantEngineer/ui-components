@@ -86,7 +86,7 @@ function toReadableColor(text: string): string {
   const lower = text.toLowerCase();
   const named = cssColorNames[lower];
   if (named) return `#${named}`;
-  const call = colorFunction.exec(lower.replace(/\s+/g, ' '));
+  const call = colorFunction.exec(lower.replaceAll(/\s+/g, ' '));
   if (!call) return text;
   const [, space = '', inner = ''] = call;
   const [channels = '', alpha, ...extra] = inner.split('/').map((part) => part.trim());

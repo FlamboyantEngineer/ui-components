@@ -103,7 +103,7 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
     const index = readFileSync(join(primitivesDir, 'index.ts'), 'utf8');
     expect(index).not.toMatch(/^export \*/m);
     const listed = [...index.matchAll(AREA_EXPORT)].map(([, , list = '', from = '']) => ({
-      area: from.replace(/^\.\/|\.js$/g, ''),
+      area: from.replaceAll(/^\.\/|\.js$/g, ''),
       names: names(list),
     }));
     expect(listed.map(({ area }) => `${area}.ts`).sort()).toEqual(areas.sort());

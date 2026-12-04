@@ -109,7 +109,7 @@ export function moveMarkByKey(
 /** A slider percentage stays a valid ARIA decimal even when the data uses scientific notation. */
 export function markPercent(axis: LinearScale, value: number) {
   const [start, end] = axis.range;
-  return Math.round((10000 * (axis.map(value) - start)) / (end - start)) / 100;
+  return Math.round((10_000 * (axis.map(value) - start)) / (end - start)) / 100;
 }
 
 /** The readings at a mark, named by channel when one plot draws several. */

@@ -7,7 +7,7 @@ import {
   toMenuEntries,
 } from './command-palette-entries.js';
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const fold = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 const match: CommandMatcher = {
   startsWith: (text, query) => fold(text).startsWith(fold(query)),
   contains: (text, query) => fold(text).includes(fold(query)),

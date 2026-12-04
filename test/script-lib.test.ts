@@ -70,8 +70,10 @@ describe('script helpers', () => {
   });
 
   it('UIC-LABS-1.2 lists Windows paths with the forward slashes the vendored file list uses', () => {
-    const vendored = 'C:\\out\\labs\\build\\vendor\\pdf.min.mjs';
-    expect(relativePosix('C:\\out', vendored, win32)).toBe('labs/build/vendor/pdf.min.mjs');
+    const vendored = String.raw`C:\out\labs\build\vendor\pdf.min.mjs`;
+    expect(relativePosix(String.raw`C:\out`, vendored, win32)).toBe(
+      'labs/build/vendor/pdf.min.mjs',
+    );
     expect(relativePosix('/out', '/out/labs/build/vendor/pdf.min.mjs')).toBe(
       'labs/build/vendor/pdf.min.mjs',
     );
@@ -88,7 +90,7 @@ describe('script helpers', () => {
       }
     ).rules['component-imports'];
     const visitor = rule?.create({
-      filename: 'C:\\repo\\src\\components\\probe\\probe.tsx',
+      filename: String.raw`C:\repo\src\components\probe\probe.tsx`,
       report: (report: unknown) => reports.push(report),
     });
     visitor?.ImportDeclaration?.({ source: { value: '../table/table-rows.js' } });

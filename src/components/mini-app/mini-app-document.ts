@@ -84,21 +84,23 @@ export function createMiniAppPolicy(origins: readonly string[]): string {
 
 /** Keeps a closing tag inside code from ending the element that holds it. */
 function escapeRawText(code: string, tag: 'script' | 'style'): string {
-  return code.replace(new RegExp(`</(${tag})`, 'gi'), '<\\/$1').replace(/<!--/g, '<\\!--');
+  return code
+    .replaceAll(new RegExp(`</(${tag})`, 'gi'), String.raw`<\/$1`)
+    .replaceAll('<!--', String.raw`<\!--`);
 }
 
 /** Text that is safe in an attribute value or as element content. */
 function escapeText(text: string): string {
   return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }
 
 /** A JSON literal that is safe inside a `<script>` element. */
 function toScriptLiteral(value: MiniAppState): string {
-  return JSON.stringify(value).replace(/</g, '\\u003c');
+  return JSON.stringify(value).replaceAll('<', String.raw`\u003c`);
 }
 
 /**

@@ -88,7 +88,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         maxValue="2026-04-13T01:00:00.000Z"
       />,
     );
-    const plain = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+    const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
     expect(plain(container.querySelector('.ui-date-time-field__previous')?.textContent)).toBe(
       'Apr 13, 2026, 12:00 AM',
     );

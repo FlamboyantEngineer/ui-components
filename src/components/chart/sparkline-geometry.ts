@@ -63,7 +63,7 @@ function toLine(run: readonly SparklinePoint[]): string {
 
 function toArea(run: readonly SparklinePoint[], baseline: number): string {
   const first = requireDefined(run[0]);
-  const last = requireDefined(run[run.length - 1]);
+  const last = requireDefined(run.at(-1));
   return `${toLine(run)}L${last.x},${baseline}L${first.x},${baseline}Z`;
 }
 
@@ -75,7 +75,7 @@ function findMarkedPoints(points: readonly SparklinePoint[]): SparklineGeometry[
     if (point.value < min.value) min = point;
     if (point.value > max.value) max = point;
   }
-  return { min, max, last: requireDefined(points[points.length - 1]) };
+  return { min, max, last: requireDefined(points.at(-1)) };
 }
 
 /**

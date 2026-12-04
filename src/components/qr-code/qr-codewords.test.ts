@@ -11,7 +11,7 @@ describe('QR codewords', () => {
   it('UIC-QR-CODE-1.1 knows the capacity of each version and level', () => {
     expect(countRawDataModules(1)).toBe(208);
     expect(countRawDataModules(7)).toBe(1568);
-    expect(countRawDataModules(40)).toBe(29648);
+    expect(countRawDataModules(40)).toBe(29_648);
     expect(countDataCodewords(1, 'low')).toBe(19);
     expect(countDataCodewords(1, 'high')).toBe(9);
     expect(countDataCodewords(40, 'low')).toBe(2956);

@@ -21,7 +21,7 @@ function Editor({ initialValue = source }: { initialValue?: string }) {
 
 /** Matches exactly `text`, so a check of the copy's text is not a check of a part of it. */
 function exactly(text: string) {
-  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  return new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
 }
 
 function highlight(container: HTMLElement) {

@@ -450,7 +450,7 @@ describe('Carousel', () => {
     );
     expect(screen.getByRole('button', { name: 'Start automatic slide show' })).toBeInTheDocument();
     act(() => {
-      vi.advanceTimersByTime(20000);
+      vi.advanceTimersByTime(20_000);
     });
     expect(shown(container)).toBe('Lisbon');
     expect(root(container)).not.toHaveAttribute('data-rotating');

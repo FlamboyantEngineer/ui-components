@@ -180,7 +180,7 @@ function longLineEnd(source: string, offset: number): number | null {
 function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): CodeScanStep {
   const rules = syntax.map((rule) => ({
     ...rule,
-    pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replace(/[gy]/g, '') + 'y'),
+    pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replaceAll(/[gy]/g, '') + 'y'),
   }));
   const matchAt = (source: string, offset: number) => {
     for (const rule of rules) {

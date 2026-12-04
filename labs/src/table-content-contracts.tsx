@@ -79,9 +79,7 @@ export function ContentWidths() {
           />
         ) : null}
       </div>
-      <output role="status" aria-label="Content column resize">
-        {resized}
-      </output>
+      <output aria-label="Content column resize">{resized}</output>
     </div>
   );
 }
@@ -118,9 +116,7 @@ export function GroupedReordering() {
           },
         }}
       />
-      <output role="status" aria-label="Grouped move">
-        {last}
-      </output>
+      <output aria-label="Grouped move">{last}</output>
     </div>
   );
 }

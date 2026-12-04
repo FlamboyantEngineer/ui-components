@@ -96,7 +96,7 @@ test.describe('Button asynchronous actions', () => {
       await expect(pending).toHaveAccessibleDescription('Publish the draft Control Enter', {
         timeout: 2000,
       });
-    }).toPass({ timeout: 20000 });
+    }).toPass({ timeout: 20_000 });
     await lab.expectAccessible();
   });
 

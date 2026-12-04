@@ -77,7 +77,7 @@ describe('RelativeTime', () => {
     expect(time).toHaveAttribute('tabindex', '0');
     await user.tab();
     expect(time).toHaveFocus();
-    expect(tooltip()?.textContent?.replace(/\s/g, ' ')).toBe('May 21, 2026 at 9:00 AM');
+    expect(tooltip()?.textContent?.replaceAll(/\s/g, ' ')).toBe('May 21, 2026 at 9:00 AM');
     expect(tooltip()).toHaveClass('ui-tooltip', 'ui-relative-time__tooltip');
     expect(time).toHaveAttribute('aria-describedby', tooltip()?.id);
     expectHooksMatchSpec(document.body, 'RELATIVE-TIME', { slots: ['tooltip'] });
@@ -95,7 +95,7 @@ describe('RelativeTime', () => {
     await user.pointer({ target: document.body });
     await user.hover(time);
     await advance(500);
-    expect(tooltip()?.textContent?.replace(/\s/g, ' ')).toBe('May 23, 2026, 9:00 AM');
+    expect(tooltip()?.textContent?.replaceAll(/\s/g, ' ')).toBe('May 23, 2026, 9:00 AM');
   });
 
   it('UIC-RELATIVE-TIME-3.1 adds no tooltip or tab stop when off or already absolute', () => {

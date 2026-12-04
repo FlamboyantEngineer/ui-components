@@ -99,7 +99,7 @@ function rangeRelation(range: DateRangeValue, today: string): RelativeDateRelati
 }
 
 /** The calendar day of a moment in `timeZone` (the device's without one), as `YYYY-MM-DD`. */
-export function toZonedDay(now: Date, timeZone?: string | undefined): string {
+export function toZonedDay(now: Date, timeZone?: string): string {
   return toDay(now, timeZone).toString();
 }
 

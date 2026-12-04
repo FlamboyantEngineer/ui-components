@@ -179,7 +179,7 @@ function Affixes() {
       <UiProvider locale="en-IN">
         <NumberField
           label="Budget"
-          defaultValue={1250000}
+          defaultValue={1_250_000}
           startAdornment="₹"
           data-lab-field="lakh"
         />

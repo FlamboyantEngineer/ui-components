@@ -66,7 +66,7 @@ function transformText(text: string, transform: string): string {
   if (transform === 'uppercase') return text.toLocaleUpperCase();
   if (transform === 'lowercase') return text.toLocaleLowerCase();
   if (transform === 'capitalize') {
-    return text.replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) =>
+    return text.replaceAll(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) =>
       space.concat(letter.toLocaleUpperCase()),
     );
   }

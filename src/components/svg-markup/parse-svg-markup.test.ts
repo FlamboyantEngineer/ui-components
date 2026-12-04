@@ -192,7 +192,7 @@ describe('parseSvgMarkup', () => {
       "'unclosed",
     ];
     const tree = parse(
-      `<svg>${dropped.map((value) => `<rect fill="${value.replace(/"/g, '&quot;')}"/>`).join('')}</svg>`,
+      `<svg>${dropped.map((value) => `<rect fill="${value.replaceAll('"', '&quot;')}"/>`).join('')}</svg>`,
     );
     expect(tree.children.map((node) => element(node).attributes)).toEqual(dropped.map(() => ({})));
   });

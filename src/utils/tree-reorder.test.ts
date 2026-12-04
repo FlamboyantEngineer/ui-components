@@ -489,7 +489,7 @@ describe('deep trees', () => {
     id: number | string;
     children?: Node[];
   }
-  const depth = 20000;
+  const depth = 20_000;
   /** A chain `depth` items deep, every item expanded. */
   function chain(): Node {
     let branch: Node = { id: depth, children: [] };

@@ -76,7 +76,7 @@ export function composedDataSlot(className: string | undefined): string | undefi
 const dataAttributeName = /^data-[a-z0-9]+(?:[-:_.][a-z0-9]+)*$/i;
 
 function toKebabCase(key: string): string {
-  return key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
 // Hook keys are a small fixed vocabulary, read on every render of every hooked element.

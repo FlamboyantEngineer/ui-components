@@ -92,7 +92,7 @@ function parseLine(line: string, category: EmojiCategory): NativeEmoji {
 
 /** A glyph without skin tone modifiers or variation selectors. */
 export function plainGlyph(key: string): string {
-  return key.replace(anyToneModifier, '').replace(variationSelector, '');
+  return key.replaceAll(anyToneModifier, '').replaceAll(variationSelector, '');
 }
 
 /** The emoji a recent key names: a custom `:shortcode:` as is, a glyph without tone or variation. */
@@ -102,7 +102,7 @@ function normalizeRecentKey(key: string): string {
 
 /** The code points of a glyph in upper-case hex, joined by `-`, without variation selectors. */
 export function toHexcode(unicode: string): string {
-  return Array.from(unicode.replace(variationSelector, ''), (point) =>
+  return Array.from(unicode.replaceAll(variationSelector, ''), (point) =>
     (point.codePointAt(0) ?? 0).toString(16).toUpperCase(),
   ).join('-');
 }

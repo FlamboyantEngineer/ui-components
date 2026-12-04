@@ -16,7 +16,7 @@ describe('Markdown wide tables', () => {
       const width = 128;
       const header = Array.from({ length: width }, (_, column) => `Column ${column + 1}`);
       const row = Array.from({ length: width }, (_, column) => `Value ${column + 1}`);
-      row[0] = 'A\\|B';
+      row[0] = String.raw`A\|B`;
       row[width - 1] = '`c\\|d`';
       const text = [
         `|${header.join('|')}|`,

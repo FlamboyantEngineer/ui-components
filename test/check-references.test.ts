@@ -15,7 +15,7 @@ function encode(source: string, flags = 'i') {
 
 // A made-up denylist, so the test exercises the scanner without naming any real term.
 const sampleDenylist = [
-  encode('forbidden[\\s_-]?word'),
+  encode(String.raw`forbidden[\s_-]?word`),
   encode('(^|[^a-z0-9-])zz-'),
   encode('quux', 'gi'),
 ];

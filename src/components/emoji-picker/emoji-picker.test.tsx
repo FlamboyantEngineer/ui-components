@@ -347,7 +347,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
         'smileys',
         ...Array.from(
           { length: 40 },
-          (_, index) => `${String.fromCodePoint(0x1f600 + index)}||face ${index}|face_${index}|`,
+          (_, index) => `${String.fromCodePoint(0x1_f6_00 + index)}||face ${index}|face_${index}|`,
         ),
       ].join('\n'),
     );

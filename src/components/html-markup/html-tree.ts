@@ -191,7 +191,7 @@ function closeElement(stack: Stack, tag: string): void {
 function addText(stack: Stack, text: string): void {
   const parent = currentOpen(stack);
   if (tableContexts.has(parent.tag)) return;
-  const last = parent.children[parent.children.length - 1];
+  const last = parent.children.at(-1);
   if (typeof last === 'string') parent.children[parent.children.length - 1] = last + text;
   else parent.children.push(text);
 }

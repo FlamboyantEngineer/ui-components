@@ -20,12 +20,12 @@ type GroupCells = ReturnType<typeof groupColumnCells>;
 /** The group header row of a static table: cells spanning their columns' tracks. */
 function StaticGroupRow({ cells }: { cells: GroupCells }) {
   return (
-    <tr role="row">
+    <tr>
       {cells.map(({ key, group, span }) =>
         group ? (
           <th
             key={key}
-            role="columnheader"
+
             scope="colgroup"
             colSpan={span}
             className={hooks.slotClass('column-group')}

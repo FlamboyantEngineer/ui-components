@@ -80,7 +80,7 @@ describe('PDF search', () => {
       },
     );
     const page = { text: 'a'.repeat(count), starts, lengths: Array<number>(count).fill(1) };
-    const matches = Array.from({ length: 1_000 }, (_, index) => ({
+    const matches = Array.from({ length: 1000 }, (_, index) => ({
       pageIndex: 0,
       start: index * 20,
       end: index * 20 + 1,

@@ -416,7 +416,7 @@ describe('DiagramCanvas', () => {
     expect(onViewportChange).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 100 }));
     await userEvent.keyboard('{Shift>}+{/Shift}');
     expect(onViewportChange).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 125 }));
-    fireEvent.wheel(viewportOf(container), { deltaY: 100000, metaKey: true });
+    fireEvent.wheel(viewportOf(container), { deltaY: 100_000, metaKey: true });
     expect(onViewportChange).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 25 }));
   });
 

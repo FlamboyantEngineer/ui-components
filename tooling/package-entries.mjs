@@ -18,15 +18,17 @@ function readTargets(value) {
  */
 export function findPackageEntries(root, directory, paths, kind) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const extension = kind === 'source' ? '\\.tsx?' : '\\.d\\.ts';
+  const extension = kind === 'source' ? String.raw`\.tsx?` : String.raw`\.d\.ts`;
   const patterns = new Set();
   for (const target of readTargets(manifest.exports)) {
     const path = /^\.\/dist\/(.+)\.(?:d\.ts|js)$/.exec(target)?.[1];
     if (!path) continue;
     const escaped = path
       .split('*')
-      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .reduce((pattern, part, index) => `${pattern}${index === 1 ? '(.*)' : '\\1'}${part}`);
+      .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+      .reduce(
+        (pattern, part, index) => `${pattern}${index === 1 ? '(.*)' : String.raw`\1`}${part}`,
+      );
     patterns.add(`^${escaped}${extension}$`);
   }
   const matchers = [...patterns].map((pattern) => new RegExp(pattern));

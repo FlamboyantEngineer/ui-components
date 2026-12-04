@@ -39,7 +39,7 @@ interface TagValues {
 const lineBreak = String.raw`\r\n?|\n`;
 
 function escapePattern(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /** The pattern of each set of delimiters, built once: typing tests the text on every key. */

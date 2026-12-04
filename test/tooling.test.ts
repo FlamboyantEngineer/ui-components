@@ -296,7 +296,7 @@ describe('shared tooling', () => {
     ]);
     expect(source.rules?.['simple-import-sort/imports']).toEqual([
       2,
-      { groups: [['^\\u0000', '^node:', '^@?\\w', '^']] },
+      { groups: [[String.raw`^\u0000`, '^node:', String.raw`^@?\w`, '^']] },
     ]);
     const script = (await eslint.calculateConfigForFile('tooling/bin.mjs')) as Linter.Config;
     expect(script.languageOptions?.globals).toHaveProperty('process');

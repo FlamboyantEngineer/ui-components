@@ -65,7 +65,7 @@ it('UIC-PDF-VIEWER-3.7 rejects invalid ladders and clamps fitted zooms', () => {
     resolveZoomPercent({
       zoom: 'page-fit',
       page: a5,
-      available: { width: 10000, height: 10000 },
+      available: { width: 10_000, height: 10_000 },
       zoomLevels,
     }),
   ).toBe(150);

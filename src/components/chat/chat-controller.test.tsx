@@ -380,22 +380,22 @@ describe('useChatController runs', () => {
   });
 
   it('UIC-CHAT-12.7 times reasoning and tool calls the stream leaves untimed, by the provider clock', async () => {
-    let now = 1_000;
+    let now = 1000;
     // The provider clock times them, and dates the messages.
     const { result, at } = renderController({}, () => new Date(now));
     act(() => result.current.send('Plan dinner'));
     expect(result.current.messages.map((message) => message.createdAt)).toEqual([
-      new Date(1_000).toISOString(),
-      new Date(1_000).toISOString(),
+      new Date(1000).toISOString(),
+      new Date(1000).toISOString(),
     ]);
     await push(at(), { type: 'reasoning-delta', id: 'r1', text: 'Hmm' });
-    now = 3_500;
+    now = 3500;
     await push(at(), { type: 'tool-call', id: 'call-1', name: 'search_recipes' });
-    now = 4_700;
+    now = 4700;
     await push(at(), { type: 'tool-result', id: 'call-1', result: [] }, { type: 'finish' });
     expect(result.current.messages[1]?.parts).toMatchObject([
-      { type: 'reasoning', status: 'complete', durationMs: 2_500 },
-      { type: 'tool-call', status: 'succeeded', durationMs: 1_200 },
+      { type: 'reasoning', status: 'complete', durationMs: 2500 },
+      { type: 'tool-call', status: 'succeeded', durationMs: 1200 },
     ]);
   });
 

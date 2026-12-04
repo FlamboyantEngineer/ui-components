@@ -27,7 +27,7 @@ export interface TextDiffExcerptOptions {
 function splitsPair(text: string, at: number): boolean {
   const before = text.charCodeAt(at - 1);
   const after = text.charCodeAt(at);
-  return before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+  return before >= 0xd8_00 && before <= 0xdb_ff && after >= 0xdc_00 && after <= 0xdf_ff;
 }
 
 function shorten(value: string, limit: number, keepEnd: boolean): string {

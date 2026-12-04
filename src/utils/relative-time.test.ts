@@ -17,7 +17,7 @@ const hour = 60 * minute;
 /** A local moment as a UTC ISO text, as a server would send it. */
 const at = (hours: number, minutes: number, seconds = 0) =>
   new Date(2026, 4, 23, hours, minutes, seconds).toISOString();
-const plain = (text: string | undefined) => text?.replace(/\s/g, ' ');
+const plain = (text: string | undefined) => text?.replaceAll(/\s/g, ' ');
 
 describe('describeRelativeTime', () => {
   it('UIC-RELATIVE-TIME-2.1 words instants within a day in seconds and says when the words change', () => {

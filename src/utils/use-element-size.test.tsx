@@ -133,7 +133,7 @@ async function mount(
   return root;
 }
 
-const latest = () => sizes[sizes.length - 1] ?? null;
+const latest = () => sizes.at(-1) ?? null;
 
 test('UIC-MEASUREMENT-2.1 is null until measured, applies the first report at once and coalesces later ones per frame', async () => {
   await mount();

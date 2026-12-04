@@ -15,7 +15,9 @@ test.describe('Math Preview lab', () => {
       if (display === 'display') await expect(math).toHaveAttribute('display', 'block');
       else await expect(math).not.toHaveAttribute('display', 'block');
       await expect(preview('invalid')).toHaveAttribute('data-status', 'invalid');
-      await expect(preview('invalid').locator('.ui-math-preview__source')).toHaveText('\\frac{1}{');
+      await expect(preview('invalid').locator('.ui-math-preview__source')).toHaveText(
+        String.raw`\frac{1}{`,
+      );
       await expect(preview('empty')).toHaveAttribute('data-status', 'empty');
       await expect(preview('too long').locator('.ui-math-preview__error')).toContainText('10');
     }
@@ -49,17 +51,17 @@ test.describe('Math Preview lab', () => {
     await expect(root).toHaveAttribute('data-status', 'ready');
     await input.click();
     await page.keyboard.press('ControlOrMeta+End');
-    await page.keyboard.type(' + \\frac{');
+    await page.keyboard.type(String.raw` + \frac{`);
     await expect(root).toHaveAttribute('data-status', 'invalid');
     await expect(demo.locator('.ui-math-field__status')).not.toBeEmpty();
     await expect(input).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(input).toHaveValue('\\int_0^1 x^2 \\, dx = \\frac{1}{3}');
+    await expect(input).toHaveValue(String.raw`\int_0^1 x^2 \, dx = \frac{1}{3}`);
     await expect(root).toHaveAttribute('data-status', 'ready');
     await page.keyboard.type(' + 1');
     await page.getByRole('heading', { name: 'Math field' }).click();
     await expect(demo.locator('[data-lab-output="Committed source"]')).toHaveText(
-      '\\int_0^1 x^2 \\, dx = \\frac{1}{3} + 1',
+      String.raw`\int_0^1 x^2 \, dx = \frac{1}{3} + 1`,
     );
   });
 
@@ -185,12 +187,12 @@ test.describe('Math Preview lab', () => {
       /^<math xmlns="http:\/\/www.w3.org\/1998\/Math\/MathML"/,
     );
     expect(equation['text/plain']).toContain(
-      '<annotation encoding="application/x-tex">\\frac{a}{b}</annotation>',
+      String.raw`<annotation encoding="application/x-tex">\frac{a}{b}</annotation>`,
     );
     expect(equation['text/html']).toContain('<mfrac>');
     await demo.getByRole('button', { name: 'Copy LaTeX' }).click();
     await expect(result).toHaveText('source: true');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('\\frac{a}{b}');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(String.raw`\frac{a}{b}`);
     await demo.getByRole('button', { name: 'Copy as image' }).click();
     await expect(result).toHaveText('image: true');
     const image = await read();

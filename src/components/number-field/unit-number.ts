@@ -67,7 +67,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
   if (known) return known;
   const formatter = new Intl.NumberFormat(locale, options);
   // A small number's negative exponent shows the exponent's minus sign too.
-  const parts = [...formatter.formatToParts(-12345.6), ...formatter.formatToParts(-0.000123)];
+  const parts = [...formatter.formatToParts(-12_345.6), ...formatter.formatToParts(-0.000123)];
   const find = (type: string, fallback: string) =>
     parts.find((part) => part.type === type)?.value ?? fallback;
   const { numberingSystem } = formatter.resolvedOptions();
@@ -80,7 +80,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     .join('');
   const digits =
     numberingSystem === 'latn' ? [] : [...'0123456789'].map((d) => digitFormat.format(+d));
-  const exponent = find('exponentSeparator', '').replace(spaces, '');
+  const exponent = find('exponentSeparator', '').replaceAll(spaces, '');
   const notation: NumberNotation = {
     group: find('group', ''),
     decimal: find('decimal', decimal),
@@ -90,7 +90,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     exponentMinus: find('exponentMinusSign', '-'),
     affixes: parts
       .filter((part) => !numberParts.has(part.type) && !exponentParts.test(part.type))
-      .map((part) => part.value.replace(spaces, '').replace(/[()]/g, ''))
+      .map((part) => part.value.replaceAll(spaces, '').replaceAll(/[()]/g, ''))
       .filter((value) => value !== ''),
     accounting: literals.includes('(') && literals.includes(')'),
     scale: options.style === 'percent' ? 100 : 1,
@@ -127,13 +127,13 @@ export function parseLocaleNumber(
   if (hasMalformedGrouping(text, locale)) return Number.NaN;
   const notation = readNotation(locale, options);
   const { group, decimal, minus, digits, affixes, accounting, scale } = notation;
-  let plain = text.replace(spaces, '');
+  let plain = text.replaceAll(spaces, '');
   for (const affix of affixes) plain = plain.replaceAll(affix, '');
   // The exponent separator may hold the locale's digits (`×۱۰^`), so it goes before they do.
   for (const exponent of notation.exponents) plain = plain.replaceAll(exponent, 'e');
   plain = toAsciiDigits(plain, digits);
   plain = plain.replaceAll(notation.exponentMinus, '-');
-  const groupSign = group.replace(spaces, '');
+  const groupSign = group.replaceAll(spaces, '');
   if (groupSign && groupSign !== decimal) plain = plain.replaceAll(groupSign, '');
   plain = plain.replaceAll(minus, '-').replaceAll('\u2212', '-').replace(decimal, '.');
   let sign = 1;

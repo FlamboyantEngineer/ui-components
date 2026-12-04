@@ -30,7 +30,7 @@ describe('text masks', () => {
   it('UIC-MASKED-TEXT-FIELD-1.1 reads tokens, escaped literals and upper-case letters', () => {
     expect(maskText('ab12', reference)).toBe('AB');
     expect(maskText('abc12', reference)).toBe('ABC-12');
-    const escaped = parseTextMask('\\9-99');
+    const escaped = parseTextMask(String.raw`\9-99`);
     expect(escaped.size).toBe(2);
     expect(maskText('12', escaped)).toBe('9-12');
     expect(maskPlaceholder(phone)).toBe('(___) ___-____');

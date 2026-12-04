@@ -185,7 +185,7 @@ export function publishView(runtime: TranscriptRuntime, settings: TranscriptSett
  */
 export function readMessageText(runtime: TranscriptRuntime, key: string): string {
   const element = runtime.registry.content(key) ?? runtime.registry.element(key);
-  return (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return (element?.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
 }
 
 /** Starts over for another conversation. */

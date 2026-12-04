@@ -6,7 +6,7 @@ import type {
   LinkedChartSample,
 } from '../../src/components/chart/index.js';
 
-const count = 24576;
+const count = 24_576;
 const samples = Array.from({ length: count }, (_, i) => {
   const reference = Math.sin(i / 1000) * 2;
   const y =
@@ -14,7 +14,7 @@ const samples = Array.from({ length: count }, (_, i) => {
       ? 5
       : i === 8101
         ? -5
-        : i >= 10000 && i < 10200
+        : i >= 10_000 && i < 10_200
           ? null
           : reference + 0.08 * Math.cos(i / 14);
   return { x: i * 4e-11, y, lower: reference - 0.25, upper: reference + 0.25 };

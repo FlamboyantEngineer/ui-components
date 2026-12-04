@@ -181,7 +181,7 @@ describe('Badge', () => {
   it('UIC-BADGE-3.1 UIC-COUNT-1.4 writes counts in the provider locale digits and grouping', () => {
     const { container, rerender } = render(
       <UiProvider locale="fr-FR">
-        <Badge count={12345} />
+        <Badge count={12_345} />
       </UiProvider>,
     );
     const label = () => container.querySelector('.ui-badge__label')?.textContent;

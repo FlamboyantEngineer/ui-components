@@ -69,7 +69,7 @@ mountLab(
               aria-label={`Reactions, ${locale}`}
               reactions={[
                 { emoji: '👍', count: 1234, people: ['Maria Santos'] },
-                { emoji: '🎉', count: 56789 },
+                { emoji: '🎉', count: 56_789 },
               ]}
             />
           </UiProvider>

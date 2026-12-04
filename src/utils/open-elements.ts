@@ -15,7 +15,7 @@ export function createOpenElements<T>(root: T): OpenElements<T> {
 }
 
 export function currentOpen<T>({ elements }: OpenElements<T>): T {
-  return elements[elements.length - 1] as T;
+  return elements.at(-1) as T;
 }
 
 export function pushOpen<T>(open: OpenElements<T>, element: T, name: string): void {

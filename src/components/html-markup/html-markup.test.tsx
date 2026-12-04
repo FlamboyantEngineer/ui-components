@@ -50,8 +50,8 @@ describe('HtmlMarkup', () => {
     );
     for (const file of ['html-markup.tsx', 'sanitize-html.ts', 'html-tree.ts']) {
       const code = readFileSync(join(process.cwd(), 'src/components/html-markup', file), 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/[^\n]*/g, '');
+        .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+        .replaceAll(/\/\/[^\n]*/g, '');
       expect(code).not.toMatch(/dangerouslySetInnerHTML|innerHTML|DOMParser|document\./);
     }
   });

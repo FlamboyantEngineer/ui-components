@@ -39,8 +39,8 @@ export interface PdfMatchRange {
 
 const combiningMarks = /\p{M}/gu;
 // A letter, mark, digit or underscore on either side of a match makes it part of a longer word.
-const wordBefore = '(?<![\\p{L}\\p{M}\\p{N}_])';
-const wordAfter = '(?![\\p{L}\\p{M}\\p{N}_])';
+const wordBefore = String.raw`(?<![\p{L}\p{M}\p{N}_])`;
+const wordAfter = String.raw`(?![\p{L}\p{M}\p{N}_])`;
 
 /** Each page's text folded by `foldAccents`, kept while the page is, so a new query folds nothing. */
 const foldedTexts = new WeakMap<PdfPageText, string>();
@@ -52,7 +52,7 @@ const foldedTexts = new WeakMap<PdfPageText, string>();
 function foldAccents(text: string): string {
   let folded = '';
   for (const character of text) {
-    const base = character.normalize('NFD').replace(combiningMarks, '');
+    const base = character.normalize('NFD').replaceAll(combiningMarks, '');
     folded += base.length === character.length ? base : character;
   }
   return folded;
@@ -66,12 +66,12 @@ function readFoldedText(page: PdfPageText): string {
   return folded;
 }
 
-const trailingMarks = '\\p{M}*';
+const trailingMarks = String.raw`\p{M}*`;
 
 /** A folded query character can match the original syllable or its decomposed letters. */
 function accentPattern(character: string): string {
   if (character.charCodeAt(0) < 128) return escapeRegExp(character) + trailingMarks;
-  const base = character.normalize('NFD').replace(combiningMarks, '');
+  const base = character.normalize('NFD').replaceAll(combiningMarks, '');
   const letters = [...base].map((letter) => escapeRegExp(letter) + trailingMarks).join('');
   // Page folding preserves characters such as Hangul whose decompositions would move offsets.
   return base.length === character.length
@@ -84,11 +84,13 @@ function accentPattern(character: string): string {
  * may follow each character, so a decomposed accent in the page's text matches too.
  */
 function createQueryPattern(query: string, options: PdfSearchOptions): RegExp | null {
-  const text = options.ignoreAccents ? query.normalize('NFC').replace(combiningMarks, '') : query;
+  const text = options.ignoreAccents
+    ? query.normalize('NFC').replaceAll(combiningMarks, '')
+    : query;
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
   const pattern = options.ignoreAccents ? accentPattern : escapeRegExp;
-  const body = words.map((word) => [...word].map(pattern).join('')).join('\\s+');
+  const body = words.map((word) => [...word].map(pattern).join('')).join(String.raw`\s+`);
   const source = options.wholeWords ? `${wordBefore}${body}${wordAfter}` : body;
   return new RegExp(source, options.matchCase ? 'gu' : 'giu');
 }

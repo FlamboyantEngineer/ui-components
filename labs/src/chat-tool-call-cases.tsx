@@ -213,7 +213,7 @@ export function ChatToolCallCases() {
           axes={{ letter: letterCases, status: ['running', 'succeeded'] }}
           render={({ letter, status }) => (
             <ChatToolCall
-              id={`letter-${letter.replace(/\W+/g, '-')}-${status}`}
+              id={`letter-${letter.replaceAll(/\W+/g, '-')}-${status}`}
               {...letterCalls[letter]}
               variant="row"
               status={status}

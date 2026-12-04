@@ -99,7 +99,7 @@ export function useElementSize(
     let frame: number | null = null;
     let pending: ElementSize | null = null;
     onEntries.current = (entries) => {
-      const entry = entries[entries.length - 1];
+      const entry = entries.at(-1);
       if (!entry || entry.target !== element) return;
       lastEntry.current = entry;
       const next = readSize(entry, element, box);

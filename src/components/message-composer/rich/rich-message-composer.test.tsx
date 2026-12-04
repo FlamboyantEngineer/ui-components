@@ -447,7 +447,7 @@ describe('RichMessageComposer', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-3.6 starts a fresh undo history for another draft owner with the same text', async () => {
-    let now = 1_000;
+    let now = 1000;
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
     const user = userEvent.setup();
     const publicText = { text: 'public', tokens: [] };
@@ -461,7 +461,7 @@ describe('RichMessageComposer', () => {
     await user.click(box());
     await user.keyboard('Secret');
     // A later edit is another step of the history: it brings the shown text back to `public`.
-    now += 5_000;
+    now += 5000;
     await user.keyboard('{Control>}a{/Control}{Backspace}public');
     expect(box()).toHaveTextContent(/^public$/);
     // The same owner keeps its history across renders.

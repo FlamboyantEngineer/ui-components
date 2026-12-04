@@ -32,7 +32,7 @@ describe('code decoration segments', () => {
 
   it('UIC-CODE-EDITOR-3.4 reads each diagnostic a bounded number of times for many marked tokens', () => {
     let reads = 0;
-    const length = 10000;
+    const length = 10_000;
     const marks: CodeDecorations['marks'] = Array.from({ length }, (_, start) => ({
       get start() {
         reads += 1;
