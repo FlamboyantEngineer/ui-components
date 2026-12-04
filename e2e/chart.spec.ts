@@ -330,7 +330,7 @@ test('UIC-CHART-4.7 writes units per series, compact axis labels and a custom to
   await expect(page.getByRole('tooltip')).toHaveCount(0);
 });
 
-test('UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series and keeps the drawing across frame renders', async ({
+test('UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series by itself and keeps the drawing across frame renders', async ({
   page,
   lab,
 }) => {
@@ -345,7 +345,7 @@ test('UIC-CHART-6.6 UIC-CHART-1.5 downsamples a dense series and keeps the drawi
   await demo.getByText('Show summary').click();
   await expect(demo.locator('.ui-chart__summary')).toContainText('19,600 values');
   await expect(points.first()).toHaveAttribute('data-lab-mark', 'kept');
-  await demo.getByText('Downsample').click();
+  await demo.getByText('Draw every value').click();
   await expect(points).toHaveCount(19_600);
   await demo.getByRole('button', { name: 'Show as table' }).click();
   await expect(demo.getByRole('row')).toHaveCount(20_001);

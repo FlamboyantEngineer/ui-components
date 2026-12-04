@@ -130,6 +130,21 @@ describe('resolveBarGeometry', () => {
     expect(geometry.bars.slice(3).every((bar) => bar.width === 0)).toBe(true);
   });
 
+  it('UIC-CHART-5.1 leaves out ticks past the largest number, so none repeats', () => {
+    const geometry = large(
+      [
+        { id: 0, values: [Number.MAX_VALUE, -Number.MAX_VALUE] },
+        { id: 1, values: [Number.MAX_VALUE, -1] },
+      ],
+      { height: 240 },
+    );
+    const values = geometry.values.ticks().map((tick) => tick.value);
+    expect(values.length).toBeGreaterThan(1);
+    expect(values.every(Number.isFinite)).toBe(true);
+    expect(new Set(values).size).toBe(values.length);
+    expect(geometry.values.ticks().some((tick) => tick.label.includes('∞'))).toBe(false);
+  });
+
   it('UIC-CHART-5.1 keeps grouped huge values and ordinary stacks exact', () => {
     const grouped = large(
       [
