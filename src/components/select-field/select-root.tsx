@@ -1,6 +1,7 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, type Ref, useRef } from 'react';
+import { type CSSProperties, type ReactNode, type Ref, type RefAttributes, useRef } from 'react';
+import type { Key } from '../../core/props.js';
 import {
   ButtonContext,
   CollectionBuilder,
@@ -13,7 +14,6 @@ import {
   PopoverContext,
   Provider,
   SelectContext,
-  type SelectProps as AriaSelectProps,
   SelectStateContext,
   SelectValueContext,
   TextContext,
@@ -21,16 +21,26 @@ import {
   useSelect,
   useSelectState,
 } from '../../primitives/index.js';
+import type { toAriaControlProps } from '../field/field.js';
 
 type Mode = 'single' | 'multiple';
 
-/** The props a select field gives its root, React Aria's `Select` props with plain children. */
-interface SelectRootProps extends Omit<
-  AriaSelectProps<object, Mode>,
-  'children' | 'className' | 'style'
-> {
+type SelectRootValue = Key | Key[] | null;
+
+/**
+ * The props a select field gives its root, in the library's own types: the control's description
+ * and states, the choice and the open state. React Aria's `Select` props accept every one of them.
+ */
+interface SelectRootProps extends ReturnType<typeof toAriaControlProps> {
   className?: string | undefined;
   style?: CSSProperties | undefined;
+  selectionMode: Mode;
+  value: SelectRootValue;
+  onChange: (value: SelectRootValue) => void;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  allowsEmptyCollection?: boolean | undefined;
+  autoFocus?: boolean | undefined;
   /** The trigger and the list; the list's items build the collection. */
   children: ReactNode;
 }
@@ -43,16 +53,14 @@ const clearedInPopover = [LabelContext, ButtonContext, TextContext];
  * (`FieldFormValue`) and validates through the field, so the hidden copy of every option only cost
  * a DOM node per option and a form reset of its own.
  */
-export const SelectRoot = createHideableComponent(function SelectRoot(
-  props: SelectRootProps,
-  ref: Ref<HTMLDivElement>,
-) {
-  return (
-    <CollectionBuilder content={props.children}>
-      {(collection) => <SelectRootInner props={props} collection={collection} rootRef={ref} />}
-    </CollectionBuilder>
-  );
-});
+export const SelectRoot: (props: SelectRootProps & RefAttributes<HTMLDivElement>) => ReactNode =
+  createHideableComponent(function SelectRoot(props: SelectRootProps, ref: Ref<HTMLDivElement>) {
+    return (
+      <CollectionBuilder content={props.children}>
+        {(collection) => <SelectRootInner props={props} collection={collection} rootRef={ref} />}
+      </CollectionBuilder>
+    );
+  });
 
 type SelectCollection = Parameters<Parameters<typeof CollectionBuilder>[0]['children']>[0];
 

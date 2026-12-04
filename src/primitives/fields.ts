@@ -3,7 +3,6 @@
 // Inputs, text, number and search fields, choices, sliders, selects, comboboxes and forms.
 
 export { useSelect, useSlider } from 'react-aria';
-export type { SelectProps } from 'react-aria-components';
 export {
   Checkbox,
   CheckboxContext,

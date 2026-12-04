@@ -188,7 +188,6 @@ export {
   SearchField,
   Select,
   SelectContext,
-  type SelectProps,
   SelectStateContext,
   SelectValue,
   SelectValueContext,
