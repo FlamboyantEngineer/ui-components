@@ -3,6 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
+import { Announcer } from '../announcer/announcer.js';
 import { FieldScopeContext } from '../field/field-scope.js';
 import { MaskedTextField, type MaskedTextFieldProps } from './masked-text-field.js';
 
@@ -169,5 +171,105 @@ describe('MaskedTextField', () => {
     );
     expect(textbox()).toBeDisabled();
     expect(formValue('phone')).toBeNull();
+  });
+  it('UIC-MASKED-TEXT-FIELD-2.1 refuses a key typed into a full mask without a selection', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Phone defaultValue="5551234567" onChange={onChange} />);
+    const input = textbox();
+    await user.click(input);
+    input.setSelectionRange(2, 2);
+    await user.keyboard('9');
+    expect(input).toHaveValue('(555) 123-4567');
+    expect(input.selectionStart).toBe(2);
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard('{End}8');
+    expect(input).toHaveValue('(555) 123-4567');
+    expect(onChange).not.toHaveBeenCalled();
+    input.setSelectionRange(2, 3);
+    await user.keyboard('9');
+    expect(input).toHaveValue('(595) 123-4567');
+    expect(onChange).toHaveBeenLastCalledWith('5951234567');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 refuses a key into a full date or letter mask and inserts into a partial one', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <MaskedTextField label="Date" mask="9999-99-99" defaultValue="20240131" />
+        <MaskedTextField label="Reference" mask="AAA-9999" defaultValue="ABC1234" />
+        <MaskedTextField label="Partial" mask="AAA-9999" defaultValue="ABC123" />
+      </>,
+    );
+    const date = textbox('Date');
+    await user.click(date);
+    date.setSelectionRange(5, 5);
+    await user.keyboard('1');
+    expect(date).toHaveValue('2024-01-31');
+    const reference = textbox('Reference');
+    await user.click(reference);
+    reference.setSelectionRange(1, 1);
+    await user.keyboard('x');
+    expect(reference).toHaveValue('ABC-1234');
+    const partial = textbox('Partial');
+    await user.click(partial);
+    partial.setSelectionRange(5, 5);
+    await user.keyboard('9');
+    expect(partial).toHaveValue('ABC-1923');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 refuses a paste longer than the free slots whole and says so', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <Announcer>
+        <Phone description="Your mobile number" onChange={onChange} />
+      </Announcer>,
+    );
+    const input = textbox();
+    await user.click(input);
+    await user.paste('+1 (555) 123-4567');
+    expect(input).toHaveValue('');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveAccessibleDescription('Too long for this format. Nothing was pasted.');
+    expect(container).toHaveTextContent('Too long for this format. Nothing was pasted.');
+    await user.paste('555.123.4567');
+    expect(input).toHaveValue('(555) 123-4567');
+    expect(onChange).toHaveBeenLastCalledWith('5551234567');
+    expect(input).toHaveAccessibleDescription('Your mobile number');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 takes decimal digits of every script as ASCII digits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiProvider locale="ar-EG">
+        <Phone onChange={onChange} />
+        <MaskedTextField label="Code" mask="999999" />
+      </UiProvider>,
+    );
+    await user.click(textbox());
+    await user.keyboard('٥٥٥');
+    await user.paste('１２３४५६७');
+    expect(textbox()).toHaveValue('(555) 123-4567');
+    expect(onChange).toHaveBeenLastCalledWith('5551234567');
+    await user.click(textbox('Code'));
+    await user.paste('١٢٣٤٥٦');
+    expect(textbox('Code')).toHaveValue('123456');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.2 keeps the caret after a literal on Delete', async () => {
+    const user = userEvent.setup();
+    render(<Phone defaultValue="5551234567" />);
+    const input = textbox();
+    await user.click(input);
+    input.setSelectionRange(1, 1);
+    await user.keyboard('{Delete}');
+    expect(input).toHaveValue('(551) 234-567');
+    expect(input.selectionStart).toBe(1);
+    input.setSelectionRange(10, 10);
+    await user.keyboard('{Delete}');
+    expect(input).toHaveValue('(551) 234-67');
+    expect(input.selectionStart).toBe(10);
   });
 });
