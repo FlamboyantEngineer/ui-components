@@ -235,7 +235,7 @@ function LabelBadge({
   ...rest
 }: BadgeLabelProps) {
   const labelRef = useRef<HTMLSpanElement>(null);
-  const isCollapsed = useBadgeCollapse(labelRef, collapse);
+  const { isCollapsed, watch } = useBadgeCollapse(labelRef, collapse);
   const isStatus = variant === 'status';
   const role = isStatus && announce ? 'status' : undefined;
   const { name, hiddenText } = resolveLabelName({
@@ -264,6 +264,7 @@ function LabelBadge({
       </TruncationTooltip>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
+      {watch}
     </span>
   );
 }
