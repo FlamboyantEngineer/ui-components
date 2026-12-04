@@ -439,6 +439,23 @@ test.describe('Combobox lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-COMBOBOX-3.7 keeps naming its own pick after a later search', async ({ page, lab }) => {
+    await lab.open('combobox');
+    const area = section(page, 'Remote search');
+    const input = area.getByRole('combobox', { name: 'Search city' });
+    const listbox = page.getByRole('listbox');
+    await input.click();
+    await page.keyboard.type('par');
+    await listbox.getByRole('option', { name: 'Paris' }).click();
+    await expect(input).toHaveValue('Paris');
+    await input.fill('li');
+    await expect(listbox.getByRole('option')).toHaveText(['Lima', 'Lisbon']);
+    await page.keyboard.press('Escape');
+    await expect(input).toHaveValue('Paris');
+    await expect(area.getByRole('button', { name: 'Clear' })).toBeVisible();
+    await expect(area.locator('[data-lab-output="remote"]')).toHaveText('paris');
+  });
+
   test('UIC-COMBOBOX-5.1 UIC-COMBOBOX-5.3 merges overlapping remote pages on an initially open list', async ({
     page,
     lab,

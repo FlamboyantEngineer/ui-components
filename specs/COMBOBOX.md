@@ -150,10 +150,10 @@ Verification: `src/components/combobox/combobox.test.tsx`
 
 ### UIC-COMBOBOX-3.7 - Known options
 
-`knownOptions` shall name chosen ids the suggestions do not list now, such as the results of an earlier search: a chip shows the known option's label and icon, and a single combobox's input shows its label once the list is closed. A listed suggestion with the same id names it instead, and the known options are never listed: they join React Aria's collection only while the list is closed. An id neither names still shows itself on a chip and empties a single input.
+The combobox shall remember the option of every id it picked itself, single and multiple, and name the chosen ids from it once the suggestions no longer list them, such as after a later search with `loadItems` or a change of the caller's `items`: leaving the field (Tab, Escape or Enter) after typing a search that does not list the chosen option shows its label in the input again, with the clear button, and the submitted value stays that id. It keeps only the options of the current value. `knownOptions` shall name chosen ids that arrive from outside and the suggestions do not list now, such as a saved value: a chip shows the known option's label and icon, and a single combobox's input shows its label once the list is closed. A listed suggestion with the same id names it first, then `knownOptions`, then the remembered option, and neither is ever listed: they join React Aria's collection only while the list is closed. An id nothing names still shows itself on a chip and empties a single input.
 
-Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-options.ts`, `src/components/combobox/combobox-chips.tsx`
-Verification: `src/components/combobox/combobox-chips.test.tsx`, `src/components/people-picker/people-picker.test.tsx`
+Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-state.ts`, `src/components/combobox/combobox-picked-text.tsx`, `src/components/combobox/combobox-options.ts`, `src/components/combobox/combobox-chips.tsx`
+Verification: `src/components/combobox/combobox-picked.test.tsx`, `src/components/combobox/combobox-chips.test.tsx`, `src/components/people-picker/people-picker.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-3.8 - Chip part names
 
