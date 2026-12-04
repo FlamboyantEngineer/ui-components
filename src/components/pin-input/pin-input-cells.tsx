@@ -1,19 +1,12 @@
 'use client';
 
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ChangeEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Group, Input } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { containsFocus } from '../../utils/focus-target.js';
-import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { isComposingInput } from '../../utils/is-composing-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { createSlotRegistry, type SlotRegistry } from '../../utils/slot-registry.js';
 import {
@@ -23,6 +16,7 @@ import {
   type FieldState,
   toAriaControlProps,
 } from '../field/field.js';
+import { handleCellKey, useTabbableCell, useWholeSelection } from './pin-cell-keys.js';
 import {
   filterPinCharacters,
   findActivePinCell,
@@ -59,16 +53,6 @@ interface PinInputCellsProps {
   onComplete: ((value: string) => void) | undefined;
 }
 
-/** What a cell's keys need: where it is, where focus may go and how to erase. */
-interface CellKeyContext {
-  index: number;
-  value: string;
-  active: number;
-  isEditable: boolean;
-  focusCell(index: number): void;
-  erase(index: number): void;
-}
-
 export const pinInputHooks = createHooks('pin-input', ['group', 'cell', 'separator'], {
   root: 'input-otp',
   group: 'input-otp-group',
@@ -79,30 +63,6 @@ export const pinInputHooks = createHooks('pin-input', ['group', 'cell', 'separat
 const hooks = pinInputHooks;
 
 type CellSlots = SlotRegistry<'group' | 'cell' | 'separator'>;
-
-/**
- * The arrow keys, Home and End move between cells, Left and Right as the cells run, left to right
- * in every page direction; Backspace erases and moves back; typing the
- * character a cell already holds moves on, as no change event follows it.
- */
-function handleCellKey(event: KeyboardEvent<HTMLInputElement>, cell: CellKeyContext) {
-  // An input method composing in a text cell owns its arrows and Backspace.
-  if (isComposingKey(event.nativeEvent)) return;
-  const { index, value } = cell;
-  const moves: Partial<Record<string, number>> = {
-    ArrowLeft: index - 1,
-    ArrowRight: index + 1,
-    Home: 0,
-    End: cell.active,
-  };
-  const target = moves[event.key];
-  const isRetyped = event.key === value[index] && !event.ctrlKey && !event.metaKey && !event.altKey;
-  if (target === undefined && event.key !== 'Backspace' && !isRetyped) return;
-  event.preventDefault();
-  if (target !== undefined) cell.focusCell(target);
-  else if (event.key === 'Backspace' && cell.isEditable) cell.erase(index);
-  else if (isRetyped) cell.focusCell(index + 1);
-}
 
 /**
  * What the field gives every cell, as native attributes on a plain input: its description and its
@@ -124,7 +84,9 @@ function toCellControlProps(control: FieldControlProps) {
  * cell that takes the next character follow it. Focus moves only while it is still in the group
  * and the value did change, so a change the caller ignores moves nothing later. Completion follows
  * the rendered value too: once an edit renders a full code (the caller may cut, filter or change
- * what was typed), the field commits it and `onComplete` receives it, once per edit. An edit the
+ * what was typed), the field commits it. `onComplete` receives it only when the code is finished:
+ * the edit filled the last empty cell, or brought a whole code at once (a paste, autofill), so
+ * overwriting a cell of a full code commits without completing (UIC-PIN-INPUT-2.5). An edit the
  * caller turns into a partial code commits nothing until focus leaves the field.
  */
 function useCellWriter(
@@ -132,7 +94,7 @@ function useCellWriter(
   options: { slots: CellSlots; cells: PinCodeShape; onComplete: PinInputCellsProps['onComplete'] },
 ) {
   const { slots, cells, onComplete } = options;
-  const pendingFocus = useRef<{ index: number; from: string } | null>(null);
+  const pendingFocus = useRef<{ index: number; from: string; isWhole: boolean } | null>(null);
   useLayoutEffect(() => {
     const pending = pendingFocus.current;
     pendingFocus.current = null;
@@ -142,14 +104,14 @@ function useCellWriter(
     if (isInside) slots.readAll('cell')[pending.index]?.focus();
     if (!isPinCodeComplete(state.value, cells)) return;
     state.commit();
-    onComplete?.(state.value);
+    if (pending.isWhole || !isPinCodeComplete(pending.from, cells)) onComplete?.(state.value);
   });
-  return (next: string, focusIndex: number) => {
+  return (next: string, focusIndex: number, isWhole = false) => {
     if (next === state.value) {
       slots.readAll('cell')[focusIndex]?.focus();
       return;
     }
-    pendingFocus.current = { index: focusIndex, from: state.value };
+    pendingFocus.current = { index: focusIndex, from: state.value, isWhole };
     state.setValue(next);
   };
 }
@@ -174,7 +136,12 @@ function useCellEdits(
       const characters = filterPinCharacters(text, type);
       if (characters === '' || !isEditable) return;
       const next = writePinCharacters(value, { index, characters, length });
-      write(next, Math.min(index + characters.length, length - 1));
+      // A whole code at once (a paste, autofill) completes even over a full code.
+      write(
+        next,
+        Math.min(index + characters.length, length - 1),
+        [...characters].length >= length,
+      );
     },
     erase: (index: number) => {
       const target = index < value.length ? index : index - 1;
@@ -182,6 +149,15 @@ function useCellEdits(
     },
     remove: (index: number) => {
       if (isEditable && index < value.length) write(without(index), index);
+    },
+    clear: () => {
+      if (isEditable) write('', 0);
+    },
+    /** Enter on a full code commits it and completes it. */
+    complete: () => {
+      if (!isPinCodeComplete(value, options.cells)) return;
+      state.commit();
+      options.onComplete?.(value);
     },
   };
 }
@@ -235,12 +211,11 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
   const active = findActivePinCell(value, length);
   const isEditable = !state.isReadOnly && !state.isDisabled;
   const focusCell = (index: number) => slots.readAll('cell')[clamp(index, 0, active)]?.focus();
-  const { fill, erase, remove } = useCellEdits(state, { slots, cells, onComplete });
+  const { fill, remove, ...edits } = useCellEdits(state, { slots, cells, onComplete });
   const composition = useCellComposition(fill);
-  const keys = { value, active, isEditable, focusCell, erase };
-  // One cell is in the tab order: the focused one, else the active one, never past the active one.
-  const [focused, setFocused] = useState<number | null>(null);
-  const tabbable = Math.min(focused ?? active, active);
+  const whole = useWholeSelection(edits.clear);
+  const keys = { ...edits, value, active, isEditable, focusCell, whole };
+  const { tabbable, setFocused, onGroupBlur } = useTabbableCell(active, whole.release);
   const cellControl = toCellControlProps(control);
   const {
     'aria-label': label,
@@ -260,15 +235,13 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
         isInvalid={field.isInvalid}
         isReadOnly={field.isReadOnly}
         // The field commits once focus leaves it, so Tab reaches its restore button.
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(null);
-        }}
+        onBlur={onGroupBlur}
       >
         {Array.from({ length }, (_, index) => [
           separatorBefore(index, cells.separators),
           <Input
             key={`cell-${String(index)}`}
-            {...hooks.slot('cell', { filled: index < value.length })}
+            {...hooks.slot('cell', { filled: index < value.length, selected: whole.isSelected })}
             ref={index === 0 ? firstRef : slots.refAt('cell', index)}
             id={index === 0 ? control.id : undefined}
             type={cells.mask ? 'password' : 'text'}
@@ -288,8 +261,10 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
               else fill(index, readEnteredText(text, event.nativeEvent as PinInputEdit));
             }}
             onCompositionEnd={(event) => composition.end(index, event.data)}
+            onPointerDown={whole.release}
             onPaste={(event) => {
               event.preventDefault();
+              whole.release();
               fill(index, event.clipboardData.getData('text/plain'));
             }}
             onKeyDown={(event) => handleCellKey(event, { ...keys, index })}

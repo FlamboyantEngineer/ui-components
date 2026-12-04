@@ -80,14 +80,14 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin
 
 Backspace shall erase the focused cell's character, or in an empty cell the previous cell's, and move focus back one cell, preventing the key's default. Characters after an erased one move up a cell, so the value keeps no gap.
 
-Implementation: `src/components/pin-input/pin-input-cells.tsx`
+Implementation: `src/components/pin-input/pin-cell-keys.ts`, `src/components/pin-input/pin-input-cells.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`
 
 ### UIC-PIN-INPUT-2.3 - Moving between cells
 
 Left and Right Arrow shall move focus to the cell on the left and on the right, which are the previous and the next cell: the cell group is always laid out left to right (`dir="ltr"` on the group), as a code is written in every script and in the message it is copied from, while the label, description and message keep the page's direction. Home moves to the first cell and End to the active cell: the first empty cell, or the last cell once every cell is filled. One cell is in the tab order, the focused cell while focus is in the code and the active cell otherwise, so Tab moves into and out of the code in one step. Focus never lands past the active cell: a press on a later cell focuses the active one. A key that belongs to an input method composition (`isComposing`, or key code 229), as in a text cell, is the input method's: it neither moves focus nor erases.
 
-Implementation: `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`
+Implementation: `src/components/pin-input/pin-cell-keys.ts`, `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin-input/pin-value.test.ts`, `e2e/pin-input.spec.ts`
 
 ### UIC-PIN-INPUT-2.4 - Paste
@@ -99,9 +99,9 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin
 
 ### UIC-PIN-INPUT-2.5 - Completion
 
-An edit from the cells whose rendered value is a full code (UIC-PIN-INPUT-2.6) shall commit it and call `onComplete` once with it. Both follow the value the field renders after the caller accepts, changes or refuses the edit: a caller that changes the typed value (to upper case, say) gets its own value back, an edit the caller cuts to a partial code commits nothing until focus leaves the field, an edit it refuses does nothing, and a value the caller sets on its own is not an edit, so it neither completes nor commits. Focus leaving the field also commits the value (UIC-FIELD-1.11); Tab from the cells reaches the restore button first.
+An edit from the cells whose rendered value is a full code (UIC-PIN-INPUT-2.6) shall commit it, and shall call `onComplete` with it when the code is finished: the edit filled the last empty cell, or brought a whole code at once (a paste or autofill of `length` characters or more, even over a full code). Overwriting a cell of a full code commits the new code and calls `onChange` and `onCommit`, never `onComplete`. Enter in a cell of a full code commits it and calls `onComplete` again, keeping the key's default so a form around the field still submits; Enter on a partial code completes nothing. Commit and completion follow the value the field renders after the caller accepts, changes or refuses the edit: a caller that changes the typed value (to upper case, say) gets its own value back, an edit the caller cuts to a partial code commits nothing until focus leaves the field, an edit it refuses does nothing, and a value the caller sets on its own is not an edit, so it neither completes nor commits. Focus leaving the field also commits the value (UIC-FIELD-1.11); Tab from the cells reaches the restore button first.
 
-Implementation: `src/components/pin-input/pin-input-cells.tsx`
+Implementation: `src/components/pin-input/pin-cell-keys.ts`, `src/components/pin-input/pin-input-cells.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`
 
 ### UIC-PIN-INPUT-2.6 - Partly filled code
@@ -125,20 +125,28 @@ A native deletion that empties a cell, such as Delete or Cut on its selected cha
 Implementation: `src/components/pin-input/pin-input-cells.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`
 
+### UIC-PIN-INPUT-2.9 - Selecting the whole code
+
+Ctrl+A (Cmd+A on macOS) in a cell shall select every cell of a non-empty code, publishing `data-selected` on each cell, instead of selecting the cell's own character. Backspace or Delete then empties every cell in one edit and focuses the first cell; a read-only or disabled field keeps its code. Any other key, a press on a cell, a paste or focus leaving the field ends the selection without a change, and the key then acts as usual.
+
+Implementation: `src/components/pin-input/pin-cell-keys.ts`, `src/components/pin-input/pin-input-cells.tsx`
+Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`
+
 ## Hooks
 
-| Hook                      | Kind  | Values                | Description                                                         |
-| ------------------------- | ----- | --------------------- | ------------------------------------------------------------------- |
-| `ui-pin-input`            | root  | `input-otp`           | The field's root (also `ui-field`).                                 |
-| `ui-pin-input__group`     | slot  | `input-otp-group`     | The group of cells (role `group`).                                  |
-| `ui-pin-input__cell`      | slot  | `input-otp-slot`      | One cell's `<input>`.                                               |
-| `ui-pin-input__separator` | slot  | `input-otp-separator` | A decorative dash between cells.                                    |
-| `data-complete`           | state | `true`                | On the root: every cell holds a character.                          |
-| `data-filled`             | state | `true`                | On a cell: it holds a character.                                    |
-| `data-invalid`            | state | `true`                | On the group and the cells: invalid (React Aria).                   |
-| `data-disabled`           | state | `true`                | On the group and the cells: disabled (React Aria).                  |
-| `data-readonly`           | state | `true`                | On the group: read-only (React Aria).                               |
-| `data-hovered`            | state | `true`                | On the group and the cells: under the pointer (React Aria).         |
-| `data-focus-within`       | state | `true`                | On the group: focus is inside it (React Aria).                      |
-| `data-focused`            | state | `true`                | On a cell: focused (React Aria).                                    |
-| `data-focus-visible`      | state | `true`                | On the group and the cells: focused from the keyboard (React Aria). |
+| Hook                      | Kind  | Values                | Description                                                          |
+| ------------------------- | ----- | --------------------- | -------------------------------------------------------------------- |
+| `ui-pin-input`            | root  | `input-otp`           | The field's root (also `ui-field`).                                  |
+| `ui-pin-input__group`     | slot  | `input-otp-group`     | The group of cells (role `group`).                                   |
+| `ui-pin-input__cell`      | slot  | `input-otp-slot`      | One cell's `<input>`.                                                |
+| `ui-pin-input__separator` | slot  | `input-otp-separator` | A decorative dash between cells.                                     |
+| `data-complete`           | state | `true`                | On the root: every cell holds a character.                           |
+| `data-filled`             | state | `true`                | On a cell: it holds a character.                                     |
+| `data-selected`           | state | `true`                | On every cell while the whole code is selected (Ctrl or Cmd with A). |
+| `data-invalid`            | state | `true`                | On the group and the cells: invalid (React Aria).                    |
+| `data-disabled`           | state | `true`                | On the group and the cells: disabled (React Aria).                   |
+| `data-readonly`           | state | `true`                | On the group: read-only (React Aria).                                |
+| `data-hovered`            | state | `true`                | On the group and the cells: under the pointer (React Aria).          |
+| `data-focus-within`       | state | `true`                | On the group: focus is inside it (React Aria).                       |
+| `data-focused`            | state | `true`                | On a cell: focused (React Aria).                                     |
+| `data-focus-visible`      | state | `true`                | On the group and the cells: focused from the keyboard (React Aria).  |

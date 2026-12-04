@@ -535,13 +535,20 @@ describe('PinInput', () => {
     expect(values()).toEqual(['1', '2', '9', '9', '8', '7']);
   });
 
-  it('UIC-PIN-INPUT-2.5 commits and calls onComplete once per complete code', async () => {
+  it('UIC-PIN-INPUT-2.5 commits every full code and completes only a finished one', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
     const onCommit = vi.fn();
+    const onChange = vi.fn();
     render(
       <>
-        <PinInput label="Code" length={4} onComplete={onComplete} onCommit={onCommit} />
+        <PinInput
+          label="Code"
+          length={4}
+          onComplete={onComplete}
+          onCommit={onCommit}
+          onChange={onChange}
+        />
         <button type="button">After</button>
       </>,
     );
@@ -549,18 +556,67 @@ describe('PinInput', () => {
     await user.keyboard('123');
     expect(onCommit).not.toHaveBeenCalled();
     await user.keyboard('4');
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete).toHaveBeenCalledWith('1234');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
     expect(onCommit).toHaveBeenLastCalledWith('1234');
     await user.keyboard('4');
     await user.paste('4');
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    // Overwriting a cell of a full code commits the new code without completing it.
     await user.keyboard('5');
-    expect(onComplete).toHaveBeenLastCalledWith('1235');
+    expect(onChange).toHaveBeenLastCalledWith('1235');
+    expect(onCommit).toHaveBeenLastCalledWith('1235');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    await user.click(cells()[1] as HTMLElement);
+    await user.paste('7');
+    expect(values()).toEqual(['1', '7', '3', '5']);
+    expect(onCommit).toHaveBeenLastCalledWith('1735');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    // A whole code at once completes, even over a full code.
+    await user.click(cells()[0] as HTMLElement);
+    await user.paste('9876');
+    expect(onComplete).toHaveBeenLastCalledWith('9876');
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    // Filling the last empty cell again finishes the code.
+    await user.keyboard('{End}{Backspace}');
+    await user.keyboard('{End}1');
+    expect(onComplete).toHaveBeenLastCalledWith('9871');
+    expect(onComplete).toHaveBeenCalledTimes(3);
     await user.keyboard('{Backspace}{Backspace}');
     await user.click(screen.getByRole('button', { name: 'After' }));
-    expect(onCommit).toHaveBeenLastCalledWith('12');
+    expect(onCommit).toHaveBeenLastCalledWith('98');
+    expect(onComplete).toHaveBeenCalledTimes(3);
+  });
+
+  it('UIC-PIN-INPUT-2.5 completes a full code on Enter and keeps the form submit', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    const onCommit = vi.fn();
+    const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault());
+    render(
+      <Form aria-label="Verify" onSubmit={onSubmit}>
+        <PinInput
+          label="Code"
+          name="code"
+          length={4}
+          defaultValue="12"
+          onComplete={onComplete}
+          onCommit={onCommit}
+        />
+        <button type="submit">Verify</button>
+      </Form>,
+    );
+    await user.click(cells()[0] as HTMLElement);
+    await user.keyboard('{Enter}');
+    expect(onComplete).not.toHaveBeenCalled();
+    await user.keyboard('{End}34');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+    onSubmit.mockClear();
+    await user.click(cells()[1] as HTMLElement);
+    await user.keyboard('{Enter}');
     expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onComplete).toHaveBeenLastCalledWith('1234');
+    expect(onCommit).toHaveBeenLastCalledWith('1234');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-PIN-INPUT-2.5 commits and completes with the code a caller changes', async () => {
@@ -665,6 +721,43 @@ describe('PinInput', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('12');
+  });
+
+  it('UIC-PIN-INPUT-2.9 selects every cell with Ctrl+A and empties them with Backspace or Delete', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PinInput label="Code" length={4} defaultValue="1234" onChange={onChange} />);
+    await user.click(cells()[2] as HTMLElement);
+    await user.keyboard('{Control>}a{/Control}');
+    for (const cell of cells()) expect(cell).toHaveAttribute('data-selected', 'true');
+    await user.keyboard('{Backspace}');
+    expect(values()).toEqual(['', '', '', '']);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(focusedIndex()).toBe(0);
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+
+    await user.keyboard('5678{Meta>}a{/Meta}{Delete}');
+    expect(values()).toEqual(['', '', '', '']);
+    expect(focusedIndex()).toBe(0);
+  });
+
+  it('UIC-PIN-INPUT-2.9 ends the whole selection on another key, a press or a locked field', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" />);
+    await user.click(cells()[3] as HTMLElement);
+    await user.keyboard('{Control>}a{/Control}{ArrowLeft}');
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+    expect(focusedIndex()).toBe(2);
+    await user.keyboard('{Control>}a{/Control}');
+    await user.click(cells()[1] as HTMLElement);
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+    await user.keyboard('{Backspace}');
+    expect(values()).toEqual(['1', '3', '4', '']);
+
+    rerender(<PinInput isReadOnly label="Code" length={4} defaultValue="1234" />);
+    await user.click(cells()[0] as HTMLElement);
+    await user.keyboard('{Control>}a{/Control}{Delete}');
+    expect(values()).toEqual(['1', '3', '4', '']);
   });
 
   it('UIC-PIN-INPUT-2.6 reports a partly filled code', async () => {
