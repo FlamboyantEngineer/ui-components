@@ -413,9 +413,9 @@ describe('MiniApp', () => {
   it('UIC-MINI-APP-3.3 closes the channel when unmounted', async () => {
     const { unmount } = renderMiniApp();
     const { port } = connect(frameOf());
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise<Event>((resolve) => port.addEventListener('close', resolve));
     unmount();
-    await closed;
+    await expect(closed).resolves.toMatchObject({ type: 'close' });
   });
 
   it('UIC-MINI-APP-1.4 keeps each instance on its own channel', async () => {

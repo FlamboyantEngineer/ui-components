@@ -522,13 +522,13 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    const request = page.waitForRequest(
-      (sent) =>
-        sent.url().endsWith('seasonal-report.pdf') &&
-        sent.headers()['x-lab-sample'] === 'seasonal-report',
-    );
+    // Other demos on the lab load the same document without the caller headers.
+    const samples: (string | undefined)[] = [];
+    page.on('request', (sent) => {
+      if (sent.url().endsWith('seasonal-report.pdf')) samples.push(sent.headers()['x-lab-sample']);
+    });
     await openReader(page, lab);
-    await request;
+    await expect.poll(() => samples).toContain('seasonal-report');
   });
 
   test('UIC-PDF-VIEWER-1.6 asks for the password of a protected document', async ({
