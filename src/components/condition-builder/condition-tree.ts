@@ -2,7 +2,11 @@
 
 // Runtime helpers come from their pure modules: filter-bar.tsx is a client module, whose exports a
 // server component receives as client references it cannot call.
-import { type FilterValueGetter, matchesFilterCondition } from '../filter-bar/filter-matching.js';
+import {
+  createConditionTest,
+  type FilterMatchOptions,
+  type FilterValueGetter,
+} from '../filter-bar/filter-matching.js';
 import {
   type FilterCondition,
   type FilterField,
@@ -99,21 +103,26 @@ export function copyConditionNode(node: ConditionNode, createId: () => string): 
 
 type RecordTest<T> = (record: T) => boolean;
 
+/** What every rule of one tree reads with: the indexed fields, the values and the match options. */
+interface CompileScope<T> {
+  fields: ReadonlyMap<string, FilterField>;
+  getValue: FilterValueGetter<T>;
+  options: FilterMatchOptions;
+}
+
 /**
  * The test for one node, or `null` when the node takes no part in matching: a rule missing its
  * value or on an unknown field, or a group holding no such node.
  */
-function compileNode<T>(
-  node: ConditionNode,
-  fields: ReadonlyMap<string, FilterField>,
-  getValue: FilterValueGetter<T>,
-): RecordTest<T> | null {
+function compileNode<T>(node: ConditionNode, scope: CompileScope<T>): RecordTest<T> | null {
   if (node.type === 'rule') {
-    const field = fields.get(node.field);
+    const field = scope.fields.get(node.field);
     if (!field || !isFilterConditionComplete(node, field)) return null;
-    return (record) => matchesFilterCondition(getValue(record, field.id), node, field);
+    const { getValue } = scope;
+    const test = createConditionTest(node, field, scope.options);
+    return (record) => test(getValue(record, field.id));
   }
-  const tests = node.rules.flatMap((child) => compileNode(child, fields, getValue) ?? []);
+  const tests = node.rules.flatMap((child) => compileNode(child, scope) ?? []);
   if (tests.length === 0) return null;
   return node.combinator === 'and'
     ? (record) => tests.every((test) => test(record))
@@ -125,16 +134,18 @@ function compileNode<T>(
  * nested groups counting as one rule. The fields are indexed and the active rules resolved once, so
  * the test does no lookups or allocations per record. Rules missing their value, rules on unknown
  * fields and groups holding no active rule are left out; a group left with nothing matches every
- * record.
+ * record. Days are read in `timeZone`, as `createFilterMatcher` reads them.
  */
-export function createConditionMatcher<T>(options: {
-  group: ConditionGroup;
-  fields: readonly FilterField[];
-  getValue: FilterValueGetter<T>;
-}): RecordTest<T> {
-  const { group, fields, getValue } = options;
+export function createConditionMatcher<T>(
+  options: FilterMatchOptions & {
+    group: ConditionGroup;
+    fields: readonly FilterField[];
+    getValue: FilterValueGetter<T>;
+  },
+): RecordTest<T> {
+  const { group, fields, getValue, timeZone } = options;
   const byId = new Map(fields.map((field) => [field.id, field]));
-  return compileNode(group, byId, getValue) ?? (() => true);
+  return compileNode(group, { fields: byId, getValue, options: { timeZone } }) ?? (() => true);
 }
 
 /**
@@ -144,7 +155,10 @@ export function createConditionMatcher<T>(options: {
 export function matchesConditionGroup<T>(
   record: T,
   group: ConditionGroup,
-  options: { fields: readonly FilterField[]; getValue: FilterValueGetter<T> },
+  options: FilterMatchOptions & {
+    fields: readonly FilterField[];
+    getValue: FilterValueGetter<T>;
+  },
 ): boolean {
   return createConditionMatcher({ group, ...options })(record);
 }
