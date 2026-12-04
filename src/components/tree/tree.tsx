@@ -8,6 +8,7 @@ import {
   Virtualizer,
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -50,13 +51,8 @@ function useRevealLayout(layoutRef: Ref<RevealLayout>) {
   return layout;
 }
 
-/**
- * A hierarchy of rows built on React Aria's `Tree`: expand and collapse, selection with optional
- * checkboxes and propagation, keyboard navigation and typeahead, filtering, link rows, optional
- * persisted expansion, children loaded on demand, loading and empty notices, an actions slot per
- * row, in-place renaming, opt-in reordering and category sections under heading rows. Items are plain data; render callbacks draw them.
- */
-export function Tree<T extends TreeItemData>(props: TreeProps<T>) {
+/** The Tree itself, which `Tree` memoizes. */
+function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const isBoundary = useContext(PrimaryActionKeysContext);
   const {
     root,
@@ -141,3 +137,14 @@ export function Tree<T extends TreeItemData>(props: TreeProps<T>) {
     </Virtualizer>
   );
 }
+
+/**
+ * A hierarchy of rows built on React Aria's `Tree`: expand and collapse, selection with optional
+ * checkboxes and propagation, keyboard navigation and typeahead, filtering, link rows, optional
+ * persisted expansion, children loaded on demand, loading and empty notices, an actions slot per
+ * row, in-place renaming, opt-in reordering and category sections under heading rows. Items are plain data; render callbacks draw them.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-TREE-4.7), so `items` and callbacks
+ * should keep their identity between renders.
+ */
+export const Tree = memoizeCollection(TreeElement);
