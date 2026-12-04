@@ -7,6 +7,7 @@ import { closeHistory } from 'prosemirror-history';
 import type { Node, Schema } from 'prosemirror-model';
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   isRichTextEqual,
   isSameData,
@@ -18,7 +19,7 @@ import type { RichTextKit } from './rich-text-extension.js';
 
 /** The document of a new editor: the top node holding one empty default block. */
 export function createEmptyDocument(schema: Schema): RichTextDocument {
-  return (schema.topNodeType.createAndFill() as Node).toJSON() as RichTextDocument;
+  return requireDefined(schema.topNodeType.createAndFill()).toJSON() as RichTextDocument;
 }
 
 /**
@@ -77,7 +78,7 @@ export function toRichTextJson(node: Node): RichTextNode {
 /** Records `json` as the JSON of `node` and of each of its descendants. */
 function adoptJson(node: Node, json: RichTextNode) {
   nodeJson.set(node, json);
-  node.forEach((child, _offset, index) => adoptJson(child, json.content?.[index] as RichTextNode));
+  node.forEach((child, _offset, index) => adoptJson(child, requireDefined(json.content?.[index])));
 }
 
 /**

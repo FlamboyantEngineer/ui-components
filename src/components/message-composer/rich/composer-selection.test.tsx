@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import { requireDefined } from '../../../utils/require-defined.js';
 import type { MessageComposerMessage } from '../composer-message.js';
 import {
   type MessageComposerHandle,
@@ -32,7 +33,7 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   const call = <T,>(run: (current: MessageComposerHandle) => T): T => {
     let result: T | undefined;
     act(() => {
-      result = run(handle.current as MessageComposerHandle);
+      result = run(requireDefined(handle.current));
     });
     return result as T;
   };

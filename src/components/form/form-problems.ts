@@ -4,6 +4,7 @@
 
 import { createContext, useContext } from 'react';
 import { type Bounded, useWithinBoundary } from '../../utils/form-boundary.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import type { FieldIssue, FieldRegistration } from '../field/field.js';
 
 /** One issue a field inside a form shows, with the field's label and a way to reach it. */
@@ -63,7 +64,7 @@ export function createFormProblemStore(fields: ReadonlySet<FieldRegistration>): 
   let isStale = false;
   const numberOf = (field: FieldRegistration) => {
     if (!numbers.has(field)) numbers.set(field, (next += 1));
-    return numbers.get(field) as number;
+    return requireDefined(numbers.get(field));
   };
   const read = () =>
     inDocumentOrder(fields).flatMap((field) =>

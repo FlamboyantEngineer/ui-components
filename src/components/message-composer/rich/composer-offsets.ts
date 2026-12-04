@@ -4,6 +4,7 @@
 // text. Offsets count UTF-16 code units, as JavaScript strings and the editor do.
 
 import type { Node } from 'prosemirror-model';
+import { requireDefined } from '../../../utils/require-defined.js';
 import { toFence } from './composer-markdown.js';
 import { getPillText } from './composer-schema.js';
 
@@ -86,7 +87,7 @@ export function toTextOffset(doc: Node, pos: number): number {
   if (!run) {
     const next = runs.find((candidate) => candidate.pos >= pos);
     if (next) return next.offset;
-    return runs.at(-1) ? endOf(runs.at(-1) as Run) : 0;
+    return runs.at(-1) ? endOf(requireDefined(runs.at(-1))) : 0;
   }
   if (run.kind === 'pill') return pos === run.pos ? run.offset : run.offset + run.length;
   return run.offset + (pos - run.pos);

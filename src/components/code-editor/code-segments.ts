@@ -1,6 +1,7 @@
 // Splits highlighting tokens where the editor's decorations start and end, so the highlighted copy
 // can wrap each piece in the marks that cover it.
 
+import { requireDefined } from '../../utils/require-defined.js';
 import type { FieldSeverity } from '../field/field.js';
 import type { CodeToken } from './code-layers.js';
 import type { CodeRange } from './code-ranges.js';
@@ -42,7 +43,7 @@ function covering<T extends CodeRange>(ranges: readonly T[], offset: number): T 
   let high = ranges.length - 1;
   while (low <= high) {
     const middle = (low + high) >> 1;
-    const range = ranges[middle] as T;
+    const range = requireDefined(ranges[middle]);
     if (offset < range.start) high = middle - 1;
     else if (offset >= range.end) low = middle + 1;
     else return range;

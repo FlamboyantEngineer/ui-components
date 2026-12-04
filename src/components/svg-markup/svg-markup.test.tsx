@@ -7,6 +7,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Icon } from '../icon/icon.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
 import { renderSvgDrawing, SvgMarkup } from './svg-markup.js';
@@ -79,7 +80,7 @@ describe('SvgMarkup', () => {
     expect(svg.querySelector('linearGradient')).toHaveAttribute('gradientUnits', 'userSpaceOnUse');
     expect(svg.querySelector('stop')).toHaveAttribute('stop-color', '#fa0');
     expect(svg.querySelector('stop')).toHaveAttribute('stop-opacity', '0.5');
-    const use = svg.querySelector('use') as SVGUseElement;
+    const use = requireDefined(svg.querySelector('use'));
     const dot = svg.querySelector('circle')?.id ?? '';
     const fade = svg.querySelector('linearGradient')?.id ?? '';
     expect(dot).toMatch(/._dot$/);
@@ -135,7 +136,7 @@ describe('SvgMarkup', () => {
     expect(drawing.querySelectorAll('set')).toHaveLength(1);
     expect(drawing.querySelector('set')).toHaveAttribute('begin', 'indefinite');
     expect(drawing.querySelector('use')).not.toHaveAttribute('href');
-    const rect = drawing.querySelector('rect') as SVGRectElement;
+    const rect = requireDefined(drawing.querySelector('rect'));
     expect(rect).not.toHaveAttribute('fill');
     expect(rect.style.getPropertyValue('stroke')).toBe('');
     expect(rect.style.getPropertyValue('stroke-width')).toBe('2px');

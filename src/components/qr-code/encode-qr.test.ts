@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import { encodeQr, type QrErrorCorrection, type QrSymbol } from './encode-qr.js';
 
 /** The symbol drawn as rows of `#` (dark) and `.` (light). */
@@ -43,7 +44,7 @@ describe('encodeQr', () => {
   it('UIC-QR-CODE-1.3 draws a known version 1 symbol module for module', () => {
     const symbol = encodeQr('hello');
     expect(symbol).toMatchObject({ version: 1, errorCorrection: 'medium', mask: 0, size: 21 });
-    expect(drawRows(symbol as QrSymbol)).toEqual([
+    expect(drawRows(requireDefined(symbol))).toEqual([
       '#######..##...#######',
       '#.....#.##....#.....#',
       '#.###.#..#.##.#.###.#',
@@ -71,7 +72,7 @@ describe('encodeQr', () => {
   it('UIC-QR-CODE-1.3 draws a known version 2 symbol with its alignment pattern', () => {
     const symbol = encodeQr('Requirement 12', { errorCorrection: 'quartile' });
     expect(symbol).toMatchObject({ version: 2, errorCorrection: 'quartile', mask: 6, size: 25 });
-    const rows = drawRows(symbol as QrSymbol);
+    const rows = drawRows(requireDefined(symbol));
     expect(rows.slice(16, 21)).toEqual([
       '#.###.####.###.##########',
       '........#..#...##...#...#',
@@ -79,13 +80,13 @@ describe('encodeQr', () => {
       '#.....#.#.#.##..#...##...',
       '#.###.#.##...########..#.',
     ]);
-    expect(digest(symbol as QrSymbol)).toBe(digestOfRows(rows));
+    expect(digest(requireDefined(symbol))).toBe(digestOfRows(rows));
   });
 
   it.each(vectors)(
     'UIC-QR-CODE-1.1 UIC-QR-CODE-1.2 UIC-QR-CODE-1.3 encodes %#: version and mask match the reference',
     (text, level, version, mask, expected) => {
-      const symbol = encodeQr(text, { errorCorrection: level }) as QrSymbol;
+      const symbol = requireDefined(encodeQr(text, { errorCorrection: level }));
       expect([symbol.version, symbol.mask, symbol.size]).toEqual([version, mask, version * 4 + 17]);
       expect(digest(symbol)).toBe(expected);
     },
@@ -105,7 +106,7 @@ describe('encodeQr', () => {
   });
 
   it('UIC-QR-CODE-1.3 draws the finder, timing and version patterns', () => {
-    const symbol = encodeQr('x'.repeat(100), { errorCorrection: 'quartile' }) as QrSymbol;
+    const symbol = requireDefined(encodeQr('x'.repeat(100), { errorCorrection: 'quartile' }));
     const rows = drawRows(symbol);
     const last = symbol.size - 1;
     for (const [x, y] of [

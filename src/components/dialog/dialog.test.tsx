@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Portal, PortalContainerProvider } from '../portal/portal.js';
@@ -929,7 +930,7 @@ describe('Dialog', () => {
               primaryAction={{
                 label: 'Save',
                 onPress: (close) => {
-                  const request = requests[attempts] as ReturnType<typeof deferred>;
+                  const request = requireDefined(requests[attempts]);
                   attempts += 1;
                   return request.promise.then(close);
                 },
@@ -949,7 +950,7 @@ describe('Dialog', () => {
       await user.click(save);
       expect(attempts).toBe(2);
       await act(async () => {
-        (requests[0] as ReturnType<typeof deferred>).reject(new Error('Old save refused.'));
+        requireDefined(requests[0]).reject(new Error('Old save refused.'));
         await Promise.resolve();
       });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -958,7 +959,7 @@ describe('Dialog', () => {
       expect(attempts).toBe(2);
       expect(onOpenChange).not.toHaveBeenCalled();
       await act(async () => {
-        (requests[1] as ReturnType<typeof deferred>).resolve();
+        requireDefined(requests[1]).resolve();
         await Promise.resolve();
       });
       expect(onOpenChange).toHaveBeenCalledWith(false);

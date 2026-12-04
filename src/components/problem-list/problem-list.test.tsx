@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
 import { ProblemList, type ProblemListItem } from './problem-list.js';
@@ -49,7 +50,7 @@ describe('ProblemList', () => {
       'error',
     ]);
     expectHooksMatchSpec(container, 'PROBLEM-LIST', { callerAttributes: ['data-test'] });
-    rerender(<ProblemList problems={[problems[1] as ProblemListItem]} title="Checks" />);
+    rerender(<ProblemList problems={[requireDefined(problems[1])]} title="Checks" />);
     expect(screen.getByRole('region', { name: 'Checks' })).toHaveAttribute(
       'data-severity',
       'warning',
@@ -142,7 +143,7 @@ describe('ProblemList', () => {
   it('UIC-PROBLEM-LIST-1.4 prefers given problems and stays empty outside a form', () => {
     const { rerender } = render(
       <Form aria-label="Event">
-        <ProblemList problems={[problems[2] as ProblemListItem]} />
+        <ProblemList problems={[requireDefined(problems[2])]} />
         <TextField label="Name" isRequired validationMode="immediate" />
       </Form>,
     );

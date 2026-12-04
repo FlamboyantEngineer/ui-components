@@ -8,6 +8,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -113,7 +114,7 @@ function RelationMatrixBody({
       style={virtualized ? { position: 'relative', height: rows.length * rowHeight } : undefined}
     >
       {rowIndices.map((rowIndex) => {
-        const row = rows[rowIndex] as RelationMatrixItem;
+        const row = requireDefined(rows[rowIndex]);
         const isFocusedRow = focus.row === rowIndex;
         return (
           <RelationMatrixRow

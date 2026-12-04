@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { ZoomControl } from './zoom-control.js';
 import { defaultZoomLevels, findNearestZoomLevelIndex, findNextZoomLevel } from './zoom-levels.js';
@@ -174,7 +175,7 @@ describe('ZoomControl', () => {
     expectHooksMatchSpec(container, 'ZOOM-CONTROL');
 
     for (const index of [0, 2, 4]) {
-      const level = levels[index] as number;
+      const level = requireDefined(levels[index]);
       const { container: control, unmount } = render(
         <ZoomControl levels={levels} value={level} aria-label={`At ${level}`} />,
       );

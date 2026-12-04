@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { RelationColumns, type RelationColumnsProps } from './relation-columns.js';
 import type { RelationColumnsPath, RelationDirection } from './relation-columns-model.js';
 
@@ -29,13 +30,13 @@ const links: Record<string, Partial<Record<RelationDirection, string[]>>> = {
   test: { upstream: ['spec'] },
 };
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links[entry.id]?.[direction] ?? []).map((id) => entries[id] as Entry);
+  (links[entry.id]?.[direction] ?? []).map((id) => requireDefined(entries[id]));
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (
     <RelationColumns
       aria-label="Trace"
-      item={entries.need as Entry}
+      item={requireDefined(entries.need)}
       getRelated={getRelated}
       getTextValue={(entry) => entry.title}
       {...props}
@@ -182,7 +183,7 @@ describe('RelationColumns', () => {
     const deep = { upstream: [], downstream: ['spec', 'test'] };
     const { rerender } = render(<Walk defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12', 'Design 4', 'Test 7']);
-    const renamed = { ...(entries.need as Entry), title: 'Requirement 12b' };
+    const renamed = { ...requireDefined(entries.need), title: 'Requirement 12b' };
     rerender(<Walk item={renamed} defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12b', 'Design 4', 'Test 7']);
     rerender(<Walk item={entries.goal} defaultPath={deep} onPathChange={onPathChange} />);

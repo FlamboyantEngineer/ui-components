@@ -5,6 +5,7 @@ import type { GlyphComponent } from '../../core/glyph-types.js';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { MatrixPosition } from './matrix-navigation.js';
@@ -136,7 +137,7 @@ export const RelationMatrixRow = memo(function RelationMatrixRow({
         <RelationCount count={count} slot="row-count" />
       </div>
       {indices.map((columnIndex) => {
-        const column = columns[columnIndex] as RelationMatrixItem;
+        const column = requireDefined(columns[columnIndex]);
         return (
           <RelationMatrixCell
             key={toKeyIdentity(column.id)}

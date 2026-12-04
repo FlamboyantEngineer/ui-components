@@ -1,6 +1,7 @@
 // The rich composer's document as Markdown text with token ranges, and back.
 
 import type { Node } from 'prosemirror-model';
+import { requireDefined } from '../../../utils/require-defined.js';
 import {
   type MessageComposerMessage,
   type MessageComposerToken,
@@ -146,7 +147,7 @@ function createLineTokens(sorted: readonly MessageComposerToken[]) {
     while (next < sorted.length && (sorted[next]?.start ?? 0) < start) next += 1;
     const inside: MessageComposerToken[] = [];
     for (let index = next; index < sorted.length; index += 1) {
-      const token = sorted[index] as MessageComposerToken;
+      const token = requireDefined(sorted[index]);
       if (token.start > end) break;
       if (token.end <= end) inside.push(token);
     }
