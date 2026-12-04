@@ -163,7 +163,14 @@ export default tseslint.config(
       'eslint-rules/**/*.js',
       '*.config.{js,mjs,ts}',
     ],
-    ignores: ['labs/build/', 'playwright-report/'],
+    // StrykerJS writes reports/ and its sandbox; the vendored anti-slop rules keep upstream's code.
+    ignores: [
+      'labs/build/',
+      'playwright-report/',
+      'reports/',
+      '.stryker-tmp/',
+      'tooling/oxlint/anti-slop/',
+    ],
     components: true,
   }),
   {

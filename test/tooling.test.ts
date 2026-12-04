@@ -45,6 +45,7 @@ describe('shared tooling', () => {
     expect(manifest.files).toContain('tooling');
     expect(manifest.exports['./tooling/eslint']).toBe('./tooling/eslint.mjs');
     expect(manifest.exports['./tooling/prettier']).toBe('./tooling/prettier.json');
+    expect(manifest.exports['./tooling/oxlint']).toBe('./tooling/oxlint.mjs');
     expect(manifest.bin['ui-components-tooling']).toBe('tooling/bin.mjs');
   });
 
@@ -103,7 +104,7 @@ describe('shared tooling', () => {
       const result = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' });
       expect(result.status).toBe(2);
       expect(result.stderr).toContain(
-        'Usage: ui-components-tooling <check-exports | check-references | check-specs | check-structure>',
+        'Usage: ui-components-tooling <check-exports | check-references | check-specs | check-structure | lint-oxlint | mutation-freshness>',
       );
     }
   });
@@ -114,7 +115,16 @@ describe('shared tooling', () => {
       peerDependenciesMeta: Record<string, { optional?: boolean }>;
     };
     const tools = ['@eslint/js', 'eslint', 'eslint-plugin-simple-import-sort', 'globals'];
-    for (const name of [...tools, 'prettier', 'typescript', 'typescript-eslint']) {
+    const oxlint = ['@cloudflare/oxlint-config', '@oxlint/plugins', 'eslint-plugin-playwright'];
+    for (const name of [
+      ...tools,
+      ...oxlint,
+      'oxlint',
+      'tsrs',
+      'prettier',
+      'typescript',
+      'typescript-eslint',
+    ]) {
       expect(manifest.peerDependencies[name], name).toBeDefined();
       expect(manifest.peerDependenciesMeta[name]?.optional, name).toBe(true);
     }

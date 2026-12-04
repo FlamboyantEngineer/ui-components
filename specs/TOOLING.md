@@ -6,7 +6,7 @@ The development checks and configuration that this repository shares with the li
 
 ### UIC-TOOLING-1.1 - A folder in the package
 
-The package shall ship `tooling/` as plain ES modules with JSDoc types, which need no build, and export its configuration as `./tooling/eslint` (`tooling/eslint.mjs`) and `./tooling/prettier` (`tooling/prettier.json`). No module in `src/` shall import `tooling/`, and no module in `tooling/` shall import React or library source, so installing the package for its components adds nothing to a host's bundle. `npm run check:structure` enforces both directions.
+The package shall ship `tooling/` as plain ES modules with JSDoc types, which need no build, and export its configuration as `./tooling/eslint` (`tooling/eslint.mjs`), `./tooling/oxlint` (`tooling/oxlint.mjs`) and `./tooling/prettier` (`tooling/prettier.json`). No module in `src/` shall import `tooling/`, and no module in `tooling/` shall import React or library source, so installing the package for its components adds nothing to a host's bundle. `npm run check:structure` enforces both directions.
 
 Implementation: `package.json`, `scripts/structure-rules.mjs`
 Verification: `test/tooling.test.ts`
@@ -20,7 +20,7 @@ Verification: `test/tooling.test.ts`
 
 ### UIC-TOOLING-1.3 - One command
 
-The package shall install the bin command `ui-components-tooling <command> [options]`, with the commands `check-exports`, `check-references`, `check-specs` and `check-structure`. A command runs against the working directory, which npm sets to the package root for its scripts; an unknown or missing command prints the usage and exits with status 2. The tools the shared configuration and checks load (ESLint, `@eslint/js`, `typescript-eslint`, `eslint-plugin-simple-import-sort`, `globals`, Prettier and TypeScript) shall be optional peer dependencies, which a host that only renders components never installs.
+The package shall install the bin command `ui-components-tooling <command> [options]`, with the commands `check-exports`, `check-references`, `check-specs`, `check-structure`, `lint-oxlint` and `mutation-freshness`. A command runs against the working directory, which npm sets to the package root for its scripts; an unknown or missing command prints the usage and exits with status 2. The tools the shared configuration and checks load (ESLint, `@eslint/js`, `typescript-eslint`, `eslint-plugin-simple-import-sort`, `globals`, Prettier, TypeScript, Oxlint, `@oxlint/plugins` at Oxlint's exact version, `@cloudflare/oxlint-config`, `tsrs` and `eslint-plugin-playwright`) shall be optional peer dependencies, which a host that only renders components never installs.
 
 Implementation: `tooling/bin.mjs`, `tooling/lib/script.mjs`, `package.json`
 Verification: `test/tooling.test.ts`
@@ -62,6 +62,22 @@ Verification: `test/tooling.test.ts`
 Implementation: `tooling/check-exports.mjs`, `tooling/package-entries.mjs`
 Verification: `test/tooling.test.ts`
 
+### UIC-TOOLING-2.5 - Oxlint baseline
+
+`lint-oxlint` shall run Oxlint with the repository's `oxlint.config.mjs` over the repository and compare its findings, counted by file and rule, with `oxlint-baseline.json`. It shall fail naming every finding of a file and rule that has more findings than the baseline holds, every finding Oxlint reports without a rule, and every baseline entry that holds more than are left, so the baseline only shrinks. `--prune` lowers each entry to the findings left and never raises one; `--update` rewrites the baseline from the current findings, for adopting a rule, and review reads its diff.
+
+Implementation: `tooling/lint-oxlint.mjs`, `tooling/lib/oxlint-baseline.mjs`, `oxlint-baseline.json`
+Verification: `test/oxlint.test.ts`
+
+### UIC-TOOLING-2.6 - Mutation freshness
+
+`mutation-freshness` shall run the steps of the `Mutation freshness` check, with the `mutation` settings of `tooling.config.mjs` (workflow file, StrykerJS job name, policy files, report path). The policy identifier is a hash of the policy files: the mutated scope, the runner settings and the floor. `decide` shall read the completed StrykerJS jobs of the workflow's last 168 hours from GitHub Actions run history, each with its UTC completion time and the result record it wrote, and shall reuse the newest passing run of the current policy that tested the candidate's tree, or failing that the newest one of the target branch: a run on that branch, or a pull request or queue candidate whose tested tree is the tree that landed there. The newest run of a scope decides, so an older pass never hides a newer failure, and a run without a readable record counts as a failure. It shall ask for a run when none qualifies, when the result is 168 hours old or older, when the newest qualifying run failed, or when the policy changed. A run of an unmerged candidate counts only for that candidate. `record` shall turn StrykerJS's JSON report into the result record (policy, tree, commit, target branch, event, score, floor, killed, survived, uncovered and timed-out counts), list the surviving mutants in the job summary and annotate them, and fail on a missing, empty or unreadable report, a score below the floor or a failed StrykerJS run. A reuse writes no record, so it never moves the window.
+
+The workflow (`.github/workflows/mutation.yml`) runs on pull requests opened, reopened and updated, on merge queue candidates and on demand (which always runs the suite), and its final job, `Mutation freshness`, reports on every event: it passes on a deliberate reuse or a passing run and fails when the evidence job failed or was cancelled, the suite failed, or the suite was skipped although the evidence asked for a run.
+
+Implementation: `tooling/mutation-freshness.mjs`, `tooling/lib/mutation-freshness.mjs`, `.github/workflows/mutation.yml`, `stryker.config.mjs`, `vitest.mutation.config.ts`
+Verification: `test/mutation-freshness.test.ts`
+
 ## UIC-TOOLING-3 - Shared configuration
 
 ### UIC-TOOLING-3.1 - ESLint
@@ -77,3 +93,10 @@ Verification: `test/tooling.test.ts`
 
 Implementation: `tooling/prettier.json`, `.prettierrc.json`
 Verification: `test/tooling.test.ts`
+
+### UIC-TOOLING-3.3 - Oxlint
+
+`createOxlintConfig` shall return the Oxlint configuration every repository starts from: the Cloudflare preset (`@cloudflare/oxlint-config`, type-aware) with the anti-slop rules it lacks that fit these libraries (`anti-slop/no-unknown-parameters`, and `anti-slop/no-module-mocking` in unit tests), vendored with their license and provenance in `tooling/oxlint/anti-slop/`; Vitest's assertion, `expect` and focus rules in the repository's unit tests and Playwright's in its browser tests, never one in the other's files, with `expect…` and `assert…` helpers counting as assertions; console output allowed in its command-line scripts; and every rule the shared ESLint configuration (`ESLINT_OWNED_RULES`) or the repository (`eslintOwned`, such as `REACT_HOOKS_RULES`) enables turned off, so each finding has one owner. `tooling/oxlint/anti-slop/upstream.md` records which anti-slop checks the preset supplies, which are vendored and why the rest are omitted. A repository's `oxlint.config.mjs` exports it with its own file scopes.
+
+Implementation: `tooling/oxlint.mjs`, `tooling/oxlint/anti-slop/index.js`, `oxlint.config.mjs`, `scripts/vendor-anti-slop.mjs`
+Verification: `test/oxlint.test.ts`

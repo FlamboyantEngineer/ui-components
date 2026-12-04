@@ -70,7 +70,7 @@ Adapted from the agent-rules testing set ([coding-rules/README.md](coding-rules/
 
 **T21. Assert what a caller or reader can observe:** rendered roles, names and hooks, and the calls a callback prop receives. Do not assert private function names, call counts or internal call order unless the spec requires them.
 
-**T22. Mock at a module or network boundary,** never the module under test.
+**T22. Replace a dependency through a real seam,** never the module under test: a prop, a provider adapter, an injected function, or a fake at the network boundary. Module mocking (`vi.mock`) is rejected by `anti-slop/no-module-mocking`; the tests that used it before the rule are held in `oxlint-baseline.json`.
 
 **T23. A snapshot is never the only assertion** for logic or markup.
 

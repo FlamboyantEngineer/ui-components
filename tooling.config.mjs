@@ -17,4 +17,11 @@ export default {
       'labs/build/vendor/pdf.worker.min.mjs': 'pdfjs-dist/build/pdf.worker.min.mjs',
     },
   },
+  // The `Mutation freshness` check (specs/TOOLING.md, UIC-TOOLING-2.6): the workflow file, the
+  // name of its StrykerJS job, and the files whose content is the mutation policy.
+  mutation: {
+    workflow: 'mutation.yml',
+    job: 'Mutation run',
+    policyFiles: ['stryker.config.mjs', 'vitest.mutation.config.ts', 'vitest.config.ts'],
+  },
 };
