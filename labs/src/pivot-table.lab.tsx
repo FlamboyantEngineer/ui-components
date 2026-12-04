@@ -11,17 +11,21 @@ const fruits = ['Apple', 'Pear', 'Plum', 'Cherry'] as const;
 const sales = regions.flatMap((region, regionIndex) =>
   fruits.flatMap((fruit, fruitIndex) =>
     [2025, 2026].flatMap((year) =>
-      [1, 2, 3, 4]
-        .filter((quarter) => (regionIndex + fruitIndex + quarter + year) % 5 !== 0)
-        .map((quarter) => ({
-          region,
-          fruit,
-          year,
-          quarter,
-          boxes: 20 + ((regionIndex * 7 + fruitIndex * 11 + quarter * 5 + year) % 37),
-          price: 1.5 + ((fruitIndex + quarter) % 4) * 0.25,
-          store: regionIndex === 2 && fruitIndex === 3 ? '' : `Store ${(fruitIndex % 2) + 1}`,
-        })),
+      [1, 2, 3, 4].flatMap((quarter) =>
+        (regionIndex + fruitIndex + quarter + year) % 5 !== 0
+          ? [
+              {
+                region,
+                fruit,
+                year,
+                quarter,
+                boxes: 20 + ((regionIndex * 7 + fruitIndex * 11 + quarter * 5 + year) % 37),
+                price: 1.5 + ((fruitIndex + quarter) % 4) * 0.25,
+                store: regionIndex === 2 && fruitIndex === 3 ? '' : `Store ${(fruitIndex % 2) + 1}`,
+              },
+            ]
+          : [],
+      ),
     ),
   ),
 );

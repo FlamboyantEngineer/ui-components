@@ -76,7 +76,12 @@ function findBlockedKeys(
 ): ReadonlySet<Key> {
   if (!isAtSelectionLimit(keys.length, maxValues)) return noBlockedKeys;
   const chosen = new Set(keys);
-  return new Set(known.map((option) => option.id).filter((key) => !chosen.has(key)));
+  return new Set(
+    known.flatMap((option) => {
+      const key = option.id;
+      return !chosen.has(key) ? [key] : [];
+    }),
+  );
 }
 
 /** The chosen keys; `''` stands for no value, as a native select's, unless an option has that id. */

@@ -93,8 +93,11 @@ export interface TriggerRange {
 /** The entries whose label matches the query, best first, all of them for no query. */
 function matchByLabel(items: readonly RichCompletionItem[], query: string) {
   return items
-    .map((item) => ({ item, score: query ? scoreCompletion(item.label, query) : 0 }))
-    .filter(({ score }) => score !== null)
+    .flatMap((item) => {
+      const mapped = { item, score: query ? scoreCompletion(item.label, query) : 0 };
+      const { score } = mapped;
+      return score !== null ? [mapped] : [];
+    })
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
     .map(({ item }) => item);
 }

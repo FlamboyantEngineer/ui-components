@@ -201,8 +201,10 @@ export function isEffectiveTableMove(
 ): boolean {
   const target = positions.get(move.targetKey);
   const moved = [...new Set(move.keys)]
-    .map((key) => positions.get(key))
-    .filter((position) => position !== undefined)
+    .flatMap((key) => {
+      const position = positions.get(key);
+      return position !== undefined ? [position] : [];
+    })
     .sort((left, right) => left - right);
   const first = moved[0];
   const last = moved.at(-1);

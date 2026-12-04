@@ -31,10 +31,7 @@ function sideOf(hunks: LineDiffHunk[], side: 'old' | 'new'): string[] {
 
 function textOf(hunks: WordDiffHunk[], side: 'old' | 'new'): string {
   const skipped = side === 'old' ? 'insert' : 'delete';
-  return hunks
-    .filter((hunk) => hunk.kind !== skipped)
-    .map((hunk) => hunk.text)
-    .join('');
+  return hunks.flatMap((hunk) => (hunk.kind !== skipped ? [hunk.text] : [])).join('');
 }
 
 /** A small deterministic pseudo-random generator, so the property checks are repeatable. */

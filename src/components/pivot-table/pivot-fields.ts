@@ -78,9 +78,9 @@ export function createFieldCards(
   const axis = (zone: 'rows' | 'columns') =>
     layout[zone].map((id) => ({ zone, field: fieldFor(id), value: null }));
   return keyCards([
-    ...fields
-      .filter((field) => !used.has(field.id))
-      .map((field) => ({ zone: 'fields' as const, field, value: null })),
+    ...fields.flatMap((field) =>
+      !used.has(field.id) ? [{ zone: 'fields' as const, field, value: null }] : [],
+    ),
     ...axis('rows'),
     ...axis('columns'),
     ...layout.values.map((value, index) => ({

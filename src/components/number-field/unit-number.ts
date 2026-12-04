@@ -74,10 +74,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
   const digitFormat = new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false });
   const decimal =
     digitFormat.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.';
-  const literals = parts
-    .filter((part) => part.type === 'literal')
-    .map((part) => part.value)
-    .join('');
+  const literals = parts.flatMap((part) => (part.type === 'literal' ? [part.value] : [])).join('');
   const digits =
     numberingSystem === 'latn' ? [] : Array.from('0123456789').map((d) => digitFormat.format(+d));
   const exponent = find('exponentSeparator', '').replaceAll(spaces, '');
@@ -90,8 +87,10 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     exponentMinus: find('exponentMinusSign', '-'),
     affixes: parts
       .filter((part) => !numberParts.has(part.type) && !exponentParts.test(part.type))
-      .map((part) => part.value.replaceAll(spaces, '').replaceAll(/[()]/g, ''))
-      .filter((value) => value !== ''),
+      .flatMap((part) => {
+        const value = part.value.replaceAll(spaces, '').replaceAll(/[()]/g, '');
+        return value !== '' ? [value] : [];
+      }),
     accounting: literals.includes('(') && literals.includes(')'),
     scale: options.style === 'percent' ? 100 : 1,
   };

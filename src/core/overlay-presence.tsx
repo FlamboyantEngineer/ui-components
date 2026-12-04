@@ -45,7 +45,7 @@ export function createOverlayPresenceStore(): OverlayPresenceStore {
     isScheduled = false;
     if (open.size === notified) return;
     notified = open.size;
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
   const schedule = () => {
     if (isScheduled) return;

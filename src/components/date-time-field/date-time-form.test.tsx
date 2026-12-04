@@ -83,9 +83,9 @@ describe('DateTimeField range errors from a form', () => {
 });
 
 function segmentTexts(container: HTMLElement) {
-  return [...container.querySelectorAll('.ui-date-time-field__segment')]
-    .filter((segment) => segment.getAttribute('data-type') !== 'literal')
-    .map((segment) => segment.textContent);
+  return [...container.querySelectorAll('.ui-date-time-field__segment')].flatMap((segment) =>
+    segment.getAttribute('data-type') !== 'literal' ? [segment.textContent] : [],
+  );
 }
 
 function Pantry({ children }: { children: React.ReactNode }) {

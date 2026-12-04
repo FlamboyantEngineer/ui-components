@@ -108,9 +108,9 @@ describe('shadcn/ui stylesheet parts', () => {
     expect(imports.slice(-overrides.length)).toEqual(overrides);
     expect(overrides[0]).toBe('ui-shadcn shadcn/bridge.css');
     const components = overrides.slice(1).map((entry) => entry.slice('ui-shadcn shadcn/'.length));
-    const referenceOrder = imports
-      .filter((entry) => entry.startsWith('ui-reference '))
-      .map((entry) => entry.slice('ui-reference reference/'.length));
+    const referenceOrder = imports.flatMap((entry) =>
+      entry.startsWith('ui-reference ') ? [entry.slice('ui-reference reference/'.length)] : [],
+    );
     expect(components).toEqual(referenceOrder.filter((name) => components.includes(name)));
     expect(components).toContain('button.css');
     for (const name of components) {

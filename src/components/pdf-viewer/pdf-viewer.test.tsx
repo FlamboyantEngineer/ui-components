@@ -117,7 +117,7 @@ describe('PdfViewer', () => {
     // The reader zooms the browser: the ratio doubles and the resolution query reports it.
     vi.stubGlobal('devicePixelRatio', 2);
     act(() => {
-      for (const listener of [...queries]) listener();
+      for (const listener of Array.from(queries)) listener();
     });
     expect(canvas).toHaveAttribute('width', '1120');
     await waitFor(() => expect(engine.render.mock.calls.length).toBeGreaterThan(drawn));

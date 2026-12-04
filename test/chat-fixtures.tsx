@@ -1,6 +1,5 @@
 // Shared fixtures for the chat widget's unit tests: people, messages, and a chat that records the
 // callbacks it receives.
-
 import { render } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -10,6 +9,7 @@ import type {
   ChatPart,
   ChatParticipant,
 } from '../src/components/chat/chat-parts.js';
+import { htmlElement } from './elements.js';
 
 export const reader: ChatParticipant = { id: 'sam', name: 'Sam Reed', kind: 'person' };
 export const ana: ChatParticipant = {
@@ -80,6 +80,8 @@ export function renderChat(props: Partial<ChatProps> = {}) {
 
 /** The message article with logical identity `id` in a single fixture conversation. */
 export const article = (id: string) =>
-  [...document.querySelectorAll<HTMLElement>('.ui-chat-message')].find(
-    (element) => element.getAttribute('data-message-id') === id || element.id === id,
-  ) as HTMLElement;
+  htmlElement(
+    [...document.querySelectorAll<HTMLElement>('.ui-chat-message')].find(
+      (element) => element.getAttribute('data-message-id') === id || element.id === id,
+    ),
+  );

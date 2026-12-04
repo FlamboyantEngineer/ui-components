@@ -55,7 +55,10 @@ export function orderSelectKeys(
   options: readonly SelectFieldOption[],
 ): Key[] {
   const chosen = new Set(keys);
-  const ordered = options.map((option) => option.id).filter((key) => chosen.has(key));
+  const ordered = options.flatMap((option) => {
+    const key = option.id;
+    return chosen.has(key) ? [key] : [];
+  });
   const known = new Set(ordered);
   return [...ordered, ...keys.filter((key) => !known.has(key))];
 }

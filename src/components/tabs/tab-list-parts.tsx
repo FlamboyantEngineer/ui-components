@@ -90,9 +90,11 @@ function PartsRoot(props: CollectionRootProps) {
     return (
       <CollectionRendererContext value={value.outer}>
         {value.tabKeys ? (
-          [...collection]
-            .filter((node) => value.tabKeys?.has(node.key))
-            .map((node) => <Fragment key={String(node.key)}>{node.render?.(node)}</Fragment>)
+          [...collection].flatMap((node) =>
+            value.tabKeys?.has(node.key)
+              ? [<Fragment key={String(node.key)}>{node.render?.(node)}</Fragment>]
+              : [],
+          )
         ) : (
           <OuterRoot {...props} />
         )}
@@ -128,8 +130,7 @@ function useOwnedTabIds(listRef: RefObject<HTMLElement | null>, enabled: boolean
     if (!enabled || !element) return undefined;
     const sync = () => {
       const next = [...element.querySelectorAll<HTMLElement>('.ui-tabs__tab[role="tab"]')]
-        .filter((tab) => tab.id && tab.closest('.ui-tabs__list') === element)
-        .map((tab) => tab.id)
+        .flatMap((tab) => (tab.id && tab.closest('.ui-tabs__list') === element ? [tab.id] : []))
         .join(' ');
       if (currentIds.current !== next) {
         currentIds.current = next;

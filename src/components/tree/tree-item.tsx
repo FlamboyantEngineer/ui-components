@@ -155,8 +155,17 @@ function useRowContentOptions<T extends TreeItemData>(options: TreeRowOptions<T>
     [canMove, renaming],
   );
   return useShallowStable<RowContentOptions<T>>({
-    ...{ getTextValue, getIcon, renderLabel, renderMeta, renderActions, expandGlyph },
-    ...{ checkboxSelection, isIndeterminate, rename, loads, hasStateMark },
+    getTextValue,
+    getIcon,
+    renderLabel,
+    renderMeta,
+    renderActions,
+    expandGlyph,
+    checkboxSelection,
+    isIndeterminate,
+    rename,
+    loads,
+    hasStateMark,
     isMovable: canMove ? isMovable : isNeverMovable,
     hasReorder: canMove !== undefined,
   });

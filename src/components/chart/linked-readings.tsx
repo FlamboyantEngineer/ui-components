@@ -44,14 +44,18 @@ function getPositions(
       x: mark.x,
       mark,
     })),
-    ...references
-      .filter((r) => Number.isFinite(r.value))
-      .map((r) => ({
-        key: 'x:' + toKeyIdentity(r.id),
-        x: r.value,
-        label: r.label,
-        fixed: true,
-      })),
+    ...references.flatMap((r) =>
+      Number.isFinite(r.value)
+        ? [
+            {
+              key: 'x:' + toKeyIdentity(r.id),
+              x: r.value,
+              label: r.label,
+              fixed: true,
+            },
+          ]
+        : [],
+    ),
     ...lanes.flatMap((lane) =>
       lane.points.map((value) => ({
         key: pointKey(lane.channel.id, value.id),

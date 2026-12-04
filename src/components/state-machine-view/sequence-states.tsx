@@ -54,7 +54,7 @@ function pickTabStop(
   states: readonly StateMachineState[],
   candidates: readonly (Key | null | undefined)[],
 ): string | undefined {
-  const enabled = new Set(states.filter((state) => !state.isDisabled).map((state) => state.id));
+  const enabled = new Set(states.flatMap((state) => (!state.isDisabled ? [state.id] : [])));
   const chosen = candidates.find((key) => key !== null && key !== undefined && enabled.has(key));
   const first = states.find((state) => !state.isDisabled);
   if (chosen !== null && chosen !== undefined) return toKeyIdentity(chosen);

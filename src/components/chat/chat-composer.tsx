@@ -208,15 +208,19 @@ function useLiveTargets(props: ChatComposerProps) {
 function useMentions({ participants, currentUserId }: ChatComposerProps) {
   return useMemo(
     () =>
-      [...participants.values()]
-        .filter((participant) => participant.id !== currentUserId)
-        .map(({ id, name, src, initials, colorKey }) => ({
-          id,
-          label: name,
-          src,
-          initials,
-          colorKey,
-        })),
+      [...participants.values()].flatMap((participant) => {
+        if (!(participant.id !== currentUserId)) return [];
+        const { id, name, src, initials, colorKey } = participant;
+        return [
+          {
+            id,
+            label: name,
+            src,
+            initials,
+            colorKey,
+          },
+        ];
+      }),
     [participants, currentUserId],
   );
 }

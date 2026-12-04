@@ -207,8 +207,13 @@ export function GridSizePicker({
     if (!isDisabled) move(event);
   };
   const cell = {
-    ...{ preview, focused, isDisabled, onSelect, focusRef },
-    ...{ onPreview: setPreview, onFocusCell: focusCell },
+    preview,
+    focused,
+    isDisabled,
+    onSelect,
+    focusRef,
+    onPreview: setPreview,
+    onFocusCell: focusCell,
   };
   return (
     <div

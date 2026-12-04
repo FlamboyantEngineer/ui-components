@@ -199,13 +199,15 @@ function endDrag(transfer: Transfer, source: string) {
 
 /** Drop targets on screen: rows (`on`) and indicators (`before`/`after` beside their row). */
 function dropTargets() {
-  return [...document.querySelectorAll('[data-drop-target]')]
-    .filter((element) => element.getAttribute('role') === 'row')
-    .map((element) =>
-      element.classList.contains('ui-tree__drop-indicator')
-        ? element.getAttribute('data-position')
-        : `on ${element.getAttribute('aria-label')}`,
-    );
+  return [...document.querySelectorAll('[data-drop-target]')].flatMap((element) =>
+    element.getAttribute('role') === 'row'
+      ? [
+          element.classList.contains('ui-tree__drop-indicator')
+            ? element.getAttribute('data-position')
+            : `on ${element.getAttribute('aria-label')}`,
+        ]
+      : [],
+  );
 }
 
 /** The sibling order a move produces, read through the pure utility. */

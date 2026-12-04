@@ -53,9 +53,11 @@ function contentEnd(text: string, end = text.length): number {
 
 /** The code spans of the text, and the first backtick run that no run of its length closes. */
 function findCodeSpans(text: string): { spans: Span[]; open: Span | null } {
-  const runs = [...text.matchAll(/`+/g)]
-    .filter((match) => !isEscaped(text, match.index))
-    .map((match) => ({ start: match.index, end: match.index + match[0].length }));
+  const runs = [...text.matchAll(/`+/g)].flatMap((match) =>
+    !isEscaped(text, match.index)
+      ? [{ start: match.index, end: match.index + match[0].length }]
+      : [],
+  );
   const spans: Span[] = [];
   for (let index = 0; index < runs.length; index += 1) {
     const opener = requireDefined(runs[index]);
@@ -184,13 +186,17 @@ function repairLinks(source: string): string {
 }
 
 function readDelimiters(masked: string): Delimiter[] {
-  return [...masked.matchAll(/\*+|_+|~+/g)]
-    .filter((match) => !match[0].startsWith('~') || match[0].length === 2)
-    .map((match) => ({
-      char: match[0].charAt(0),
-      start: match.index,
-      end: match.index + match[0].length,
-    }));
+  return [...masked.matchAll(/\*+|_+|~+/g)].flatMap((match) =>
+    !match[0].startsWith('~') || match[0].length === 2
+      ? [
+          {
+            char: match[0].charAt(0),
+            start: match.index,
+            end: match.index + match[0].length,
+          },
+        ]
+      : [],
+  );
 }
 
 /**

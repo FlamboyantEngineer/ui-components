@@ -82,7 +82,7 @@ export function createDialogController(): DialogController {
   let nextId = 0;
   const listeners = new Set<() => void>();
   const publish = () => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   function open<T>(initial: DialogOpenOptions<T>): DialogHandle<T> {

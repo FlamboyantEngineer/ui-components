@@ -59,7 +59,11 @@ export function RowPropertiesDemo() {
   const [shown, setShown] = useState<readonly string[]>(['duration', 'dependencies']);
   const toggle = (id: string, isOn: boolean) =>
     setShown((current) => (isOn ? [...current, id] : current.filter((entry) => entry !== id)));
-  const columns = choices.filter((choice) => shown.includes(choice.id)).map((c) => c.column);
+  const columns = choices.flatMap((choice) => {
+    if (!shown.includes(choice.id)) return [];
+    const c = choice;
+    return [c.column];
+  });
   const onItemChange = (change: TimelineItemChange) =>
     setItems((current) =>
       current.map((item) => (item.id === change.id ? { ...item, ...change } : item)),

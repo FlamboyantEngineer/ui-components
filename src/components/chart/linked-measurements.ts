@@ -69,9 +69,11 @@ export function measurementRows(
     key: 'measurement:' + toKeyIdentity(row.id),
     highlights:
       row.highlights ??
-      lanes
-        .filter(({ channel }) => !row.valuesByChannel || row.valuesByChannel.has(channel.id))
-        .map(({ channel }): LinkedChartHighlight => ({ type: 'channel', channelId: channel.id })),
+      lanes.flatMap(({ channel }) =>
+        !row.valuesByChannel || row.valuesByChannel.has(channel.id)
+          ? [{ type: 'channel', channelId: channel.id }]
+          : [],
+      ),
     cells: [
       { key: 'label', content: row.label },
       { key: 'value', content: row.value },

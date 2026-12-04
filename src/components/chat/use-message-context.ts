@@ -131,7 +131,10 @@ function usePartOptions(options: ChatMessageOptions): ChatPartOptions {
   const toolGlyphs = options.toolGlyphs && glyphs;
   return useShallowStable({
     ...callbacks,
-    ...{ textFormat, expandsActivity, questionAnsweredMark, toolGlyphs },
+    textFormat,
+    expandsActivity,
+    questionAnsweredMark,
+    toolGlyphs,
   });
 }
 
@@ -164,9 +167,18 @@ export function useMessageContext(
   const { conversationId, currentUserId } = options;
   const { thinkingText, thinkingUntil = 'text' } = options;
   return useShallowStable({
-    ...{ handlers, currentUserId, isAssistantChat, participants, feedbackReasons },
-    ...{ conversationId, parts, onRetry, messageMenuIcons },
-    ...{ thinkingText, thinkingIcon, thinkingUntil },
+    handlers,
+    currentUserId,
+    isAssistantChat,
+    participants,
+    feedbackReasons,
+    conversationId,
+    parts,
+    onRetry,
+    messageMenuIcons,
+    thinkingText,
+    thinkingIcon,
+    thinkingUntil,
     onQuotePress: state.jumpTo,
     onExpandedPartsChange: state.setExpandedParts,
   });

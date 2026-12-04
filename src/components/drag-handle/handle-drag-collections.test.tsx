@@ -35,7 +35,14 @@ function placeHandle(row: HTMLElement) {
   const handle = row.querySelector('.ui-drag-handle');
   if (!handle) throw new Error('The row has no drag handle.');
   vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({
-    ...{ left: 0, right: 20, top: 0, bottom: 20, width: 20, height: 20, x: 0, y: 0 },
+    left: 0,
+    right: 20,
+    top: 0,
+    bottom: 20,
+    width: 20,
+    height: 20,
+    x: 0,
+    y: 0,
   } as DOMRect);
 }
 
