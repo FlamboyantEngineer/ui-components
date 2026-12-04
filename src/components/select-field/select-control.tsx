@@ -16,6 +16,7 @@ import {
   type FieldState,
   toAriaControlProps,
   usePickerEmptyContent,
+  usePickerVirtualized,
 } from '../field/field.js';
 import { SelectChips, SelectRemovedValues } from './select-chips.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -59,7 +60,11 @@ function useListProps(
     isMultiple: props.isMultiple,
     blockedKeys: model.blockedKeys,
     renderOption: props.renderOption,
-    isVirtualized: Boolean(props.virtualized),
+    isVirtualized: usePickerVirtualized(
+      props.virtualized,
+      search ? model.listed.length : model.flat.length,
+      Boolean(search),
+    ),
     isFilterable,
     filtersLocally: !search,
     isLoading: Boolean(search?.isLoading),

@@ -205,6 +205,30 @@ describe('SelectTreeField', () => {
     expect(screen.getByRole('dialog', { name: 'Place' })).toBeInTheDocument();
   });
 
+  it('UIC-SELECT-FIELD-9.2 renders a tree over 100 nodes virtualized unless told not to', () => {
+    const wide = (length: number): Place[] =>
+      Array.from({ length }, (_, index) => ({ id: `place-${index}`, name: `Place ${index}` }));
+    const cases = [
+      { items: wide(100), virtualized: undefined, isVirtual: false },
+      { items: wide(101), virtualized: undefined, isVirtual: true },
+      { items: wide(101), virtualized: false, isVirtual: false },
+    ];
+    for (const { items, virtualized, isVirtual } of cases) {
+      const { unmount } = render(
+        <SelectField
+          mode="tree"
+          label="Place"
+          items={items}
+          getTextValue={getTextValue}
+          virtualized={virtualized}
+          isOpen
+        />,
+      );
+      expect(tree().dataset.virtualized !== undefined, `${items.length} nodes`).toBe(isVirtual);
+      unmount();
+    }
+  });
+
   it('UIC-SELECT-FIELD-9.3 chooses a row by press or keyboard, commits and closes', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

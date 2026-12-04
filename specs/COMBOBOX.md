@@ -166,7 +166,7 @@ Verification: `src/components/combobox/combobox-chips.test.tsx`
 
 ### UIC-COMBOBOX-4.1 - Virtualized list
 
-With `virtualized`, the listbox shall render inside a React Aria `Virtualizer` with a `ListLayout` ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)) that measures each row, drawing only the options in view of the listbox, positioned absolutely, while the keyboard reaches every option and each keeps its hooks, `aria-setsize` and `aria-posinset`. Filtering, sections, the add row and the loading row work the same.
+Without `virtualized`, the list of suggestions renders virtualized by itself once it holds more than 100 suggestions or loads its options in pages, and stays so while the field is mounted, so filtering or a short page never swaps the list under the reader; `virtualized={false}` keeps every option in the document and `virtualized` virtualizes any list. With `virtualized`, the listbox shall render inside a React Aria `Virtualizer` with a `ListLayout` ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)) that measures each row, drawing only the options in view of the listbox, positioned absolutely, while the keyboard reaches every option and each keeps its hooks, `aria-setsize` and `aria-posinset`. Filtering, sections, the add row and the loading row work the same.
 
 Implementation: `src/components/combobox/combobox-suggestions.tsx`
 Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`

@@ -27,6 +27,12 @@ function output(page: Page, name: string): Locator {
   return page.locator(`${familySelector('list')} [data-lab-output="${name}"]`);
 }
 
+/** A paged list renders only the options in view, so the count loaded is the set size it announces. */
+async function expectLoaded(listbox: Locator, count: number) {
+  await expect(listbox).toHaveAttribute('data-virtualized', 'true');
+  await expect(listbox.getByRole('option').first()).toHaveAttribute('aria-setsize', String(count));
+}
+
 async function width(locator: Locator): Promise<number> {
   const rect = await locator.boundingBox();
   if (!rect) throw new Error('not rendered');
@@ -607,16 +613,16 @@ test.describe('Select Field lab', () => {
     await lab.open('select-field');
     await field(page, 'paged').locator('.ui-select-field__trigger').click();
     const listbox = page.getByRole('listbox');
-    await expect(listbox.getByRole('option')).toHaveCount(20);
+    await expectLoaded(listbox, 20);
     await expect(output(page, 'Pages')).toHaveText('1');
     await listbox.evaluate((node) => node.scrollTo(0, node.scrollHeight));
-    await expect(listbox.getByRole('option')).toHaveCount(40);
+    await expectLoaded(listbox, 40);
     await listbox.evaluate((node) => node.scrollTo(0, node.scrollHeight));
-    await expect(listbox.getByRole('option')).toHaveCount(60);
+    await expectLoaded(listbox, 60);
     await listbox.evaluate((node) => node.scrollTo(0, node.scrollHeight));
     await expect(output(page, 'Pages')).toHaveText('3');
     await page.keyboard.type('1');
-    await expect(listbox.getByRole('option')).toHaveCount(15);
+    await expectLoaded(listbox, 15);
   });
 
   test('UIC-SELECT-FIELD-5.4 offers no earlier page after a failed search', async ({
@@ -626,7 +632,7 @@ test.describe('Select Field lab', () => {
     await lab.open('select-field');
     await field(page, 'paged').locator('.ui-select-field__trigger').click();
     const listbox = page.getByRole('listbox');
-    await expect(listbox.getByRole('option')).toHaveCount(20);
+    await expectLoaded(listbox, 20);
     await page.keyboard.type('offline');
     await expect(listbox).toContainText('Search is unavailable.');
     await expect(output(page, 'Last request')).toHaveText('towns: "offline" from the start');
@@ -642,18 +648,18 @@ test.describe('Select Field lab', () => {
     const trigger = field(page, 'paged').locator('.ui-select-field__trigger');
     await trigger.click();
     const listbox = page.getByRole('listbox');
-    await expect(listbox.getByRole('option')).toHaveCount(20);
+    await expectLoaded(listbox, 20);
     await listbox.evaluate((node) => node.scrollTo(0, node.scrollHeight));
     await expect(output(page, 'Last request')).toHaveText('towns: "" from 20');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Search villages' }).click();
     await expect(output(page, 'Last request')).toHaveText('villages: "" from the start');
     await trigger.click();
-    await expect(listbox.getByRole('option')).toHaveCount(20);
+    await expectLoaded(listbox, 20);
     await expect(listbox.getByRole('option').first()).toHaveText('Village 01');
     await listbox.evaluate((node) => node.scrollTo(0, node.scrollHeight));
     await expect(output(page, 'Last request')).toHaveText('villages: "" from 20');
-    await expect(listbox.getByRole('option')).toHaveCount(40);
+    await expectLoaded(listbox, 40);
   });
 });
 

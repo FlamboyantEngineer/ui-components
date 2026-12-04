@@ -338,6 +338,7 @@ export { FieldMessage, toInnerControlSize } from './field-parts.js';
 export { PickerOptionRow, usePickerEmptyContent, usePickerPopoverStyle } from './field-picker.js';
 export type { PickerItem, PickerOption, PickerSection } from './field-picker-items.js';
 export { flattenPickerItems, isPickerSection, pickerListLayout } from './field-picker-items.js';
+export { usePickerVirtualized } from './field-picker-virtualized.js';
 export type { FieldPreviousValueProps } from './field-previous-value.js';
 export { FieldPreviousValue } from './field-previous-value.js';
 export type { FieldRestoreButtonProps } from './field-restore-button.js';

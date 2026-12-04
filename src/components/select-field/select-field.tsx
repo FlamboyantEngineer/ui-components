@@ -74,7 +74,10 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
   maxValues?: number | undefined;
   /** Draws each option's content in the list instead of its icon, label and description. */
   renderOption?: SelectFieldOptionRenderer | undefined;
-  /** Renders only the options in view, for very long lists. */
+  /**
+   * Renders only the options in view. Defaults to on once the list holds more than 100 options or
+   * loads them in pages (and stays on); `false` or `true` forces either way.
+   */
   virtualized?: boolean | undefined;
   /** The form name the chosen ids are submitted under. */
   name?: string | undefined;
