@@ -15,7 +15,7 @@ Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/co
 
 Each item shall render an option (`ui-completion-list__option`, role `option`) in a listbox (`ui-completion-list__listbox`) whose id is the caller's `id` (or a generated one), named by `aria-label`, `aria-labelledby` or else the provider string `suggestions`. An option's id is `getCompletionOptionId(listId, key)`, with the key's primitive type encoded so numeric and text keys that read alike remain distinct; it shows the item's `icon` (an imported icon component or rendered element, `ui-completion-list__icon`) when it has one, its label (`ui-completion-list__label`) and description (`ui-completion-list__description`), separated by a space so the option is named "Lyon France" rather than "LyonFrance", or what `renderItem(item, { isActive })` draws instead, and publishes the item's `kind` as `data-kind`. The option whose key is `activeKey` carries `aria-selected="true"` and `data-focused`, and stays scrolled into view within the list's own scroll area (measured in that area's own pixels, so also under an ancestor `transform: scale()`), without scrolling the editor or document; the list and its option are found by id in the anchor's own tree (the shadow root holding it, else its document), never in an outer document. Opening waits for focus-driven viewport scrolling to finish, so keyboard focus on an editor below the viewport leaves its completion list usable; `onShownChange` hears the list come on screen and leave it, so an editor inserts by key only an option the reader can see (UIC-COMPLETION-LIST-2.8). The reference sheet sizes the list to its content within the viewport, wherever it is placed, and lines its options up in content-sized kind, label and description columns, so a column no option uses takes no room; squeezed near the viewport's edge, descriptions give way before labels, which keep a readable width and wrap. In each option with a label, the kind tag, the label and the description sit on the label's first baseline, so short and wrapped labels, the smaller tag and description text and options without a kind or a description line up alike, and a single line is centred in its row; custom content is centred: each kind is a small tag tinted by what it names (keywords, functions, fields, values and people each in their own color, others muted), the description is quieter and truncates before a long label does, and the active option keeps its background in both themes.
 
-Implementation: `src/components/completion-list/completion-list.tsx`, `src/components/completion-list/completion-option-id.ts`, `src/components/completion-list/use-active-completion.ts`, `src/utils/use-frame-flag.ts`, `src/core/strings/content.ts`, `labs/reference/completion-list.css`
+Implementation: `src/components/completion-list/completion-list.tsx`, `src/components/completion-list/completion-options.tsx`, `src/components/completion-list/completion-list-hooks.ts`, `src/components/completion-list/completion-option-id.ts`, `src/components/completion-list/use-active-completion.ts`, `src/utils/use-frame-flag.ts`, `src/core/strings/content.ts`, `labs/reference/completion-list.css`
 Verification: `src/components/completion-list/completion-list.test.tsx`, `src/components/completion-list/use-active-completion.test.tsx`, `src/utils/use-frame-flag.test.ts`, `e2e/completion-list.spec.ts`
 
 ### UIC-COMPLETION-LIST-1.3 - Pointer
@@ -38,6 +38,13 @@ Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/co
 
 Implementation: `src/components/completion-list/completion-list.tsx`
 Verification: `src/components/completion-list/completion-list.test.tsx`
+
+### UIC-COMPLETION-LIST-1.6 - Groups
+
+Items next to each other that name the same `group` shall show together in a group (`ui-completion-list__group`, role `group`) inside the listbox, named by a heading of the group's text (`ui-completion-list__group-header`) at its start; items without a group stay in the listbox itself. Grouping never reorders items: the caller orders them, so the same group further on starts another group. Options keep their ids, keys and active option as without groups. The reference sheet draws the heading small and muted, as a menu section's, with the group's options in the list's columns.
+
+Implementation: `src/components/completion-list/completion-options.tsx`, `labs/reference/completion-list.css`
+Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/completion-list.spec.ts`
 
 ## UIC-COMPLETION-LIST-2 - Completions engine
 
@@ -104,6 +111,8 @@ Verification: `src/components/completion-list/text-completions.test.tsx`
 | `ui-completion-list`                | root      |                                            | The non-modal popover.                                  |
 | `--ui-trigger-width`                | property  |                                            | Width of the element the popover opens from, in pixels. |
 | `ui-completion-list__listbox`       | slot      |                                            | The listbox of options.                                 |
+| `ui-completion-list__group`         | slot      |                                            | Options of a group, under its heading.                  |
+| `ui-completion-list__group-header`  | slot      |                                            | A group's heading.                                      |
 | `ui-completion-list__option`        | slot      |                                            | An option.                                              |
 | `ui-completion-list__icon`          | slot      |                                            | An option's icon, before its label (also `ui-icon`).    |
 | `ui-completion-list__label`         | slot      |                                            | An option's label.                                      |
