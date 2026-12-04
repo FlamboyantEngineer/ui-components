@@ -10,14 +10,14 @@
 
 Both variants render imported CRLF and CR as LF, as the native textarea does. Tokens, diagnostic and hover positions, line numbers, search ranges and native selections share that representation. Rendering an imported value does not report an edit. Editing reports the textarea's LF text. The editor restores an edit’s requested selection when the owner accepts that source. Replacing the source independently leaves the replacement’s native selection intact.
 
-Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-field.tsx`, `src/components/code-editor/code-editing.ts`, `src/components/code-editor/code-layers.tsx`
+Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-field.tsx`, `src/components/code-editor/code-editing.ts`, `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-search.test.tsx`, `src/components/code-editor/code-json.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-1.2 - Tokens
 
 `tokenize` shall split the source into tokens that cover it exactly, in order. Each token with a `type` renders in a `ui-code-editor__token` span carrying `data-token` with that type (`keyword`, `string`, …); tokens without one render as plain text. Without a preset, custom syntax or tokenizer the source is one plain run. The copy draws each source line in its own block (a `div` holding the line's tokens and its line break, so an empty line keeps its height), and its text is the source followed by one line break, so its last line is as tall as the text area's. A line draws again only when its tokens or the marks on it change: a typed key draws the lines it edited, a line break adds one block, and a caret move draws nothing unless a bracket mark (UIC-CODE-EDITOR-6.5) or the completion caret marker (UIC-CODE-EDITOR-4.5) moves, and then only the lines they leave and reach. A preset or custom `syntax` tokenizer reads the source one token at a time from the text at and just before each offset, so after an edit the editor reads it again only from the line above the edit to the first token past the edit that starts where an old one started; a `tokenize` of the caller's own is run over the whole source on each change. Since a rule can read far past its own token (a quote can pair with one many lines below), the editor tokenizes the whole source again once typing pauses for 400 ms and draws the lines that differ.
 
-Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-scan.ts`, `src/components/code-editor/code-line-cache.ts`
+Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-scan.ts`, `src/components/code-editor/code-line-cache.ts`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-layers.test.tsx`, `src/components/code-editor/code-lines.test.ts`, `src/components/code-editor/code-line-cache.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-1.3 - Aligned layers
@@ -69,20 +69,29 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-edito
 Implementation: `src/components/code-editor/code-area.tsx`
 Verification: `src/components/code-editor/code-submit.test.tsx`, `e2e/code-editor.spec.ts`
 
+### UIC-CODE-EDITOR-1.10 - Large sources
+
+The highlighted copy shall group the source's lines into chunks of about 64 lines that keep their bounds across edits; a chunk that grows past 128 lines is cut again, and a chunk whose first line is removed joins the one before it. Only the chunks within one viewport above and below the visible part, and the chunk that holds the completion caret, are drawn line by line with their tokens and decorations. Every other chunk is one plain run of its text, so it takes exactly the height the text area gives its lines, wrapped or not, and the gutter keeps that measured height for it. Scrolling and every change move the drawn chunks to the viewport. Find, diagnostics, bracket marks, the hover tip and the scrollbar marks read their positions from the copy's text, which stays whole. Where nothing is laid out, every chunk is drawn.
+
+A typed key, at 5,000 lines of a preset language, takes under 16 ms from key down to the end of the frame that shows it on a desktop machine, and under 75 ms in the lab test.
+
+Implementation: `src/components/code-editor/code-chunks.ts`, `src/components/code-editor/use-code-window.ts`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-area.tsx`
+Verification: `src/components/code-editor/code-chunks.test.ts`, `src/components/code-editor/code-layers.test.tsx`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+
 ## UIC-CODE-EDITOR-2 - Line numbers
 
 ### UIC-CODE-EDITOR-2.1 - Gutter
 
-`lineNumbers` shall draw a gutter (`ui-code-editor__gutter`, hidden from assistive technology) with one row (`ui-code-editor__line`) per source line, split on line feeds, holding its number (`ui-code-editor__line-number`) and a hidden copy of the line (`ui-code-editor__line-text`, a zero-width space for an empty line), and publish `data-numbered` on the root. The reference sheet clips the gutter's background to the surface frame's rounded corners, so the frame's border stays whole where the gutter meets it.
+`lineNumbers` shall draw a gutter (`ui-code-editor__gutter`, hidden from assistive technology) with one row (`ui-code-editor__line`) per source line, split on line feeds, holding its number (`ui-code-editor__line-number`) and a hidden copy of the line (`ui-code-editor__line-text`, a zero-width space for an empty line), and publish `data-numbered` on the root. Rows are drawn for the chunks the copy draws line by line (UIC-CODE-EDITOR-1.10); every other chunk of lines is one block as tall as the copy measured it. The reference sheet clips the gutter's background to the surface frame's rounded corners, so the frame's border stays whole where the gutter meets it.
 
-Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-editor.tsx`, `labs/reference/code-editor.css`
+Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-editor.tsx`, `labs/reference/code-editor.css`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-2.2 - Wrapped lines
 
 The gutter shall publish the text area's measured client width as `--ui-code-editor-text-width`, so the stylesheet lets each hidden line copy wrap where the text area wraps: a wrapped line keeps one number and the rows stay level with the lines they number.
 
-Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-editor.tsx`, `labs/reference/code-editor.css`
+Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-editor.tsx`, `labs/reference/code-editor.css`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-2.3 - First line number
@@ -98,7 +107,7 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components
 
 `diagnostics` shall render below the source as a polite live list (`ui-code-editor__diagnostics`) of `ui-code-editor__diagnostic` items reading `line:column message` (or `line message`, or the message alone), each with `data-severity` (`error` by default, or `warning`). While the list has items its id is the last reference of the text area's `aria-describedby`, after the caller's. With `listDiagnostics` set to `false` there is no list, and the marks, the gutter, the hover tips and F8 remain.
 
-Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-editor.tsx`
+Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`, `src/components/code-editor/code-editor.tsx`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-3.2 - Invalid
@@ -119,7 +128,7 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 
 The highlighted copy shall draw the source each diagnostic points at inside `ui-code-editor__mark` with `data-severity` (the worst one where marks overlap): from its `column` up to `endLine` and `endColumn` (counted from 1, the end excluded, `endLine` defaulting to `line`), or else the word at its column (at least one character, the one before the line end when the column is past it); a diagnostic with a line and no column marks the line's text without its indentation.
 
-Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-layers.tsx`
+Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-highlight.tsx`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-lines.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-3.5 - Next and previous problem
@@ -367,7 +376,7 @@ Verification: `src/components/code-editor/code-languages.test.tsx`, `src/compone
 
 ### UIC-CODE-EDITOR-12.3 - Diagnostic scrollbar marks
 
-Multiline surfaces hide native scrollbars and draw the shared custom scrollbars around the native textarea viewport. Colored marks inside the vertical track map each diagnostic line or multiline range to its position in the whole document, including wrapped text and non-default first line numbers, measured in the gutter's own pixels so they stay in place under an ancestor `transform: scale()`. Error marks are red and warning marks amber in the reference stylesheet. The track and thumb preserve pointer drag, paging, wheel and keyboard scrolling, while existing F8 diagnostic navigation remains available. Editor thumbs stay out of the Tab sequence so Tab can reach the field restore controls; focusing a thumb by pointer still enables its scrolling keys. Measurements refresh when the diagnostics or wrapping change, when the input or the gutter resizes, or when a gutter row grows or shrinks, as a line that wraps anew after a resize does; the rows are watched again only when lines are added or removed, so typing within a line or moving the caret watches nothing new. Obsolete marks disappear with diagnostics.
+Multiline surfaces hide native scrollbars and draw the shared custom scrollbars around the native textarea viewport. Colored marks inside the vertical track map each diagnostic line or multiline range to its position in the whole document, including wrapped text and non-default first line numbers, measured from the highlighted copy, which lays out every line as the text area wraps it whether its chunk is drawn or not (UIC-CODE-EDITOR-1.10), in the copy's own pixels so they stay in place under an ancestor `transform: scale()`. Error marks are red and warning marks amber in the reference stylesheet. The track and thumb preserve pointer drag, paging, wheel and keyboard scrolling, while existing F8 diagnostic navigation remains available. Editor thumbs stay out of the Tab sequence so Tab can reach the field restore controls; focusing a thumb by pointer still enables its scrolling keys. Measurements refresh when the diagnostics or wrapping change, when the input resizes, or when a chunk of the copy grows or shrinks, as a line that wraps anew after a resize does; the chunks are watched again only when lines are added or removed, so typing within a line or moving the caret watches nothing new. Obsolete marks disappear with diagnostics.
 
 Implementation: `src/components/code-editor/code-scrollbars.tsx`, `src/components/scroll-region/editor-scrollbars.tsx`, `src/components/scroll-region/overlay-scrollbars.tsx`
 Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-overview.spec.ts`

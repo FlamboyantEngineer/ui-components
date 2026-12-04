@@ -11,12 +11,12 @@ import {
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CodeArea, type CodeTextAreaProps } from './code-area.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
+import { CodeGutter } from './code-highlight.js';
 import { CodeHoverTooltip } from './code-hover.js';
 import type { CodeLanguage } from './code-languages.js';
 import {
   type CodeDiagnostic,
   CodeDiagnostics,
-  CodeGutter,
   type CodeTokenizer,
   severitiesByLine,
 } from './code-layers.js';
@@ -170,14 +170,15 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
     listId,
   } = view;
   const { layers } = model;
-  const lines = useMemo(() => value.split('\n'), [value]);
   const severities = useMemo(() => severitiesByLine(located), [located]);
   return (
     <div {...hooks.slot('surface')}>
       {lineNumbers || located.length > 0 ? (
         <CodeGutter
           measurement={!lineNumbers}
-          lines={lines}
+          chunks={model.highlight.chunks}
+          drawn={model.highlight.drawn}
+          heights={model.window.heights}
           firstLineNumber={firstLineNumber}
           severities={severities}
           textWidth={textWidth}
@@ -194,11 +195,11 @@ function CodeSurfaceBody({ view }: { view: ReturnType<typeof useCodeSurface> }) 
       {multiline ? (
         <CodeScrollbars
           input={layers.input}
-          gutter={layers.gutter}
+          highlight={layers.highlight}
           inputId={id ?? baseId}
           diagnostics={located}
           value={value}
-          lineCount={lines.length}
+          lineCount={model.highlight.lines.length}
           wrap={wrap}
         />
       ) : null}
