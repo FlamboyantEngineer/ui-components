@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -161,8 +161,8 @@ describe('TabsList', () => {
       );
       const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
       expect(buttons).toHaveLength(2);
-      const back = buttons[0] as HTMLButtonElement;
-      const forward = buttons[1] as HTMLButtonElement;
+      const back = elementOf(buttons[0], 'HTMLButtonElement');
+      const forward = elementOf(buttons[1], 'HTMLButtonElement');
       expect(back).toHaveAttribute('aria-label', 'Scroll backward');
       expect(back).toHaveAttribute('hidden');
       expect(forward).toHaveAttribute('aria-label', 'Scroll forward');

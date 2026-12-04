@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { BooleanField } from '../boolean-field/boolean-field.js';
 import { CascaderField } from '../cascader-field/cascader-field.js';
 import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
@@ -25,7 +26,7 @@ import { Switch } from '../switch/switch.js';
 import { TagsInput } from '../tags-input/tags-input.js';
 import { TextField } from '../text-field/text-field.js';
 
-const owner = () => document.getElementById('owner') as HTMLFormElement;
+const owner = () => elementOf(document.getElementById('owner'), 'HTMLFormElement');
 const entries = () =>
   [...new FormData(owner()).entries()].map(([name, value]) => [name, String(value)]);
 

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
@@ -23,7 +23,7 @@ function values() {
 }
 
 function focusedIndex() {
-  return cells().indexOf(document.activeElement as HTMLInputElement);
+  return cells().indexOf(elementOf(document.activeElement, 'HTMLInputElement'));
 }
 
 function message(container: HTMLElement) {
@@ -136,7 +136,7 @@ describe('PinInput', () => {
     );
     expect(order.join('')).toBe('ccc-ccc');
     expect(group.querySelector('.ui-pin-input__separator')).toHaveAttribute('aria-hidden', 'true');
-    await user.click(cells()[0] as HTMLInputElement);
+    await user.click(elementOf(cells()[0], 'HTMLInputElement'));
     await user.keyboard('123456');
     expect(values()).toEqual(['1', '2', '3', '4', '5', '6']);
     expectHooksMatchSpec(container, 'PIN-INPUT', { slots: ['separator'] });

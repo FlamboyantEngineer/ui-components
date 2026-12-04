@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   createEngine,
@@ -363,7 +363,7 @@ describe('PdfViewer', () => {
       expect(field).toHaveFocus();
       await userEvent.keyboard('{ArrowLeft}');
       expect(field).toHaveFocus();
-      expect((field as HTMLInputElement).selectionStart).toBe(3);
+      expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(3);
       await userEvent.keyboard('{Home}{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
       await userEvent.click(screen.getByRole('button', { name: 'Download' }));

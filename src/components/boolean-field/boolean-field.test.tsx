@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Form } from '../form/form.js';
@@ -157,7 +158,7 @@ describe('BooleanField', () => {
         />,
       );
       const label = container.querySelector('label.ui-field__label') as HTMLLabelElement;
-      const input = container.querySelector('input') as HTMLInputElement;
+      const input = elementOf(container.querySelector('input'), 'HTMLInputElement');
       expect(label.htmlFor).toBe(input.id);
       expect(input).toHaveAccessibleDescription('Include archived rows.');
       await user.click(screen.getByText('Show archived'));
@@ -178,7 +179,7 @@ describe('BooleanField', () => {
           <BooleanField label="Ripe" name="ripe" variant={variant} value={value} />
         </form>,
       );
-      const data = new FormData(container.querySelector('form') as HTMLFormElement);
+      const data = new FormData(elementOf(container.querySelector('form'), 'HTMLFormElement'));
       unmount();
       return data.getAll('ripe');
     };
@@ -199,9 +200,9 @@ describe('BooleanField', () => {
         <BooleanField label="Ripe" name="ripe" variant="checkbox" value isDisabled />
       </form>,
     );
-    expect(new FormData(disabled.querySelector('form') as HTMLFormElement).getAll('ripe')).toEqual(
-      [],
-    );
+    expect(
+      new FormData(elementOf(disabled.querySelector('form'), 'HTMLFormElement')).getAll('ripe'),
+    ).toEqual([]);
     expect(screen.getByRole('checkbox')).not.toHaveAttribute('name');
     const { container } = render(
       <BooleanField label="Ripe" name="ripe" variant="segmented" value />,

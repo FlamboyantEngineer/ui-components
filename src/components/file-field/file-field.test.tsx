@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -185,7 +185,7 @@ describe('FileField', () => {
         <Attachments name="files" defaultValue={[report, photo]} allowsMultiple />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('files')).toEqual(['report', 'photo']);
     rerender(
       <form>

@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
@@ -385,7 +385,7 @@ describe('RichTextEditor', () => {
       expect(box).toBeDisabled();
       expect(box).not.toHaveAttribute('aria-readonly');
     }
-    expect(boxes().map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
+    expect(boxes().map((box) => elementOf(box, 'HTMLInputElement').checked)).toEqual([true, true]);
     await user.click(screen.getByRole('button', { name: 'Before' }));
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();

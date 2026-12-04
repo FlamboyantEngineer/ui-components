@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
@@ -85,8 +85,8 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(onEditingChange).toHaveBeenLastCalledWith(true);
     expect(textbox()).toHaveFocus();
     expect(textbox()).toHaveValue('Rye loaf');
-    expect((textbox() as HTMLInputElement).selectionStart).toBe(0);
-    expect((textbox() as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionEnd).toBe(8);
     expect(container.querySelector('.ui-inline-edit__control')).toContainElement(textbox());
     expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-dirty');
     expectHooksMatchSpec(container, 'INLINE-EDIT', { slots: ['editor', 'control'] });
@@ -114,8 +114,8 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     fireEvent.keyDown(button, { key: 'F2' });
     const field = await inShadow('edit').findByRole('textbox', { name: 'Title' });
     expect(deepActive()).toBe(field);
-    expect((field as HTMLInputElement).selectionStart).toBe(0);
-    expect((field as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(field, 'HTMLInputElement').selectionEnd).toBe(8);
   });
 
   it('UIC-INLINE-EDIT-1.2 opens under control without taking focus on mount', async () => {

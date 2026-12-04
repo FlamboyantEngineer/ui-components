@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { ExpressionField, type ExpressionFieldResult } from './expression-field.js';
@@ -196,10 +197,10 @@ describe('ExpressionField', () => {
     expect(resultOf(container)).toHaveAttribute('data-stale', 'true');
     expect(container.querySelector('.ui-expression-field')).toHaveAttribute('data-stale', 'true');
     expect(input).toHaveAccessibleDescription('Result 2 (Out of date)');
-    const caret = (input as HTMLTextAreaElement).selectionStart;
+    const caret = elementOf(input, 'HTMLTextAreaElement').selectionStart;
     await user.click(screen.getByRole('button', { name: 'Late answer' }));
     expect(input).toHaveValue('1 + 10');
-    expect((input as HTMLTextAreaElement).selectionStart).toBe(caret);
+    expect(elementOf(input, 'HTMLTextAreaElement').selectionStart).toBe(caret);
     expect(input).toHaveAccessibleDescription('Result 2.0 (Out of date)');
   });
 

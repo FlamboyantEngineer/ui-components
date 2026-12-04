@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -359,7 +359,7 @@ describe('TruncationTooltip', () => {
     const less = screen.getByRole('button', { name: 'Show less' });
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expectHooksMatchSpec(container, 'TOOLTIP', { slots: ['ui-truncation-tooltip__toggle'] });
-    await user.hover(text as Element);
+    await user.hover(elementOf(text, 'Element'));
     await act(
       () =>
         new Promise((resolve) => {

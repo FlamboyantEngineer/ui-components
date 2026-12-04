@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Badge } from '../badge/badge.js';
 import { CopyButton } from '../copy-button/copy-button.js';
@@ -148,7 +148,7 @@ describe('VisuallyHidden', () => {
     ];
     for (const element of hidden) {
       expect(element).toHaveClass('ui-visually-hidden');
-      expect(isHidden(element as Element)).toBe(true);
+      expect(isHidden(elementOf(element, 'Element'))).toBe(true);
     }
   });
 });

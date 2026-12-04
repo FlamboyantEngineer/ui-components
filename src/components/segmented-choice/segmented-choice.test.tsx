@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
@@ -621,7 +622,7 @@ describe('SegmentedChoice', () => {
         />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('view')).toEqual(['week']);
     expect(new FormData(form).getAll('days')).toEqual(['day', 'month']);
     await userEvent.click(screen.getByRole('radio', { name: 'Month' }));
@@ -651,7 +652,7 @@ describe('SegmentedChoice', () => {
         <button type="reset">Reset</button>
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     const data = () =>
       [...new FormData(form).entries()].map(([key, value]) => `${key}=${String(value)}`);
     const view = screen.getByRole('radiogroup', { name: 'View' });
@@ -691,7 +692,7 @@ describe('SegmentedChoice', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event's pointer does not reach a React input inside a shadow root
     fireEvent.click(inShadow('panel').getByRole('radio', { name: 'Week' }));
     expect(new FormData(form).get('view')).toBe('week');
@@ -734,7 +735,7 @@ describe('SegmentedChoice', () => {
         <Controlled />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     const view = screen.getByRole('radiogroup', { name: 'View' });
     const shown = screen.getByRole('radiogroup', { name: 'Shown' });
     await user.click(within(view).getByRole('radio', { name: 'Week' }));

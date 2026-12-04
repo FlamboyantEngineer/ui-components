@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField, type TextFieldProps } from './text-field.js';
@@ -326,7 +327,7 @@ describe('TextField', () => {
     const { container, rerender } = render(
       <TextField label="Password" type="password" allowsReveal defaultValue="s3cret" />,
     );
-    const input = container.querySelector('input') as HTMLInputElement;
+    const input = elementOf(container.querySelector('input'), 'HTMLInputElement');
     const reveal = screen.getByRole('button', { name: 'Show Password' });
     expect(input).toHaveAttribute('type', 'password');
     expect(reveal).toHaveAttribute('aria-pressed', 'false');

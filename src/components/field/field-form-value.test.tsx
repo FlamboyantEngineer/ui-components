@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { FieldFormValue } from './field-form-value.js';
 
 /** The entries a form around the value submits under `name`. */
@@ -9,7 +10,9 @@ function submitted(value: Parameters<typeof FieldFormValue>[0]) {
       <FieldFormValue {...value} />
     </form>,
   );
-  const entries = new FormData(container.querySelector('form') as HTMLFormElement).getAll('pick');
+  const entries = new FormData(
+    elementOf(container.querySelector('form'), 'HTMLFormElement'),
+  ).getAll('pick');
   unmount();
   return entries;
 }

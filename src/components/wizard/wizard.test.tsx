@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
@@ -372,7 +372,9 @@ describe('Wizard', () => {
     expect(document.querySelector('[aria-current]')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('data-finished', 'true');
     expect(action('Finish')).toBeDisabled();
-    act(() => (document.querySelector('.ui-wizard__form') as HTMLFormElement).requestSubmit());
+    act(() =>
+      elementOf(document.querySelector('.ui-wizard__form'), 'HTMLFormElement').requestSubmit(),
+    );
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 

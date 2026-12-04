@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
@@ -658,7 +658,7 @@ describe('NumberField slider display', () => {
       </Form>,
     );
     const [thumb] = thumbs();
-    expect((thumb as HTMLInputElement).validationMessage).toBe('Too loud.');
+    expect(elementOf(thumb, 'HTMLInputElement').validationMessage).toBe('Too loud.');
   });
 });
 

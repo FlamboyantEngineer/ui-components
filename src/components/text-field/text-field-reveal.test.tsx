@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { TextField, type TextFieldProps } from './text-field.js';
 
 function passwordInput(name: string): HTMLInputElement {
   const label = screen.getByText(name, { selector: 'label' });
-  return document.getElementById(label.getAttribute('for') ?? '') as HTMLInputElement;
+  return elementOf(document.getElementById(label.getAttribute('for') ?? ''), 'HTMLInputElement');
 }
 
 /** A password field shown or hidden from the host's own switch, beside the built-in button. */

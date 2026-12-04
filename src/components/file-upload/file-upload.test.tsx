@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -1061,7 +1062,10 @@ describe('FileUpload', () => {
       const { container, rerender } = render(
         <FileUpload label="Attachments" files={listed} onSelect={() => {}} />,
       );
-      const preview = container.querySelector('.ui-file-upload__file-preview') as HTMLImageElement;
+      const preview = elementOf(
+        container.querySelector('.ui-file-upload__file-preview'),
+        'HTMLImageElement',
+      );
       expect(preview).toHaveAttribute('loading', 'lazy');
       expect(preview).toHaveAttribute('decoding', 'async');
       fireEvent.error(preview);
@@ -1179,7 +1183,7 @@ describe('FileUpload', () => {
     expect(screen.getByRole('form', { name: 'Disabled' })).toBeValid();
     const withFiles = screen.getByRole('form', { name: 'Disabled with files' });
     expect(withFiles.querySelector('input[name="docs"]')).toBeDisabled();
-    expect(new FormData(withFiles as HTMLFormElement).getAll('docs')).toEqual([]);
+    expect(new FormData(elementOf(withFiles, 'HTMLFormElement')).getAll('docs')).toEqual([]);
     expect(screen.getByRole('form', { name: 'Read-only' })).toBeValid();
   });
 
@@ -1220,7 +1224,7 @@ describe('FileUpload', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
     expect((formData.get('attachment') as File).name).toBe('sample.txt');

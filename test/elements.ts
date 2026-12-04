@@ -10,3 +10,26 @@ export function htmlElement(node: Node | null | undefined): HTMLElement {
   }
   return node;
 }
+
+interface ElementKinds {
+  Element: Element;
+  HTMLButtonElement: HTMLButtonElement;
+  HTMLFormElement: HTMLFormElement;
+  HTMLImageElement: HTMLImageElement;
+  HTMLInputElement: HTMLInputElement;
+  HTMLTextAreaElement: HTMLTextAreaElement;
+  SVGSVGElement: SVGSVGElement;
+}
+
+/** `node` as the element `kind` names, from its own window; throws when it is missing or another kind. */
+export function elementOf<K extends keyof ElementKinds>(
+  node: Node | null | undefined,
+  kind: K,
+): ElementKinds[K] {
+  const view = node?.ownerDocument?.defaultView;
+  if (!node || !view || !(node instanceof view[kind])) {
+    throw new Error(`Expected ${kind}, found ${node ? node.nodeName : String(node)}.`);
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `instanceof view[kind]` just checked this node is that kind.
+  return node as ElementKinds[K];
+}

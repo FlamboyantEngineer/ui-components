@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -210,7 +210,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     const cell = within(screen.getByRole('grid', { name: 'Recently used' })).getByRole('row', {
       name: 'Happy otter',
     });
-    const image = cell.querySelector('img') as HTMLImageElement;
+    const image = elementOf(cell.querySelector('img'), 'HTMLImageElement');
     expect(image).toHaveAttribute('loading', 'lazy');
     fireEvent.error(image);
     expect(cell.querySelector('img')).toBeNull();
@@ -383,7 +383,9 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     await userEvent.clear(search);
     await userEvent.type(search, 'zzz');
     expect(container.querySelector('.ui-emoji-picker__message')).toHaveTextContent('No results');
-    await userEvent.click(container.querySelector('.ui-emoji-picker__search-clear') as Element);
+    await userEvent.click(
+      elementOf(container.querySelector('.ui-emoji-picker__search-clear'), 'Element'),
+    );
     expect(search).toHaveValue('');
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expectHooksMatchSpec(container, 'EMOJI-PICKER', {

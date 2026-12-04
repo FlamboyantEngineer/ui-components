@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
@@ -67,7 +68,7 @@ function CountField() {
 const warning = { severity: 'warning', message: 'Check the spelling.' } as const;
 
 function resetForm(id: string) {
-  const form = document.getElementById(id) as HTMLFormElement;
+  const form = elementOf(document.getElementById(id), 'HTMLFormElement');
   fireEvent.reset(form);
 }
 
@@ -341,7 +342,7 @@ describe('Field in a form', () => {
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event's typing does not reach a React input inside a shadow root
     fireEvent.change(input, { target: { value: 'Pear' } });
     expect(input).toHaveValue('Pear');
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     const settle = () =>
       act(
         () =>

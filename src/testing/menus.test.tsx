@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { Button } from '../components/button/button.js';
 import { DropdownMenu } from '../components/dropdown-menu/dropdown-menu.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
@@ -98,7 +99,7 @@ describe('testing menus in a shadow root', () => {
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML =
       '<button type="button" aria-controls="menu">Edit</button><div role="menu" id="menu">Own menu</div>';
-    const trigger = shadow.querySelector('button') as HTMLButtonElement;
+    const trigger = elementOf(shadow.querySelector('button'), 'HTMLButtonElement');
     const menu = await openMenu(user, trigger);
     expect(menu).toHaveTextContent('Own menu');
     expect(menu.getRootNode()).toBe(shadow);

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Form } from '../form/form.js';
@@ -47,7 +48,7 @@ describe('ChoiceGroup', () => {
       'Peppers',
       'Truffle',
     ]);
-    expect(boxes.filter((box) => (box as HTMLInputElement).checked)).toEqual([]);
+    expect(boxes.filter((box) => elementOf(box, 'HTMLInputElement').checked)).toEqual([]);
     await user.click(screen.getByText('Olives'));
     expect(onChange).toHaveBeenLastCalledWith(['olives']);
     expect(onCommit).toHaveBeenLastCalledWith(['olives']);
@@ -180,7 +181,7 @@ describe('ChoiceGroup', () => {
     expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeChecked();
     await chooseFieldMenuItem(user, screen.getByRole('checkbox', { name: 'Olives' }), 'Clear');
     expect(
-      screen.getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).checked),
+      screen.getAllByRole('checkbox').filter((box) => elementOf(box, 'HTMLInputElement').checked),
     ).toEqual([]);
     rerender(
       <ChoiceGroup

@@ -5,6 +5,7 @@ import { act, type ReactElement, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Icon } from '../icon/icon.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
@@ -72,7 +73,7 @@ describe('SvgMarkup', () => {
   it('UIC-SVG-MARKUP-2.1 renders namespaced attributes, style text, classes and text in the DOM', () => {
     const errors = vi.spyOn(console, 'error');
     const { container } = render(<SvgMarkup markup={gradientMarkup} />);
-    const svg = container.querySelector('svg') as SVGSVGElement;
+    const svg = elementOf(container.querySelector('svg'), 'SVGSVGElement');
     expect(svg.querySelector('title')).toHaveTextContent('Badge');
     expect(document.head.querySelector('title')).toBeNull();
     expect(svg.querySelector('linearGradient')).toHaveAttribute('gradientUnits', 'userSpaceOnUse');
@@ -129,7 +130,7 @@ describe('SvgMarkup', () => {
         <SvgMarkup markup='<svg><set href="#host-status" attributeName="opacity" to="0" dur="indefinite"/><use href="#host-status"/><rect id="own" width="4" height="4" fill="url(#host-paint)" style="stroke: url(#host-paint); stroke-width: 2px"><animate attributeName="x" to="2" begin="host-status.click; own.click; 1s" end="host-status.end"/></rect><set attributeName="opacity" to="1" begin="host-status.end"/><circle r="2" aria-labelledby="host-status own"/></svg>' />
       </>,
     );
-    const drawing = container.querySelector('.ui-svg-markup') as SVGSVGElement;
+    const drawing = elementOf(container.querySelector('.ui-svg-markup'), 'SVGSVGElement');
     expect(drawing.innerHTML).not.toContain('host-');
     expect(drawing.querySelectorAll('set')).toHaveLength(1);
     expect(drawing.querySelector('set')).toHaveAttribute('begin', 'indefinite');
@@ -188,7 +189,7 @@ describe('SvgMarkup', () => {
         }
       />,
     );
-    const drawing = container.querySelector('.ui-svg-markup') as SVGSVGElement;
+    const drawing = elementOf(container.querySelector('.ui-svg-markup'), 'SVGSVGElement');
     const paint = drawing.querySelector('linearGradient')?.id ?? '';
     const hole = drawing.querySelector('mask')?.id ?? '';
     const soft = drawing.querySelector('filter')?.id ?? '';
@@ -234,7 +235,7 @@ describe('SvgMarkup', () => {
 
   it('UIC-SVG-MARKUP-2.2 keeps drawing attributes and drops the attributes the component owns', () => {
     const { container } = render(<SvgMarkup markup={outlineMarkup} />);
-    const svg = container.firstElementChild as SVGSVGElement;
+    const svg = elementOf(container.firstElementChild, 'SVGSVGElement');
     expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
     expect(svg).toHaveAttribute('fill', 'none');
     expect(svg).toHaveAttribute('stroke', 'currentColor');
@@ -250,7 +251,7 @@ describe('SvgMarkup', () => {
     const markup =
       '<svg viewBox="0 0 10 10" overflow="visible" transform="scale(100)" transform-origin="0 0" opacity="0.5" filter="url(#f)" mask="url(#m)" clip-path="url(#c)"><rect width="10" height="10"/></svg>';
     const { container } = render(<SvgMarkup markup={markup} />);
-    const svg = container.firstElementChild as SVGSVGElement;
+    const svg = elementOf(container.firstElementChild, 'SVGSVGElement');
     expect(svg).toHaveAttribute('viewBox', '0 0 10 10');
     for (const name of [
       'overflow',

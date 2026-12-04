@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -546,7 +547,7 @@ describe('SelectField forms', () => {
         />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     const data = new FormData(form);
     expect(data.getAll('fruit')).toEqual(['pear']);
     expect(data.getAll('basket')).toEqual(['apple', 'fig']);
@@ -558,7 +559,7 @@ describe('SelectField forms', () => {
         <SelectField label="Fruit" name="fruit" options={fruit} emptyLabel="None" value={null} />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('fruit')).toEqual(['']);
     rerender(
       <form>

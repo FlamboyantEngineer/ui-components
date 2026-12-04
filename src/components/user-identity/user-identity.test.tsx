@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { UserIdentity } from './user-identity.js';
@@ -90,7 +90,7 @@ describe('UserIdentity', () => {
     );
     const avatar = () => htmlElement(container.querySelector('.ui-avatar'));
     expect(avatar()).toHaveAttribute('data-color', String(getColorIndex('user-7', 50)));
-    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    fireEvent.error(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.ui-avatar__initials')).toHaveTextContent('LO');
 

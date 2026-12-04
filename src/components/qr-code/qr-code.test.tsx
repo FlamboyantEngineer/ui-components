@@ -1,13 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { encodeQr } from './encode-qr.js';
 import { QrCode } from './qr-code.js';
 
 function svg(container: HTMLElement): SVGSVGElement {
-  return container.querySelector('svg') as SVGSVGElement;
+  return elementOf(container.querySelector('svg'), 'SVGSVGElement');
 }
 
 /** The dark cells a path of `M x y h w v1 h-w z` runs covers, as `x,y` keys. */

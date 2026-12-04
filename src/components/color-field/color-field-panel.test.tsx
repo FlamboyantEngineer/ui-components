@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
 
@@ -142,7 +142,7 @@ describe('ColorField picker', () => {
     expect(wheel.closest('.ui-color-field__wheel')).not.toBeNull();
     expectHooksMatchSpec(document.body, 'COLOR-FIELD', { slots: ['wheel', 'wheel-track'] });
     await user.click(
-      dialog.querySelector('.ui-color-field__wheel .ui-color-field__thumb') as Element,
+      elementOf(dialog.querySelector('.ui-color-field__wheel .ui-color-field__thumb'), 'Element'),
     );
     expect(wheel).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
@@ -174,7 +174,7 @@ describe('ColorField picker', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveAttribute('data-hue-control', 'slider');
     await user.click(
-      dialog.querySelector('.ui-color-field__slider .ui-color-field__thumb') as Element,
+      elementOf(dialog.querySelector('.ui-color-field__slider .ui-color-field__thumb'), 'Element'),
     );
     const slider = within(dialog).getByRole('slider', { name: 'Hue' });
     expect(slider).toHaveFocus();

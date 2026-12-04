@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import { GridList, GridListItem } from '../../primitives/index.js';
@@ -68,7 +69,7 @@ describe('Checkbox', () => {
     const onChange = vi.fn();
     const { container } = render(<Checkbox onChange={onChange}>Whole word</Checkbox>);
     const input = screen.getByRole('checkbox');
-    await user.click(container.querySelector('.ui-checkbox__box') as Element);
+    await user.click(elementOf(container.querySelector('.ui-checkbox__box'), 'Element'));
     expect(onChange).toHaveBeenLastCalledWith(true);
     await user.click(screen.getByText('Whole word'));
     expect(onChange).toHaveBeenLastCalledWith(false);

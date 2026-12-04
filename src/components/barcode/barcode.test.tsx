@@ -6,8 +6,8 @@ import { UiProvider } from '../../core/provider.js';
 import { Barcode } from './barcode.js';
 import { encodeBarcode } from './encode-barcode.js';
 
-function svg(container: HTMLElement): SVGSVGElement {
-  return container.querySelector('svg') as SVGSVGElement;
+function svg(container: HTMLElement): SVGSVGElement | null {
+  return container.querySelector('svg');
 }
 
 /** The modules a path of `M x 0 h w v1 h-w z` bars covers, as indices across. */

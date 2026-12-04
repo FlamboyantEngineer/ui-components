@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { renderReady, stubLayout } from '../../../test/pdf-fixtures.js';
 import { readPageKey, readShortcut } from './use-pdf-keyboard.js';
 
@@ -81,8 +82,8 @@ describe('PdfViewer keyboard', () => {
     focus(scroller());
     expect(await pressUnhandled(user, '{Control>}f{/Control}')).toBe(false);
     expect(field).toHaveFocus();
-    expect((field as HTMLInputElement).selectionStart).toBe(0);
-    expect((field as HTMLInputElement).selectionEnd).toBe(4);
+    expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(field, 'HTMLInputElement').selectionEnd).toBe(4);
     focus(scroller());
     // On a Cyrillic layout the F key types а.
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event types a key by its US layout and cannot press a Cyrillic letter on its key

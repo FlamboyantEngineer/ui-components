@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Skeleton, SkeletonText } from './skeleton.js';
 
@@ -97,7 +97,7 @@ describe('Loading content', () => {
       </Skeleton>,
     );
     const root = htmlElement(container.firstElementChild);
-    const input = root.querySelector('input') as HTMLInputElement;
+    const input = elementOf(root.querySelector('input'), 'HTMLInputElement');
     rerender(
       <Skeleton shape="text" isLoading={false}>
         <input aria-label="City" defaultValue="Lisbon" />
