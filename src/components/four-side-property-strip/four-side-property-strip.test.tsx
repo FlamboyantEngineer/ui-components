@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -70,7 +71,7 @@ describe('FourSidePropertyStrip', () => {
         />
       </PropertyScope>,
     );
-    const row = container.querySelector('.ui-property-row') as HTMLElement;
+    const row = htmlElement(container.querySelector('.ui-property-row'));
     expect(row).not.toHaveAttribute('hidden');
     expect(row).toHaveAttribute('data-overridden', 'true');
     expect(row).toHaveAttribute('data-wide', 'true');
@@ -95,7 +96,7 @@ describe('FourSidePropertyStrip', () => {
         renderSide={(side) => <span>{side}</span>}
       />,
     );
-    const row = container.firstElementChild as HTMLElement;
+    const row = htmlElement(container.firstElementChild);
     expect(row).toHaveClass('ui-property-row', 'ui-four-side-property-strip', 'caller');
     expect(row).toHaveAttribute('id', 'margins');
     expect(row).toHaveAttribute('data-probe', 'strip');

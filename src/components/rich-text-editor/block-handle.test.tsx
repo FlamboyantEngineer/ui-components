@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getContent,
@@ -60,7 +61,7 @@ describe('BlockHandle', () => {
     expect(root).toHaveAttribute('data-testid', 'handle');
     expect(root).toHaveStyle({ position: 'absolute', top: '0px' });
     expect(container.querySelector('.ui-rich-text-editor__surface')).toContainElement(
-      root as HTMLElement,
+      htmlElement(root),
     );
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR', {
       slots: ['ui-block-handle__grip', 'ui-block-handle__menu'],
@@ -81,7 +82,7 @@ describe('BlockHandle', () => {
       return this.tagName === 'P' && index >= 0 ? rect(index * 30 - scroll, 20) : rect(0, 0);
     });
     const { user } = renderHandle();
-    const gutter = surface() as HTMLElement;
+    const gutter = htmlElement(surface());
     const topAt = async (clientY: number) => {
       await user.pointer({ target: gutter, coords: { clientX: 4, clientY } });
       return handle()?.getAttribute('style');
@@ -92,7 +93,7 @@ describe('BlockHandle', () => {
     expect(await topAt(57)).toContain('top: 60px');
     expect(await topAt(200)).toContain('top: 60px');
     // Over the handle itself the target stays.
-    await user.pointer({ target: handle() as HTMLElement, coords: { clientX: 4, clientY: 5 } });
+    await user.pointer({ target: htmlElement(handle()), coords: { clientX: 4, clientY: 5 } });
     expect(handle()?.getAttribute('style')).toContain('top: 60px');
     // The surface scrolls 30px under a still pointer at 35: Three is now beside it.
     await topAt(35);
@@ -116,8 +117,8 @@ describe('BlockHandle', () => {
   it('UIC-RICH-TEXT-EDITOR-9.2 drags its block with the grip', () => {
     const { value } = renderHandle();
     selectRange(7);
-    const grip = document.querySelector('.ui-block-handle__grip') as HTMLElement;
-    const surface = document.querySelector('.ui-rich-text-editor__surface') as HTMLElement;
+    const grip = htmlElement(document.querySelector('.ui-block-handle__grip'));
+    const surface = htmlElement(document.querySelector('.ui-rich-text-editor__surface'));
     expect(grip).toHaveAttribute('aria-hidden', 'true');
     expect(grip).toHaveAttribute('draggable', 'true');
     const dataTransfer = {
@@ -141,13 +142,13 @@ describe('BlockHandle', () => {
     expect(document.querySelector('.ui-block-handle__drop-indicator')).toBeNull();
     fireEvent.dragEnd(grip);
     expect(handle()).not.toHaveAttribute('data-dragging');
-    expect(surface).toContainElement(handle() as HTMLElement);
+    expect(surface).toContainElement(htmlElement(handle()));
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.2 changes nothing for a cancelled drag or a drop in place', () => {
     const { value } = renderHandle();
     selectRange(14);
-    const grip = document.querySelector('.ui-block-handle__grip') as HTMLElement;
+    const grip = htmlElement(document.querySelector('.ui-block-handle__grip'));
     const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), dropEffect: 'none' };
     fireEvent.dragStart(grip, { dataTransfer });
     fireEvent.dragOver(getContent(), { dataTransfer, clientY: 10 });

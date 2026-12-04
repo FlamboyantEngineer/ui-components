@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
@@ -189,7 +190,7 @@ describe('ScrollRegion', () => {
       </ScrollRegion>,
     );
     expect(requireDefined(container.firstElementChild).firstElementChild).toBe(viewport);
-    expect((container.firstElementChild as HTMLElement).hidden).toBe(true);
+    expect(htmlElement(container.firstElementChild).hidden).toBe(true);
   });
 
   it('UIC-SCROLL-REGION-1.2 publishes its axis, scroll chaining, scrollbar mode, containment and grid', () => {
@@ -270,9 +271,7 @@ describe('ScrollRegion', () => {
     expect(vertical.style.top).toBe('0px');
     expect(vertical.style.height).toBe('26.666666666666668px');
     expect(thumb('region', 'horizontal')).toBeNull();
-    expect((root as HTMLElement).style.getPropertyValue('--ui-scroll-region-header-size')).toBe(
-      '0px',
-    );
+    expect(htmlElement(root).style.getPropertyValue('--ui-scroll-region-header-size')).toBe('0px');
     expectHooksMatchSpec(container, 'SCROLL-REGION', { slots: ['viewport', 'track', 'thumb'] });
   });
 
@@ -345,7 +344,7 @@ describe('ScrollRegion', () => {
       await screen.findByRole('columnheader', { name: 'City' });
       flushFrames();
       flushFrames();
-      const root = requireDefined(container.firstElementChild) as HTMLElement;
+      const root = htmlElement(requireDefined(container.firstElementChild));
       const measuredHeader = () => root.style.getPropertyValue('--ui-scroll-region-header-size');
       expect(measuredHeader()).toBe(grouped ? '40px' : '20px');
       expect(thumb('catalog')).toHaveAttribute('aria-valuemax', '200');
@@ -396,7 +395,7 @@ describe('ScrollRegion', () => {
     flushFrames();
     const first = requireDefined(document.getElementById('first'));
     const second = requireDefined(document.getElementById('second'));
-    const firstRoot = container.children[0] as HTMLElement;
+    const firstRoot = htmlElement(container.children[0]);
     expect(firstRoot.style.getPropertyValue('--ui-scroll-region-header-size')).toBe('20px');
     const vertical = requireDefined(thumb('first'));
     expect(vertical).toHaveAccessibleName('Faire défiler');
@@ -578,7 +577,7 @@ describe('ScrollRegion', () => {
     fireEvent.scroll(viewport);
     flushFrames();
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(thumb('region', 'horizontal')).not.toBeNull();
     expect(thumb('region')).toBeNull();
     expect(root.style.getPropertyValue('--ui-scroll-region-content-lift')).toBe('250px');
@@ -715,7 +714,7 @@ describe('ScrollRegion', () => {
     const markers = [{ top: 500, height: 10, color: 'red', priority: 0 }];
     const { container, rerender } = render(<ScrollRegion id="notes" overview={markers} />);
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('notes'));
     expect(root).toHaveAttribute('data-overview', 'true');
     const image = root.style.getPropertyValue('--ui-scroll-region-overview-image');
@@ -768,7 +767,7 @@ describe('ScrollRegion', () => {
     );
     const { container, rerender } = render(region());
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const image = root.style.getPropertyValue('--ui-scroll-region-overview-image');
     const before = reads;
     for (let index = 0; index < 5; index += 1) rerender(region());
@@ -806,7 +805,7 @@ describe('ScrollRegion', () => {
     );
     flushFrames();
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overview', 'true');
     expect(root.style.getPropertyValue('--ui-scroll-region-overview-image')).toContain('blue');
     const layer = requireDefined(
@@ -831,7 +830,7 @@ describe('ScrollRegion', () => {
     const { container } = render(<ScrollRegion id="notes" overviewLayers={layers} />);
     flushFrames();
     expect(
-      (container.firstElementChild as HTMLElement).style.getPropertyValue(
+      htmlElement(container.firstElementChild).style.getPropertyValue(
         '--ui-scroll-region-overview-image',
       ),
     ).toContain('color-mix(in srgb, red 50%, blue) 0% 2%');
@@ -1084,7 +1083,7 @@ describe('ScrollRegion', () => {
       scrollWidth: 120,
     });
     const { container, rerender } = render(<ScrollRegion id="edges">Rows</ScrollRegion>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('edges'));
     trackScrollTop(viewport);
     expect(root).not.toHaveAttribute('data-overflow-y-start');
@@ -1112,7 +1111,7 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-4.6 asks for edge fades by default on a scrolling region', () => {
     const { container, rerender } = render(<ScrollRegion showEdgeFades={false}>Rows</ScrollRegion>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).not.toHaveAttribute('data-edge-fades');
     rerender(<ScrollRegion>Rows</ScrollRegion>);
     expect(root).toHaveAttribute('data-edge-fades', 'true');
@@ -1135,7 +1134,7 @@ describe('ScrollRegion', () => {
     });
     try {
       const { container } = render(<ScrollRegion id="folded">Rows</ScrollRegion>);
-      const root = container.firstElementChild as HTMLElement;
+      const root = htmlElement(container.firstElementChild);
       expect(root).not.toHaveAttribute('data-overflow-y-end');
       isDrawn = true;
       resizeAll();
@@ -1313,7 +1312,7 @@ describe('ScrollRegion', () => {
         </div>
       </ScrollRegion>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('log'));
     trackScrollTop(viewport);
     resizeAll();

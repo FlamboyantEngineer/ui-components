@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   editorView,
@@ -133,7 +134,7 @@ describe('InsertMenu', () => {
     expect(content).toHaveAttribute('aria-autocomplete', 'list');
     expect(content).toHaveAttribute('aria-haspopup', 'listbox');
     expect(content).toHaveAttribute('aria-controls', list()?.id);
-    const options = within(list() as HTMLElement).getAllByRole('option');
+    const options = within(htmlElement(list())).getAllByRole('option');
     expect(content).toHaveAttribute('aria-activedescendant', options[0]?.id);
     await user.keyboard('{ArrowDown}');
     expect(options[1]).toHaveAttribute('aria-selected', 'true');

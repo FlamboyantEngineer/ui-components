@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UndoGlyph } from '../../core/glyphs.js';
 import { Button } from '../button/button.js';
@@ -23,14 +24,14 @@ describe('PropertyCard', () => {
         <PropertyRow label="Font">Serif</PropertyRow>
       </PropertyCard>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Heading Serif 22' });
     expect(root).toHaveClass('ui-property-card');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'chevron-right');
     expect(container.querySelector('.ui-property-card__name')).toHaveTextContent('Heading');
     expect(container.querySelector('.ui-property-card__summary')).toHaveTextContent('Serif 22');
-    const body = container.querySelector('.ui-property-card__body') as HTMLElement;
+    const body = htmlElement(container.querySelector('.ui-property-card__body'));
     expect(body).toHaveAttribute('hidden');
     expect(screen.getByText('Font')).toBeInTheDocument();
     expectHooksMatchSpec(container, 'PROPERTY-PANEL', {
@@ -73,7 +74,7 @@ describe('PropertyCard', () => {
         <PropertyRow label="Size">9</PropertyRow>
       </PropertyCard>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overridden', 'true');
     expect(screen.getByRole('img', { name: 'Contains overridden values' })).toHaveClass(
       'ui-property-card__override',

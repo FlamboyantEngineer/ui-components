@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { deepActive, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { LoadingRegion } from './loading-overlay.js';
 
@@ -44,10 +45,7 @@ describe('LoadingRegion focus in shadow roots', () => {
     const tree = (isLoading: boolean) => (
       <ShadowHost name="outer">{region(isLoading, <input aria-label="City" />)}</ShadowHost>
     );
-    const field = expectFocusReturns(
-      tree,
-      () => host('outer').querySelector('input') as HTMLElement,
-    );
+    const field = expectFocusReturns(tree, () => htmlElement(host('outer').querySelector('input')));
     expect(deepActive()).toBe(field);
   });
 
@@ -64,7 +62,7 @@ describe('LoadingRegion focus in shadow roots', () => {
     );
     const field = expectFocusReturns(tree, () => {
       const inner = shadowRootOf('inner', host('outer'));
-      return inner?.querySelector('input') as HTMLElement;
+      return htmlElement(inner?.querySelector('input'));
     });
     expect(deepActive()).toBe(field);
   });
@@ -77,10 +75,7 @@ describe('LoadingRegion focus in shadow roots', () => {
           <input aria-label="City" />
         </ShadowHost>,
       );
-    const field = expectFocusReturns(
-      tree,
-      () => host('field').querySelector('input') as HTMLElement,
-    );
+    const field = expectFocusReturns(tree, () => htmlElement(host('field').querySelector('input')));
     expect(deepActive()).toBe(field);
   });
 
@@ -94,7 +89,7 @@ describe('LoadingRegion focus in shadow roots', () => {
     const { rerender } = render(tree(false));
     host('outer').querySelector('input')?.focus();
     rerender(tree(true));
-    const elsewhere = document.querySelector('button') as HTMLElement;
+    const elsewhere = htmlElement(document.querySelector('button'));
     elsewhere.focus();
     rerender(tree(false));
     expect(elsewhere).toHaveFocus();

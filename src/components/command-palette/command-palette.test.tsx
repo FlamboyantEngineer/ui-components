@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -115,7 +116,7 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('searchbox', { name: 'Search commands' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     await user.pointer({ keys: '[MouseLeft]', target: overlay });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('closed');
@@ -130,7 +131,7 @@ describe('CommandPalette', () => {
         <CommandPalette items={commands} defaultOpen />
       </>,
     );
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     expect(overlay).toHaveAttribute('data-layer', 'modal');
     expect(overlay.style.position).toBe('fixed');
     expect(overlay.style.inset).toBe('0px');
@@ -518,7 +519,7 @@ describe('CommandPalette', () => {
         data-layer="caller"
       />,
     );
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     expect(overlay).toHaveClass('ui-command-palette', 'host-palette');
     expect(overlay).toHaveAttribute('data-testid', 'palette');
     expect(overlay).toHaveAttribute('data-layer', 'modal');

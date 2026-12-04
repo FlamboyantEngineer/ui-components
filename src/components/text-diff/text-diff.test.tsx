@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -189,7 +190,7 @@ describe('TextDiff', () => {
       </UiProvider>,
     );
     const oldFold = requireDefined(pane(container, 'old').querySelector('.ui-text-diff__fold'));
-    expect(within(oldFold as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(htmlElement(oldFold)).queryByRole('button')).not.toBeInTheDocument();
     expect(oldFold.querySelector('[aria-hidden="true"]')).toHaveTextContent('7 hidden');
     await user.click(
       requireDefined(

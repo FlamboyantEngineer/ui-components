@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { resetLocalTimeZone, setLocalTimeZone } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -14,7 +15,7 @@ function renderInLocale(element: ReactElement) {
 }
 
 function segment(name: RegExp, index = 0) {
-  return screen.getAllByRole('spinbutton', { name })[index] as HTMLElement;
+  return htmlElement(screen.getAllByRole('spinbutton', { name })[index]);
 }
 
 describe('DateTimeField time settings, zones and ranges', () => {

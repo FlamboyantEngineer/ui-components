@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TestChat } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -33,7 +34,7 @@ describe('Chat sending options', () => {
   it('UIC-CHAT-3.14 UIC-MESSAGE-COMPOSER-5.6 adds a "+" menu with the sending options when the host has none', async () => {
     const { user } = renderOptions({ showSendOptions: true });
     expect(plus()).toHaveLength(1);
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     const menu = screen.getByRole('menu');
     expect(within(menu).getByRole('group', { name: 'Sending' })).toBeInTheDocument();
     expect(
@@ -48,7 +49,7 @@ describe('Chat sending options', () => {
       isPending: true,
       onSendNow: undefined,
     });
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     await user.click(screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ }));
     expect(screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ })).toBeChecked();
     expect(screen.getByRole('menuitemcheckbox', { name: /^Send with/ })).toBeInTheDocument();
@@ -62,7 +63,7 @@ describe('Chat sending options', () => {
 
   it('UIC-CHAT-3.14 offers steering while no reply runs', async () => {
     const { user } = renderOptions({ showSendOptions: true, isPending: false });
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     expect(
       screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ }),
     ).toBeInTheDocument();
@@ -78,7 +79,7 @@ describe('Chat sending options', () => {
       ),
     });
     expect(plus()).toHaveLength(1);
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     const groups = within(screen.getByRole('menu')).getAllByRole('group');
     expect(groups.map((group) => group.getAttribute('aria-label') ?? group.textContent)).toEqual([
       expect.stringMatching(/Add/),
@@ -92,7 +93,7 @@ describe('Chat sending options', () => {
       { showSendOptions: true, isPending: true },
       storage,
     );
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     await user.click(screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ }));
     expect(screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ })).toBeChecked();
     await user.keyboard('{Escape}');
@@ -130,7 +131,7 @@ describe('Chat sending options', () => {
       steersWhilePending: false,
       onSteersWhilePendingChange,
     });
-    await user.click(plus()[0] as HTMLElement);
+    await user.click(htmlElement(plus()[0]));
     await user.click(screen.getByRole('menuitemcheckbox', { name: /^Steer automatically/ }));
     expect(onSteersWhilePendingChange).toHaveBeenCalledWith(true);
     expect(

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -55,7 +56,7 @@ describe('TruncationTooltip', () => {
 
   it('UIC-TOOLTIP-3.1 renders the text without semantics of its own', () => {
     const { container } = render(<TruncationTooltip>{FULL_TEXT}</TruncationTooltip>);
-    const text = container.firstElementChild as HTMLElement;
+    const text = htmlElement(container.firstElementChild);
     expect(text.tagName).toBe('SPAN');
     expect(text).toHaveClass('ui-truncation-tooltip');
     expect(text).toHaveTextContent(FULL_TEXT);

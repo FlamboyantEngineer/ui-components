@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
@@ -176,7 +177,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
     // React Aria reports the loader in view again while the request runs: nothing more is asked.
     act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
-    const loader = container.querySelector('.ui-table__loader') as HTMLElement;
+    const loader = htmlElement(container.querySelector('.ui-table__loader'));
     expect(loader).toHaveTextContent('Loading');
     expect(loader.querySelector('[role="rowheader"]')).toHaveAttribute('colspan', '2');
     expect(container.querySelector('.ui-table__body')?.lastElementChild).toBe(loader);

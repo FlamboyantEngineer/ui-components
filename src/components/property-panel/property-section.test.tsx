@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -24,7 +25,7 @@ function slots(...names: string[]) {
 }
 
 function contentOf(container: HTMLElement) {
-  return container.querySelector('.ui-property-section__content') as HTMLElement;
+  return htmlElement(container.querySelector('.ui-property-section__content'));
 }
 
 describe('PropertySection', () => {
@@ -39,7 +40,7 @@ describe('PropertySection', () => {
         <p>Orientation</p>
       </PropertySection>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Layout' });
     expect(root).toHaveClass('ui-property-section');
     expect(root).toHaveAttribute('data-expanded', 'true');
@@ -127,7 +128,7 @@ describe('PropertySection', () => {
     const count = container.querySelector('.ui-property-section__count');
     expect(count).toHaveClass('ui-badge');
     expect(count).toHaveTextContent('3');
-    expect(trigger).toContainElement(count as HTMLElement);
+    expect(trigger).toContainElement(htmlElement(count));
     const meta = container.querySelector('.ui-property-section__meta');
     expect(meta).toHaveTextContent('3 shared');
     expect(count?.nextElementSibling).toBe(meta);
@@ -158,7 +159,7 @@ describe('PropertySection', () => {
         <p>Body</p>
       </PropertySection>,
     );
-    const actions = container.querySelector('.ui-property-section__actions') as HTMLElement;
+    const actions = htmlElement(container.querySelector('.ui-property-section__actions'));
     expect(actions.previousElementSibling).toHaveClass('ui-property-section__heading');
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -243,7 +244,7 @@ describe('PropertySection', () => {
         </PropertyRow>
       </PropertySection>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overridden', 'true');
     const mark = screen.getByRole('img', { name: 'Contains overridden values' });
     expect(mark).toHaveClass('ui-property-section__override');

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   type FocusManager,
@@ -81,7 +82,7 @@ describe('FocusScope', () => {
         <button type="button">Save</button>
       </FocusScope>,
     );
-    const root = container.querySelector('.ui-focus-scope') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-focus-scope'));
     expect(root.tagName).toBe('DIV');
     expect(root).not.toHaveAttribute('role');
     expect(ref.current).toBe(root);

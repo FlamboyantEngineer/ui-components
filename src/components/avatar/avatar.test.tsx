@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
@@ -17,7 +18,7 @@ import {
 import { DEFAULT_AVATAR_COLOR_COUNT, resolveAvatarColor } from './avatar-color.js';
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 describe('Avatar', () => {

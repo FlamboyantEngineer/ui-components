@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { getToolCallTrigger } from '../../../test/chat-tool-call-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { ChatToolCall, type ChatToolCallStatus } from './chat-tool-call.js';
@@ -45,7 +46,7 @@ describe('ChatToolCall', () => {
         defaultExpanded
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-tool-call', 'extra');
     expect(root).toHaveAttribute('id', 'call-1');
     expect(root).toHaveAttribute('data-testid', 'tool');
@@ -129,7 +130,7 @@ describe('ChatToolCall', () => {
         status="running"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-kind', 'read');
     const trigger = getToolCallTrigger(container);
     expect(trigger).toHaveAccessibleName('Read notes.txt Running');
@@ -222,7 +223,7 @@ describe('ChatToolCall', () => {
       const { container, unmount } = render(
         <ChatToolCall id="call" name="run_tests" status={status as ChatToolCallStatus} />,
       );
-      const root = container.firstElementChild as HTMLElement;
+      const root = htmlElement(container.firstElementChild);
       expect(root).toHaveAttribute('data-status', status);
       expect(root.querySelector('.ui-chat-tool-call__status')).toHaveTextContent(text);
       const statusGlyph = root.querySelector('.ui-chat-tool-call__status-glyph');
@@ -239,7 +240,7 @@ describe('ChatToolCall', () => {
     const { container, rerender } = render(
       <ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={350} />,
     );
-    const duration = () => container.querySelector('.ui-chat-tool-call__duration') as HTMLElement;
+    const duration = () => htmlElement(container.querySelector('.ui-chat-tool-call__duration'));
     expect(duration().querySelector('[aria-hidden="true"]')).toHaveTextContent('350 ms');
     expect(getToolCallTrigger(container)).toHaveAccessibleName('Run tests Done 350 milliseconds');
     rerender(<ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={1000} />);
@@ -253,7 +254,7 @@ describe('ChatToolCall', () => {
     expect(getToolCallTrigger(container)).toHaveAccessibleName('Run tests Done 1 minute');
     expect(duration().querySelector('[aria-hidden="true"]')).toHaveTextContent('1 min');
     rerender(<ChatToolCall id="call" name="run_tests" status="succeeded" />);
-    expect(duration()).toBeNull();
+    expect(container.querySelector('.ui-chat-tool-call__duration')).toBeNull();
   });
 
   it('UIC-CHAT-39.4 picks the unit from the rounded duration', () => {
@@ -261,7 +262,7 @@ describe('ChatToolCall', () => {
       <ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={59_949} />,
     );
     const shown = () =>
-      container.querySelector('.ui-chat-tool-call__duration [aria-hidden="true"]') as HTMLElement;
+      htmlElement(container.querySelector('.ui-chat-tool-call__duration [aria-hidden="true"]'));
     expect(shown()).toHaveTextContent('59.9 s');
     for (const durationMs of [59_950, 59_999, 60_000]) {
       rerender(

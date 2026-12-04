@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
@@ -34,7 +35,7 @@ describe('HtmlMarkup', () => {
   it('UIC-HTML-MARKUP-2.1 renders the sanitized tree as React elements with React attribute names', () => {
     const errors = vi.spyOn(console, 'error');
     const { container } = render(<HtmlMarkup markup={reply} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(root.querySelector('script')).toBeNull();
     expect(root.querySelector('th')).toHaveAttribute('colspan', '2');

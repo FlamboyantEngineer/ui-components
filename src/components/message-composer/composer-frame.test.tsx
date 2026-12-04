@@ -2,13 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MessageComposerAttachButton, MessageComposerEmojiButton } from './composer-tools.js';
 import { MessageComposer } from './message-composer.js';
 
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const root = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('.ui-message-composer') as HTMLElement;
+  htmlElement(container.querySelector<HTMLElement>('.ui-message-composer'));
 
 function file(name: string, type = 'text/plain'): File {
   return new File(['x'], name, { type });

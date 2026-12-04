@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog } from '../dialog/dialog.js';
 import { type CodeDiagnostic, CodeEditor, type CodeEditorSurfaceProps } from './code-editor.js';
@@ -180,12 +181,12 @@ describe('CodeEditor problems and hover tips', () => {
       vi.advanceTimersByTime(100);
     });
     expect(tooltip()).not.toBeNull();
-    await user.hover(tooltip() as HTMLElement);
+    await user.hover(htmlElement(tooltip()));
     act(() => {
       vi.advanceTimersByTime(300);
     });
     expect(tooltip()).not.toBeNull();
-    await user.unhover(tooltip() as HTMLElement);
+    await user.unhover(htmlElement(tooltip()));
     act(() => {
       vi.advanceTimersByTime(300);
     });
@@ -198,7 +199,7 @@ describe('CodeEditor problems and hover tips', () => {
     const tokenize = (text: string) =>
       text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
     const { container } = render(<Editor initialValue={source} tokenize={tokenize} />);
-    const highlight = container.querySelector('.ui-code-editor__highlight') as HTMLElement;
+    const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     layOutFixed(highlight);
     const walks = vi.spyOn(document, 'createTreeWalker');
     for (let step = 0; step < 8; step += 1) {
@@ -216,7 +217,7 @@ describe('CodeEditor problems and hover tips', () => {
     const { container, rerender } = render(
       <Editor initialValue={source} tokenize={tokenize} renderHover={renderHover} />,
     );
-    const highlight = container.querySelector('.ui-code-editor__highlight') as HTMLElement;
+    const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     const firstToken = highlight.querySelector('.ui-code-editor__token');
     layOutFixed(highlight);
     const walks = vi.spyOn(document, 'createTreeWalker');

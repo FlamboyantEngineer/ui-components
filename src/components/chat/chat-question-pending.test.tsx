@@ -7,6 +7,7 @@ import {
   featuresQuestion,
   nameQuestion,
 } from '../../../test/chat-question-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   ChatQuestion,
@@ -226,7 +227,7 @@ describe('ChatQuestion with several questions', () => {
     expect(tabs[0]).toHaveClass('ui-chat-question__tab', 'ui-tabs__tab');
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
-    const counter = container.querySelector('.ui-chat-question__progress') as HTMLElement;
+    const counter = htmlElement(container.querySelector('.ui-chat-question__progress'));
     expect(within(counter).getByText('1/3')).toHaveAttribute('aria-hidden', 'true');
     expect(within(counter).getByText('Question 1 of 3')).toBeInTheDocument();
     const panel = screen.getByRole('tabpanel');

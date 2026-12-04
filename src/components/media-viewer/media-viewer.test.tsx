@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -212,7 +213,7 @@ describe('MediaViewer', () => {
     expect(buttons[0]?.querySelector('img')).toHaveAttribute('src', '/media/harbour-small.jpg');
     expect(buttons[1]?.querySelector('img')).toHaveAttribute('src', '/media/bridge.png');
     expect(buttons[2]?.querySelector('[data-glyph="file"]')).not.toBeNull();
-    await user.click(buttons[2] as HTMLElement);
+    await user.click(htmlElement(buttons[2]));
     expect(title()).toBe('Guide.pdf');
     expect(buttons[2]).toHaveAttribute('aria-current', 'true');
     expect(buttons[0]).not.toHaveAttribute('aria-current');

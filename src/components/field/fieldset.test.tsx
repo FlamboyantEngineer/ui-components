@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Checkbox } from '../checkbox/checkbox.js';
@@ -87,7 +88,7 @@ describe('Fieldset', () => {
       const element = container.querySelector(`.ui-${name}`);
       expect(element, name).toHaveAttribute('data-disabled', 'true');
     }
-    await user.click(screen.getAllByRole('gridcell')[0] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('gridcell')[0]));
     await user.click(screen.getByRole('option'));
     expect(onSelect).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();

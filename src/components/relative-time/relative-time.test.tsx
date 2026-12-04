@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeTime } from './relative-time.js';
@@ -13,7 +14,7 @@ const getNow = () => fixedNow;
 const at = (hours: number, minutes: number) => new Date(2026, 4, 23, hours, minutes).toISOString();
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 async function advance(ms: number) {

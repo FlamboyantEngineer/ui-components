@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PropertyStrip, PropertyStripCell } from './property-strip.js';
 
@@ -15,7 +16,7 @@ describe('PropertyStrip', () => {
         </PropertyStripCell>
       </PropertyStrip>,
     );
-    const strip = container.firstElementChild as HTMLElement;
+    const strip = htmlElement(container.firstElementChild);
     expect(strip.tagName).toBe('SPAN');
     expect(strip).toHaveClass('ui-property-strip');
     const cells = strip.querySelectorAll('.ui-property-strip-cell');

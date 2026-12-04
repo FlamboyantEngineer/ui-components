@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -126,7 +127,7 @@ const cards = (container: HTMLElement) => [
 describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.1 draws a hidden mark per anchor rectangle over the content', () => {
     const { container } = render(<Notes withMargin={false} defaultCurrentKey="phrase" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-annotation-layer');
     expect(root).toHaveStyle({ position: 'relative' });
     const layer = container.querySelector('.ui-annotation-layer__marks');
@@ -274,7 +275,7 @@ describe('AnnotationLayer', () => {
         onCurrentKeyChange={onCurrentKeyChange}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.pointer({
       keys: '[MouseLeft]',
       target: root,
@@ -552,7 +553,7 @@ describe('AnnotationLayer under a scale', () => {
     expect(cards(container)[0]?.style.top).toBe('30px');
 
     // Presses in the layer's pixels: just past the mark's right and bottom edges, then just inside.
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const press = (x: number, y: number) =>
       user.pointer({
         keys: '[MouseLeft]',
@@ -616,7 +617,7 @@ describe('AnnotationLayer inside clipping elements', () => {
       width: '190px',
       height: '20px',
     });
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.pointer({
       keys: '[MouseLeft]',
       target: root,

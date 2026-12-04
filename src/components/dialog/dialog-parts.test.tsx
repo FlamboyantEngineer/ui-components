@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Button } from '../button/button.js';
 import {
@@ -86,7 +87,7 @@ describe('Dialog parts', () => {
     );
     const dialog = screen.getByRole('alertdialog', { name: 'Delivery interrupted' });
     expect(dialog).toHaveAccessibleDescription('A new address is required.');
-    await user.click(dialog.closest('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(dialog.closest('.ui-dialog')));
     expect(dialog).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Return to address' })).toHaveFocus(),
@@ -109,7 +110,7 @@ describe('Dialog parts', () => {
     const trigger = screen.getByRole('button', { name: 'Order summary' });
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: 'Order summary' });
-    const overlay = dialog.closest('.ui-dialog') as HTMLElement;
+    const overlay = htmlElement(dialog.closest('.ui-dialog'));
     expect(overlay).toHaveAttribute('data-side', 'right');
     expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
     await user.click(overlay);

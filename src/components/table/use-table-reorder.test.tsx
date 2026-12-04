@@ -10,6 +10,7 @@ import {
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
@@ -329,8 +330,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     fireEvent(row('Dry'), createEvent.dragStart(row('Dry'), { dataTransfer }));
     expect(setDragImage).toHaveBeenCalledTimes(1);
     // React Aria hands the browser its own wrapper around the preview.
-    const preview = (setDragImage.mock.lastCall?.[0] as HTMLElement)
-      .firstElementChild as HTMLElement;
+    const preview = htmlElement(htmlElement(setDragImage.mock.lastCall?.[0]).firstElementChild);
     expect(preview).toHaveClass('ui-table__drag-preview');
     expect(preview).toHaveAttribute('data-count', '1');
     expect(preview).toHaveTextContent('1 task: Dry');
@@ -423,8 +423,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
       effectAllowed: 'all',
     };
     fireEvent(row('Text'), createEvent.dragStart(row('Text'), { dataTransfer }));
-    const preview = (setDragImage.mock.lastCall?.[0] as HTMLElement)
-      .firstElementChild as HTMLElement;
+    const preview = htmlElement(htmlElement(setDragImage.mock.lastCall?.[0]).firstElementChild);
     expect(preview).toHaveAttribute('data-count', '1');
     expect(preview).toHaveTextContent('Text');
     fireEvent(row('Text'), createEvent.dragEnd(row('Text'), { dataTransfer }));

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { CalendarView, type CalendarViewProps } from './calendar-view.js';
 
@@ -15,7 +16,7 @@ function Calendar(props: Partial<CalendarViewProps>) {
 const shownDays = (container: HTMLElement) =>
   [...container.querySelectorAll('[role="gridcell"][data-date]')].map((cell) => ({
     date: cell.getAttribute('data-date'),
-    isTabbable: (cell as HTMLElement).tabIndex === 0,
+    isTabbable: htmlElement(cell).tabIndex === 0,
   }));
 
 describe('CalendarView planning range', () => {

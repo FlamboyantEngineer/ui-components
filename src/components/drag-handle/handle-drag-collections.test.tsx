@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { Board } from '../board/board.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
 import { TextField } from '../text-field/text-field.js';
@@ -71,7 +72,7 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
   ),
 };
 
-const rowOf = (field: HTMLElement) => field.closest<HTMLElement>('[role="row"]') as HTMLElement;
+const rowOf = (field: HTMLElement) => htmlElement(field.closest<HTMLElement>('[role="row"]'));
 
 describe('handle-only drags', () => {
   it.each(Object.keys(surfaces))(

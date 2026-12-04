@@ -4,6 +4,7 @@ import { Profiler, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -315,7 +316,7 @@ describe('Tabs', () => {
 
   it('UIC-TABS-1.4 publishes size and orientation with defaults', () => {
     const { container, rerender } = render(<Fruit />);
-    const root = container.querySelector('.ui-tabs') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-tabs'));
     expect(root).toHaveClass('ui-tabs');
     expect(root).toHaveAttribute('data-size', 'md');
     expect(root).toHaveAttribute('data-orientation', 'horizontal');
@@ -626,11 +627,11 @@ describe('Tabs', () => {
     // A fresh render keeps the pointer sequence above from moving focus during the keyboard checks.
     container = render(<Forced />).container;
     await userEvent.tab();
-    const focused = document.activeElement as HTMLElement;
+    const focused = htmlElement(document.activeElement);
     expect(focused).toHaveAttribute('role', 'tab');
     expect(focused).toHaveAttribute('data-focus-visible', 'true');
     expect(focused).toHaveAttribute('data-focused', 'true');
-    const root = container.querySelector('.ui-tabs') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-tabs'));
     expect(root).toHaveAttribute('data-focused', 'true');
     expect(root).toHaveAttribute('data-focus-visible', 'true');
     expect(focused).toHaveAttribute('data-selected', 'true');
@@ -702,10 +703,10 @@ describe('Tabs remembered selection', () => {
       </UiProvider>,
     );
     const lists = screen.getAllByRole('tablist');
-    expect(within(lists[0] as HTMLElement).getByRole('tab', { selected: true })).toHaveTextContent(
+    expect(within(htmlElement(lists[0])).getByRole('tab', { selected: true })).toHaveTextContent(
       'Cherry',
     );
-    expect(within(lists[1] as HTMLElement).getByRole('tab', { selected: true })).toHaveTextContent(
+    expect(within(htmlElement(lists[1])).getByRole('tab', { selected: true })).toHaveTextContent(
       'Banana',
     );
     unmount();

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -172,7 +173,7 @@ describe('ChatParts part views', () => {
         expandedParts={{ 'steps:call-1': true }}
       />,
     );
-    const card = toolCard(container) as HTMLElement;
+    const card = htmlElement(toolCard(container));
     await user.click(within(card).getByRole('button', { name: /Delete the old draft/ }));
     await user.click(within(card).getByRole('button', { name: 'Keep menu-v1' }));
     expect(onApprove).toHaveBeenCalledWith('call-1');

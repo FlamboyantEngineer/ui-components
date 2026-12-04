@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { FindBar, type FindBarProps } from './find-bar.js';
@@ -385,7 +386,7 @@ describe('FindBar', () => {
     const names: string[] = [];
     await user.click(screen.getByRole('searchbox'));
     for (let step = 0; step < 9; step += 1) {
-      const focused = document.activeElement as HTMLElement;
+      const focused = htmlElement(document.activeElement);
       names.push(focused.getAttribute('aria-label') ?? focused.textContent ?? '');
       await user.tab();
     }

@@ -6,6 +6,7 @@ import {
   featuresQuestion,
   nameQuestion,
 } from '../../../test/chat-question-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { ChatParts } from './chat-parts.js';
 import { ChatQuestion } from './chat-question.js';
 
@@ -19,7 +20,7 @@ describe('ChatQuestion tabs', () => {
     );
     expect(screen.getAllByRole('tab')).toHaveLength(1);
     expect(tab('Database')).toHaveAttribute('aria-selected', 'true');
-    const counter = container.querySelector('.ui-chat-question__progress') as HTMLElement;
+    const counter = htmlElement(container.querySelector('.ui-chat-question__progress'));
     expect(within(counter).getByText('1/1')).toHaveAttribute('aria-hidden', 'true');
     expect(within(counter).getByText('Question 1 of 1')).toBeInTheDocument();
   });

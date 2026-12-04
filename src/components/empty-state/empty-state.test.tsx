@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FolderGlyph } from '../../core/glyphs.js';
 import {
@@ -16,7 +17,7 @@ import { EmptyState } from './empty-state.js';
 describe('EmptyState', () => {
   it('UIC-EMPTY-STATE-1.1 renders a level-three heading before the description', () => {
     const { container } = render(<EmptyState title="No rows" description="Add a row to start." />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SECTION');
     const [heading, description] = Array.from(root.children);
     expect(heading).toBe(screen.getByRole('heading', { level: 3, name: 'No rows' }));
@@ -100,7 +101,7 @@ describe('EmptyState', () => {
         data-variant="caller"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-empty-state', 'caller');
     expect(root).toHaveAttribute('id', 'empty');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -113,7 +114,7 @@ describe('EmptyState', () => {
     const { container, rerender } = render(
       <EmptyState icon={FolderGlyph} title="No files" description="Upload a file to start." />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const [icon, heading] = Array.from(root.children);
     expect(icon).toHaveClass('ui-icon', 'ui-empty-state__icon');
     expect(icon).toHaveAttribute('data-glyph', 'folder');

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -123,7 +124,7 @@ describe('RelativeDateField', () => {
     );
     await user.click(screen.getByRole('button', { name: /Due$/ }));
     const listbox = screen.getByRole('listbox');
-    const popover = listbox.closest('.ui-relative-date-field__popover') as HTMLElement;
+    const popover = htmlElement(listbox.closest('.ui-relative-date-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([

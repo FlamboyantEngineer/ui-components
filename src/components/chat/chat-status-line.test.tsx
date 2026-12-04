@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatStatusLine } from './chat-status-line.js';
 
@@ -10,7 +11,7 @@ describe('ChatStatusLine', () => {
     const { container, rerender } = render(
       <ChatStatusLine text="Searching trains…" className="extra" id="status" data-part="status" />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-status-line', 'extra');
     expect(root).toHaveAttribute('id', 'status');
     expect(root).toHaveAttribute('data-part', 'status');

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Card } from '../card/card.js';
@@ -357,7 +358,7 @@ describe('SectionHeader', () => {
       'data-glyph',
       'chevron-down',
     );
-    const panel = container.querySelector('.ui-section__panel') as HTMLElement;
+    const panel = htmlElement(container.querySelector('.ui-section__panel'));
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-controls', panel.id);
     expect(panel.firstElementChild).toHaveClass('ui-stack');

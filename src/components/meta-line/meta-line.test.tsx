@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createElement, Fragment, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ClockGlyph } from '../../core/glyphs.js';
 import { MetaLine } from './meta-line.js';
@@ -38,7 +39,7 @@ describe('MetaLine', () => {
     ];
     for (const items of lists) {
       rerender(<MetaLine items={items} />);
-      const root = container.firstElementChild as HTMLElement;
+      const root = htmlElement(container.firstElementChild);
       expect(root).toHaveTextContent(formatMetaLine(items));
       const kept = items.filter(
         (item) => typeof item === 'number' || (typeof item === 'string' && item.trim() !== ''),
@@ -131,7 +132,7 @@ describe('MetaLine', () => {
     const { container } = render(
       <MetaLine items={['Safe <text>', 'Pear']} id="meta" className="caller" data-testid="probe" />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveClass('ui-meta-line', 'caller');
     expect(root).toHaveAttribute('id', 'meta');

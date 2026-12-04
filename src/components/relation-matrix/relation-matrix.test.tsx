@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import {
@@ -57,9 +58,11 @@ function ToggleMatrix({ onCellAction }: { onCellAction: (cell: RelationMatrixCel
 }
 
 const cell = (row: number, column: number) =>
-  document.querySelector<HTMLElement>(
-    `[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`,
-  ) as HTMLElement;
+  htmlElement(
+    document.querySelector<HTMLElement>(
+      `[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`,
+    ),
+  );
 
 describe('RelationMatrix', () => {
   it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-2.2 distinguishes numeric and text row and column keys', async () => {
@@ -144,7 +147,7 @@ describe('RelationMatrix', () => {
         .map((header) => header.querySelector('.ui-relation-matrix__row-label')?.textContent),
     ).toEqual(['Requirement 1', 'Requirement 2', 'Requirement 3']);
     expect(
-      within(screen.getAllByRole('row')[1] as HTMLElement).getAllByRole('gridcell'),
+      within(htmlElement(screen.getAllByRole('row')[1])).getAllByRole('gridcell'),
     ).toHaveLength(2);
     expectHooksMatchSpec(container, 'RELATION-MATRIX', {
       slots: 'all',

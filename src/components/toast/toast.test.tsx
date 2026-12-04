@@ -4,6 +4,7 @@ import { type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -459,7 +460,7 @@ describe('ToastRegion', () => {
     const { container } = render(
       <ToastList queue={queue} className="caller" data-testid="stack" />,
     );
-    const list = container.firstElementChild as HTMLElement;
+    const list = htmlElement(container.firstElementChild);
     expect(list.tagName).toBe('OL');
     expect(list).toHaveClass('ui-toast-list', 'caller');
     expect(list).toHaveAttribute('data-testid', 'stack');
@@ -596,7 +597,7 @@ describe('Toast', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     queue.add({ title: 'Saved' });
     const { container } = render(<ToastList queue={queue} id="preview" data-testid="list" />);
-    const list = container.firstElementChild as HTMLElement;
+    const list = htmlElement(container.firstElementChild);
     expect(list).toHaveAttribute('id', 'preview');
     expect(list).toHaveAttribute('data-testid', 'list');
   });

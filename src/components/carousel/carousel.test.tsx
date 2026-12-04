@@ -4,6 +4,7 @@ import { createRef, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Carousel } from './carousel.js';
@@ -23,7 +24,7 @@ function slides() {
 }
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 function shown(container: HTMLElement): string | undefined {
@@ -85,7 +86,7 @@ describe('Carousel', () => {
     );
     const previous = screen.getByRole('button', { name: 'Previous slide' });
     const next = screen.getByRole('button', { name: 'Next slide' });
-    const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+    const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
     expect(next).toHaveAttribute('aria-controls', viewport.id);
     expect(previous).toHaveAttribute('aria-disabled', 'true');
     await user.click(next);
@@ -147,7 +148,7 @@ describe('Carousel', () => {
     expect(dots[1]).toHaveAttribute('aria-current', 'true');
     expect(dots[1]).toHaveAttribute('data-current', 'true');
     expect(dots[0]).not.toHaveAttribute('aria-current');
-    await user.click(dots[3] as HTMLElement);
+    await user.click(htmlElement(dots[3]));
     expect(shown(container)).toBe('Quito');
 
     rerender(
@@ -404,7 +405,7 @@ describe('Carousel', () => {
     expect(shown(container)).toBe('Oslo');
     act(() => screen.getByRole('button', { name: 'Stop automatic slide show' }).focus());
     expect(carousel).toHaveAttribute('data-rotating', 'true');
-    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => htmlElement(document.activeElement).blur());
     act(() => {
       vi.advanceTimersByTime(1000);
     });
@@ -567,7 +568,7 @@ describe('Carousel', () => {
       expect(shownCards(container)).toEqual(['Card E', 'Card F', 'Card G']);
       expect(next).toHaveAttribute('aria-disabled', 'true');
       expect(dots[2]).toHaveAttribute('aria-current', 'true');
-      await user.click(dots[0] as HTMLElement);
+      await user.click(htmlElement(dots[0]));
       expect(shownCards(container)).toEqual(['Card A', 'Card B', 'Card C']);
       expect(screen.getByRole('button', { name: 'Previous slide' })).toHaveAttribute(
         'aria-disabled',
@@ -656,7 +657,7 @@ describe('Carousel', () => {
         </Carousel>,
       );
       expect(root(container)).toHaveAttribute('data-swipeable', 'true');
-      const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
       expect(viewport.style.touchAction).toBe('pan-y pinch-zoom');
       const swipe = (from: number, to: number, dy = 0) =>
         user.pointer([
@@ -689,7 +690,7 @@ describe('Carousel', () => {
           </Carousel>
         </UiProvider>,
       );
-      const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
       await user.pointer([
         { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 100, clientY: 50 } },
         { target: viewport, coords: { clientX: 140, clientY: 50 } },
@@ -737,7 +738,7 @@ describe('Carousel', () => {
         </Carousel>
       );
       const { container, rerender } = render(deck(true));
-      const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
       await user.pointer([
         { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 170, clientY: 20 } },
         { target: viewport, coords: { clientX: 90, clientY: 20 } },
@@ -758,7 +759,7 @@ describe('Carousel', () => {
           {slides()}
         </Carousel>,
       );
-      const viewport = container.querySelector('.ui-carousel__viewport') as HTMLElement;
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
       // Pressed, moved a few pixels and released outside: the viewport never sees the release.
       await user.pointer([
         { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 200, clientY: 50 } },

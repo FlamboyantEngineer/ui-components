@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Field, Fieldset, useFieldState } from '../field/field.js';
@@ -101,7 +102,7 @@ describe('PropertyPanel', () => {
       ['icons', 'ui-property-icon-group', 'icons'],
     ] as const;
     for (const [probe, hook, id] of members) {
-      const element = container.querySelector(`[data-probe="${probe}"]`) as HTMLElement;
+      const element = htmlElement(container.querySelector(`[data-probe="${probe}"]`));
       expect(element).toHaveClass(hook, `c-${probe}`);
       if (id) expect(element).toHaveAttribute('id', id);
     }
@@ -125,7 +126,7 @@ describe('PropertyPanel', () => {
         <PropertyRow label="Size">A4</PropertyRow>
       </PropertyGroup>,
     );
-    const plain = container.firstElementChild as HTMLElement;
+    const plain = htmlElement(container.firstElementChild);
     expect(plain).not.toHaveAttribute('role');
     expect(plain).not.toHaveAttribute('aria-labelledby');
     expect(container.querySelector('.ui-property-group__heading')).toBeNull();

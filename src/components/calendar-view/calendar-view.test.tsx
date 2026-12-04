@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -427,11 +428,11 @@ describe('CalendarView', () => {
   it('UIC-CALENDAR-VIEW-4.2 moves from the cell that has focus, also a day of another month', async () => {
     render(<Calendar defaultDate="2026-04-15" />);
     const user = userEvent.setup();
-    await user.click(document.querySelector('[data-date="2026-03-30"]') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('[data-date="2026-03-30"]')));
     await user.keyboard('{ArrowRight}');
     expect(document.querySelector('[data-date="2026-03-31"]')).toHaveFocus();
     expect(screen.getByRole('grid', { name: 'March 2026' })).toBeInTheDocument();
-    await user.click(document.querySelector('[data-date="2026-04-01"]') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('[data-date="2026-04-01"]')));
     await user.keyboard('{ArrowLeft}');
     expect(document.querySelector('[data-date="2026-03-31"]')).toHaveFocus();
   });

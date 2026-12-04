@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -124,7 +125,7 @@ describe('AlertDialogConfirmation', () => {
     await user.click(archive);
     expect(archive).toHaveAttribute('data-pending', 'true');
     expect(screen.getByRole('progressbar', { name: 'Archiving' })).toBeInTheDocument();
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
     await act(async () => {
       task.resolve();
@@ -153,10 +154,10 @@ describe('AlertDialogConfirmation', () => {
     const { rerender } = render(
       <AlertDialogConfirmation title="Discard?" isOpen onCancel={onCancel} />,
     );
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
     rerender(<AlertDialogConfirmation title="Discard?" isOpen isDismissable onCancel={onCancel} />);
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 

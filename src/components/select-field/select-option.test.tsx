@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { SelectField, type SelectFieldItem, type SelectFieldOption } from './select-field.js';
@@ -94,10 +95,10 @@ describe('SelectField option groups and content', () => {
     expect(groups).toHaveLength(3);
     expect(groups[0]).toHaveClass('ui-select-field__section');
     expect(groups[0]).toHaveAccessibleName('Fruit');
-    expect(within(groups[0] as HTMLElement).getByText('Fruit')).toHaveClass(
+    expect(within(htmlElement(groups[0])).getByText('Fruit')).toHaveClass(
       'ui-select-field__section-header',
     );
-    expect(within(groups[1] as HTMLElement).getAllByRole('option')).toHaveLength(2);
+    expect(within(htmlElement(groups[1])).getAllByRole('option')).toHaveLength(2);
     expect(groups[2]?.querySelector('.ui-select-field__section-header')).toBeNull();
     expectHooksMatchSpec(document.body, 'SELECT-FIELD', {
       slots: ['section', 'section-header', 'option'],

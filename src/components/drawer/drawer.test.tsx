@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
@@ -295,14 +296,14 @@ describe('Drawer', () => {
   it('UIC-DRAWER-2.2 closes on outside presses unless not dismissable', async () => {
     const { unmount } = render(<Page />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).toBeNull();
     unmount();
 
     const { unmount: unmountRefused } = render(<Page isDismissable={false} />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).not.toBeNull();
     unmountRefused();
@@ -310,7 +311,7 @@ describe('Drawer', () => {
     const shouldClose = vi.fn(() => false);
     render(<Page shouldCloseOnInteractOutside={shouldClose} />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(shouldClose).toHaveBeenCalled();
     expect(overlay()).not.toBeNull();
@@ -363,7 +364,7 @@ describe('Drawer', () => {
     await open();
     expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));

@@ -9,6 +9,7 @@ import {
   renderChat,
   TestChat,
 } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -120,7 +121,7 @@ describe('Chat composer', () => {
     const { user, onReply, onSend, container } = renderChat();
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
-    const banner = container.querySelector('.ui-chat__banner') as HTMLElement;
+    const banner = htmlElement(container.querySelector('.ui-chat__banner'));
     expect(banner).toHaveTextContent('Replying to');
     expect(within(banner).getByText('Ana Lopez')).toBeVisible();
     await waitFor(() => expect(box()).toHaveFocus());
@@ -588,13 +589,13 @@ describe('Chat composer', () => {
       <ChatModelPicker models={models} onModelChange={onModelChange} isDisabled={isDisabled} />
     );
     const { user, container, rerenderWith } = renderChat({ composerEndControls: picker() });
-    const end = container.querySelector('.ui-message-composer__end') as HTMLElement;
+    const end = htmlElement(container.querySelector('.ui-message-composer__end'));
     const controls = within(end).getAllByRole('button');
     expect(controls.map((control) => control.getAttribute('aria-label'))).toEqual([
       'Model: Swift',
       'Send',
     ]);
-    await user.click(controls[0] as HTMLElement);
+    await user.click(htmlElement(controls[0]));
     const menu = await screen.findByRole('menu');
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Deep' }));
     expect(onModelChange).toHaveBeenCalledWith('deep');

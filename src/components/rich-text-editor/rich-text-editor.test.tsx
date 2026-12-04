@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
@@ -135,7 +136,7 @@ describe('RichTextEditor', () => {
     expect(blocks[2]).not.toHaveAttribute('data-severity');
     const body = container.querySelector('.ui-rich-text-editor__body');
     const surface = container.querySelector('.ui-rich-text-editor__surface');
-    expect(body).toContainElement(surface as HTMLElement);
+    expect(body).toContainElement(htmlElement(surface));
     expect(body?.querySelector(':scope > .ui-rich-text-editor__scrollbars')).toBeInTheDocument();
     // An unscrolled surface draws no track and no marks.
     expect(container.querySelector('.ui-rich-text-editor__scroll-marker')).toBeNull();
@@ -376,7 +377,7 @@ describe('RichTextEditor', () => {
     );
     const { rerender } = render(page(false));
     const boxes = () => screen.getAllByRole('checkbox', { name: 'Done' });
-    await user.click(boxes()[1] as HTMLElement);
+    await user.click(htmlElement(boxes()[1]));
     expect(changes.at(-1)?.content?.[0]?.content?.[1]?.attrs).toEqual({ checked: true });
     expect(boxes()[1]).toHaveFocus();
     rerender(page(true));
@@ -392,7 +393,7 @@ describe('RichTextEditor', () => {
     expect(new FormData(form).get('notes')).toBeNull();
     rerender(page(false));
     for (const box of boxes()) expect(box).toBeEnabled();
-    await user.click(boxes()[0] as HTMLElement);
+    await user.click(htmlElement(boxes()[0]));
     expect(changes.at(-1)?.content?.[0]?.content?.[0]?.attrs).toEqual({ checked: false });
   });
 

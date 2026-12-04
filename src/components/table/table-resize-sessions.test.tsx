@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { Table, type TableProps } from './table.js';
@@ -83,7 +84,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     const view = render(
       <Letters storage={storage} persistKey="first" onColumnWidthsChange={onColumnWidthsChange} />,
     );
-    const capture = capturing(resizer() as HTMLElement);
+    const capture = capturing(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     expect(tracks()).toBe('190px minmax(75px, 1fr)');
@@ -138,7 +139,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
   it('UIC-TABLE-4.2 drops a drag when the table becomes virtualized', () => {
     const storage = seeded();
     const view = render(<Letters storage={storage} persistKey="first" />);
-    capturing(resizer() as HTMLElement);
+    capturing(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     view.rerender(<Letters storage={storage} persistKey="first" virtualized />);
@@ -153,7 +154,7 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     render(
       <Letters storage={storage} persistKey="first" onColumnWidthsChange={onColumnWidthsChange} />,
     );
-    capturing(resizer() as HTMLElement);
+    capturing(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     pointer('pointerUp', 150);

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { AudioGlyph, CalendarGlyph, UsersGlyph } from '../../core/glyphs.js';
 import { MessageComposerMenuButton, type MessageComposerMenuItem } from './composer-menu.js';
@@ -74,7 +75,7 @@ describe('MessageComposer menu', () => {
         }
       />,
     );
-    const start = container.querySelector('.ui-message-composer__start') as HTMLElement;
+    const start = htmlElement(container.querySelector('.ui-message-composer__start'));
     const names = within(start)
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent);
@@ -321,7 +322,7 @@ describe('MessageComposer menu', () => {
     ];
     const user = userEvent.setup();
     const { rerender } = render(<MessageComposer onSubmit={vi.fn()} menuSections={own} />);
-    const start = document.querySelector('.ui-message-composer__start') as HTMLElement;
+    const start = htmlElement(document.querySelector('.ui-message-composer__start'));
     expect(start.firstElementChild).toBe(trigger());
     await user.click(trigger());
     const menu = await screen.findByRole('menu', { name: 'Add and more' });

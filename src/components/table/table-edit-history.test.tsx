@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { Button } from '../button/button.js';
 import { Table, type TableProps } from './table.js';
 import { type TableEditHistoryOptions, useTableEditHistory } from './table-edit-history.js';
@@ -81,7 +82,7 @@ function Sheet({ history: historyOptions, onBatch, ...props }: SheetProps) {
 
 const cell = (rowName: string, columnId: string) => {
   const row = screen.getByRole('row', { name: rowName });
-  return row.querySelector(`.ui-table__cell[data-column="${columnId}"]`) as HTMLElement;
+  return htmlElement(row.querySelector(`.ui-table__cell[data-column="${columnId}"]`));
 };
 const button = (name: string) => screen.getByRole('button', { name });
 

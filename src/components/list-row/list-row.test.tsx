@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -471,12 +472,12 @@ describe('ListRow', () => {
         />
       </List>,
     );
-    const row = container.querySelector('li') as HTMLElement;
+    const row = htmlElement(container.querySelector('li'));
     expect(row.querySelectorAll('a')).toHaveLength(1);
-    const link = row.querySelector('a') as HTMLElement;
+    const link = htmlElement(row.querySelector('a'));
     expect(link.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
     expect(link).toHaveTextContent('Report.pdf');
-    const trailing = row.querySelector('.ui-list-row__trailing') as HTMLElement;
+    const trailing = htmlElement(row.querySelector('.ui-list-row__trailing'));
     expect(trailing.previousElementSibling).toBe(link);
     expect(link.contains(screen.getByRole('button', { name: 'Share' }))).toBe(false);
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['primary', 'trailing'] });
@@ -545,7 +546,7 @@ describe('ListRow', () => {
     const { container, rerender } = render(
       <ListRow title="Report.pdf" meta="4 KB" icon={InfoGlyph} />,
     );
-    const label = container.querySelector('.ui-label') as HTMLElement;
+    const label = htmlElement(container.querySelector('.ui-label'));
     expect(label).toHaveAttribute('data-grow', 'true');
     expect(label.querySelector('.ui-label__label .ui-list-row-content__title')).toHaveTextContent(
       'Report.pdf',
@@ -695,7 +696,7 @@ describe('ListRow', () => {
         />
       </Harness>,
     );
-    const row = container.querySelector('li') as HTMLElement;
+    const row = htmlElement(container.querySelector('li'));
     expect(row).toHaveClass('ui-list-row', 'caller');
     expect(row).toHaveAttribute('id', 'row-1');
     expect(row).toHaveAttribute('aria-setsize', '1');

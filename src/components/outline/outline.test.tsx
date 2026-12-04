@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -18,7 +19,7 @@ const headings: readonly OutlineHeading[] = [
 ];
 
 const item = (name: string) =>
-  screen.getByRole('link', { name: new RegExp(`${name}$`) }).closest('li') as HTMLElement;
+  htmlElement(screen.getByRole('link', { name: new RegExp(`${name}$`) }).closest('li'));
 const toggle = (name: string) => screen.getByRole('button', { name: `Sections in ${name}` });
 
 let scrollIntoView: ReturnType<typeof vi.fn>;
@@ -39,7 +40,7 @@ describe('Outline', () => {
     const nav = screen.getByRole('navigation', { name: 'Outline' });
     expect(nav).toHaveClass('ui-outline');
     expect(nav.tagName).toBe('NAV');
-    const top = nav.querySelector(':scope > ol.ui-outline__list') as HTMLElement;
+    const top = htmlElement(nav.querySelector(':scope > ol.ui-outline__list'));
     expect([...top.children].map((child) => child.tagName)).toEqual(['LI', 'LI']);
     const link = screen.getByRole('link', { name: 'Scope' });
     expect(link).toHaveAttribute('href', '#scope');

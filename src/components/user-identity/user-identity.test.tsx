@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { getColorIndex } from '../../utils/color-index.js';
 import { UserIdentity } from './user-identity.js';
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 describe('UserIdentity', () => {
@@ -87,7 +88,7 @@ describe('UserIdentity', () => {
     const { container, rerender } = render(
       <UserIdentity name="Lena Ortiz" src="/lena.png" colorKey="user-7" colorCount={50} />,
     );
-    const avatar = () => container.querySelector('.ui-avatar') as HTMLElement;
+    const avatar = () => htmlElement(container.querySelector('.ui-avatar'));
     expect(avatar()).toHaveAttribute('data-color', String(getColorIndex('user-7', 50)));
     fireEvent.error(container.querySelector('img') as HTMLImageElement);
     expect(container.querySelector('img')).toBeNull();
@@ -127,7 +128,7 @@ describe('UserIdentity', () => {
     );
     const element = root(container);
     expect(element).toHaveAttribute('data-status', 'away');
-    const badge = element.lastElementChild as HTMLElement;
+    const badge = htmlElement(element.lastElementChild);
     expect(badge).toHaveClass('ui-user-identity__indicator');
     expect(badge).toBe(screen.getByRole('img', { name: 'Away until noon' }));
     expect(element.querySelector('.ui-avatar')).toHaveAttribute('aria-hidden', 'true');

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   createEngine,
@@ -172,7 +173,7 @@ describe('PdfViewer', () => {
         viewport: expect.objectContaining({ scale: 2 }),
       }),
     );
-    expect(within(layer as HTMLElement).getByText('The apple harvest began')).toBeInTheDocument();
+    expect(within(htmlElement(layer)).getByText('The apple harvest began')).toBeInTheDocument();
     expect(root.style.getPropertyValue('--ui-pdf-viewer-scale')).toBe('2');
   });
 

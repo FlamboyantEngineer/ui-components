@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { Form } from '../form/form.js';
 import { type DateRangeValue, DateTimeField } from './date-time-field.js';
 
@@ -118,15 +119,15 @@ describe('DateTimeField native reset', () => {
     );
     const [month, , , startMonth, startDay, , endMonth, , , hour] =
       screen.getAllByRole('spinbutton');
-    await user.click(month as HTMLElement);
+    await user.click(htmlElement(month));
     await user.keyboard('4');
-    await user.click(startMonth as HTMLElement);
+    await user.click(htmlElement(startMonth));
     await user.keyboard('5');
-    await user.click(startDay as HTMLElement);
+    await user.click(htmlElement(startDay));
     await user.keyboard('1');
-    await user.click(endMonth as HTMLElement);
+    await user.click(htmlElement(endMonth));
     await user.keyboard('6');
-    await user.click(hour as HTMLElement);
+    await user.click(htmlElement(hour));
     await user.keyboard('9');
     const typed = segmentTexts(container);
     expect(typed.filter((text) => /\d/.test(text ?? ''))).toHaveLength(5);

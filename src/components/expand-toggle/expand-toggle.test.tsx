@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CalendarGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -129,7 +130,7 @@ describe('ExpandToggle', () => {
 
   it('UIC-EXPAND-TOGGLE-1.5 renders an empty hidden box for a row that cannot expand', () => {
     const { container } = render(<ExpandToggle isExpandable={false} size="md" />);
-    const box = container.firstElementChild as HTMLElement;
+    const box = htmlElement(container.firstElementChild);
     expect(box.tagName).toBe('SPAN');
     expect(box).toHaveClass('ui-expand-toggle');
     expect(box).toHaveAttribute('data-leaf', 'true');
@@ -177,7 +178,7 @@ describe('ExpandToggle', () => {
       </Disclosure>,
     );
     const toggle = screen.getByRole('button', { name: 'Expand' });
-    const panel = container.querySelector('[id]:not(button)') as HTMLElement;
+    const panel = htmlElement(container.querySelector('[id]:not(button)'));
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveAttribute('aria-controls', panel.id);
     expect(glyph(toggle)).toBe('chevron-right');

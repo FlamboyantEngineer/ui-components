@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -124,13 +125,13 @@ describe('RelationColumns', () => {
       .closest('.ui-relation-columns__column')
       ?.querySelector('.ui-relation-columns__column-count');
     expect(header).toHaveTextContent('22 items');
-    const design = within(column('Downstream of Requirement 12')).getAllByRole(
-      'row',
-    )[0] as HTMLElement;
+    const design = htmlElement(
+      within(column('Downstream of Requirement 12')).getAllByRole('row')[0],
+    );
     expect(design.querySelector('.ui-relation-columns__item-count')).toHaveTextContent(
       '11 downstream',
     );
-    const goal = within(column('Upstream of Requirement 12')).getAllByRole('row')[0] as HTMLElement;
+    const goal = htmlElement(within(column('Upstream of Requirement 12')).getAllByRole('row')[0]);
     expect(goal.querySelector('.ui-relation-columns__item-count')).toHaveTextContent('00 upstream');
   });
 

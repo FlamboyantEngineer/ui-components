@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
@@ -83,7 +84,7 @@ describe('RichMessageComposer references', () => {
       recordType: 'itinerary',
     });
     expect(first).toHaveAttribute('contenteditable', 'false');
-    expect(within(first as HTMLElement).getByRole('link')).toHaveAttribute('href', '/trips/4');
+    expect(within(htmlElement(first)).getByRole('link')).toHaveAttribute('href', '/trips/4');
     expect(first).toHaveTextContent('TRIP-4 Lisbon weekend Itinerary');
     expect(second).toHaveTextContent('Missing item');
     expect(box()).toHaveTextContent(/^Please review TRIP-4.* and Missing item first$/);

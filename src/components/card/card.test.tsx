@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
@@ -32,7 +33,7 @@ describe('Card', () => {
         <p>Body content</p>
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SECTION');
     const [header, body, footer] = Array.from(root.children);
     expect(header?.tagName).toBe('HEADER');
@@ -62,7 +63,7 @@ describe('Card', () => {
         Body
       </Card>,
     );
-    const header = container.querySelector('.ui-card__header') as HTMLElement;
+    const header = htmlElement(container.querySelector('.ui-card__header'));
     const [heading, actions] = Array.from(header.children);
     expect(heading).toHaveClass('ui-card__heading');
     const title = screen.getByRole('heading', { level: 3, name: 'Notifications' });
@@ -192,7 +193,7 @@ describe('Card', () => {
         Body
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('aria-label', 'Region label');
     expect(root).not.toHaveAttribute('aria-labelledby');
     expect(root).toHaveAttribute('role', 'listitem');
@@ -265,7 +266,7 @@ describe('Card', () => {
         Body
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-card', 'caller');
     expect(root).toHaveAttribute('id', 'card-1');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -295,7 +296,7 @@ describe('Card', () => {
         Body
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const names = root.getAttributeNames().filter((name) => !name.startsWith('data-'));
     expect(names.sort()).toEqual(['aria-labelledby', 'class']);
   });
@@ -498,7 +499,7 @@ describe('Card', () => {
         Body
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.firstElementChild).toHaveClass('ui-card__media');
     expect(root.firstElementChild?.nextElementSibling).toHaveClass('ui-card__header');
     expect(screen.getByRole('img', { name: 'Boats at dawn' }).parentElement).toBe(
@@ -515,7 +516,7 @@ describe('Card', () => {
         <p>Sunny</p>
       </Card>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-loading', 'true');
     expect(root).toHaveAttribute('aria-busy', 'true');
     const skeleton = root.querySelector('.ui-card__body > .ui-card__skeleton');
@@ -559,7 +560,7 @@ describe('CardGrid', () => {
     const rows = within(grid).getAllByRole('row');
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveClass('ui-card-grid-item');
-    expect(within(rows[0] as HTMLElement).getByRole('group', { name: 'Lisbon' })).toHaveClass(
+    expect(within(htmlElement(rows[0])).getByRole('group', { name: 'Lisbon' })).toHaveClass(
       'ui-card',
     );
     await userEvent.tab();
@@ -593,7 +594,7 @@ describe('CardGrid', () => {
       </CardGrid>,
     );
     const loader = container.querySelector('.ui-card-grid__loader');
-    expect(within(loader as HTMLElement).getByRole('status')).toHaveTextContent('Loading');
+    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'CARD', { slots: ['loader'] });
   });
 
@@ -757,15 +758,15 @@ describe('CardGrid', () => {
       </CardGrid>,
     );
     const [oslo, lima] = screen.getAllByRole('row');
-    const checkbox = within(oslo as HTMLElement).getByRole('checkbox');
+    const checkbox = within(htmlElement(oslo)).getByRole('checkbox');
     const header = checkbox.closest('.ui-card-grid-item__checkbox')?.parentElement;
     expect(header).toHaveClass('ui-card__header');
     expect(header?.firstElementChild).toBe(checkbox.closest('.ui-card-grid-item__checkbox'));
-    expect(within(oslo as HTMLElement).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(htmlElement(oslo)).getAllByRole('checkbox')).toHaveLength(1);
     expect(
       within(screen.getByRole('group', { name: 'Old town' })).queryByRole('checkbox'),
     ).not.toBeInTheDocument();
-    const plain = within(lima as HTMLElement).getByRole('checkbox');
+    const plain = within(htmlElement(lima)).getByRole('checkbox');
     expect(plain.closest('.ui-card__header')).toBeNull();
     expect(plain.closest('.ui-card-grid-item__checkbox')).not.toBeNull();
 
@@ -805,10 +806,10 @@ describe('CardGrid', () => {
     expectHooksMatchSpec(container, 'CARD', { slots: ['checkbox'] });
 
     const selected = () => [...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort();
-    await userEvent.click(checkboxes[0] as HTMLElement);
+    await userEvent.click(htmlElement(checkboxes[0]));
     expect(selected()).toEqual(['lisbon', 'oslo']);
     expect(rows[0]?.querySelector('.ui-card')).toHaveAttribute('data-selected', 'true');
-    act(() => (rows[2] as HTMLElement).focus());
+    act(() => htmlElement(rows[2]).focus());
     await userEvent.keyboard(' ');
     expect(selected()).toEqual(['lisbon', 'nairobi', 'oslo']);
 

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { FolderGlyph, PlusGlyph } from '../../core/glyphs.js';
@@ -214,7 +215,7 @@ describe('Combobox chips', () => {
     }
     render(<Cities />);
     const chips = screen.getByRole('grid', { name: 'Cities selected values' });
-    await user.click(within(chips).getAllByRole('button', { name: /^Remove/ })[1] as HTMLElement);
+    await user.click(htmlElement(within(chips).getAllByRole('button', { name: /^Remove/ })[1]));
     expect(
       within(chips)
         .getAllByRole('row')

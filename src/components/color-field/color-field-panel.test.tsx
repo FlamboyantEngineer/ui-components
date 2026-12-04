@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
 
@@ -33,7 +34,7 @@ describe('ColorField picker', () => {
     expect(swatches).toHaveAttribute('data-size', 'sm');
     const options = within(swatches).getAllByRole('option');
     expect(options[1]).toHaveAttribute('aria-selected', 'true');
-    await user.click(options[2] as HTMLElement);
+    await user.click(htmlElement(options[2]));
     expect(onChange).toHaveBeenLastCalledWith('#336699');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onCommit).not.toHaveBeenCalled();
@@ -59,11 +60,11 @@ describe('ColorField picker', () => {
     });
     const options = within(swatches).getAllByRole('option');
     expect(options).toHaveLength(3);
-    await user.click(options[2] as HTMLElement);
+    await user.click(htmlElement(options[2]));
     expect(onChange).toHaveBeenLastCalledWith('#ffffff');
     expect(options[2]).toHaveAttribute('aria-selected', 'true');
-    await user.click(options[1] as HTMLElement);
-    await user.click(options[0] as HTMLElement);
+    await user.click(htmlElement(options[1]));
+    await user.click(htmlElement(options[0]));
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();

@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
@@ -36,7 +37,7 @@ function renderWizard(props: Partial<WizardProps> = {}) {
 }
 
 const action = (name: string) => screen.getByRole('button', { name });
-const heading = () => document.querySelector('.ui-wizard__heading') as HTMLElement;
+const heading = () => htmlElement(document.querySelector('.ui-wizard__heading'));
 const statuses = () =>
   within(screen.getByRole('list', { name: 'Steps' }))
     .getAllByRole('listitem')

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PropertyRow } from './property-row.js';
 
@@ -34,7 +35,7 @@ describe('PropertyRow inheritance', () => {
         <input aria-label="Size value" />
       </PropertyRow>,
     );
-    const shown = container.querySelector('.ui-property-row__inherited') as HTMLElement;
+    const shown = htmlElement(container.querySelector('.ui-property-row__inherited'));
     expect(shown.previousElementSibling).toHaveClass('ui-property-row__control');
     expect(shown).toHaveTextContent(/^Inherited 16 px from Body text$/);
     expect(

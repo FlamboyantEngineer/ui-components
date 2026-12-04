@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { RestoreGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
@@ -21,7 +22,7 @@ describe('Banner', () => {
         actions={<a href="#reload">Reload</a>}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     const content = root.querySelector('.ui-banner__content');
     expect(content?.querySelector('.ui-banner__title')).toHaveTextContent('New version available');
@@ -116,7 +117,7 @@ describe('Banner', () => {
         />
       </strong>,
     );
-    const root = container.querySelector('.ui-banner') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-banner'));
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveAttribute('data-inline', 'true');
     expect(root.querySelector('div')).toBeNull();
@@ -183,7 +184,7 @@ describe('Banner', () => {
 
   it('UIC-BANNER-3.2 publishes exiting and hides natively on the same element', () => {
     const { container, rerender } = render(<Banner description="Saved" isExiting />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-exiting', 'true');
     expectHooksMatchSpec(container, 'BANNER');
     rerender(<Banner description="Saved" hidden />);

@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { CodeEditor } from './code-editor.js';
 
 const source = ['let a = (1)', 'let b = 2', 'let c = 3', 'let d = 4'].join('\n');
@@ -25,7 +26,7 @@ function exactly(text: string) {
 }
 
 function highlight(container: HTMLElement) {
-  return container.querySelector('.ui-code-editor__highlight') as HTMLElement;
+  return htmlElement(container.querySelector('.ui-code-editor__highlight'));
 }
 
 /** What changed in the highlighted copy while `act` ran: the lines changed in place and those added. */

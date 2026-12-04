@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { MinusGlyph, MoreGlyph, PlusGlyph } from '../../core/glyphs.js';
@@ -249,7 +250,7 @@ describe('Tree', () => {
         defaultExpandedKeys={['nuts']}
       />,
     );
-    const loader = container.querySelector('.ui-tree__loader') as HTMLElement;
+    const loader = htmlElement(container.querySelector('.ui-tree__loader'));
     expect(loader).toHaveAttribute('role', 'row');
     expect(loader).toHaveTextContent('Loading');
     expect(within(loader).getByRole('status')).toHaveClass('ui-empty-state');

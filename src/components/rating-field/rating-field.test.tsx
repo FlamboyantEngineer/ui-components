@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ThumbsDownGlyph, ThumbsUpGlyph } from '../../core/glyphs.js';
@@ -151,11 +152,11 @@ describe('RatingField', () => {
     const user = userEvent.setup();
     const { container } = render(<Quality defaultValue={2} />);
     const group = screen.getByRole('radiogroup');
-    await user.hover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.hover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'full', 'full', 'empty']);
     expect(group).toHaveAttribute('data-previewing', 'true');
     expect(radio('2 out of 5')).toBeChecked();
-    await user.unhover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.unhover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'empty', 'empty', 'empty']);
     expect(group).not.toHaveAttribute('data-previewing');
   });
@@ -163,7 +164,7 @@ describe('RatingField', () => {
   it('UIC-RATING-FIELD-2.1 previews nothing while read-only', async () => {
     const user = userEvent.setup();
     const { container } = render(<Quality defaultValue={2} isReadOnly />);
-    await user.hover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.hover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'empty', 'empty', 'empty']);
   });
 

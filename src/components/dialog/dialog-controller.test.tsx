@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createDialogController, type DialogController, DialogHost } from './controller.js';
 import { Dialog } from './dialog.js';
@@ -236,7 +237,7 @@ describe('Dialog controller', () => {
     });
     const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];
     expect(overlays).toHaveLength(2);
-    expect(within(overlays[1] as HTMLElement).getByRole('dialog')).toHaveAccessibleName('Upper');
+    expect(within(htmlElement(overlays[1])).getByRole('dialog')).toHaveAccessibleName('Upper');
     expect(overlays.map((overlay) => overlay.dataset.stackIndex)).toEqual(['0', '1']);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upper field' })).toHaveFocus());
     await userEvent.keyboard('{Escape}');

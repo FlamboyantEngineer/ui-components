@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FloatingToolbar, type FloatingToolbarProps } from './floating-toolbar.js';
 
@@ -121,6 +122,6 @@ describe('FloatingToolbar', () => {
     expect(root).toHaveClass('caller');
     expect(root).toHaveAttribute('data-place', 'selection');
     root?.removeAttribute('data-place');
-    expectHooksMatchSpec(root as HTMLElement, 'FLOATING-TOOLBAR');
+    expectHooksMatchSpec(htmlElement(root), 'FLOATING-TOOLBAR');
   });
 });

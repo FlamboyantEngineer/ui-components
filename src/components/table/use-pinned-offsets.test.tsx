@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
@@ -74,7 +75,7 @@ describe('Table pinned columns', { timeout: 15_000 }, () => {
     expect(offset(header('People'))).toBe('50px');
     expect(header('Actions')).toHaveAttribute('data-pinned', 'end');
     expect(offset(header('Actions'))).toBe('0px');
-    const selection = container.querySelector('th[data-kind="selection"]') as HTMLElement;
+    const selection = htmlElement(container.querySelector('th[data-kind="selection"]'));
     expect(selection).toHaveAttribute('data-pinned', 'start');
     expect(offset(selection)).toBe('0px');
     const cell = screen.getByRole('gridcell', { name: 'LIS' });
@@ -82,7 +83,7 @@ describe('Table pinned columns', { timeout: 15_000 }, () => {
     expect(offset(cell)).toBe('164px');
     const footer = container.querySelector('.ui-table__footer-cell[data-column="people"]');
     expect(footer).toHaveAttribute('data-pinned', 'end');
-    expect(offset(footer as HTMLElement)).toBe('50px');
+    expect(offset(htmlElement(footer))).toBe('50px');
     expectHooksMatchSpec(container, 'TABLE');
   });
 
