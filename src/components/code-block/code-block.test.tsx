@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { ResizeObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -275,7 +276,7 @@ describe('CodeBlock', () => {
     const { container } = render(<CodeBlock code="a long line" />);
     const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
-    act(() => resize([], {} as ResizeObserver));
+    act(() => resize([], new ResizeObserverStub(resize)));
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
@@ -297,7 +298,7 @@ describe('CodeBlock', () => {
     const pre = htmlElement(container.querySelector('pre'));
     expect(scrollWidth).not.toHaveBeenCalled();
     expect(pre).not.toHaveAttribute('data-overflowing');
-    act(() => resize([], {} as ResizeObserver));
+    act(() => resize([], new ResizeObserverStub(resize)));
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 

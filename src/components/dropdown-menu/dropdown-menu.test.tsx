@@ -3,7 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { keysOf } from '../../../test/selection.js';
 import { MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
+import type { Selection } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { MenuItem, MenuSection } from '../menu/menu.js';
 import { DropdownMenu } from './dropdown-menu.js';
 
@@ -120,7 +123,7 @@ describe('DropdownMenu', () => {
   it('UIC-DROPDOWN-MENU-1.4 passes menu props, children and the derived size to the menu', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const { unmount } = render(
       <DropdownMenu
         label="Edit"
@@ -161,7 +164,7 @@ describe('DropdownMenu', () => {
       'true',
     );
     await user.click(screen.getByRole('menuitemradio', { name: 'Grid' }));
-    expect([...(onSelectionChange.mock.calls[0]?.[0] as Set<string>)]).toEqual(['grid']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.calls[0])[0])).toEqual(['grid']);
   });
 
   it('UIC-DROPDOWN-MENU-1.5 returns focus to the trigger after an action or an outside press', async () => {

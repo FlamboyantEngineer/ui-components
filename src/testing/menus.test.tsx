@@ -2,9 +2,12 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../test/elements.js';
+import { keysOf } from '../../test/selection.js';
 import { Button } from '../components/button/button.js';
 import { DropdownMenu } from '../components/dropdown-menu/dropdown-menu.js';
 import { Popover, PopoverTrigger } from '../components/popover/popover.js';
+import type { Selection } from '../core/props.js';
+import { requireDefined } from '../utils/require-defined.js';
 import { chooseMenuItem, dismissOverlay, openMenu } from './index.js';
 
 const items = [
@@ -47,7 +50,7 @@ describe('testing menus', () => {
   it('UIC-TESTING-2.3 chooses a plain or checkbox menu item from its trigger', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const { rerender } = render(<DropdownMenu label="Edit" items={items} onAction={onAction} />);
     await chooseMenuItem(user, screen.getByRole('button', { name: 'Edit' }), 'Copy');
     expect(onAction.mock.lastCall?.[0]).toBe('copy');
@@ -61,7 +64,7 @@ describe('testing menus', () => {
       />,
     );
     await chooseMenuItem(user, screen.getByRole('button', { name: 'Edit' }), /^Cut/);
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)]).toEqual(['cut']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['cut']);
   });
 
   it('UIC-TESTING-2.7 dismisses the overlay holding focus and waits for it to leave', async () => {

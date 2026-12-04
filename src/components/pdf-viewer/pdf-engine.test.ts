@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type * as Pdfjs from 'pdfjs-dist';
 import { describe, expect, it } from 'vitest';
+import { createFrameRealm } from '../../../test/frame-realm.js';
 import {
   isTextItem,
   type PdfEngine,
@@ -61,9 +62,7 @@ describe('PDF engine contract', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 reads URLs and bytes made in a same-origin frame', () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
-    const view = frame.contentWindow as Window & typeof globalThis;
+    const view = createFrameRealm();
     expect(toDocumentParams(new view.URL('https://example.com/report.pdf'))).toEqual({
       url: 'https://example.com/report.pdf',
     });
@@ -76,7 +75,6 @@ describe('PDF engine contract', () => {
       expect(params.data.buffer).not.toBe(bytes.buffer);
     }
     expect(bytes.byteLength).toBe(4);
-    frame.remove();
   });
 
   it('UIC-PDF-VIEWER-1.1 tells text runs from marked-content boundaries', () => {

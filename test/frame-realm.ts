@@ -8,5 +8,6 @@ export function createFrameRealm(): Window & typeof globalThis {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   onTestFinished(() => frame.remove());
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an attached same-origin frame's contentWindow is a whole window with its own globals.
   return frame.contentWindow as Window & typeof globalThis;
 }

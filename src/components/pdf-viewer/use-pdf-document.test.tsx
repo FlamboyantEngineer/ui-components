@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { createFrameRealm } from '../../../test/frame-realm.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createEngine, renderViewer } from '../../../test/pdf-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -42,9 +43,7 @@ describe('PdfViewer document', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 opens URLs made in a same-origin frame as the same document', async () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
-    const view = frame.contentWindow as Window & typeof globalThis;
+    const view = createFrameRealm();
     const address = () => new view.URL('/files/Report.pdf', 'https://example.test/');
     const { engine, update } = renderViewer({ source: address() });
     await screen.findAllByRole('presentation');
@@ -58,7 +57,6 @@ describe('PdfViewer document', () => {
     expect(engine.getDocument).toHaveBeenCalledOnce();
     update({ source: new view.URL('/files/Other.pdf', 'https://example.test/') });
     await waitFor(() => expect(engine.getDocument).toHaveBeenCalledTimes(2));
-    frame.remove();
   });
 
   it('UIC-PDF-VIEWER-1.6 asks for the password, marks a wrong one and opens with the right one', async () => {

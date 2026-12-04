@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
 import { PlusGlyph } from '../../core/glyphs.js';
+import type { Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Badge } from '../badge/badge.js';
 import { Button } from '../button/button.js';
 import {
@@ -581,7 +584,7 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
 
   it('UIC-MENU-3.3 checks single and multiple selections and keeps a multiple menu open', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <MenuButton aria-label="View">
         <MenuSection title="Sort" selectionMode="single" defaultSelectedKeys={['name']}>
@@ -606,7 +609,7 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(screen.getByRole('menuitemcheckbox', { name: 'Hidden files' })).toBeChecked();
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
-    expect([...(onSelectionChange.mock.calls[0]?.[0] as Set<string>)]).toEqual(['hidden']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.calls[0])[0])).toEqual(['hidden']);
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['check', 'header'] });
     await user.keyboard('{ArrowDown}{Enter}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -628,7 +631,7 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
 
   it('UIC-MENU-3.3 takes a selection on a section described as data', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <MenuButton
         aria-label="Sort"
@@ -651,7 +654,7 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     await openMenu(user);
     expect(screen.getByRole('menuitemradio', { name: 'Name' })).toBeChecked();
     await user.click(screen.getByRole('menuitemradio', { name: 'Date' }));
-    expect([...(onSelectionChange.mock.calls[0]?.[0] as Set<string>)]).toEqual(['date']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.calls[0])[0])).toEqual(['date']);
   });
 
   it('UIC-MENU-4.6 appends caller classes and forwards data attributes', async () => {
