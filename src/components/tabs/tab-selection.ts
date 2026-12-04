@@ -2,7 +2,6 @@
 
 import { type RefObject, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import type { TabListState } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
 import { type TabListModel, type TabsShared, TabsSharedContext } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
@@ -102,6 +101,15 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
   });
 }
 
+/** The fields of the list state its tabs draw from. */
+interface SteadyListState extends TabListModel {
+  isDisabled: boolean;
+  selectionManager: TabListModel['selectionManager'] & {
+    childFocusStrategy: unknown;
+    selectionBehavior: unknown;
+  };
+}
+
 /**
  * The list's state as its drawn tabs read it: the same object until something a tab shows
  * changes. React Aria makes a new state object on every render of the `Tabs`, and every tab reads
@@ -109,7 +117,7 @@ export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElem
  * change of the selection, of focus or the focused tab, of the tabs or of the disabled ones gives
  * the new object; an earlier object's selection manager reads focus through refs, so it stays live.
  */
-export function useSteadyTabListState(state: TabListState<object> | null) {
+export function useSteadyTabListState<State extends SteadyListState>(state: State | null) {
   const manager = state?.selectionManager;
   return useMemo(
     () => state,
