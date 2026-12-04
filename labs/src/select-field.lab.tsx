@@ -603,12 +603,11 @@ mountLab(
       </LabSection>
       <LabSection
         title="Virtualized"
-        description="5,000 options; only those in view render, and the arrow keys, Home and End reach any."
+        description="5,000 options, virtualized by themselves above 100: only those in view render, and the arrow keys, Home and End reach any."
       >
         <SelectField
           label="Number"
           options={numbered}
-          virtualized
           filterable={false}
           defaultValue="item-1"
           data-lab-field="virtualized"
