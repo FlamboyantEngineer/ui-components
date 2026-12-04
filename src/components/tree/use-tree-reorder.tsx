@@ -117,7 +117,7 @@ function useMoveRows<T extends TreeItemData>(source: TreeReorderSource<T>) {
 /** The tree's reordering, `null` while it is not reorderable, and its drag and drop options. */
 interface TreeReorderState {
   reordering: TreeReorder | null;
-  /** Always present: React Aria keeps the hooks a tree mounts with, disabled while not reordering. */
+  /** Always present; the tree hands React Aria hooks for them once it has reordered. */
   dragAndDrop: CollectionDragAndDropOptions;
 }
 
