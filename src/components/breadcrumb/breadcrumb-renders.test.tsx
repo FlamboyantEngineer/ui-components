@@ -5,14 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as TooltipModule from '../tooltip/tooltip.js';
 import { Breadcrumb } from './breadcrumb.js';
 
-// Every crumb's label is a truncation tooltip, so its renders count the crumbs drawn.
-const labelRenders = vi.hoisted(() => ({ count: 0 }));
+// Every crumb's label is a truncation tooltip, so the props it is drawn with count the crumbs drawn.
+// A tooltip updating its own state draws with the props it had, so it adds nothing to the count.
+const labelRenders = vi.hoisted(() => ({ count: 0, seen: new WeakSet<object>() }));
 vi.mock('../tooltip/tooltip.js', async (importOriginal) => {
   const original = await importOriginal<typeof TooltipModule>();
   return {
     ...original,
     TruncationTooltip: (props: Parameters<typeof original.TruncationTooltip>[0]) => {
-      labelRenders.count += 1;
+      if (!labelRenders.seen.has(props)) labelRenders.count += 1;
+      labelRenders.seen.add(props);
       return original.TruncationTooltip(props);
     },
   };
