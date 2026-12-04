@@ -15,6 +15,7 @@ describe('matrix navigation', () => {
     expect(move('ArrowDown', 0, 0)).toEqual({ row: 1, column: 0 });
     expect(move('ArrowUp', 0, 0)).toEqual({ row: -1, column: 0 });
     expect(move('ArrowUp', -1, 0)).toEqual({ row: -1, column: 0 });
+    expect(move('ArrowDown', -1, 2)).toEqual({ row: 0, column: 2 });
     expect(move('ArrowRight', 0, 3)).toEqual({ row: 0, column: 3 });
     expect(move('ArrowLeft', 0, 0)).toEqual({ row: 0, column: -1 });
     expect(move('ArrowLeft', 0, 1, { isRightToLeft: true })).toEqual({ row: 0, column: 2 });
@@ -25,6 +26,7 @@ describe('matrix navigation', () => {
     expect(move('PageDown', 1, 2)).toEqual({ row: 3, column: 2 });
     expect(move('PageDown', 4, 2)).toEqual({ row: 4, column: 2 });
     expect(move('PageUp', 0, 2)).toEqual({ row: -1, column: 2 });
+    expect(move('PageDown', -1, 2, { pageSize: 1 })).toEqual({ row: 0, column: 2 });
     expect(move('Home', 2, 2)).toEqual({ row: 2, column: -1 });
     expect(move('End', 2, 0)).toEqual({ row: 2, column: 3 });
     expect(move('Home', 2, 2, { isPrimaryModifier: true })).toEqual({ row: -1, column: -1 });
@@ -39,9 +41,18 @@ describe('matrix navigation', () => {
       isLost: false,
     });
     const header = toMatrixFocus({ row: -1, column: 0 }, ['a'], ['x']);
-    expect(resolveMatrixFocus(header, ['b', 'a'], ['z', 'x']).position).toEqual({
-      row: -1,
-      column: 1,
+    expect(resolveMatrixFocus(header, ['b', 'a'], ['z', 'x'])).toEqual({
+      position: { row: -1, column: 1 },
+      isLost: false,
+    });
+  });
+
+  it('UIC-RELATION-MATRIX-2.3 keeps focus on the corner header, which no item names, as items reorder', () => {
+    const corner = toMatrixFocus({ row: -1, column: -1 }, ['a', 'b'], ['x', 'y']);
+    expect(corner).toEqual({ row: null, column: null, at: { row: -1, column: -1 } });
+    expect(resolveMatrixFocus(corner, ['b', 'a'], ['y', 'x'])).toEqual({
+      position: { row: -1, column: -1 },
+      isLost: false,
     });
   });
 
@@ -80,5 +91,22 @@ describe('matrix navigation', () => {
     });
     const header = toMatrixFocus({ row: -1, column: 0 }, ['a'], ['x']);
     expect(adoptMatrixFocus(header, ['a'], ['x'])).toBe(header);
+  });
+
+  it('UIC-RELATION-MATRIX-2.3 binds only the axis that names no item yet', () => {
+    // Rows arrived while focus sat on the row header column: the row binds, the header stays.
+    const rowsLater = { row: undefined, column: null, at: { row: 0, column: -1 } };
+    expect(adoptMatrixFocus(rowsLater, ['a'], ['x'])).toEqual({
+      row: 'a',
+      column: null,
+      at: { row: 0, column: -1 },
+    });
+    // Columns arrived under a bound row: the column binds, the row keeps its item.
+    const columnsLater = { row: 'b', column: undefined, at: { row: 1, column: 0 } };
+    expect(adoptMatrixFocus(columnsLater, ['a', 'b'], ['x'])).toEqual({
+      row: 'b',
+      column: 'x',
+      at: { row: 1, column: 0 },
+    });
   });
 });
