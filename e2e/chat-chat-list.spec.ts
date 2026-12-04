@@ -241,9 +241,9 @@ test.describe('Chat List lab', () => {
     }
   });
 });
+const history = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="history"]');
+const recents = (page: Page) => history(page).getByRole('grid', { name: 'Recents' });
 test.describe('Chat List history', () => {
-  const history = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="history"]');
-  const recents = (page: Page) => history(page).getByRole('grid', { name: 'Recents' });
   test('UIC-CHAT-16.2 UIC-CHAT-16.12 draws titles under a heading with marks, activity and a context menu', async ({
     page,
     lab,

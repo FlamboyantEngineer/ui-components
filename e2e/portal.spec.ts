@@ -58,6 +58,7 @@ async function topCardAt(page: Page, order: string, { x, y }: { x: number; y: nu
   );
 }
 
+const inInertTree = (node: Element) => node.closest('[inert], [aria-hidden="true"]') !== null;
 test.describe('Portal lab', () => {
   test('UIC-PORTAL-1.3 UIC-PORTAL-2.1 UIC-PORTAL-2.2 mounts each layer in its cell host with its z-index', async ({
     page,
@@ -132,7 +133,6 @@ test.describe('Portal lab', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   });
-
   test('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async ({ page, lab }) => {
     await lab.open('portal');
     await page.getByRole('button', { name: 'Choose a color' }).click();
@@ -143,7 +143,6 @@ test.describe('Portal lab', () => {
     await expect(page.getByRole('list', { name: 'Colors' })).toBeVisible();
     const colors = page.locator('[data-lab-colors]');
     await expect(colors).toHaveAttribute('data-react-aria-top-layer', 'true');
-    const inInertTree = (node: Element) => node.closest('[inert], [aria-hidden="true"]') !== null;
     expect(await page.getByRole('button', { name: 'Show notice' }).evaluate(inInertTree)).toBe(
       true,
     );

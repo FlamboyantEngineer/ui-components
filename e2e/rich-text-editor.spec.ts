@@ -73,6 +73,31 @@ async function blockTypes(page: Page): Promise<string[]> {
   return json.content.map((block) => block.type);
 }
 
+/** Drags the block at `from` by its grip to the top or bottom edge of the block at `to`. */
+async function dragBlock(page: Page, { from, to, edge, beforeDrop }: DragPlan): Promise<void> {
+  const blocks = content(page, 'full').locator(':scope > *');
+  await blocks.nth(from).hover();
+  const grip = await editor(page, 'full').locator('.ui-block-handle__grip').boundingBox();
+  if (!grip) throw new Error('no grip');
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + 30, grip.y + 30, { steps: 3 });
+  await beforeDrop?.();
+  const target = await blocks.nth(to).boundingBox();
+  if (!target) throw new Error('no target');
+  const y = edge === 'top' ? target.y + 3 : target.y + target.height - 3;
+  await page.mouse.move(target.x + 40, y, { steps: 8 });
+  // Playwright delivers a drag's moves late: one more move brings the last one in.
+  await page.mouse.move(target.x + 41, y);
+  await expect(page.locator('.ui-block-handle__drop-indicator')).toBeVisible();
+  await page.mouse.up();
+}
+/** The full editor's top-level blocks: tag and first words. */
+async function blockOrder(page: Page): Promise<string[]> {
+  return content(page, 'full').evaluate((node) =>
+    [...node.children].map((block) => `${block.tagName} ${block.textContent?.slice(0, 12)}`),
+  );
+}
 test.describe('Rich Text Editor lab', () => {
   test('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-1.4 UIC-RICH-TEXT-EDITOR-3.4 types text, reports the document and undoes', async ({
     page,
@@ -327,33 +352,6 @@ test.describe('Rich Text Editor lab', () => {
     await page.getByRole('menuitem', { name: 'Delete' }).click();
     await expect(box.locator('h3')).toHaveCount(1);
   });
-
-  /** The full editor's top-level blocks: tag and first words. */
-  async function blockOrder(page: Page): Promise<string[]> {
-    return content(page, 'full').evaluate((node) =>
-      [...node.children].map((block) => `${block.tagName} ${block.textContent?.slice(0, 12)}`),
-    );
-  }
-
-  /** Drags the block at `from` by its grip to the top or bottom edge of the block at `to`. */
-  async function dragBlock(page: Page, { from, to, edge, beforeDrop }: DragPlan): Promise<void> {
-    const blocks = content(page, 'full').locator(':scope > *');
-    await blocks.nth(from).hover();
-    const grip = await editor(page, 'full').locator('.ui-block-handle__grip').boundingBox();
-    if (!grip) throw new Error('no grip');
-    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(grip.x + 30, grip.y + 30, { steps: 3 });
-    await beforeDrop?.();
-    const target = await blocks.nth(to).boundingBox();
-    if (!target) throw new Error('no target');
-    const y = edge === 'top' ? target.y + 3 : target.y + target.height - 3;
-    await page.mouse.move(target.x + 40, y, { steps: 8 });
-    // Playwright delivers a drag's moves late: one more move brings the last one in.
-    await page.mouse.move(target.x + 41, y);
-    await expect(page.locator('.ui-block-handle__drop-indicator')).toBeVisible();
-    await page.mouse.up();
-  }
 
   test('UIC-RICH-TEXT-EDITOR-9.2 drags a block by its grip between blocks, first and last', async ({
     page,
@@ -800,7 +798,7 @@ test.describe('Rich Text Editor lab', () => {
     await expect(box.locator('p').nth(749)).toHaveAttribute('data-severity', 'warning');
     // The second marker spans rows 481 and 482, at their place in the whole document.
     const [mark, rows] = await Promise.all([
-      markers.nth(1).evaluate((node) => Number.parseFloat((node as HTMLElement).style.top) / 100),
+      markers.nth(1).evaluate((node: HTMLElement) => Number.parseFloat(node.style.top) / 100),
       surface.evaluate((node) => {
         const row = node.querySelectorAll('.ui-rich-text-editor__content > p')[480];
         const top = (row?.getBoundingClientRect().top ?? 0) - node.getBoundingClientRect().top;

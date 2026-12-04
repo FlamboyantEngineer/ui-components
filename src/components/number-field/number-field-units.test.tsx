@@ -400,13 +400,13 @@ describe('NumberField units precision', () => {
     expect(input).toHaveAttribute('aria-valuenow', '1');
   });
 
+  const field = (value: number) => (
+    <UiProvider locale="en-US">
+      <NumberField label="Length" value={value} units={metres} commitBehavior="validate" />
+    </UiProvider>
+  );
   it('UIC-NUMBER-FIELD-2.1 replaces a draft with a new controlled value formatted like the last', async () => {
     const user = userEvent.setup();
-    const field = (value: number) => (
-      <UiProvider locale="en-US">
-        <NumberField label="Length" value={value} units={metres} commitBehavior="validate" />
-      </UiProvider>
-    );
     const { rerender } = render(field(1.23451));
     const input = screen.getByRole('spinbutton', { name: 'Length' });
     await user.clear(input);

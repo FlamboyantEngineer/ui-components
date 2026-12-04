@@ -77,6 +77,19 @@ const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) =>
   />
 );
 
+function Nested() {
+  const [inner, setInner] = useState(false);
+  return (
+    <Dialog title="Outer" isOpen>
+      <button type="button" onClick={() => setInner(true)}>
+        More
+      </button>
+      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner} cancelAction={{}}>
+        Inner body
+      </Dialog>
+    </Dialog>
+  );
+}
 describe('Dialog', () => {
   describe('overlay', () => {
     it('UIC-DIALOG-1.1 renders nothing while closed and the overlay, panel and dialog while open', async () => {
@@ -435,7 +448,6 @@ describe('Dialog', () => {
       expect(removed).not.toHaveBeenCalled();
     });
   });
-
   describe('focus', () => {
     it('UIC-DIALOG-3.1 focuses the first body field, else the footer, else the dialog', async () => {
       const first = await openHarness({
@@ -512,27 +524,12 @@ describe('Dialog', () => {
       act(() => trigger.focus());
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     });
-
     it('UIC-DIALOG-3.3 returns focus to the trigger on close, and into the modal beneath', async () => {
       const user = userEvent.setup();
 
       const { trigger } = await openHarness({ primaryAction: { label: 'Save' } });
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(trigger).toHaveFocus());
-
-      function Nested() {
-        const [inner, setInner] = useState(false);
-        return (
-          <Dialog title="Outer" isOpen>
-            <button type="button" onClick={() => setInner(true)}>
-              More
-            </button>
-            <Dialog title="Inner" isOpen={inner} onOpenChange={setInner} cancelAction={{}}>
-              Inner body
-            </Dialog>
-          </Dialog>
-        );
-      }
       render(<Nested />);
       const more = screen.getByRole('button', { name: 'More' });
       await user.click(more);

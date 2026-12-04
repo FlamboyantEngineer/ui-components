@@ -148,6 +148,12 @@ test.describe('Chat message display', () => {
   });
 });
 
+const box = async (locator: Locator) => {
+  const bounds = await locator.boundingBox();
+  if (!bounds) throw new Error('not rendered');
+  return bounds;
+};
+
 test.describe('Plain reply width', () => {
   for (const theme of ['light', 'dark']) {
     test(`UIC-CHAT-TRANSCRIPT-2.13 fills the row with a plain reply and keeps its width as its activity opens (${theme})`, async ({
@@ -158,11 +164,6 @@ test.describe('Plain reply width', () => {
       const section = page.locator('[data-lab-section="Plain reply width"]');
       await section.scrollIntoViewIfNeeded();
       await lab.expectAccessible('[data-lab-section="Plain reply width"]');
-      const box = async (locator: Locator) => {
-        const bounds = await locator.boundingBox();
-        if (!bounds) throw new Error('not rendered');
-        return bounds;
-      };
       for (const width of ['narrow', 'wide']) {
         for (const avatar of ['shown', 'hidden']) {
           const cell = (steps: string) =>

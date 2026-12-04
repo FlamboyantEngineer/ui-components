@@ -8,6 +8,8 @@ import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.
 import type { FieldIssues } from '../field/field.js';
 import { SearchField } from './search-field.js';
 
+const validate = (value: string): FieldIssues =>
+  value === 'xx' ? { severity: 'error', message: 'No such city.' } : null;
 describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.1 draws a glyph and a search input named by its label', async () => {
     const user = userEvent.setup();
@@ -259,12 +261,9 @@ describe('SearchField', () => {
     expect(root).not.toHaveAttribute('data-invalid');
     expect(root).toHaveAttribute('data-validation', 'warning');
   });
-
   it('UIC-SEARCH-FIELD-2.2 checks a controlled query and refuses a form submit only with native validation', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-    const validate = (value: string): FieldIssues =>
-      value === 'xx' ? { severity: 'error', message: 'No such city.' } : null;
     const { rerender } = render(
       <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <SearchField label="Find" value="xx" validate={validate} />

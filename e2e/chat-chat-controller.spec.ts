@@ -234,14 +234,14 @@ test.describe('Chat Controller lab: approval continuations', () => {
     });
   }
 });
+const fileChip = (page: Page, name: string) =>
+  demo(page).locator('.ui-attachment').filter({ hasText: name });
+const attachFile = (page: Page, name: string) =>
+  demo(page)
+    .getByLabel('Attach files')
+    .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('Beans, onion, cumin.') });
+const queue = (page: Page) => page.getByRole('list', { name: 'Queued messages' });
 test.describe('Chat Controller lab: conversation commands', () => {
-  const queue = (page: Page) => page.getByRole('list', { name: 'Queued messages' });
-  const attachFile = (page: Page, name: string) =>
-    demo(page)
-      .getByLabel('Attach files')
-      .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('Beans, onion, cumin.') });
-  const fileChip = (page: Page, name: string) =>
-    demo(page).locator('.ui-attachment').filter({ hasText: name });
   test('UIC-CHAT-12.5 sends a message now, ahead of the queue, while a reply runs', async ({
     page,
     lab,

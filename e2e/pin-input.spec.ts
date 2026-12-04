@@ -29,7 +29,7 @@ async function paste(target: Locator, text: string): Promise<void> {
 }
 
 async function readValues(scope: Locator): Promise<string[]> {
-  return cells(scope).evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
+  return cells(scope).evaluateAll((nodes: HTMLInputElement[]) => nodes.map((node) => node.value));
 }
 
 test.describe('Pin Input lab', () => {
@@ -153,8 +153,8 @@ test.describe('Pin Input lab', () => {
     // Autofill replaces a filled cell's text in one input event.
     await cells(otp)
       .first()
-      .evaluate((node) => {
-        const input = node as HTMLInputElement;
+      .evaluate((node: HTMLInputElement) => {
+        const input = node;
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         setter?.call(input, '135790');
         input.dispatchEvent(
@@ -326,9 +326,9 @@ test.describe('Pin Input lab', () => {
     const rtlCells = cells(demo);
     await rtlCells.first().click();
     await page.keyboard.type('١٢٣٤');
-    const order = await rtlCells.evaluateAll((nodes) =>
+    const order = await rtlCells.evaluateAll((nodes: HTMLInputElement[]) =>
       nodes
-        .map((node) => [(node as HTMLInputElement).value, node.getBoundingClientRect().x] as const)
+        .map((node) => [node.value, node.getBoundingClientRect().x] as const)
         .sort((a, b) => a[1] - b[1])
         .map(([value]) => value),
     );

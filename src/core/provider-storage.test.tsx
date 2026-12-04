@@ -8,6 +8,10 @@ import { numberCodec } from '../utils/json-codec.js';
 import { UiProvider, usePersistentState } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
 
+function useUncheckedCount() {
+  // @ts-expect-error A persisted value is read back only through a codec that checks it.
+  return usePersistentState('count', 0);
+}
 describe('persistent state ownership', () => {
   it('UIC-PROVIDER-6.1 reads a replacement adapter before writing under the same key', () => {
     const first = createMemoryStorage({ count: '2' });
@@ -103,49 +107,42 @@ describe('persistent state ownership', () => {
     expect(storage.getItem('first')).toBe('3');
     expect(storage.getItem('second')).toBe('10');
   });
-
   it('UIC-PROVIDER-6.2 requires a codec', () => {
-    function useUncheckedCount() {
-      // @ts-expect-error A persisted value is read back only through a codec that checks it.
-      return usePersistentState('count', 0);
-    }
     expect(useUncheckedCount).toBeTypeOf('function');
   });
 });
 
-describe('persistent state hydration', () => {
-  function StoredZoom() {
-    const [value, setValue] = usePersistentState('zoom', 100, { codec: numberCodec });
-    return (
-      <button type="button" onClick={() => setValue((previous) => previous + 10)}>
-        {value}
-      </button>
-    );
-  }
-
-  async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
-    const host = document.createElement('div');
-    document.body.append(host);
-    host.innerHTML = renderToString(
-      <UiProvider locale="en-US" storage={serverStorage}>
+function StoredZoom() {
+  const [value, setValue] = usePersistentState('zoom', 100, { codec: numberCodec });
+  return (
+    <button type="button" onClick={() => setValue((previous) => previous + 10)}>
+      {value}
+    </button>
+  );
+}
+async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  host.innerHTML = renderToString(
+    <UiProvider locale="en-US" storage={serverStorage}>
+      <StoredZoom />
+    </UiProvider>,
+  );
+  const serverText = host.textContent;
+  const recoverable: unknown[] = [];
+  let app: ReturnType<typeof hydrateRoot> | undefined;
+  await act(async () => {
+    app = hydrateRoot(
+      host,
+      <UiProvider locale="en-US" storage={clientStorage}>
         <StoredZoom />
       </UiProvider>,
+      { onRecoverableError: (error) => recoverable.push(error) },
     );
-    const serverText = host.textContent;
-    const recoverable: unknown[] = [];
-    let app: ReturnType<typeof hydrateRoot> | undefined;
-    await act(async () => {
-      app = hydrateRoot(
-        host,
-        <UiProvider locale="en-US" storage={clientStorage}>
-          <StoredZoom />
-        </UiProvider>,
-        { onRecoverableError: (error) => recoverable.push(error) },
-      );
-    });
-    return { serverText, recoverable, unmount: () => act(() => app?.unmount()) };
-  }
-
+  });
+  return { serverText, recoverable, unmount: () => act(() => app?.unmount()) };
+}
+describe('persistent state hydration', () => {
   it('UIC-PROVIDER-6.1 hydrates the fallback, then adopts the stored value', async () => {
     const client = createMemoryStorage({ zoom: '150' });
     const { serverText, recoverable, unmount } = await hydrate(createMemoryStorage(), client);
@@ -187,6 +184,10 @@ describe('persistent state hydration', () => {
   });
 });
 
+function Count() {
+  const [count] = usePersistentState('count', 0, { codec: numberCodec });
+  return <output>{count}</output>;
+}
 describe('createSafeStorage', () => {
   it('UIC-PROVIDER-6.1 keeps one adapter for a storage wrapped while rendering', () => {
     const store = createMemoryStorage({ count: '4' });
@@ -199,10 +200,6 @@ describe('createSafeStorage', () => {
       },
     };
     expect(createSafeStorage(counted)).toBe(createSafeStorage(counted));
-    function Count() {
-      const [count] = usePersistentState('count', 0, { codec: numberCodec });
-      return <output>{count}</output>;
-    }
     function Host({ tick }: { tick: number }) {
       return (
         <UiProvider storage={createSafeStorage(counted)}>

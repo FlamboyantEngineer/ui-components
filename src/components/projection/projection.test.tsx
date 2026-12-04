@@ -77,17 +77,17 @@ describe('Projection', () => {
     expect(note).toHaveValue('ripe');
   });
 
+  function Page({ shown, empty }: { shown: boolean; empty?: boolean }) {
+    return (
+      <ProjectionProvider>
+        <ProjectionOutlet slot="tools" fallback={<span>No tools</span>} />
+        {shown ? (
+          <ProjectionContent slot="tools">{empty ? null : <span>Ruler</span>}</ProjectionContent>
+        ) : null}
+      </ProjectionProvider>
+    );
+  }
   it('UIC-PROJECTION-1.3 renders the fallback while the slot has no content', () => {
-    function Page({ shown, empty }: { shown: boolean; empty?: boolean }) {
-      return (
-        <ProjectionProvider>
-          <ProjectionOutlet slot="tools" fallback={<span>No tools</span>} />
-          {shown ? (
-            <ProjectionContent slot="tools">{empty ? null : <span>Ruler</span>}</ProjectionContent>
-          ) : null}
-        </ProjectionProvider>
-      );
-    }
     const { rerender } = render(<Page shown={false} />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
     rerender(<Page shown />);

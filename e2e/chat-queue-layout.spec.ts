@@ -16,6 +16,8 @@ for (const theme of ['light', 'dark']) {
         const handles = demo.locator('.ui-chat__queue-handle');
         const texts = demo.locator('.ui-chat__queue-text');
         await expect(handles).toHaveCount(2);
+        const start = (box: { x: number; width: number }) =>
+          direction === 'rtl' ? box.x + box.width : box.x;
         await expect(async () => {
           const frame = await queue.boundingBox();
           const first = await handles.nth(0).boundingBox();
@@ -28,8 +30,6 @@ for (const theme of ['light', 'dark']) {
           expect(second.width).toBeCloseTo(first.width);
           expect(second.height).toBeCloseTo(first.height);
           expect(second.x).toBeCloseTo(first.x);
-          const start = (box: { x: number; width: number }) =>
-            direction === 'rtl' ? box.x + box.width : box.x;
           expect(start(secondText)).toBeCloseTo(start(firstText));
           expect(Math.abs(start(first) - start(frame))).toBeCloseTo(5);
           expect(

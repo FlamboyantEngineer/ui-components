@@ -807,9 +807,8 @@ test.describe('Chat lab', () => {
   });
 });
 
+const everything = (page: Page) => section(page, 'Everything in one chat');
 test.describe('Chat lab, everything in one chat', () => {
-  const everything = (page: Page) => section(page, 'Everything in one chat');
-
   test('UIC-CHAT-1.6 UIC-CHAT-6.1 shows the team and the planner together, accessible in both themes', async ({
     page,
     lab,

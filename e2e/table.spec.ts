@@ -143,8 +143,8 @@ test.describe('Table lab', () => {
     await expect(header('Maker')).toHaveAttribute('data-pinned', 'start');
     const offsets = await Promise.all(
       ['Code', 'Maker'].map((name) =>
-        header(name).evaluate((cell) =>
-          (cell as HTMLElement).style.getPropertyValue('--ui-table-pin-offset'),
+        header(name).evaluate((cell: HTMLElement) =>
+          cell.style.getPropertyValue('--ui-table-pin-offset'),
         ),
       ),
     );

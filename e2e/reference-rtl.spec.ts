@@ -88,27 +88,26 @@ test.describe('reference stylesheet right to left', () => {
   });
 });
 
+/** No border thicker than 1px on any edge and no inset bar: the mark is a tint, weight or marker. */
+async function expectNoEdgeBar(target: Locator) {
+  const marks = await target.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      widest: Math.max(
+        ...[
+          style.borderTopWidth,
+          style.borderRightWidth,
+          style.borderBottomWidth,
+          style.borderLeftWidth,
+        ].map((width) => Number.parseFloat(width)),
+      ),
+      insetBar: /inset/.test(style.boxShadow) && /(^|\s)-?[2-9]px 0px 0px/.test(style.boxShadow),
+    };
+  });
+  expect(marks.insetBar).toBe(false);
+  expect(marks.widest).toBeLessThanOrEqual(1);
+}
 test.describe('reference stylesheet state emphasis', () => {
-  /** No border thicker than 1px on any edge and no inset bar: the mark is a tint, weight or marker. */
-  async function expectNoEdgeBar(target: Locator) {
-    const marks = await target.evaluate((node) => {
-      const style = getComputedStyle(node);
-      return {
-        widest: Math.max(
-          ...[
-            style.borderTopWidth,
-            style.borderRightWidth,
-            style.borderBottomWidth,
-            style.borderLeftWidth,
-          ].map((width) => Number.parseFloat(width)),
-        ),
-        insetBar: /inset/.test(style.boxShadow) && /(^|\s)-?[2-9]px 0px 0px/.test(style.boxShadow),
-      };
-    });
-    expect(marks.insetBar).toBe(false);
-    expect(marks.widest).toBeLessThanOrEqual(1);
-  }
-
   const cases = [
     ['tree', '.ui-tree__item[data-current]'],
     ['navigation-rail', '.ui-navigation-rail__link[data-current]'],

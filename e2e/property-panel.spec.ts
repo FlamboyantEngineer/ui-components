@@ -11,6 +11,10 @@ async function box(locator: Locator) {
   return result;
 }
 
+const trigger = (area: Locator, title: string) =>
+  area.getByRole('button', { name: new RegExp(`^${title}`) });
+const borderOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).borderTopWidth);
 test.describe('Property Panel lab', () => {
   test('UIC-PROPERTY-PANEL-1.1 UIC-PROPERTY-PANEL-1.2 UIC-PROPERTY-PANEL-3.1 puts labels on a column or stacks them in a narrow responsive panel', async ({
     page,
@@ -116,7 +120,6 @@ test.describe('Property Panel lab', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await expect(card.getByRole('textbox', { name: 'Font' })).toBeVisible();
   });
-
   test('UIC-PROPERTY-PANEL-3.6 frames separate buttons one by one and a segmented run once', async ({
     page,
     lab,
@@ -128,22 +131,17 @@ test.describe('Property Panel lab', () => {
     const segmented = cell(page, 'variant=segmented layout=inline').locator(
       '.ui-property-icon-group',
     );
-    const borderOf = (locator: Locator) =>
-      locator.evaluate((element) => getComputedStyle(element).borderTopWidth);
     expect(await borderOf(separate)).toBe('0px');
     expect(await borderOf(segmented)).toBe('1px');
     expect(await borderOf(separate.locator('button').first())).toBe('1px');
     await expect(segmented).toHaveAttribute('role', 'group');
   });
-
   test('UIC-PROPERTY-PANEL-1.4 opens sections one at a time or all together', async ({
     page,
     lab,
   }) => {
     await lab.open('property-panel');
     const accordion = page.locator('[data-lab-grouped="accordion"]');
-    const trigger = (area: Locator, title: string) =>
-      area.getByRole('button', { name: new RegExp(`^${title}`) });
     await expect(trigger(accordion, 'Page')).toHaveAttribute('aria-expanded', 'true');
     await trigger(accordion, 'Text').click();
     await expect(trigger(accordion, 'Text')).toHaveAttribute('aria-expanded', 'true');
@@ -293,6 +291,11 @@ test('UIC-PROPERTY-PANEL-3.1 sizes the label column to the longest label and lin
   expect(Math.round((starts[0] ?? 0) - longest)).toBe(8);
 });
 
+const style = (locator: Locator) =>
+  locator.evaluate((node) => {
+    const computed = getComputedStyle(node);
+    return { color: computed.color, weight: computed.fontWeight, fill: computed.backgroundColor };
+  });
 test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', async ({
   page,
   lab,
@@ -300,11 +303,6 @@ test('UIC-PROPERTY-PANEL-2.2 draws the section count quieter than the title', as
   await lab.open('property-panel');
   const count = page.locator('.ui-property-section__count').first();
   const title = page.locator('.ui-property-section__title').first();
-  const style = (locator: Locator) =>
-    locator.evaluate((node) => {
-      const computed = getComputedStyle(node);
-      return { color: computed.color, weight: computed.fontWeight, fill: computed.backgroundColor };
-    });
   const [badge, heading] = [await style(count), await style(title)];
   expect(Number(badge.weight)).toBeLessThan(Number(heading.weight));
   expect(badge.color).not.toBe(heading.color);

@@ -23,6 +23,8 @@ const serverPayloads = [
   `<p><img src="x" onerror="${attack}"/></p>`,
 ];
 
+const toneMarkup = (color: string) =>
+  `<svg viewBox="0 0 4 4"><defs><linearGradient id="tone"><stop offset="0" stop-color="${color}"/></linearGradient></defs><rect width="4" height="4" fill="url(#tone)"/></svg>`;
 test.describe('SVG Markup lab', () => {
   test('UIC-SVG-MARKUP-2.1 UIC-SVG-MARKUP-2.2 draws each source alone and fills every icon size', async ({
     page,
@@ -197,12 +199,9 @@ test.describe('SVG Markup lab', () => {
       [],
     );
   });
-
   test('UIC-SVG-MARKUP-1.4 server-rendered drawings cannot reach the page or each other', async ({
     page,
   }) => {
-    const toneMarkup = (color: string) =>
-      `<svg viewBox="0 0 4 4"><defs><linearGradient id="tone"><stop offset="0" stop-color="${color}"/></linearGradient></defs><rect width="4" height="4" fill="url(#tone)"/></svg>`;
     const drawings = renderToStaticMarkup(
       createElement(
         'div',

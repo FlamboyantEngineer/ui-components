@@ -15,6 +15,7 @@ async function box(locator: Locator) {
   return rect;
 }
 
+const pairs = (all: number[][]) => all.filter((_, index) => index % 2 === 0);
 test.describe('Switch lab', () => {
   test('UIC-SWITCH-1.1 draws a track whose thumb slides to the end when on', async ({
     page,
@@ -65,7 +66,6 @@ test.describe('Switch lab', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(output(page, 'Submitted')).toHaveText('email, push');
   });
-
   test('UIC-SWITCH-1.4 sizes the track and thumb as a Boolean Field switch does', async ({
     page,
     lab,
@@ -89,7 +89,6 @@ test.describe('Switch lab', () => {
       }
       return result;
     };
-    const pairs = (all: number[][]) => all.filter((_, index) => index % 2 === 0);
     const ltr = await measure();
     // The field's switch sits exactly where the bare one does inside its track.
     expect(pairs(ltr)).toEqual(ltr.filter((_, index) => index % 2 === 1));

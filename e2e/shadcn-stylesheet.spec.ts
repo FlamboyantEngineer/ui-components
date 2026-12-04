@@ -31,6 +31,9 @@ function focusContrast(button: Locator) {
   });
 }
 
+const read = (control: Locator) =>
+  control.evaluate((element) => getComputedStyle(element).borderTopColor);
+
 for (const theme of themes) {
   test(`UIC-LABS-3.11 draws a distinct keyboard focus mark in ${theme}`, async ({ page, lab }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -45,7 +48,6 @@ for (const theme of themes) {
       expect(await focusContrast(button)).toBeGreaterThanOrEqual(3);
     }
   });
-
   test(`UIC-LABS-3.10 UIC-LABS-3.11 strengthens editable field borders in ${theme}`, async ({
     page,
     lab,
@@ -56,8 +58,6 @@ for (const theme of themes) {
       has: page.getByRole('combobox', { name: 'Fruit', exact: true }),
     });
     const text = page.getByRole('textbox', { name: 'Note (flex, empty)', exact: true });
-    const read = (control: Locator) =>
-      control.evaluate((element) => getComputedStyle(element).borderTopColor);
     const borders = await Promise.all([read(combo), read(text)]);
     await page.emulateMedia({ contrast: 'more' });
     const strongBorders = await Promise.all([read(combo), read(text)]);

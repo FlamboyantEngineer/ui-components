@@ -1063,7 +1063,7 @@ test.describe('PDF Viewer lab', () => {
       long
         .locator('.ui-pdf-viewer__page canvas')
         .evaluateAll(
-          (canvases) => canvases.filter((canvas) => (canvas as HTMLCanvasElement).width > 0).length,
+          (canvases: HTMLCanvasElement[]) => canvases.filter((canvas) => canvas.width > 0).length,
         );
     expect(await drawnPages()).toBeLessThan(10);
     const top = long.locator('[data-lab-output="Top of long report"]');

@@ -62,6 +62,14 @@ function shownCards(container: HTMLElement) {
   );
 }
 
+const carousel = (index: number) => (
+  <>
+    <Carousel aria-label="Cities" index={index} onIndexChange={() => {}}>
+      {slides()}
+    </Carousel>
+    <button type="button">After</button>
+  </>
+);
 describe('Carousel', () => {
   it('UIC-CAROUSEL-1.1 shows one slide at a time, naming each by its position', () => {
     const { container } = render(<Carousel aria-label="Cities">{slides()}</Carousel>);
@@ -312,17 +320,8 @@ describe('Carousel', () => {
       expect(container.querySelector('.ui-carousel__slide[data-current]')).toHaveFocus();
     },
   );
-
   it('UIC-CAROUSEL-2.2 forgets a refused move once focus leaves the carousel', async () => {
     const user = userEvent.setup();
-    const carousel = (index: number) => (
-      <>
-        <Carousel aria-label="Cities" index={index} onIndexChange={() => {}}>
-          {slides()}
-        </Carousel>
-        <button type="button">After</button>
-      </>
-    );
     const { container, rerender } = render(carousel(0));
     screen.getByRole('link', { name: 'Read about Lisbon' }).focus();
     await user.keyboard('{ArrowRight}');

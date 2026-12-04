@@ -226,6 +226,7 @@ function Plant() {
       { id, x: x - 80, y: y - 24, label: `${type} ${count + 1}`, data: { kind: type }, ports },
     ]);
   };
+  const isGone = (id: Key) => selection === 'all' || selection.has(id);
   return (
     <>
       <SegmentedChoice
@@ -245,7 +246,6 @@ function Plant() {
       </label>
       <DelayedRemove
         onRemove={() => {
-          const isGone = (id: Key) => selection === 'all' || selection.has(id);
           setNodes((current) => current.filter((node) => !isGone(node.id)));
           setEdges((current) =>
             current.filter((edge) => !isGone(edge.source) && !isGone(edge.target)),

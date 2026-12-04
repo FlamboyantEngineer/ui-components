@@ -228,6 +228,12 @@ test('UIC-TABS-3.11 very narrow and oversized actions scroll without hiding part
   await lab.expectAccessible('[data-lab-demo="inline-action-menu"]');
 });
 
+const box = (element: Locator) =>
+  element.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+
 test('UIC-TABS-3.11 menu actions and a pinned external toolbar fit supported widths in both directions', async ({
   page,
   lab,
@@ -242,11 +248,6 @@ test('UIC-TABS-3.11 menu actions and a pinned external toolbar fit supported wid
       }, width);
       await expect(demo.getByRole('button', { name: 'Add item' })).toBeVisible();
       await expect(demo.getByRole('button', { name: 'Refresh' })).toBeVisible();
-      const box = (element: Locator) =>
-        element.evaluate((node) => {
-          const { x, y, width, height } = node.getBoundingClientRect();
-          return { x, y, width, height };
-        });
       const toolbar = await box(demo.getByRole('toolbar', { name: 'Mailbox actions' }));
       const refresh = await box(demo.getByRole('button', { name: 'Refresh' }));
       const list = await box(demo.locator('.ui-tabs__list'));

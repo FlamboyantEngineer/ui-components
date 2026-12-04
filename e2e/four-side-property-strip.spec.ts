@@ -1,6 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
 
+const boxOf = (locator: Locator) =>
+  locator.evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect);
 test.describe('Four Side Property Strip lab', () => {
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 lays the four sides out on one line in order', async ({
     page,
@@ -136,14 +138,11 @@ test.describe('Four Side Property Strip lab', () => {
     await expect(rtl.locator('[data-side="inline-start"]')).toHaveCount(1);
     await lab.expectAccessible();
   });
-
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 brackets the linked controls below them in either direction', async ({
     page,
     lab,
   }) => {
     await lab.open('four-side-property-strip');
-    const boxOf = (locator: Locator) =>
-      locator.evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect);
     const check = async (cell: string, label: string, groups: string[][]) => {
       const area = matrixCell(page, cell);
       const brackets = area.locator('.ui-four-side-property-strip__bracket');
@@ -270,9 +269,9 @@ test.describe('Four Side Property Strip lab', () => {
         const cell = matrixCell(page, `align=${align} shape=${shape}`);
         const inputs = cell.getByRole('textbox');
         await expect(inputs).toHaveCount(4);
-        const measured = await inputs.evaluateAll((nodes) =>
+        const measured = await inputs.evaluateAll((nodes: HTMLInputElement[]) =>
           nodes.map((node) => {
-            const input = node as HTMLInputElement;
+            const input = node;
             return {
               align: getComputedStyle(input).textAlign,
               clipped: input.scrollWidth > input.clientWidth,
@@ -306,7 +305,7 @@ test.describe('Four Side Property Strip lab', () => {
     await expect(
       cell.getByRole('textbox', { name: 'Offset center physical pairs right' }),
     ).toHaveValue('4.5');
-    expect(await left.evaluate((node) => (node as HTMLInputElement).selectionStart)).toBe(3);
+    expect(await left.evaluate((node: HTMLInputElement) => node.selectionStart)).toBe(3);
     await lab.expectAccessible();
   });
 

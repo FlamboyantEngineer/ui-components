@@ -2,6 +2,9 @@ import { expect, test } from './fixtures.js';
 
 const variants = ['default', 'secondary', 'muted', 'tinted', 'outline', 'ghost', 'destructive'];
 
+const inlineOffset = (bubble: Element) =>
+  bubble.getBoundingClientRect().x - (bubble.parentElement?.getBoundingClientRect().x ?? 0);
+
 test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges', async ({
   page,
   lab,
@@ -12,8 +15,6 @@ test('UIC-BUBBLE-1.1 lays out all surfaces at the requested start and end edges'
     const end = page.getByRole('group', { name: `end ${variant} bubble` });
     await expect(start).toHaveAttribute('data-variant', variant);
     await expect(end).toHaveAttribute('data-align', 'end');
-    const inlineOffset = (bubble: Element) =>
-      bubble.getBoundingClientRect().x - (bubble.parentElement?.getBoundingClientRect().x ?? 0);
     expect(await start.evaluate(inlineOffset)).toBe(0);
     expect(await end.evaluate(inlineOffset)).toBeGreaterThan(0);
   }

@@ -17,6 +17,12 @@ async function box(locator: Locator) {
   return rect;
 }
 
+const metrics = (locator: Locator) =>
+  locator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return [style.fontSize, style.lineHeight, style.paddingTop, style.paddingLeft];
+  });
+
 test.describe('Code Editor lab', () => {
   test('UIC-CODE-EDITOR-6.3 keeps outdented endpoints on their line and replaces a selection within one line', async ({
     page,
@@ -833,11 +839,6 @@ test.describe('Code Editor lab', () => {
         await target.scrollIntoViewIfNeeded();
         const input = target.getByRole('textbox', { name: 'Source' });
         const highlight = target.locator('.ui-code-editor__highlight');
-        const metrics = (locator: Locator) =>
-          locator.evaluate((node) => {
-            const style = getComputedStyle(node);
-            return [style.fontSize, style.lineHeight, style.paddingTop, style.paddingLeft];
-          });
         const inputMetrics = await metrics(input);
         expect(await metrics(highlight)).toEqual(inputMetrics);
         expect(await box(input)).toEqual(await box(highlight));

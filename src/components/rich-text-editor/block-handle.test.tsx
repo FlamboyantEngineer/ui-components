@@ -232,14 +232,14 @@ describe('BlockHandle', () => {
     expect(value()?.content?.map((block) => block.type)).toEqual(['heading', 'heading', 'heading']);
   });
 
+  const editor = (isReadOnly: boolean) => (
+    <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
+      <ViewProbe />
+      <BlockHandle />
+    </RichTextEditor>
+  );
   it('UIC-RICH-TEXT-EDITOR-4.1 UIC-RICH-TEXT-EDITOR-9.3 dismisses an open block menu when the editor locks', async () => {
     const user = userEvent.setup();
-    const editor = (isReadOnly: boolean) => (
-      <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
-        <ViewProbe />
-        <BlockHandle />
-      </RichTextEditor>
-    );
     const { rerender } = render(editor(false));
     selectRange(2);
     await user.click(screen.getByRole('button', { name: 'Block actions' }));

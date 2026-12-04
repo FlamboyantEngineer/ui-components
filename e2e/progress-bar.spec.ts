@@ -1,5 +1,12 @@
 import { expect, matrix, matrixCell, test } from './fixtures.js';
 
+const arc = (node: Element) => getComputedStyle(node).animationName;
+
+const motion = (node: Element) => {
+  const style = getComputedStyle(node);
+  return [style.animationName, style.animationTimingFunction, style.animationIterationCount];
+};
+
 test.describe('Progress Bar lab', () => {
   test('UIC-PROGRESS-BAR-1.1 UIC-PROGRESS-BAR-1.6 draws named bars with 4, 6 and 8 pixel tracks', async ({
     page,
@@ -223,15 +230,9 @@ test.describe('Progress Bar lab', () => {
       const cell = matrixCell(section, `ring=${size}`);
       const ring = cell.locator('.ui-spinner .ui-spinner__ring');
       const circular = cell.locator('.ui-progress-bar__ring');
-      const motion = (node: Element) => {
-        const style = getComputedStyle(node);
-        return [style.animationName, style.animationTimingFunction, style.animationIterationCount];
-      };
       const expected = ['ref-spinner-turn', 'cubic-bezier(0.4, 0.2, 0.6, 0.8)', 'infinite'];
       expect(await ring.evaluate(motion)).toEqual(expected);
       expect(await circular.evaluate(motion)).toEqual(expected);
-      // The arc grows and shrinks as it turns, on the spinner and the progress bar alike.
-      const arc = (node: Element) => getComputedStyle(node).animationName;
       expect(await ring.locator('.ui-spinner__fill').evaluate(arc)).toBe('ref-spinner-arc');
       expect(await circular.locator('.ui-progress-bar__fill').evaluate(arc)).toBe(
         'ref-spinner-arc',
