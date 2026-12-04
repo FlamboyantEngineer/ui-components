@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ThumbsUpGlyph } from '../../core/glyphs.js';
 import { fr } from '../../core/locales/index.js';
@@ -74,6 +74,12 @@ describe('Rating', () => {
     rerender(<Rating value={12} maxValue={3} />);
     expect(rating).toHaveAccessibleName('3 out of 3');
     expect(fills(rating)).toEqual(['full', 'full', 'full']);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rerender(<Rating value={40} maxValue={50} />);
+    expect(rating).toHaveAccessibleName('10 out of 10');
+    expect(fills(rating)).toHaveLength(10);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
     rerender(<Rating value={-2} />);
     expect(rating).toHaveAccessibleName('0 out of 5');
     expect(fills(rating)).toEqual(['empty', 'empty', 'empty', 'empty', 'empty']);

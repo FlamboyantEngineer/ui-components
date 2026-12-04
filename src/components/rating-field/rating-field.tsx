@@ -21,7 +21,7 @@ import { RatingGlyphs, type RatingIcons } from './rating-glyphs.js';
 export type RatingFieldStep = 1 | 0.5;
 
 export interface RatingFieldProps extends FieldInputProps<number | null>, RatingIcons {
-  /** The highest rating, and how many glyphs are drawn. Defaults to 5. */
+  /** The highest rating, and how many glyphs are drawn: 5 by default, at most 10. */
   maxValue?: number | undefined;
   /** Whole glyphs (`1`, the default) or halves too (`0.5`). */
   step?: RatingFieldStep | undefined;
