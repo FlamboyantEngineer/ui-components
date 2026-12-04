@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry,IntersectionObserverStub } from '../../../test/observers.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { SelectField } from './select-field.js';
 

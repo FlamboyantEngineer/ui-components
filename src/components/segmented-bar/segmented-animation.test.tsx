@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry,IntersectionObserverStub } from '../../../test/observers.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedBar, type SegmentedBarShape } from './segmented-bar.js';
 

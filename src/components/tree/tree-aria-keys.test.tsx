@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { intersectionEntry,IntersectionObserverStub } from '../../../test/observers.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key, Selection } from '../../core/props.js';
 import { Tree } from './tree.js';
 

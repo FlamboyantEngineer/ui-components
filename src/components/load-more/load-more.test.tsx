@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { intersectionEntry,IntersectionObserverStub } from '../../../test/observers.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { LoadMore } from './load-more.js';
 

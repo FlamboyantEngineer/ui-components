@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { intersectionEntry,IntersectionObserverStub } from '../../test/observers.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { useInView } from './use-in-view.js';
 
 class FakeIntersectionObserver extends IntersectionObserverStub {
