@@ -70,6 +70,17 @@ describe('BooleanField', () => {
     expect(root(utils.container)).toHaveAttribute('data-validation', 'invalid');
   });
 
+  it('UIC-BOOLEAN-FIELD-1.4 picks a segment with the arrow keys, as a radio group', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<BooleanField label="Ripe" variant="segmented" defaultValue onChange={onChange} />);
+    await user.click(screen.getByRole('radio', { name: 'True' }));
+    await user.keyboard('{ArrowLeft}');
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    await user.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith(true);
+  });
+
   it('UIC-BOOLEAN-FIELD-1.2 draws a checkbox, a switch or two segments', () => {
     const { container, rerender } = render(<BooleanField label="Ripe" defaultValue={null} />);
     expect(root(container)).toHaveAttribute('data-variant', 'checkbox');
