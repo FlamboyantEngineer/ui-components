@@ -361,6 +361,35 @@ test.describe('Command Palette lab', () => {
     await expect(palette(page)).toBeHidden();
   });
 
+  test('UIC-COMMAND-PALETTE-2.9 renders only the commands in view of a long list', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('command-palette');
+    await section(page, 'A thousand commands')
+      .getByRole('button', { name: 'Open 1,000 commands' })
+      .click();
+    const dialog = palette(page).getByRole('dialog');
+    await expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    const menu = dialog.getByRole('menu');
+    await expect(command(page, 'Open item 0')).toBeVisible();
+    expect(await menu.getByRole('menuitem').count()).toBeLessThan(80);
+    await page.keyboard.press('End');
+    await expect(command(page, 'Copy item 999')).toBeVisible();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await lab.expectAccessible('.ui-command-palette');
+    await expect(
+      palette(page).getByRole('menuitem', { name: 'Close item 1', exact: true }),
+    ).toHaveAttribute('data-focused', 'true');
+    await page.keyboard.type('item 99');
+    // item 99 and item 990 to 999: the same list, every match in view.
+    await expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    await expect(menu.getByRole('menuitem')).toHaveCount(11);
+    await page.keyboard.press('Enter');
+    await expect(output(page, 'Long command')).toHaveText('long-99');
+  });
+
   test('UIC-COMMAND-PALETTE-1.3 opens one palette per press and leaves the chord to another modal', async ({
     page,
     lab,

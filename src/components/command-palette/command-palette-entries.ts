@@ -156,3 +156,13 @@ export function toMenuEntries(
     return commands ? { ...item, shouldCloseOnSelect: false } : item;
   });
 }
+
+/** How many commands the entries hold, inside sections too. */
+export function countCommands(entries: readonly CommandPaletteEntry[]): number {
+  let count = 0;
+  for (const entry of entries) {
+    if (isCommandSection(entry)) count += countCommands(entry.items);
+    else if (isCommandItem(entry)) count += 1;
+  }
+  return count;
+}
