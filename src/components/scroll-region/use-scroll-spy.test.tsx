@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { appendElement } from '../../../test/elements.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ScrollRegion } from './scroll-region.js';
@@ -85,7 +86,7 @@ describe('useScrollSpy', () => {
     const viewport = document.createElement('div');
     shadow.append(viewport);
     for (const id of ['apples', 'pears']) {
-      viewport.appendChild(document.createElement('section')).id = id;
+      appendElement(viewport, 'section').id = id;
     }
     viewport.getBoundingClientRect = () => boxRect({ top: 0 });
     try {

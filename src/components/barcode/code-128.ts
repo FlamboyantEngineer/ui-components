@@ -102,7 +102,7 @@ export function code128Values(text: string): number[] {
 export function code128Modules(values: readonly number[]): boolean[] {
   const modules: boolean[] = [];
   for (const value of [...values, stopValue]) {
-    [...(patterns[value] ?? '')].forEach((width, element) => {
+    Array.from(patterns[value] ?? '').forEach((width, element) => {
       for (let step = 0; step < Number(width); step += 1) modules.push(element % 2 === 0);
     });
   }

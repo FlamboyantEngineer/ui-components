@@ -35,7 +35,7 @@ function error(message: string, validity: FieldValidity): FieldIssue {
 
 /** A text's length in code points, so a single emoji counts once. */
 export function countCodePoints(text: string): number {
-  return [...text].length;
+  return Array.from(text).length;
 }
 
 /**

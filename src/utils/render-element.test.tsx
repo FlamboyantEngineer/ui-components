@@ -58,7 +58,7 @@ describe('renderElement', () => {
         onPress={onPress}
         render={(props, state) => {
           pressed.push(state.isPressed);
-          return <button {...props} />;
+          return <button type="button" {...props} />;
         }}
       >
         Save

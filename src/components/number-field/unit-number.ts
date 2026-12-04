@@ -79,7 +79,7 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     .map((part) => part.value)
     .join('');
   const digits =
-    numberingSystem === 'latn' ? [] : [...'0123456789'].map((d) => digitFormat.format(+d));
+    numberingSystem === 'latn' ? [] : Array.from('0123456789').map((d) => digitFormat.format(+d));
   const exponent = find('exponentSeparator', '').replaceAll(spaces, '');
   const notation: NumberNotation = {
     group: find('group', ''),

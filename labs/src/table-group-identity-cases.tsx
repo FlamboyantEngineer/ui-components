@@ -60,7 +60,7 @@ export function GroupParentIdentity() {
   return (
     <div data-lab="grouping-parent-identity">
       <h3>Collapse under typed parents</h3>
-      <p>Collapse the date group's secondary group, then reverse the group order.</p>
+      <p>Collapse the date group&apos;s secondary group, then reverse the group order.</p>
       <Button onPress={() => setIsDescending((value) => !value)}>Reverse group order</Button>
       <Table
         aria-label="Readings, nested typed groups"

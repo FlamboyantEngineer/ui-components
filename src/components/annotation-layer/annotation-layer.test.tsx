@@ -43,7 +43,7 @@ class FakeResizeObserver {
 function resize() {
   act(() => {
     for (const observer of FakeResizeObserver.observers) {
-      observer.callback([], observer as unknown as ResizeObserver);
+      observer.callback([], observer);
     }
   });
 }

@@ -100,7 +100,7 @@ export async function readMathImage(
   image: Blob,
 ): Promise<{ source: string; display: boolean } | null> {
   if (image.type !== 'image/png') return null;
-  const text = await readPngText(image).catch(() => ({}) as Record<string, string>);
+  const text = await readPngText(image).catch((): Record<string, string> => ({}));
   const source = text[MATH_IMAGE_SOURCE_KEY]?.trim();
   return source ? { source, display: text[MATH_IMAGE_DISPLAY_KEY] === 'display' } : null;
 }

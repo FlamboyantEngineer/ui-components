@@ -128,14 +128,14 @@ describe('UnsavedChangesGuard', () => {
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-1.1 refuses hooks outside a guard', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Source isDirty />)).toThrow(
       'useUnsavedChanges needs an UnsavedChangesGuard above it.',
     );
     expect(() => render(<Probe onState={() => {}} />)).toThrow(
       'useUnsavedChangesGuard needs an UnsavedChangesGuard above it.',
     );
-    vi.mocked(console.error).mockRestore();
+    errors.mockRestore();
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-1.3 asks the browser to confirm closing the page while dirty', () => {

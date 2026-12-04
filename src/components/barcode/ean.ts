@@ -21,9 +21,11 @@ export function eanCheckDigit(digits: string): number {
 
 function digitPattern(digit: string, set: string): string {
   const odd = setA[Number(digit)] ?? '';
-  const right = [...odd].map((bit) => (bit === '1' ? '0' : '1')).join('');
+  const right = Array.from(odd)
+    .map((bit) => (bit === '1' ? '0' : '1'))
+    .join('');
   if (set === 'C') return right;
-  return set === 'B' ? [...right].reverse().join('') : odd;
+  return set === 'B' ? Array.from(right).reverse().join('') : odd;
 }
 
 /**
@@ -37,10 +39,10 @@ export function eanModules(digits: string): boolean[] {
   const sets = digits.length === 8 ? 'AAAA' : (parities[Number(digits[0])] ?? '');
   const bits = [
     sideGuard,
-    ...[...left].map((digit, index) => digitPattern(digit, sets[index] ?? 'A')),
+    ...Array.from(left).map((digit, index) => digitPattern(digit, sets[index] ?? 'A')),
     centreGuard,
-    ...[...right].map((digit) => digitPattern(digit, 'C')),
+    ...Array.from(right).map((digit) => digitPattern(digit, 'C')),
     sideGuard,
   ].join('');
-  return [...bits].map((bit) => bit === '1');
+  return Array.from(bits).map((bit) => bit === '1');
 }

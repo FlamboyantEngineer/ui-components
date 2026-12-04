@@ -117,7 +117,7 @@ function MenubarTrigger({ itemKey, isOpen, label, className, ...rest }: MenubarT
       onFocus={() => bar.setTabKey(itemKey)}
       onHoverStart={() => bar.switchTo(itemKey)}
       // React Aria's button takes no role; the items of a menubar are menu items.
-      render={(props) => <button {...props} role="menuitem" />}
+      render={(props) => <button type="button" {...props} role="menuitem" />}
     >
       {label}
     </AriaButton>

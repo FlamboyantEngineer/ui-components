@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { FileUpload, type FileUploadItem } from './file-upload.js';
 
 function list(...names: string[]): FileUploadItem[] {
@@ -12,7 +13,7 @@ function list(...names: string[]): FileUploadItem[] {
 }
 
 function collect(name = 'Documents'): FormData {
-  const form = screen.getByRole('form', { name }) as HTMLFormElement;
+  const form = elementOf(screen.getByRole('form', { name }), 'HTMLFormElement');
   // jsdom serializes native empty placeholders but does not dispatch the browser's formdata event.
   const formData = new FormData(form);
   form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
@@ -202,7 +203,7 @@ describe('FileUpload form data', () => {
     );
     let submitted: FormData | undefined;
     act(() => {
-      (screen.getByRole('form', { name: 'Documents' }) as HTMLFormElement).reset();
+      elementOf(screen.getByRole('form', { name: 'Documents' }), 'HTMLFormElement').reset();
       submitted = collect();
     });
     expect(submitted && entries(submitted)).toEqual([

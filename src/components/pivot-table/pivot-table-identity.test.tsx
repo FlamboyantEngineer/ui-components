@@ -1,23 +1,8 @@
-import { render } from '@testing-library/react';
-import { createElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
 import type { PivotLayout } from '../../utils/pivot.js';
-import type * as TableModule from '../table/table.js';
 import { PivotTable, type PivotTableField } from './pivot-table.js';
-
-const tableProps = vi.hoisted(() => [] as Array<Record<string, unknown>>);
-
-// Records the props each render hands the Table, to compare their identities.
-vi.mock('../table/table.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof TableModule>();
-  return {
-    ...actual,
-    Table: (props: Parameters<typeof actual.Table>[0]) => {
-      tableProps.push(props as unknown as Record<string, unknown>);
-      return createElement(actual.Table, props);
-    },
-  };
-});
 
 const records = [
   { region: 'North', fruit: 'Apple', boxes: 10, price: 2 },
@@ -48,18 +33,18 @@ const tree = (expandedKeys: string[], className: string) => (
 );
 
 describe('PivotTable table identity', () => {
-  it('UIC-PIVOT-TABLE-2.7 keeps the columns, rows and child rows it hands the table across an unrelated render', () => {
+  it('UIC-PIVOT-TABLE-2.7 keeps the table inputs, so an unrelated render or an expansion redraws no existing row', async () => {
     const { rerender } = render(tree([], 'first'));
-    const first = tableProps.at(-1);
-    rerender(tree(['North'], 'second'));
-    const last = tableProps.at(-1);
-    expect(last?.expandedKeys).toEqual(['North']);
-    expect(last?.columns).toBe(first?.columns);
-    expect(last?.columnGroups).toBe(first?.columnGroups);
-    expect(last?.rows).toBe(first?.rows);
-    expect(last?.getChildRows).toBe(first?.getChildRows);
-    const getChildRows = last?.getChildRows as (row: unknown) => unknown;
-    const [north] = last?.rows as unknown[];
-    expect(getChildRows(north)).toBe(getChildRows(north));
+    const restyled = await countCommits(() => {
+      rerender(tree([], 'second'));
+    });
+    expect(restyled.drawn).not.toHaveProperty('TableDataRow');
+    expect(restyled.drawn).not.toHaveProperty('TableDataCell');
+    const expanded = await countCommits(() => {
+      rerender(tree(['["North"]'], 'second'));
+    });
+    expect(expanded.drawn).not.toHaveProperty('TableDataRow');
+    expect(expanded.drawn).not.toHaveProperty('TableDataCell');
+    expect(screen.getByRole('row', { name: /Pear/ })).toBeVisible();
   });
 });

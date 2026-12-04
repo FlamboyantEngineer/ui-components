@@ -37,7 +37,7 @@ function checkBrackets(source: string): CodeDiagnostic[] {
   const open: Array<{ line: number; column: number }> = [];
   const problems: CodeDiagnostic[] = [];
   source.split('\n').forEach((text, index) => {
-    [...text].forEach((character, offset) => {
+    Array.from(text).forEach((character, offset) => {
       const place = { line: index + 1, column: offset + 1 };
       if (character === '(') open.push(place);
       if (character === ')' && !open.pop()) problems.push({ ...place, message: 'Unmatched ")".' });

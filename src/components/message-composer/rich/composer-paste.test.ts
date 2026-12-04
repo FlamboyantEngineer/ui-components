@@ -1,6 +1,7 @@
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
+import { appendElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { MessageComposerMessage } from '../composer-message.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
@@ -21,7 +22,7 @@ function createEditor() {
     doc: parseComposerMessage({ text: '', tokens: [] }),
     plugins: [plugin],
   });
-  const view = new EditorView(document.body.appendChild(document.createElement('div')), {
+  const view = new EditorView(appendElement(document.body, 'div'), {
     state,
   });
   views.push(view);

@@ -6,6 +6,7 @@ import type { DiagramPalette } from './diagram-palette.js';
 type DropOptions = { onDrop: (event: unknown) => void };
 const drops: DropOptions[] = [];
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- captures React Aria's drop options to time drops whose text settles later, which jsdom's missing DataTransfer cannot drive; e2e/diagram-canvas.spec.ts drops for real (UIC-DIAGRAM-CANVAS-5.3).
 vi.mock('../../primitives/index.js', async (original) => ({
   ...(await original<Record<string, unknown>>()),
   useDrop: (options: DropOptions) => {

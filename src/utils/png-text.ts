@@ -47,7 +47,7 @@ export async function withPngText(png: Blob, entries: Record<string, string>): P
   const head = new Uint8Array(await png.slice(0, HEADER_END).arrayBuffer());
   if (head.length < HEADER_END || !isPng(head)) return png;
   const chunks = Object.entries(entries)
-    .filter(([keyword]) => /^[\x20-\x7e]{1,79}$/.test(keyword))
+    .filter(([keyword]) => /^[ -~]{1,79}$/.test(keyword))
     .map(([keyword, text]) => textChunk(keyword, text));
   return new Blob([head, ...chunks, png.slice(HEADER_END)], { type: 'image/png' });
 }

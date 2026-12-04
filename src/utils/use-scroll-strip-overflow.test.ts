@@ -1,6 +1,7 @@
 import { act, createElement, type ReactElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { appendElement } from '../../test/elements.js';
 import { requireDefined } from './require-defined.js';
 import { type ScrollStripState, useScrollStripOverflow } from './use-scroll-strip-overflow.js';
 
@@ -95,7 +96,7 @@ test('UIC-SCROLL-STRIP-1.1 UIC-SCROLL-STRIP-1.2 coalesces measurements per frame
     api = useScrollStripOverflow(ref, { orientation });
     return createElement('div', { ref, 'data-testid': 'strip' });
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   const geometry = { position: 0, visible: 100, total: 300 };
   const counter = { reads: 0 };
   try {
@@ -167,7 +168,7 @@ test('UIC-SCROLL-STRIP-1.3 turns wheel input into horizontal scrolling and owns 
       createElement('div', { role: 'menu' }, createElement('span', { 'data-testid': 'item' })),
     );
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   try {
     await commit(root, createElement(Strip));
     const strip = requireDefined(document.querySelector<HTMLDivElement>('[data-testid="strip"]'));
@@ -213,7 +214,7 @@ test('UIC-SCROLL-STRIP-1.4 reports and scrolls a right-to-left strip from its in
     api = useScrollStripOverflow(ref);
     return createElement('div', { ref, dir: 'rtl', 'data-testid': 'strip' });
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   try {
     await commit(root, createElement(Strip));
     const strip = requireDefined(document.querySelector<HTMLDivElement>('[data-testid="strip"]'));
@@ -261,7 +262,7 @@ test.each([
     useScrollStripOverflow(ref, options);
     return createElement('div', { ref, 'data-testid': 'strip' });
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   try {
     await commit(root, createElement(Strip));
     const strip = requireDefined(document.querySelector<HTMLDivElement>('[data-testid="strip"]'));
@@ -281,7 +282,7 @@ test('UIC-SCROLL-STRIP-1.2 UIC-SCROLL-STRIP-1.3 follows a strip that mounts afte
       ? createElement('div', { ref, 'data-testid': 'strip' })
       : createElement('span', { 'data-testid': 'placeholder' });
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   try {
     await commit(root, createElement(Strip, { isShown: false }));
     await commit(root, createElement(Strip, { isShown: true }));

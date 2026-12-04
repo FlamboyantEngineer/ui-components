@@ -85,4 +85,4 @@ ${entries}
     { ...(await prettier.resolveConfig(index)), filepath: index },
   ),
 );
-console.log(`Copied ${[...copied].sort().join(', ')} from ${commit}.`);
+console.log(`Copied ${[...copied].sort((a, b) => a.localeCompare(b)).join(', ')} from ${commit}.`);

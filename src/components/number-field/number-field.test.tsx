@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -98,7 +98,7 @@ describe('NumberField', () => {
           expect(screen.getByRole(role, { name: 'Count' })).toHaveValue('');
           expect(root(container)).not.toHaveAttribute('data-filled');
           expect(root(container)).toHaveAttribute('data-validation', 'invalid');
-          const form = screen.getByRole('form', { name: 'Order' }) as HTMLFormElement;
+          const form = elementOf(screen.getByRole('form', { name: 'Order' }), 'HTMLFormElement');
           expect(new FormData(form).getAll('count').filter(Boolean)).toEqual([]);
           unmount();
         }

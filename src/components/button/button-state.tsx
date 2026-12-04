@@ -226,7 +226,7 @@ function renderPassThrough({
       const allowed = isBlocked ? withoutActivation(props) : props;
       const merged = { ...allowed, ...extra } as ButtonDomProps;
       const shown = focusableDisabled ? { ...state, isDisabled: true } : state;
-      return render ? render(merged, shown) : <button {...merged} />;
+      return render ? render(merged, shown) : <button type="button" {...merged} />;
     },
   };
 }

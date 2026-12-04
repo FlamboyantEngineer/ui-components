@@ -201,7 +201,7 @@ function findNearStart(segments: readonly WordSegment[], from: number, matchStar
 function collapseSpaces(parts: readonly string[]): string[] {
   let isAfterSpace = false;
   return parts.map((part) => {
-    let text = part.replace(spaceRun, ' ');
+    let text = part.replaceAll(spaceRun, ' ');
     if (isAfterSpace && text.startsWith(' ')) text = text.slice(1);
     if (text) isAfterSpace = text.endsWith(' ');
     return text;

@@ -219,7 +219,7 @@ describe('ExpandToggle', () => {
         icon={CalendarGlyph}
         tooltip="Fruit"
         onKeyDown={onKeyDown}
-        render={(props) => <button {...props} data-mark="own" />}
+        render={(props) => <button type="button" {...props} data-mark="own" />}
       />,
     );
     const toggle = screen.getByRole('button', { name: 'Show fruit' });

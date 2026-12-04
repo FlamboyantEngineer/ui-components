@@ -1,6 +1,7 @@
 import { act, createElement, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { appendElement } from '../../test/elements.js';
 import * as core from '../core/index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
@@ -52,7 +53,7 @@ function commit(root: Root, element: ReactElement): Promise<void> {
 }
 
 function newRoot(): Root {
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   return root;
 }

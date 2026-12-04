@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { compareBlocks, type DocumentBlock } from './compare-blocks.js';
 import { diffWords } from './diff.js';
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real word diff, unchanged, to count the diffs a comparison runs; nothing is replaced.
 vi.mock('./diff.js', async (importOriginal) => {
   const original = await importOriginal<typeof DiffModule>();
   return { ...original, diffWords: vi.fn(original.diffWords) };

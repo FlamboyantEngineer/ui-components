@@ -1,7 +1,7 @@
 import { act, createElement, type ReactElement, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { htmlElement } from '../../test/elements.js';
+import { appendElement, htmlElement } from '../../test/elements.js';
 import { requireDefined } from './require-defined.js';
 import { type ElementSize, type ElementSizeOptions, useElementSize } from './use-element-size.js';
 
@@ -126,7 +126,7 @@ async function render(root: Root, options?: ElementSizeOptions): Promise<void> {
 
 async function mount(
   options?: ElementSizeOptions,
-  container: HTMLElement = document.body.appendChild(document.createElement('div')),
+  container: HTMLElement = appendElement(document.body, 'div'),
 ): Promise<Root> {
   const root = createRoot(container);
   roots.push(root);
@@ -264,7 +264,7 @@ test('UIC-MEASUREMENT-2.4 measures iframe content with the iframe window observe
   const innerFrames = installFrames(frameWindow);
   Reflect.deleteProperty(window, 'ResizeObserver');
 
-  await mount(undefined, frameDocument.body.appendChild(frameDocument.createElement('div')));
+  await mount(undefined, appendElement(frameDocument.body, 'div'));
   const observer = requireDefined(FakeObserver.instances[0]);
   expect(observer).toBeInstanceOf(FrameObserver);
   await act(async () => {
@@ -297,7 +297,7 @@ test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts an
     sizes.push(useElementSize(element));
     return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>
     commit(root, createElement(Panel, { elementKey }));
@@ -332,7 +332,7 @@ test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or
     sizes.push(useElementSize(ref));
     return elementKey === null ? null : <div ref={ref} key={elementKey} />;
   }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>
     commit(root, createElement(Panel, { elementKey }));

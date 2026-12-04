@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { ColorField, type ColorFieldProps } from './color-field.js';
 
@@ -13,7 +14,7 @@ function Theme(props: Omit<ColorFieldProps, 'label' | 'name'>) {
 }
 
 function themeForm() {
-  return screen.getByRole('form', { name: 'Theme' }) as HTMLFormElement;
+  return elementOf(screen.getByRole('form', { name: 'Theme' }), 'HTMLFormElement');
 }
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {

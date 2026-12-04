@@ -140,7 +140,7 @@ function useCellEdits(
       write(
         next,
         Math.min(index + characters.length, length - 1),
-        [...characters].length >= length,
+        Array.from(characters).length >= length,
       );
     },
     erase: (index: number) => {

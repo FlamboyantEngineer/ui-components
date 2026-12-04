@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import {
@@ -106,7 +106,7 @@ describe('FileUpload reordering', () => {
     screen.getByRole('button', { name: 'Move One.txt' }).focus();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    const form = screen.getByRole('form', { name: 'Documents' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Documents' }), 'HTMLFormElement');
     const formData = new FormData(form);
     // jsdom never fires the browser's formdata event.
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));

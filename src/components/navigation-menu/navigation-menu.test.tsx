@@ -123,7 +123,7 @@ describe('NavigationMenu', () => {
     render(<Menu />);
     await user.hover(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(200);
     });
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
@@ -132,11 +132,11 @@ describe('NavigationMenu', () => {
     await user.hover(trigger('Guides'));
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Guides'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(250);
     });
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(100);
     });
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'false');
@@ -210,20 +210,20 @@ describe('NavigationMenu', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Menu />);
     await user.hover(trigger('Fruit'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(200);
     });
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Fruit'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(1000);
     });
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
     await user.hover(trigger('Archive'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(500);
     });
     expect(trigger('Archive')).toHaveAttribute('aria-expanded', 'false');

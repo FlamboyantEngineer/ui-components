@@ -93,7 +93,7 @@ describe('Button refusing a trigger it sits in', () => {
         focusableWhenDisabled
         render={(props, state) => {
           states.push(state.isDisabled);
-          return <button {...props} />;
+          return <button type="button" {...props} />;
         }}
       >
         Actions

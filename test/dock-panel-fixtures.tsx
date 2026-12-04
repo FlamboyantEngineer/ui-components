@@ -107,8 +107,7 @@ export function resizeFrame(width: number, height: number) {
   } as unknown as ResizeObserverEntry;
   act(() => {
     for (const observer of FakeResizeObserver.observers) {
-      if (observer.elements.has(frame))
-        observer.callback([entry], observer as unknown as ResizeObserver);
+      if (observer.elements.has(frame)) observer.callback([entry], observer);
     }
   });
   flushFrames();

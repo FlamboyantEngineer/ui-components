@@ -39,7 +39,7 @@ export function parseTextMask(
   tokens: Readonly<Record<string, MaskToken>> = defaultMaskTokens,
 ): TextMask {
   const parts: MaskPart[] = [];
-  const characters = [...pattern];
+  const characters = Array.from(pattern);
   for (let index = 0; index < characters.length; index++) {
     const character = characters[index] ?? '';
     const token = tokens[character];
@@ -119,9 +119,9 @@ export function overfillsMask(
   mask: TextMask,
 ): boolean {
   const { before, inserted, after } = edit;
-  const kept = [...unmaskText(before + after, mask)].length;
+  const kept = Array.from(unmaskText(before + after, mask)).length;
   const brought =
-    readThroughMask(before + inserted, mask).accepted - [...unmaskText(before, mask)].length;
+    readThroughMask(before + inserted, mask).accepted - Array.from(unmaskText(before, mask)).length;
   return brought > 0 && kept + brought > mask.size;
 }
 
@@ -131,7 +131,7 @@ export function overfillsMask(
  * literal that a slot also accepts, as `I` in `ID-AAA`, so stays a character of a raw value.
  */
 export function readMaskValue(value: string, mask: TextMask): string {
-  const characters = [...value];
+  const characters = Array.from(value);
   if (characters.length <= mask.size) {
     const tokens = mask.parts.flatMap((part) => ('token' in part ? [part.token] : []));
     let raw = '';
@@ -152,7 +152,7 @@ export function readMaskValue(value: string, mask: TextMask): string {
  * a slot after it holds a character. Characters past the last slot are dropped.
  */
 export function maskText(raw: string, mask: TextMask): string {
-  const characters = [...readMaskValue(raw, mask)];
+  const characters = Array.from(readMaskValue(raw, mask));
   let text = '';
   let pending = '';
   let filled = 0;
@@ -175,7 +175,7 @@ export function maskPlaceholder(mask: TextMask, character = '_'): string {
 
 /** Whether a raw value fills every slot. */
 export function isMaskComplete(raw: string, mask: TextMask): boolean {
-  return [...raw].length === mask.size;
+  return Array.from(raw).length === mask.size;
 }
 
 /** Whether a token takes a digit and no letter, probed with a few characters. */
@@ -204,8 +204,8 @@ export function deleteAcrossLiterals(
 ): { raw: string; caret: number } | null {
   const isLiteralAt = (index: number) => 'literal' in (mask.parts[index] ?? { token: null });
   // The control counts UTF-16 code units, while one mask part holds one Unicode code point.
-  const characters = [...text];
-  const place = [...text.slice(0, caret)].length;
+  const characters = Array.from(text);
+  const place = Array.from(text.slice(0, caret)).length;
   let index = direction === -1 ? place - 1 : place;
   if (index < 0 || index >= characters.length) return null;
   if (direction === -1 && !isLiteralAt(index)) return null;

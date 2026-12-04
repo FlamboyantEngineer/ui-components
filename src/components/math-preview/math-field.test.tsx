@@ -109,7 +109,7 @@ describe('MathField', () => {
     );
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     expect(editor).not.toHaveFocus();
-    await act(() => controlRef.current?.focus());
+    await act(async () => controlRef.current?.focus());
     expect(editor).toHaveFocus();
     await user.keyboard('{End}+1{Shift>}{Enter}{/Shift}');
     expect(onSubmit).toHaveBeenLastCalledWith('x+1');

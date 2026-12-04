@@ -70,6 +70,7 @@ function SwappedToggle() {
           aria-controls="swapped-children"
           render={(props, state) => (
             <button
+              type="button"
               {...props}
               data-lab-swapped="true"
               data-lab-hovered={state.isHovered}

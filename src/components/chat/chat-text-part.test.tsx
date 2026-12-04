@@ -11,6 +11,7 @@ const citations = vi.hoisted(() => ({ created: 0, texts: [] as string[] }));
 
 // Counts the citation overrides created and the text nodes they draw, to check that a streaming
 // message keeps one override and does not draw its finished blocks again.
+// oxlint-disable-next-line anti-slop/no-module-mocking -- wraps the real citation override, unchanged, to count the overrides and text nodes a streaming message draws; nothing is replaced.
 vi.mock('./chat-sources.js', async (importOriginal) => {
   const actual = await importOriginal<typeof SourcesModule>();
   return {

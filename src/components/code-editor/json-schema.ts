@@ -109,7 +109,7 @@ function checkScalar(check: Check, value: unknown) {
       report(check, strings.rangeOverflow(String(schema.maximum)));
   }
   if (typeof value !== 'string') return;
-  const length = [...value].length;
+  const length = Array.from(value).length;
   if (schema.minLength !== undefined && length < schema.minLength)
     report(check, strings.tooShort(schema.minLength));
   if (schema.maxLength !== undefined && length > schema.maxLength)

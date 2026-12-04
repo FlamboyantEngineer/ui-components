@@ -12,7 +12,11 @@ function Trigger({
   props: DOMAttributes<Element>;
   isDisabled?: boolean;
 }) {
-  return <button {...usePointerEntry(props, isDisabled)}>Preview</button>;
+  return (
+    <button type="button" {...usePointerEntry(props, isDisabled)}>
+      Preview
+    </button>
+  );
 }
 
 afterEach(() => vi.restoreAllMocks());

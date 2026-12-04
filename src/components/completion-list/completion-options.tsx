@@ -50,13 +50,13 @@ function CompletionOption({
       // Layout can move an option beneath a resting pointer and emit enter without movement.
       onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
         if (
-          typeof globalThis.PointerEvent !== 'undefined' &&
+          'PointerEvent' in globalThis &&
           (event.pointerType === 'mouse' || event.pointerType === 'pen')
         )
           activate();
       }}
       onMouseMove={() => {
-        if (typeof globalThis.PointerEvent === 'undefined') activate();
+        if (!('PointerEvent' in globalThis)) activate();
       }}
       {...hooks.slot('option', { focused: isActive, kind: item.kind })}
       id={getCompletionOptionId(listId, item.id)}

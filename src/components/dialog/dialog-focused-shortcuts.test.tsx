@@ -73,7 +73,7 @@ describe('Dialog primary keys from buttons', { timeout: 15_000 }, () => {
                 keys(event.key);
                 if (owner === 'button') consume(event);
               }}
-              render={(props) => <button {...props} />}
+              render={(props) => <button type="button" {...props} />}
             >
               Review
             </Button>

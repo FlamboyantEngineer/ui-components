@@ -36,7 +36,7 @@ function OpenOnMount() {
         <DialogTrigger defaultOpen onOpenChange={log('trigger')}>
           <Button size="sm">Tips</Button>
           <Dialog title="Tips" showCloseButton>
-            Opened by the trigger's defaultOpen when it mounted.
+            Opened by the trigger&apos;s defaultOpen when it mounted.
           </Dialog>
         </DialogTrigger>
       ) : null}

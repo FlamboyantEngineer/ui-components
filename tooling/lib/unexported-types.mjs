@@ -97,5 +97,5 @@ export function findUnexportedTypes(dir, { entries, only = [] }) {
       check(declaration, `${file}: ${symbol.name}`, new Set([symbol]));
     }
   }
-  return [...problems].sort();
+  return [...problems].sort((a, b) => a.localeCompare(b));
 }

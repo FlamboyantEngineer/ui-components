@@ -156,9 +156,7 @@ export async function copyRichText(
   const { text, html } = content;
   if (!text && !html) return 'failed';
   const clipboard = getDefaultClipboard(options);
-  const Item =
-    options.ClipboardItem ??
-    (getCopyWindow(options.owner)?.ClipboardItem as unknown as RichCopyOptions['ClipboardItem']);
+  const Item = options.ClipboardItem ?? getCopyWindow(options.owner)?.ClipboardItem;
 
   if (typeof clipboard?.write === 'function' && Item) {
     try {
@@ -232,9 +230,7 @@ export async function copyImage(
   options: ImageCopyOptions = {},
 ): Promise<boolean> {
   const clipboard = getDefaultClipboard(options);
-  const Item =
-    options.ClipboardItem ??
-    (getCopyWindow(options.owner)?.ClipboardItem as unknown as ImageCopyOptions['ClipboardItem']);
+  const Item = options.ClipboardItem ?? getCopyWindow(options.owner)?.ClipboardItem;
   const blob = Promise.resolve(image);
   // A refused image still settles here, so it never surfaces as an unhandled rejection.
   blob.catch(() => undefined);

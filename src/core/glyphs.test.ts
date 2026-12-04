@@ -8,6 +8,7 @@ import type { GlyphComponent } from './glyph-types.js';
 import * as core from './index.js';
 import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
+const byText = (a = '', b = '') => a.localeCompare(b);
 const glyphPaths = { ...outlinePaths, ...tabularGlyphPaths };
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -38,8 +39,8 @@ describe('built-in glyph names', () => {
     const names = typeNames();
     expect(names.length).toBeGreaterThan(100);
     expect(new Set(names).size).toBe(names.length);
-    expect(specNames().sort()).toEqual([...names].sort());
-    expect(exportedNames().sort()).toEqual([...names].sort());
+    expect(specNames().sort(byText)).toEqual([...names].sort(byText));
+    expect(exportedNames().sort(byText)).toEqual([...names].sort(byText));
   });
 });
 

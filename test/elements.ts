@@ -33,3 +33,13 @@ export function elementOf<K extends keyof ElementKinds>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `instanceof view[kind]` just checked this node is that kind.
   return node as ElementKinds[K];
 }
+
+/** Creates an element of `tag` in `parent`'s document and appends it to `parent`. */
+export function appendElement<K extends keyof HTMLElementTagNameMap>(
+  parent: HTMLElement,
+  tag: K,
+): HTMLElementTagNameMap[K] {
+  const element = parent.ownerDocument.createElement(tag);
+  parent.append(element);
+  return element;
+}

@@ -246,8 +246,8 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(routes().at(-1)).toHaveAttribute('data-selected', 'true');
     expect(routes().at(-2)).toHaveAttribute('data-outgoing', 'true');
     const paths = routes()
-      .map((route) => route.querySelector('path')?.getAttribute('d'))
-      .sort();
+      .map((route) => route.querySelector('path')?.getAttribute('d') ?? '')
+      .sort((a, b) => a.localeCompare(b));
     rerender(
       <StateMachineSequence
         states={states}
@@ -258,8 +258,8 @@ describe('StateMachineSequence sequence interactions', () => {
     );
     expect(
       routes()
-        .map((route) => route.querySelector('path')?.getAttribute('d'))
-        .sort(),
+        .map((route) => route.querySelector('path')?.getAttribute('d') ?? '')
+        .sort((a, b) => a.localeCompare(b)),
     ).toEqual(paths);
     for (const label of ['Advance', 'Finish', 'Return'])
       expect(screen.getByRole('button', { name: label }).style.zIndex).toBe('2');
@@ -278,7 +278,7 @@ describe('StateMachineSequence sequence interactions', () => {
     document.body.append(host);
     const before = getStatePosition('Blue', host).getAttribute('style');
     let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(() => {
+    await act(async () => {
       root = hydrateRoot(host, machine);
     });
     expect(getStatePosition('Blue', host)).toHaveAttribute('style', before);
@@ -292,7 +292,7 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(screen.getByRole('group', { name: 'Other sequence' })).not.toBe(
       screen.getByRole('group', { name: 'Server sequence' }),
     );
-    await act(() => root?.unmount());
+    await act(async () => root?.unmount());
     host.remove();
   });
 });
