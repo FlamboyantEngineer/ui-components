@@ -9,13 +9,13 @@ import {
   type NativeEmoji,
   parseEmojiData,
   resolveEmojiKeys,
-  searchEmoji,
   skinTones,
   toEmojiSelection,
   toHexcode,
   withSkinTone,
 } from './emoji-catalog.js';
 import { loadEmojiData } from './emoji-locale.js';
+import { searchEmoji } from './emoji-search.js';
 
 const fixture = [
   'smileys',
@@ -88,6 +88,14 @@ describe('emoji catalog', () => {
     expect(searchEmoji(mixed, 'parrot', 10)).toEqual([{ kind: 'custom', emoji: party }]);
     expect(searchEmoji(mixed, 'bird', 10)).toHaveLength(1);
     expect(searchEmoji(mixed, 'HEART', 10).map(getEmojiLabel)).toEqual(['red heart']);
+  });
+
+  it('UIC-EMOJI-PICKER-4.2 finds an emoji typed or pasted as itself, in any skin tone', async () => {
+    const entries = natives(await loadEmojiData());
+    expect(getEmojiLabel(searchEmoji(entries, '😀', 60)[0] as EmojiEntry)).toBe('grinning face');
+    expect(getEmojiLabel(searchEmoji(entries, ' 👋🏽 ', 60)[0] as EmojiEntry)).toBe('waving hand');
+    expect(getEmojiLabel(searchEmoji(entries, '❤', 60)[0] as EmojiEntry)).toBe('red heart');
+    expect(getEmojiLabel(searchEmoji(entries, '❤️', 60)[0] as EmojiEntry)).toBe('red heart');
   });
 
   it('UIC-EMOJI-PICKER-4.3 applies skin tones only to emoji that take one', () => {
