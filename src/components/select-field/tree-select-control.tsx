@@ -207,6 +207,7 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
             getTextValue={props.getTextValue}
             hasChildItems={props.hasChildItems}
             onLoadChildren={props.onLoadChildren}
+            virtualized={props.virtualized}
             isMultiple={isMultiple}
             getChildren={nodes.getChildren}
             keys={nodes.display}

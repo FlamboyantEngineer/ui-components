@@ -109,7 +109,10 @@ interface ComboboxOptions<M extends ComboboxSelectionMode>
   variant?: ComboboxVariant | undefined;
   /** Field size. Defaults to `md`. */
   size?: ControlSize | undefined;
-  /** Renders only the options in view, for very long lists. */
+  /**
+   * Renders only the options in view. Defaults to on once the list holds more than 100 options
+   * (and stays on); `false` or `true` forces either way.
+   */
   virtualized?: boolean | undefined;
   /** Ends the list with an "Add" row for typed text no option has as label; runs with the text. */
   onCreateOption?: ((text: string) => void) | undefined;

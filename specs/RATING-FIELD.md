@@ -8,12 +8,12 @@
 
 `RatingField` shall render a `Field` around a radio group (`ui-rating-field__group`, role `radiogroup`, named by the field label), built with `useFieldControl`. Its root is the field's root, which carries `ui-rating-field` beside `ui-field` and publishes `data-step` (`whole` or `half`). The group holds one `ui-rating-field__item` per glyph, each holding a decorative empty glyph (`ui-rating-field__glyph`), a decorative filled glyph over it (`ui-rating-field__fill`) and its radios (`ui-rating-field__radio`, a `<label>` around a visually hidden native radio). The value is the picked rating, a number, or `null` while there is none; picking a radio sets its rating and commits it.
 
-Implementation: `src/components/rating-field/rating-field.tsx`, `src/components/rating-field/rating-glyphs.tsx`, `labs/reference/rating-field.css`
-Verification: `src/components/rating-field/rating-field.test.tsx`, `e2e/rating-field.spec.ts`
+Implementation: `src/components/rating-field/rating-field.tsx`, `src/components/rating-field/rating.tsx`, `src/components/rating-field/rating-glyphs.tsx`, `src/utils/warn-in-development.ts`, `labs/reference/rating-field.css`
+Verification: `src/components/rating-field/rating-field.test.tsx`, `src/utils/warn-in-development.test.ts`, `e2e/rating-field.spec.ts`
 
 ### UIC-RATING-FIELD-1.2 - Range and step
 
-`maxValue` (5 by default, rounded to a whole number of at least 1) shall set the highest rating and the number of glyphs. `step` is `1` (the default: one radio per glyph, from 1 to the maximum) or `0.5` (two radios per glyph, its half and the whole glyph, from 0.5 to the maximum; a half radio publishes `data-half`). Each item publishes `data-fill` (`full`, `partial` or `empty`) for the shown value, and a partial item publishes `--ui-rating-fill`, the filled share of its glyph, which the stylesheet clips the filled glyph to from the inline start.
+`maxValue` (5 by default, rounded to a whole number from 1 to 10) shall set the highest rating and the number of glyphs; a larger value is capped at 10, and a development build warns once on the console (`[ui-components]`), since a longer scale is no longer read at a glance and each step is a radio. `step` is `1` (the default: one radio per glyph, from 1 to the maximum) or `0.5` (two radios per glyph, its half and the whole glyph, from 0.5 to the maximum; a half radio publishes `data-half`). Each item publishes `data-fill` (`full`, `partial` or `empty`) for the shown value, and a partial item publishes `--ui-rating-fill`, the filled share of its glyph, which the stylesheet clips the filled glyph to from the inline start.
 
 Implementation: `src/components/rating-field/rating-field.tsx`, `src/components/rating-field/rating-glyphs.tsx`, `labs/reference/rating-field.css`
 Verification: `src/components/rating-field/rating-field.test.tsx`, `e2e/rating-field.spec.ts`
@@ -89,7 +89,7 @@ Verification: `src/components/rating-field/rating.test.tsx`, `e2e/rating-field.s
 
 ### UIC-RATING-FIELD-4.2 - Fractional fill
 
-The score shall be bounded between 0 and `maxValue` (5 by default), and `maxValue` glyph positions (`ui-rating__item`, with `ui-rating__glyph` and `ui-rating__fill`) publish `data-fill` and, when partial, `--ui-rating-fill`, the filled share to a tenth of a percent, so 4.3 fills four glyphs and 30% of the fifth. A rating without a score publishes `data-empty`.
+The score shall be bounded between 0 and `maxValue` (5 by default, capped at 10 as [UIC-RATING-FIELD-1.2](#uic-rating-field-12---range-and-step) says), and `maxValue` glyph positions (`ui-rating__item`, with `ui-rating__glyph` and `ui-rating__fill`) publish `data-fill` and, when partial, `--ui-rating-fill`, the filled share to a tenth of a percent, so 4.3 fills four glyphs and 30% of the fifth. A rating without a score publishes `data-empty`.
 
 Implementation: `src/components/rating-field/rating.tsx`, `src/components/rating-field/rating-glyphs.tsx`, `labs/reference/rating-field.css`
 Verification: `src/components/rating-field/rating.test.tsx`, `e2e/rating-field.spec.ts`

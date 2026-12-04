@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { ReactionBar, type ReactionBarProps } from './reaction-bar.js';
@@ -198,6 +199,8 @@ describe('ReactionBar', () => {
     'UIC-REACTION-BAR-1.4 adds a reaction from the emoji picker',
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const onToggle = vi.fn();
       const onRecentEmojiChange = vi.fn();
       render(
@@ -290,6 +293,8 @@ describe('ReactionBar summary', () => {
     'UIC-REACTION-BAR-1.7 draws one chip with a stack and the total that opens the picker',
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const user = userEvent.setup();
       const onToggle = vi.fn();
       const many = [...reactions, { emoji: '🙂', count: 1200 }];

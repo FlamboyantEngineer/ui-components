@@ -7,6 +7,7 @@ import {
   Button as AriaButton,
   ButtonContext,
   SelectValueContext,
+  useIsHidden,
   useSlottedContext,
 } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -47,7 +48,12 @@ function OptionIcon({ option, slot }: { option: ChosenSelectOption; slot: 'value
  * the one React Aria names the trigger with, so the trigger reads as its value and the field's
  * label; the previous value stays outside the button, readable on its own.
  */
-export function SelectTrigger({
+export function SelectTrigger(props: SelectTriggerProps) {
+  // Where the select only builds its collection, the trigger draws nothing.
+  return useIsHidden() ? null : <TriggerFrame {...props} />;
+}
+
+function TriggerFrame({
   ref,
   labelRef,
   chosen,
