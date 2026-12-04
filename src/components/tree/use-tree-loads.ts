@@ -88,6 +88,7 @@ export function useTreeLoads(
           .then(() => run(key))
           .then(
             () => settle(key, request, 'loaded'),
+            // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
             (error: unknown) =>
               settle(key, request, { error: toErrorMessage(error, strings.actionFailed) }),
           );

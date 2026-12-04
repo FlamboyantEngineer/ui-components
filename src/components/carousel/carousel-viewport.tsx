@@ -32,6 +32,7 @@ interface CarouselViewportProps {
 }
 
 /** A slide's key: the child's own key, else its position. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 function toSlideKey(slide: unknown, position: number): Key {
   return isValidElement(slide) && slide.key !== null ? slide.key : position;
 }

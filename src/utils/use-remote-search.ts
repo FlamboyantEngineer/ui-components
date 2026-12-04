@@ -108,11 +108,13 @@ interface SearchState<T> {
 const canPage = (status: SearchState<unknown>['status']) =>
   status === 'idle' || status === 'loadingMore';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 function createState<T>(query: string, source: unknown, items: readonly T[] = []): SearchState<T> {
   return { query, source, items, cursor: undefined, status: 'idle', scope: new AbortController() };
 }
 
 /** The search state, read synchronously by the handlers and rendered from React state. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 function useSearchState<T>(source: unknown) {
   const [state, setState] = useState<SearchState<T>>(() => createState('', source));
   const current = useRef(state);

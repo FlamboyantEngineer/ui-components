@@ -25,6 +25,7 @@ function appendObjectPairs({ node, value }: ValuePair, pending: ValuePair[]): bo
 }
 
 /** JSON objects compare by their own keys and values, independently of key order. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
 export function isJsonValueEqual(node: JsonNode, value: unknown): boolean {
   const pending: ValuePair[] = [{ node, value }];
   while (pending.length > 0) {
@@ -52,11 +53,13 @@ function createValueFrame(value: object): ValueFrame {
 }
 
 /** Serializes plain JSON values without consuming a call frame for each container. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
 export function stringifyJsonValue(value: unknown, indent = 0): string {
   const gap = ' '.repeat(Math.min(10, Math.max(0, Math.trunc(indent) || 0)));
   const parts: string[] = [];
   const stack: ValueFrame[] = [];
   let padding = '';
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
   const append = (entry: unknown) => {
     if (typeof entry !== 'object' || entry === null) {
       parts.push(JSON.stringify(entry) ?? 'null');

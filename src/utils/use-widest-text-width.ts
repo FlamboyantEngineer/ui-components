@@ -170,6 +170,7 @@ function widestText(element: Element, texts: readonly string[]): number | null {
 export function useWidestTextWidth(
   ref: RefObject<Element | null>,
   texts: readonly string[],
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
   fontKey?: unknown,
 ): number | null {
   const [width, setWidth] = useState<number | null>(null);

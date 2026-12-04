@@ -30,6 +30,7 @@ export interface ChatModelChoice {
 
 const noEfforts: readonly ChatEffortOption[] = [];
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readText(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }

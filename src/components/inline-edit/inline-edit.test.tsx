@@ -12,7 +12,7 @@ import { InlineEdit, type InlineEditProps } from './inline-edit.js';
 
 function deferred() {
   let resolve!: () => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (cause: unknown) => void;
   const promise = new Promise<void>((done, fail) => {
     resolve = done;
     reject = fail;

@@ -5,6 +5,7 @@ import type { PdfLinkService } from './pdf-engine.js';
 
 interface LinkServiceActions {
   /** Sends the reader to a destination of the document. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination: (destination: unknown) => void;
   /** Sends the reader to a page, zero-based. */
   goToPage: (pageIndex: number) => void;

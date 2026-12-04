@@ -43,6 +43,7 @@ export interface UnsavedChangesStore {
 const unsavable = Symbol('unsavable');
 
 /** Whether Save stopped at a dirty source without `onSave`; nothing after it ran. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any thrown value may be asked about; only the marked ones match.
 export function isUnsavable(error: unknown): boolean {
   return error instanceof Error && error.cause === unsavable;
 }

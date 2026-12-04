@@ -261,9 +261,6 @@
   "labs/src/chat-display-cases.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "labs/src/chat-host-cases.tsx": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "labs/src/chat-inline-options-cases.tsx": {
     "@nkzw/require-use-effect-arguments": 1
   },
@@ -401,9 +398,6 @@
   },
   "labs/src/layout.lab.tsx": {
     "typescript/no-unsafe-type-assertion": 3
-  },
-  "labs/src/load-more.lab.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "labs/src/loading-overlay.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 3,
@@ -630,9 +624,6 @@
     "quality/no-known-value-widening": 2,
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/components/asset-picker/asset-picker.tsx": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/avatar-group/avatar-group-presence.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -670,7 +661,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/button/button-action.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "react/button-has-type": 1
   },
   "src/components/button/button-inherited-press.test.tsx": {
@@ -691,7 +681,6 @@
     "import/no-namespace": 1
   },
   "src/components/button/pending-action.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/calendar-view/calendar-layout.ts": {
@@ -709,7 +698,6 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/carousel/carousel-viewport.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-conditional-empty-object-spread": 2,
     "quality/no-unsafe-dictionary-type": 1
   },
@@ -788,11 +776,7 @@
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/chat-composer.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 4
-  },
-  "src/components/chat/chat-controller-state.ts": {
-    "anti-slop/no-unknown-parameters": 2
   },
   "src/components/chat/chat-controller.test.tsx": {
     "quality/no-chained-type-assertions": 1,
@@ -817,22 +801,14 @@
   "src/components/chat/chat-question-pending.test.tsx": {
     "typescript/no-unsafe-return": 1
   },
-  "src/components/chat/chat-question-request.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/chat/chat-question-request.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/chat-question.tsx": {
     "quality/no-unknown-returns": 2
   },
   "src/components/chat/chat-queue-item.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 2
-  },
-  "src/components/chat/chat-queue.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/chat/chat-reactions.ts": {
     "quality/no-conditional-empty-object-spread": 1
@@ -879,12 +855,6 @@
   "src/components/chat/chat-tool-call.test.tsx": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/components/chat/chat-uploads.test.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
-  "src/components/chat/chat-uploads.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/chat/chat.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
   },
@@ -893,18 +863,13 @@
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/chat/format-tool-call.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/message-commands.ts": {
     "quality/no-conditional-empty-object-spread": 1,
     "quality/no-unknown-returns": 1
   },
-  "src/components/chat/use-chat-model-choice.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/chat/use-message-context.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-unsafe-dictionary-type": 2
   },
   "src/components/checkbox/checkbox.test.tsx": {
@@ -953,11 +918,7 @@
   "src/components/code-editor/json-schema.test.ts": {
     "quality/no-known-value-widening": 2
   },
-  "src/components/code-editor/json-schema.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/code-editor/json-value.ts": {
-    "anti-slop/no-unknown-parameters": 3,
     "quality/no-object-parameters": 1
   },
   "src/components/code-editor/use-code-completion.test.tsx": {
@@ -989,8 +950,7 @@
     "anti-slop/no-unknown-parameters": 1
   },
   "src/components/combobox/combobox-reasons.ts": {
-    "@nkzw/require-use-effect-arguments": 1,
-    "anti-slop/no-unknown-parameters": 1
+    "@nkzw/require-use-effect-arguments": 1
   },
   "src/components/combobox/combobox-reset.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -1201,7 +1161,6 @@
     "quality/no-object-parameters": 1
   },
   "src/components/field/field-value.ts": {
-    "anti-slop/no-unknown-parameters": 3,
     "quality/no-object-parameters": 2
   },
   "src/components/field/field.test.tsx": {
@@ -1226,11 +1185,10 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/file-upload/file-upload-intake.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-object-parameters": 1
   },
   "src/components/file-upload/file-upload-read.test.tsx": {
-    "anti-slop/no-unknown-parameters": 7,
+    "anti-slop/no-unknown-parameters": 6,
     "typescript/no-unsafe-return": 4,
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -1240,9 +1198,6 @@
   "src/components/file-upload/file-upload.test.tsx": {
     "typescript/no-unsafe-type-assertion": 5,
     "unicorn/consistent-function-scoping": 3
-  },
-  "src/components/file-upload/file-upload.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/filter-bar/filter-chip.tsx": {
     "typescript/unbound-method": 1
@@ -1255,9 +1210,6 @@
   "src/components/filter-bar/filter-model.test.ts": {
     "anti-slop/no-unknown-parameters": 1,
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/filter-bar/filter-model.ts": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/find-bar/find-bar.test.tsx": {
     "typescript/no-unsafe-return": 1
@@ -1302,7 +1254,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/inline-edit/inline-edit.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1,
     "typescript/no-unsafe-return": 1,
     "unicorn/consistent-function-scoping": 2
@@ -1320,11 +1271,9 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/inline-error/inline-error.tsx": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-unknown-returns": 2
   },
   "src/components/layout/layout.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/layout/wrappers.test.tsx": {
@@ -1382,9 +1331,6 @@
   "src/components/math-preview/math-field.tsx": {
     "typescript/unbound-method": 1
   },
-  "src/components/math-preview/math-render.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/math-preview/math-sanitize.ts": {
     "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-type-assertion": 1,
@@ -1427,7 +1373,6 @@
     "typescript/no-unsafe-return": 1
   },
   "src/components/message-composer/message-composer.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 2
   },
   "src/components/message-composer/rich/composer-markdown.ts": {
@@ -1469,21 +1414,16 @@
   "src/components/message-composer/rich/use-rich-completions.ts": {
     "quality/no-object-parameters": 1
   },
-  "src/components/message-composer/use-composer-state.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/message-composer/use-message-composer.ts": {
     "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/message-composer/use-prompt-submission.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/mini-app/mini-app.test.tsx": {
     "anti-slop/no-unknown-parameters": 4
   },
   "src/components/mini-app/use-mini-app-session.ts": {
-    "anti-slop/no-unknown-parameters": 5,
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
@@ -1544,18 +1484,9 @@
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/pdf-viewer/pdf-destination.ts": {
-    "anti-slop/no-unknown-parameters": 2
-  },
   "src/components/pdf-viewer/pdf-engine.test.ts": {
     "import/no-namespace": 1,
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/pdf-viewer/pdf-engine.ts": {
-    "anti-slop/no-unknown-parameters": 3
-  },
-  "src/components/pdf-viewer/pdf-link-service.ts": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/pdf-viewer/pdf-search.test.ts": {
     "quality/no-reflect-get": 1,
@@ -1566,26 +1497,17 @@
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 4
   },
-  "src/components/pdf-viewer/pdf-viewer-sidebar.tsx": {
-    "anti-slop/no-unknown-parameters": 2
-  },
   "src/components/pdf-viewer/use-near-pages.test.tsx": {
     "anti-slop/no-unknown-parameters": 1,
     "prefer-arrow-callback": 2,
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/components/pdf-viewer/use-page-render.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/pdf-viewer/use-pdf-document.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/pdf-viewer/use-pdf-document.ts": {
     "unicorn/catch-error-name": 1
-  },
-  "src/components/pdf-viewer/use-pdf-links.ts": {
-    "anti-slop/no-unknown-parameters": 2
   },
   "src/components/pdf-viewer/use-pdf-rotation.test.tsx": {
     "quality/no-chained-type-assertions": 1,
@@ -1673,7 +1595,6 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/rich-text-editor/headless-engine.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-chained-type-assertions": 2,
     "quality/no-unknown-returns": 1,
     "typescript/no-unsafe-type-assertion": 2
@@ -1684,7 +1605,6 @@
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/rich-text-editor/rich-text-document.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-object-parameters": 1,
     "quality/no-unsafe-dictionary-type": 3,
     "typescript/no-unsafe-type-assertion": 3
@@ -1729,9 +1649,6 @@
   "src/components/save-status/save-status.test.tsx": {
     "quality/no-chained-type-assertions": 2,
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/scroll-region/scroll-overview-thumb.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/scroll-region/scroll-overview.test.tsx": {
     "typescript/no-unsafe-type-assertion": 2
@@ -1856,7 +1773,6 @@
     "quality/no-known-value-widening": 1
   },
   "src/components/table/column-sizing.ts": {
-    "anti-slop/no-unknown-parameters": 4,
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/table/table-body.test.tsx": {
@@ -1875,7 +1791,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/table/table-columns.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 1,
     "typescript/no-unsafe-type-assertion": 1
@@ -2029,7 +1944,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/toast/toast-queue.ts": {
-    "anti-slop/no-unknown-parameters": 3,
     "unicorn/catch-error-name": 1
   },
   "src/components/toast/toast-stack.ts": {
@@ -2082,11 +1996,9 @@
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/tree/use-tree-loads.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/tree/use-tree-rename-request.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-unknown-returns": 2,
     "unicorn/catch-error-name": 2
   },
@@ -2099,7 +2011,6 @@
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/unsaved-changes-guard/unsaved-changes-store.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 2
   },
   "src/components/wizard/wizard.test.tsx": {
@@ -2127,7 +2038,6 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/core/hooks.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-known-value-widening": 3,
     "quality/no-object-parameters": 1,
     "quality/no-unsafe-dictionary-type": 3,
@@ -2156,7 +2066,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/core/provider.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-known-value-widening": 4,
     "typescript/no-unsafe-type-assertion": 3
   },
@@ -2229,12 +2138,6 @@
   "src/utils/is-composing-key.test.ts": {
     "import/no-namespace": 1
   },
-  "src/utils/is-element.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
-  "src/utils/is-empty-value.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/utils/is-plain-record.ts": {
     "quality/no-object-parameters": 1,
     "quality/no-unsafe-dictionary-type": 1,
@@ -2254,7 +2157,6 @@
     "import/no-namespace": 1
   },
   "src/utils/json-codec.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/utils/key-collection-children.tsx": {
@@ -2288,7 +2190,6 @@
     "quality/no-known-value-widening": 1
   },
   "src/utils/merge-props.ts": {
-    "anti-slop/no-unknown-parameters": 2,
     "quality/no-known-value-widening": 1,
     "quality/no-unknown-returns": 2,
     "quality/no-unsafe-dictionary-type": 1
@@ -2324,7 +2225,6 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/utils/pivot.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
@@ -2374,7 +2274,6 @@
     "typescript/no-unnecessary-type-assertion": 1
   },
   "src/utils/use-draft-submission.ts": {
-    "anti-slop/no-unknown-parameters": 3,
     "quality/no-unknown-returns": 1
   },
   "src/utils/use-element-size.test.tsx": {
@@ -2403,9 +2302,6 @@
   "src/utils/use-frame-flag.test.ts": {
     "quality/no-known-value-widening": 1
   },
-  "src/utils/use-generation.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/utils/use-image-loading.ts": {
     "@nkzw/require-use-effect-arguments": 1
   },
@@ -2425,9 +2321,6 @@
   },
   "src/utils/use-preview-state.ts": {
     "quality/no-object-parameters": 1
-  },
-  "src/utils/use-remote-search.ts": {
-    "anti-slop/no-unknown-parameters": 2
   },
   "src/utils/use-reorder-drag-and-drop.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -2454,12 +2347,6 @@
     "quality/no-unsafe-dictionary-type": 2,
     "typescript/no-unnecessary-type-assertion": 2
   },
-  "src/utils/use-stable-array.ts": {
-    "anti-slop/no-unknown-parameters": 2
-  },
-  "src/utils/use-state-for.ts": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/utils/use-synced-scroll.test.ts": {
     "quality/no-reflect-get": 1,
     "typescript/no-unnecessary-type-assertion": 1,
@@ -2475,7 +2362,6 @@
     "prefer-arrow-callback": 2
   },
   "src/utils/use-widest-text-width.ts": {
-    "anti-slop/no-unknown-parameters": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "test/bundle-budgets.test.ts": {

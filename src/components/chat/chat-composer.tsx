@@ -87,7 +87,7 @@ export interface ChatComposerOptions
    * Called when `onSend`, `onSendNow`, `onReply`, `onEdit`, `onQueueChange` or `onSteer` throws or
    * its promise rejects; the composer keeps the message. Without it the error is rethrown.
    */
-  onSendError?: ((error: unknown) => void) | undefined;
+  onSendError?: ((cause: unknown) => void) | undefined;
   /** Sends a blank message too, as when context the host adds carries the request; a complete attachment allows it as well. */
   allowsEmptySubmit?: boolean | undefined;
   /**

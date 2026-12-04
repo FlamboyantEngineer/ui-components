@@ -37,6 +37,7 @@ export function useTreeRenameRequest(): TreeRenameRequest {
         const request = Symbol();
         token.current = request;
         setError(null);
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         const settle = (failure?: unknown) => {
           if (token.current !== request) return;
           token.current = null;
@@ -55,6 +56,7 @@ export function useTreeRenameRequest(): TreeRenameRequest {
             setPending(true);
             Promise.resolve(result).then(
               () => settle(),
+              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
               (failure: unknown) => settle(failure ?? new Error(strings.actionFailed)),
             );
           } else settle();

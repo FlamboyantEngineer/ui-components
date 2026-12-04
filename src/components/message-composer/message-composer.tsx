@@ -63,7 +63,7 @@ export interface MessageComposerSharedProps
   /** Sends blank text too, as when attachments carry the message. */
   allowsEmptySubmit?: boolean | undefined;
   /** Called when `onSubmit` throws or its promise rejects; the composer keeps the message. Without it the error is rethrown. */
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   /**
    * Sends while `isPending` too, for a host that queues the message until the reply ends: the
    * button is then Send while there is something to send, and Stop otherwise.

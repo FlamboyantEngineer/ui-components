@@ -32,6 +32,7 @@ function formatJsonText(text: string): string {
   return formatJson(trimmed, 2) ?? text;
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
 function replaceBigInt(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? value.toString() : value;
 }
@@ -42,6 +43,7 @@ function replaceBigInt(_key: string, value: unknown): unknown {
  * strings show as given. A value
  * JSON cannot hold (a cycle, a function) shows as `String(value)`.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
 export function formatToolValue(value: unknown): string {
   if (typeof value === 'string') return formatJsonText(value);
   try {

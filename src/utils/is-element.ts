@@ -25,7 +25,7 @@ export function isHTMLElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
 ): value is HTMLElementTagNameMap[K];
 export function isHTMLElement(value: unknown): value is HTMLElement;
-export function isHTMLElement(value: unknown, tag?: string): boolean {
+export function isHTMLElement(value: unknown, tag?: string): value is HTMLElement {
   return (
     isElement(value) &&
     value.namespaceURI === htmlNamespace &&

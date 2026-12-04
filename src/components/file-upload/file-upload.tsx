@@ -52,7 +52,7 @@ export interface FileUploadProps
   /** Receives the chosen or dropped files that were refused, and why. */
   onReject?: ((rejections: FileRejection[]) => void) | undefined;
   /** Receives a dropped file or folder read failure; the offer is abandoned and its error shown. */
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
   isDisabled?: boolean | undefined;
   /** Files to list below the command, with their upload progress or error. */
   files?: readonly FileUploadItem[] | undefined;

@@ -19,7 +19,7 @@ import { type PendingAction, runPendingAction } from './pending-action.js';
 /** The pending lifecycle shared by buttons and controls that run work. */
 export interface ButtonActionProps {
   /** Receives a failed action; without it the error is rethrown. */
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
   /** Milliseconds before showing pending, while repeat presses are already refused. Defaults to zero. */
   pendingDelay?: number | undefined;
 }

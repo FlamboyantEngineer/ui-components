@@ -35,6 +35,7 @@ function setKeys(value: object): string[] {
 }
 
 /** Whether two JSON-like values hold the same data, an `undefined` key counting as absent. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function isSameData(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (typeof left !== 'object' || typeof right !== 'object' || !left || !right) return false;

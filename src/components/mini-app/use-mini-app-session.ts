@@ -25,6 +25,7 @@ export interface MiniAppError {
  * clone) and returns, or resolves to, a value the browser can clone back. A throw or rejection
  * rejects the mini-app's call with the error's message.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 export type MiniAppCapability = (args: unknown) => unknown;
 
 interface MiniAppSessionOptions {
@@ -49,6 +50,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 /** The message a frame posted, or `undefined` when it is not one the bridge sends. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readFrameMessage(data: unknown): FrameMessage | undefined {
   if (!isRecord(data)) return undefined;
   switch (data.type) {
@@ -104,8 +106,8 @@ function isFrameCapped(frame: HTMLIFrameElement, content: number): boolean {
   return frame.clientHeight - padding + 0.5 < content;
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function describeError(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 /** Runs a capability and posts its result or failure back on `port`. */
@@ -174,6 +176,7 @@ interface BridgePortOptions {
   frameRef: RefObject<HTMLIFrameElement | null>;
   portRef: RefObject<MessagePort | null>;
   /** Reads what arrives on the port taken. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
   onPortMessage: RefObject<(port: MessagePort, data: unknown) => void>;
 }
 
@@ -257,6 +260,7 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
     }
   };
 
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
   const onPortMessage = useLatest((port: MessagePort, data: unknown) => {
     const read = readFrameMessage(data);
     if (read) receive(port, read);

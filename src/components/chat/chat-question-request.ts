@@ -85,6 +85,7 @@ export function useQuestionRequest(scope: string | undefined): QuestionRequest {
     setState({ ...current, attempt, running: kind, failure: null });
     result.then(
       () => settle(null),
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => settle(toErrorMessage(error, fallback)),
     );
   };

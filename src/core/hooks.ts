@@ -122,6 +122,7 @@ function isDataAttributeName(key: string): key is `data-${string}` {
 }
 
 /** Writes one caller `data-*` value as React renders it, skipping `null` and `undefined`. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 function writeDataAttribute(attributes: DataAttributes, key: `data-${string}`, value: unknown) {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     attributes[key] = String(value);

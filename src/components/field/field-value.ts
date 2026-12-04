@@ -40,6 +40,7 @@ function toObjectKey(value: object): string {
  * count for arrays and plain objects. Other objects (a map, a set, a file) are equal only to
  * themselves.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function toFieldValueKey(value: unknown): string {
   if (value === undefined) return 'undefined';
   if (typeof value === 'number') return String(value);
@@ -55,6 +56,7 @@ export function toFieldValueKey(value: unknown): string {
 }
 
 /** Whether two field values are equal by structure: key order and object identity do not count. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function isFieldValueEqual(left: unknown, right: unknown): boolean {
   return Object.is(left, right) || toFieldValueKey(left) === toFieldValueKey(right);
 }

@@ -48,6 +48,7 @@ function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
   };
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 function mergeValue(key: string, current: unknown, next: unknown): unknown {
   if (next === undefined) return current;
   if (current === undefined) return next;
