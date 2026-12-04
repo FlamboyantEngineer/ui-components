@@ -131,6 +131,36 @@ test.describe('Dialog lab', () => {
     await expect(opener).toBeFocused();
   });
 
+  test('UIC-DIALOG-4.5 fills the body with text fields while short values keep their width', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('dialog');
+    await page.getByRole('button', { name: 'Schedule a review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Schedule a review' });
+    await expect(dialog).toBeVisible();
+    const widths = await dialog.evaluate((node) => {
+      const body = node.querySelector('.ui-dialog__body');
+      if (!body) throw new Error('no body');
+      const style = getComputedStyle(body);
+      const room =
+        body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const width = (selector: string) =>
+        [...node.querySelectorAll(selector)].map((field) => field.getBoundingClientRect().width);
+      return {
+        room,
+        text: width('.ui-text-field'),
+        number: width('.ui-number-field'),
+        date: width('.ui-date-time-field'),
+      };
+    });
+    expect(widths.room).toBeGreaterThan(400);
+    for (const width of widths.text) expect(width).toBeCloseTo(widths.room, 0);
+    for (const width of [...widths.number, ...widths.date]) {
+      expect(width).toBeLessThanOrEqual(280);
+    }
+  });
+
   test('UIC-DIALOG-5.3 keeps a failed save open with the error', async ({ page, lab }) => {
     await lab.open('dialog');
     await matrix(page, 'modal-main').locator('[data-lab-open="save"]').click();

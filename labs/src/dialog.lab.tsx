@@ -9,6 +9,7 @@ import { ComposedDialogCases } from './dialog-composition-cases.js';
 import { DialogConfirmationCases } from './dialog-confirmation-cases.js';
 import { DialogControllerCases } from './dialog-controller-cases.js';
 import { DialogCoverageSections } from './dialog-coverage-cases.js';
+import { DialogFieldWidthCase } from './dialog-field-cases.js';
 import { DialogFocusCases } from './dialog-focus-cases.js';
 import { RetainedLetter } from './dialog-retained-cases.js';
 import { DialogTallCases, DialogTallFormCase } from './dialog-tall-cases.js';
@@ -458,6 +459,12 @@ mountLab(
         description="An extra-large form that focuses the dialog at opening: change Travellers and Tab to its restore button, or open the sections, and the frame with its title, close button and actions stays in place while the body scrolls."
       >
         <DialogTallFormCase />
+      </LabSection>
+      <LabSection
+        title="Field widths"
+        description="Fields fill the width the dialog body gives them; the number and the date keep the width of their value."
+      >
+        <DialogFieldWidthCase />
       </LabSection>
       <LabSection
         title="Retained body"

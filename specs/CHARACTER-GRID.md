@@ -29,7 +29,7 @@ Verification: `src/components/character-grid/character-grid.test.tsx`, `e2e/char
 
 ### UIC-CHARACTER-GRID-1.4 - Preview
 
-The `ui-character-grid__preview` shall show the character last hovered or focused: the character in `ui-character-grid__preview-char`, its name in `ui-character-grid__preview-name` and its code points in Unicode notation (`U+00A9`, separated by spaces for a sequence) in `ui-character-grid__preview-code`. It is empty before any, and hidden from assistive technology, since the focused cell already announces its name. Hovering or focusing a cell shall redraw the preview, not the cells.
+The `ui-character-grid__preview` shall show the character last hovered or focused, or else the first character shown (the one Enter in the search chooses): the character in `ui-character-grid__preview-char`, its name in `ui-character-grid__preview-name` and its code points in Unicode notation (`U+00A9`, separated by spaces for a sequence) in `ui-character-grid__preview-code`. Changing the search text returns it to the first character shown, and while no character is shown it does not render. It is hidden from assistive technology, since the focused cell already announces its name. Hovering or focusing a cell shall redraw the preview, not the cells. The reference stylesheet gives cells and headings fixed heights, so the grid is as tall as a heading and six rows, settles on whole rows as it scrolls, and fades each edge its cells run past.
 
 Implementation: `src/components/character-grid/character-grid.tsx`, `src/components/character-grid/character-filter.ts`
 Verification: `src/components/character-grid/character-filter.test.ts`, `src/components/character-grid/character-grid.test.tsx`

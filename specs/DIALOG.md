@@ -173,6 +173,13 @@ Without a built-in header, children shall render as the dialog's composition. `D
 Implementation: `src/components/dialog/dialog-parts.tsx`, `src/components/dialog/dialog-surface.tsx`
 Verification: `src/components/dialog/dialog-parts.test.tsx`, `e2e/dialog.spec.ts`
 
+### UIC-DIALOG-4.5 - Field widths
+
+In the reference and shadcn/ui stylesheets a field placed directly in a dialog's body, or in a `Form` there, shall fill the body's width, as in a drawer's body ([DRAWER.md](DRAWER.md)) and a form layout's cell ([FORM-LAYOUT.md](FORM-LAYOUT.md)); elsewhere a field keeps its default width of 280 pixels. A field for a short value (a `NumberField` other than a slider, a `DateTimeField`, a `ColorField`) and a compact field keep their own width there too.
+
+Implementation: `labs/reference/field.css`
+Verification: `e2e/dialog.spec.ts`
+
 ## UIC-DIALOG-5 - Footer
 
 ### UIC-DIALOG-5.1 - Built-in action bar
