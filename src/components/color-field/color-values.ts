@@ -2,6 +2,7 @@
 // channels each format's inputs edit.
 
 import { parseColor } from '../../primitives/index.js';
+import { cssColorNames } from './css-color-names.js';
 
 /** How a color is written and edited: hex, RGB, HSL or HSB; alpha follows transparency. */
 export type ColorFieldFormat = 'hex' | 'rgb' | 'hsl' | 'hsb';
@@ -68,14 +69,46 @@ function toHexText(color: FormattableColor, notation: ColorNotation): string {
   return rgb.toString(notation);
 }
 
+const colorFunction = /^(rgb|hsl|hsb)a?\((.*)\)$/;
+
+/** A channel or alpha as React Aria reads it: an angle's `deg` dropped, an alpha percent a fraction. */
+function toChannelText(text: string, isAlpha: boolean): string {
+  if (isAlpha && text.endsWith('%')) return String(Number(text.slice(0, -1)) / 100);
+  return text.replace(/deg$/, '');
+}
+
+/**
+ * A color text in a form React Aria reads: a CSS color name as hex (`red` as `#ff0000`), and a
+ * color function in any case, written with spaces and an alpha after a slash
+ * (`rgb(1 2 3 / 50%)`, `hsl(120deg 50% 50%)`), with commas and an alpha fraction.
+ */
+function toReadableColor(text: string): string {
+  const lower = text.toLowerCase();
+  const named = cssColorNames[lower];
+  if (named) return `#${named}`;
+  const call = colorFunction.exec(lower.replace(/\s+/g, ' '));
+  if (!call) return text;
+  const [, space = '', inner = ''] = call;
+  const [channels = '', alpha, ...extra] = inner.split('/').map((part) => part.trim());
+  const values = channels.includes(',')
+    ? channels.split(',').map((value) => value.trim())
+    : channels.split(' ');
+  if (extra.length > 0 || (alpha !== undefined && values.length !== 3)) return text;
+  const all = alpha === undefined ? values : [...values, alpha];
+  const written = all.map((value, index) => toChannelText(value, index === 3));
+  return `${space}${written.length === 4 ? 'a' : ''}(${written.join(', ')})`;
+}
+
 /**
  * A color text as the CSS color it spells, trimmed and with a `#` added to bare hex digits;
- * `null` when it is no color.
+ * `null` when it is no color. A color name and the space-separated form of a color function read
+ * as well (`toReadableColor`).
  */
 export function toColorText(value: string | null | undefined): string | null {
   const text = value?.trim();
   if (!text) return null;
-  return [text, `#${text}`].find((candidate) => attemptParse(candidate) !== null) ?? null;
+  const readable = toReadableColor(text);
+  return [readable, `#${text}`].find((candidate) => attemptParse(candidate) !== null) ?? null;
 }
 
 /**

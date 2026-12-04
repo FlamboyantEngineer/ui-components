@@ -2,6 +2,7 @@
 // with units.
 
 import type { UiStrings } from '../../core/strings.js';
+import { getListFormat } from '../../utils/intl-format.js';
 import { formatRadixNumber, type NumberFieldRadix, parseRadixNumber } from './radix-number.js';
 import type { NumberTextCodec } from './text-number-control.js';
 import { listUnits, type NumberFieldUnits, parseQuantity } from './unit-number.js';
@@ -39,7 +40,7 @@ export function createQuantityCodec({
   strings,
 }: QuantityCodecOptions): NumberTextCodec {
   const names = listUnits(units).map(([unit]) => unit);
-  const list = new Intl.ListFormat(locale, { type: 'disjunction' }).format(names);
+  const list = getListFormat(locale, { type: 'disjunction' }).format(names);
   return {
     parse: (text) => parseQuantity(text, units, { locale, options: formatOptions }),
     format: (value) => (value === null ? '' : format(value)),

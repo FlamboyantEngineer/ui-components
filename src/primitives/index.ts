@@ -79,7 +79,6 @@ export { type Color, parseColor } from './color-values.js';
 export {
   ColorArea,
   ColorField,
-  ColorFieldContext,
   ColorPicker,
   ColorPickerStateContext,
   ColorSlider,

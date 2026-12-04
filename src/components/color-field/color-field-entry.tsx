@@ -35,6 +35,8 @@ interface ColorEntryProps {
   placeholder: string;
   /** The typed input's native text-entry attributes. */
   textInput: Omit<ColorFieldTextInputProps, 'placeholder'>;
+  /** The issue of text typed into the picker, reported while the input's own text has none. */
+  pickerIssue: FieldIssue | null;
 }
 
 /**
@@ -88,6 +90,7 @@ export function ColorEntry({
   allowsTransparency,
   placeholder,
   textInput,
+  pickerIssue,
 }: ColorEntryProps) {
   const strings = useUiStrings();
   const alphaId = useId();
@@ -102,9 +105,8 @@ export function ColorEntry({
     isRequired: state.isRequired,
     strings,
   });
-  const { setDraftIssue } = state;
   // After every commit: the field keeps the issue it has while the report says the same.
-  useLayoutEffect(() => setDraftIssue(draftIssue));
+  useLayoutEffect(() => state.setDraftIssue(draftIssue ?? pickerIssue));
   const input = useRef<HTMLInputElement>(null);
   const inputRef = useMemo(() => mergeRefs<HTMLInputElement>(control.ref, input), [control.ref]);
   // The building block puts the first text back on the form's own reset listener, before a

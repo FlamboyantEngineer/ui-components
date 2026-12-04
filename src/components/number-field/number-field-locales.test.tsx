@@ -1,0 +1,110 @@
+import { render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { UiProvider } from '../../core/provider.js';
+import { NumberField } from './number-field.js';
+
+const units = { unit: 'mm', conversions: { cm: 10 } };
+
+/** The three number field variants that read typed text: plain, exact decimal and with units. */
+const variants = {
+  plain: (onCommit: (value: unknown) => void) => <NumberField label="Amount" onCommit={onCommit} />,
+  decimal: (onCommit: (value: unknown) => void) => (
+    <NumberField label="Amount" valueType="decimal" onCommit={onCommit} />
+  ),
+  units: (onCommit: (value: unknown) => void) => (
+    <NumberField label="Amount" units={units} onCommit={onCommit} />
+  ),
+} as const;
+
+/** The spinbutton of the decimal and unit variants, or the plain field's text box. */
+function amountInput() {
+  return (
+    screen.queryByRole('textbox', { name: 'Amount' }) ??
+    screen.getByRole('spinbutton', { name: 'Amount' })
+  );
+}
+
+async function typeIn(locale: string, variant: keyof typeof variants, keys: string) {
+  const user = userEvent.setup();
+  const onCommit = vi.fn();
+  render(<UiProvider locale={locale}>{variants[variant](onCommit)}</UiProvider>);
+  const input = amountInput();
+  await user.click(input);
+  await user.keyboard(keys);
+  await user.keyboard('{Enter}');
+  return { input, value: onCommit.mock.lastCall?.[0] as unknown };
+}
+
+describe('NumberField typed decimal sign', () => {
+  // Locales whose decimal sign is not the dot and whose grouping sign is not the dot either.
+  const commaLocales = [
+    ['fr-CA', '0,25'],
+    ['fr-FR', '0,25'],
+    ['nb-NO', '0,25'],
+    ['ru-RU', '0,25'],
+  ] as const;
+
+  for (const [locale, shown] of commaLocales) {
+    for (const variant of ['plain', 'decimal', 'units'] as const) {
+      it(`UIC-NUMBER-FIELD-1.2 reads a typed dot as the decimal sign in ${locale} (${variant})`, async () => {
+        const { input, value } = await typeIn(locale, variant, '0.25');
+        expect(value).toBe(variant === 'decimal' ? '0.25' : 0.25);
+        expect(input).toHaveValue(shown);
+      });
+    }
+  }
+
+  for (const locale of ['en-US', 'de-CH'] as const) {
+    for (const variant of ['plain', 'decimal', 'units'] as const) {
+      it(`UIC-NUMBER-FIELD-1.2 reads the dot as the decimal sign in ${locale} (${variant})`, async () => {
+        const { value } = await typeIn(locale, variant, '0.25');
+        expect(value).toBe(variant === 'decimal' ? '0.25' : 0.25);
+      });
+    }
+  }
+
+  it('UIC-NUMBER-FIELD-1.2 still reads the locale decimal sign and the grouping in fr-CA', async () => {
+    const { value } = await typeIn('fr-CA', 'plain', '1 234,5');
+    expect(value).toBe(1234.5);
+  });
+
+  it('UIC-NUMBER-FIELD-1.2 reads a dot typed into the middle of a number in nb-NO', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(
+      <UiProvider locale="nb-NO">
+        <NumberField label="Amount" defaultValue={125} onCommit={onCommit} />
+      </UiProvider>,
+    );
+    const input = amountInput();
+    await user.click(input);
+    await user.keyboard('{End}{ArrowLeft}{ArrowLeft}.');
+    expect(input).toHaveValue('1,25');
+    await user.keyboard('{Enter}');
+    expect(onCommit).toHaveBeenLastCalledWith(1.25);
+  });
+});
+
+describe('NumberField negative zero', () => {
+  for (const variant of ['plain', 'decimal', 'units'] as const) {
+    it(`UIC-NUMBER-FIELD-2.1 shows a typed -0 as 0 when typing ends (${variant})`, async () => {
+      const { input, value } = await typeIn('en-US', variant, '-0');
+      expect(Object.is(value, -0)).toBe(false);
+      expect(value).toBe(variant === 'decimal' ? '0' : 0);
+      expect(input).toHaveValue('0');
+    });
+  }
+});
+
+describe('NumberField negative zero over zero', () => {
+  it('UIC-NUMBER-FIELD-2.1 shows -0 typed over a zero value as 0', async () => {
+    const user = userEvent.setup();
+    render(<NumberField label="Amount" defaultValue={0} />);
+    const input = amountInput();
+    await user.clear(input);
+    await user.type(input, '-0');
+    await user.tab();
+    expect(input).toHaveValue('0');
+  });
+});
