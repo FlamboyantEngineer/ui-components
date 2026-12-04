@@ -11,7 +11,9 @@ const styles: SelectFieldOption[] = [
 function stubCanvas() {
   const context = {
     font: '',
+    measured: [] as string[],
     measureText(text: string) {
+      context.measured.push(text);
       return { width: text.length * (context.font.includes('700') ? 9 : 7) };
     },
   };
@@ -70,5 +72,40 @@ describe('SelectField label font', () => {
     await waitFor(() =>
       expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('63px'),
     );
+  });
+
+  it('UIC-SELECT-FIELD-2.2 measures each label once across selects and re-renders', async () => {
+    const canvas = stubCanvas();
+    let reads = 0;
+    // Options that count how often anything reads their labels.
+    const counted = styles.map((style) => ({
+      id: style.id,
+      get label() {
+        reads += 1;
+        return style.label;
+      },
+    }));
+    const form = (
+      <>
+        <SelectField label="First" options={counted} placeholder="Pick" />
+        <SelectField label="Second" options={counted} placeholder="Pick" />
+      </>
+    );
+    const { container, rerender } = render(form);
+    await waitFor(() =>
+      expect(
+        container
+          .querySelector<HTMLElement>('.ui-select-field__select')
+          ?.style.getPropertyValue('--ui-select-field-label-width'),
+      ).toBe('49px'),
+    );
+    // The placeholder and the two labels, measured by the first select only.
+    expect([...canvas.measured].sort()).toEqual(['Body', 'Heading', 'Pick']);
+    const read = reads;
+    rerender(form);
+    rerender(form);
+    expect(canvas.measured).toHaveLength(3);
+    // Rendering again with the same options neither measures nor reads them.
+    expect(reads).toBe(read);
   });
 });
