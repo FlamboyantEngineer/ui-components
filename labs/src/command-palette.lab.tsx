@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   CommandPalette,
+  type CommandPaletteEntry,
   type CommandPaletteProps,
 } from '../../src/components/command-palette/command-palette.js';
 import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
@@ -118,6 +119,43 @@ function GlobalPalette() {
       />
       <Feedback name="Command">{last}</Feedback>
       <Feedback name="Open">{isOpen ? 'yes' : 'no'}</Feedback>
+    </>
+  );
+}
+
+const verbs = ['Open', 'Close', 'Move', 'Copy', 'Rename', 'Archive'];
+
+/** A thousand commands in ten sections, every seventh with a description. */
+const longCommands: CommandPaletteEntry[] = Array.from({ length: 10 }, (_, group) => ({
+  type: 'section' as const,
+  id: `group-${group}`,
+  title: `Group ${group + 1}`,
+  items: Array.from({ length: 100 }, (_, index) => {
+    const number = group * 100 + index;
+    return {
+      id: `long-${number}`,
+      label: `${verbs[number % verbs.length] ?? 'Open'} item ${number}`,
+      description: number % 7 === 0 ? `Sample record ${number}` : undefined,
+    };
+  }),
+}));
+
+/** A palette of a thousand commands: it renders only those in view. */
+function LongPalette() {
+  const [isOpen, setOpen] = useState(false);
+  const [last, setLast] = useState('none');
+  return (
+    <>
+      <Button onPress={() => setOpen(true)}>Open 1,000 commands</Button>
+      <CommandPalette
+        items={longCommands}
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+        shortcut={null}
+        onAction={(key: Key) => setLast(String(key))}
+        data-lab-palette="long"
+      />
+      <Feedback name="Long command">{last}</Feedback>
     </>
   );
 }
@@ -323,7 +361,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Custom shortcut and filter"
-      description="Its own chord, and a filter that matches typed words in any order."
+      description="Its own chord, and a filter that replaces the ranking: it keeps the commands whose label holds every typed word, in their given order."
     >
       <WordPalette />
     </LabSection>
@@ -332,6 +370,12 @@ mountLab(
       description="Every palette fades out over a quarter second, while focus is already back on the page. Type, close this one with its chord and reopen it before the fade ends: the search starts again from its default text instead of keeping what was typed."
     >
       <SlowExitPalette />
+    </LabSection>
+    <LabSection
+      title="A thousand commands"
+      description="On a page of over 100 commands, the palette renders only the commands in view as the panel scrolls; End, the arrow keys and the search still reach every command, and a narrowed list draws every match in view."
+    >
+      <LongPalette />
     </LabSection>
     <LabSection
       title="Loading results"
