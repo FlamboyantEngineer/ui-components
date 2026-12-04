@@ -11,10 +11,15 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 export function createPlaceIdentities(): (place: string | number) => string {
   const seen = new Map<string | number, number>();
   return (place) => {
-    const count = seen.get(place) ?? 0;
-    seen.set(place, count + 1);
-    return JSON.stringify([place, count]);
+    const repeat = seen.get(place) ?? 0;
+    seen.set(place, repeat + 1);
+    return toPlaceIdentity(place, repeat);
   };
+}
+
+/** The identity of the value a place has seen `repeat` values before. */
+export function toPlaceIdentity(place: string | number, repeat: number): string {
+  return JSON.stringify([place, repeat]);
 }
 
 /** A drawn value's identity: its series' typed id, then its place along the series. */
