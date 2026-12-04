@@ -92,7 +92,7 @@ describe('PdfViewer page failures', () => {
     const onPageError = vi.fn();
     const engine = createEngine();
     engine.render.mockImplementation(() => {
-      let reject: (cause: Error) => void = () => undefined;
+      let reject!: (cause: Error) => void;
       const promise = new Promise<void>((_, fail) => {
         reject = fail;
       });

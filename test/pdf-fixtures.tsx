@@ -268,13 +268,13 @@ export async function renderReady(props: Partial<PdfViewerProps> = {}, engine = 
   return view;
 }
 
+const isScroller = (element: HTMLElement) => element.classList.contains('ui-pdf-viewer__scroller');
+
 /**
  * Lays the viewer out as a browser would: the scroller shows 600 by 600 pixels and the pages sit
  * 800 pixels apart in the page column after a 12 pixel inset. jsdom lays nothing out.
  */
 export function stubLayout(): void {
-  const isScroller = (element: HTMLElement) =>
-    element.classList.contains('ui-pdf-viewer__scroller');
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {

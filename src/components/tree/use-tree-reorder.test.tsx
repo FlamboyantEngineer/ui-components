@@ -235,6 +235,20 @@ function Owner() {
   );
 }
 
+const press = (name: string, key: string) => {
+  act(() => row(name).focus());
+  const event = new KeyboardEvent('keydown', {
+    key,
+    altKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  act(() => {
+    row(name).dispatchEvent(event);
+  });
+  return event.defaultPrevented;
+};
+
 // Simulated drags re-render the whole tree many times; allow for a loaded test machine.
 describe('Tree reordering', { timeout: 20_000 }, () => {
   it('UIC-TREE-REORDER-1.2 UIC-TREE-REORDER-1.4 reports original typed keys for a drag of numeric and textual siblings', async () => {
@@ -583,19 +597,6 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       </UiProvider>
     );
     const { rerender } = render(view());
-    const press = (name: string, key: string) => {
-      act(() => row(name).focus());
-      const event = new KeyboardEvent('keydown', {
-        key,
-        altKey: true,
-        bubbles: true,
-        cancelable: true,
-      });
-      act(() => {
-        row(name).dispatchEvent(event);
-      });
-      return event.defaultPrevented;
-    };
     expect(press('Bottle', 'ArrowRight')).toBe(true);
     expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['cellar', 'box-a', 'box-c']));
     expect(press('Box-inner', 'ArrowLeft')).toBe(true);

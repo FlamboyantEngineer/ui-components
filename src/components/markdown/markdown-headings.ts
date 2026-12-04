@@ -51,6 +51,11 @@ export function createHeadingIdAllocator(
   };
 }
 
+const blockChildren = (node: MarkdownBlock | MarkdownListItem) =>
+  node.type === 'blockquote' || node.type === 'list' || node.type === 'listItem'
+    ? node.children
+    : undefined;
+
 /**
  * The document's headings in order, as `Outline` takes them, with ids carrying the same
  * `headingIdPrefix` the `Markdown` that renders the document uses.
@@ -60,11 +65,10 @@ export function listMarkdownHeadings(
   headingIdPrefix = '',
 ): OutlineHeading[] {
   const headings: OutlineHeading[] = [];
-  const getChildren = (node: MarkdownBlock | MarkdownListItem) =>
-    node.type === 'blockquote' || node.type === 'list' || node.type === 'listItem'
-      ? node.children
-      : undefined;
-  for (const block of walkTree<MarkdownBlock | MarkdownListItem>(document.children, getChildren)) {
+  for (const block of walkTree<MarkdownBlock | MarkdownListItem>(
+    document.children,
+    blockChildren,
+  )) {
     if (block.type !== 'heading') continue;
     headings.push({
       id: headingIdPrefix + block.id,

@@ -281,6 +281,13 @@ const moveTo = (form: string) => {
   for (const field of document.querySelectorAll('input')) field.setAttribute('form', form);
 };
 
+const reset = async (name: string) => {
+  act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
+  await new Promise((resolve) => {
+    setTimeout(resolve, 5);
+  });
+};
+
 describe('ColorField native reset', () => {
   it('UIC-COLOR-FIELD-4.3 UIC-FIELD-2.6 keeps typed text through a cancelled reset and drops it otherwise', async () => {
     const user = userEvent.setup();
@@ -336,12 +343,6 @@ describe('ColorField native reset', () => {
         <ColorField label="Accent" name="accent" allowsTyping defaultValue="#336699" />
       </>,
     );
-    const reset = async (name: string) => {
-      act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
-      await new Promise((resolve) => {
-        setTimeout(resolve, 5);
-      });
-    };
     moveTo('first-owner');
     await user.clear(input());
     await user.type(input(), '#12');

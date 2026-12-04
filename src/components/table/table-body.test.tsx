@@ -143,7 +143,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-12.2 asks for more rows at the end and shows a loading row meanwhile', () => {
     const observed: Element[] = [];
-    let report: IntersectionObserverCallback = () => {};
+    let report!: IntersectionObserverCallback;
     vi.stubGlobal(
       'IntersectionObserver',
       class {

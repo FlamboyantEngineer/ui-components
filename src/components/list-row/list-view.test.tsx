@@ -51,6 +51,17 @@ function CustomRow({ id }: { id: string }) {
   return <ListViewItem id={id} title={`Row ${id}`} />;
 }
 
+const list = (reorder: boolean) => (
+  <ListView
+    aria-label="Fruit"
+    items={fruit}
+    selectionMode="multiple"
+    reorder={reorder ? { onMove: vi.fn() } : undefined}
+  >
+    {(item) => <ListViewItem title={item.name} />}
+  </ListView>
+);
+
 describe('ListView', () => {
   it('UIC-LIST-ROW-3.1 returns focus to a trailing control as its menu closes', async () => {
     const user = userEvent.setup();
@@ -101,16 +112,6 @@ describe('ListView', () => {
 
   it('UIC-LIST-ROW-3.5 mounts the rows afresh once as reorder first turns on, then keeps them', async () => {
     const user = userEvent.setup();
-    const list = (reorder: boolean) => (
-      <ListView
-        aria-label="Fruit"
-        items={fruit}
-        selectionMode="multiple"
-        reorder={reorder ? { onMove: vi.fn() } : undefined}
-      >
-        {(item) => <ListViewItem title={item.name} />}
-      </ListView>
-    );
     const { rerender } = render(list(false));
     await user.click(screen.getByRole('row', { name: 'Banana' }));
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-reordering');

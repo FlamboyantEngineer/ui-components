@@ -90,6 +90,9 @@ const validate = (value: string[] | string) => {
 
 const isEmpty = (value: string | null) => value === null;
 
+const status = (options: FieldStateOptions<string[] | string>) =>
+  renderField({ validate, ...options }).result.current.validation;
+
 describe('useFieldState', () => {
   it('UIC-FIELD-2.1 keeps the visible field on its committed callbacks while a transition suspends', async () => {
     const user = userEvent.setup();
@@ -363,8 +366,6 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 decides the status in order: required, error, pending, warning, valid', () => {
-    const status = (options: FieldStateOptions<string[] | string>) =>
-      renderField({ validate, ...options }).result.current.validation;
     expect(status({ value: '  ', isRequired: true })).toEqual({
       status: 'invalid',
       message: 'A value is required.',

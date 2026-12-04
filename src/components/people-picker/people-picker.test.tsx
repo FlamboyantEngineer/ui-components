@@ -73,6 +73,21 @@ async function searchAlexThenBlair(user: UserEvent) {
   expect(screen.queryByRole('option', { name: /Alex Lund/ })).not.toBeInTheDocument();
 }
 
+const chips = () => screen.getByRole('grid', { name: 'Owner selected values' });
+
+const loadItems = async () => [{ id: 'a', name: 'New Alex' }];
+
+const picker = (people: PeoplePickerPerson[]) => (
+  <PeoplePicker
+    label="Owner"
+    selectionMode="multiple"
+    knownPeople={people}
+    loadItems={loadItems}
+    value={['a', 'b']}
+    searchDelay={0}
+  />
+);
+
 describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-1.1 UIC-PEOPLE-PICKER-3.4 renders a combobox field with the caller hooks', () => {
     const { container } = render(
@@ -302,7 +317,7 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.1 keeps a searched person known after later results leave them out', async () => {
     const user = userEvent.setup();
-    let release: (people: PeoplePickerPerson[]) => void = () => {};
+    let release!: (people: PeoplePickerPerson[]) => void;
     const loadItems = vi.fn<PeoplePickerLoader>((query) =>
       query === 'ad'
         ? Promise.resolve(findPeople(query))
@@ -383,19 +398,7 @@ describe('PeoplePicker', () => {
 
     it('UIC-PEOPLE-PICKER-3.6 keeps a searched copy over the caller copy given later', async () => {
       const user = userEvent.setup();
-      const loadItems = async () => [{ id: 'a', name: 'New Alex' }];
-      const picker = (people: PeoplePickerPerson[]) => (
-        <PeoplePicker
-          label="Owner"
-          selectionMode="multiple"
-          knownPeople={people}
-          loadItems={loadItems}
-          value={['a', 'b']}
-          searchDelay={0}
-        />
-      );
       const { rerender } = render(picker([oldCopy, { id: 'b', name: 'Blair Ito' }]));
-      const chips = () => screen.getByRole('grid', { name: 'Owner selected values' });
       expect(within(chips()).getByRole('row', { name: 'Old Alex' })).toBeInTheDocument();
       await user.click(input());
       await setText(user, 'new');

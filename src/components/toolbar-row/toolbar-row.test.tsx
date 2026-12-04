@@ -8,6 +8,12 @@ import { ToolbarRow, ToolbarRowGroup, ToolbarRowSeparator } from './toolbar-row.
 /** The row around a toolbar or group: the root that carries the row's hooks. */
 const rowOf = (element: Element) => requireDefined(element.closest('.ui-toolbar-row'));
 
+const row = (showScrollButtons: boolean) => (
+  <ToolbarRow aria-label="Tools" overflow="scroll" showScrollButtons={showScrollButtons}>
+    <button type="button">Edit</button>
+  </ToolbarRow>
+);
+
 describe('ToolbarRow', () => {
   it('UIC-TOOLBAR-ROW-1.1 renders a toolbar with arrow-key focus, a group or no role, and a variant', async () => {
     const user = userEvent.setup();
@@ -140,11 +146,6 @@ describe('ToolbarRow', () => {
 
   it('UIC-TOOLBAR-ROW-1.4 omits paging buttons independently of fades without remounting tools', async () => {
     const user = userEvent.setup();
-    const row = (showScrollButtons: boolean) => (
-      <ToolbarRow aria-label="Tools" overflow="scroll" showScrollButtons={showScrollButtons}>
-        <button type="button">Edit</button>
-      </ToolbarRow>
-    );
     const { container, rerender } = render(row(false));
     const tool = screen.getByRole('button', { name: 'Edit' });
     await user.click(tool);

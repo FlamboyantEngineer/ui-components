@@ -436,7 +436,7 @@ describe('ChatList', () => {
 
   it('UIC-CHAT-16.11 asks for more conversations from the Load more row', async () => {
     const user = userEvent.setup();
-    let finish = () => {};
+    let finish!: () => void;
     const onLoadMore = vi.fn(
       () =>
         new Promise<void>((resolve) => {

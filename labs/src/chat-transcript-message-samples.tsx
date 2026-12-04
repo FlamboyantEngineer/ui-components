@@ -32,9 +32,10 @@ export const team = {
 
 export type TeamMemberId = keyof typeof team;
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
 /** A local date and time on the lab's fixed day (20 April 2026) or the day before. */
 export function at(day: 19 | 20, hours: number, minutes: number): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
   return `2026-04-${day}T${pad(hours)}:${pad(minutes)}:00`;
 }
 

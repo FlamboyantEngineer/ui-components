@@ -30,15 +30,16 @@ interface WheelAnchor {
   y: number;
 }
 
+const fractionAcross = (offset: number, size: number) => (size > 0 ? offset / size : 0.5);
+
 function anchorAt(canvas: HTMLElement, event: WheelEvent, zoom: number): WheelAnchor {
   const box = canvas.getBoundingClientRect();
-  const across = (offset: number, size: number) => (size > 0 ? offset / size : 0.5);
   return {
     zoom,
     clientX: event.clientX,
     clientY: event.clientY,
-    x: across(event.clientX - box.left, box.width),
-    y: across(event.clientY - box.top, box.height),
+    x: fractionAcross(event.clientX - box.left, box.width),
+    y: fractionAcross(event.clientY - box.top, box.height),
   };
 }
 
@@ -75,15 +76,14 @@ function placeOf(viewport: HTMLElement, canvas: HTMLElement, zoom: number): Canv
 /** The point at the viewport's centre on the canvas as it was drawn at `place`, for `zoom`. */
 function centreAnchor(viewport: HTMLElement, place: CanvasPlace, zoom: number): WheelAnchor {
   const view = viewport.getBoundingClientRect();
-  const across = (offset: number, size: number) => (size > 0 ? offset / size : 0.5);
   const centreX = viewport.scrollLeft + viewport.clientWidth / 2;
   const centreY = viewport.scrollTop + viewport.clientHeight / 2;
   return {
     zoom,
     clientX: view.left + viewport.clientWidth / 2,
     clientY: view.top + viewport.clientHeight / 2,
-    x: across(centreX - place.left, place.width),
-    y: across(centreY - place.top, place.height),
+    x: fractionAcross(centreX - place.left, place.width),
+    y: fractionAcross(centreY - place.top, place.height),
   };
 }
 

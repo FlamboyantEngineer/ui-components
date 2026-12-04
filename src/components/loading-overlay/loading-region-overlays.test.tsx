@@ -83,6 +83,15 @@ const field = (isLoading: boolean) => (
   </LoadingRegion>
 );
 
+const view = (isLoading: boolean) => (
+  <>
+    <Actions />
+    <LoadingRegion isLoading={isLoading} label="Refreshing">
+      <p>Content</p>
+    </LoadingRegion>
+  </>
+);
+
 describe('LoadingRegion and Skeleton suspend the overlays their content opened', () => {
   it.each<Boundary>(['region', 'skeleton'])(
     'UIC-LOADING-OVERLAY-3.5 UIC-SKELETON-2.3 closes a menu focused before %s loading starts, so Enter runs nothing',
@@ -156,14 +165,6 @@ describe('LoadingRegion and Skeleton suspend the overlays their content opened',
 
   it('UIC-LOADING-OVERLAY-3.5 leaves a menu opened outside the region open', async () => {
     const user = userEvent.setup();
-    const view = (isLoading: boolean) => (
-      <>
-        <Actions />
-        <LoadingRegion isLoading={isLoading} label="Refreshing">
-          <p>Content</p>
-        </LoadingRegion>
-      </>
-    );
     const { rerender } = render(view(false));
     await openRunAction(user);
     rerender(view(true));

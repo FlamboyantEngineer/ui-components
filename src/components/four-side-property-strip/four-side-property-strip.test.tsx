@@ -37,6 +37,8 @@ function Controlled() {
 
 const shown = (side: string) => screen.getByRole('status', { name: `Margin ${side}` });
 
+const input = (side: string) => screen.getByRole('textbox', { name: `Margin ${side}` });
+
 describe('FourSidePropertyStrip', () => {
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 draws top, bottom, left and right cells in that order with decorative letters', () => {
     const { container } = render(
@@ -175,7 +177,6 @@ describe('FourSidePropertyStrip', () => {
         )}
       />,
     );
-    const input = (side: string) => screen.getByRole('textbox', { name: `Margin ${side}` });
     await userEvent.type(input('top'), '0');
     expect(input('top')).toHaveValue('10');
     expect(input('bottom')).toHaveValue('2');

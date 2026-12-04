@@ -43,6 +43,10 @@ const eventNames = (element: HTMLElement) =>
 
 const at = (id: string, title: string) => ({ id, title, start: '2026-11-02' });
 
+const view = (date: string) => <Calendar date={date} onDateChange={() => {}} />;
+
+const button = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name},`) });
+
 describe('CalendarView', () => {
   it('UIC-CALENDAR-VIEW-2.1 UIC-CALENDAR-VIEW-2.2 keeps numeric and text event identities in the week view', async () => {
     const user = userEvent.setup();
@@ -68,7 +72,6 @@ describe('CalendarView', () => {
     const alpha = { id: 'alpha', title: 'Alpha', start: '2026-11-02' };
     const bravo = { id: 'bravo', title: 'Bravo', start: '2026-11-02' };
     const props = { date: '2026-11-02', view, maxEvents: 5 };
-    const button = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name},`) });
 
     it('UIC-CALENDAR-VIEW-2.2 keeps its button and focus when an event is packed before it', async () => {
       const user = userEvent.setup();
@@ -439,7 +442,6 @@ describe('CalendarView', () => {
   });
 
   it('UIC-CALENDAR-VIEW-4.2 leaves focus alone after a keyboard move the owner refuses', async () => {
-    const view = (date: string) => <Calendar date={date} onDateChange={() => {}} />;
     const { rerender } = render(view('2026-03-18'));
     const user = userEvent.setup();
     act(() => cell('Wednesday, March 18, 2026').focus());

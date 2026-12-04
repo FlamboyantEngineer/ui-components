@@ -95,7 +95,7 @@ describe('useChatController runs', () => {
   it.each(['resolves', 'throws'])(
     'UIC-CHAT-12.1 completes the reply at finish while the stream cleanup %s later',
     async (cleanupOutcome) => {
-      let endCleanup: () => void = () => {};
+      let endCleanup!: () => void;
       const cleanup = new Promise<void>((resolve) => {
         endCleanup = resolve;
       });
@@ -421,6 +421,34 @@ const agent: ChatSendFunction = async function* (_messages, { waitFor }) {
   yield { type: 'finish' };
 };
 
+function Conversation() {
+  const { props } = useChatController({
+    send: agent,
+    currentUserId: 'ana',
+    assistantId: 'helper',
+  });
+  return (
+    <>
+      <ChatTranscript>
+        {props.messages.map((message) => (
+          <ChatMessage key={message.id} id={message.id} status={message.status}>
+            {message.parts.map((part, index) =>
+              part.type === 'tool-call' ? (
+                <ChatToolCall key={part.id} {...part} onApprove={() => props.onApprove(part.id)} />
+              ) : part.type === 'text' ? (
+                <p key={index}>{part.text}</p>
+              ) : null,
+            )}
+          </ChatMessage>
+        ))}
+      </ChatTranscript>
+      <button type="button" onClick={() => props.onSend('Clean up my drafts')}>
+        Send
+      </button>
+    </>
+  );
+}
+
 describe('useChatController props', () => {
   it('UIC-CHAT-15.1 hands a chat everything it needs, with stable callbacks', () => {
     const { result, rerender } = renderController({ upload: vi.fn() });
@@ -481,7 +509,7 @@ describe('useChatController props', () => {
   });
 
   it('UIC-CHAT-15.3 resets the conversation, dropping the old reply and its queue', async () => {
-    let finish = () => {};
+    let finish!: () => void;
     const gate = new Promise<void>((resolve) => {
       finish = resolve;
     });
@@ -554,37 +582,6 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.1 drives a rendered approval through the props', async () => {
     const user = userEvent.setup();
-    function Conversation() {
-      const { props } = useChatController({
-        send: agent,
-        currentUserId: 'ana',
-        assistantId: 'helper',
-      });
-      return (
-        <>
-          <ChatTranscript>
-            {props.messages.map((message) => (
-              <ChatMessage key={message.id} id={message.id} status={message.status}>
-                {message.parts.map((part, index) =>
-                  part.type === 'tool-call' ? (
-                    <ChatToolCall
-                      key={part.id}
-                      {...part}
-                      onApprove={() => props.onApprove(part.id)}
-                    />
-                  ) : part.type === 'text' ? (
-                    <p key={index}>{part.text}</p>
-                  ) : null,
-                )}
-              </ChatMessage>
-            ))}
-          </ChatTranscript>
-          <button type="button" onClick={() => props.onSend('Clean up my drafts')}>
-            Send
-          </button>
-        </>
-      );
-    }
     render(<Conversation />);
     await user.click(screen.getByRole('button', { name: 'Send' }));
     const approval = await screen.findByRole('group', { name: 'Allow “Delete the draft”?' });

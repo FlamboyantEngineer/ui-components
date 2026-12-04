@@ -78,13 +78,13 @@ function useActivationGuard(
   guard: { isBusy: () => boolean; admitted: RefObject<boolean> },
   render: ButtonProps['render'],
 ): ElementRender<'button', ButtonRenderState> {
+  // The admission is for the click of the press that started the action. Enter clicks before it
+  // presses, so its admission finds no click to admit: a new key or pointer press ends it, since
+  // the timer that would can run after input a busy browser has already queued.
+  const endAdmission = () => {
+    guard.admitted.current = false;
+  };
   return (props, state) => {
-    // The admission is for the click of the press that started the action. Enter clicks before it
-    // presses, so its admission finds no click to admit: a new key or pointer press ends it, since
-    // the timer that would can run after input a busy browser has already queued.
-    const endAdmission = () => {
-      guard.admitted.current = false;
-    };
     const guarded = {
       ...props,
       type,

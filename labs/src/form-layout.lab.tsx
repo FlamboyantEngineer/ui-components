@@ -118,14 +118,15 @@ function nextId(prefix: string): string {
   return `${prefix}-${created}`;
 }
 
+const entry = (type: string, label: string, make: (id: string) => SampleNode) => ({
+  key: type,
+  label,
+  type,
+  create: () => make(nextId(type)),
+});
+
 /** The palette, its entries making nodes with fresh ids. */
 function createPalette(): FormLayoutPaletteEntry<SampleField>[] {
-  const entry = (type: string, label: string, make: (id: string) => SampleNode) => ({
-    key: type,
-    label,
-    type,
-    create: () => make(nextId(type)),
-  });
   return [
     entry('text', 'Text field', (id) => ({
       id,

@@ -2,19 +2,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Tour, type TourProps, type TourStep } from './tour.js';
-
-/** A promise and the functions that settle it, for a preparation the test settles. */
-function deferred() {
-  let resolve: () => void = () => {};
-  let reject: (error: Error) => void = () => {};
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /** A page whose details section is collapsed until a step opens it. */
 function Page({ steps, ...props }: Partial<TourProps> & { steps: TourStep[] }) {

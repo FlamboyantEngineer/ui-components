@@ -27,6 +27,10 @@ declare global {
   var commitCounter: CommitCounter | undefined;
 }
 
+const add = (record: Record<string, number>, name: string) => {
+  record[name] = (record[name] ?? 0) + 1;
+};
+
 /**
  * Installs the counter as the React DevTools hook, so it must run before React loads. Where a hook
  * is already installed (React DevTools), it keeps it and only counts beside it.
@@ -87,9 +91,6 @@ export function installCommitCounter(): void {
   };
   const contextName = (fiber: Fiber) =>
     (fiber.type as { displayName?: string } | null)?.displayName ?? '(context)';
-  const add = (record: Record<string, number>, name: string) => {
-    record[name] = (record[name] ?? 0) + 1;
-  };
 
   let counting = false;
   let counts = { commits: 0, drawn: {}, mounted: {}, contexts: {} };

@@ -86,6 +86,8 @@ function HostClosed() {
   );
 }
 
+const spotlight = () => htmlElement(document.querySelector('.ui-tour__spotlight'));
+
 describe('Tour', () => {
   it('UIC-TOUR-1.1 shows the first step against its target with a spotlight', async () => {
     render(<Page />);
@@ -166,7 +168,6 @@ describe('Tour', () => {
     });
     render(<Replacing ref={replacing} />);
     await screen.findByRole('dialog', { name: 'Save' });
-    const spotlight = () => htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight().style.top).toBe('40px');
     act(() => replacing.current?.setVersion('second'));
     await waitFor(() => expect(spotlight().style.top).toBe('120px'));

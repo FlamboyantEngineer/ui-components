@@ -242,7 +242,7 @@ describe('copyImage', () => {
         writes.push((items[0] as unknown as Item).values);
       }),
     };
-    let finish: (blob: Blob) => void = () => undefined;
+    let finish!: (blob: Blob) => void;
     const image = new Promise<Blob>((resolve) => {
       finish = resolve;
     });

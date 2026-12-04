@@ -28,11 +28,12 @@ interface QuestionText {
 /** Inline nodes whose words run on into the text around them, with no space between. */
 const runningTypes: ReadonlySet<string> = new Set(['emphasis', 'strong', 'strikethrough', 'link']);
 
+const childNodes = (node: MarkdownNode) => ('children' in node ? node.children : undefined);
+
 /** The words of Markdown nodes: their text and code and image alt text, a space between blocks. */
 function readWords(nodes: readonly MarkdownNode[]): string {
   const words: string[] = [];
-  const children = (node: MarkdownNode) => ('children' in node ? node.children : undefined);
-  for (const node of walkTree<MarkdownNode>(nodes, children)) {
+  for (const node of walkTree<MarkdownNode>(nodes, childNodes)) {
     if (node.type === 'text' || node.type === 'inlineCode' || node.type === 'codeBlock') {
       words.push(node.text);
     } else if (node.type === 'image') {

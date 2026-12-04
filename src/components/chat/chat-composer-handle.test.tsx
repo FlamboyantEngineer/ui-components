@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, TestChat } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -19,17 +20,6 @@ const assistantChat: ChatProps['messages'] = [
   message('q1', 'sam', { text: 'Which trains run on Sunday?' }),
   message('a1', 'helper', { text: 'The 9:15 and the 11:40.' }),
 ];
-
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: Error) => void = () => undefined;
-  const promise = new Promise<void>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
-}
 
 /** A chat beside a host's "+" button that adds Ana to the shown conversation's draft. */
 function HostChat({

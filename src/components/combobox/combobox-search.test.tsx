@@ -241,7 +241,7 @@ describe('Combobox remote search', () => {
       },
     );
     const user = userEvent.setup();
-    let releasePage: () => void = () => {};
+    let releasePage!: () => void;
     const loadItems = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
       if (cursor === undefined) return { items: cities.slice(0, 2), cursor: 'page-2' };
       await new Promise<void>((resolve) => {

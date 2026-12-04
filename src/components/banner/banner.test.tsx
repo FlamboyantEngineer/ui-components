@@ -208,7 +208,7 @@ describe('Banner', () => {
     expect(container.firstElementChild).toHaveAttribute('data-entering', 'true');
     expectHooksMatchSpec(container, 'BANNER');
 
-    let finishFade = () => {};
+    let finishFade!: () => void;
     const fade = new Promise<void>((resolve) => {
       finishFade = resolve;
     });

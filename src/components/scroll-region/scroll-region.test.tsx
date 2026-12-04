@@ -151,6 +151,21 @@ function table(): ReactNode {
   );
 }
 
+const element = (scrollLeft: number, direction: string) =>
+  ({
+    scrollTop: 0,
+    scrollLeft,
+    scrollWidth: 300,
+    clientWidth: 100,
+    scrollHeight: 50,
+    clientHeight: 50,
+    ownerDocument: { defaultView: { getComputedStyle: () => ({ direction }) } },
+  }) as unknown as HTMLElement;
+
+const region = () => (
+  <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />
+);
+
 describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-1.1 frames a viewport that takes native props while the root takes hooks', () => {
     const ref = createRef<HTMLDivElement>();
@@ -765,9 +780,6 @@ describe('ScrollRegion', () => {
         },
       }),
     );
-    const region = () => (
-      <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />
-    );
     const { container, rerender } = render(region());
     flushFrames();
     const root = htmlElement(container.firstElementChild);
@@ -973,7 +985,7 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.8 keeps a leaving track mounted through its exit animation', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    let finish = () => {};
+    let finish!: () => void;
     let animate = false;
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
@@ -1149,16 +1161,6 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 measures horizontal edges from the inline start', () => {
-    const element = (scrollLeft: number, direction: string) =>
-      ({
-        scrollTop: 0,
-        scrollLeft,
-        scrollWidth: 300,
-        clientWidth: 100,
-        scrollHeight: 50,
-        clientHeight: 50,
-        ownerDocument: { defaultView: { getComputedStyle: () => ({ direction }) } },
-      }) as unknown as HTMLElement;
     expect(readScrollEdges(element(50, 'ltr'))).toEqual({
       yStart: 0,
       yEnd: 0,

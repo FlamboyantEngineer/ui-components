@@ -26,6 +26,14 @@ function setup(initial: Partial<SectionProps>) {
 
 const draft = () => screen.getByRole('textbox', { name: 'Draft' });
 
+const tree = (isExpanded: boolean) => (
+  <ShadowHost name="page">
+    <Section title="Details" collapsible isExpanded={isExpanded}>
+      <input aria-label="Draft" />
+    </Section>
+  </ShadowHost>
+);
+
 describe('Section collapsibility changes', () => {
   it('UIC-SECTION-HEADER-2.3 keeps the content, its draft and focus when collapsible comes and goes', async () => {
     const user = userEvent.setup();
@@ -65,13 +73,6 @@ describe('Section collapsibility changes', () => {
   });
 
   it('UIC-SECTION-HEADER-2.3 moves focus to the trigger from hidden content inside a shadow root', () => {
-    const tree = (isExpanded: boolean) => (
-      <ShadowHost name="page">
-        <Section title="Details" collapsible isExpanded={isExpanded}>
-          <input aria-label="Draft" />
-        </Section>
-      </ShadowHost>
-    );
     const { rerender } = render(tree(true));
     inShadow('page').getByRole('textbox', { name: 'Draft' }).focus();
     rerender(tree(false));

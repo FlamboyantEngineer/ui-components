@@ -77,7 +77,7 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 keeps a later draft and quote while delivery settles, including across conversations', async () => {
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const pending = new Promise<void>((resolve) => {
       accept = resolve;
     });
@@ -99,7 +99,7 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 preserves a new conversation draft when a quoted immediate acceptance arrives late', async () => {
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const pending = new Promise<void>((resolve) => {
       accept = resolve;
     });

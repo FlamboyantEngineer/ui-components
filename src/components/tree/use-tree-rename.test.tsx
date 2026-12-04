@@ -166,7 +166,7 @@ describe('Tree async renaming', () => {
 
 it('UIC-TREE-7.3 ignores a pending rename after its row was revoked and edited again', async () => {
   const user = userEvent.setup();
-  let settle: () => void = () => {};
+  let settle!: () => void;
   const pending = new Promise<void>((resolve) => {
     settle = resolve;
   });

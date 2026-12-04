@@ -127,7 +127,7 @@ describe('ToastQueue', () => {
     const queue = createToastQueue();
     render(<ToastRegion queue={queue} />);
     let key = '';
-    let finish: (value: string) => void = () => {};
+    let finish!: (value: string) => void;
     const work = new Promise<string>((resolve) => {
       finish = resolve;
     });
@@ -681,8 +681,8 @@ describe('Toast updates and motion', () => {
   it('UIC-TOAST-1.6 turns a pending promise toast into a success or error toast', async () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
-    let resolve: (count: number) => void = () => {};
-    let reject: (reason: Error) => void = () => {};
+    let resolve!: (count: number) => void;
+    let reject!: (reason: Error) => void;
     let key = '';
     act(() => {
       key = queue.promise(
@@ -718,7 +718,7 @@ describe('Toast updates and motion', () => {
     expect(shared).toHaveAttribute('data-tone', 'danger');
     expect(within(shared).getByRole('alert')).toHaveTextContent('Not shared: offline');
 
-    let finish: () => void = () => {};
+    let finish!: () => void;
     act(() => {
       key = queue.promise(
         new Promise<void>((settle) => {
@@ -1179,7 +1179,7 @@ describe('Toast lifetimes when shown again', () => {
     render(<ToastRegion queue={queue} />);
     let edited = '';
     let retimed = '';
-    let settle: () => void = () => {};
+    let settle!: () => void;
     act(() => {
       queue.promise(
         new Promise<void>((resolve) => {

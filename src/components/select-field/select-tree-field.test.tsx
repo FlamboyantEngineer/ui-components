@@ -78,6 +78,20 @@ function Lazy() {
   );
 }
 
+function Controlled() {
+  const [value, setValue] = useState<Key | null>('peru');
+  return (
+    <SelectField
+      mode="tree"
+      label="Place"
+      items={places}
+      getTextValue={getTextValue}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
 describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.6 preserves hidden inputs for numeric and text keys when reordered', () => {
     const items = [
@@ -179,19 +193,6 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-9.2 starts every opening with an empty search, open at the value', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState<Key | null>('peru');
-      return (
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={places}
-          getTextValue={getTextValue}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    }
     render(<Controlled />);
     await user.click(trigger('Place Peru'));
     await user.keyboard('ber');

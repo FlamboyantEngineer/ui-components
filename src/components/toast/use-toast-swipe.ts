@@ -73,15 +73,16 @@ function clearSelectionIn(element: HTMLElement) {
   }
 }
 
+const cancelClick = (event: MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 /** Swallows the click that follows a swipe, so ending a swipe on a button does not press it. */
 function swallowNextClick(element: HTMLElement) {
-  const swallow = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  element.addEventListener('click', swallow, { capture: true, once: true });
+  element.addEventListener('click', cancelClick, { capture: true, once: true });
   // The click, if any, follows the pointer release in the same task.
-  setTimeout(() => element.removeEventListener('click', swallow, { capture: true }));
+  setTimeout(() => element.removeEventListener('click', cancelClick, { capture: true }));
 }
 
 /**

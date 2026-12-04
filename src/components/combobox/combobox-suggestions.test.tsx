@@ -136,7 +136,7 @@ describe('Combobox suggestions', () => {
     expect(names()).toEqual(['Lemon']);
     unmount();
 
-    let respond = () => {};
+    let respond!: () => void;
     function Remote() {
       const [query, setQuery] = useState('');
       const [items, setItems] = useState<ComboboxOption[]>([]);
@@ -349,7 +349,7 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-4.2 ends the list with a loading row that asks for more in view', async () => {
     const observed: Element[] = [];
-    let report: IntersectionObserverCallback = () => {};
+    let report!: IntersectionObserverCallback;
     vi.stubGlobal(
       'IntersectionObserver',
       class {

@@ -51,6 +51,8 @@ function Controlled(
   );
 }
 
+const bar = (value: FilterCondition[]) => <FilterBar fields={fields} value={value} />;
+
 describe('FilterBar', () => {
   it('UIC-FILTER-BAR-2.1 UIC-FILTER-BAR-4.1 reads each condition on a chip in a named group', () => {
     render(
@@ -121,7 +123,6 @@ describe('FilterBar', () => {
 
   it('UIC-FILTER-BAR-2.2 keeps the editor closed when the host replaces the open condition', async () => {
     const user = userEvent.setup();
-    const bar = (value: FilterCondition[]) => <FilterBar fields={fields} value={value} />;
     const { rerender } = render(bar([genre, pages]));
     await user.click(screen.getByRole('button', { name: 'Pages is at least' }));
     await screen.findByRole('dialog', { name: 'Pages' });

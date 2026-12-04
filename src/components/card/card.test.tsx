@@ -540,6 +540,8 @@ describe('Card', () => {
 const isSelected = (name: string) =>
   screen.getByRole('row', { name }).getAttribute('data-selected') === 'true';
 
+const toggle = (name: string) => within(screen.getByRole('row', { name })).getByRole('checkbox');
+
 describe('CardGrid', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -691,8 +693,6 @@ describe('CardGrid', () => {
       try {
         const user = userEvent.setup();
         const { rerender } = render(grid({}));
-        const toggle = (name: string) =>
-          within(screen.getByRole('row', { name })).getByRole('checkbox');
         await user.click(toggle('Lisbon'));
         await user.click(toggle('Oslo'));
         expect([isSelected('Lisbon'), isSelected('Oslo')]).toEqual([false, true]);

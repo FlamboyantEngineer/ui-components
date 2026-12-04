@@ -28,6 +28,8 @@ function resetForm(id: string, cancel = false) {
   act(() => form.reset());
 }
 
+const cancel = (event: Event) => event.preventDefault();
+
 describe('useNativeReset', () => {
   it('UIC-FIELD-2.6 resets with the form the control belongs to at each reset', async () => {
     const onReset = vi.fn();
@@ -70,8 +72,6 @@ describe('useNativeReset', () => {
     const held: boolean[] = [];
     const onReset = vi.fn();
     const attempt = () => form.dispatchEvent(new Event('reset', { cancelable: true }));
-    // The first two attempts, including one made during capture, are cancelled.
-    const cancel = (event: Event) => event.preventDefault();
     form.addEventListener('reset', cancel);
     const onStart = vi.fn().mockImplementationOnce(attempt);
     const stop = listenForNativeReset(form, () => form, {

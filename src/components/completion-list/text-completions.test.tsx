@@ -90,13 +90,14 @@ const throwing: CompletionSource = ({ query }) => {
 
 const active = () => screen.getByRole('option', { selected: true }).textContent;
 
+const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
+
 describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.1 ranks prefixes first, then word starts, leaving out an exact label', () => {
     expect(scoreCompletion('Maria Santos', 'mar')).toBe(0);
     expect(scoreCompletion('Maria Santos', 'san')).toBe(1);
     expect(scoreCompletion('Maria Santos', 'msa')).toBe(2);
     expect(scoreCompletion('Maria Santos', 'aria')).toBeNull();
-    const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
     expect(labels('ap')).toEqual(['apple', 'apricot']);
     expect(labels('apple')).toEqual([]);
     expect(labels('')).toEqual(['apple', 'apricot', 'banana']);

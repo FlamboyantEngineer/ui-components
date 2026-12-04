@@ -127,7 +127,7 @@ describe('SaveStatus', () => {
 
   it('UIC-SAVE-STATUS-1.4 publishes the exit while the stylesheet animates it', async () => {
     vi.useFakeTimers();
-    let finish: () => void = () => {};
+    let finish!: () => void;
     const finished = new Promise<void>((resolve) => {
       finish = resolve;
     });

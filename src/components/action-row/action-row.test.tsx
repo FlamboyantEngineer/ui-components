@@ -52,6 +52,14 @@ const tree = (shown: ActionRowAction[]) => (
   </ShadowHost>
 );
 
+const row = (leadOverflow: 'truncate' | 'scroll') => (
+  <ActionRow
+    leadOverflow={leadOverflow}
+    lead={<input aria-label="Filter text" />}
+    actions={[{ id: 'refresh', label: 'Refresh' }]}
+  />
+);
+
 describe('ActionRow', () => {
   it('UIC-ACTION-ROW-1.1 UIC-ACTION-ROW-1.3 renders caller labels and icons in the given order', () => {
     const { container } = render(
@@ -658,13 +666,6 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-2.1 switches lead overflow without losing its draft or focus', async () => {
     const user = userEvent.setup();
-    const row = (leadOverflow: 'truncate' | 'scroll') => (
-      <ActionRow
-        leadOverflow={leadOverflow}
-        lead={<input aria-label="Filter text" />}
-        actions={[{ id: 'refresh', label: 'Refresh' }]}
-      />
-    );
     const { container, rerender } = render(row('truncate'));
     const input = screen.getByRole('textbox', { name: 'Filter text' });
     await user.type(input, 'Long label');

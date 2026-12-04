@@ -41,14 +41,15 @@ export interface PdfZoomState {
   setZoom: (zoom: PdfZoom) => void;
 }
 
+const sumPixels = (...values: string[]) =>
+  values.reduce((total, value) => total + (Number.parseFloat(value) || 0), 0);
+
 function measurePadding(element: HTMLElement | null): PdfSize {
   if (!element) return { width: 0, height: 0 };
   const style = getOwnerWindow(element).getComputedStyle(element);
-  const sum = (...values: string[]) =>
-    values.reduce((total, value) => total + (Number.parseFloat(value) || 0), 0);
   return {
-    width: sum(style.paddingLeft, style.paddingRight),
-    height: sum(style.paddingTop, style.paddingBottom),
+    width: sumPixels(style.paddingLeft, style.paddingRight),
+    height: sumPixels(style.paddingTop, style.paddingBottom),
   };
 }
 

@@ -113,6 +113,12 @@ interface ModifiedEvent {
   stopPropagation(): void;
 }
 
+const blockModifiedPress = (event: ModifiedEvent) => {
+  if (!event.shiftKey && !event.altKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 /**
  * Capture handlers that take a step button's press with Shift or Alt held from React Aria, which
  * would step by `step`, and step by `largeStep` or `smallStep` instead, once per press, through
@@ -131,11 +137,6 @@ export function toModifiedPressProps(
     const size = modifierStep(event, steps);
     if (size !== undefined && !isLocked(state)) onStep(size);
   };
-  const block = (event: ModifiedEvent) => {
-    if (!event.shiftKey && !event.altKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
   return {
     onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
       if (event.button === 0) take(event);
@@ -146,13 +147,13 @@ export function toModifiedPressProps(
     },
     onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (event.detail === 0) take(event);
-      else block(event);
+      else blockModifiedPress(event);
     },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Enter' || event.key === ' ') take(event);
     },
     onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') block(event);
+      if (event.key === 'Enter' || event.key === ' ') blockModifiedPress(event);
     },
   };
 }

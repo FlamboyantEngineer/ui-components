@@ -28,6 +28,10 @@ function itemOf(label: string): HTMLElement {
 const statuses = () =>
   screen.getAllByRole('listitem').map((row) => row.getAttribute('data-status'));
 
+const label = (name: string) => htmlElement(itemOf(name).querySelector('.ui-steps__label'));
+
+const marker = (label: string) => itemOf(label).querySelector('.ui-steps__marker');
+
 describe('Steps', () => {
   it('UIC-STEPS-1.1 renders an ordered list with a marker, text and connector per step', () => {
     const { container } = render(<Steps items={items} currentKey="prepare" />);
@@ -121,7 +125,6 @@ describe('Steps', () => {
         />
       </I18nProvider>,
     );
-    const marker = (label: string) => itemOf(label).querySelector('.ui-steps__marker');
     expect(marker('Upload')?.querySelector('[data-glyph="check"]')).not.toBeNull();
     expect(marker('Prepare')?.querySelector('[data-glyph="error"]')).not.toBeNull();
     expect(marker('Review')?.querySelector('[data-glyph="minus"]')).not.toBeNull();
@@ -152,7 +155,6 @@ describe('Steps', () => {
     expect(list).toHaveAttribute('data-density', 'compact');
     expect(container.querySelector('.ui-steps__description')).toBeNull();
     expect(container.querySelector('.ui-steps__optional')).toBeNull();
-    const label = (name: string) => htmlElement(itemOf(name).querySelector('.ui-steps__label'));
     expect(label('Prepare').parentElement).toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement).not.toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement?.style.position).toBe('absolute');

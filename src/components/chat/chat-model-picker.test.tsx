@@ -73,6 +73,10 @@ function renderStored(storage: UiStorage, props: Partial<ChatModelPickerProps> =
   return { ...view, user };
 }
 
+const picker = (pickerModels: ChatModelOption[]) => (
+  <MessageComposer endControls={<ChatModelPicker models={pickerModels} efforts={efforts} />} />
+);
+
 describe('ChatModelPicker', () => {
   it('UIC-CHAT-22.1 ships from the package root without ProseMirror', () => {
     const root = readFileSync(join(process.cwd(), 'src/index.ts'), 'utf8');
@@ -188,9 +192,6 @@ describe('ChatModelPicker', () => {
 
   it('UIC-CHAT-22.5 shows its icon alone while the composer is compact and is disabled with it', () => {
     const row = installComposerRow();
-    const picker = (pickerModels: ChatModelOption[]) => (
-      <MessageComposer endControls={<ChatModelPicker models={pickerModels} efforts={efforts} />} />
-    );
     const { container, rerender } = render(picker(models));
     row.resize(container, 100, 300);
     const root = container.querySelector('.ui-chat-model-picker');

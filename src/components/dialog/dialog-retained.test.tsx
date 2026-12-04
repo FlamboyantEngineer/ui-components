@@ -117,7 +117,7 @@ describe('Dialog retention', () => {
 
   it('UIC-DIALOG-9.3 keeps focus in the leaving dialog until its exit ends, then returns it', async () => {
     const user = userEvent.setup();
-    let finish = () => {};
+    let finish!: () => void;
     const exit = new Promise<void>((resolve) => {
       finish = resolve;
     });

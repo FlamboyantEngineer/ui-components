@@ -191,7 +191,7 @@ describe('RichMessageComposer paste', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.12 pastes plain text at once and replaces it with a later answer, as its own undo step', async () => {
-    let resolve: (fragment: MessageComposerMessage | null) => void = () => undefined;
+    let resolve!: (fragment: MessageComposerMessage | null) => void;
     const onPaste = vi.fn(
       () =>
         new Promise<MessageComposerMessage | null>((settle) => {

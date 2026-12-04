@@ -48,6 +48,17 @@ const hotelsTrigger = () => screen.getByRole('button', { name: /^Search hotels/ 
 
 const hotelsError = () => screen.getByText('The hotel service timed out.');
 
+const view = (status: ChatToolCallPart['status'], isStreaming = true) => (
+  <ChatParts
+    parts={[
+      reasoning(),
+      call({ status, approval: status === 'succeeded' ? { decision: 'approved' } : {} }),
+    ]}
+    isStreaming={isStreaming}
+    onApprove={vi.fn()}
+  />
+);
+
 describe('ChatParts', () => {
   it('UIC-CHAT-25.1 UIC-CHAT-25.3 renders the parts in order in its root', () => {
     const { container } = render(
@@ -242,16 +253,6 @@ describe('ChatParts', () => {
 
   it('UIC-CHAT-29.3 keeps a reopened group open once the reader decides', async () => {
     const user = userEvent.setup();
-    const view = (status: ChatToolCallPart['status'], isStreaming = true) => (
-      <ChatParts
-        parts={[
-          reasoning(),
-          call({ status, approval: status === 'succeeded' ? { decision: 'approved' } : {} }),
-        ]}
-        isStreaming={isStreaming}
-        onApprove={vi.fn()}
-      />
-    );
     const { container, rerender } = render(view('running'));
     await user.click(stepsTrigger(container));
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');

@@ -37,7 +37,7 @@ describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 handles a queued read rejection while an earlier validator waits', async () => {
     const user = userEvent.setup();
     const report = vi.fn();
-    let finishValidation: (value: null) => void = () => {};
+    let finishValidation!: (value: null) => void;
     const validate = () =>
       new Promise<null>((resolve) => {
         finishValidation = resolve;
@@ -72,8 +72,8 @@ describe('FileUpload asynchronous intake', () => {
     async (outcome) => {
       const user = userEvent.setup();
       const report = vi.fn();
-      let finishRead: (entries: object[]) => void = () => {};
-      let failRead: (error: unknown) => void = () => {};
+      let finishRead!: (entries: object[]) => void;
+      let failRead!: (error: unknown) => void;
       let hasRead = false;
       const first = new File(['first'], 'First.txt');
       const second = new File(['second'], 'Second.txt');
@@ -201,7 +201,7 @@ describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 abandons a folder read when the upload locks, even after it unlocks', async () => {
     const onSelect = vi.fn();
     const onError = vi.fn();
-    let rejectRead: (error: unknown) => void = () => {};
+    let rejectRead!: (error: unknown) => void;
     const transfer = unreadableDirectory(null);
     transfer.items[0] = {
       kind: 'file',

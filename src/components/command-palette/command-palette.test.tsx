@@ -99,6 +99,10 @@ function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: 
   return <CommandPalette items={entries} isOpen={isOpen} defaultPath={[]} />;
 }
 
+function items() {
+  return screen.getAllByRole('menuitem').map((item) => item.textContent);
+}
+
 describe('CommandPalette', () => {
   it('UIC-COMMAND-PALETTE-1.1 renders nothing while closed and the dialog parts while open', () => {
     const { rerender } = render(<CommandPalette items={commands} />);
@@ -548,10 +552,6 @@ describe('CommandPalette', () => {
         ],
       },
     ];
-
-    function items() {
-      return screen.getAllByRole('menuitem').map((item) => item.textContent);
-    }
 
     it('UIC-COMMAND-PALETTE-2.7 finds a command by its keyword without changing its name', async () => {
       const user = userEvent.setup();

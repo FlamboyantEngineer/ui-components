@@ -153,7 +153,7 @@ describe('RichMessageComposer handle', () => {
       'draft',
       JSON.stringify({ text: '@Ana Lopez ', tokens: [{ ...ana, start: 0, end: 10 }] }),
     );
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const user = userEvent.setup();
     const handle = createRef<MessageComposerHandle>();
     const onSubmit = () =>

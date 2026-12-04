@@ -87,13 +87,21 @@ function RestoredCaretEditor({ completions }: { completions: CompletionSource })
   );
 }
 
+const source: CompletionSource = ({ value, caret }) => {
+  const from = value.lastIndexOf('"', caret - 1);
+  return from === -1
+    ? []
+    : { from, to: caret + 1, options: [{ label: '"apple"' }, { label: '"pear"' }] };
+};
+
+const completions: CompletionSource = ({ caret }) => ({
+  options: [{ label: caret === 0 ? 'At the start' : 'At the end' }],
+  filter: false,
+});
+
 describe('CodeEditor completion sources', () => {
   it('UIC-CODE-EDITOR-4.2 UIC-CODE-EDITOR-6.1 completes at the final restored caret of an editor input', async () => {
     const user = userEvent.setup();
-    const completions: CompletionSource = ({ caret }) => ({
-      options: [{ label: caret === 0 ? 'At the start' : 'At the end' }],
-      filter: false,
-    });
     render(<RestoredCaretEditor completions={completions} />);
     await user.type(input(), 'x');
     expect(await screen.findByRole('option', { name: 'At the start' })).toBeVisible();
@@ -147,12 +155,6 @@ describe('CodeEditor completion sources', () => {
 
   it('UIC-CODE-EDITOR-4.6 replaces the range a source names and filters by the text typed in it', async () => {
     const user = userEvent.setup();
-    const source: CompletionSource = ({ value, caret }) => {
-      const from = value.lastIndexOf('"', caret - 1);
-      return from === -1
-        ? []
-        : { from, to: caret + 1, options: [{ label: '"apple"' }, { label: '"pear"' }] };
-    };
     render(<Editor completions={source} initialValue={'""'} />);
     await user.click(input());
     await user.keyboard('{Home}{ArrowRight}p');

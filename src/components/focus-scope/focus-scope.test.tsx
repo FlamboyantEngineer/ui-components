@@ -74,6 +74,26 @@ function ArrowButtons() {
 const focused = (name: string) => screen.getByRole('button', { name });
 const field = (name: string) => screen.getByRole('textbox', { name });
 
+function Harness() {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {isOpen ? (
+        <FocusScope autoFocus initialFocus={closeRef}>
+          <input aria-label="City" />
+          <button type="button" ref={closeRef}>
+            Close
+          </button>
+        </FocusScope>
+      ) : null}
+    </>
+  );
+}
+
 describe('FocusScope', () => {
   it('UIC-FOCUS-SCOPE-1.1 UIC-FOCUS-SCOPE-2.1 wraps its content in one element with no role of its own', () => {
     const ref = createRef<HTMLDivElement>();
@@ -166,25 +186,6 @@ describe('FocusScope', () => {
 
   it('UIC-FOCUS-SCOPE-2.5 focuses initialFocus on mount ahead of autoFocus', async () => {
     const user = userEvent.setup();
-    function Harness() {
-      const closeRef = useRef<HTMLButtonElement>(null);
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Open
-          </button>
-          {isOpen ? (
-            <FocusScope autoFocus initialFocus={closeRef}>
-              <input aria-label="City" />
-              <button type="button" ref={closeRef}>
-                Close
-              </button>
-            </FocusScope>
-          ) : null}
-        </>
-      );
-    }
     render(<Harness />);
     await user.click(focused('Open'));
     expect(focused('Close')).toHaveFocus();

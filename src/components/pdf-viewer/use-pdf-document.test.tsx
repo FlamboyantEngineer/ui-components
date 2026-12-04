@@ -5,6 +5,8 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createEngine, renderViewer } from '../../../test/pdf-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
+const address = () => new URL('/files/Report.pdf', 'https://example.test/');
+
 describe('PdfViewer document', () => {
   it('UIC-PDF-VIEWER-1.5 opens the document with the loader options', async () => {
     const documentOptions = {
@@ -26,7 +28,6 @@ describe('PdfViewer document', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 keeps the document open across new URL objects for the same address', async () => {
-    const address = () => new URL('/files/Report.pdf', 'https://example.test/');
     const { engine, update } = renderViewer({ source: address() });
     await screen.findAllByRole('presentation');
     expect(engine.getDocument).toHaveBeenCalledExactlyOnceWith({

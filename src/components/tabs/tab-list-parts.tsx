@@ -161,12 +161,13 @@ interface TabListPartsProps extends BaseProps {
   children: ReactNode;
 }
 
+const isAction = (target: EventTarget) =>
+  isElement(target) && Boolean(target.closest('.ui-tabs__action'));
+
 /** Leave ordinary parts to their own keys and let browser Tab order visit their controls. */
 export function withTabActionEvents(
   props: JSX.IntrinsicElements['div'],
 ): JSX.IntrinsicElements['div'] {
-  const isAction = (target: EventTarget) =>
-    isElement(target) && Boolean(target.closest('.ui-tabs__action'));
   return {
     ...props,
     onFocus: (event) => {

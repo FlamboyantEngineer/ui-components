@@ -152,7 +152,7 @@ describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-21.7 refuses its menu while its own action runs, and opens it once the action settles', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    let settle: () => void = () => undefined;
+    let settle!: () => void;
     const onPress = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -185,7 +185,7 @@ describe('Button refusing a trigger it sits in', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     const onError = vi.fn();
-    let fail: (reason: Error) => void = () => undefined;
+    let fail!: (reason: Error) => void;
     const onPress = () =>
       new Promise<void>((_resolve, reject) => {
         fail = reject;
@@ -237,7 +237,7 @@ describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-21.7 stays shut when a running action is followed by the button being disabled', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    let settle: () => void = () => undefined;
+    let settle!: () => void;
     const onPress = () =>
       new Promise<void>((resolve) => {
         settle = resolve;

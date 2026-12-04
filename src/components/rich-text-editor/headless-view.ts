@@ -43,18 +43,19 @@ export function isRichTextHeadlessDomError(error: unknown): error is RichTextHea
   return error instanceof Error && error.name === headlessDomErrorName;
 }
 
+const doNothing = () => undefined;
+
 /**
  * A stand-in for the view's element: not an element, and every listener, class and query on it
  * does nothing, so a plugin view that listens to its editor's element runs unchanged.
  */
 export function createHeadlessDom() {
-  const none = () => undefined;
   return {
     nodeType: 0,
     isConnected: false,
-    classList: { add: none, remove: none, toggle: () => false, contains: () => false },
-    addEventListener: none,
-    removeEventListener: none,
+    classList: { add: doNothing, remove: doNothing, toggle: () => false, contains: () => false },
+    addEventListener: doNothing,
+    removeEventListener: doNothing,
     contains: () => false,
     querySelector: () => null,
     querySelectorAll: () => [],

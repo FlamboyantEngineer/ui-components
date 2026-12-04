@@ -119,6 +119,12 @@ function Inspector({ query }: { query: string }) {
   );
 }
 
+const panel = (query: string, clear?: () => void) => (
+  <PropertyScope query={query} onClear={clear}>
+    <PropertyRow label="Color">red</PropertyRow>
+  </PropertyScope>
+);
+
 describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.1 hides rows whose path, label and keywords miss a term, keeping them mounted', async () => {
     const user = userEvent.setup();
@@ -246,11 +252,6 @@ describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.4 reports a query nothing matches and offers to clear it', async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();
-    const panel = (query: string, clear?: () => void) => (
-      <PropertyScope query={query} onClear={clear}>
-        <PropertyRow label="Color">red</PropertyRow>
-      </PropertyScope>
-    );
     const { container, rerender } = render(panel('', onClear));
     const status = screen.getByRole('status');
     expect(status).toHaveClass('ui-property-scope__status');

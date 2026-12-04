@@ -105,6 +105,8 @@ function offeredKinds(kinds: readonly RelationMatrixKind[] | undefined, strings:
   return kinds?.length ? kinds : [{ id: '', label: strings.related }];
 }
 
+const relationKind = (relation: RelationMatrixRelation | null) => relation?.kind ?? '';
+
 /**
  * A cell's menu: one check item per kind, checked for the cell's own (choosing it again removes
  * the relation), then Remove relation, unavailable on an empty cell.
@@ -117,12 +119,11 @@ function cellMenu(
   const { row, column } = { row: target.row.id, column: target.column.id };
   const relation = options.index.get(row, column) ?? null;
   const kinds = offeredKinds(options.kinds, strings);
-  const kindOf = (relation: RelationMatrixRelation | null) => relation?.kind ?? '';
   const entries: MenuEntry[] = kinds.map((kind) => ({
     id: `kind:${kind.id}`,
     label: kind.label,
     icon: ('glyph' in kind ? kind.glyph : undefined) ?? CheckGlyph,
-    isSelected: relation !== null && kindOf(relation) === kind.id,
+    isSelected: relation !== null && relationKind(relation) === kind.id,
   }));
   entries.push(separator('cell-separator'), {
     id: 'remove',
@@ -132,7 +133,7 @@ function cellMenu(
   });
   const onAction = (key: Key) => {
     const kind = String(key).slice('kind:'.length);
-    const isSame = relation !== null && kindOf(relation) === kind;
+    const isSame = relation !== null && relationKind(relation) === kind;
     const next: RelationMatrixRelation | null =
       key === 'remove' || isSame ? null : { row, column, ...(kind ? { kind } : {}) };
     options.onRelationChange?.({ row, column, relation: next });
