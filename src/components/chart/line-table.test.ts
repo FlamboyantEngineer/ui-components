@@ -25,7 +25,7 @@ describe('toLineTable', () => {
             id: 'a',
             label: 'First',
             points: [
-              { x: 2, y: NaN },
+              { x: 2, y: Number.NaN },
               { x: 2, y: 7 },
               { x: 0, y: 3 },
               { x: 'bad', y: 4 },

@@ -267,7 +267,9 @@ async function waitForServer(url) {
     } catch {
       // The server is still starting.
     }
-    await new Promise((done) => setTimeout(done, 200));
+    await new Promise((done) => {
+      setTimeout(done, 200);
+    });
   }
   throw new Error(`${url} did not answer`);
 }

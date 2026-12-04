@@ -8,7 +8,10 @@ import { expect, matrixCell, test } from './fixtures.js';
 async function bringIntoView(page: Page, trigger: Locator) {
   await trigger.scrollIntoViewIfNeeded();
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 }
 

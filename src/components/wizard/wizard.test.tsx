@@ -310,7 +310,10 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.2 keeps Next pending while an asynchronous check runs', async () => {
     let settle: (value: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (settle = resolve));
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     const onCurrentKeyChange = vi.fn();
     const { container } = render(
       <Wizard
@@ -335,7 +338,12 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
     let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -346,7 +354,12 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
     let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     const { container } = render(<Wizard steps={tripSteps()} onFinish={onFinish} />);
     await passCity();
     await userEvent.click(action('Skip'));
@@ -401,7 +414,12 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.7 does not finish from a finish the wizard left', async () => {
     let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     const props = { 'aria-label': 'Plan a trip', steps: tripSteps(), onFinish };
     const { container, rerender } = render(<Wizard {...props} currentKey="summary" />);
     await userEvent.click(action('Finish'));
@@ -431,7 +449,9 @@ describe('Wizard', () => {
     let signal: AbortSignal | undefined;
     const validate = (next: AbortSignal) => {
       signal = next;
-      return new Promise<boolean>((resolve) => (settle = resolve));
+      return new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     };
     const onFinish = vi.fn();
     const { unmount } = renderWizard({
@@ -450,7 +470,9 @@ describe('Wizard', () => {
   it('UIC-WIZARD-2.6 drops a pending check once a controlled wizard shows another step', async () => {
     const checks: { settle: (value: boolean | string) => void; signal: AbortSignal }[] = [];
     const validate = (signal: AbortSignal) =>
-      new Promise<boolean | string>((resolve) => checks.push({ settle: resolve, signal }));
+      new Promise<boolean | string>((resolve) => {
+        checks.push({ settle: resolve, signal });
+      });
     const onCurrentKeyChange = vi.fn();
     const steps = tripSteps({ note: { validate } });
     const { rerender, container } = render(
@@ -472,7 +494,10 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.6 keeps a check running when equal steps are given again', async () => {
     let pass: (result: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (pass = resolve));
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        pass = resolve;
+      });
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -496,7 +521,10 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.6 ignores a late refusal or error from a check whose workflow was replaced', async () => {
     let refuse: (error: Error) => void = () => {};
-    const validate = () => new Promise<boolean>((_, reject) => (refuse = reject));
+    const validate = () =>
+      new Promise<boolean>((_, reject) => {
+        refuse = reject;
+      });
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -521,7 +549,12 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.6 lets a started finish run while ignoring its outcome after the wizard leaves it', async () => {
     let fail: (error: Error) => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          fail = reject;
+        }),
+    );
     const { unmount } = renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -532,7 +565,10 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.6 finishes a passed check through the workflow it checked, not a replacement', async () => {
     let settleA: (value: boolean) => void = () => {};
-    const validateA = () => new Promise<boolean>((resolve) => (settleA = resolve));
+    const validateA = () =>
+      new Promise<boolean>((resolve) => {
+        settleA = resolve;
+      });
     const validateB = vi.fn(() => false);
     const onFinishA = vi.fn();
     const onFinishB = vi.fn();
@@ -557,7 +593,9 @@ describe('Wizard', () => {
       signal: AbortSignal;
     }[] = [];
     const validate = (signal: AbortSignal) =>
-      new Promise<boolean>((settle, fail) => checks.push({ settle, fail, signal }));
+      new Promise<boolean>((settle, fail) => {
+        checks.push({ settle, fail, signal });
+      });
     const onFinish = vi.fn();
     const record = (id: string) => (
       <Wizard
@@ -584,7 +622,10 @@ describe('Wizard', () => {
 
   it('UIC-WIZARD-2.6 keeps a check running through ordinary rerenders with new steps and callbacks', async () => {
     let settle: (value: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (settle = resolve));
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     const finishes: number[] = [];
     const view = (round: number) => (
       <Wizard

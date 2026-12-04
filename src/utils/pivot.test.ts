@@ -83,7 +83,7 @@ describe('pivot', () => {
   it('UIC-PIVOT-TABLE-1.1 reads NaN and infinite values as text, apart from the empty group', () => {
     const records = [
       { kind: null, n: 1 },
-      { kind: NaN, n: 2 },
+      { kind: Number.NaN, n: 2 },
       { kind: Infinity, n: 3 },
       { kind: -Infinity, n: 4 },
     ];

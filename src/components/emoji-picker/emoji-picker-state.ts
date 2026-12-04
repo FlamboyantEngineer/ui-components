@@ -89,7 +89,7 @@ interface EmojiSearchState {
   isSearching: boolean;
   /** The best matches for the query. */
   results: EmojiEntry[];
-  setQuery(query: string): void;
+  setQuery: (query: string) => void;
 }
 
 interface ChooseEmojiOptions extends EmojiChoiceHandlers, Pick<EmojiSources, 'recentEmoji'> {

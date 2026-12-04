@@ -124,7 +124,9 @@ function HelperChoices() {
             onConfirm: async () => {
               attempt += 1;
               add(`ship attempt ${String(attempt)}`);
-              await new Promise((resolve) => setTimeout(resolve, 400));
+              await new Promise((resolve) => {
+                setTimeout(resolve, 400);
+              });
               if (attempt === 1) throw new Error('The van is full. Try again.');
             },
           });

@@ -221,7 +221,7 @@ describe('RelationColumns', () => {
 
   it('UIC-RELATION-COLUMNS-1.3 keeps a numeric NaN key in the path and as the current item', () => {
     const fruit = { id: 1, title: 'Fruit' };
-    const unknown = { id: NaN, title: 'Unknown' };
+    const unknown = { id: Number.NaN, title: 'Unknown' };
     const walk = (item: typeof fruit) => (
       <RelationColumns
         aria-label="Produce"
@@ -230,7 +230,7 @@ describe('RelationColumns', () => {
         getRelated={(entry, direction) =>
           entry.id === 1 && direction === 'downstream' ? [unknown] : []
         }
-        defaultPath={{ upstream: [], downstream: [NaN] }}
+        defaultPath={{ upstream: [], downstream: [Number.NaN] }}
       />
     );
     const { rerender, unmount } = render(walk(unknown));

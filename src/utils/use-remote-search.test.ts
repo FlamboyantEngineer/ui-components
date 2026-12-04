@@ -117,7 +117,9 @@ describe('useRemoteSearch', () => {
     const pending = new Map<string, (page: { items: string[]; cursor?: string }) => void>();
     const load = vi.fn<RemoteLoader<string>>(
       (query, _signal, cursor) =>
-        new Promise((resolve) => pending.set(`${query} ${cursor ?? 'first'}`, resolve)),
+        new Promise((resolve) => {
+          pending.set(`${query} ${cursor ?? 'first'}`, resolve);
+        }),
     );
     const { result } = renderHook(() => useRemoteSearch({ load, source: load, searchDelay: 0 }));
     act(() => result.current.searchNow('alpha'));

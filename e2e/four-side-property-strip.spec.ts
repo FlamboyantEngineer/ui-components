@@ -185,7 +185,10 @@ test.describe('Four Side Property Strip lab', () => {
         .nth(index)
         .evaluate((node) => {
           const rule = getComputedStyle(node, '::before');
-          return { style: rule.borderBottomStyle, radius: parseFloat(rule.borderBottomLeftRadius) };
+          return {
+            style: rule.borderBottomStyle,
+            radius: Number.parseFloat(rule.borderBottomLeftRadius),
+          };
         });
     expect((await bracketStyle('link=all start=none', 0)).style).toBe('dashed');
     expect((await bracketStyle('link=all start=both', 0)).style).toBe('solid');

@@ -42,11 +42,11 @@ export interface FieldReveal {
   isRevealed: boolean;
   isTouched: boolean;
   /** Focus has left the field. */
-  touch(): void;
+  touch: () => void;
   /** The value changed through the field. */
   markChanged(): void;
   /** Shows the validation now, whatever the mode. */
-  revealValidation(): void;
+  revealValidation: () => void;
 }
 
 const valid: FieldValidationResult = { validation: { status: 'valid' }, issues: [] };

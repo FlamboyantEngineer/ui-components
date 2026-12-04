@@ -180,9 +180,9 @@ test.describe('Number Field typed units', () => {
         await outside.scrollIntoViewIfNeeded();
         await page.evaluate(
           () =>
-            new Promise<void>((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-            ),
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            }),
         );
         await outside.click();
       } else {

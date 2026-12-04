@@ -52,13 +52,13 @@ export interface RemoteSearch<T> {
   /** The shortest query that searches. */
   minSearchLength: number;
   /** Searches `query` once typing pauses for the search delay. */
-  search(query: string): void;
+  search: (query: string) => void;
   /** Searches `query` at once, as when a list opens or the source changes. */
   searchNow(query: string): void;
   /** Stops pending work and keeps the results already shown. */
   cancel(): void;
   /** Loads the next page of the latest results. */
-  loadMore(): void;
+  loadMore: () => void;
 }
 
 const defaultSearchDelay = 240;

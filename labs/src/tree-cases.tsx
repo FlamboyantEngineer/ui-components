@@ -213,7 +213,9 @@ export function LoadingTree() {
     }
     if (region.id === 'east') {
       setEastRequests((count) => count + 1);
-      await new Promise<void>((resolve) => waiting.current.push(resolve));
+      await new Promise<void>((resolve) => {
+        waiting.current.push(resolve);
+      });
     }
     const children = towns(region);
     setRegions((current) =>

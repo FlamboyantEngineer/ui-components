@@ -5,12 +5,15 @@ import { armElementDrag, listenPointerRelease } from './pointer-drag.js';
 import { requireDefined } from './require-defined.js';
 
 /** Lets the task that dispatched the last event pass. */
-const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+const nextTask = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 describe('native drag lifecycle', () => {
   it('UIC-DRAG-INTERACTIONS-2.2 ignores another pointer and reports cancellation separately from release', async () => {
     const user = userEvent.setup();
-    render(<button>Drag</button>);
+    render(<button type="button">Drag</button>);
     const button = screen.getByRole('button', { name: 'Drag' });
     const onRelease = vi.fn();
     const onCancel = vi.fn();
@@ -27,7 +30,7 @@ describe('native drag lifecycle', () => {
 
   it('UIC-DRAG-INTERACTIONS-2.1 arms once, stays armed through native drag cancellation and disarms on drag end or release', async () => {
     const user = userEvent.setup();
-    render(<button>Drag</button>);
+    render(<button type="button">Drag</button>);
     const button = screen.getByRole('button', { name: 'Drag' });
     await user.pointer({ keys: '[MouseLeft>]', target: button });
     armElementDrag(button);
@@ -53,7 +56,7 @@ describe('native drag lifecycle', () => {
   });
 
   it('UIC-DRAG-INTERACTIONS-2.1 disarms a cancelled press that starts no drag, even once removed', async () => {
-    const { unmount } = render(<button>Drag</button>);
+    const { unmount } = render(<button type="button">Drag</button>);
     const button = screen.getByRole('button', { name: 'Drag' });
     const removeListener = vi.spyOn(button.ownerDocument, 'removeEventListener');
     armElementDrag(button);
@@ -78,7 +81,7 @@ describe('native drag lifecycle', () => {
     const outer = userEvent.setup();
     render(
       <>
-        <button>Outer</button>
+        <button type="button">Outer</button>
         <iframe title="Inner" />
       </>,
     );

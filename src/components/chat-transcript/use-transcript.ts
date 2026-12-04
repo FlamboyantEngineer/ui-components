@@ -65,9 +65,9 @@ export interface TranscriptModel {
   unreadCount: number;
   announcement: string;
   navigation: TranscriptNavigation;
-  onScroll(): void;
-  jumpToLatest(): void;
-  jumpToUnread(): void;
+  onScroll: () => void;
+  jumpToLatest: () => void;
+  jumpToUnread: () => void;
 }
 
 const initialUi: TranscriptUi = { isAway: false, unseenCount: 0, isUnreadAbove: false };

@@ -75,7 +75,7 @@ describe('linked measurements', () => {
     const result = readCursors([drawChannel(prepareChannel(data, 120), x)], [2, 4]);
     for (const reading of result.channels[0]?.samples ?? []) {
       expect(reading?.interpolated).toBe(true);
-      expect(reading?.y).toBeCloseTo(5 - 3 * Math.log10(reading?.x ?? NaN), 12);
+      expect(reading?.y).toBeCloseTo(5 - 3 * Math.log10(reading?.x ?? Number.NaN), 12);
     }
   });
 });

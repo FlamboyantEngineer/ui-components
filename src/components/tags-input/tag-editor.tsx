@@ -31,7 +31,7 @@ export interface TagEditing {
   issue: FieldIssue | null;
   /** Opens the tag at `index` for editing; `false` when editing is off or there is no such tag. */
   open(index: number): boolean;
-  changeDraft(draft: string): void;
+  changeDraft: (draft: string) => void;
   /**
    * Ends the open edit: with `accept` the draft replaces the tag, unless the field refuses it, when
    * a `keepOpen` edit stays open with its refusal. `true` once the edit has ended.

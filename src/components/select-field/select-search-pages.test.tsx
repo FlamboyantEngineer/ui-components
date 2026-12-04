@@ -54,7 +54,9 @@ describe('SelectField pages of replaced searches', () => {
     const pending = new Map<string, (result: Awaited<ReturnType<SelectFieldLoader>>) => void>();
     const loadItems = vi.fn<SelectFieldLoader>(
       (query, _signal, cursor) =>
-        new Promise((resolve) => pending.set(`${query} ${cursor ?? 'first'}`, resolve)),
+        new Promise((resolve) => {
+          pending.set(`${query} ${cursor ?? 'first'}`, resolve);
+        }),
     );
     render(<SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />);
     await user.click(screen.getByRole('button', { name: /Words$/ }));

@@ -28,7 +28,7 @@ export interface RichTextController {
   /** Runs the command at the selection; returns whether it ran. */
   run(command: RichTextCommand): boolean;
   /** Moves focus into the document, keeping its selection. */
-  focus(): void;
+  focus: () => void;
 }
 
 /**

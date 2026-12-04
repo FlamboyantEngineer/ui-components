@@ -19,15 +19,15 @@ export interface CodeSearchModel {
   current: number;
   findRef: RefObject<HTMLInputElement | null>;
   /** Opens the panel with the selected text as the query and moves focus to the find box. */
-  open(): void;
+  open: () => void;
   /** Closes the panel and returns focus to the text area with the current match selected. */
-  close(): void;
-  setQuery(query: string): void;
-  setReplacement(replacement: string): void;
+  close: () => void;
+  setQuery: (query: string) => void;
+  setReplacement: (replacement: string) => void;
   /** Moves to the next (1) or previous (-1) match, wrapping around. */
   step(delta: 1 | -1): void;
-  replace(): void;
-  replaceAll(): void;
+  replace: () => void;
+  replaceAll: () => void;
 }
 
 /** The first match that starts at or after `offset`, wrapping to the first. */

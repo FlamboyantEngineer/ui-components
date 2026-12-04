@@ -287,7 +287,9 @@ describe('Field form association', () => {
     expect(owner().checkValidity()).toBe(false);
     await act(async () => {
       owner().reset();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(screen.getByRole('textbox', { name: 'Code' })).toHaveValue('ab');
     expect(entries()).toEqual([

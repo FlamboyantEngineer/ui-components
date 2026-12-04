@@ -81,7 +81,10 @@ describe('CopyButton', () => {
     let refuseEarlier: ((error: Error) => void) | undefined;
     vi.spyOn(navigator.clipboard, 'writeText')
       .mockImplementationOnce(
-        () => new Promise<void>((_resolve, reject) => (refuseEarlier = reject)),
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            refuseEarlier = reject;
+          }),
       )
       .mockResolvedValueOnce();
     const onCopy = vi.fn();
@@ -104,7 +107,10 @@ describe('CopyButton', () => {
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockImplementationOnce(
-        () => new Promise<void>((_resolve, reject) => (refuseEarlier = reject)),
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            refuseEarlier = reject;
+          }),
       )
       .mockResolvedValueOnce();
     const onCopy = vi.fn();

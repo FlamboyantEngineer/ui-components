@@ -673,7 +673,10 @@ describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-2.6 UIC-FILE-UPLOAD-2.7 keeps overlapping offers with a later check within the count limit', async () => {
     const user = userEvent.setup();
     const onReject = vi.fn();
-    const validate = () => new Promise<null>((resolve) => setTimeout(() => resolve(null), 20));
+    const validate = () =>
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), 20);
+      });
     const { container } = render(
       <ListingOwner maxFiles={1} validate={validate} onReject={onReject} />,
     );
@@ -809,7 +812,9 @@ describe('FileUpload', () => {
     let answer: (message: string | null) => void = () => undefined;
     const validate = (candidate: File) => {
       if (candidate.name === 'slow.txt')
-        return new Promise<string | null>((resolve) => (answer = resolve));
+        return new Promise<string | null>((resolve) => {
+          answer = resolve;
+        });
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return null;
     };
@@ -846,7 +851,9 @@ describe('FileUpload', () => {
     let answer: (message: string | null) => void = () => undefined;
     const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
-      return new Promise<string | null>((resolve) => (answer = resolve));
+      return new Promise<string | null>((resolve) => {
+        answer = resolve;
+      });
     };
     const { container, unmount } = render(
       <FileUpload label="Attach" validate={validate} onSelect={onSelect} onReject={onReject} />,
@@ -864,7 +871,12 @@ describe('FileUpload', () => {
     const onSelect = vi.fn();
     const onReject = vi.fn();
     let answer: (message: string | null) => void = () => undefined;
-    const validate = vi.fn(() => new Promise<string | null>((resolve) => (answer = resolve)));
+    const validate = vi.fn(
+      () =>
+        new Promise<string | null>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const { container, unmount } = render(
       <FileUpload
         label="Attach"
@@ -892,7 +904,10 @@ describe('FileUpload', () => {
       const onSelect = vi.fn();
       const onReject = vi.fn();
       const answers: Array<(message: string | null) => void> = [];
-      const validate = () => new Promise<string | null>((resolve) => answers.push(resolve));
+      const validate = () =>
+        new Promise<string | null>((resolve) => {
+          answers.push(resolve);
+        });
       const props = { label: 'Attach', allowsMultiple: true, validate, onSelect, onReject };
       const { container, rerender } = render(<FileUpload {...props} />);
       await user.upload(chooser(container), [
@@ -919,7 +934,10 @@ describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-2.7 hands an answer to the callbacks the upload renders with now', async () => {
     const user = userEvent.setup();
     let answer: (message: string | null) => void = () => undefined;
-    const validate = () => new Promise<string | null>((resolve) => (answer = resolve));
+    const validate = () =>
+      new Promise<string | null>((resolve) => {
+        answer = resolve;
+      });
     const first = vi.fn();
     const second = vi.fn();
     const { container, rerender } = render(

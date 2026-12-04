@@ -88,11 +88,11 @@ describe('ChatMessage name, presence and grouping', () => {
           time={time}
           getNow={getNow}
           groupPosition="middle"
-          actions={<button>Copy</button>}
+          actions={<button type="button">Copy</button>}
         >
           Two crates were cold.
         </ChatMessage>
-        <button>After</button>
+        <button type="button">After</button>
       </>,
     );
     const message = messageElement(container);
@@ -426,7 +426,7 @@ describe('ChatMessage markers, quote and slots', () => {
         quote={{ authorName: 'Ana Lopez', excerpt: 'Lunch?' }}
         reactions={<span>👍 2</span>}
         readers={<span>Seen by Ana</span>}
-        actions={<button>Copy</button>}
+        actions={<button type="button">Copy</button>}
       >
         The secret plan.
       </ChatMessage>,
@@ -478,7 +478,7 @@ describe('ChatMessage markers, quote and slots', () => {
       <ChatMessage
         reactions={<span>👍 2</span>}
         readers={<span>Seen by Ana</span>}
-        actions={<button>Copy</button>}
+        actions={<button type="button">Copy</button>}
       >
         Done.
       </ChatMessage>,

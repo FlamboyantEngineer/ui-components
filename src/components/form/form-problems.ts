@@ -19,9 +19,9 @@ export interface FormProblem {
 
 /** The fields' problems in document order, and a subscription to their changes. */
 export interface FormProblemSource {
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** The same list until a field's problems change. */
-  getProblems(): readonly FormProblem[];
+  getProblems: () => readonly FormProblem[];
 }
 
 /** The source the form updates: it reads the fields again after each notification, when asked. */

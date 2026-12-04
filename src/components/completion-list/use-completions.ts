@@ -60,10 +60,10 @@ export interface CompletionsModel {
    * Hears whether the list is on screen, from its `onShownChange`: Enter and Tab insert only an
    * option the reader can see. It renders nothing.
    */
-  setShown(isShown: boolean): void;
+  setShown: (isShown: boolean) => void;
   apply(option: Completion): void;
   /** Looks the completions up for the caret after it moved. */
-  track(reason: CompletionReason): void;
+  track: (reason: CompletionReason) => void;
   /** Renders again so the list follows the caret, as after the control scrolled. */
   reposition(): void;
   close(): void;

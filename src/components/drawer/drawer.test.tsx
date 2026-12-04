@@ -39,7 +39,9 @@ async function settle() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 60);
+    });
   });
 }
 

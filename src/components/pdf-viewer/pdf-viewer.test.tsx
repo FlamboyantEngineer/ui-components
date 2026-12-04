@@ -331,8 +331,12 @@ describe('PdfViewer', () => {
     async () => {
       const download = vi.fn();
       await renderReady({
-        actions: <button onClick={download}>Download</button>,
-        leadingActions: <button>Outline</button>,
+        actions: (
+          <button type="button" onClick={download}>
+            Download
+          </button>
+        ),
+        leadingActions: <button type="button">Outline</button>,
         renderPageOverlay: () => null,
         defaultSidebarOpen: true,
       });

@@ -116,7 +116,7 @@ function LiveThread() {
   };
   // Edits and deletes reach the host after a moment, and fail while the failure switch is on.
   const settle = (change: () => void) =>
-    new Promise<void>((resolve, reject) =>
+    new Promise<void>((resolve, reject) => {
       setTimeout(() => {
         if (failNext) {
           reject(new Error('The change could not be saved. Try again.'));
@@ -124,8 +124,8 @@ function LiveThread() {
         }
         change();
         resolve();
-      }, 600),
-    );
+      }, 600);
+    });
   const isMine = (comment: LabComment) => canChange && comment.author === maria;
   return (
     <div>

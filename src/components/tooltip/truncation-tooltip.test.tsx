@@ -359,7 +359,12 @@ describe('TruncationTooltip', () => {
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expectHooksMatchSpec(container, 'TOOLTIP', { slots: ['ui-truncation-tooltip__toggle'] });
     await user.hover(text as Element);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 600);
+        }),
+    );
     expect(tooltip()).toBeNull();
 
     await user.click(less);

@@ -38,13 +38,13 @@ export interface LinearScale {
   readonly domain: ScaleInterval;
   readonly range: ScaleInterval;
   /** The position of a value; `NaN` for a value that is not a finite number. */
-  map(value: number): number;
+  map: (value: number) => number;
   /** The value at a position; `NaN` for a position that is not a finite number. */
-  invert(position: number): number;
+  invert: (position: number) => number;
   /** Round values a nice step apart inside the domain, in increasing order. */
   ticks(): Array<ScaleTick<number>>;
   /** A value as a tick label. */
-  format(value: number): string;
+  format: (value: number) => string;
 }
 
 const defaultTickCount = 5;

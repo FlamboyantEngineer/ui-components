@@ -265,7 +265,9 @@ describe('CompletionList', () => {
     fireEvent.scroll(screen.getByRole('region', { name: 'Mirror' }));
     expect(onOpenChange).not.toHaveBeenCalled();
     // The hold ends with the mirror's scroll.
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise((resolve) => {
+      setTimeout(resolve);
+    });
     fireEvent.scroll(screen.getByRole('region', { name: 'Editor' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });

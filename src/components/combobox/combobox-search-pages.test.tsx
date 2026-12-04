@@ -109,7 +109,9 @@ describe('Combobox pages of replaced searches', () => {
     const pending = new Map<string, (result: ComboboxPage) => void>();
     const loadItems = vi.fn<ComboboxLoader>(
       (query, _signal, cursor) =>
-        new Promise((resolve) => pending.set(`${query} ${cursor ?? 'first'}`, resolve)),
+        new Promise((resolve) => {
+          pending.set(`${query} ${cursor ?? 'first'}`, resolve);
+        }),
     );
     render(<Combobox label="Word" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());

@@ -8,7 +8,7 @@ describe('fromCollectionKey', () => {
       1,
       '1',
       0,
-      NaN,
+      Number.NaN,
       Infinity,
       -Infinity,
       '',

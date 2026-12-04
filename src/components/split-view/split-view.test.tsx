@@ -553,7 +553,9 @@ describe('SplitView reopening', () => {
         {...extra}
       >
         {ids.map((id) => (
-          <button key={id}>Pane {id}</button>
+          <button type="button" key={id}>
+            Pane {id}
+          </button>
         ))}
       </SplitView>
     );
@@ -886,7 +888,12 @@ describe('SplitView panes', () => {
         onCollapse={onCollapse}
         onExpand={onExpand}
       >
-        {[<p key="a">List</p>, <button key="b">Detail</button>]}
+        {[
+          <p key="a">List</p>,
+          <button type="button" key="b">
+            Detail
+          </button>,
+        ]}
       </SplitView>,
     );
     const detail = requireDefined(document.getElementById('detail'));

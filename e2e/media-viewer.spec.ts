@@ -298,7 +298,8 @@ test.describe('Media Viewer lab', () => {
       nodes.map((node) => {
         const frame = node.getBoundingClientRect();
         // A frame without content measures as NaN and fails the bounds below.
-        const content = node.firstElementChild?.getBoundingClientRect() ?? new DOMRect(NaN, NaN);
+        const content =
+          node.firstElementChild?.getBoundingClientRect() ?? new DOMRect(Number.NaN, Number.NaN);
         return {
           left: frame.left,
           right: frame.right,

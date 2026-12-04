@@ -663,7 +663,12 @@ describe('SegmentedChoice', () => {
 
     isCancelling = true;
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(
+      async () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
     expect(data()).toEqual(['view=week', 'filter=month', 'days=day']);
 
     isCancelling = false;

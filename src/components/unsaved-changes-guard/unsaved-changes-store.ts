@@ -29,15 +29,15 @@ export interface UnsavedChangesStore {
   /** Removes the registration under `key`, and only it. */
   delete(key: string): void;
   /** The same object until the summary changes. */
-  getSummary(): UnsavedChangesSummary;
-  subscribe(listener: () => void): () => void;
+  getSummary: () => UnsavedChangesSummary;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Saves every dirty source, one after another; rejects with the first failure, or with an error
    * `isUnsavable` recognizes at a dirty source that cannot save.
    */
-  save(): Promise<void>;
+  save: () => Promise<void>;
   /** Discards every dirty source, one after another. */
-  discard(): Promise<void>;
+  discard: () => Promise<void>;
 }
 
 const unsavable = Symbol('unsavable');

@@ -108,7 +108,10 @@ describe('copy signal', () => {
     const controller = new AbortController();
     let refuse: ((error: Error) => void) | undefined;
     const clipboard = {
-      writeText: () => new Promise<void>((_resolve, reject) => (refuse = reject)),
+      writeText: () =>
+        new Promise<void>((_resolve, reject) => {
+          refuse = reject;
+        }),
     };
     const copy = copyText('Oslo', { clipboard, signal: controller.signal });
     controller.abort();
@@ -238,7 +241,9 @@ describe('copyImage', () => {
       }),
     };
     let finish: (blob: Blob) => void = () => undefined;
-    const image = new Promise<Blob>((resolve) => (finish = resolve));
+    const image = new Promise<Blob>((resolve) => {
+      finish = resolve;
+    });
     const copied = copyImage(image, {
       clipboard,
       ClipboardItem: Item,

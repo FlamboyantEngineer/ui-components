@@ -357,7 +357,10 @@ const actionPlaces: Place[] = [
   },
 ];
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 export function NestedRowActions() {
   const [rows, setRows] = useState(actionPlaces);

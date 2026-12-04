@@ -45,7 +45,7 @@ type FileDecision = { file: File; reason?: undefined } | FileRejection;
 
 interface FileIntakeCapacity {
   isCurrent(): boolean;
-  readRemaining(): number;
+  readRemaining: () => number;
   report(result: FilePartition): void;
 }
 

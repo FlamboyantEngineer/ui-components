@@ -14,7 +14,11 @@ installEditorDom();
 function CountingControl({ onRender }: { onRender: () => void }) {
   const { isCompact } = useMessageComposerControls();
   onRender();
-  return <button aria-label="Timer">{isCompact ? '⏱' : '⏱ Timer'}</button>;
+  return (
+    <button type="button" aria-label="Timer">
+      {isCompact ? '⏱' : '⏱ Timer'}
+    </button>
+  );
 }
 
 /** Counts reads of the composer row's content width, which measuring it takes. */

@@ -221,7 +221,12 @@ describe('FilterConditionFields', () => {
     expect(slot('value')).toHaveClass('ui-people-picker');
     const input = screen.getByRole('combobox', { name: 'Value' });
     await user.type(input, 'mar');
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        }),
+    );
     await user.click(await screen.findByRole('option', { name: /Maria Santos/ }));
     expect(onChange).toHaveBeenLastCalledWith({
       field: 'readers',
@@ -239,7 +244,12 @@ describe('FilterConditionFields', () => {
       />,
     );
     await user.type(screen.getByRole('combobox', { name: 'Value' }), 'ZOË');
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        }),
+    );
     expect(await screen.findByRole('option', { name: /Adler/ })).toBeInTheDocument();
   });
 

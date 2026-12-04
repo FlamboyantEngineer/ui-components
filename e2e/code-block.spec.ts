@@ -242,7 +242,7 @@ test.describe('Code Block lab', () => {
       (line) => line.getClientRects().length > 0 && line.getBoundingClientRect().height,
     );
     const lineHeight = await first.evaluate((line) =>
-      parseFloat(getComputedStyle(line).lineHeight),
+      Number.parseFloat(getComputedStyle(line).lineHeight),
     );
     expect(Number(rows)).toBeGreaterThan(lineHeight * 2);
     await expect(first.locator('.ui-code-block__line-number')).toHaveCount(1);

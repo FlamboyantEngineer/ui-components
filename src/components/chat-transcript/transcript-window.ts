@@ -11,7 +11,7 @@ export interface WindowRange {
 /** Heights of the children a virtualized transcript has measured, and the window they give. */
 export interface WindowModel {
   /** Records the gap spacers it renders, so measuring skips them. */
-  spacerRef(element: HTMLElement | null): void;
+  spacerRef: (element: HTMLElement | null) => void;
   /** Whether an element is one of those gap spacers. */
   isSpacer(element: Element): boolean;
   /** Measures the mounted children, given their keys in order. */

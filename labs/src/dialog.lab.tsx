@@ -141,7 +141,9 @@ function SaveForm() {
           isDisabled: name.trim() === '',
           onPress: async (close) => {
             try {
-              await new Promise<void>((finish, fail) => setRequest({ finish, fail }));
+              await new Promise<void>((finish, fail) => {
+                setRequest({ finish, fail });
+              });
             } finally {
               setRequest(null);
             }

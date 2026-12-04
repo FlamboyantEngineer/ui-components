@@ -84,7 +84,7 @@ describe('TimeZoneField', () => {
       <TimeZoneField
         label="Zone"
         zones={zones}
-        referenceDate={new Date(NaN)}
+        referenceDate={new Date(Number.NaN)}
         value="Asia/Kolkata"
       />,
     );

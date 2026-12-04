@@ -31,7 +31,7 @@ const names = (group: Element | null) =>
 function TimerControl() {
   const { isCompact, isDisabled } = useMessageComposerControls();
   return (
-    <button disabled={isDisabled} aria-label="Timer">
+    <button type="button" disabled={isDisabled} aria-label="Timer">
       {isCompact ? '⏱' : '⏱ Timer'}
     </button>
   );

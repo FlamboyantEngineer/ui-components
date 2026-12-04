@@ -248,7 +248,10 @@ const slowHostDelay = 1500;
 function SlowHistory() {
   const [shown, setShown] = useState(historyPage);
   const [isLoading, setIsLoading] = useState(false);
-  const wait = () => new Promise((resolve) => setTimeout(resolve, slowHostDelay));
+  const wait = () =>
+    new Promise((resolve) => {
+      setTimeout(resolve, slowHostDelay);
+    });
   const reload = async () => {
     setIsLoading(true);
     setShown(0);

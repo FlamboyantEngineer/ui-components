@@ -350,7 +350,12 @@ describe('CascaderField', () => {
     expect(trigger()).toHaveAccessibleName('Place Select an option');
     act(() => form?.reset());
     // The field resets once the form's reset event has passed.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        }),
+    );
     expect(trigger()).toHaveAccessibleName('Place North / Hills / Oak Rise');
     rerender(
       <form>

@@ -18,7 +18,9 @@ it('UIC-MESSAGE-1.1 keeps the article label, stream state, caller content and fo
     <Message aria-label="Reply" align="end" isStreaming>
       <MessageContent>Here is the result.</MessageContent>
       <MessageFooter>
-        <button onClick={copy}>Copy reply</button>
+        <button type="button" onClick={copy}>
+          Copy reply
+        </button>
       </MessageFooter>
     </Message>,
   );

@@ -60,7 +60,7 @@ describe('Button', () => {
   it('UIC-BUTTON-21.2 UIC-BUTTON-21.7 submits its form once per action, also during the pending delay', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
-    const onPress = vi.fn(() => new Promise<void>(() => undefined));
+    const onPress = vi.fn(() => new Promise<void>(() => {}));
     render(
       <form onSubmit={onSubmit}>
         <Button type="submit" pendingDelay={1000} onPress={onPress}>
@@ -98,7 +98,7 @@ describe('Button', () => {
     async ({ type, event }) => {
       const user = userEvent.setup();
       const onFormEvent = vi.fn((formEvent: React.FormEvent) => formEvent.preventDefault());
-      const onPress = vi.fn(() => new Promise<void>(() => undefined));
+      const onPress = vi.fn(() => new Promise<void>(() => {}));
       render(
         <form {...{ [event === 'submit' ? 'onSubmit' : 'onReset']: onFormEvent }}>
           <Button type={type} pendingDelay={500} onPress={onPress}>
@@ -121,7 +121,7 @@ describe('Button', () => {
   it('UIC-BUTTON-21.2 refuses a key press that follows the Enter press at once', async () => {
     const user = userEvent.setup({ delay: null });
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
-    const onPress = vi.fn(() => new Promise<void>(() => undefined));
+    const onPress = vi.fn(() => new Promise<void>(() => {}));
     render(
       <form onSubmit={onSubmit}>
         <Button type="submit" onPress={onPress}>

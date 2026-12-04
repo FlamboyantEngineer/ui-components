@@ -153,7 +153,12 @@ describe('Button refusing a trigger it sits in', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     let settle: () => void = () => undefined;
-    const onPress = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    const onPress = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     render(
       <InMenu
         onOpenChange={onOpenChange}
@@ -181,7 +186,10 @@ describe('Button refusing a trigger it sits in', () => {
     const onOpenChange = vi.fn();
     const onError = vi.fn();
     let fail: (reason: Error) => void = () => undefined;
-    const onPress = () => new Promise<void>((_resolve, reject) => (fail = reject));
+    const onPress = () =>
+      new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      });
     render(
       <InMenu
         onOpenChange={onOpenChange}
@@ -230,7 +238,10 @@ describe('Button refusing a trigger it sits in', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     let settle: () => void = () => undefined;
-    const onPress = () => new Promise<void>((resolve) => (settle = resolve));
+    const onPress = () =>
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      });
     const menu = (isDisabled: boolean) => (
       <InMenu
         onOpenChange={onOpenChange}

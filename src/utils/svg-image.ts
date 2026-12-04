@@ -76,7 +76,9 @@ export async function drawSvgImage(
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const png = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/png');
+  });
   canvas.width = 0;
   canvas.height = 0;
   if (!png) throw new Error('The drawing could not be encoded.');

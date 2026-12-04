@@ -141,7 +141,9 @@ describe('SelectField search', () => {
     const pending: Array<(options: SelectFieldOption[]) => void> = [];
     const loadItems: SelectFieldLoader = (query, signal) => {
       signals.push(signal);
-      return new Promise((resolve) => pending.push(() => resolve(searchCatalogue(query))));
+      return new Promise((resolve) => {
+        pending.push(() => resolve(searchCatalogue(query)));
+      });
     };
     render(<SelectField label="Files" options={[]} loadItems={loadItems} searchDelay={0} />);
     await user.click(trigger());

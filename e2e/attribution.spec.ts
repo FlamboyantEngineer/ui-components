@@ -125,7 +125,8 @@ test.describe('Attribution lab', () => {
               ? Math.max(...sameLine.map((word) => Math.abs(word.bottom - first.bottom)))
               : Infinity,
           lines: Math.round(
-            root.getBoundingClientRect().height / parseFloat(getComputedStyle(root).lineHeight),
+            root.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(root).lineHeight),
           ),
         };
       });

@@ -126,7 +126,12 @@ describe('TagsInput', () => {
     await user.type(note, ' only');
     onChange.mockClear();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 10);
+        }),
+    );
     expect(new FormData(form).getAll('fruit')).toEqual(['Apple', 'Fig']);
     expect(note).toHaveValue('Ripe only');
     expect(onChange).not.toHaveBeenCalled();

@@ -265,7 +265,10 @@ test.describe('Number Field lab', () => {
     const scrubber = demo.locator('.ui-number-field__scrubber');
     await scrubber.scrollIntoViewIfNeeded();
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const handle = await scrubber.boundingBox();
     if (!handle) throw new Error('not rendered');

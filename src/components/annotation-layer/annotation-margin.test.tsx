@@ -104,7 +104,12 @@ describe('AnnotationMargin', () => {
     const user = userEvent.setup();
     render(<MenuCards onNote={() => screen.getByRole('button', { name: 'Outside' }).focus()} />);
     await user.click(screen.getByRole('button', { name: 'Note second' }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 10);
+        }),
+    );
     expect(screen.getByRole('status')).toHaveTextContent('null');
   });
 

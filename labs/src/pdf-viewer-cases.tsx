@@ -246,7 +246,7 @@ export function CallerOwnedFind() {
         <Button size="sm" onPress={() => setMatchRevealRequest((request) => request + 1)}>
           Reveal current match
         </Button>{' '}
-        <Button size="sm" onPress={() => setMatchIndex(NaN)}>
+        <Button size="sm" onPress={() => setMatchIndex(Number.NaN)}>
           Use an unreadable match index
         </Button>{' '}
         Query: <output data-lab-output="query">{query}</output>; match:{' '}

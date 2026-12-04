@@ -74,13 +74,19 @@ describe('persistent state ownership', () => {
     function Counter({ storageKey }: { storageKey: string }) {
       const [count, setCount] = usePersistentState(storageKey, 0, { codec: numberCodec });
       if (storageKey === 'second') use(pending);
-      return <button onClick={() => setCount((value) => value + 1)}>Count {count}</button>;
+      return (
+        <button type="button" onClick={() => setCount((value) => value + 1)}>
+          Count {count}
+        </button>
+      );
     }
     function Example() {
       const [key, setKey] = useState('first');
       return (
         <>
-          <button onClick={() => startTransition(() => setKey('second'))}>Switch counter</button>
+          <button type="button" onClick={() => startTransition(() => setKey('second'))}>
+            Switch counter
+          </button>
           <Suspense fallback="Loading counter">
             <Counter storageKey={key} />
           </Suspense>

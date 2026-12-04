@@ -333,8 +333,8 @@ test('UIC-BOOLEAN-FIELD-3.5 UIC-SEGMENTED-CHOICE-1.3 keeps the False label glyph
       const text = context.measureText(element.textContent ?? '');
       const width = element.getBoundingClientRect().width;
       return (
-        text.actualBoundingBoxRight + parseFloat(style.paddingLeft) <= width &&
-        text.actualBoundingBoxLeft <= parseFloat(style.paddingLeft)
+        text.actualBoundingBoxRight + Number.parseFloat(style.paddingLeft) <= width &&
+        text.actualBoundingBoxLeft <= Number.parseFloat(style.paddingLeft)
       );
     });
     expect(fits).toBe(true);

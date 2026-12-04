@@ -229,7 +229,11 @@ const stalls: Completion[] = [
 
 /** An asynchronous source: the matching stalls arrive after 300 milliseconds. */
 const askMarket: CompletionSource = ({ query, isExplicit }) =>
-  query || isExplicit ? new Promise((resolve) => setTimeout(() => resolve(stalls), 300)) : [];
+  query || isExplicit
+    ? new Promise((resolve) => {
+        setTimeout(() => resolve(stalls), 300);
+      })
+    : [];
 
 /**
  * Autocomplete, as a reader first meets it: a word list, a source that answers later with a

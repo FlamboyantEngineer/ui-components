@@ -53,9 +53,9 @@ interface UsePdfKeyboardOptions {
 
 export interface PdfKeyboard {
   /** Shortcuts anywhere in the viewer and its toolbar. */
-  onViewerKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onViewerKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   /** Page keys in the page scroller. */
-  onScrollerKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onScrollerKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 type Shortcut = 'find' | 'zoom-in' | 'zoom-out' | 'zoom-reset';

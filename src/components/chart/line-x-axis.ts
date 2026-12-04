@@ -25,7 +25,7 @@ export interface LineXAxis {
   /** The position of an x value. */
   map(value: LineChartX): number;
   /** The x value as text: a medium date (with the time for a date-time), or a number. */
-  format(value: LineChartX): string;
+  format: (value: LineChartX) => string;
   ticks: Array<ScaleTick<LineChartX>>;
 }
 

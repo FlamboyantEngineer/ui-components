@@ -46,7 +46,9 @@ async function pressEnd(page: Page) {
     const atEnd = await page.evaluate(async () => {
       // ProseMirror may put back its own selection shortly after the editor gains focus (a 20 ms
       // timer), so the caret must still be at the end once that has run.
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
       const selection = window.getSelection();
       const node = selection?.focusNode;
       if (!selection?.isCollapsed || !node) return false;
@@ -798,7 +800,7 @@ test.describe('Rich Text Editor lab', () => {
     await expect(box.locator('p').nth(749)).toHaveAttribute('data-severity', 'warning');
     // The second marker spans rows 481 and 482, at their place in the whole document.
     const [mark, rows] = await Promise.all([
-      markers.nth(1).evaluate((node) => parseFloat((node as HTMLElement).style.top) / 100),
+      markers.nth(1).evaluate((node) => Number.parseFloat((node as HTMLElement).style.top) / 100),
       surface.evaluate((node) => {
         const row = node.querySelectorAll('.ui-rich-text-editor__content > p')[480];
         const top = (row?.getBoundingClientRect().top ?? 0) - node.getBoundingClientRect().top;

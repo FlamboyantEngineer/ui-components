@@ -87,7 +87,15 @@ describe('React Hook Form owning library fields', () => {
 
   it('UIC-FIELD-12.4 keeps the fields disabled until the defaults load', async () => {
     let resolve: (values: BookingValues) => void = () => {};
-    render(<ControllerForm loadDefaults={() => new Promise((done) => (resolve = done))} />);
+    render(
+      <ControllerForm
+        loadDefaults={() =>
+          new Promise((done) => {
+            resolve = done;
+          })
+        }
+      />,
+    );
     expect(screen.getByRole('textbox', { name: 'Title' })).toBeDisabled();
     expect(output('loading')).toHaveTextContent('true');
     resolve(saved);

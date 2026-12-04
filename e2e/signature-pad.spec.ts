@@ -273,9 +273,9 @@ test.describe('Signature Pad lab', () => {
     await field.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     // Establish keyboard modality before focusing the group, after its reveal scroll settles.
     await page.keyboard.press('Tab');

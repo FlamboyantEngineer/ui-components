@@ -24,7 +24,7 @@ function equalSizes(a: Sizes, b: Sizes): boolean {
 function readStatePadding(element: HTMLElement): { width: number; height: number } {
   const button = element.querySelector(`.${hooks.slotClass('state')}`);
   const style = button ? element.ownerDocument.defaultView?.getComputedStyle(button) : null;
-  const read = (value: string | undefined) => parseFloat(value ?? '') || 0;
+  const read = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
   return {
     width: 32 + read(style?.paddingLeft) + read(style?.paddingRight),
     height:

@@ -108,7 +108,12 @@ function Notes(props: Partial<AnnotationLayerProps> & { withMargin?: boolean }) 
 
 /** Lets the scheduled measurement of the next animation frame run. */
 async function nextFrame() {
-  await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+  await act(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(undefined));
+      }),
+  );
 }
 
 const marks = (container: HTMLElement) => [

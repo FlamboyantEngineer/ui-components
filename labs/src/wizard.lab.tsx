@@ -93,9 +93,9 @@ function NewProject() {
         finishLabel="Create project"
         headingLevel={3}
         onFinish={() =>
-          new Promise<void>((resolve) => setTimeout(resolve, 600)).then(() =>
-            setCreated(project.name),
-          )
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, 600);
+          }).then(() => setCreated(project.name))
         }
       />
       <p data-lab-result>{created ? `Created ${created}` : 'Nothing created yet'}</p>

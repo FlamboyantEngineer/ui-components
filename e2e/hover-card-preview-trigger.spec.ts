@@ -87,7 +87,7 @@ test.describe('Preview Trigger lab', () => {
       const lines = await sentence.evaluate((paragraph) =>
         Math.round(
           paragraph.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(paragraph).lineHeight),
+            Number.parseFloat(getComputedStyle(paragraph).lineHeight),
         ),
       );
       expect(lines, size).toBeGreaterThan(1);
@@ -180,9 +180,9 @@ test.describe('Preview Trigger lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const card = page.getByRole('dialog', { name: 'Priya Nair' });
     await trigger.hover();

@@ -38,7 +38,7 @@ export interface PdfZoomState {
   levels: readonly number[];
   /** CSS pixels per point at the applied zoom. */
   scale: number;
-  setZoom(zoom: PdfZoom): void;
+  setZoom: (zoom: PdfZoom) => void;
 }
 
 function measurePadding(element: HTMLElement | null): PdfSize {

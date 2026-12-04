@@ -165,7 +165,9 @@ describe('CodeEditor completion sources', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Editor completions={source} />);
     await user.click(input());
     // The click, then each typed character, asks the source.

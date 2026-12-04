@@ -143,7 +143,12 @@ describe('Tab renaming', { timeout: 15_000 }, () => {
     render(<Renameable />);
     await userEvent.dblClick(tab('Banana'));
     act(() => tab('Banana').focus());
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(field()).toHaveFocus();
   });
 

@@ -175,7 +175,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { unmount } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -194,7 +196,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -213,7 +217,9 @@ describe('Completions engine', () => {
     const answers: Array<(options: Completion[]) => void> = [];
     // Replaces from the start, so the typed text never matches the labels: as a trigger's `@`.
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve)).then((options) => ({
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      }).then((options) => ({
         options,
         from: 0,
         filter: false,
@@ -235,7 +241,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -265,7 +273,9 @@ describe('Completions engine', () => {
       }> = [];
       const source: CompletionSource = ({ query }) => {
         if (failure === 'throws' && query === 'al') throw new Error('Offline');
-        return new Promise<Completion[]>((resolve, reject) => pending.push({ resolve, reject }));
+        return new Promise<Completion[]>((resolve, reject) => {
+          pending.push({ resolve, reject });
+        });
       };
       render(<Notes completions={source} />);
       await user.click(input());
@@ -293,7 +303,9 @@ describe('Completions engine', () => {
       reject: (error: Error) => void;
     }> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve, reject) => pending.push({ resolve, reject }));
+      new Promise<Completion[]>((resolve, reject) => {
+        pending.push({ resolve, reject });
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -309,7 +321,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { rerender } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -327,7 +341,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { rerender } = render(<Notes completions={source} />);
     await user.type(input(), 'ap');
     rerender(<Notes completions={undefined} />);
@@ -566,7 +582,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a{Tab}');

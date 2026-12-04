@@ -269,7 +269,12 @@ test.describe('Annotation Layer lab', () => {
     await page.mouse.down();
     // A person holds a press for several frames; the card must not move meanwhile.
     for (let frame = 0; frame < 2; frame += 1) {
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          }),
+      );
     }
     expect((await boxOf(card.getByRole('button', { name: 'Done' }))).y).toBeCloseTo(done.y, 0);
     await page.mouse.up();
