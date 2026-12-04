@@ -20,6 +20,7 @@ export {
   ToggleButtonGroup,
   Toolbar,
   useHover,
+  useKeyboard,
   usePress,
 } from './actions.js';
 export {
@@ -30,6 +31,8 @@ export {
   CollectionRendererContext,
   Column,
   ColumnResizer,
+  createLeafComponent,
+  DefaultCollectionRenderer,
   GridLayout,
   GridList,
   GridListHeader,
@@ -37,6 +40,7 @@ export {
   GridListLoadMoreItem,
   GridListSection,
   type ITableCollection,
+  ItemNode,
   type Key,
   type Layout,
   LayoutInfo,
@@ -45,11 +49,15 @@ export {
   ListBoxLoadMoreItem,
   ListBoxSection,
   ListLayout,
+  type ListState,
+  ListStateContext,
+  type Node,
   Rect,
   ResizableTableContainer,
   Row,
   type Selection,
   SelectionIndicator,
+  SelectionIndicatorContext,
   Size,
   type SortDescriptor,
   Table,
@@ -72,6 +80,8 @@ export {
   TreeLoadMoreItem,
   type TreeLoadMoreItemRenderProps,
   TreeSection,
+  useDescription,
+  useGridListItem,
   Virtualizer,
   WaterfallLayout,
 } from './collections.js';
@@ -99,7 +109,7 @@ export {
   useProgressBar,
   VisuallyHidden,
 } from './content.js';
-export { Provider, useObjectRef, useSlottedContext } from './core.js';
+export { mergeProps, Provider, useObjectRef, useSlottedContext } from './core.js';
 export {
   type CalendarDate,
   DateFormatter,
@@ -195,6 +205,7 @@ export {
   FocusableContext,
   FocusScope,
   getInteractionModality,
+  useFocusable,
   useFocusManager,
   useFocusRing,
   useFocusVisible,
