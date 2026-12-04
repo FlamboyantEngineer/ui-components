@@ -111,6 +111,15 @@ function Formats() {
           data-lab-field="german"
         />
       </UiProvider>
+      <UiProvider locale="fr-FR">
+        <NumberField
+          label="Hauteur"
+          defaultValue={1.5}
+          formatOptions={{ maximumFractionDigits: 3 }}
+          endAdornment="m"
+          data-lab-field="french"
+        />
+      </UiProvider>
     </>
   );
 }
@@ -264,7 +273,10 @@ mountLab(
     <LabSection title="Range and step" description="Snapping and validating commits.">
       <Commit />
     </LabSection>
-    <LabSection title="Formats and locales" description="Currency, percent and a German unit.">
+    <LabSection
+      title="Formats and locales"
+      description="Currency, percent, a German unit and a French decimal comma that also takes a typed dot."
+    >
       <Formats />
     </LabSection>
     <LabSection

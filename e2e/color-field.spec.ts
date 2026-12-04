@@ -98,6 +98,36 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('Escape');
   });
 
+  test('UIC-COLOR-FIELD-3.2 reads rgb() and color names in the hex input and refuses other text', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('color-field');
+    const picking = field(page, 'picking');
+    await picking.locator('.ui-color-field__trigger').press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Marker' });
+    const hex = dialog.getByRole('textbox', { name: 'Hex color' });
+    await hex.fill('rgb(1, 2, 3)');
+    await hex.press('Enter');
+    await expect(output(page, 'Changed')).toHaveText('#010203');
+    await expect(hex).toHaveValue('#010203');
+    await hex.fill('rebeccapurple');
+    await hex.press('Enter');
+    await expect(output(page, 'Changed')).toHaveText('#663399');
+    await hex.fill('rgb(1, 2');
+    await hex.press('Enter');
+    await expect(hex).toHaveValue('rgb(1, 2');
+    await expect(hex).toHaveAttribute('aria-invalid', 'true');
+    await expect(output(page, 'Changed')).toHaveText('#663399');
+    await expect(picking.locator('.ui-field__message')).toHaveText(
+      'Enter a color, such as #3366ff.',
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(picking.locator('.ui-field__message')).toHaveText('');
+    await expect(output(page, 'Committed')).toHaveText('#663399');
+  });
+
   test('UIC-COLOR-FIELD-1.5 edits the hue on a wheel by keyboard and pointer, keeping the rest', async ({
     page,
     lab,

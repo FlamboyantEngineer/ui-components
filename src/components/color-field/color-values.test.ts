@@ -76,3 +76,24 @@ describe('color values', () => {
     expect(toColorText(null)).toBeNull();
   });
 });
+
+describe('color text forms', () => {
+  it('UIC-COLOR-FIELD-3.2 reads color names, functions in any case and their space syntax', () => {
+    expect(storeColorText('red', 'hex')).toBe('#ff0000');
+    expect(storeColorText('RebeccaPurple', 'hex')).toBe('#663399');
+    expect(storeColorText('rgb(1, 2, 3)', 'hex')).toBe('#010203');
+    expect(storeColorText('RGB(1,2,3)', 'hex')).toBe('#010203');
+    expect(storeColorText('rgb(1 2 3)', 'hex')).toBe('#010203');
+    expect(storeColorText('rgb(1 2 3 / 50%)', 'hex', true)).toBe('#01020380');
+    expect(storeColorText('hsl(120deg 50% 50%)', 'hex')).toBe('#40bf40');
+    expect(storeColorText('hsl(120, 50%, 50%)', 'hex')).toBe('#40bf40');
+    expect(storeColorText('#abc', 'hex')).toBe('#aabbcc');
+    expect(storeColorText('abc', 'hex')).toBe('#aabbcc');
+  });
+
+  it('UIC-COLOR-FIELD-3.2 refuses text that is no color rather than filtering it into one', () => {
+    for (const text of ['rgb(1, 2)', 'rgb(1 2 3 / 4 / 5)', 'transparent', 'reddish', 'b123x']) {
+      expect(storeColorText(text, 'hex')).toBeNull();
+    }
+  });
+});
