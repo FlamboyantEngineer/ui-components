@@ -123,7 +123,7 @@ function TreeSelectDialog<T extends TreeItemData>({
   const strings = useUiStrings();
   const [filterText, setFilterText] = useState('');
   const treeRef = useRef<HTMLDivElement>(null);
-  const isVirtualized = usePickerVirtualized(virtualized, index.size, false);
+  const isVirtualized = usePickerVirtualized(virtualized, index.size);
   const [expanded] = useState(() => collectAncestorKeys(index, keys));
   const { branchPress, choose, act, onItemKeyDown } = useTreeChoosing({
     index,

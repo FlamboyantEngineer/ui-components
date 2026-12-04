@@ -159,11 +159,7 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
   const options = flattenPickerItems(items);
-  const isVirtualized = usePickerVirtualized(
-    props.virtualized,
-    options.length,
-    loading.onLoadMore !== undefined,
-  );
+  const isVirtualized = usePickerVirtualized(props.virtualized, options.length);
   const canCreate =
     onCreateOption !== undefined && created !== '' && !hasOptionLabelled(options, created);
   const list = (

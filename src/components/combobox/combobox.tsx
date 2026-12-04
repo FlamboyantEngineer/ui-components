@@ -110,8 +110,8 @@ interface ComboboxOptions<M extends ComboboxSelectionMode>
   /** Field size. Defaults to `md`. */
   size?: ControlSize | undefined;
   /**
-   * Renders only the options in view. Defaults to on once the list holds more than 100 options or
-   * loads them in pages (and stays on); `false` or `true` forces either way.
+   * Renders only the options in view. Defaults to on once the list holds more than 100 options
+   * (and stays on); `false` or `true` forces either way.
    */
   virtualized?: boolean | undefined;
   /** Ends the list with an "Add" row for typed text no option has as label; runs with the text. */

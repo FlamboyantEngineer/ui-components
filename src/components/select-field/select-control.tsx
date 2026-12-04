@@ -63,7 +63,6 @@ function useListProps(
     isVirtualized: usePickerVirtualized(
       props.virtualized,
       search ? model.listed.length : model.flat.length,
-      Boolean(search),
     ),
     isFilterable,
     filtersLocally: !search,
