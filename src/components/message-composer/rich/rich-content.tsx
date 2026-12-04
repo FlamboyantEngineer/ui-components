@@ -138,7 +138,7 @@ function useRichKeys(
     const isCommand = event.ctrlKey || event.metaKey;
     if (event.key === 'Enter' && !isCommand && isInCode(view.state)) return false;
     if (runComposerKey(event, actions)) return stop(event);
-    const side = ({ Backspace: -1, Delete: 1 } as const)[event.key as 'Backspace' | 'Delete'];
+    const side = deleteSides.get(event.key);
     const pill = side && !isCommand && !event.altKey ? findAdjacentPill(view.state, side) : null;
     if (!pill) return false;
     view.dispatch(view.state.tr.delete(pill.from, pill.to));
@@ -146,6 +146,12 @@ function useRichKeys(
     return stop(event);
   });
 }
+
+/** The side of the caret a deleting key removes a pill from. */
+const deleteSides = new Map<string, -1 | 1>([
+  ['Backspace', -1],
+  ['Delete', 1],
+]);
 
 function renderMention(item: CompletionListItem) {
   const mention = (item as RichCompletionItem).source as MessageComposerMention;

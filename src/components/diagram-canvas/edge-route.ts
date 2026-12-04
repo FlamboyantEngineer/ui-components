@@ -83,7 +83,10 @@ function formatArrow(tip: DiagramPoint, direction: DiagramPoint): string {
 }
 
 function cubicMiddle(points: readonly DiagramPoint[]): DiagramPoint {
-  const [a, b, c, d] = points as [DiagramPoint, DiagramPoint, DiagramPoint, DiagramPoint];
+  const a = requireDefined(points[0]);
+  const b = requireDefined(points[1]);
+  const c = requireDefined(points[2]);
+  const d = requireDefined(points[3]);
   return { x: (a.x + 3 * b.x + 3 * c.x + d.x) / 8, y: (a.y + 3 * b.y + 3 * c.y + d.y) / 8 };
 }
 

@@ -7,10 +7,12 @@ import { formatDateValue } from '../date-time-field/date-time-field.js';
 import {
   type FilterCondition,
   type FilterField,
+  type FilterValue,
   getFilterValueKind,
   isDateRange,
   isFilterConditionComplete,
   isNumberRange,
+  readList,
 } from './filter-model.js';
 
 /** A condition read as text, in its three parts. */
@@ -34,6 +36,18 @@ function formatList(values: readonly string[], field: FilterField): string {
   return labels.join(', ');
 }
 
+/** A single number, or nothing when the value is not one. */
+function formatNumber(value: FilterValue, number: Intl.NumberFormat) {
+  return typeof value === 'number' ? number.format(value) : '';
+}
+
+/** A single date, or nothing when the value is not one. */
+function formatDate(value: FilterValue, { locale, strings }: FormatContext) {
+  return typeof value === 'string'
+    ? formatDateValue(value, 'date', { locale, joinRange: strings.valueRange })
+    : '';
+}
+
 function formatValue(condition: FilterCondition, field: FilterField, context: FormatContext) {
   const { value } = condition;
   const { strings, locale, number } = context;
@@ -41,19 +55,19 @@ function formatValue(condition: FilterCondition, field: FilterField, context: Fo
     case 'none':
       return '';
     case 'number':
-      return number.format(value as number);
+      return formatNumber(value, number);
     case 'number-range':
       return isNumberRange(value)
         ? strings.filterRange(number.format(value.min ?? 0), number.format(value.max ?? 0))
         : '';
     case 'date':
-      return formatDateValue(value as string, 'date', { locale, joinRange: strings.valueRange });
+      return formatDate(value, context);
     case 'date-range':
       return isDateRange(value)
         ? formatDateValue(value, 'date-range', { locale, joinRange: strings.valueRange })
         : '';
     case 'list':
-      return formatList(value as readonly string[], field);
+      return formatList(readList(value), field);
     case 'boolean':
       return value ? strings.valueTrue : strings.valueFalse;
     case 'text':

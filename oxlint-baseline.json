@@ -973,9 +973,7 @@
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/use-chat-model-choice.ts": {
-    "anti-slop/no-unknown-parameters": 1,
-    "quality/no-unsafe-dictionary-type": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/chat/use-message-context.ts": {
     "anti-slop/no-unknown-parameters": 2,
@@ -1044,9 +1042,6 @@
     "quality/no-object-parameters": 1
   },
   "src/components/code-editor/use-code-completion.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/code-editor/use-code-completion.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/code-editor/use-code-editor.ts": {
@@ -1193,12 +1188,6 @@
   },
   "src/components/diagram-canvas/diagram-palette.tsx": {
     "quality/no-known-value-widening": 1
-  },
-  "src/components/diagram-canvas/edge-route.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/diagram-canvas/orthogonal-route.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/dialog/dialog-confirm.tsx": {
     "quality/no-unknown-returns": 3
@@ -1367,9 +1356,6 @@
   },
   "src/components/filter-bar/filter-format.test.tsx": {
     "quality/no-known-value-widening": 1
-  },
-  "src/components/filter-bar/filter-format.ts": {
-    "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/filter-bar/filter-matching.test.ts": {
     "quality/no-array-filter-map": 1,
@@ -1602,7 +1588,7 @@
   },
   "src/components/message-composer/rich/rich-content.tsx": {
     "quality/no-unknown-returns": 1,
-    "typescript/no-unsafe-type-assertion": 4
+    "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/message-composer/rich/rich-message-composer.test.tsx": {
     "quality/no-chained-type-assertions": 1,
