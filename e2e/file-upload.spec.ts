@@ -82,7 +82,9 @@ test.describe('File Upload lab', () => {
       await zone.dispatchEvent('dragenter', { dataTransfer });
       await expect(zone).toHaveAttribute('data-drop-reject', 'true');
       await zone.dispatchEvent('drop', { dataTransfer });
-      await expect(target.getByRole('alert')).toHaveText('2 files are over the file limit.');
+      await expect(target.getByRole('alert')).toHaveText(
+        'First.pdf and Second.pdf are over the file limit.',
+      );
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText(
         'First.pdf (count), Second.pdf (count)',
       );
@@ -107,7 +109,7 @@ test.describe('File Upload lab', () => {
     const zone = cell(page, 'described', 'dropzone').locator('.ui-file-upload__dropzone');
     await expect(zone.locator('.ui-file-upload__label')).toHaveText('Drop files here');
     await expect(zone.locator('.ui-file-upload__description')).toHaveText(
-      '.pdf, image/* · Up to 5.0 MB',
+      'PDF, images · Up to 5.0 MB',
     );
     await expect(zone).toHaveCSS('border-top-style', 'dashed');
     const disabled = cell(page, 'disabled', 'dropzone');
@@ -192,7 +194,7 @@ test.describe('File Upload lab', () => {
     await expect(zone).not.toHaveAttribute('data-drop-target');
     await expect(target.locator('.ui-file-upload__file-name')).toHaveText(['Harbour.png']);
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is not an accepted type.',
+      'Notes.txt is not an accepted type.',
     );
     await expect(page.locator('[data-lab-output="dropzone-refused"]')).toHaveText(
       'Notes.txt (type)',
@@ -229,7 +231,7 @@ test.describe('File Upload lab', () => {
     ]);
     await expect(rows).toHaveCount(4);
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is over the file limit. Notes.txt: A file with this name is already chosen.',
+      'Three.txt is over the file limit. Notes.txt: A file with this name is already chosen.',
     );
     await expect(page.locator('[data-lab-output="rules-refused"]')).toHaveText(
       'Notes.txt (invalid), Three.txt (count)',
@@ -299,7 +301,7 @@ test.describe('File Upload lab', () => {
     await zone.dispatchEvent('drop', { dataTransfer: mixed });
     await expect(zone).not.toHaveAttribute('data-drop-reject');
     await expect(upload(page, 'dropzone').locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is not an accepted type.',
+      'Notes.txt is not an accepted type.',
     );
   });
 
@@ -667,7 +669,7 @@ test.describe('File Upload lab', () => {
     });
     await page.getByRole('button', { name: 'Supply existing file' }).click();
     await page.clock.runFor(2000);
-    await expect(upload.getByRole('alert')).toHaveText('1 file is over the file limit.');
+    await expect(upload.getByRole('alert')).toHaveText('Pending.txt is over the file limit.');
     await expect(upload.getByRole('listitem')).toHaveText('Existing.txt');
   });
 
@@ -693,7 +695,7 @@ test.describe('File Upload lab', () => {
     await expect(listed).toHaveText('1');
     await expect(refused).toHaveText('offline.txt (unchecked)');
     await expect(page.locator('[data-lab-upload="slow"] [role="alert"]')).toHaveText(
-      '1 file could not be checked.',
+      'offline.txt could not be checked.',
     );
 
     await chooser.setInputFiles([sample('broken.txt'), sample('offline.txt'), sample('notes.txt')]);
@@ -701,7 +703,7 @@ test.describe('File Upload lab', () => {
     await expect(listed).toHaveText('2');
     await expect(refused).toHaveText('broken.txt (unchecked), offline.txt (unchecked)');
     await expect(page.locator('[data-lab-upload="slow"] [role="alert"]')).toHaveText(
-      '2 files could not be checked.',
+      'broken.txt and offline.txt could not be checked.',
     );
   });
 });

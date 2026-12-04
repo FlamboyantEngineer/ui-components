@@ -151,7 +151,7 @@ test.describe('File Field lab', () => {
       buffer: Buffer.from('notes'),
     });
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is not an accepted type.',
+      'Notes.txt is not an accepted type.',
     );
     await chooser.setInputFiles({
       name: 'Dot.png',
@@ -181,7 +181,7 @@ test.describe('File Field lab', () => {
       buffer: Buffer.from('two'),
     });
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is over the file limit.',
+      'Two.txt is over the file limit.',
     );
     await expect(page.locator('[data-lab-output="slow-received"]')).toHaveText('1');
     await expect(page.locator('[data-lab-output="slow-value"]')).toHaveCount(0);
