@@ -14,6 +14,7 @@ import {
   Popover,
   SearchField,
   useFilter,
+  useIsHidden,
   Virtualizer,
 } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -91,9 +92,18 @@ function OptionList(props: SelectListProps) {
 /**
  * The open list of a select field: a popover on the `dropdown` layer holding the options and
  * groups, led by a filter input when the list is filterable. Focus stays in the filter while the
- * arrow keys move through the options.
+ * arrow keys move through the options. Where the select only builds its collection, the list is
+ * its options alone, without the popover, the filter or the virtualizer around them.
  */
 export function SelectList(props: SelectListProps) {
+  return useIsHidden() ? (
+    <OptionList {...props} isVirtualized={false} />
+  ) : (
+    <SelectPopover {...props} />
+  );
+}
+
+function SelectPopover(props: SelectListProps) {
   const strings = useUiStrings();
   const state = useContext(OverlayTriggerStateContext);
   const style = usePickerPopoverStyle();

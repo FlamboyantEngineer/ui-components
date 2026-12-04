@@ -5,6 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { type FieldState, flattenPickerItems } from '../field/field.js';
 import type { SelectFieldOptionRenderer } from './select-option.js';
 import {
@@ -56,6 +57,12 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
 // One empty set for every list that blocks nothing, so the rows that depend on it stay cached.
 const noBlockedKeys: ReadonlySet<Key> = new Set();
 
+const noKeys: readonly Key[] = [];
+const noDiff: { added: ReadonlySet<Key>; removed: readonly Key[] } = {
+  added: new Set(),
+  removed: [],
+};
+
 function isAtSelectionLimit(count: number, maxValues = Infinity): boolean {
   return count >= maxValues;
 }
@@ -90,11 +97,17 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const flat = useMemo(() => flattenPickerItems(options), [options]);
   const known = useMemo(() => mergeSelectOptions(seen ?? [], flat), [seen, flat]);
   const byKey = useMemo(() => indexSelectOptions(known), [known]);
-  const keys = toChosenKeys(state.value, known);
-  const chosen = resolveSelectOptions(keys, byKey);
-  const diff = state.isDirty
-    ? diffSelectKeys(keys, toChosenKeys(state.committedValue, known))
-    : { added: new Set<Key>(), removed: [] };
+  // The keys keep their identity while they hold the same values, so the chosen options, the
+  // diff and the chips drawn from them are not rebuilt by a render that changes no choice.
+  const keys = useStableArray(toChosenKeys(state.value, known));
+  const committedKeys = useStableArray(
+    state.isDirty ? toChosenKeys(state.committedValue, known) : noKeys,
+  );
+  const chosen = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  const diff = useMemo(
+    () => (committedKeys === noKeys ? noDiff : diffSelectKeys(keys, committedKeys)),
+    [keys, committedKeys],
+  );
   const { emptyLabel } = config;
   const empty: ChosenSelectOption | null = useMemo(
     () =>
@@ -104,7 +117,7 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const remoteListed = remote ? mergeSelectOptions(chosen, remote.results) : null;
   // Without a remote search the listed items keep their identity, so the list is not rebuilt.
   const localListed = useMemo(() => (empty ? [empty, ...options] : options), [empty, options]);
-  const removed = resolveSelectOptions(diff.removed, byKey);
+  const removed = useMemo(() => resolveSelectOptions(diff.removed, byKey), [diff, byKey]);
   const blockedKeys = isMultiple ? findBlockedKeys(keys, known, config.maxValues) : noBlockedKeys;
   return {
     search: remote,

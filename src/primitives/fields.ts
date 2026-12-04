@@ -2,7 +2,8 @@
 
 // Inputs, text, number and search fields, choices, sliders, selects, comboboxes and forms.
 
-export { useSlider } from 'react-aria';
+export { useSelect, useSlider } from 'react-aria';
+export type { SelectProps } from 'react-aria-components';
 export {
   Checkbox,
   CheckboxContext,
@@ -12,6 +13,7 @@ export {
   ComboBox,
   ComboBoxStateContext,
   FieldError,
+  FieldErrorContext,
   Form,
   FormContext,
   FormValidationContext,
@@ -23,6 +25,7 @@ export {
   RadioGroup,
   SearchField,
   Select,
+  SelectContext,
   SelectStateContext,
   SelectValue,
   SelectValueContext,
@@ -39,4 +42,4 @@ export {
   TextField,
 } from 'react-aria-components';
 export type { SliderState } from 'react-stately';
-export { useSliderState } from 'react-stately';
+export { useSelectState, useSliderState } from 'react-stately';

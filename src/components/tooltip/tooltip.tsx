@@ -1,6 +1,6 @@
 'use client';
 
-import { cloneElement, type ComponentProps, isValidElement, type ReactNode } from 'react';
+import { cloneElement, type ComponentProps, isValidElement, type ReactNode, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { splitDataAttributes } from '../../core/hooks.js';
@@ -125,6 +125,10 @@ export function TooltipTrigger({
   ...rest
 }: TooltipTriggerProps) {
   const [isOpen, setOpen] = useControllableState(isOpenProp, defaultOpen, onOpenChange);
+  // The panel mounts the first time it opens and then stays, so it can animate out; a trigger that
+  // is never hovered or focused costs no panel.
+  const [hasOpened, setOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) setOpened(true);
   // Close an open disabled hint once so it stays closed when it is enabled again.
   useCloseWhenLocked(isOpen, isDisabled, () => setOpen(false));
   const inCallerTrigger = useInCallerTrigger();
@@ -145,7 +149,7 @@ export function TooltipTrigger({
     >
       <TooltipEscape />
       <PointerEntry isDisabled={isDisabled}>{focusable}</PointerEntry>
-      {content}
+      {hasOpened ? content : null}
     </AriaTooltipTrigger>
   );
 }

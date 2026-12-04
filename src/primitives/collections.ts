@@ -3,6 +3,7 @@
 // Collections, selection, lists, grids, trees, tables, tags and virtualization.
 
 export { useGridListItem } from 'react-aria';
+export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
   CellRenderProps,
   CollectionRenderer,
@@ -17,6 +18,7 @@ export type {
 export {
   Cell,
   Collection,
+  CollectionBuilder,
   CollectionRendererContext,
   Column,
   ColumnResizer,
@@ -30,6 +32,7 @@ export {
   GridListSection,
   LayoutInfo,
   ListBox,
+  ListBoxContext,
   ListBoxItem,
   ListBoxLoadMoreItem,
   ListBoxSection,
