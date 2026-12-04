@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -68,7 +69,7 @@ describe('TabsList', () => {
     expect(shownTabs()).toEqual(['Apple', 'Banana']);
     const list = screen.getByRole('tablist', { name: 'Fruit' });
     expect(list).toHaveAttribute('data-overflowing', 'true');
-    const bar = list.parentElement as HTMLElement;
+    const bar = htmlElement(list.parentElement);
     expect(bar).toHaveClass('ui-tabs__bar');
     expect(bar).toHaveAttribute('data-overflow', 'menu');
     const more = screen.getByRole('button', { name: '3 more items' });
@@ -160,8 +161,8 @@ describe('TabsList', () => {
       );
       const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
       expect(buttons).toHaveLength(2);
-      const back = buttons[0] as HTMLButtonElement;
-      const forward = buttons[1] as HTMLButtonElement;
+      const back = elementOf(buttons[0], 'HTMLButtonElement');
+      const forward = elementOf(buttons[1], 'HTMLButtonElement');
       expect(back).toHaveAttribute('aria-label', 'Scroll backward');
       expect(back).toHaveAttribute('hidden');
       expect(forward).toHaveAttribute('aria-label', 'Scroll forward');
@@ -304,7 +305,7 @@ describe('TabsList', () => {
           requestAnimationFrame(resolve);
         }),
     );
-    const back = container.querySelector('.ui-tabs__scroll-button') as HTMLElement;
+    const back = htmlElement(container.querySelector('.ui-tabs__scroll-button'));
     expect(back).toHaveAttribute('hidden');
     renders.mockClear();
     list.scrollLeft = 160;
@@ -325,7 +326,7 @@ describe('TabsList', () => {
     const { container } = render(<Fruit onRemove={onRemove} onAdd={onAdd} />);
     const banana = screen.getByRole('tab', { name: 'Banana' });
     expect(banana).toHaveAttribute('aria-keyshortcuts', 'Delete');
-    const mark = banana.querySelector('.ui-tabs__remove') as HTMLElement;
+    const mark = htmlElement(banana.querySelector('.ui-tabs__remove'));
     expect(mark).toHaveAttribute('aria-hidden', 'true');
     await userEvent.click(mark);
     expect(onRemove).toHaveBeenLastCalledWith(new Set(['banana']));
@@ -374,7 +375,7 @@ describe('TabsList', () => {
       );
       const { rerender } = render(tabs(false));
       const banana = screen.getByRole('tab', { name: 'Banana' });
-      const mark = banana.querySelector('.ui-tabs__remove') as HTMLElement;
+      const mark = htmlElement(banana.querySelector('.ui-tabs__remove'));
       await user.click(banana);
       rerender(tabs(true));
       await user.click(mark);
@@ -496,7 +497,7 @@ describe('TabsList', () => {
       expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('Delta');
       // The close mark of the last tab, now selected, selects the one before it.
       await user.click(
-        screen.getByRole('tab', { name: 'Delta' }).querySelector('.ui-tabs__remove') as HTMLElement,
+        htmlElement(screen.getByRole('tab', { name: 'Delta' }).querySelector('.ui-tabs__remove')),
       );
       await waitFor(() =>
         expect(screen.getByRole('tab', { name: 'Bravo' })).toHaveAttribute('aria-selected', 'true'),

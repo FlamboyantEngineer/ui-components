@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -152,18 +153,16 @@ describe('ChatTranscript announcements', () => {
       );
       // The transcript announced the failure; mounting the message again is no alert.
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      const finishedArticle = screen.getByText('Finished').closest('article') as HTMLElement;
+      const finishedArticle = htmlElement(screen.getByText('Finished').closest('article'));
       expect(within(finishedArticle).queryAllByText('Reply unavailable.')).toHaveLength(
         terminal === 'error' ? 1 : 0,
       );
-      expect(offsetInViewport(screen.getByText('Finished').closest('article') as HTMLElement)).toBe(
+      expect(offsetInViewport(htmlElement(screen.getByText('Finished').closest('article')))).toBe(
         0,
       );
       expect(viewport.scrollHeight).toBe(6950);
       scrollViewport(viewport, 2000);
-      expect(offsetInViewport(screen.getByText('Reply 2').closest('article') as HTMLElement)).toBe(
-        0,
-      );
+      expect(offsetInViewport(htmlElement(screen.getByText('Reply 2').closest('article')))).toBe(0);
       scrollViewport(viewport, 500);
       expect(screen.queryByText('Finished')).not.toBeInTheDocument();
       expect(viewport.scrollHeight).toBe(6950);

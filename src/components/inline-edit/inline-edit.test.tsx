@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
@@ -41,7 +42,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
         data-lab="title"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(root).toHaveClass('ui-inline-edit', 'extra');
     expect(root).toHaveAttribute('id', 'title');
@@ -78,14 +79,14 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onEditingChange = vi.fn();
     const { container } = render(<Saved label="Title" onEditingChange={onEditingChange} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.click(read());
     expect(root).toHaveAttribute('data-editing', 'true');
     expect(onEditingChange).toHaveBeenLastCalledWith(true);
     expect(textbox()).toHaveFocus();
     expect(textbox()).toHaveValue('Rye loaf');
-    expect((textbox() as HTMLInputElement).selectionStart).toBe(0);
-    expect((textbox() as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionEnd).toBe(8);
     expect(container.querySelector('.ui-inline-edit__control')).toContainElement(textbox());
     expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-dirty');
     expectHooksMatchSpec(container, 'INLINE-EDIT', { slots: ['editor', 'control'] });
@@ -113,8 +114,8 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     fireEvent.keyDown(button, { key: 'F2' });
     const field = await inShadow('edit').findByRole('textbox', { name: 'Title' });
     expect(deepActive()).toBe(field);
-    expect((field as HTMLInputElement).selectionStart).toBe(0);
-    expect((field as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(field, 'HTMLInputElement').selectionEnd).toBe(8);
   });
 
   it('UIC-INLINE-EDIT-1.2 opens under control without taking focus on mount', async () => {
@@ -459,7 +460,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     let save = deferred();
     const onSave = vi.fn(() => save.promise);
     const { container } = render(<InlineEdit label="Title" value="Rye loaf" onSave={onSave} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.click(read());
     await user.keyboard('Seeded rye{Enter}');
     expect(root).toHaveAttribute('data-pending', 'true');
@@ -765,7 +766,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(read()).toBeInTheDocument();
     await user.click(read());
     await user.keyboard('{Control>}a{/Control}Changed');
-    await pressWithoutFocus(textbox().closest('.ui-inline-edit__editor') as HTMLElement);
+    await pressWithoutFocus(htmlElement(textbox().closest('.ui-inline-edit__editor')));
     expect(onSave).toHaveBeenCalledWith('Changed');
   });
 

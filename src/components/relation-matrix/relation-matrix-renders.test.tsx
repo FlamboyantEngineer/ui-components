@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { RelationMatrix } from './relation-matrix.js';
 
@@ -41,7 +42,7 @@ describe('RelationMatrix renders', () => {
       />,
     );
     expect(drawn.count).toBe(size * size);
-    await user.click(screen.getAllByRole('gridcell')[0] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('gridcell')[0]));
     drawn.count = 0;
     await user.keyboard('{ArrowRight}');
     expect(drawn.count).toBeLessThanOrEqual(2);
@@ -59,7 +60,7 @@ describe('RelationMatrix renders', () => {
         virtualized
       />,
     );
-    const grid = container.querySelector('[role="grid"]') as HTMLElement;
+    const grid = htmlElement(container.querySelector('[role="grid"]'));
     grid.scrollTop = 1;
     fireEvent.scroll(grid);
     drawn.count = 0;

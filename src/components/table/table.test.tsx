@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Selection, SortDescriptor } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -317,7 +318,7 @@ describe('Table', { timeout: 15_000 }, () => {
         aria-describedby="fruit-help"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-table', 'caller');
     expect(root).toHaveAttribute('id', 'fruit-table');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -468,7 +469,7 @@ describe('Table', { timeout: 15_000 }, () => {
     expect(boxes[1]).toHaveAccessibleName('Select Banana');
     await user.click(requireDefined(boxes[1]));
     expect(new Set(onSelectionChange.mock.lastCall?.[0])).toEqual(new Set(['banana']));
-    const selectAll = container.querySelector('th .ui-table__checkbox') as HTMLElement;
+    const selectAll = htmlElement(container.querySelector('th .ui-table__checkbox'));
     expect(selectAll).toHaveAttribute('data-indeterminate', 'true');
     expect(selectAll.querySelector('[data-glyph="minus"]')).not.toBeNull();
     expect(screen.getAllByRole('row')[1]).toHaveAttribute('data-selected', 'true');

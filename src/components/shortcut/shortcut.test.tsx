@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button, Menu, MenuItem, Popover, Text } from '../../primitives/index.js';
@@ -15,11 +16,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe('Shortcut', () => {
   it('UIC-SHORTCUT-2.1 draws one keycap per modifier and key in the chosen notation', () => {
     const { container, rerender } = render(<Shortcut chord="Ctrl+Shift+K" platform="mac" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('KBD');
     expect(root).toHaveClass('ui-shortcut');
     expect(root).toHaveAttribute('data-platform', 'mac');
-    const keys = root.querySelector('.ui-shortcut__keys') as HTMLElement;
+    const keys = htmlElement(root.querySelector('.ui-shortcut__keys'));
     expect([...keys.querySelectorAll('.ui-shortcut__key')].map((key) => key.tagName)).toEqual([
       'KBD',
       'KBD',
@@ -73,7 +74,7 @@ describe('Shortcut', () => {
     const { container, rerender } = render(<Shortcut chord="Ctrl+Shift+K" platform="mac" />);
     const keys = container.querySelector('.ui-shortcut__keys');
     expect(keys).toHaveAttribute('aria-hidden', 'true');
-    const text = container.querySelector('.ui-shortcut__text') as HTMLElement;
+    const text = htmlElement(container.querySelector('.ui-shortcut__text'));
     expect(text.tagName).toBe('SPAN');
     expect(text).toHaveTextContent('Shift Command K');
     expect(text).not.toHaveAttribute('aria-hidden');
@@ -119,7 +120,7 @@ describe('Shortcut', () => {
     const { container, rerender } = render(
       <Shortcut chord={['Ctrl+K', 'Ctrl+C']} platform="windows" />,
     );
-    const keys = container.querySelector('.ui-shortcut__keys') as HTMLElement;
+    const keys = htmlElement(container.querySelector('.ui-shortcut__keys'));
     const chords = [...keys.querySelectorAll(':scope > .ui-shortcut__chord')];
     expect(chords.map((chord) => chord.textContent)).toEqual(['Ctrl+K', 'Ctrl+C']);
     expect(keys).toHaveTextContent('Ctrl+K Ctrl+C');
@@ -173,7 +174,7 @@ describe('KeyHints', () => {
 
   it('UIC-SHORTCUT-3.1 draws each hint as shortcuts and an action on one metadata line', () => {
     const { container } = render(<KeyHints hints={hints} platform="windows" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-meta-line', 'ui-key-hints');
     expect(root.querySelectorAll('.ui-meta-line__separator')).toHaveLength(1);
     const [move, select] = [...root.querySelectorAll('.ui-key-hints__hint')];
@@ -220,7 +221,7 @@ describe('Shortcut appearance', () => {
     const { container, rerender } = render(
       <Shortcut chord={['Ctrl+K', 'Ctrl+C']} platform="mac" />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-appearance', 'text');
     const text = root.innerHTML;
     rerender(<Shortcut chord={['Ctrl+K', 'Ctrl+C']} platform="mac" appearance="keycaps" />);

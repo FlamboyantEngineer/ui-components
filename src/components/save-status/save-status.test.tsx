@@ -1,12 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { SaveStatus } from './save-status.js';
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 const label = (container: HTMLElement) => container.querySelector('.ui-save-status__label');

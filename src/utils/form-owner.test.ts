@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { findFormOwner, hasNativeFormOwner } from './form-owner.js';
 
 function mount(html: string) {
   document.body.innerHTML = html;
-  return (selector: string) => document.querySelector(selector) as Element;
+  return (selector: string) => elementOf(document.querySelector(selector), 'Element');
 }
 
 describe('findFormOwner', () => {

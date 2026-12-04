@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SearchPane, type SearchPaneProps } from './search-pane.js';
@@ -169,7 +170,7 @@ describe('SearchPane', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(queryBox()).toHaveValue('pear');
-    await user.click(within(list()).getAllByRole('option')[1] as HTMLElement);
+    await user.click(htmlElement(within(list()).getAllByRole('option')[1]));
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(within(list()).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
@@ -213,7 +214,7 @@ describe('SearchPane', () => {
     const outside = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
     document.addEventListener('keydown', outside);
     const { rerender } = render(pane());
-    await user.click(within(list()).getAllByRole('option')[0] as HTMLElement);
+    await user.click(htmlElement(within(list()).getAllByRole('option')[0]));
     await user.keyboard('{Control>}h{/Control}');
     expect(outside).toHaveLastReturnedWith(false);
     await user.keyboard('{Control>}f{/Control}');
@@ -242,7 +243,7 @@ describe('SearchPane', () => {
     ]);
     expect(rows[0]).toHaveAttribute('aria-selected', 'true');
     expect(rows[0]).toHaveAttribute('data-selected', 'true');
-    await user.click(rows[2] as HTMLElement);
+    await user.click(htmlElement(rows[2]));
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('r3');
     expect(rows[2]).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowUp}');
@@ -262,7 +263,7 @@ describe('SearchPane', () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
     render(pane({ currentKey: 'r1', onCurrentKeyChange }));
-    const row = within(list()).getAllByRole('option')[0] as HTMLElement;
+    const row = htmlElement(within(list()).getAllByRole('option')[0]);
     await user.click(row);
     expect(onCurrentKeyChange).toHaveBeenCalledExactlyOnceWith('r1');
     onCurrentKeyChange.mockClear();

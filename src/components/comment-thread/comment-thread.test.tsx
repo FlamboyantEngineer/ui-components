@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -98,7 +99,7 @@ describe('CommentThread', () => {
         {replies(2)}
       </CommentThread>,
     );
-    const thread = container.querySelector('.ui-comment-thread') as HTMLElement;
+    const thread = htmlElement(container.querySelector('.ui-comment-thread'));
     await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     expect(onResolvedChange).toHaveBeenLastCalledWith(true);
     expect(thread).toHaveAttribute('data-resolved', 'true');
@@ -125,7 +126,7 @@ describe('CommentThread', () => {
     const { container } = render(
       <CommentThread onResolvedChange={onResolvedChange}>{replies(1)}</CommentThread>,
     );
-    const thread = container.querySelector('.ui-comment-thread') as HTMLElement;
+    const thread = htmlElement(container.querySelector('.ui-comment-thread'));
     const resolve = screen.getByRole('button', { name: 'Resolve' });
     await user.click(resolve);
     expect(resolve).toHaveAttribute('data-pending', 'true');

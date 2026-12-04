@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatMessage, type ChatMessageDelivery } from './chat-message.js';
 
@@ -380,7 +381,7 @@ describe('ChatMessage status, delivery and errors', () => {
       </ChatMessage>,
     );
     const footer = container.querySelector<HTMLElement>('.ui-chat-message__footer');
-    await user.click(within(footer as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await user.click(within(htmlElement(footer)).getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['retry'] });
   });
@@ -396,7 +397,7 @@ describe('ChatMessage status, delivery and errors', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The network dropped.');
     const error = container.querySelector<HTMLElement>('.ui-chat-message__error');
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1);
-    await user.click(within(error as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await user.click(within(htmlElement(error)).getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     const { container: plain } = render(<ChatMessage error="No reply came back.">Hi</ChatMessage>);
     expect(plain.querySelector('.ui-chat-message__error')).toHaveTextContent('No reply came back.');
@@ -497,7 +498,7 @@ describe('ChatMessage markers, quote and slots', () => {
       'ui-bubble__content',
       'ui-chat-message__actions',
     ]);
-    expect(within(bubble as HTMLElement).getByRole('button', { name: 'Copy' })).toBeVisible();
+    expect(within(htmlElement(bubble)).getByRole('button', { name: 'Copy' })).toBeVisible();
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['reactions', 'readers'] });
     const { container: bare } = render(<ChatMessage>Done.</ChatMessage>);
     expect(bare.querySelector('.ui-chat-message__reactions')).toBeNull();

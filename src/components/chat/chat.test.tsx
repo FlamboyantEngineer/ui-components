@@ -9,6 +9,7 @@ import {
   message,
   renderChat,
 } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { collectImports, collectPackages } from '../../../test/module-imports.js';
@@ -85,7 +86,7 @@ describe('Chat', () => {
       queue: [{ id: 'q1', text: 'And lunch?' }],
       onQueueChange: () => undefined,
     });
-    const root = container.querySelector('.ui-chat') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat'));
     expect(root).toHaveAttribute('id', 'team');
     expect(root).toHaveClass('caller');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -113,8 +114,8 @@ describe('Chat', () => {
   it("UIC-CHAT-1.9 draws the caller's disclaimer last, under the composer and outside the feed", () => {
     const note = 'AI can make mistakes. Check important information.';
     const { container } = renderChat({ ...assistantChat, disclaimer: note });
-    const root = container.querySelector('.ui-chat') as HTMLElement;
-    const last = root.lastElementChild as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat'));
+    const last = htmlElement(root.lastElementChild);
     expect(last).toHaveClass('ui-chat__disclaimer');
     expect(last).toHaveTextContent(note);
     expect(last.previousElementSibling).toHaveClass('ui-chat__compose');
@@ -149,7 +150,7 @@ describe('Chat', () => {
       emptyState: 'Ask anything',
       disclaimer: <a href="#terms">How answers are made</a>,
     });
-    const disclaimer = container.querySelector('.ui-chat__disclaimer') as HTMLElement;
+    const disclaimer = htmlElement(container.querySelector('.ui-chat__disclaimer'));
     expect(within(disclaimer).getByRole('link', { name: 'How answers are made' })).toBeVisible();
   });
 
@@ -243,7 +244,7 @@ describe('Chat', () => {
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [thought] });
     const toggle = () => screen.queryByRole('button', { name: 'Thought for 4 s' });
-    await user.click(toggle() as HTMLElement);
+    await user.click(htmlElement(toggle()));
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [] });
     expect(toggle()).toBeNull();
@@ -345,7 +346,7 @@ describe('Chat', () => {
       isLoadingOlder: true,
       virtualized: true,
     });
-    const transcript = container.querySelector('.ui-chat__transcript') as HTMLElement;
+    const transcript = htmlElement(container.querySelector('.ui-chat__transcript'));
     expect(container.querySelector('.ui-chat-transcript__spacer')).toBeNull();
     expect(transcript).toHaveAttribute('data-virtualized', 'true');
     expect(transcript).toHaveAttribute('data-presentation', 'framed');
@@ -359,7 +360,7 @@ describe('Chat', () => {
 
   it('UIC-CHAT-4.1 shows who is typing, also while the assistant thinks', () => {
     const { rerenderWith } = renderChat({ typingIds: ['ana', 'sam'] });
-    const indicator = () => document.querySelector('.ui-chat__typing') as HTMLElement;
+    const indicator = () => htmlElement(document.querySelector('.ui-chat__typing'));
     expect(indicator()).toHaveTextContent('Ana Lopez is typing…');
     expect(indicator()).not.toHaveAttribute('data-variant');
     const thinking = { ...message('r', 'helper'), parts: [], status: 'streaming' as const };
@@ -451,7 +452,7 @@ describe('Chat', () => {
       typingIds: ['ben'],
       headerActions: <button type="button">Mute</button>,
     });
-    const header = container.querySelector('.ui-chat-header') as HTMLElement;
+    const header = htmlElement(container.querySelector('.ui-chat-header'));
     expect(header.querySelector('.ui-chat-header__status')).toHaveTextContent(
       'Ben Carter is typing…',
     );

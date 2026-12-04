@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type JSX, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
@@ -75,7 +76,7 @@ describe('ChoiceGroup', () => {
     expect(button).toHaveClass('ui-choice__button');
     expect(button?.querySelector('.ui-choice__indicator')).toHaveAttribute('aria-hidden', 'true');
     expect(button?.querySelector('.ui-choice__label strong')).toHaveTextContent('free');
-    await user.click(container.querySelectorAll('.ui-choice__indicator')[1] as HTMLElement);
+    await user.click(htmlElement(container.querySelectorAll('.ui-choice__indicator')[1]));
     expect(radio('Team plan')).toBeChecked();
     expectHooksMatchSpec(container, 'CHOICE-GROUP', {
       slots: ['button', 'indicator', 'label'],

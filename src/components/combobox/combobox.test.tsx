@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -529,7 +530,7 @@ describe('Combobox', () => {
     );
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     // React Aria hides the button from assistive technology while the list is open.
-    await user.click(container.querySelector('.ui-combobox__button') as HTMLElement);
+    await user.click(htmlElement(container.querySelector('.ui-combobox__button')));
     expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: 'dismiss' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -186,9 +187,7 @@ describe('Timeline', () => {
     const root = requireDefined(container.querySelector('.ui-timeline'));
     expect(root).toHaveAttribute('data-scale', 'day');
     expect(root).toHaveAttribute('data-view', 'chart');
-    const canvas = root.querySelector(
-      '.ui-timeline__viewport > .ui-timeline__canvas',
-    ) as HTMLElement;
+    const canvas = htmlElement(root.querySelector('.ui-timeline__viewport > .ui-timeline__canvas'));
     expect([...canvas.children].map((child) => child.classList[0])).toEqual([
       'ui-timeline__corner',
       'ui-timeline__header',
@@ -196,7 +195,7 @@ describe('Timeline', () => {
       'ui-timeline__body',
     ]);
     expect(canvas.style.gridTemplateColumns).toBe('auto 992px');
-    const body = root.querySelector('.ui-timeline__body') as HTMLElement;
+    const body = htmlElement(root.querySelector('.ui-timeline__body'));
     expect([body.style.width, body.style.height]).toEqual(['992px', `${4 * 36}px`]);
     expectHooksMatchSpec(container, 'TIMELINE', {
       slots: [
@@ -268,7 +267,7 @@ describe('Timeline', () => {
     expect(tier('major')).toHaveTextContent('March 2026');
     expect(tier('minor')).toHaveAttribute('data-unit', 'day');
     expect(tier('minor').children).toHaveLength(31);
-    const fifth = tier('minor').children[4] as HTMLElement;
+    const fifth = htmlElement(tier('minor').children[4]);
     expect([fifth.textContent, fifth.style.left, fifth.style.width]).toEqual([
       '5',
       '128px',
@@ -652,7 +651,7 @@ describe('Timeline', () => {
         const target =
           edge === 'move' ? bar : requireDefined(bar.querySelector(`[data-edge="${edge}"]`));
         capturePointer(bar);
-        capturePointer(target as HTMLElement);
+        capturePointer(htmlElement(target));
         await user.pointer([
           { keys: '[MouseLeft>]', target, coords: { clientX: 100 } },
           { coords: { clientX: 164 } },

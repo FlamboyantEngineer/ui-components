@@ -1,22 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as IconModule from '../icon/icon.js';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
 import { Tag, TagGroup } from './tag-group.js';
 
-// Every remove button draws one close icon, so the icon's renders count the remove buttons drawn.
-const iconRenders = vi.hoisted(() => ({ count: 0 }));
-vi.mock('../icon/icon.js', async (importOriginal) => {
-  const original = await importOriginal<typeof IconModule>();
-  return {
-    ...original,
-    Icon: (props: Parameters<typeof original.Icon>[0]) => {
-      iconRenders.count += 1;
-      return original.Icon(props);
-    },
-  };
-});
+// Every remove button draws one close icon, so the icon's draws count the remove buttons drawn.
 
 const fruit = ['Apple', 'Pear', 'Plum', 'Fig', 'Kiwi'].map((name) => ({ id: name, name }));
 const remove = () => {};
@@ -42,27 +31,28 @@ function renderTag(item: { id: string; name: string }) {
 }
 
 describe('TagGroup render cost', () => {
-  beforeEach(() => {
-    iconRenders.count = 0;
-  });
-
   it('UIC-TAG-GROUP-1.8 draws no remove button again when the reader switches between keys and pointer', async () => {
     const user = userEvent.setup();
-    render(<Baskets count={4} />);
-    expect(iconRenders.count).toBe(20);
-    iconRenders.count = 0;
-    await user.keyboard('a');
-    await user.pointer({ keys: '[MouseLeft]', target: document.body });
-    await user.keyboard('a');
-    expect(iconRenders.count).toBe(0);
+    const mounting = await countCommits(() => {
+      render(<Baskets count={4} />);
+    });
+    expect(mounting.mounted.Icon).toBe(20);
+    const counts = await countCommits(async () => {
+      await user.keyboard('a');
+      await user.pointer({ keys: '[MouseLeft]', target: document.body });
+      await user.keyboard('a');
+    });
+    expect(counts.drawn.Icon).toBeUndefined();
   });
 
   it('UIC-TAG-GROUP-1.8 renders no tag for a parent render with the same props', async () => {
     const user = userEvent.setup();
     render(<Baskets count={3} />);
-    iconRenders.count = 0;
-    await user.click(screen.getByRole('button', { name: 'Render again' }));
-    expect(iconRenders.count).toBe(0);
+    const counts = await countCommits(() =>
+      user.click(screen.getByRole('button', { name: 'Render again' })),
+    );
+    expect(counts.drawn).toMatchObject({ Baskets: 1 });
+    expect(counts.drawn.Icon).toBeUndefined();
   });
 
   it('UIC-TAG-GROUP-1.8 draws only the changed tag when the items change', async () => {
@@ -80,10 +70,11 @@ describe('TagGroup render cost', () => {
       );
     }
     render(<Basket />);
-    iconRenders.count = 0;
-    await user.click(screen.getByRole('button', { name: 'Remove Pear' }));
+    const counts = await countCommits(() =>
+      user.click(screen.getByRole('button', { name: 'Remove Pear' })),
+    );
     expect(screen.queryByRole('row', { name: 'Pear' })).not.toBeInTheDocument();
-    expect(iconRenders.count).toBe(0);
+    expect(counts.drawn.Icon).toBeUndefined();
   });
 
   it('UIC-TAG-GROUP-2.2 describes Delete on the removable tag a key focused', async () => {

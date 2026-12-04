@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -37,7 +38,7 @@ function History({ first = 21, ...props }: { first?: number } & ChatTranscriptPr
   );
 }
 
-const article = (id: string) => document.getElementById(id) as HTMLElement;
+const article = (id: string) => htmlElement(document.getElementById(id));
 
 describe('ChatTranscript history', () => {
   it('UIC-CHAT-TRANSCRIPT-4.1 asks for older messages once near the top and shows them loading', () => {

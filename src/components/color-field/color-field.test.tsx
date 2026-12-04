@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
@@ -10,7 +11,7 @@ function root(container: HTMLElement) {
 }
 
 function trigger() {
-  return document.querySelector<HTMLElement>('.ui-color-field__trigger') as HTMLElement;
+  return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
 }
 
 describe('ColorField', () => {

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
@@ -28,7 +29,7 @@ const answer = (text: string): ChatPart => ({ type: 'text', text, status: 'strea
 
 const stepsTrigger = (container: HTMLElement) =>
   requireDefined(
-    within(container.querySelector('.ui-chat-steps') as HTMLElement).getAllByRole('button')[0],
+    within(htmlElement(container.querySelector('.ui-chat-steps'))).getAllByRole('button')[0],
   );
 
 const trains = call({ id: 'c1', label: 'Search trains', status: 'succeeded', durationMs: 800 });
@@ -59,7 +60,7 @@ describe('ChatParts', () => {
         ]}
       />,
     );
-    const root = container.querySelector('.ui-chat-parts') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat-parts'));
     expect(root).toHaveClass('extra');
     expect(root).toHaveAttribute('id', 'parts-1');
     expect(root).toHaveAttribute('data-part', 'answer');
@@ -193,7 +194,7 @@ describe('ChatParts', () => {
         ]}
       />,
     );
-    const root = container.querySelector('.ui-chat-parts') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat-parts'));
     expect(
       [...root.children].map((child) =>
         ['ui-chat-steps', 'ui-markdown'].find((name) => child.classList.contains(name)),

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -43,7 +44,7 @@ describe('Tour', () => {
     expect(step.closest('.ui-tour')).toHaveAttribute('data-placement', 'bottom');
     expect(within(step).getByText('Find any recipe by name.')).toHaveClass('ui-tour__body');
     expect(within(step).getByText('1 of 3')).toHaveClass('ui-tour__progress');
-    const spotlight = document.querySelector('.ui-tour__spotlight') as HTMLElement;
+    const spotlight = htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight).toHaveAttribute('aria-hidden', 'true');
     expect(spotlight.style.position).toBe('fixed');
     expect(spotlight.style.pointerEvents).toBe('none');
@@ -115,7 +116,7 @@ describe('Tour', () => {
     });
     render(<Replacing ref={replacing} />);
     await screen.findByRole('dialog', { name: 'Save' });
-    const spotlight = () => document.querySelector('.ui-tour__spotlight') as HTMLElement;
+    const spotlight = () => htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight().style.top).toBe('40px');
     act(() => replacing.current?.setVersion('second'));
     await waitFor(() => expect(spotlight().style.top).toBe('120px'));
@@ -378,7 +379,7 @@ describe('Tour', () => {
     const user = userEvent.setup();
     const { unmount } = render(<Page />);
     await screen.findByRole('dialog', { name: 'Search' });
-    const panel = dialog().closest('.ui-tour') as HTMLElement;
+    const panel = htmlElement(dialog().closest('.ui-tour'));
     expect(panel).not.toHaveAttribute('data-non-modal');
     const outside = screen.getByRole('button', { name: 'Filters', hidden: true });
     await waitFor(() => expect(outside.closest('[inert], [aria-hidden="true"]')).not.toBeNull());
@@ -407,7 +408,7 @@ describe('Tour', () => {
     try {
       render(<Page isNonModal />);
       await screen.findByRole('dialog', { name: 'Search' });
-      const panel = document.querySelector<HTMLElement>('.ui-tour') as HTMLElement;
+      const panel = htmlElement(document.querySelector<HTMLElement>('.ui-tour'));
       await waitFor(() => expect(panel.style.top).not.toBe(''));
       const before = Number.parseFloat(panel.style.top);
       top = 180;
@@ -423,7 +424,7 @@ describe('Tour', () => {
     render(<Page className="onboarding" id="intro" data-flow="first-run" />);
     const step = await screen.findByRole('dialog', { name: 'Search' });
     expect(step).toHaveAttribute('id', 'intro');
-    const panel = step.closest('.ui-tour') as HTMLElement;
+    const panel = htmlElement(step.closest('.ui-tour'));
     expect(panel).toHaveClass('onboarding');
     expect(panel).toHaveAttribute('data-flow', 'first-run');
     expectHooksMatchSpec(document.body, 'TOUR', { callerAttributes: ['data-flow'] });

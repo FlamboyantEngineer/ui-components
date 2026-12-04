@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Table, type TableProps } from './table.js';
@@ -86,7 +87,7 @@ describe('Table row groups', { timeout: 20_000 }, () => {
     const cell = label.closest('[role="rowheader"]');
     expect(cell).toHaveClass('ui-table__group-cell');
     expect(cell).toHaveAttribute('data-column', 'name');
-    expect((cell as HTMLElement).style.getPropertyValue('--ui-table-level')).toBe('1');
+    expect(htmlElement(cell).style.getPropertyValue('--ui-table-level')).toBe('1');
     expect(
       within(fruit).getByText('2', { selector: '.ui-table__group-count' }),
     ).toBeInTheDocument();

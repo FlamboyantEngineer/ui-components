@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
@@ -39,7 +40,7 @@ function renderGrid(
 }
 
 function cell(name: string) {
-  return screen.getAllByRole('row', { name })[0] as HTMLElement;
+  return htmlElement(screen.getAllByRole('row', { name })[0]);
 }
 
 function headings(container: HTMLElement) {
@@ -303,7 +304,7 @@ describe('CharacterGrid', () => {
     await user.click(cell('Rightwards arrow'));
     await user.click(cell('Euro sign'));
     expect(headings(container)).toEqual(['Recently used', 'Arrows', 'Currency']);
-    const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
+    const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
     expect(
       within(recent)
         .getAllByRole('row')
@@ -358,7 +359,7 @@ describe('CharacterGrid', () => {
         <CharacterGrid categories={wide} onSelect={() => {}} persistKey="gone" />
       </UiProvider>,
     );
-    const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
+    const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
     expect(
       within(recent)
         .getAllByRole('row')
@@ -389,7 +390,7 @@ describe('CharacterGrid', () => {
       removeItem: () => {},
     };
     const recentCells = (container: HTMLElement) => {
-      const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
+      const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
       return within(recent)
         .getAllByRole('row')
         .slice(1)

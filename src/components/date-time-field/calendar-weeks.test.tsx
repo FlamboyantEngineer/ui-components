@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ja } from '../../core/locales/index.js';
 import { UiProvider } from '../../core/provider.js';
@@ -33,7 +34,7 @@ describe('DateTimeField weeks', () => {
     const dialog = await openCalendar(user);
     expect(weekdays(dialog)).toEqual(['W', 'T', 'F', 'S', 'S', 'M', 'T']);
     const [firstRow] = within(dialog).getAllByRole('row');
-    const firstDay = within(firstRow as HTMLElement).getAllByRole('button')[0];
+    const firstDay = within(htmlElement(firstRow)).getAllByRole('button')[0];
     expect(firstDay).toHaveAccessibleName(/Wednesday, April 1, 2026/);
   });
 
@@ -80,7 +81,7 @@ describe('DateTimeField weeks', () => {
     expect(monday).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
     expect(within(dialog).getByRole('button', { name: /Sunday, April 12, 2026/ })).toHaveFocus();
-    await user.click(within(dialog).getAllByRole('rowheader')[0] as HTMLElement);
+    await user.click(htmlElement(within(dialog).getAllByRole('rowheader')[0]));
     expect(onCommit).not.toHaveBeenCalled();
     expect(within(dialog).getAllByRole('rowheader')[0]).not.toHaveAttribute('tabindex');
   });
@@ -97,7 +98,7 @@ describe('DateTimeField weeks', () => {
     for (const grid of grids) {
       expect(within(grid).getAllByRole('rowheader').length).toBeGreaterThan(3);
     }
-    expect(within(grids[0] as HTMLElement).getAllByRole('rowheader')[0]).toHaveAccessibleName(
+    expect(within(htmlElement(grids[0])).getAllByRole('rowheader')[0]).toHaveAccessibleName(
       /^第\d+週$/,
     );
   });

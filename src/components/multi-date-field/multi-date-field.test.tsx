@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
@@ -67,7 +68,7 @@ describe('MultiDateField', () => {
     renderField({ defaultValue: ['2026-04-14', '2026-04-20'], onCommit });
     const tags = screen.getByRole('grid', { name: 'Days off selected values' });
     const [first] = within(tags).getAllByRole('button', { name: /Remove/ });
-    await user.click(first as HTMLElement);
+    await user.click(htmlElement(first));
     expect(onCommit).toHaveBeenLastCalledWith(['2026-04-20']);
     await user.click(screen.getByRole('button', { name: /Remove/ }));
     expect(onCommit).toHaveBeenLastCalledWith([]);
@@ -118,7 +119,7 @@ describe('MultiDateField', () => {
     const tags = screen.getByRole('grid', { name: 'Days off selected values' });
     expect(within(tags).getAllByRole('row')).toHaveLength(2);
     expect(tags).not.toHaveTextContent('nope');
-    await user.click(within(tags).getAllByRole('button', { name: /Remove/ })[0] as HTMLElement);
+    await user.click(htmlElement(within(tags).getAllByRole('button', { name: /Remove/ })[0]));
     expect(onChange).toHaveBeenLastCalledWith(['2026-04-16']);
   });
 

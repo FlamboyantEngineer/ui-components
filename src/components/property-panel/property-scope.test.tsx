@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
@@ -70,9 +71,9 @@ function Settings({ query }: { query: string }) {
 /** The part whose text slot reads `text`, even while marks split it. */
 function part(hook: string, slot: string, text: string) {
   const parts = Array.from(document.querySelectorAll<HTMLElement>(`.${hook}`));
-  return parts.find(
-    (element) => element.querySelector(`.${hook}__${slot}`)?.textContent === text,
-  ) as HTMLElement;
+  return htmlElement(
+    parts.find((element) => element.querySelector(`.${hook}__${slot}`)?.textContent === text),
+  );
 }
 
 function row(label: string) {
@@ -126,7 +127,7 @@ describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.2 hides empty containers, opens matching ones and restores them when the query clears', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Settings query="" />);
-    const pageTrigger = within(section('Page setup')).getAllByRole('button')[0] as HTMLElement;
+    const pageTrigger = htmlElement(within(section('Page setup')).getAllByRole('button')[0]);
     expect(pageTrigger).toHaveAttribute('aria-expanded', 'false');
 
     rerender(<Settings query="margins" />);
@@ -209,7 +210,7 @@ describe('PropertyScope', () => {
         </PropertyRow>
       </PropertyScope>,
     );
-    const fieldLabel = view.container.querySelector('.ui-field__label') as HTMLElement;
+    const fieldLabel = htmlElement(view.container.querySelector('.ui-field__label'));
     expect(fieldLabel.querySelector('mark')).toHaveTextContent('Nick');
     expect(within(view.container).getByRole('textbox', { name: 'Nickname' })).toBeInTheDocument();
   });
@@ -247,7 +248,7 @@ describe('PropertyScope', () => {
         <PropertyRow label="Color">red</PropertyRow>
       </PropertyScope>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(root).toHaveClass('ui-property-scope', 'caller');
     expect(root).toHaveAttribute('id', 'scope-1');

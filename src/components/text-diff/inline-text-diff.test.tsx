@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InlineTextDiff } from './inline-text-diff.js';
 import {
@@ -113,7 +114,7 @@ describe('InlineTextDiff', () => {
     const { container } = render(
       <InlineTextDiff segments={createInlineTextDiffExcerpt('The red apple', 'The green apple')} />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveClass('ui-inline-text-diff');
     expect(root.innerHTML).toBe(

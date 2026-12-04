@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { NumberField, type NumberRange } from './number-field.js';
 
 function thumbs() {
@@ -37,7 +38,7 @@ describe('NumberField slider scale', () => {
     expect(thumb).toHaveAttribute('max', '1000');
     expect(thumb).toHaveAttribute('aria-valuetext', '10 m');
     expect(container.querySelector('output')).toHaveTextContent('10 m');
-    expect(percentOf(thumbOf(thumb as HTMLElement)?.style.left)).toBeCloseTo(100 / 3, 4);
+    expect(percentOf(thumbOf(htmlElement(thumb))?.style.left)).toBeCloseTo(100 / 3, 4);
     const fill = container.querySelector<HTMLElement>('.ui-number-field__fill');
     expect(percentOf(fill?.style.width)).toBeCloseTo(100 / 3, 4);
     const drawn = [...container.querySelectorAll<HTMLElement>('.ui-number-field__mark')];
@@ -161,7 +162,7 @@ describe('NumberField slider scale', () => {
     }
     render(<Controlled />);
     const [low, high] = thumbs();
-    expect(percentOf(thumbOf(high as HTMLElement)?.style.left)).toBeCloseTo(200 / 3, 4);
+    expect(percentOf(thumbOf(htmlElement(high))?.style.left)).toBeCloseTo(200 / 3, 4);
     await user.click(screen.getByRole('button', { name: 'Preset' }));
     expect(low).toHaveValue('20');
     expect(high).toHaveValue('200');
@@ -227,7 +228,7 @@ describe('NumberField slider scale', () => {
         defaultValue={100}
       />,
     );
-    const thumb = thumbOf(thumbs()[0] as HTMLElement);
+    const thumb = thumbOf(htmlElement(thumbs()[0]));
     expect(percentOf(thumb?.style.top)).toBeCloseTo(100 / 3, 4);
   });
 });

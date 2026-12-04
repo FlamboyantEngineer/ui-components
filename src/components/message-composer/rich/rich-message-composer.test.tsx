@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../../test/hooks.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../../core/provider.js';
@@ -31,7 +32,7 @@ const maria = { kind: 'mention', id: 'maria', label: 'Maria Santos' } as const;
 
 const box = (name = 'Message') => screen.getByRole('textbox', { name });
 const root = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('.ui-message-composer') as HTMLElement;
+  htmlElement(container.querySelector<HTMLElement>('.ui-message-composer'));
 
 /** Renders a rich composer with people and commands, recording what it sends. */
 function renderComposer(props: Partial<RichMessageComposerProps> = {}) {

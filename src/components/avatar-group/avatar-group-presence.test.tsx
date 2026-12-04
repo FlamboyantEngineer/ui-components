@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
@@ -11,7 +12,7 @@ const names = ['Maria Santos', 'Jon Berg', 'Lena Ortiz', 'Sam Okafor', 'Priya Na
 const people: AvatarGroupPerson[] = names.map((name, index) => ({ id: `p${index}`, name }));
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 function personNames(container: HTMLElement): Array<string | null> {
@@ -232,7 +233,7 @@ describe('AvatarGroup', () => {
     const items = within(menu).getAllByRole('menuitem');
     expect(items[0]).toHaveAccessibleName('Priya Nair Away');
     expect(items[1]).toHaveAccessibleName('Tom Li');
-    const row = items[0]?.querySelector('.ui-user-identity') as HTMLElement;
+    const row = htmlElement(items[0]?.querySelector('.ui-user-identity'));
     expect(row).toHaveAttribute('data-size', 'sm');
     expect(row).toHaveAttribute('data-status', 'away');
     expect(row.querySelector('.ui-avatar')).toHaveAttribute('data-color', '3');
@@ -304,7 +305,7 @@ describe('AvatarGroup', () => {
         />
       </button>,
     );
-    const strip = container.querySelector('.ui-avatar-group') as HTMLElement;
+    const strip = htmlElement(container.querySelector('.ui-avatar-group'));
     expect(strip).toHaveAttribute('data-layout', 'dots');
     expect(strip).toHaveAttribute('aria-hidden', 'true');
     expect(strip).not.toHaveAttribute('role');

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -346,7 +347,7 @@ describe('TagsInput', () => {
     expect(message(container)).toBe('');
     await user.keyboard('{Backspace}{Enter}');
     expect(message(container)).toBe('“Apple” is already added.');
-    await user.click(screen.getAllByRole('button', { name: /^Remove/ })[0] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('button', { name: /^Remove/ })[0]));
     expect(tagTexts()).toEqual(['Pear']);
     expect(message(container)).toBe('');
     await user.keyboard('{Enter}');
@@ -457,7 +458,7 @@ describe('TagsInput', () => {
     const input = screen.getByRole('textbox', { name: 'Fruit' });
     await user.type(input, 'Fig{Enter}Fig{Enter}');
     expect(tagTexts()).toEqual(['Fig', 'Fig', 'Fig']);
-    await user.click(screen.getAllByRole('button', { name: /^Remove/ })[1] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('button', { name: /^Remove/ })[1]));
     expect(onChange).toHaveBeenLastCalledWith(['Fig', 'Fig']);
   });
 
@@ -557,7 +558,7 @@ describe('TagsInput', () => {
   it('UIC-TAGS-INPUT-4.3 focuses the input from a press on the frame', async () => {
     const user = userEvent.setup();
     const { container } = render(<TagsInput label="Fruit" defaultValue={['Apple']} />);
-    await user.click(container.querySelector('.ui-tags-input__group') as HTMLElement);
+    await user.click(htmlElement(container.querySelector('.ui-tags-input__group')));
     expect(screen.getByRole('textbox', { name: 'Fruit' })).toHaveFocus();
     await user.click(screen.getByRole('row', { name: 'Apple' }));
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveFocus();
@@ -675,7 +676,7 @@ describe('TagsInput', () => {
           onChange={onChange}
         />,
       );
-      await user.dblClick(screen.getAllByText('Fig')[1] as HTMLElement);
+      await user.dblClick(htmlElement(screen.getAllByText('Fig')[1]));
       const editor = screen.getByRole('textbox', { name: 'Edit Fig' });
       await user.clear(editor);
       await user.type(editor, 'Plum{Enter}');

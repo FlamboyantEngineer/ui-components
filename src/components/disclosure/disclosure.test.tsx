@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { I18nProvider } from '../../primitives/index.js';
@@ -45,7 +46,7 @@ describe('Disclosure', () => {
         <p>Ships in two days</p>
       </Disclosure>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-disclosure');
     const heading = screen.getByRole('heading', { level: 3, name: 'Shipping' });
     expect(heading).toHaveClass('ui-disclosure__heading');
@@ -56,7 +57,7 @@ describe('Disclosure', () => {
       'aria-hidden',
       'true',
     );
-    const panel = container.querySelector('.ui-disclosure__panel') as HTMLElement;
+    const panel = htmlElement(container.querySelector('.ui-disclosure__panel'));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-controls', panel.id);
     expect(panel).toHaveAttribute('role', 'group');
@@ -75,9 +76,9 @@ describe('Disclosure', () => {
         <input aria-label="Note" defaultValue="Leave at the door" />
       </Disclosure>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Shipping' });
-    const panel = container.querySelector('.ui-disclosure__panel') as HTMLElement;
+    const panel = htmlElement(container.querySelector('.ui-disclosure__panel'));
     expect(panel).toHaveAttribute('hidden', 'until-found');
     expect(panel.style.getPropertyValue('--disclosure-panel-height')).toBe('0px');
     await user.click(trigger);
@@ -123,7 +124,7 @@ describe('Disclosure', () => {
   it('UIC-DISCLOSURE-1.4 places the indicator at either end and turns it with the state', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<Disclosure title="Sizes">S, M and L</Disclosure>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Sizes' });
     expect(root).toHaveAttribute('data-indicator-position', 'start');
     expect(trigger).toHaveAttribute('data-indicator-position', 'start');
@@ -183,7 +184,7 @@ describe('Disclosure', () => {
         Paper and ribbon
       </Disclosure>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Gift wrap' });
     expect(root).toHaveAttribute('data-disabled', 'true');
     expect(trigger).toHaveAttribute('data-disabled', 'true');
@@ -211,7 +212,7 @@ describe('Disclosure', () => {
         Plain text
       </Disclosure>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SECTION');
     expect(root).toHaveAttribute('data-owner', 'notes');
     expect(root).toHaveAttribute('aria-busy', 'false');
@@ -283,7 +284,7 @@ describe('Composed disclosures', () => {
         </DisclosurePanel>
       </Disclosure>,
     );
-    const header = container.querySelector('.ui-disclosure__header') as HTMLElement;
+    const header = htmlElement(container.querySelector('.ui-disclosure__header'));
     const heading = within(header).getByRole('heading', { level: 4, name: 'Delivery address' });
     const trigger = within(heading).getByRole('button', { name: 'Delivery address' });
     expect(trigger).toHaveAttribute('data-indicator-position', 'end');
@@ -408,7 +409,7 @@ describe('Accordion', () => {
         render={(props, state) => <section {...props} aria-disabled={state.isDisabled} />}
       />,
     );
-    const group = container.firstElementChild as HTMLElement;
+    const group = htmlElement(container.firstElementChild);
     expect(group.tagName).toBe('SECTION');
     expect(group).toHaveAttribute('aria-disabled', 'true');
     expect(ref.current).toBe(group);
@@ -500,7 +501,7 @@ describe('Disclosure accessibility', () => {
       <FruitGroup allowsMultipleExpanded onExpandedChange={onExpandedChange} />,
     );
     const panels = container.querySelectorAll<HTMLElement>('.ui-disclosure__panel');
-    fireEvent(panels[1] as HTMLElement, new Event('beforematch'));
+    fireEvent(htmlElement(panels[1]), new Event('beforematch'));
     expect(onExpandedChange).toHaveBeenCalledWith(new Set(['pears']));
     expect(screen.getByRole('button', { name: 'Pears' })).toHaveAttribute('aria-expanded', 'true');
   });

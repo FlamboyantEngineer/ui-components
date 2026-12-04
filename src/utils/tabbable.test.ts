@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { htmlElement } from '../../test/elements.js';
 import { listTabbables, listTabStops } from './tabbable.js';
 
 const checkVisibility = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility');
@@ -55,7 +56,7 @@ describe('listTabbables', () => {
 
   it('UIC-PORTAL-3.4 skips controls assigned to an inert slot or inside an inert shadow host', () => {
     const root = mount('<div><button>Slotted</button></div><button>Visible</button>');
-    const host = root.firstElementChild as HTMLElement;
+    const host = htmlElement(root.firstElementChild);
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = '<div inert><slot></slot></div><button>Inner</button>';
     expect(listTabbables(root).map((element) => element.textContent)).toEqual(['Visible']);

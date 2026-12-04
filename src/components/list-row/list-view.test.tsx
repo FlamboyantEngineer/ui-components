@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -440,7 +441,7 @@ describe('ListView', () => {
     expect(grid()).toHaveAttribute('aria-multiselectable', 'true');
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['checkbox'] });
 
-    await userEvent.click(checkboxes[2] as HTMLElement);
+    await userEvent.click(htmlElement(checkboxes[2]));
     expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort()).toEqual([
       'banana',
       'cherry',
@@ -453,7 +454,7 @@ describe('ListView', () => {
       </ListView>,
     );
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    await userEvent.click(screen.getAllByRole('row')[2] as HTMLElement);
+    await userEvent.click(htmlElement(screen.getAllByRole('row')[2]));
     expect(screen.getAllByRole('row')[2]).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -476,7 +477,7 @@ describe('ListView', () => {
     expect(header).toHaveAttribute('role', 'row');
     expect(header).toHaveTextContent('Fruit');
     expect(groups[0]).toHaveAccessibleName('Fruit');
-    expect(within(groups[1] as HTMLElement).getAllByRole('row')).toHaveLength(2);
+    expect(within(htmlElement(groups[1])).getAllByRole('row')).toHaveLength(2);
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['ui-list-view-section__header'] });
   });
 
@@ -621,7 +622,7 @@ describe('ListView', () => {
     );
     const loader = container.querySelector('.ui-list-view__loader');
     expect(loader).toHaveAttribute('role', 'row');
-    expect(within(loader as HTMLElement).getByRole('status')).toHaveTextContent('Loading');
+    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['loader'] });
     unmount();
     render(<ListView aria-label="None" items={[]} renderEmptyState={() => 'No fruit'} />);

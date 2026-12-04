@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph, PlusGlyph, SaveGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -150,7 +151,7 @@ describe('Steps', () => {
     expect(list).toHaveAttribute('data-density', 'compact');
     expect(container.querySelector('.ui-steps__description')).toBeNull();
     expect(container.querySelector('.ui-steps__optional')).toBeNull();
-    const label = (name: string) => itemOf(name).querySelector('.ui-steps__label') as HTMLElement;
+    const label = (name: string) => htmlElement(itemOf(name).querySelector('.ui-steps__label'));
     expect(label('Prepare').parentElement).toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement).not.toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement?.style.position).toBe('absolute');

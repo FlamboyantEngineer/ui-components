@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog, Link } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -306,7 +307,7 @@ describe('HoverCard', () => {
     await advance(0);
     await user.unhover(trigger());
     await movePointer(user, 'between');
-    await hover(user, card() as HTMLElement);
+    await hover(user, htmlElement(card()));
     await advance(1000);
     expect(card()).not.toBeNull();
     await movePointer(user, 'away');

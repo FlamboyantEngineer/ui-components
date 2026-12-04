@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -48,7 +49,7 @@ describe('SelectField list', () => {
     );
     await user.click(trigger('Pear Fruit'));
     const listbox = screen.getByRole('listbox');
-    const popover = listbox.closest('.ui-select-field__popover') as HTMLElement;
+    const popover = htmlElement(listbox.closest('.ui-select-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(onOpenChange).toHaveBeenLastCalledWith(true);

@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import {
   createEngine,
   renderReady,
@@ -13,7 +14,7 @@ import type { PdfSearchControls } from './use-pdf-search.js';
 const currentMatchPage = (container: HTMLElement) => {
   const current = container.querySelector('.ui-pdf-viewer__match[data-current]');
   const pages = [...container.querySelectorAll('.ui-pdf-viewer__page')];
-  return pages.indexOf(current?.closest('.ui-pdf-viewer__page') as Element);
+  return pages.indexOf(elementOf(current?.closest('.ui-pdf-viewer__page'), 'Element'));
 };
 
 function CallerFind({ search }: { search: PdfSearchControls }) {

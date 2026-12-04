@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { en } from '../../core/locales/index.js';
 import type * as messageFormat from '../../core/message-format.js';
@@ -276,7 +277,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
       onChange.mockClear();
       const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
       const editor = within(conflict).getByRole('textbox');
-      const fresh = (editor as HTMLTextAreaElement).value;
+      const fresh = elementOf(editor, 'HTMLTextAreaElement').value;
       await user.click(editor);
       await user.keyboard('{Control>}z{/Control}');
       expect(editor).toHaveValue(fresh);

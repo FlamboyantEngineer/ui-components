@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog, Modal, ModalOverlay } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
@@ -157,7 +158,7 @@ describe('Portal', () => {
       ) : null;
     }
     const { container, rerender } = render(<Page open />);
-    const host = document.getElementById('page-host') as HTMLElement;
+    const host = htmlElement(document.getElementById('page-host'));
     const nested = document.getElementById('nested-host');
     expect(host).toHaveClass('ui-portal-host');
     expect(host.parentElement).toBe(container);

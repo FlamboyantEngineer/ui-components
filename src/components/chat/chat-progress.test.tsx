@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { article, renderChat } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatProps } from './chat.js';
 
@@ -27,8 +28,8 @@ function deferred() {
 }
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
-const line = () => document.querySelector('.ui-chat__progress') as HTMLElement;
-const action = () => document.querySelector('.ui-message-composer__action') as HTMLElement;
+const line = () => htmlElement(document.querySelector('.ui-chat__progress'));
+const action = () => htmlElement(document.querySelector('.ui-message-composer__action'));
 
 function setup(props: Partial<ChatProps>) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -195,7 +196,7 @@ describe('Chat progress', () => {
       [...document.querySelectorAll('.ui-chat__queue-item')].map((item) =>
         item.hasAttribute('data-steering'),
       );
-    await user.click(steers()[0] as HTMLElement);
+    await user.click(htmlElement(steers()[0]));
     expect(marked()).toEqual([true, false]);
     expect(steers()[1]).toBeDisabled();
     rerenderWith({ ...props, conversationId: 'b' });

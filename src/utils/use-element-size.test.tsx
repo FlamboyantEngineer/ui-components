@@ -1,6 +1,7 @@
 import { act, createElement, type ReactElement, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { htmlElement } from '../../test/elements.js';
 import { requireDefined } from './require-defined.js';
 import { type ElementSize, type ElementSizeOptions, useElementSize } from './use-element-size.js';
 
@@ -200,7 +201,7 @@ test('UIC-MEASUREMENT-2.2 measures the scrollbar-free box, which a scrollbar lea
   await mount({ box: 'scrollbar-free' });
   const border = requireDefined(FakeObserver.instances[0]);
   const content = requireDefined(FakeObserver.instances[1]);
-  const element = requireDefined(border.targets[0]).element as HTMLElement;
+  const element = htmlElement(requireDefined(border.targets[0]).element);
   expect(border.targets[0]?.options).toEqual({ box: 'border-box' });
   expect(content.targets).toEqual([{ element, options: { box: 'content-box' } }]);
   Object.assign(element.style, {

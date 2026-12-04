@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from './color-swatch-picker.js';
 
@@ -62,7 +63,7 @@ describe('ColorSwatchPicker', () => {
     expect(screen.getAllByRole('option')[1]).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('#2e8b57');
-    await user.click(screen.getAllByRole('option')[2] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('option')[2]));
     expect(onChange).toHaveBeenLastCalledWith('#336699');
     await user.click(screen.getByRole('option', { name: 'Sunflower' }));
     expect(onChange).toHaveBeenCalledTimes(2);

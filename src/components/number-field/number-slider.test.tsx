@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
@@ -352,7 +353,7 @@ describe('NumberField slider display', () => {
     const fill = container.querySelector<HTMLElement>('.ui-number-field__fill');
     expect(fill?.style.insetInlineStart).toBe('0%');
     expect(fill?.style.width).toBe('30%');
-    expect(thumbOf(thumbs()[0] as HTMLElement)?.style.left).toBe('30%');
+    expect(thumbOf(htmlElement(thumbs()[0]))?.style.left).toBe('30%');
     rerender(
       <NumberField
         display="slider"
@@ -491,8 +492,8 @@ describe('NumberField slider display', () => {
     render(<NumberField display="slider" label="Volume" defaultValue={50} />);
     const [thumb] = thumbs();
     await user.tab();
-    expect(thumbOf(thumb as HTMLElement)).toHaveAttribute('data-focus-visible', 'true');
-    expect(thumbOf(thumb as HTMLElement)).toHaveAttribute('data-focused', 'true');
+    expect(thumbOf(htmlElement(thumb))).toHaveAttribute('data-focus-visible', 'true');
+    expect(thumbOf(htmlElement(thumb))).toHaveAttribute('data-focused', 'true');
     await user.keyboard('{ArrowRight}{ArrowUp}');
     expect(thumb).toHaveValue('52');
     await user.keyboard('{ArrowLeft}');
@@ -574,7 +575,7 @@ describe('NumberField slider display', () => {
     expect(thumb).toHaveValue('21');
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(thumb).toHaveValue('20');
-    await chooseFieldMenuItem(user, thumb as HTMLElement, 'Set to default');
+    await chooseFieldMenuItem(user, htmlElement(thumb), 'Set to default');
     expect(thumb).toHaveValue('50');
   });
 
@@ -657,7 +658,7 @@ describe('NumberField slider display', () => {
       </Form>,
     );
     const [thumb] = thumbs();
-    expect((thumb as HTMLInputElement).validationMessage).toBe('Too loud.');
+    expect(elementOf(thumb, 'HTMLInputElement').validationMessage).toBe('Too loud.');
   });
 });
 

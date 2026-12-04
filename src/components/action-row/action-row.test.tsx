@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import {
@@ -370,16 +371,16 @@ describe('ActionRow', () => {
     expect(byId('Edit')).toHaveAttribute('aria-disabled', 'true');
     expect(byId('Save')).toHaveAttribute('data-pending', 'true');
     expect(byId('Save')).toHaveAccessibleName(/^Save/);
-    expect(within(byId('Save') as HTMLElement).getByRole('progressbar')).toHaveAccessibleName(
+    expect(within(htmlElement(byId('Save'))).getByRole('progressbar')).toHaveAccessibleName(
       'Saving',
     );
     expect(byId('Details')).toHaveAttribute('aria-expanded', 'false');
     expect(byId('Details')).toHaveAttribute('aria-haspopup', 'dialog');
     expect(byId('Details')).toHaveAttribute('data-section', 'details');
-    await userEvent.click(byId('Edit') as HTMLButtonElement);
-    await userEvent.click(byId('Save') as HTMLButtonElement);
+    await userEvent.click(elementOf(byId('Edit'), 'HTMLButtonElement'));
+    await userEvent.click(elementOf(byId('Save'), 'HTMLButtonElement'));
     expect(onPress).not.toHaveBeenCalled();
-    await userEvent.click(byId('Details') as HTMLButtonElement);
+    await userEvent.click(elementOf(byId('Details'), 'HTMLButtonElement'));
     expect(onPress).toHaveBeenCalledTimes(1);
     expectHooksMatchSpec(container, 'ACTION-ROW', { callerAttributes: ['data-section'] });
   });
@@ -627,7 +628,7 @@ describe('ActionRow', () => {
         actions={[{ id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop }]}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(Array.from(root.children, (child) => child.className)).toEqual([
       'ui-action-row__lead',
       'ui-action-row__actions',
@@ -783,7 +784,7 @@ describe('ActionRow', () => {
           ]}
         />,
       );
-      const row = container.querySelector('.ui-action-row') as HTMLElement;
+      const row = htmlElement(container.querySelector('.ui-action-row'));
       expect(row).toHaveAttribute('data-overflow', 'menu');
       // Two 30px actions fit in 70px; the rest go into the menu after them.
       expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { TourSpotlight } from './tour-spotlight.js';
 
 function Spotlight({ target }: { target: Element | null }) {
@@ -48,7 +49,7 @@ describe('Tour spotlight', () => {
         <Spotlight target={first} />
       </StrictMode>,
     );
-    const spotlight = document.querySelector('.ui-tour__spotlight') as HTMLElement;
+    const spotlight = htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight.style.top).toBe('150px');
     expect(spotlight.style.left).toBe('100px');
     expect(spotlight.style.width).toBe('80px');
@@ -65,7 +66,7 @@ describe('Tour spotlight', () => {
     for (const transition of position) transition.cancel.mockClear();
     rerender(<Spotlight target={second} />);
     for (const transition of position) expect(transition.cancel).not.toHaveBeenCalled();
-    expect((document.querySelector('.ui-tour__spotlight') as HTMLElement).style.left).toBe('250px');
+    expect(htmlElement(document.querySelector('.ui-tour__spotlight')).style.left).toBe('250px');
   });
 
   it('UIC-TOUR-1.3 settles position transitions whenever either highlight is missing', () => {
@@ -78,7 +79,7 @@ describe('Tour spotlight', () => {
     for (const transition of position) transition.cancel.mockClear();
     rerender(<Spotlight target={null} />);
     for (const transition of position) expect(transition.cancel).toHaveBeenCalled();
-    const spotlight = document.querySelector('.ui-tour__spotlight') as HTMLElement;
+    const spotlight = htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight).toHaveAttribute('data-target-missing', 'true');
     expect(spotlight.style.width).toBe('0px');
     expect(spotlight.style.height).toBe('0px');

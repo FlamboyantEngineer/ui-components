@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
@@ -85,7 +86,7 @@ describe('ProblemList', () => {
     );
     const [first, second] = items(container);
     expect(second?.querySelector('button')).toBeNull();
-    const jump = within(first as HTMLElement).getByRole('button');
+    const jump = within(htmlElement(first)).getByRole('button');
     expect(jump).toHaveAccessibleName('Error: Title Add a title.');
     expect(jump.querySelector('div')).toBeNull();
     await user.click(jump);
@@ -98,7 +99,7 @@ describe('ProblemList', () => {
     );
     const jumps = container.querySelectorAll('.ui-problem-list__jump');
     expect(jumps).toHaveLength(3);
-    await user.click(jumps[1] as HTMLElement);
+    await user.click(htmlElement(jumps[1]));
     expect(onAction).toHaveBeenCalledWith('budget');
   });
 
@@ -129,7 +130,7 @@ describe('ProblemList', () => {
       'Error: Name A value is required.',
       'Warning: Email Check the address.',
     ]);
-    await user.click(within(items(container)[1] as HTMLElement).getByRole('button'));
+    await user.click(within(htmlElement(items(container)[1])).getByRole('button'));
     expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
     await user.type(screen.getByRole('textbox', { name: 'Email' }), 'ana@example.com');
     expect(items(container)).toHaveLength(1);

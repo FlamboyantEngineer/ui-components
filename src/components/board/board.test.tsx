@@ -10,6 +10,7 @@ import {
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type ReactNode, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { SortNoneGlyph } from '../../core/glyphs.js';
@@ -369,7 +370,7 @@ describe('Board', () => {
     expect(buttons).toHaveLength(6);
     expect(buttons[4]).toHaveClass('ui-board__add', 'ui-button');
     expect(buttons[4]).toHaveAccessibleDescription('Doing South team');
-    await userEvent.click(buttons[4] as HTMLElement);
+    await userEvent.click(htmlElement(buttons[4]));
     expect(onAddCard).toHaveBeenCalledWith({ column: 'doing', lane: 'south' });
     expectHooksMatchSpec(container, 'BOARD', { slots: ['add'] });
     rerender(<TaskBoard lanes={lanes} />);
@@ -616,7 +617,7 @@ describe('Board', () => {
     const headers = [...container.querySelectorAll('.ui-board__column')];
     const slots = headers.map((header) => header.querySelector('.ui-board__column-actions'));
     expect(slots[0]?.previousElementSibling).toHaveClass('ui-board__column-count');
-    expect(within(slots[1] as HTMLElement).getByRole('button')).toHaveAccessibleName('Sort Doing');
+    expect(within(htmlElement(slots[1])).getByRole('button')).toHaveAccessibleName('Sort Doing');
     expect(slots[2]).toBeNull();
     expectHooksMatchSpec(container, 'BOARD', { slots: ['column-handle', 'column-actions'] });
     rerender(<TaskBoard />);
@@ -666,7 +667,7 @@ describe('Board', () => {
     const { container } = render(
       <TaskBoard onColumnMove={vi.fn()} renderColumnActions={sortAction} />,
     );
-    const header = container.querySelector('.ui-board__column') as HTMLElement;
+    const header = htmlElement(container.querySelector('.ui-board__column'));
     await user.pointer({
       keys: '[MouseLeft>]',
       target: screen.getByRole('button', { name: 'Sort To do' }),

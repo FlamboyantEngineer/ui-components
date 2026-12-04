@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
 import { listenForNativeReset, useNativeReset } from './use-native-reset.js';
 
@@ -19,7 +20,7 @@ const settle = () =>
   );
 
 function resetForm(id: string, cancel = false) {
-  const form = document.getElementById(id) as HTMLFormElement;
+  const form = elementOf(document.getElementById(id), 'HTMLFormElement');
   const onReset = (event: Event) => {
     if (cancel) event.preventDefault();
   };
@@ -207,7 +208,7 @@ describe('useNativeReset', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
     act(() => form.reset());
     await settle();

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextField, type TextFieldType } from '../text-field/text-field.js';
 import {
@@ -454,7 +455,7 @@ describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.4 inserts as a browser edit when the browser offers one', async () => {
     const user = userEvent.setup();
     const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
-      const control = document.activeElement as HTMLTextAreaElement;
+      const control = elementOf(document.activeElement, 'HTMLTextAreaElement');
       control.setRangeText(text ?? '', control.selectionStart, control.selectionEnd, 'end');
       control.dispatchEvent(new Event('input', { bubbles: true }));
       return command === 'insertText';
@@ -477,7 +478,7 @@ describe('Completions engine', () => {
     Object.defineProperty(document, 'execCommand', {
       configurable: true,
       value: (_command: string, _ui: boolean, text: string) => {
-        const control = document.activeElement as HTMLInputElement;
+        const control = elementOf(document.activeElement, 'HTMLInputElement');
         control.setRangeText(text, control.selectionStart ?? 0, control.selectionEnd ?? 0, 'end');
         control.dispatchEvent(new Event('input', { bubbles: true }));
         return true;
@@ -620,7 +621,7 @@ describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.4 replaces the whole value as one browser edit in a field without a caret', async () => {
     const user = userEvent.setup();
     const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
-      const control = document.activeElement as HTMLInputElement;
+      const control = elementOf(document.activeElement, 'HTMLInputElement');
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
       setValue?.call(control, text ?? '');
       control.dispatchEvent(new Event('input', { bubbles: true }));

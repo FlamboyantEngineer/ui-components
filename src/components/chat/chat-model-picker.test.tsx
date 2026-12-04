@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { installComposerRow } from '../../../test/composer-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { collectPackages } from '../../../test/module-imports.js';
 import { StarGlyph } from '../../core/glyphs.js';
@@ -213,7 +214,7 @@ describe('ChatModelPicker', () => {
     const [modelGroup, effortGroup] = within(menu).getAllByRole('group');
     expect(modelGroup).toHaveAccessibleName('Model');
     expect(effortGroup).toHaveAccessibleName('Effort');
-    const modelItems = within(modelGroup as HTMLElement).getAllByRole('menuitemradio');
+    const modelItems = within(htmlElement(modelGroup)).getAllByRole('menuitemradio');
     expect(modelItems.map((item) => item.textContent)).toEqual([
       'Swift Quick answers',
       'Balanced Most work',
@@ -227,7 +228,7 @@ describe('ChatModelPicker', () => {
     expect(badge).toHaveTextContent('New');
     expect(badge).toHaveAttribute('data-tone', 'info');
     expect(badge).toHaveAttribute('data-size', 'sm');
-    const effortItems = within(effortGroup as HTMLElement).getAllByRole('menuitemradio');
+    const effortItems = within(htmlElement(effortGroup)).getAllByRole('menuitemradio');
     expect(effortItems.map((item) => item.textContent)).toEqual(['Low Fastest replies', 'Medium']);
     expect(effortItems[0]).toBeChecked();
     expectHooksMatchSpec(document.body, 'CHAT', {

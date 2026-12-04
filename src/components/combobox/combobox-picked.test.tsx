@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { Form } from '../form/form.js';
 import { Combobox, type ComboboxLoader, type ComboboxOption } from './combobox.js';
 
@@ -26,7 +27,7 @@ function submitted(name: string) {
 
 /** Replaces the input's text in one input event, as a paste over a selection does. */
 async function setText(user: UserEvent, text: string) {
-  const field = input() as HTMLInputElement;
+  const field = elementOf(input(), 'HTMLInputElement');
   field.setSelectionRange(0, field.value.length);
   await user.paste(text);
 }

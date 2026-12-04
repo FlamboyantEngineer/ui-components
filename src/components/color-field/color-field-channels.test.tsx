@@ -2,12 +2,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
 import type { ColorFieldFormat } from './color-values.js';
 
 function trigger() {
-  return document.querySelector<HTMLElement>('.ui-color-field__trigger') as HTMLElement;
+  return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
 }
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {

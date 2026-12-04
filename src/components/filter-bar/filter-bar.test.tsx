@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -222,7 +223,7 @@ describe('FilterBar', () => {
     const search = bar.firstElementChild;
     expect(search).toHaveClass('ui-filter-bar__search');
     expect(
-      within(search as HTMLElement).getByRole('searchbox', { name: 'Search books' }),
+      within(htmlElement(search)).getByRole('searchbox', { name: 'Search books' }),
     ).toBeInTheDocument();
     expectHooksMatchSpec(document.body, 'FILTER-BAR', {
       slots: ['search', 'add'],

@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   CalendarGlyph,
@@ -219,7 +220,7 @@ describe('NavigationRail', () => {
     act(() => screen.getByRole('link', { name: 'North field' }).focus());
     rerender(<Rail current="north" isCollapsed />);
     expect(document.activeElement).toHaveClass('ui-navigation-rail__group-trigger');
-    expect(nav()).toContainElement(document.activeElement as HTMLElement);
+    expect(nav()).toContainElement(htmlElement(document.activeElement));
   });
 
   it('UIC-NAVIGATION-RAIL-2.5 moves focus to the outermost shown trigger when nested groups close', () => {

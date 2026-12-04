@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import {
@@ -90,7 +91,7 @@ describe('FileUpload reordering', () => {
       screen.getByRole('list', { name: 'Attachments' }),
     ).getAllByRole('listitem');
     expect(three).toHaveAttribute('data-status', 'error');
-    expect(within(three as HTMLElement).getByRole('alert')).toHaveTextContent('Refused');
+    expect(within(htmlElement(three)).getByRole('alert')).toHaveTextContent('Refused');
     expect(one).toHaveAttribute('data-status', 'selected');
     expect(textOne).toHaveAttribute('data-status', 'uploading');
     expect(textOne?.querySelector('.ui-file-upload__file-preview')).not.toBeNull();

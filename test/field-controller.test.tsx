@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { type BookingValues, ControllerForm } from '../labs/src/field-controller-cases.js';
+import { htmlElement } from './elements.js';
 
 const saved: BookingValues = {
   title: 'Quarterly review',
@@ -62,7 +63,7 @@ describe('React Hook Form owning library fields', () => {
     const user = userEvent.setup();
     await renderLoaded();
     const [startMonth] = screen.getAllByRole('spinbutton', { name: /^month/ });
-    await user.click(startMonth as HTMLElement);
+    await user.click(htmlElement(startMonth));
     await user.tab();
     await user.tab();
     await user.tab();

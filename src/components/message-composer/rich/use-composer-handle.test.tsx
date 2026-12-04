@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
@@ -39,7 +40,7 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
 
 /** Puts the caret after `offset` characters of the first line, as a click there does. */
 async function placeCaret(user: ReturnType<typeof userEvent.setup>, offset: number) {
-  const line = box().querySelector('p') as HTMLElement;
+  const line = htmlElement(box().querySelector('p'));
   await user.pointer({ keys: '[MouseLeft]', target: line, offset });
 }
 

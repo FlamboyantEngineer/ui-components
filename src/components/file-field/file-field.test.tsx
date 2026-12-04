@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -184,7 +185,7 @@ describe('FileField', () => {
         <Attachments name="files" defaultValue={[report, photo]} allowsMultiple />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('files')).toEqual(['report', 'photo']);
     rerender(
       <form>
@@ -201,7 +202,7 @@ describe('FileField', () => {
     const [first, second, third] = rows(container);
     expect(first?.querySelector('[data-glyph="file"]')).not.toBeNull();
     expect(first?.querySelector('.ui-file-upload__file-size')).toHaveTextContent('2.0 KB');
-    const link = within(first as HTMLElement).getByRole('link', { name: 'Download Report.pdf' });
+    const link = within(htmlElement(first)).getByRole('link', { name: 'Download Report.pdf' });
     expect(link).toHaveClass('ui-file-field__download', 'ui-link');
     expect(link).toHaveAttribute('href', '/files/report');
     expect(link).toHaveAttribute('download', 'Report.pdf');
@@ -310,7 +311,7 @@ describe('FileField', () => {
     const group = screen.getByRole('group', { name: 'Removed files' });
     expect(group).toHaveClass('ui-file-field__removed-files');
     expect(group.querySelector('.ui-file-field__removed-label')).toHaveTextContent('Removed files');
-    expect(group).toContainElement(removed as HTMLElement);
+    expect(group).toContainElement(htmlElement(removed));
     expect(group.compareDocumentPosition(rows(container).at(-1) as Node)).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
@@ -348,7 +349,7 @@ describe('FileField', () => {
     expect(download).toHaveAttribute('download', 'Report.pdf');
     // Song.ogg has neither a size nor a download link.
     expect(second?.querySelector('.ui-file-field__removed-size')).toBeNull();
-    expect(within(second as HTMLElement).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(htmlElement(second)).queryByRole('link')).not.toBeInTheDocument();
     await user.click(download);
     expect(onChange).not.toHaveBeenCalled();
     expectHooksMatchSpec(container, 'FILE-FIELD', {

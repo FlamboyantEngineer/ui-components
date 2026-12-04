@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { Combobox } from '../components/combobox/combobox.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { getFieldDescription, getFieldError, getHookElement } from './index.js';
@@ -74,7 +75,7 @@ describe('testing queries in a shadow root', () => {
       'beforeend',
       '<p id="hint" class="ui-field__description">Page hint</p><p id="problem" class="ui-field__message">Page error</p>',
     );
-    const input = shadow.querySelector('input') as HTMLInputElement;
+    const input = elementOf(shadow.querySelector('input'), 'HTMLInputElement');
     expect(getFieldError(input)).toBe('Required.');
     expect(getFieldDescription(input)).toBe('Pick one.');
     const light = document.body.appendChild(document.createElement('input'));

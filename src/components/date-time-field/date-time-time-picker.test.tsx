@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DateTimeField } from './date-time-field.js';
@@ -134,7 +135,7 @@ describe('DateTimeField time columns', () => {
         onCommit={onCommit}
       />,
     );
-    await user.click(screen.getAllByRole('button')[0] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('button')[0]));
     const dialog = screen.getByRole('dialog');
     const group = within(dialog).getByRole('group', { name: 'Time' });
     await user.click(option(column('Hours', group), '15'));
@@ -157,7 +158,7 @@ describe('DateTimeField time columns', () => {
         onCommit={onCommit}
       />,
     );
-    await user.click(screen.getAllByRole('button')[0] as HTMLElement);
+    await user.click(htmlElement(screen.getAllByRole('button')[0]));
     const start = screen.getByRole('group', { name: 'Start time' });
     const end = screen.getByRole('group', { name: 'End time' });
     expect(option(column('Hours', start), '08')).toHaveAttribute('aria-disabled', 'true');

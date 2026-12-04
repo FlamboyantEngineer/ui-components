@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatReasoning } from './chat-reasoning.js';
 
@@ -103,7 +104,7 @@ describe('ChatReasoning', () => {
     );
     const text = container.querySelector('.ui-chat-reasoning__text');
     expect(text).toHaveAttribute('data-streaming', 'true');
-    expect(within(text as HTMLElement).getByText('cheap').tagName).toBe('STRONG');
+    expect(within(htmlElement(text)).getByText('cheap').tagName).toBe('STRONG');
     rerender(<ChatReasoning text="Comparing the **cheap**" status="complete" />);
     expect(container.querySelector('.ui-chat-reasoning__text')).not.toHaveAttribute(
       'data-streaming',

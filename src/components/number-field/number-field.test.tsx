@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -675,7 +676,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     const input = screen.getByRole('textbox');
     // Two notches before a render still make two steps.
     expect(fireEvent.wheel(scrubber, { deltaY: -100 })).toBe(false);
@@ -743,7 +744,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     expect(scrubber).toHaveAttribute('aria-hidden', 'true');
     expect(scrubber.querySelector('[data-glyph="scrub"]')).not.toBeNull();
     const input = screen.getByRole('textbox');
@@ -777,7 +778,7 @@ describe('NumberField', () => {
       const onCommit = vi.fn();
       const props = { label: 'Weight', defaultValue: 4, showScrubber: true, onChange, onCommit };
       const { container, rerender } = render(<NumberField {...props} />);
-      const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+      const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
       const input = screen.getByRole('textbox');
       await user.pointer([
         { keys: '[MouseLeft>]', target: scrubber, coords: { clientX: 100 } },
@@ -814,7 +815,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     const input = screen.getByRole('textbox');
     pointer('pointerDown', scrubber, 100);
     pointer('pointerMove', scrubber, 112);
@@ -839,7 +840,7 @@ describe('NumberField', () => {
     const onCommit = vi.fn();
     const props = { label: 'Weight', showScrubber: true, onChange, onCommit };
     const { container, rerender } = render(<NumberField {...props} value={4} />);
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     pointer('pointerDown', scrubber, 100);
     pointer('pointerMove', scrubber, 104);
     expect(onChange).toHaveBeenLastCalledWith(5);
@@ -862,7 +863,7 @@ describe('NumberField', () => {
       const onCommit = vi.fn();
       const props = { label: 'Weight', showScrubber: true, onChange, onCommit };
       const { container, rerender } = render(<NumberField {...props} value={10} />);
-      const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+      const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
       pointer('pointerDown', scrubber, 100);
       pointer('pointerMove', scrubber, 112);
       expect(onChange).toHaveBeenLastCalledWith(13);
@@ -887,7 +888,7 @@ describe('NumberField', () => {
         />
       </UiProvider>,
     );
-    const scrubber = () => container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = () => htmlElement(container.querySelector('.ui-number-field__scrubber'));
     await user.pointer([
       { keys: '[MouseLeft>]', target: scrubber(), coords: { clientX: 100 } },
       { coords: { clientX: 92 } },

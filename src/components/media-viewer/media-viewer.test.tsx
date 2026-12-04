@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -212,7 +213,7 @@ describe('MediaViewer', () => {
     expect(buttons[0]?.querySelector('img')).toHaveAttribute('src', '/media/harbour-small.jpg');
     expect(buttons[1]?.querySelector('img')).toHaveAttribute('src', '/media/bridge.png');
     expect(buttons[2]?.querySelector('[data-glyph="file"]')).not.toBeNull();
-    await user.click(buttons[2] as HTMLElement);
+    await user.click(htmlElement(buttons[2]));
     expect(title()).toBe('Guide.pdf');
     expect(buttons[2]).toHaveAttribute('aria-current', 'true');
     expect(buttons[0]).not.toHaveAttribute('aria-current');
@@ -225,7 +226,7 @@ describe('MediaViewer', () => {
     render(<Viewer />);
     const strip = screen.getByRole('group', { name: 'Thumbnails' });
     const harbour = within(strip).getByRole('button', { name: 'Harbour.jpg' });
-    const image = harbour.querySelector('img') as HTMLImageElement;
+    const image = elementOf(harbour.querySelector('img'), 'HTMLImageElement');
     expect(image).toHaveAttribute('loading', 'lazy');
     fireEvent.error(image);
     expect(harbour.querySelector('img')).toBeNull();
@@ -517,7 +518,9 @@ describe('MediaViewer', () => {
       const user = userEvent.setup();
       const onImageError = vi.fn();
       const { rerender } = render(<Viewer onImageError={onImageError} />);
-      fireEvent.error(document.querySelector('.ui-media-viewer__image') as HTMLImageElement);
+      fireEvent.error(
+        elementOf(document.querySelector('.ui-media-viewer__image'), 'HTMLImageElement'),
+      );
       expect(stage()).toHaveAttribute('data-status', 'failed');
       expect(screen.getByRole('alert')).toHaveTextContent('“Harbour.jpg” could not be loaded.');
       expect(onImageError).toHaveBeenCalledWith(items[0]);
@@ -545,7 +548,10 @@ describe('MediaViewer', () => {
       const user = userEvent.setup();
       const onImageError = vi.fn();
       render(<Viewer onImageError={onImageError} />);
-      const first = document.querySelector('.ui-media-viewer__image') as HTMLImageElement;
+      const first = elementOf(
+        document.querySelector('.ui-media-viewer__image'),
+        'HTMLImageElement',
+      );
       await user.click(screen.getByRole('button', { name: 'Next' }));
       fireEvent.error(first);
       expect(onImageError).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Image } from './image.js';
 
@@ -10,7 +11,7 @@ const root = (container: HTMLElement) => container.querySelector<HTMLElement>('.
 const img = (container: HTMLElement) => container.querySelector<HTMLImageElement>('img');
 
 function fail(container: HTMLElement) {
-  fireEvent.error(img(container) as HTMLImageElement);
+  fireEvent.error(elementOf(img(container), 'HTMLImageElement'));
 }
 
 describe('Image', () => {
@@ -64,7 +65,7 @@ describe('Image', () => {
       <Image src="/photo.jpg" alt="Photo" onLoadingStatusChange={statuses} />,
     );
     expect(root(container)).toHaveAttribute('data-status', 'loading');
-    fireEvent.load(img(container) as HTMLImageElement);
+    fireEvent.load(elementOf(img(container), 'HTMLImageElement'));
     expect(root(container)).toHaveAttribute('data-status', 'loaded');
     expect(statuses.mock.calls).toEqual([['loading'], ['loaded']]);
     const blank = vi.fn();
@@ -84,7 +85,7 @@ describe('Image', () => {
     expect(placeholder).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expectHooksMatchSpec(container, 'IMAGE', { slots: ['img', 'placeholder'] });
-    fireEvent.load(img(container) as HTMLImageElement);
+    fireEvent.load(elementOf(img(container), 'HTMLImageElement'));
     expect(container.querySelector('.ui-image__placeholder')).toBeNull();
     rerender(<Image src="/other.jpg" alt="Photo" placeholder={null} />);
     expect(root(container)).toHaveAttribute('data-status', 'loading');
@@ -174,11 +175,11 @@ describe('Image', () => {
     expect(root(container)).toHaveAttribute('data-status', 'error');
     rerender(<Image src="/two.jpg" alt="Photo" />);
     expect(root(container)).toHaveAttribute('data-status', 'loading');
-    const second = img(container) as HTMLImageElement;
+    const second = elementOf(img(container), 'HTMLImageElement');
     fireEvent.load(second);
     rerender(<Image src="/two.jpg" alt="Photo" srcSet="/two-2x.jpg 2x" />);
     expect(root(container)).toHaveAttribute('data-status', 'loading');
-    const third = img(container) as HTMLImageElement;
+    const third = elementOf(img(container), 'HTMLImageElement');
     expect(third).not.toBe(second);
     fireEvent.error(second);
     expect(root(container)).toHaveAttribute('data-status', 'loading');
@@ -198,7 +199,7 @@ describe('Image', () => {
       />,
     );
     fail(container);
-    const backup = img(container) as HTMLImageElement;
+    const backup = elementOf(img(container), 'HTMLImageElement');
     expect(backup).toHaveAttribute('src', '/backup.jpg');
     expect(backup).not.toHaveAttribute('srcset');
     expect(root(container)).toHaveAttribute('data-status', 'loading');
@@ -230,7 +231,7 @@ describe('Image', () => {
     const { container } = render(
       <Image src="/flaky.jpg" fallbackSrc="/backup.jpg" alt="Chart" showRetry />,
     );
-    const first = img(container) as HTMLImageElement;
+    const first = elementOf(img(container), 'HTMLImageElement');
     fireEvent.error(first);
     fail(container);
     expect(screen.getByRole('img', { name: 'Chart' })).toHaveClass('ui-image__fallback');
@@ -238,7 +239,7 @@ describe('Image', () => {
     expect(retry).toHaveClass('ui-image__retry');
     expectHooksMatchSpec(container, 'IMAGE', { slots: ['fallback', 'retry'] });
     await user.click(retry);
-    const again = img(container) as HTMLImageElement;
+    const again = elementOf(img(container), 'HTMLImageElement');
     expect(again).toHaveAttribute('src', '/flaky.jpg');
     expect(again).not.toBe(first);
     expect(root(container)).toHaveAttribute('data-status', 'loading');

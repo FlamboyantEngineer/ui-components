@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import {
   getElementByIdFrom,
   getElementByIdWithin,
@@ -66,7 +67,7 @@ describe('owner document and window', () => {
     const nested = inner.attachShadow({ mode: 'open' });
     nested.innerHTML = '<input>';
     expect(getTreeRoot(inner)).toBe(shadow);
-    expect(getTreeRoot(nested.querySelector('input') as Element)).toBe(nested);
+    expect(getTreeRoot(elementOf(nested.querySelector('input'), 'Element'))).toBe(nested);
     expect(getTreeRoot(document.body)).toBe(document);
     expect(getTreeRoot(document.createElement('p'))).toBe(document);
   });

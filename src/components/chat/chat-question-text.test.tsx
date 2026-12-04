@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatQuestion, type ChatQuestionItem } from './chat-question.js';
 
@@ -47,8 +48,8 @@ describe('ChatQuestion rich text', () => {
     expect(choices).toBeInTheDocument();
     const legend = container.querySelector('legend.ui-chat-question__question');
     expect(legend).toHaveTextContent(title);
-    expect(within(legend as HTMLElement).getByText('sync').tagName).toBe('STRONG');
-    expect(within(legend as HTMLElement).getByText('devices').tagName).toBe('EM');
+    expect(within(htmlElement(legend)).getByText('sync').tagName).toBe('STRONG');
+    expect(within(htmlElement(legend)).getByText('devices').tagName).toBe('EM');
     expectHooksMatchSpec(container, 'CHAT', {
       slots: [
         'ui-chat-question__item',
@@ -69,14 +70,14 @@ describe('ChatQuestion rich text', () => {
     const { container } = renderCard(syncQuestion, 'pending');
     const body = container.querySelector<HTMLElement>('.ui-chat-question__body');
     expect(body).not.toBeNull();
-    const lists = within(body as HTMLElement).getAllByRole('list');
+    const lists = within(htmlElement(body)).getAllByRole('list');
     expect(lists.map((list) => list.tagName)).toEqual(['UL', 'OL']);
-    expect(within(lists[0] as HTMLElement).getAllByRole('listitem')).toHaveLength(2);
-    expect(within(body as HTMLElement).getByRole('link', { name: /^two devices/ })).toHaveAttribute(
+    expect(within(htmlElement(lists[0])).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(htmlElement(body)).getByRole('link', { name: /^two devices/ })).toHaveAttribute(
       'href',
       'https://example.com/devices',
     );
-    expect(within(body as HTMLElement).getByText('5 MB').tagName).toBe('CODE');
+    expect(within(htmlElement(body)).getByText('5 MB').tagName).toBe('CODE');
     expect(body).toHaveTextContent('Raw <b>HTML</b> stays text.');
     expect(body?.querySelector('b')).toBeNull();
     const fieldset = body?.closest('fieldset');
@@ -124,7 +125,7 @@ describe('ChatQuestion rich text', () => {
     const term = container.querySelector('.ui-chat-question__summary-question');
     expect(term).toHaveTextContent(title);
     expect(term).not.toHaveTextContent('Keep in mind');
-    expect(within(term as HTMLElement).getByText('sync').tagName).toBe('STRONG');
+    expect(within(htmlElement(term)).getByText('sync').tagName).toBe('STRONG');
     rerender(<ChatQuestion id="ask" questions={[syncQuestion]} status="dismissed" />);
     const question = container.querySelector('.ui-chat-question__question');
     expect(question).toHaveTextContent(title);

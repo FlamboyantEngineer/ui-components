@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
@@ -17,7 +18,7 @@ import {
 import { DEFAULT_AVATAR_COLOR_COUNT, resolveAvatarColor } from './avatar-color.js';
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 describe('Avatar', () => {
@@ -122,7 +123,7 @@ describe('Avatar', () => {
 
   it('UIC-AVATAR-1.4 falls back to the initials when the picture fails and retries a new address', () => {
     const { container, rerender } = render(<Avatar name="Maria Santos" src="/gone.png" />);
-    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    fireEvent.error(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.ui-avatar__initials')).toHaveTextContent('MS');
     expectHooksMatchSpec(container, 'AVATAR', { slots: ['initials'] });
@@ -163,12 +164,12 @@ describe('Avatar', () => {
 
     rerender(avatar('/maria.png'));
     expect(statuses).toEqual(['loading']);
-    fireEvent.load(container.querySelector('img') as HTMLImageElement);
+    fireEvent.load(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(statuses).toEqual(['loading', 'loaded']);
     expect(root(container)).not.toHaveAttribute('data-loading');
 
     rerender(avatar('/gone.png'));
-    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    fireEvent.error(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(statuses).toEqual(['loading', 'loaded', 'loading', 'error']);
     expect(container.querySelector('.ui-avatar__initials')).toHaveTextContent('MS');
 
@@ -189,7 +190,7 @@ describe('Avatar', () => {
       />
     );
     const view = render(avatar('/maria-2x.png 2x'));
-    const first = view.container.querySelector('img') as HTMLImageElement;
+    const first = elementOf(view.container.querySelector('img'), 'HTMLImageElement');
     fireEvent.load(first);
     view.rerender(avatar('/maria-2x.png 2x'));
     expect(view.container.querySelector('img')).toBe(first);
@@ -252,11 +253,11 @@ describe('Avatar', () => {
       />
     );
     const { container, rerender } = render(avatar({ srcSet: '/bad.png 1x' }));
-    fireEvent.error(container.querySelector('img') as HTMLImageElement);
+    fireEvent.error(elementOf(container.querySelector('img'), 'HTMLImageElement'));
     expect(container.querySelector('img')).toBeNull();
 
     rerender(avatar({ srcSet: '/good.png 1x' }));
-    const image = container.querySelector('img') as HTMLImageElement;
+    const image = elementOf(container.querySelector('img'), 'HTMLImageElement');
     expect(image).toHaveAttribute('srcset', '/good.png 1x');
     expect(onLoadingStatusChange).toHaveBeenLastCalledWith('loading');
     fireEvent.load(image);
@@ -264,7 +265,7 @@ describe('Avatar', () => {
 
     rerender(avatar({ srcSet: '/good.png 1x', crossOrigin: 'anonymous' }));
     expect(onLoadingStatusChange).toHaveBeenLastCalledWith('loading');
-    const next = container.querySelector('img') as HTMLImageElement;
+    const next = elementOf(container.querySelector('img'), 'HTMLImageElement');
     expect(next).not.toBe(image);
     fireEvent.error(image);
     expect(onLoadingStatusChange).toHaveBeenLastCalledWith('loading');
@@ -437,7 +438,7 @@ it('UIC-AVATAR-12.1 composes the fallback, image and badge through each request'
   }
   const { container, rerender } = render(<Portrait src="/first.png" />);
   const avatar = screen.getByRole('img', { name: /Clara Walker.*Away.*Contributor/i });
-  const image = avatar.querySelector('.ui-avatar__image') as HTMLImageElement;
+  const image = elementOf(avatar.querySelector('.ui-avatar__image'), 'HTMLImageElement');
   expect(image).toBe(imageRef.current);
   expect(image).toHaveAttribute('alt', '');
   expect(image).toHaveClass('portrait');
@@ -450,7 +451,7 @@ it('UIC-AVATAR-12.1 composes the fallback, image and badge through each request'
   expect(image).toHaveAttribute('data-state', 'loaded');
   expect(screen.queryByText('CW')).not.toBeInTheDocument();
   rerender(<Portrait src="/second.png" />);
-  const second = avatar.querySelector('.ui-avatar__image') as HTMLImageElement;
+  const second = elementOf(avatar.querySelector('.ui-avatar__image'), 'HTMLImageElement');
   expect(second).not.toBe(image);
 
   fireEvent.error(second);

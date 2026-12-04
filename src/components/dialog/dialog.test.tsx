@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
@@ -308,7 +309,7 @@ describe('Dialog', () => {
           Body
         </Dialog>,
       );
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       unmount();
 
@@ -320,10 +321,10 @@ describe('Dialog', () => {
       const dialog = screen.getByRole('dialog');
       await user.pointer([
         { keys: '[MouseLeft>]', target: dialog },
-        { keys: '[/MouseLeft]', target: overlay() as HTMLElement },
+        { keys: '[/MouseLeft]', target: htmlElement(overlay()) },
       ]);
       expect(onOpenChange).not.toHaveBeenCalled();
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).toHaveBeenCalledTimes(1);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -348,7 +349,7 @@ describe('Dialog', () => {
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
       await user.keyboard('{Escape}');
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       await user.click(screen.getByRole('button', { name: 'Finish' }));
       expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -379,7 +380,7 @@ describe('Dialog', () => {
       );
       await user.keyboard('{Escape}');
       expect(shouldCloseOnEscape).toHaveBeenCalledTimes(1);
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(shouldCloseOnInteractOutside).toHaveBeenCalledWith(overlay());
       expect(onOpenChange).not.toHaveBeenCalled();
       keep = false;
@@ -619,7 +620,7 @@ describe('Dialog', () => {
           </Dialog>
         </UiProvider>,
       );
-      const header = document.querySelector('.ui-dialog__header') as HTMLElement;
+      const header = htmlElement(document.querySelector('.ui-dialog__header'));
       expect([...header.children].map((child) => child.className)).toEqual([
         'ui-dialog__heading',
         'ui-dialog__header-actions',
@@ -674,7 +675,7 @@ describe('Dialog', () => {
         </Dialog>,
       );
       const buttons = within(
-        document.querySelector('.ui-dialog__actions') as HTMLElement,
+        htmlElement(document.querySelector('.ui-dialog__actions')),
       ).getAllByRole('button');
       expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Discard', 'Save']);
       const [cancel, discard, save] = buttons as [HTMLElement, HTMLElement, HTMLElement];
@@ -741,7 +742,7 @@ describe('Dialog', () => {
           cancelAction={{ label: 'Close' }}
         />,
       );
-      const footer = document.querySelector('.ui-dialog__footer') as HTMLElement;
+      const footer = htmlElement(document.querySelector('.ui-dialog__footer'));
       expect(
         within(footer)
           .getAllByRole('button')
@@ -794,7 +795,7 @@ describe('Dialog', () => {
       expect(screen.getByRole('button', { name: 'Draft' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
       expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-busy');
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       await act(async () => {
         task.resolve();

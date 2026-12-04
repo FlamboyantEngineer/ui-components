@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import {
   createEngine,
   renderReady,
@@ -56,7 +57,7 @@ describe('PdfViewer page failures', () => {
     expect(screen.getByRole('textbox', { name: 'Page' })).toHaveValue('2');
     const drawings = engine.render.mock.calls.length;
     await userEvent.click(
-      within(alert.parentElement as HTMLElement).getByRole('button', { name: 'Retry' }),
+      within(htmlElement(alert.parentElement)).getByRole('button', { name: 'Retry' }),
     );
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(engine.render.mock.calls.length).toBeGreaterThan(drawings);

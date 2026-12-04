@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ProgressBar, Spinner } from './progress-bar.js';
 
@@ -124,7 +125,7 @@ describe('ProgressBar', () => {
 describe('Spinner', () => {
   it('UIC-PROGRESS-BAR-2.1 is a decorative, sized busy glyph', () => {
     const { container, rerender } = render(<Spinner />);
-    const spinner = container.firstElementChild as HTMLElement;
+    const spinner = htmlElement(container.firstElementChild);
     expect(spinner).toHaveClass('ui-spinner');
     expect(spinner).toHaveAttribute('aria-hidden', 'true');
     expect(spinner).toHaveAttribute('data-size', 'md');

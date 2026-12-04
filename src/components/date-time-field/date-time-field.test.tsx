@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -432,7 +433,7 @@ describe('DateTimeField calendar', () => {
     renderInLocale(<DateTimeField label="Due" defaultValue="2026-04-13" onCommit={onCommit} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     const dialog = screen.getByRole('dialog');
-    const popover = dialog.closest('.ui-date-time-field__popover') as HTMLElement;
+    const popover = htmlElement(dialog.closest('.ui-date-time-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(dialog).toHaveClass('ui-date-time-field__dialog');
