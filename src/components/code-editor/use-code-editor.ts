@@ -4,9 +4,15 @@ import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useSt
 import type { Completions, CompletionsModel } from '../completion-list/completion-list.js';
 import { revealRange } from './code-geometry.js';
 import { type CodeHoverModel, type MarkedDiagnostic, useCodeHover } from './code-hover.js';
-import type { CodeDiagnostic, CodeToken, CodeTokenizer } from './code-layers.js';
+import type {
+  CodeDiagnostic,
+  CodeHighlightModel,
+  CodeToken,
+  CodeTokenizer,
+} from './code-layers.js';
+import { createCodeLineCache } from './code-lines.js';
 import { type BracketMatch, createBracketMatcher, findDiagnosticRange } from './code-ranges.js';
-import { type CodeDecorations, type CodeSegment, splitSegments } from './code-segments.js';
+import type { CodeDecorations } from './code-segments.js';
 import { findLineStarts } from './find-line-starts.js';
 import { type CodeCompletionsModel, useCodeCompletion } from './use-code-completion.js';
 import { useCodeEdits } from './use-code-edits.js';
@@ -40,7 +46,8 @@ interface CodeEditorOptions {
 /** Everything the editor's parts draw from: layers, decorated text and the interaction models. */
 export interface CodeEditorModel {
   layers: CodeLayers;
-  segments: ReadonlyArray<CodeSegment | null>;
+  /** The lines the highlighted copy draws and their decorations. */
+  highlight: CodeHighlightModel;
   completion: CodeCompletionsModel;
   search: CodeSearchModel;
   hover: CodeHoverModel;
@@ -91,12 +98,12 @@ function toDecorations({
 }
 
 /**
- * The tokens cut at the decorations, split again only when a token or decoration changes, so a
- * render for anything else (the hover tip, a caret move without a bracket) keeps the same segments
- * and the highlighted copy is not rendered again.
+ * The source's lines with their tokens and decorations. A line keeps its record while its text and
+ * tokens stay, and its decorations while they stay, so a render for anything else (the hover tip,
+ * a caret move without a bracket) draws no line again, and an edit draws only the lines it changed.
  */
-function useSegments(
-  tokens: readonly CodeToken[],
+function useHighlight(
+  { value, tokens }: { value: string; tokens: readonly CodeToken[] },
   {
     marked,
     search,
@@ -108,13 +115,16 @@ function useSegments(
     bracket: BracketMatch | null;
     completion: CompletionsModel;
   },
-): ReadonlyArray<CodeSegment | null> {
+): CodeHighlightModel {
+  const [cache] = useState(createCodeLineCache);
+  const lines = useMemo(() => cache.update(value, tokens), [cache, value, tokens]);
   const { matches, current } = search;
   const caret = completion.isOpen ? completion.caret : null;
-  return useMemo(
-    () => splitSegments(tokens, toDecorations({ marked, matches, current, bracket, caret })),
-    [tokens, marked, matches, current, bracket, caret],
+  const decorations = useMemo(
+    () => cache.decorate(lines, toDecorations({ marked, matches, current, bracket, caret })),
+    [cache, lines, marked, matches, current, bracket, caret],
   );
+  return useMemo(() => ({ lines, decorations }), [lines, decorations]);
 }
 
 /** Moves the highlighted layer and the gutter to the input's scroll offset. */
@@ -181,13 +191,16 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   const [caret, setCaret] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const { tokens, marked, bracket } = useDecoratedText(options, caret);
-  const segments = useSegments(tokens, { marked, search, bracket, completion });
+  const highlight = useHighlight(
+    { value: options.value, tokens },
+    { marked, search, bracket, completion },
+  );
   const hover = useCodeHover({
     inputRef: layers.input,
     highlightRef: layers.highlight,
     marked,
     renderHover: options.renderHover,
-    segments,
+    highlight,
   });
   const currentMatch = search.matches[search.current];
   useLayoutEffect(() => {
@@ -222,7 +235,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   });
   return {
     layers,
-    segments,
+    highlight,
     completion,
     search,
     hover,
