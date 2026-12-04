@@ -9,7 +9,7 @@ import type {
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Table as AriaTable } from '../../primitives/index.js';
+import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
@@ -223,8 +223,8 @@ function TableGridElement<T extends TableRow>({
 }) {
   const { ariaProps, view, reordering, onRowAction, body, structure } = grid;
   const header = createHeaderModel(grid, options, contentWidths);
-  const drag = useCollectionDragAndDrop<T>(grid.dragAndDrop, reordering !== null);
-  const dragAndDropHooks = useOrderedDropKeys(drag.dragAndDropHooks);
+  const drag = useCollectionDragAndDrop(grid.dragAndDrop, reordering !== null);
+  const dragAndDropHooks = useOrderedDropKeys(useDragAndDrop<T>(drag.options).dragAndDropHooks);
   // Focus stays on its row while the table mounts afresh as reordering first turns on.
   const carriedRef = useCarriedFocus<HTMLTableElement>(String(drag.hasHooks));
   const keptRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);

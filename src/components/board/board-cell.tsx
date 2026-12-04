@@ -19,6 +19,7 @@ import {
   GridListItem,
   ListLayout,
   Rect,
+  useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
@@ -196,7 +197,9 @@ function useCellDragAndDrop(
       renderDropIndicator,
     };
   }, [drag, column, lane, keys]);
-  return useCollectionDragAndDrop(options, drag !== null);
+  const collection = useCollectionDragAndDrop(options, drag !== null);
+  const { dragAndDropHooks } = useDragAndDrop(collection.options);
+  return { dragAndDropHooks, hasHooks: collection.hasHooks };
 }
 
 /** Whether a keydown's target is in a nested collection's row, such as a board drawn in the card. */

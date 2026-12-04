@@ -1,7 +1,12 @@
 'use client';
 
 import { type Ref, useContext, useImperativeHandle, useState } from 'react';
-import { ListLayout, Tree as AriaTree, Virtualizer } from '../../primitives/index.js';
+import {
+  ListLayout,
+  Tree as AriaTree,
+  useDragAndDrop,
+  Virtualizer,
+} from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
@@ -73,7 +78,8 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     onAction: aria.onAction,
   });
   const hasEmptyState = isPending || !isEmptyNode(emptyMessage);
-  const drag = useCollectionDragAndDrop<T>(dragAndDrop, reordering !== null);
+  const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
+  const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
   // tree afresh.
   const carried = useCarriedFocus<HTMLDivElement>(`${root.rowHeight === null} ${drag.hasHooks}`);
@@ -93,7 +99,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           ? () => <TreeEmptyState isPending={isPending} emptyMessage={emptyMessage} />
           : undefined
       }
-      dragAndDropHooks={drag.dragAndDropHooks}
+      dragAndDropHooks={dragAndDropHooks}
       render={(domProps) => (
         <div
           {...keepTreePrimaryKeys(domProps, isBoundary)}

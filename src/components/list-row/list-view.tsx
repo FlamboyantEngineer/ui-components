@@ -23,6 +23,7 @@ import {
   GridListLoadMoreItem,
   GridListSection,
   ListLayout,
+  useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
@@ -174,7 +175,9 @@ function useListDragAndDrop(
     getTextValue: getKeyText,
     renderDropIndicator,
   });
-  return useCollectionDragAndDrop(options, reorder !== undefined);
+  const collection = useCollectionDragAndDrop(options, reorder !== undefined);
+  const { dragAndDropHooks } = useDragAndDrop(collection.options);
+  return { dragAndDropHooks, hasHooks: collection.hasHooks };
 }
 
 /** The rows: children, or the rows drawn from `items`, and the loading row when loading more. */
