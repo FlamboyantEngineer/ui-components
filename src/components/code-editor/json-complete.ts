@@ -7,6 +7,7 @@ import type {
   CompletionSource,
 } from '../completion-list/completion-list.js';
 import { findSubschema, type JsonSchema, listSchemaTypes } from './json-schema.js';
+import { parseJsonString } from './json-text.js';
 import { findJsonContext, type JsonCaretContext } from './json-tree.js';
 import { stringifyJsonValue } from './json-value.js';
 
@@ -23,7 +24,7 @@ const valueTemplates: Readonly<Record<string, string>> = {
 
 function readKey(text: string): string {
   try {
-    return JSON.parse(text) as string;
+    return parseJsonString(text);
   } catch {
     return text.replaceAll(/^"|"$/g, '');
   }

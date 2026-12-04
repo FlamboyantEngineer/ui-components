@@ -684,9 +684,6 @@
   "src/components/asset-picker/asset-picker.tsx": {
     "anti-slop/no-unknown-parameters": 1
   },
-  "src/components/attribution/attribution-template.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/avatar-group/avatar-group-presence.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -773,9 +770,6 @@
     "quality/no-chained-type-assertions": 2,
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/components/card/card-header.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/card/card.test.tsx": {
     "typescript/no-unsafe-type-assertion": 2
   },
@@ -807,15 +801,11 @@
     "typescript/no-unsafe-return": 2,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/chart/chart-layout.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/chart/chart-legend.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/chart/chart-references.tsx": {
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-known-value-widening": 1
   },
   "src/components/chart/donut-chart.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -829,12 +819,6 @@
   "src/components/chart/line-geometry.ts": {
     "quality/no-known-value-widening": 2
   },
-  "src/components/chart/line-x-axis.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/chart/linked-model.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/chart/linked-overlay.test.tsx": {
     "typescript/no-unsafe-return": 1
   },
@@ -844,9 +828,6 @@
   },
   "src/components/chart/use-y-zoom.test.tsx": {
     "typescript/no-unsafe-type-assertion": 3
-  },
-  "src/components/chart/y-zoom.ts": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/chat-transcript/chat-grouping.test.ts": {
     "import/no-namespace": 1
@@ -1054,31 +1035,21 @@
   "src/components/code-editor/code-ranges.ts": {
     "quality/no-known-value-widening": 1
   },
-  "src/components/code-editor/code-scan.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/code-editor/json-complete.test.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/code-editor/json-complete.ts": {
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-known-value-widening": 1
   },
   "src/components/code-editor/json-schema.test.ts": {
     "quality/no-known-value-widening": 2
   },
   "src/components/code-editor/json-schema.ts": {
-    "anti-slop/no-unknown-parameters": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/code-editor/json-tree.ts": {
-    "typescript/no-unsafe-type-assertion": 3
+    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/code-editor/json-value.ts": {
     "anti-slop/no-unknown-parameters": 3,
-    "quality/no-object-parameters": 1,
-    "quality/no-unsafe-dictionary-type": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-object-parameters": 1
   },
   "src/components/code-editor/use-code-completion.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -1091,9 +1062,6 @@
   },
   "src/components/code-editor/use-code-surface.ts": {
     "unicorn/no-useless-spread": 2
-  },
-  "src/components/color-field/color-field-channels.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/color-field/color-field-eye-dropper.tsx": {
     "quality/no-chained-type-assertions": 1,
@@ -1174,12 +1142,6 @@
   "src/components/condition-builder/condition-actions.tsx": {
     "quality/no-known-value-widening": 1
   },
-  "src/components/condition-builder/condition-builder.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 25
-  },
-  "src/components/condition-builder/condition-group.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/condition-builder/condition-rule.tsx": {
     "typescript/unbound-method": 1
   },
@@ -1223,9 +1185,6 @@
   "src/components/diagram-canvas/diagram-canvas.tsx": {
     "typescript/no-unsafe-type-assertion": 2,
     "unicorn/no-useless-spread": 2
-  },
-  "src/components/diagram-canvas/diagram-model.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/diagram-canvas/diagram-node.test.tsx": {
     "typescript/no-unsafe-call": 1,
@@ -1316,17 +1275,11 @@
   "src/components/emoji-picker/emoji-catalog.test.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/emoji-picker/emoji-catalog.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/emoji-picker/emoji-picker-body.tsx": {
     "quality/no-known-value-widening": 1
   },
   "src/components/emoji-picker/emoji-picker-state.ts": {
     "typescript/unbound-method": 1
-  },
-  "src/components/emoji-picker/skin-tone-picker.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/expression-field/expression-field.test.tsx": {
     "typescript/no-unsafe-return": 1

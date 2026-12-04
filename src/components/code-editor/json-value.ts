@@ -15,10 +15,11 @@ interface ValueFrame {
 function appendObjectPairs({ node, value }: ValuePair, pending: ValuePair[]): boolean {
   if (node.kind !== 'object' || typeof value !== 'object' || value === null) return false;
   const properties = new Map(node.properties.map((property) => [property.key, property.value]));
-  if (properties.size !== Object.keys(value).length) return false;
+  const members = new Map<string, unknown>(Object.entries(value));
+  if (properties.size !== members.size) return false;
   for (const [key, child] of properties) {
-    if (!Object.hasOwn(value, key)) return false;
-    pending.push({ node: child, value: (value as Record<string, unknown>)[key] });
+    if (!members.has(key)) return false;
+    pending.push({ node: child, value: members.get(key) });
   }
   return true;
 }

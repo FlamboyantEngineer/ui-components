@@ -1,3 +1,5 @@
+import { isOneOf } from '../../utils/is-one-of.js';
+
 /** The standard emoji categories, in browsing order. */
 export type EmojiCategory =
   | 'smileys'
@@ -9,6 +11,19 @@ export type EmojiCategory =
   | 'objects'
   | 'symbols'
   | 'flags';
+
+/** The standard emoji categories, in browsing order. */
+const emojiCategories: readonly EmojiCategory[] = [
+  'smileys',
+  'people',
+  'nature',
+  'food',
+  'travel',
+  'activities',
+  'objects',
+  'symbols',
+  'flags',
+];
 
 /** A skin tone: `default` draws the emoji without a tone modifier. */
 export type SkinTone = 'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark';
@@ -113,7 +128,7 @@ export function parseEmojiData(text: string): NativeEmoji[] {
   let category: EmojiCategory = 'smileys';
   for (const line of text.split('\n')) {
     if (line.includes('|')) emoji.push(parseLine(line, category));
-    else if (line) category = line as EmojiCategory;
+    else if (isOneOf(emojiCategories, line)) category = line;
   }
   return emoji;
 }

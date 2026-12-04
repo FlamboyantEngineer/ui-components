@@ -30,12 +30,20 @@ export interface LineXAxis {
 }
 
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+
+const isText = (value: LineChartX): value is string => typeof value === 'string';
+const isNumber = (value: LineChartX): value is number => typeof value === 'number';
 /** The lowest and highest readable values, or `undefined` without any. */
-function findExtent(values: readonly LineChartX[], read: (value: LineChartX) => number) {
-  let extent: [LineChartX, LineChartX] | undefined;
+function findExtent<T extends LineChartX>(
+  values: readonly LineChartX[],
+  read: (value: T) => number,
+  isKind: (value: LineChartX) => value is T,
+) {
+  let extent: [T, T] | undefined;
   let low = Infinity;
   let high = -Infinity;
   for (const value of values) {
+    if (!isKind(value)) continue;
     const at = read(value);
     if (!Number.isFinite(at)) continue;
     extent ??= [value, value];
@@ -72,7 +80,7 @@ export function createLineXReader(
 function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   const { range, timeZone, locale, tickCount } = options;
   const read = createTimeReader(timeZone);
-  const extent = findExtent(options.values, read) as readonly [string, string] | undefined;
+  const extent = findExtent(options.values, read, isText);
   const scale = createTimeScale({ domain: extent ?? ['', ''], range, timeZone, locale });
   const date = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone });
   const dateTime = getDateTimeFormat(locale, {
@@ -94,7 +102,7 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
 
 function createNumberAxis(options: LineXAxisOptions): LineXAxis {
   const read = readNumber;
-  const extent = findExtent(options.values, read) as readonly [number, number] | undefined;
+  const extent = findExtent(options.values, read, isNumber);
   const scale = createLinearScale({
     domain: extent ?? [0, 0],
     range: options.range,

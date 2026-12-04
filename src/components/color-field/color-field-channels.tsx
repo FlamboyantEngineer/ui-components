@@ -15,6 +15,7 @@ import {
 import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
 import type { FieldIssue } from '../field/field.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
@@ -49,7 +50,7 @@ export function ColorFormatChoice({ format, formats, onFormatChange }: ColorForm
       options={formats.map((value) => ({ value, label: value.toUpperCase() }))}
       value={format}
       onChange={(value) => {
-        if (value) onFormatChange(value as ColorFieldFormat);
+        if (isOneOf(formats, value)) onFormatChange(value);
       }}
     />
   );

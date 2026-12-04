@@ -195,3 +195,24 @@ export function formatJson(source: string, indent: number): string | null {
   });
   return text;
 }
+
+/** A JSON string literal's value; throws a `SyntaxError` for any other text. */
+export function parseJsonString(text: string): string {
+  const value: unknown = JSON.parse(text);
+  if (typeof value !== 'string') throw new SyntaxError('Expected a JSON string');
+  return value;
+}
+
+/** A JSON scalar literal's value: a string, number, boolean or `null`. */
+export function parseJsonScalar(text: string): string | number | boolean | null {
+  const value: unknown = JSON.parse(text);
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return value;
+  }
+  throw new SyntaxError('Expected a JSON scalar');
+}

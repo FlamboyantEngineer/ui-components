@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { ArrowDownGlyph, DeleteGlyph } from '../../core/glyphs.js';
@@ -11,6 +11,7 @@ import {
   ConditionBuilder,
   type ConditionBuilderProps,
   type ConditionGroup,
+  type ConditionNode,
   type ConditionRule,
 } from './condition-builder.js';
 
@@ -65,6 +66,20 @@ function Controlled({
   );
 }
 
+/** The tree a change callback last received. */
+const lastTree = (callback: Mock<(value: ConditionGroup) => void>) =>
+  requireDefined(callback.mock.lastCall)[0];
+
+function groupOf(node: ConditionNode | undefined): ConditionGroup {
+  if (node?.type !== 'group') throw new Error('Expected a group');
+  return node;
+}
+
+function ruleOf(node: ConditionNode | undefined): ConditionRule {
+  if (node?.type !== 'rule') throw new Error('Expected a rule');
+  return node;
+}
+
 // Rules are named by their position in their group; the first match is the outermost.
 const rule = (name: string) => requireDefined(screen.getAllByRole('group', { name })[0]);
 const ruleIds = (group: ConditionGroup): unknown[] =>
@@ -80,7 +95,7 @@ async function openActions(user: UserEvent, container: HTMLElement, index?: numb
 }
 
 // The tree after the nested group's rules were swapped, and after that group was duplicated.
-const either = tree.rules[1] as ConditionGroup;
+const either = groupOf(tree.rules[1]);
 const moved: ConditionGroup = {
   ...tree,
   rules: [
@@ -93,11 +108,11 @@ const duplicated: ConditionGroup = {
   rules: [
     ...moved.rules,
     {
-      ...(moved.rules[1] as ConditionGroup),
+      ...groupOf(moved.rules[1]),
       id: 'copy',
       rules: [
-        { ...(either.rules[1] as ConditionRule), id: 'genre-copy' },
-        { ...(either.rules[0] as ConditionRule), id: 'pages-copy' },
+        { ...ruleOf(either.rules[1]), id: 'genre-copy' },
+        { ...ruleOf(either.rules[0]), id: 'pages-copy' },
       ],
     },
   ],
@@ -156,27 +171,27 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.2 switches a group between all and any', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} />);
     await user.click(within(rule('Group')).getByRole('radio', { name: 'All' }));
-    const next = onValue.mock.lastCall?.[0] as ConditionGroup;
+    const next = lastTree(onValue);
     expect(next.rules[1]).toMatchObject({ id: 'either', combinator: 'and' });
     expect(next.rules[0]).toBe(tree.rules[0]);
   });
 
   it('UIC-CONDITION-BUILDER-1.2 UIC-CONDITION-BUILDER-1.4 adds rules and groups, focusing the new rule', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: ConditionGroup) => void>();
     render(<ConditionBuilder fields={fields} onChange={onChange} />);
     expect(screen.getByText('No rules yet.')).toHaveClass('ui-condition-builder__empty');
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
-    const added = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const added = lastTree(onChange);
     expect(added.rules).toEqual([
       { type: 'rule', id: expect.any(String), field: 'title', operator: 'contains', value: '' },
     ]);
     expect(within(rule('Rule 1')).getByRole('button', { name: /Field/ })).toHaveFocus();
     await user.click(requireDefined(screen.getAllByRole('button', { name: 'Add group' })[0]));
-    const grouped = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const grouped = lastTree(onChange);
     expect(grouped.rules[1]).toMatchObject({
       type: 'group',
       combinator: 'and',
@@ -198,12 +213,12 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.3 starts a rule over when its field changes', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} />);
     const first = rule('Rule 1');
     await user.click(within(first).getByRole('button', { name: /Field/ }));
     await user.click(await screen.findByRole('option', { name: 'Genre' }));
-    const next = onValue.mock.lastCall?.[0] as ConditionGroup;
+    const next = lastTree(onValue);
     expect(next.rules[0]).toEqual({
       type: 'rule',
       id: 'title',
@@ -215,7 +230,7 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.5 UIC-STEP-LIST-EDITOR-4.2 moves a node down from its menu', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} />);
     const nested = rule('Group');
     const menu = await openActions(user, within(nested).getByRole('group', { name: 'Rule 1' }));
@@ -224,20 +239,17 @@ describe('ConditionBuilder', () => {
       'true',
     );
     await user.click(within(menu).getByRole('menuitem', { name: 'Move down' }));
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      'title',
-      ['genre', 'pages'],
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual(['title', ['genre', 'pages']]);
     expect(menuOf(within(nested).getByRole('group', { name: 'Rule 2' }))).toHaveFocus();
   });
 
   it('UIC-CONDITION-BUILDER-1.1 gives added and duplicated nodes ids no restored node holds', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: ConditionGroup) => void>();
     const empty: ConditionGroup = { type: 'group', id: 'root', combinator: 'and', rules: [] };
     const view = render(<ConditionBuilder fields={fields} value={empty} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
-    const first = requireDefined((onChange.mock.lastCall?.[0] as ConditionGroup).rules[0]).id;
+    const first = requireDefined(lastTree(onChange).rules[0]).id;
     // A tree saved earlier holds the ids this builder would make next, one of them nested.
     const base = first.slice(0, -1);
     const restored: ConditionGroup = {
@@ -254,23 +266,23 @@ describe('ConditionBuilder', () => {
     };
     view.rerender(<ConditionBuilder fields={fields} value={restored} onChange={onChange} />);
     await user.click(requireDefined(screen.getAllByRole('button', { name: 'Add rule' }).at(-1)));
-    const added = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const added = lastTree(onChange);
     const allIds = (node: ConditionGroup): string[] => [
       node.id,
       ...node.rules.flatMap((child) => (child.type === 'group' ? allIds(child) : [child.id])),
     ];
     expect(new Set(allIds(added)).size).toBe(allIds(added).length);
     await user.click(requireDefined(screen.getAllByRole('button', { name: 'Add group' })[0]));
-    const grouped = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const grouped = lastTree(onChange);
     expect(new Set(allIds(grouped)).size).toBe(allIds(grouped).length);
     view.rerender(<ConditionBuilder fields={fields} value={added} onChange={onChange} />);
     const menu = await openActions(user, rule('Group'), 0);
     await user.click(within(menu).getByRole('menuitem', { name: 'Duplicate' }));
-    const duplicated = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const duplicated = lastTree(onChange);
     expect(new Set(allIds(duplicated)).size).toBe(allIds(duplicated).length);
     view.rerender(<ConditionBuilder fields={fields} value={added} onChange={onChange} />);
     await user.type(within(rule('Rule 3')).getByRole('textbox'), 'n');
-    const edited = onChange.mock.lastCall?.[0] as ConditionGroup;
+    const edited = lastTree(onChange);
     expect(edited.rules.map((node) => (node.type === 'rule' ? node.value : node.id))).toEqual([
       'kept',
       `${base}3`,
@@ -280,7 +292,7 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.5 draws no icons by default and the ones given by action', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     const { rerender } = render(<Controlled onValue={onValue} />);
     const nested = rule('Group');
     const first = () => within(nested).getByRole('group', { name: 'Rule 1' });
@@ -305,51 +317,45 @@ describe('ConditionBuilder', () => {
       Delete: 'delete',
     });
     await user.click(within(menu).getByRole('menuitem', { name: 'Move down' }));
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      'title',
-      ['genre', 'pages'],
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual(['title', ['genre', 'pages']]);
   });
 
   it('UIC-CONDITION-BUILDER-1.5 duplicates a group from its menu under new ids', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} defaultValue={moved} />);
     const nested = rule('Group');
     const menu = await openActions(user, nested, 0);
     await user.click(within(menu).getByRole('menuitem', { name: 'Duplicate' }));
-    const next = onValue.mock.lastCall?.[0] as ConditionGroup;
+    const next = lastTree(onValue);
     expect(next.rules).toHaveLength(3);
-    const copy = next.rules[2] as ConditionGroup;
+    const copy = groupOf(next.rules[2]);
     expect(copy.combinator).toBe('or');
     expect(copy.id).not.toBe('either');
-    expect(copy.rules.map((node) => (node as ConditionRule).field)).toEqual(['genre', 'pages']);
+    expect(copy.rules.map((node) => ruleOf(node).field)).toEqual(['genre', 'pages']);
   });
 
   it('UIC-CONDITION-BUILDER-1.5 deletes a rule from its menu', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} defaultValue={duplicated} />);
     const menu = await openActions(user, rule('Rule 1'));
     await user.click(within(menu).getByRole('menuitem', { name: 'Delete' }));
-    const next = onValue.mock.lastCall?.[0] as ConditionGroup;
+    const next = lastTree(onValue);
     expect(next.rules.map((node) => node.type)).toEqual(['group', 'group']);
     expect(screen.getAllByRole('button', { name: 'Add rule' }).at(-1)).toHaveFocus();
   });
 
   it('UIC-CONDITION-BUILDER-3.2 moves a node with Alt+Arrow keys on its menu button', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} />);
     const button = within(rule('Rule 1')).getByRole('button', { name: 'Actions' });
     act(() => button.focus());
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
     expect(onValue).not.toHaveBeenCalled();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      ['pages', 'genre'],
-      'title',
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual([['pages', 'genre'], 'title']);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     const moved = requireDefined(screen.getAllByRole('group', { name: 'Rule 2' }).at(-1));
     expect(within(moved).getByRole('button', { name: 'Actions' })).toHaveFocus();
@@ -385,7 +391,7 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.3 draws a rule whose list value is null as incomplete', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     const stale: ConditionGroup = {
       type: 'group',
       id: 'root',
@@ -397,7 +403,7 @@ describe('ConditionBuilder', () => {
     expect(item).toHaveAttribute('data-incomplete', 'true');
     await user.click(within(item).getByRole('button', { name: /Value/ }));
     await user.click(await screen.findByRole('option', { name: 'Travel' }));
-    const next = onValue.mock.lastCall?.[0] as ConditionGroup;
+    const next = lastTree(onValue);
     expect(next.rules[0]).toMatchObject({ value: ['travel'] });
     expect(item).not.toHaveAttribute('data-incomplete');
   });
@@ -454,7 +460,7 @@ describe('ConditionBuilder', () => {
 
   it('UIC-CONDITION-BUILDER-1.8 offers the actions as context menus without menu buttons', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} showActionButtons={false} />);
     expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument();
     const nested = rule('Group');
@@ -467,17 +473,14 @@ describe('ConditionBuilder', () => {
       'true',
     );
     await user.click(within(menu).getByRole('menuitem', { name: 'Move down' }));
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      'title',
-      ['genre', 'pages'],
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual(['title', ['genre', 'pages']]);
     // Without a menu button, the moved rule itself keeps focus.
     expect(within(nested).getByRole('group', { name: 'Rule 2' })).toHaveFocus();
   });
 
   it('UIC-CONDITION-BUILDER-1.8 moves and opens a node from the keyboard, leaving fields their own menus', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<(value: ConditionGroup) => void>();
     render(<Controlled onValue={onValue} showActionButtons={false} />);
     const first = rule('Rule 1');
     // A secondary click in a text control opens that field's own menu, not the rule's.
@@ -498,16 +501,13 @@ describe('ConditionBuilder', () => {
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
     expect(onValue).not.toHaveBeenCalled();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      ['pages', 'genre'],
-      'title',
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual([['pages', 'genre'], 'title']);
     const moved = requireDefined(screen.getAllByRole('group', { name: 'Rule 2' }).at(-1));
     expect(moved).toHaveFocus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     const menu = await screen.findByRole('menu', { name: 'Actions' });
     await user.click(within(menu).getByRole('menuitem', { name: 'Duplicate' }));
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toHaveLength(3);
+    expect(ruleIds(lastTree(onValue))).toHaveLength(3);
     // The group's own menu acts on the group: its header is outside every rule.
     const group = rule('Group');
     await user.pointer({
@@ -516,9 +516,6 @@ describe('ConditionBuilder', () => {
     });
     const groupMenu = await screen.findByRole('menu', { name: 'Actions' });
     await user.click(within(groupMenu).getByRole('menuitem', { name: 'Delete' }));
-    expect(ruleIds(onValue.mock.lastCall?.[0] as ConditionGroup)).toEqual([
-      'title',
-      expect.any(String),
-    ]);
+    expect(ruleIds(lastTree(onValue))).toEqual(['title', expect.any(String)]);
   });
 });
