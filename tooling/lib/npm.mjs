@@ -5,12 +5,15 @@ import { execFileSync, spawn } from 'node:child_process';
 
 const shell = process.platform === 'win32';
 
+/** Room for npm's output; `npm pack --json` lists every packed file and passes Node's 1 MB default. */
+const maxBuffer = 64 * 1024 * 1024;
+
 /**
  * Runs npm and waits for it. Returns its standard output as text unless `stdio` sends it elsewhere,
  * and throws, with the exit `status`, when npm fails.
  */
 export function runNpm(args, options = {}) {
-  return execFileSync('npm', args, { encoding: 'utf8', ...options, shell });
+  return execFileSync('npm', args, { encoding: 'utf8', maxBuffer, ...options, shell });
 }
 
 /** Starts npm without waiting for it, and returns the child process. */
