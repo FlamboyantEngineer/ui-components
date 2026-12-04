@@ -365,7 +365,7 @@ describe('LoadingOverlay presence', () => {
     expect(cover()).not.toHaveAttribute('data-entering');
     expectHooksMatchSpec(container, 'LOADING-OVERLAY');
 
-    let finish = () => {};
+    let finish!: () => void;
     const exit = new Promise<void>((resolve) => {
       finish = resolve;
     });

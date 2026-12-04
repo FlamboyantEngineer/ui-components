@@ -45,6 +45,8 @@ async function hydrateAcrossZones(element: ReactElement) {
   return { host, serverHours, recoverable, unmount };
 }
 
+const getNow = () => new Date('2026-04-20T15:30:45Z');
+
 describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-4.1 edits seconds and forces the hour cycle', async () => {
     const user = userEvent.setup();
@@ -220,7 +222,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-2.2 reads Today and Now from the provider clock and zone', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const getNow = () => new Date('2026-04-20T15:30:45Z');
     const { unmount } = render(
       <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
         <DateTimeField label="Due" onCommit={onCommit} />

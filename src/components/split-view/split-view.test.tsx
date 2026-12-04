@@ -686,24 +686,27 @@ describe('SplitView reopening', () => {
   }
 });
 
+const pane = () => requireDefined(document.getElementById('right'));
+
+const view = (withSide: boolean) => (
+  <SplitView
+    panes={[
+      ...(withSide ? [{ id: 'side', unit: 'pixel' as const, minSize: 120 }] : []),
+      { id: 'list', minSize: 20 },
+      { id: 'detail' },
+    ]}
+  >
+    {[
+      ...(withSide ? [<p key="side">Filters</p>] : []),
+      <input key="list" aria-label="List filter" />,
+      <p key="detail">Details</p>,
+    ]}
+  </SplitView>
+);
+
 describe('SplitView panes', () => {
   it("UIC-SPLIT-VIEW-2.1 keeps a pane's content, focus and size when a pane is inserted before it", async () => {
     const user = userEvent.setup();
-    const view = (withSide: boolean) => (
-      <SplitView
-        panes={[
-          ...(withSide ? [{ id: 'side', unit: 'pixel' as const, minSize: 120 }] : []),
-          { id: 'list', minSize: 20 },
-          { id: 'detail' },
-        ]}
-      >
-        {[
-          ...(withSide ? [<p key="side">Filters</p>] : []),
-          <input key="list" aria-label="List filter" />,
-          <p key="detail">Details</p>,
-        ]}
-      </SplitView>
-    );
     const { container, rerender } = render(view(false));
     screen.getByRole('separator').focus();
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
@@ -866,7 +869,6 @@ describe('SplitView panes', () => {
         {[<p key="a">Tools</p>, <p key="b">Layers</p>]}
       </SplitView>,
     );
-    const pane = () => requireDefined(document.getElementById('right'));
     expect(pane().style.flexBasis).toBe('200px');
     screen.getByRole('separator').focus();
     await user.keyboard('{Enter}');

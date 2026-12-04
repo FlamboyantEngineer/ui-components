@@ -260,7 +260,7 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when the code block resizes', () => {
-    let resize: ResizeObserverCallback = () => undefined;
+    let resize!: ResizeObserverCallback;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -280,7 +280,7 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-1.3 leaves the first measurement to the resize observer', () => {
-    let resize: ResizeObserverCallback = () => undefined;
+    let resize!: ResizeObserverCallback;
     vi.stubGlobal(
       'ResizeObserver',
       class {

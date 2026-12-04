@@ -101,7 +101,7 @@ describe('InlineError', () => {
     await userEvent.click(retry);
     expect(onRetry).not.toHaveBeenCalled();
 
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const slow = vi.fn(
       () =>
         new Promise<void>((resolve) => {

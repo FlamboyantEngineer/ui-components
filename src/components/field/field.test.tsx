@@ -58,6 +58,8 @@ function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
   );
 }
 
+const colon = () => document.querySelector('.ui-field__colon');
+
 describe('Field', () => {
   it('UIC-FIELD-1.1 labels the control it renders and focuses it from the label', async () => {
     const user = userEvent.setup();
@@ -111,7 +113,6 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-1.2 writes the label colon with the punctuation of the language', () => {
-    const colon = () => document.querySelector('.ui-field__colon');
     const { rerender } = render(<TextField labelLayout="label-colon-control" />);
     expect(colon()).toHaveTextContent(/^:$/);
     rerender(

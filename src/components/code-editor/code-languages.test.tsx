@@ -10,6 +10,12 @@ const kinds = (language: CodeLanguage, source: string) =>
     .filter((token) => token.type)
     .map((token) => `${token.type}:${token.text}`);
 
+const tokenize = (language: CodeLanguage, source: string) => {
+  const tokens = requireDefined(resolveCodeTokenizer({ language }))(source);
+  expect(tokens.map((token) => token.text).join('')).toBe(source);
+  return tokens.filter((token) => token.type).map((token) => `${token.type}:${token.text}`);
+};
+
 describe('CodeEditor languages', () => {
   it('UIC-CODE-EDITOR-12.1 highlights every preset without losing any source text', () => {
     const samples = {
@@ -87,11 +93,6 @@ describe('CodeEditor languages', () => {
     ]);
   });
   it('UIC-CODE-EDITOR-12.1 highlights hostile lines in linear time, keeping every character', () => {
-    const tokenize = (language: CodeLanguage, source: string) => {
-      const tokens = requireDefined(resolveCodeTokenizer({ language }))(source);
-      expect(tokens.map((token) => token.text).join('')).toBe(source);
-      return tokens.filter((token) => token.type).map((token) => `${token.type}:${token.text}`);
-    };
     // Each of these took seconds when every rule rescanned the rest of the line at every offset.
     expect(tokenize('html', `<a${' '.repeat(4000)}`)).toEqual([]);
     expect(tokenize('html', '<a href="x">Pear</a><br/><br />')).toEqual([

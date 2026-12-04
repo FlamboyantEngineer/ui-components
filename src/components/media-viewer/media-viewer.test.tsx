@@ -79,6 +79,10 @@ function Draft({ item }: { item: MediaViewerItem }) {
 
 const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
 
+function stage() {
+  return document.querySelector('.ui-media-viewer__stage');
+}
+
 describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 keeps numeric and text thumbnail identities and selections', async () => {
     const user = userEvent.setup();
@@ -492,10 +496,6 @@ describe('MediaViewer', () => {
   });
 
   describe('image loading', () => {
-    function stage() {
-      return document.querySelector('.ui-media-viewer__stage');
-    }
-
     it('UIC-MEDIA-VIEWER-2.4 shows loading, disables image controls and enables them once loaded', async () => {
       const user = userEvent.setup();
       render(<Viewer />);
@@ -615,11 +615,11 @@ describe('MediaViewer', () => {
   });
 });
 
-describe('MediaViewer zoom', () => {
-  function viewport() {
-    return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
-  }
+function viewport() {
+  return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
+}
 
+describe('MediaViewer zoom', () => {
   /** Rolls the wheel over the viewport; returns whether the viewer let the browser handle it. */
   function wheel(init: WheelEventInit) {
     return fireEvent.wheel(viewport(), init);

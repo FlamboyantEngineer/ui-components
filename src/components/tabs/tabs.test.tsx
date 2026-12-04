@@ -643,13 +643,14 @@ describe('Tabs', () => {
   });
 });
 
+const element = (storage: ReturnType<typeof createMemoryStorage>) => (
+  <UiProvider locale="en-US" storage={storage}>
+    <Fruit persistKey="fruit-tab" defaultSelectedKey="banana" />
+  </UiProvider>
+);
+
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {
-    const element = (storage: ReturnType<typeof createMemoryStorage>) => (
-      <UiProvider locale="en-US" storage={storage}>
-        <Fruit persistKey="fruit-tab" defaultSelectedKey="banana" />
-      </UiProvider>
-    );
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
     const host = document.createElement('div');
     document.body.append(host);

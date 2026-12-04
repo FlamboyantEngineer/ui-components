@@ -192,7 +192,7 @@ describe('useInView', () => {
   });
 
   it('UIC-MEASUREMENT-4.3 follows resized containers and ignores their released observations', () => {
-    let resize: ResizeObserverCallback = () => {};
+    let resize!: ResizeObserverCallback;
     const disconnect = vi.fn();
     vi.stubGlobal(
       'ResizeObserver',

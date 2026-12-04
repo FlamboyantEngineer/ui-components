@@ -73,6 +73,10 @@ function TripModal() {
   );
 }
 
+const record = (validate: WizardStep['validate'], text: string): WizardStep[] => [
+  { id: 'confirm', label: 'Confirm', content: <p>{text}</p>, validate },
+];
+
 describe('Wizard', () => {
   it('UIC-WIZARD-2.1 keeps numeric and text step IDs separate when replacing an uncontrolled field', async () => {
     const user = userEvent.setup();
@@ -334,7 +338,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.2 keeps Next pending while an asynchronous check runs', async () => {
-    let settle: (value: boolean) => void = () => {};
+    let settle!: (value: boolean) => void;
     const validate = () =>
       new Promise<boolean>((resolve) => {
         settle = resolve;
@@ -362,7 +366,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const onFinish = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -378,7 +382,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const onFinish = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -440,7 +444,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.7 does not finish from a finish the wizard left', async () => {
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const onFinish = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -472,7 +476,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 never finishes from a check the wizard left by unmounting', async () => {
-    let settle: (value: boolean) => void = () => {};
+    let settle!: (value: boolean) => void;
     let signal: AbortSignal | undefined;
     const validate = (next: AbortSignal) => {
       signal = next;
@@ -520,7 +524,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running when equal steps are given again', async () => {
-    let pass: (result: boolean) => void = () => {};
+    let pass!: (result: boolean) => void;
     const validate = () =>
       new Promise<boolean>((resolve) => {
         pass = resolve;
@@ -547,7 +551,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 ignores a late refusal or error from a check whose workflow was replaced', async () => {
-    let refuse: (error: Error) => void = () => {};
+    let refuse!: (error: Error) => void;
     const validate = () =>
       new Promise<boolean>((_, reject) => {
         refuse = reject;
@@ -575,7 +579,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 lets a started finish run while ignoring its outcome after the wizard leaves it', async () => {
-    let fail: (error: Error) => void = () => {};
+    let fail!: (error: Error) => void;
     const onFinish = vi.fn(
       () =>
         new Promise<void>((_, reject) => {
@@ -591,7 +595,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 finishes a passed check through the workflow it checked, not a replacement', async () => {
-    let settleA: (value: boolean) => void = () => {};
+    let settleA!: (value: boolean) => void;
     const validateA = () =>
       new Promise<boolean>((resolve) => {
         settleA = resolve;
@@ -599,9 +603,6 @@ describe('Wizard', () => {
     const validateB = vi.fn(() => false);
     const onFinishA = vi.fn();
     const onFinishB = vi.fn();
-    const record = (validate: WizardStep['validate'], text: string): WizardStep[] => [
-      { id: 'confirm', label: 'Confirm', content: <p>{text}</p>, validate },
-    ];
     const { rerender } = render(
       <Wizard steps={record(validateA, 'Record A')} onFinish={onFinishA} />,
     );
@@ -648,7 +649,7 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running through ordinary rerenders with new steps and callbacks', async () => {
-    let settle: (value: boolean) => void = () => {};
+    let settle!: (value: boolean) => void;
     const validate = () =>
       new Promise<boolean>((resolve) => {
         settle = resolve;

@@ -2,23 +2,13 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { CommentComposer, type CommentComposerProps } from './comment-composer.js';
 
 const box = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const submitButton = () => screen.getByRole('button', { name: 'Comment' });
-
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: Error) => void = () => undefined;
-  const promise = new Promise<void>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
-}
 
 function renderInStorage(storage: UiStorage, props: CommentComposerProps) {
   const view = render(

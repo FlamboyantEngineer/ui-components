@@ -36,6 +36,9 @@ const inYear = (year: number) => {
   return date;
 };
 
+const between = (start: string, end: string) =>
+  ids(filterTableRows(fruit, columns, { columns: { picked: { start, end } } }));
+
 describe('table filter helpers', () => {
   it('UIC-TABLE-2.9 keeps cells containing a text value, ignoring case', () => {
     expect(ids(filterTableRows(fruit, columns, { columns: { name: 'AN' } }))).toEqual(['banana']);
@@ -66,8 +69,6 @@ describe('table filter helpers', () => {
   });
 
   it('UIC-TABLE-2.9 keeps dates and day-prefixed text on or between the range days', () => {
-    const between = (start: string, end: string) =>
-      ids(filterTableRows(fruit, columns, { columns: { picked: { start, end } } }));
     expect(between('2026-10-01', '2026-10-05')).toEqual(['banana']);
     expect(between('2026-10-02', '2026-10-10')).toEqual(['banana', 'apple']);
     expect(between('2026-11-01', '2026-11-30')).toEqual([]);

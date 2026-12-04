@@ -44,6 +44,15 @@ const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
   { value: 'month', label: 'Month', isDisabled: true },
 ];
 
+const draw = (iconOnly: boolean, icon = true) => (
+  <SegmentedChoice
+    aria-label="View"
+    options={withIcons(icon)}
+    iconOnly={iconOnly}
+    defaultValue="day"
+  />
+);
+
 describe('SegmentedChoice', () => {
   it('UIC-SEGMENTED-CHOICE-1.6 reads no layout when picked choices unmount', () => {
     const groups = Array.from({ length: 200 }, (_, index) => (
@@ -710,7 +719,7 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-2.6 UIC-SEGMENTED-CHOICE-2.7 drops a pending change on a reset and reports a controlled reset', async () => {
     const user = userEvent.setup();
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const onChange = vi.fn((next: string | null) =>
       next === 'week'
         ? new Promise<void>((resolve) => {
@@ -761,14 +770,6 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-1.7 keeps each segment and its focus as icon-only presentation changes', async () => {
     const user = userEvent.setup();
-    const draw = (iconOnly: boolean, icon = true) => (
-      <SegmentedChoice
-        aria-label="View"
-        options={withIcons(icon)}
-        iconOnly={iconOnly}
-        defaultValue="day"
-      />
-    );
     const { rerender } = render(draw(false));
     await user.tab();
     const day = screen.getByRole('radio', { name: 'Day' });

@@ -27,6 +27,32 @@ function entries(data: FormData) {
   ]);
 }
 
+const view = (showFirst: boolean, showSecond: boolean) => (
+  <StrictMode>
+    <form aria-label="Documents">
+      <input type="hidden" name="docs" value="existing" />
+      {showFirst ? (
+        <FileUpload
+          key="first"
+          label="First"
+          name="docs"
+          files={list('a.txt')}
+          onSelect={() => {}}
+        />
+      ) : null}
+      {showSecond ? (
+        <FileUpload
+          key="second"
+          label="Second"
+          name="docs"
+          files={list('b.txt')}
+          onSelect={() => {}}
+        />
+      ) : null}
+    </form>
+  </StrictMode>
+);
+
 describe('FileUpload form data', () => {
   beforeEach(() => vi.stubGlobal('DataTransfer', undefined));
 
@@ -214,31 +240,6 @@ describe('FileUpload form data', () => {
   });
 
   it('UIC-FILE-UPLOAD-4.2 releases registrations across unmounts and StrictMode remounts', () => {
-    const view = (showFirst: boolean, showSecond: boolean) => (
-      <StrictMode>
-        <form aria-label="Documents">
-          <input type="hidden" name="docs" value="existing" />
-          {showFirst ? (
-            <FileUpload
-              key="first"
-              label="First"
-              name="docs"
-              files={list('a.txt')}
-              onSelect={() => {}}
-            />
-          ) : null}
-          {showSecond ? (
-            <FileUpload
-              key="second"
-              label="Second"
-              name="docs"
-              files={list('b.txt')}
-              onSelect={() => {}}
-            />
-          ) : null}
-        </form>
-      </StrictMode>
-    );
     const { rerender, unmount } = render(view(true, true));
     rerender(view(false, true));
     expect(entries(collect())).toEqual([

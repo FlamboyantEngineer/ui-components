@@ -6,7 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Popover gutter correction', () => {
   it('UIC-POPOVER-6.1 measures reserved root space and updates after resize', () => {
-    let resize = () => {};
+    let resize!: () => void;
     vi.stubGlobal(
       'ResizeObserver',
       class implements ResizeObserver {

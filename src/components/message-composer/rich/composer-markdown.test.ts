@@ -25,6 +25,9 @@ const openers = (count: number) => Array.from({ length: count }, () => '```javas
 
 const blocks = (count: number) => Array.from({ length: count }, () => '```\nx\n```').join('\n');
 
+const code = (text: string) =>
+  composerSchema.node('codeBlock', { language: 'md' }, composerSchema.text(text));
+
 describe('rich composer Markdown', () => {
   it('UIC-MESSAGE-COMPOSER-4.2 keeps draft text intact when imported pill offsets are invalid', () => {
     const text = 'Say @Jo now';
@@ -76,8 +79,6 @@ describe('rich composer Markdown', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.2 fences code longer than its own backtick runs, so it round-trips', () => {
-    const code = (text: string) =>
-      composerSchema.node('codeBlock', { language: 'md' }, composerSchema.text(text));
     const pill = composerSchema.node('pill', {
       kind: 'mention',
       id: 'maria',

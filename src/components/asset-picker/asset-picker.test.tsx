@@ -96,7 +96,7 @@ describe('AssetPicker', () => {
 
   it('UIC-ASSET-PICKER-1.1 searches again with a new search function', async () => {
     const user = userEvent.setup();
-    let resolveFirst: (items: AssetPickerItem[]) => void = () => undefined;
+    let resolveFirst!: (items: AssetPickerItem[]) => void;
     const first = vi.fn(
       () =>
         new Promise<AssetPickerItem[]>((resolve) => {

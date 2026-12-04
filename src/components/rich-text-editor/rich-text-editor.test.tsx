@@ -118,6 +118,8 @@ const revision = (number: number, text: string): RichTextDocument => ({
   content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
 });
 
+const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+
 describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-11.2 is a field whose control is a labelled multi-line document', () => {
     const { container } = render(
@@ -151,7 +153,6 @@ describe('RichTextEditor', () => {
   });
 
   it("UIC-RICH-TEXT-EDITOR-12.1 UIC-RICH-TEXT-EDITOR-12.2 marks the host's blocks and keeps scrollbars beside the surface", () => {
-    const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
     const value: RichTextDocument = {
       type: 'doc',
       content: [paragraph('Plums'), paragraph('Figs'), paragraph('Pears')],

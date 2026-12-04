@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Deferred, deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
@@ -41,16 +42,6 @@ function setInView(isIntersecting: boolean) {
   act(() => {
     for (const observer of FakeIntersectionObserver.instances) observer.report();
   });
-}
-
-function deferred() {
-  let resolve: () => void = () => {};
-  let reject: (error: Error) => void = () => {};
-  const promise = new Promise<void>((settle, fail) => {
-    resolve = settle;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
 }
 
 afterEach(() => {
@@ -156,7 +147,7 @@ describe('LoadMore', () => {
   });
 
   it('UIC-LOAD-MORE-1.4 stays pending while a returned request runs and reports failures', async () => {
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const request = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -207,7 +198,7 @@ describe('LoadMore', () => {
 
   it('UIC-LOAD-MORE-1.7 loads each time it comes into view, one request at a time', async () => {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
-    const requests: Array<ReturnType<typeof deferred>> = [];
+    const requests: Deferred[] = [];
     const onLoadMore = vi.fn(() => {
       const request = deferred();
       requests.push(request);

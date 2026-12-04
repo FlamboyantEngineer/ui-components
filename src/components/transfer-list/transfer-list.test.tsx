@@ -41,6 +41,8 @@ function Controlled({ onChange }: { onChange?: (value: Key[]) => void }) {
   );
 }
 
+const row = (name: string) => within(side('Available')).getByRole('row', { name });
+
 describe('TransferList', () => {
   it('UIC-TRANSFER-LIST-2.5 keeps iterator-disabled items in place after the options change', async () => {
     const user = userEvent.setup();
@@ -172,7 +174,6 @@ describe('TransferList', () => {
           virtualized={virtualized}
         />,
       );
-      const row = (name: string) => within(side('Available')).getByRole('row', { name });
       const filter = screen.getByRole('searchbox', { name: 'Filter available' });
       await user.type(filter, 'al');
       await user.click(row('Alder'));

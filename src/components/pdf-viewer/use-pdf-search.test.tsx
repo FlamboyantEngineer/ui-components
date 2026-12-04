@@ -36,6 +36,8 @@ function CallerFind({ search }: { search: PdfSearchControls }) {
   );
 }
 
+const renderSearch = (search: PdfSearchControls) => <CallerFind search={search} />;
+
 describe('PdfViewer find owned by the caller', () => {
   it('UIC-PDF-VIEWER-5.4 searches the caller query and reports typed queries', async () => {
     const onSearchQueryChange = vi.fn();
@@ -89,7 +91,6 @@ describe('PdfViewer find owned by the caller', () => {
 
   it('UIC-PDF-VIEWER-5.6 draws the caller find controls in place of its own', async () => {
     const onSearchQueryChange = vi.fn();
-    const renderSearch = (search: PdfSearchControls) => <CallerFind search={search} />;
     const view = await renderReady({ renderSearch, onSearchQueryChange });
     const toolbar = screen.getByRole('toolbar');
     expect(within(toolbar).queryByRole('searchbox')).not.toBeInTheDocument();

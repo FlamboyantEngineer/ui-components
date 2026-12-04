@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CommentThread } from './comment-thread.js';
 import { CommentThreadReply, type CommentThreadReplyProps } from './comment-thread-reply.js';
@@ -13,16 +14,6 @@ beforeAll(() => {
     Element.prototype.getAnimations = () => [];
   }
 });
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 type ReplyProps = Partial<Pick<CommentThreadReplyProps, 'onEdit' | 'onDelete' | 'renderEditor'>>;
 

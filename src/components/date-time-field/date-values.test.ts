@@ -27,6 +27,8 @@ const tokyo = (text: string) => {
   return value ? formatIsoDate(value) : null;
 };
 
+const isDateUnavailable = (date: string) => date === '2026-04-15' || date === '2026-04-20';
+
 describe('date values', () => {
   it('UIC-DATE-TIME-FIELD-1.2 reads ISO 8601 texts by kind and refuses unreadable ones', () => {
     expect(parseIsoDate('2026-04-13')?.toString()).toBe('2026-04-13');
@@ -207,7 +209,6 @@ describe('date values', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-3.7 checks only the ends of a range by the endpoints rule', () => {
-    const isDateUnavailable = (date: string) => date === '2026-04-15' || date === '2026-04-20';
     const contiguous = { isDateUnavailable };
     const endpoints = { isDateUnavailable, rangeAvailability: 'endpoints' as const };
     const week = { start: '2026-04-13', end: '2026-04-17' };

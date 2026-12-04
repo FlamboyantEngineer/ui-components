@@ -111,6 +111,9 @@ const restoredRule = (id: string, value: string): ConditionRule => ({
   value,
 });
 
+const validate = (candidate: ConditionRule) =>
+  candidate.field === 'pages' && Number(candidate.value) > 1000 ? 'Too many pages.' : null;
+
 describe('ConditionBuilder', () => {
   it('UIC-CONDITION-BUILDER-1.2 UIC-CONDITION-BUILDER-1.3 UIC-CONDITION-BUILDER-3.1 draws named groups and rules', () => {
     render(<Controlled />);
@@ -353,8 +356,6 @@ describe('ConditionBuilder', () => {
   });
 
   it('UIC-CONDITION-BUILDER-1.6 shows the caller’s message or the incomplete one', () => {
-    const validate = (candidate: ConditionRule) =>
-      candidate.field === 'pages' && Number(candidate.value) > 1000 ? 'Too many pages.' : null;
     render(
       <ConditionBuilder
         fields={fields}

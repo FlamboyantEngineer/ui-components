@@ -51,6 +51,8 @@ describe('Tree automatic virtualization (UIC-TREE-4.5)', () => {
   });
 });
 
+const name = (entry: Entry) => entry.name;
+
 describe('Tree rows measured when virtualizing by itself (UIC-TREE-4.5)', () => {
   // React Aria's virtualizer treats an unmocked test DOM as infinitely large.
   const sizes = { clientWidth: 300, clientHeight: 200 };
@@ -64,7 +66,6 @@ describe('Tree rows measured when virtualizing by itself (UIC-TREE-4.5)', () => 
   });
 
   const many = folders(20);
-  const name = (entry: Entry) => entry.name;
 
   it('UIC-TREE-4.5 measures the rows of a tree that virtualizes by itself', () => {
     const expanded = many.map((entry) => entry.id);

@@ -18,6 +18,13 @@ const base = {
 const run = (count: number) =>
   Array.from({ length: count }, (_, x) => ({ x: x / count, y: (x * 7) % 11 }));
 
+const lay = (count: number, downsample?: boolean) =>
+  resolveLineGeometry({
+    ...base,
+    downsample,
+    series: [{ series: 0, id: 's', points: run(count) }],
+  }).lines[0]?.points ?? [];
+
 describe('resolveLineGeometry', () => {
   it('UIC-CHART-6.3 spans a large series without a function-argument limit', () => {
     const input = {
@@ -275,12 +282,6 @@ describe('resolveLineGeometry', () => {
     expect(reads).toBeLessThanOrEqual(count * 4);
   });
   it('UIC-CHART-6.6 by itself draws a dense run within four points per pixel column, keeping identities', () => {
-    const lay = (count: number, downsample?: boolean) =>
-      resolveLineGeometry({
-        ...base,
-        downsample,
-        series: [{ series: 0, id: 's', points: run(count) }],
-      }).lines[0]?.points ?? [];
     expect(lay(200)).toHaveLength(200);
     expect(lay(20_000).length).toBeLessThanOrEqual(4 * 101);
     expect(lay(20_000, false)).toHaveLength(20_000);

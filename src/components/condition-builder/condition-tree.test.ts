@@ -35,6 +35,8 @@ const tree: ConditionGroup = {
 const ids = (group: ConditionGroup): unknown[] =>
   group.rules.map((node) => (node.type === 'group' ? [node.id, ids(node)] : node.id));
 
+const getValue = (record: { due: string }) => record.due;
+
 describe('condition tree', () => {
   it('UIC-CONDITION-BUILDER-1.1 finds and replaces nodes at any depth', () => {
     expect(findConditionNode(tree, 'c')).toBe((tree.rules[1] as ConditionGroup).rules[1]);
@@ -169,7 +171,6 @@ describe('condition tree', () => {
       rules: [{ type: 'rule', id: 'day', field: 'due', operator: 'equals', value: '2024-03-03' }],
     };
     const fields: FilterField[] = [{ id: 'due', label: 'Due', type: 'date' }];
-    const getValue = (record: { due: string }) => record.due;
     const late = { due: '2024-03-02T23:30:00Z' };
     expect(createConditionMatcher({ group, fields, getValue, timeZone: 'Asia/Tokyo' })(late)).toBe(
       true,

@@ -85,6 +85,8 @@ const create = (): CompareTreeNode[] => {
   return nodes;
 };
 
+const draw = () => <TreeCompare aria-label="Deep hierarchy" left={create()} right={create()} />;
+
 describe('TreeCompare', () => {
   it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
     const expandedKeys = ['intro'].values();
@@ -266,7 +268,6 @@ describe('TreeCompare', () => {
 
   it('UIC-TREE-COMPARE-3.1 rerenders rebuilt deeply nested trees while keeping visible expansion', async () => {
     const user = userEvent.setup();
-    const draw = () => <TreeCompare aria-label="Deep hierarchy" left={create()} right={create()} />;
     const { rerender } = render(draw());
     const first = screen.getByRole('row', { name: 'Node 0' });
     first.focus();

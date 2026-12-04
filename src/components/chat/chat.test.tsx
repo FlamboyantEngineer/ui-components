@@ -98,6 +98,8 @@ const indicator = () => htmlElement(document.querySelector('.ui-chat__typing'));
 
 const line = () => article('r').querySelector('.ui-chat__status');
 
+const hotels = () => within(article('w1')).getByRole('button', { name: /^Search hotels/ });
+
 describe('Chat', () => {
   it('UIC-CHAT-1.1 ships from its own entry point and stays out of the package root', () => {
     const root = [...collectImports(join(process.cwd(), 'src/index.ts'))];
@@ -299,7 +301,6 @@ describe('Chat', () => {
       parts: [...steps('failed'), { type: 'text', text: 'Take the 8:05; no hotel answered.' }],
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [running] });
-    const hotels = () => within(article('w1')).getByRole('button', { name: /^Search hotels/ });
     expect(group()).toHaveAccessibleName('Working…');
     expect(group()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [final] });

@@ -20,6 +20,8 @@ function HostHeading({ children }: { children: string }) {
 
 const levels: HeadingLevel[] = [1, 2, 3, 4, 5, 6];
 
+const level = (name: string) => Number(screen.getByRole('heading', { name }).tagName.slice(1));
+
 describe('SectionHeader', () => {
   it('UIC-SECTION-HEADER-1.1 renders the title and description before the actions', () => {
     const { container } = render(
@@ -295,7 +297,6 @@ describe('SectionHeader', () => {
         </Section>
       </Section>,
     );
-    const level = (name: string) => Number(screen.getByRole('heading', { name }).tagName.slice(1));
     expect(level('Garden')).toBe(3);
     expect(level('Orchard')).toBe(4);
     expect(level('Apples')).toBe(5);

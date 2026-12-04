@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import {
   UnsavedChangesGuard,
   type UnsavedChangesGuardState,
@@ -13,16 +14,6 @@ import {
 // The sources of an open question change under it (UIC-UNSAVED-CHANGES-GUARD-2.7).
 
 type Sources = Record<string, UnsavedChangesOptions>;
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /**
  * An editor that its own Save or Discard, once finished, leaves clean; an action it is given later

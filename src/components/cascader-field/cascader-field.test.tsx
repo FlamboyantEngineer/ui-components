@@ -61,6 +61,10 @@ function createLoader() {
   return { loadChildren, calls };
 }
 
+const loadChildren: CascaderLoader = () => {
+  throw new Error('No loader yet');
+};
+
 describe('CascaderField', () => {
   it('UIC-CASCADER-FIELD-1.1 draws a trigger named by the label and the chosen path', async () => {
     const user = userEvent.setup();
@@ -221,9 +225,6 @@ describe('CascaderField', () => {
 
   it('UIC-CASCADER-FIELD-3.1 fails a load whose loader throws at once', async () => {
     const user = userEvent.setup();
-    const loadChildren: CascaderLoader = () => {
-      throw new Error('No loader yet');
-    };
     render(
       <CascaderField
         label="Place"

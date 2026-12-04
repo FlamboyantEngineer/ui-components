@@ -90,6 +90,8 @@ function Controlled(props: Partial<OutlineProps>) {
   );
 }
 
+const link = (name: string) => screen.getByRole('link', { name });
+
 describe('Outline', () => {
   it('UIC-OUTLINE-1.1 renders a named navigation landmark of nested heading links', () => {
     const { container } = render(<Outline headings={headings} />);
@@ -433,7 +435,6 @@ describe('Outline', () => {
 
   it('UIC-OUTLINE-5.1 moves between headings, collapses and expands with the arrow keys', async () => {
     const user = userEvent.setup();
-    const link = (name: string) => screen.getByRole('link', { name });
     render(<Outline headings={headings} />);
     act(() => link('Introduction').focus());
     await user.keyboard('{ArrowDown}');
@@ -462,7 +463,6 @@ describe('Outline', () => {
 
   it('UIC-OUTLINE-5.1 jumps to the next heading starting with the typed letters', async () => {
     const user = userEvent.setup();
-    const link = (name: string) => screen.getByRole('link', { name });
     render(<Outline headings={headings} />);
     act(() => link('Introduction').focus());
     await user.keyboard('t');

@@ -35,6 +35,28 @@ const columns: TableColumn<Fruit>[] = [
   { id: 'weight', header: 'Weight', align: 'end' },
 ];
 
+const table = (name: string, inner?: ReactNode) => (
+  <table aria-label={name}>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Color</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Apple</th>
+        <td>{name}</td>
+      </tr>
+      {inner ? (
+        <tr>
+          <td colSpan={2}>{inner}</td>
+        </tr>
+      ) : null}
+    </tbody>
+  </table>
+);
+
 describe('testing collections', () => {
   it('UIC-TESTING-2.5 expands and collapses a tree row from its expand button', async () => {
     const user = userEvent.setup();
@@ -59,27 +81,6 @@ describe('testing collections', () => {
   });
 
   it('UIC-TESTING-2.6 resolves row and column names in the requested table when a cell contains another table', () => {
-    const table = (name: string, inner?: ReactNode) => (
-      <table aria-label={name}>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Color</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Apple</th>
-            <td>{name}</td>
-          </tr>
-          {inner ? (
-            <tr>
-              <td colSpan={2}>{inner}</td>
-            </tr>
-          ) : null}
-        </tbody>
-      </table>
-    );
     render(table('Outer', table('Inner')));
     for (const name of ['Outer', 'Inner']) {
       const grid = screen.getByRole('table', { name });

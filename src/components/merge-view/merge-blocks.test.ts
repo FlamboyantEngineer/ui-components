@@ -14,6 +14,15 @@ const ours = ['flour', 'brown sugar', 'eggs', 'oat milk', 'salt'].join('\n');
 const theirs = ['flour', 'sugar', 'eggs', 'cream', 'butter', 'salt'].join('\n');
 const markers = { ours: 'Ours', theirs: 'Theirs' };
 
+const merge = (sides: [string, string, string], resolution: ConflictState['resolution']) => {
+  const blocks = createMergeBlocks(mergeThreeWay(...sides));
+  const state = (
+    resolution === 'edited' ? { resolution, text: '' } : { resolution }
+  ) as ConflictState;
+  const states = blocks.flatMap((block) => (block.conflict === null ? [] : [state]));
+  return createMergeText({ blocks, states, markers, ours: sides[1] });
+};
+
 describe('merge blocks', () => {
   it('UIC-MERGE-VIEW-1.2 numbers each side through its text and pads chunks to their row count', () => {
     const blocks = createMergeBlocks(mergeThreeWay(base, ours, theirs));
@@ -80,14 +89,6 @@ describe('merge blocks', () => {
   });
 
   it('UIC-MERGE-VIEW-2.5 keeps empty lines a resolution takes, apart from deleted ones', () => {
-    const merge = (sides: [string, string, string], resolution: ConflictState['resolution']) => {
-      const blocks = createMergeBlocks(mergeThreeWay(...sides));
-      const state = (
-        resolution === 'edited' ? { resolution, text: '' } : { resolution }
-      ) as ConflictState;
-      const states = blocks.flatMap((block) => (block.conflict === null ? [] : [state]));
-      return createMergeText({ blocks, states, markers, ours: sides[1] });
-    };
     expect(merge(['a\nX\nb', 'a\n\nb', 'a\nY\nb'], 'ours')).toBe('a\n\nb');
     expect(merge(['a\n\nb', 'a\nX\nb', 'a\nY\nb'], 'base')).toBe('a\n\nb');
     expect(merge(['a\nX\nb', 'a\n\nb', 'a\nY\nb'], 'both')).toBe('a\n\nY\nb');

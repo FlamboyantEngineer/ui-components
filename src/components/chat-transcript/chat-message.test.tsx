@@ -113,6 +113,9 @@ describe('ChatMessage name, presence and grouping', () => {
   });
 });
 
+const footer = (message: HTMLElement | undefined) =>
+  message?.querySelector('.ui-chat-message__footer');
+
 describe('ChatMessage avatar, name and background', () => {
   it('UIC-CHAT-TRANSCRIPT-2.13 hides the avatar and the name while keeping the message named', () => {
     const { container } = render(
@@ -240,8 +243,6 @@ describe('ChatMessage avatar, name and background', () => {
       </>,
     );
     const [timeOnly, marked, collapsed] = screen.getAllByRole('article');
-    const footer = (message: HTMLElement | undefined) =>
-      message?.querySelector('.ui-chat-message__footer');
     expect(footer(timeOnly)).toHaveAttribute('data-time-only', 'true');
     expect(footer(marked)).not.toHaveAttribute('data-time-only');
     expect(timeOnly).not.toHaveAttribute('data-collapse-footer-time');

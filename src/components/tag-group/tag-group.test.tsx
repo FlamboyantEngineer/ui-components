@@ -47,6 +47,8 @@ function FruitTag(props: TagProps) {
   return <Tag {...props} />;
 }
 
+const renderTag = (item: Fruit) => <Tag id={item.id}>{item.name}</Tag>;
+
 describe('TagGroup', () => {
   it('UIC-TAG-GROUP-1.1 UIC-TAG-GROUP-2.2 takes a free button in a tag and keeps its remove button', async () => {
     const user = userEvent.setup();
@@ -77,7 +79,6 @@ describe('TagGroup', () => {
       yield 'pear';
     })();
     const props = { items: fruit, selectionMode: 'multiple' as const, selectedKeys, disabledKeys };
-    const renderTag = (item: Fruit) => <Tag id={item.id}>{item.name}</Tag>;
     const { rerender } = render(
       <TagGroup {...props} aria-label="Fruit">
         {renderTag}

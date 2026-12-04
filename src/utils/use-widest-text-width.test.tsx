@@ -82,7 +82,7 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 measures again once the fonts load', async () => {
     const { measureText } = stubCanvas();
-    let loaded: () => void = () => {};
+    let loaded!: () => void;
     const ready = new Promise<void>((resolve) => {
       loaded = resolve;
     });
@@ -112,7 +112,7 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 ignores font readiness after unmount', async () => {
     const { measureText } = stubCanvas();
-    let loaded = () => {};
+    let loaded!: () => void;
     const ready = new Promise<void>((resolve) => {
       loaded = resolve;
     });

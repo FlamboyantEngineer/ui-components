@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ErrorGlyph } from '../../core/glyphs.js';
@@ -14,14 +15,6 @@ import {
   type AlertDialogConfirmationProps,
   confirm,
 } from './dialog-confirm.js';
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 function Harness(
   props: Omit<AlertDialogConfirmationProps, 'isOpen' | 'title'> & { title?: string },

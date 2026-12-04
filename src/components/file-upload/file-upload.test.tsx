@@ -734,7 +734,7 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer: (message: null) => void = () => undefined;
+      let answer!: (message: null) => void;
       const validate = vi.fn((candidate: File) =>
         candidate.name === 'pending.txt'
           ? new Promise<null>((resolve) => {
@@ -789,7 +789,7 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer: (message: null) => void = () => undefined;
+      let answer!: (message: null) => void;
       const validate = vi.fn((candidate: File) =>
         candidate.name === 'pending.txt'
           ? new Promise<null>((resolve) => {
@@ -821,7 +821,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = (candidate: File) => {
       if (candidate.name === 'slow.txt')
         return new Promise<string | null>((resolve) => {
@@ -860,7 +860,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return new Promise<string | null>((resolve) => {
@@ -882,7 +882,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = vi.fn(
       () =>
         new Promise<string | null>((resolve) => {
@@ -945,7 +945,7 @@ describe('FileUpload', () => {
 
   it('UIC-FILE-UPLOAD-2.7 hands an answer to the callbacks the upload renders with now', async () => {
     const user = userEvent.setup();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = () =>
       new Promise<string | null>((resolve) => {
         answer = resolve;

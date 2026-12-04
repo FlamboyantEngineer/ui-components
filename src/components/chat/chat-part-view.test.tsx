@@ -41,6 +41,8 @@ const view = (messageId: string) => (
   <ChatParts messageId={messageId} parts={[approvalCall, question]} />
 );
 
+const call = (id: string): ChatPart => ({ ...approvalCall, id });
+
 describe('ChatParts part views', () => {
   it('UIC-CHAT-27.1 renders reasoning, streaming its Markdown', () => {
     const { container } = render(
@@ -141,7 +143,6 @@ describe('ChatParts part views', () => {
   });
 
   it('UIC-CHAT-25.2 keeps the DOM ids of two messages apart whatever hyphens their ids hold', () => {
-    const call = (id: string): ChatPart => ({ ...approvalCall, id });
     const { container } = render(
       <>
         <ChatParts parts={[call('p')]} messageId="m-1" />

@@ -73,13 +73,25 @@ function Active() {
   );
 }
 
+function Host({ custom }: { custom: CustomEmoji[] }) {
+  const [recent, setRecent] = useState<string[]>([]);
+  return (
+    <EmojiPicker
+      loadEmoji={loadFixture}
+      customEmoji={custom}
+      recentEmoji={recent}
+      onRecentEmojiChange={setRecent}
+    />
+  );
+}
+
 // The bundled sets are large modules, so loading them is slow on a busy machine.
 describe('EmojiPicker', { timeout: 15_000 }, () => {
   // The grids are virtualized by default: a tall picker draws every emoji of a test's small sets.
   beforeEach(() => stubElementSize(304, 4000));
 
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
-    let resolve: (emoji: readonly NativeEmoji[]) => void = () => {};
+    let resolve!: (emoji: readonly NativeEmoji[]) => void;
     const pending = new Promise<readonly NativeEmoji[]>((done) => {
       resolve = done;
     });
@@ -129,17 +141,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
 
   it('UIC-EMOJI-PICKER-1.2 keeps the first category shown when custom and recent tabs arrive', async () => {
     const user = userEvent.setup();
-    function Host({ custom }: { custom: CustomEmoji[] }) {
-      const [recent, setRecent] = useState<string[]>([]);
-      return (
-        <EmojiPicker
-          loadEmoji={loadFixture}
-          customEmoji={custom}
-          recentEmoji={recent}
-          onRecentEmojiChange={setRecent}
-        />
-      );
-    }
     const { rerender } = render(<Host custom={[]} />);
     const grid = await screen.findByRole('grid', { name: 'Smileys & Emotion' });
     const grinning = within(grid).getByRole('row', { name: 'grinning face' });
@@ -459,7 +460,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-2.1 chooses nothing on Enter while the emoji load or failed to', async () => {
     const onSelect = vi.fn();
     const onRecentEmojiChange = vi.fn();
-    let finish: (data: NativeEmoji[]) => void = () => {};
+    let finish!: (data: NativeEmoji[]) => void;
     const pending = () =>
       new Promise<NativeEmoji[]>((resolve) => {
         finish = resolve;

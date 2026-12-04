@@ -100,7 +100,7 @@ describe('Projection', () => {
   });
 
   it('UIC-PROJECTION-1.4 shows the most recently mounted declaration and restores the previous one', () => {
-    let setFirstLabel: Dispatch<SetStateAction<string>> = () => {};
+    let setFirstLabel!: Dispatch<SetStateAction<string>>;
     function First() {
       const [label, setLabel] = useState('Paris');
       setFirstLabel = setLabel;

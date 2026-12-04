@@ -118,6 +118,8 @@ function Remote() {
   );
 }
 
+const chips = () => screen.getByRole('grid', { name: 'Cities selected values' });
+
 describe('Combobox chips', () => {
   it.each(['xs', 'sm'] as const)(
     'UIC-COMBOBOX-1.2 UIC-COMBOBOX-3.1 picks several options and shows them as chips at %s',
@@ -250,7 +252,6 @@ describe('Combobox chips', () => {
   it('UIC-COMBOBOX-3.1 keeps the label of a chosen option the caller filtered out', async () => {
     const user = userEvent.setup();
     render(<Remote />);
-    const chips = () => screen.getByRole('grid', { name: 'Cities selected values' });
     // A key no suggestion lists shows itself.
     expect(within(chips()).getByRole('row', { name: 'ghost' })).toBeInTheDocument();
     await user.type(screen.getByRole('combobox'), 'lis');

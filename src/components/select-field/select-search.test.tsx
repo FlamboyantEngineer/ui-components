@@ -176,7 +176,7 @@ describe('SelectField search', () => {
 
   it('UIC-SELECT-FIELD-5.2 reports a running search, a failure and an empty result', async () => {
     const user = userEvent.setup();
-    let release: (options: SelectFieldOption[]) => void = () => {};
+    let release!: (options: SelectFieldOption[]) => void;
     const loadItems = vi.fn<SelectFieldLoader>(
       (query) =>
         new Promise((resolve, reject) => {
@@ -236,7 +236,7 @@ describe('SelectField search', () => {
       },
     );
     const user = userEvent.setup();
-    let releasePage: () => void = () => {};
+    let releasePage!: () => void;
     const loadItems = vi.fn<SelectFieldLoader>(async (query, _signal, cursor) => {
       if (cursor === undefined) return { items: catalogue.slice(0, 2), cursor: 'page-2' };
       await new Promise<void>((resolve) => {

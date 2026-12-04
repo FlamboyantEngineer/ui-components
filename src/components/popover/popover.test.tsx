@@ -64,6 +64,16 @@ function Panel({
 
 const field = () => screen.getByRole('textbox', { name: 'Page field', hidden: true });
 
+function Anchored() {
+  const anchorRef = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div ref={anchorRef}>Toolbar</div>
+      <Page triggerRef={anchorRef} />
+    </>
+  );
+}
+
 describe('Popover', () => {
   it('UIC-POPOVER-1.1 UIC-POPOVER-3.1 UIC-POPOVER-3.4 opens a titled dialog from its trigger', async () => {
     const { container } = render(
@@ -270,15 +280,6 @@ describe('Popover', () => {
   });
 
   it('UIC-POPOVER-1.2 anchors a popover in a trigger to another element and returns focus to the trigger', async () => {
-    function Anchored() {
-      const anchorRef = useRef<HTMLDivElement>(null);
-      return (
-        <>
-          <div ref={anchorRef}>Toolbar</div>
-          <Page triggerRef={anchorRef} />
-        </>
-      );
-    }
     render(<Anchored />);
     await open();
     await userEvent.keyboard('{Escape}');

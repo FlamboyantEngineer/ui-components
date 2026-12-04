@@ -41,6 +41,21 @@ function SavedCode(props: Omit<PinInputProps, 'label' | 'length'>) {
   );
 }
 
+const masked = () => [...document.querySelectorAll<HTMLInputElement>('.ui-pin-input__cell')];
+
+function Upper() {
+  const [code, setCode] = useState('');
+  return (
+    <PinInput
+      label="Code"
+      length={3}
+      type="alphabetic"
+      value={code}
+      onChange={(next) => setCode(next.toUpperCase())}
+    />
+  );
+}
+
 describe('PinInput', () => {
   it('UIC-PIN-INPUT-1.1 is a field around a group of cells that starts empty', async () => {
     const user = userEvent.setup();
@@ -322,18 +337,6 @@ describe('PinInput', () => {
 
   it('UIC-PIN-INPUT-2.1 follows a value the caller changes and stays put when it refuses one', async () => {
     const user = userEvent.setup();
-    function Upper() {
-      const [code, setCode] = useState('');
-      return (
-        <PinInput
-          label="Code"
-          length={3}
-          type="alphabetic"
-          value={code}
-          onChange={(next) => setCode(next.toUpperCase())}
-        />
-      );
-    }
     const { unmount } = render(<Upper />);
     await user.click(htmlElement(cells()[0]));
     await user.keyboard('ab');
@@ -443,7 +446,6 @@ describe('PinInput', () => {
   it('UIC-PIN-INPUT-2.8 deletes from masked cells, erases once with Backspace and refuses while read-only', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" mask />);
-    const masked = () => [...document.querySelectorAll<HTMLInputElement>('.ui-pin-input__cell')];
     await user.click(htmlElement(masked()[3]));
     await user.keyboard('{Delete}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '2', '3', '']);

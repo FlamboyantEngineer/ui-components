@@ -75,6 +75,18 @@ function Page() {
   );
 }
 
+const rail = (isExpanded: boolean) => (
+  <NavigationRail aria-label="Main navigation">
+    <NavigationRailSection title="Workspace">
+      <NavigationRailGroup label="Fields" isExpanded={isExpanded}>
+        <NavigationRailGroup label="North" defaultExpanded>
+          <NavigationRailItem label="Upper meadow" href="/upper" />
+        </NavigationRailGroup>
+      </NavigationRailGroup>
+    </NavigationRailSection>
+  </NavigationRail>
+);
+
 describe('NavigationRail', () => {
   it('UIC-NAVIGATION-RAIL-1.1 UIC-NAVIGATION-RAIL-3.1 renders a named navigation of header, body and footer', () => {
     const { container } = render(<Rail footer={<span>Maria</span>} />);
@@ -247,17 +259,6 @@ describe('NavigationRail', () => {
   });
 
   it('UIC-NAVIGATION-RAIL-2.5 moves focus to the outermost shown trigger when nested groups close', () => {
-    const rail = (isExpanded: boolean) => (
-      <NavigationRail aria-label="Main navigation">
-        <NavigationRailSection title="Workspace">
-          <NavigationRailGroup label="Fields" isExpanded={isExpanded}>
-            <NavigationRailGroup label="North" defaultExpanded>
-              <NavigationRailItem label="Upper meadow" href="/upper" />
-            </NavigationRailGroup>
-          </NavigationRailGroup>
-        </NavigationRailSection>
-      </NavigationRail>
-    );
     const { rerender } = render(rail(true));
     act(() => screen.getByRole('link', { name: 'Upper meadow' }).focus());
     rerender(rail(false));
