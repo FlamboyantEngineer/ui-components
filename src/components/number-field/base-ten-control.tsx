@@ -27,6 +27,7 @@ import {
   Stepper,
   toModifiedPressProps,
 } from './number-field-parts.js';
+import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
 
@@ -175,7 +176,9 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const presets = useSortedPresets(stepValues, config.minValue, config.maxValue);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, presets });
   const ref = useMergedRefs(inputRef, control.ref);
-  useDotDecimal(inputRef, useLocale().locale);
+  const { locale } = useLocale();
+  useDotDecimal(inputRef, locale);
+  const refusal = useRefusedGrouping(inputRef, state, locale);
   const formOwner = useFieldFormOwner();
   return (
     <AriaNumberField
@@ -187,10 +190,11 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       // The wheel would step by `step`, past the presets.
       isWheelDisabled={presets ? true : undefined}
       value={state.value ?? Number.NaN}
-      onChange={entry.commit}
+      onChange={refusal.guard(entry.commit)}
     >
       {({ state: inputState }) => (
-        <Group {...hooks.slot('group')}>
+        <Group {...hooks.slot('group')} {...refusal.inputProps}>
+          <RefusedText inputState={inputState} text={refusal.refusedText} />
           {showStepper ? (
             <Stepper
               slot="decrement"
