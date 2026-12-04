@@ -187,7 +187,7 @@ function LiveReview() {
   const [clears, setClears] = useState(false);
   return (
     <div data-lab-demo="live">
-      <p>
+      <div>
         <SegmentedChoice
           aria-label="Cards that do not fit above the active one"
           sizing="content"
@@ -202,7 +202,7 @@ function LiveReview() {
         <Switch isSelected={clears} onChange={setClears}>
           Clear the active note when focus leaves
         </Switch>
-      </p>
+      </div>
       <p>
         <Button size="sm" onPress={() => setLong(!isLong)}>
           {isLong ? 'Remove the intro' : 'Add an intro'}
