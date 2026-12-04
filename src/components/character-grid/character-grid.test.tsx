@@ -201,7 +201,7 @@ describe('CharacterGrid', () => {
     const characters = Array.from({ length: 60 }, (_, index) => {
       const name = `Mark ${index}`;
       return {
-        char: String.fromCodePoint(0x2600 + index),
+        char: String.fromCodePoint(0x26_00 + index),
         get name() {
           nameReads += 1;
           return name;
@@ -319,7 +319,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.2 keeps at most 16, drops characters no longer offered and survives bad values', async () => {
     const user = userEvent.setup();
-    const many = Array.from({ length: 20 }, (_, index) => String.fromCodePoint(0x2460 + index));
+    const many = Array.from({ length: 20 }, (_, index) => String.fromCodePoint(0x24_60 + index));
     const storage = createMemoryStorage({
       full: JSON.stringify(many),
       broken: '{oops',
@@ -368,7 +368,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.2 reads any stored list as known characters, once each, at most 16', async () => {
     const user = userEvent.setup();
-    const many = Array.from({ length: 40 }, (_, index) => String.fromCodePoint(0x2460 + index));
+    const many = Array.from({ length: 40 }, (_, index) => String.fromCodePoint(0x24_60 + index));
     const wide: CharacterGridCategory[] = [
       ...categories,
       {
@@ -441,7 +441,7 @@ describe('CharacterGrid', () => {
         id: 'letters',
         label: 'Letters',
         characters: Array.from({ length: 300 }, (_, index) => ({
-          char: String.fromCodePoint(0x4e00 + index),
+          char: String.fromCodePoint(0x4e_00 + index),
           name: `Ideograph ${index}`,
         })),
       },

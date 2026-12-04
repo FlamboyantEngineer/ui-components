@@ -496,7 +496,7 @@ describe('RichTextEditor', () => {
     await user.keyboard('{Control>}a{/Control}{Backspace}123456789. ');
     expect(value()?.content?.[0]).toMatchObject({
       type: 'orderedList',
-      attrs: { start: 123456789 },
+      attrs: { start: 123_456_789 },
     });
   });
 

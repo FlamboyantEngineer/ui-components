@@ -28,7 +28,7 @@ const samples = {
     'Setext heading',
     '--------------',
     '',
-    'Escaped \\*stars\\* and entities: &copy; 2026 &mdash; Cider &amp; Co.',
+    String.raw`Escaped \*stars\* and entities: &copy; 2026 &mdash; Cider &amp; Co.`,
   ].join('\n'),
   lists: [
     '- Apples',
@@ -312,7 +312,7 @@ mountLab(
     >
       <LargeInputDemo
         label="96 KB of unbalanced markers"
-        build={() => 'a* _b '.repeat(8_000) + '['.repeat(16_000) + '[a]('.repeat(8_000)}
+        build={() => 'a* _b '.repeat(8000) + '['.repeat(16_000) + '[a]('.repeat(8000)}
       >
         {(source) => <Markdown source={source} />}
       </LargeInputDemo>
@@ -326,7 +326,7 @@ mountLab(
         name="deep-nesting"
         label="2,000 nested quotes and emphasis"
         build={() =>
-          '>'.repeat(2_000) + ' Deepest quote\n\n' + '*a '.repeat(2_000) + 'b*'.repeat(2_000)
+          '>'.repeat(2000) + ' Deepest quote\n\n' + '*a '.repeat(2000) + 'b*'.repeat(2000)
         }
       >
         {(source) => <Markdown source={source} />}

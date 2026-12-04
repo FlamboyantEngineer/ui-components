@@ -38,7 +38,7 @@ const asciiText = /^[\0-\x7f]*$/;
 function characterBefore(text: string, index: number): string | undefined {
   if (index <= 0) return undefined;
   const unit = text.charCodeAt(index - 1);
-  const isLowSurrogate = unit >= 0xdc00 && unit <= 0xdfff;
+  const isLowSurrogate = unit >= 0xdc_00 && unit <= 0xdf_ff;
   return text.slice(isLowSurrogate && index >= 2 ? index - 2 : index - 1, index);
 }
 
@@ -80,9 +80,9 @@ export function foldMatchCase(text: string): string {
 /** One character cluster as matching sees it: composed or accent-free, lower case, separators as spaces. */
 function foldCluster(cluster: string, ignoreAccents: boolean): string {
   const base = ignoreAccents
-    ? cluster.normalize('NFD').replace(combiningMarks, '')
+    ? cluster.normalize('NFD').replaceAll(combiningMarks, '')
     : cluster.normalize('NFC');
-  return base.toLowerCase().normalize('NFC').replace(separators, ' ');
+  return base.toLowerCase().normalize('NFC').replaceAll(separators, ' ');
 }
 
 /** Searchable text, and for each of its code units the range of the original it came from. */
@@ -111,7 +111,7 @@ function toSearchable(text: string, ignoreAccents: boolean): Searchable {
  * the text writes it composed or with combining marks.
  */
 export function normalizeMatchText(text: string, options: MatchTextOptions = {}): string {
-  if (asciiText.test(text)) return text.toLowerCase().replace(separators, ' ');
+  if (asciiText.test(text)) return text.toLowerCase().replaceAll(separators, ' ');
   const ignoreAccents = options.ignoreAccents ?? false;
   let folded = '';
   for (const [cluster] of text.matchAll(characterCluster)) {
@@ -199,7 +199,7 @@ export function findTermRanges(
   if (terms.length === 0) return [];
   // ASCII folding preserves UTF-16 offsets, so these matches need no offset maps.
   const searchable = asciiText.test(text) ? null : toSearchable(text, ignoreAccents);
-  const haystack = searchable?.text ?? text.toLowerCase().replace(separators, ' ');
+  const haystack = searchable?.text ?? text.toLowerCase().replaceAll(separators, ' ');
   const rules = { matchWords, ignoreAccents };
   const ranges = foldTerms(terms, ignoreAccents).flatMap((term, index) =>
     term ? findOccurrences(haystack, { term, index }, rules) : [],

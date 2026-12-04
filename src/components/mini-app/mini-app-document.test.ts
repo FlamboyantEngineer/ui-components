@@ -70,10 +70,10 @@ describe('createMiniAppDocument', () => {
     );
     expect(document.querySelector('b')).toBeNull();
     expect(document.querySelector('style')?.textContent).toBe(
-      '.a::after { content: "<\\/STYLE><b>x</b>"; }',
+      String.raw`.a::after { content: "<\/STYLE><b>x</b>"; }`,
     );
     expect(document.querySelectorAll('script')[1]?.textContent).toBe(
-      'const markup = "<\\/script><b>y</b><\\!-- z";',
+      String.raw`const markup = "<\/script><b>y</b><\!-- z";`,
     );
   });
 
@@ -84,7 +84,9 @@ describe('createMiniAppDocument', () => {
     );
     const bridge = document.querySelector('script')?.textContent ?? '';
     expect(document.querySelector('b')).toBeNull();
-    expect(bridge).toContain(`state: ${JSON.stringify(state).replace(/</g, '\\u003c')},`);
+    expect(bridge).toContain(
+      `state: ${JSON.stringify(state).replaceAll('<', String.raw`\u003c`)},`,
+    );
     const empty = parse(createMiniAppDocument({ ...page, source: { html: '' } }));
     expect(empty.querySelector('script')?.textContent).toContain('state: null,');
   });

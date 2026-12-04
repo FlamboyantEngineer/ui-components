@@ -227,10 +227,10 @@ export function InlineEdit<T = string>(props: InlineEditProps<T>) {
             {renderEditor({
               value: edited,
               onChange: setEdited,
-              commit: commit,
-              cancel: cancel,
+              commit,
+              cancel,
               label,
-              isPending: isPending,
+              isPending,
               isDisabled,
             })}
           </div>

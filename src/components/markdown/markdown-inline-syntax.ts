@@ -30,14 +30,14 @@ export function isEscapable(char: string | undefined): boolean {
 
 /** Resolves backslash escapes and entities, as in link destinations, titles and info strings. */
 export function unescapeMarkdown(text: string): string {
-  return text.replace(escapeOrEntity, (match, escaped: string | undefined) =>
+  return text.replaceAll(escapeOrEntity, (match, escaped: string | undefined) =>
     escaped === undefined ? decodeEntities(match) : escaped,
   );
 }
 
 /** A label's lookup key: trimmed, inner whitespace collapsed, case folded. */
 export function normalizeLabel(label: string): string {
-  return label.trim().replace(/\s+/g, ' ').toLowerCase();
+  return label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
 }
 
 /** Index just past the run of `char` that starts at `at`. */

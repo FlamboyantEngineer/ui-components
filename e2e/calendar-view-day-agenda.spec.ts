@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
 
 const demo = (page: Page) => page.locator('[data-lab-demo="day-agenda"]');
-const plain = (text: string) => text.replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string) => text.replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 
 test.describe('Calendar View day and agenda lab', () => {
   test('UIC-CALENDAR-VIEW-1.7 UIC-CALENDAR-VIEW-1.4 draws one day on the time grid with overlaps side by side', async ({

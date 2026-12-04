@@ -14,7 +14,7 @@ import {
 } from './date-values.js';
 
 const pad = (part: number) => String(part).padStart(2, '0');
-const plain = (text: string) => text.replace(/\s/g, ' ');
+const plain = (text: string) => text.replaceAll(/\s/g, ' ');
 
 /** The local wall time of a `Date` as a floating ISO text, to the minute. */
 function toFloating(date: Date): string {

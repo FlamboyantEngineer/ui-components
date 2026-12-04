@@ -31,7 +31,7 @@ describe('renderMathElement', () => {
   });
 
   it('UIC-MATH-PREVIEW-3.2 typesets with KaTeX by default', async () => {
-    const result = await typesetElement('\\frac{a}{b}', {
+    const result = await typesetElement(String.raw`\frac{a}{b}`, {
       displayMode: true,
       ownerDocument: document,
     });
@@ -43,7 +43,7 @@ describe('renderMathElement', () => {
 
   it('UIC-MATH-PREVIEW-3.2 answers the renderer message for invalid source', async () => {
     expect(
-      await typesetElement('\\frac{1', { displayMode: false, ownerDocument: document }),
+      await typesetElement(String.raw`\frac{1`, { displayMode: false, ownerDocument: document }),
     ).toMatchObject({ ok: false, message: expect.any(String) as string });
   });
 

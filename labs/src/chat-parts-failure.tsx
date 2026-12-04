@@ -36,7 +36,7 @@ const hotelsAt = (status: CallStatus): ChatPart => ({
   status,
   args: { city: 'Porto', nights: 2 },
   error: status === 'failed' ? 'The hotel service did not answer within 10 seconds.' : undefined,
-  durationMs: status === 'failed' ? 10000 : undefined,
+  durationMs: status === 'failed' ? 10_000 : undefined,
 });
 
 const forecastAt = (status: CallStatus): ChatPart => ({

@@ -18,9 +18,7 @@ function Measurement({ value }: { value: string }) {
           </tr>
         </tbody>
       </table>
-      <output role="status" aria-label="Content measurements">
-        {JSON.stringify(widths)}
-      </output>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
     </div>
   );
 }
@@ -56,9 +54,7 @@ function WideMeasurement({ focused }: { focused: boolean }) {
           </tr>
         </tbody>
       </table>
-      <output role="status" aria-label="Content measurements">
-        {JSON.stringify(widths)}
-      </output>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
     </div>
   );
 }

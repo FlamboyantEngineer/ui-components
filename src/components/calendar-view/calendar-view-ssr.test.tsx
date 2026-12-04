@@ -16,7 +16,7 @@ let restore = () => {};
 
 /** Writes formatted dates as a browser that sets plain spaces where the server set thin ones. */
 function spaceLikeAnotherRuntime() {
-  const plain = (text: string) => text.replace(/[\u2009\u202f]/g, ' ');
+  const plain = (text: string) => text.replaceAll(/[\u2009\u202f]/g, ' ');
   const proto = Intl.DateTimeFormat.prototype;
   const { formatRange } = proto;
   // `format` is a getter that hands out a function bound to the formatter.

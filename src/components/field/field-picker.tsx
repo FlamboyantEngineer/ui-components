@@ -55,7 +55,7 @@ interface PickerOptionRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivEl
  */
 export function usePickerEmptyContent(
   search: PickerSearchStatus | null,
-  renderEmptyState?: (() => ReactNode) | undefined,
+  renderEmptyState?: () => ReactNode,
 ): () => ReactNode {
   const strings = useUiStrings();
   return () => {

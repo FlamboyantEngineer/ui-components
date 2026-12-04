@@ -82,7 +82,7 @@ describe('parseMarkdown', () => {
   });
 
   it('UIC-MARKDOWN-1.1 UIC-MARKDOWN-1.5 opens nested block quotes up to the drawn depth', () => {
-    for (const levels of [300, 5_000]) {
+    for (const levels of [300, 5000]) {
       const document = parseMarkdown(`${'> '.repeat(levels)}# Nested`);
       let children = document.children;
       let depth = 0;

@@ -138,7 +138,7 @@ const places: Place[] = [
   {
     id: 'no',
     name: 'Norway',
-    people: 5_500,
+    people: 5500,
     area: 385_207,
     places: [{ id: 'oslo', name: 'Oslo', people: 709, area: 454 }],
   },

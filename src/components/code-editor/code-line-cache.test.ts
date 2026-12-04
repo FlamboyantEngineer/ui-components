@@ -44,7 +44,7 @@ function wholeLines(tokenize: CodeTokenizer, source: string) {
 describe('code line cache', () => {
   it('UIC-CODE-EDITOR-1.2 tokenizes edits to the same lines as the whole source, checked once typing pauses', () => {
     let seed = 7;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
     for (const language of languages) {
       const tokenize = resolveCodeTokenizer({ language }) as CodeTokenizer;
       const cache = createCodeLineCache();

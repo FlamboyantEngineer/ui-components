@@ -73,7 +73,7 @@ describe('table filter helpers', () => {
       date.setFullYear(year);
       return date;
     };
-    const dated: Fruit[] = [999, 0, 10000, 2024].map((year) => ({
+    const dated: Fruit[] = [999, 0, 10_000, 2024].map((year) => ({
       id: String(year),
       name: 'Plum',
       color: 'Purple',

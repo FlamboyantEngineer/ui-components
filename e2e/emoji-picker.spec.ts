@@ -246,7 +246,7 @@ test.describe('Emoji Picker lab', () => {
     // A platform whose canvas draws Emoji 13.1 at most, and country flags as letters.
     await page.addInitScript(() => {
       const unsupported = (glyph: string) =>
-        (glyph.codePointAt(0) ?? 0) >= 0x1fae0 ||
+        (glyph.codePointAt(0) ?? 0) >= 0x1_fa_e0 ||
         glyph === '\u{1F642}\u200D\u2194\uFE0F' ||
         /^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(glyph);
       function FakeCanvas() {

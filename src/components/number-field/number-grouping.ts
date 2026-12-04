@@ -8,7 +8,7 @@ const space = /\s/u;
 
 /** The grouping and decimal signs a locale writes numbers with. */
 function readSigns(locale: string): { group: string; decimal: string } {
-  const parts = getNumberFormat(locale, {}).formatToParts(11111.5);
+  const parts = getNumberFormat(locale, {}).formatToParts(11_111.5);
   return {
     group: parts.find((part) => part.type === 'group')?.value ?? ',',
     decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',

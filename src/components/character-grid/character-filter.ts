@@ -39,7 +39,7 @@ export function formatCodePoints(char: string): string {
  */
 export function formatCharacterCode(char: string): string {
   const points = Array.from(char);
-  const point = points.length === 1 ? (char.codePointAt(0) ?? 0) : 0x100;
+  const point = points.length === 1 ? (char.codePointAt(0) ?? 0) : 0x1_00;
   return point <= 0xff ? `Alt+0${String(point).padStart(3, '0')}` : formatCodePoints(char);
 }
 

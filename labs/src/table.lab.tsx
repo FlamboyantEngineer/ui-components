@@ -61,9 +61,7 @@ function TrailingActions() {
         columns={columns}
         trailingContent={<Button onPress={() => setCount((value) => value + 1)}>Add item</Button>}
       />
-      <output role="status" aria-label="Added items">
-        {count}
-      </output>
+      <output aria-label="Added items">{count}</output>
     </>
   );
 }

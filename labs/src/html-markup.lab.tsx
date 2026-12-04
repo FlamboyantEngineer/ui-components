@@ -191,7 +191,7 @@ mountLab(
     >
       <LargeInputDemo
         label="96 KB of unbalanced tags"
-        build={() => '<div>'.repeat(300) + '</span>'.repeat(7_000) + '<' + 'a'.repeat(45_000)}
+        build={() => '<div>'.repeat(300) + '</span>'.repeat(7000) + '<' + 'a'.repeat(45_000)}
       >
         {(markup) => <HtmlMarkup markup={markup} />}
       </LargeInputDemo>
@@ -204,7 +204,7 @@ mountLab(
         name="deep-nesting"
         label="5,000 nested elements"
         build={() =>
-          '<div><b>'.repeat(2_500) + 'Deepest text' + '</b></div>'.repeat(2_500) + ' After'
+          '<div><b>'.repeat(2500) + 'Deepest text' + '</b></div>'.repeat(2500) + ' After'
         }
       >
         {(markup) => <HtmlMarkup markup={markup} />}

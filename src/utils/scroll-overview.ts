@@ -28,7 +28,7 @@ export interface ScrollOverviewSegment {
 export const SCROLL_OVERVIEW_MIN_MARKER = 2;
 
 function appendPixel(segments: ScrollOverviewSegment[], top: number, color: string): void {
-  const last = segments[segments.length - 1];
+  const last = segments.at(-1);
   if (last && last.top + last.height === top && last.color === color) last.height += 1;
   else segments.push({ top, height: 1, color });
 }

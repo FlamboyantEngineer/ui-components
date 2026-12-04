@@ -70,7 +70,7 @@ const excerptLength = 140;
 
 /** The start of a text on one line, cut with an ellipsis when long, for a quote. */
 export function toExcerpt(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replaceAll(/\s+/g, ' ').trim();
   return line.length > excerptLength ? `${line.slice(0, excerptLength - 1).trimEnd()}…` : line;
 }
 

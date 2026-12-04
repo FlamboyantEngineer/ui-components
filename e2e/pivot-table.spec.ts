@@ -82,7 +82,9 @@ test.describe('Pivot Table lab', () => {
     await expect(total).toHaveAttribute('aria-sort', 'descending');
     const totals = quarters.locator('tbody tr[aria-level="2"] .ui-pivot-table__value[data-total]');
     await expect(totals).toHaveCount(4);
-    const numbers = (await totals.allTextContents()).map((text) => Number(text.replace(/,/g, '')));
+    const numbers = (await totals.allTextContents()).map((text) =>
+      Number(text.replaceAll(',', '')),
+    );
     expect(numbers).toEqual([...numbers].sort((left, right) => right - left));
     await lab.expectAccessible('[data-lab-field="quarters"]');
   });

@@ -202,7 +202,7 @@ function readDataUrl(blob: Blob): Promise<string> {
 }
 
 const escapeAttribute = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /** The image as an HTML `<img>` shown at `size`. */
 async function imageHtml(

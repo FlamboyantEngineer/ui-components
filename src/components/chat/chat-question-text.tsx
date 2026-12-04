@@ -41,7 +41,7 @@ function readWords(nodes: readonly MarkdownNode[]): string {
       words.push(' ');
     }
   }
-  return words.join('').replace(/\s+/g, ' ').trim();
+  return words.join('').replaceAll(/\s+/g, ' ').trim();
 }
 
 /**

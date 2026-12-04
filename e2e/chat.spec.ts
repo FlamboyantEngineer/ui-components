@@ -725,7 +725,7 @@ test.describe('Chat lab', () => {
       .click();
     await expect(message(team, 'team-4')).toHaveAttribute('data-highlighted', 'true');
     await page.keyboard.press('Home');
-    await expect(message(team, 'team-older-3')).toBeAttached({ timeout: 5_000 });
+    await expect(message(team, 'team-older-3')).toBeAttached({ timeout: 5000 });
     await expect(team.locator('.ui-chat-date-separator').first()).toContainText('April 17');
   });
 

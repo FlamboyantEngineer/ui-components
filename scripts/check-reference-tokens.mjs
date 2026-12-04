@@ -20,10 +20,10 @@ const layoutExemptMarker = 'layout-exempt:';
 const problems = [];
 
 const stripComments = (css) =>
-  css.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+  css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) =>
     comment.includes(exemptMarker) || comment.includes(layoutExemptMarker)
       ? comment
-      : comment.replace(/[^\n]/g, ' '),
+      : comment.replaceAll(/[^\n]/g, ' '),
   );
 
 function splitSelectors(text) {
@@ -128,7 +128,7 @@ for (const declaration of declarations) {
       problems.push(`${where(declaration)}: literal color in ${property}; use a color token`);
     continue;
   }
-  const isStateRule = transientState.test(selector.replace(/:not\([^)]*\)/g, ''));
+  const isStateRule = transientState.test(selector.replaceAll(/:not\([^)]*\)/g, ''));
   if (isStateRule && layoutProperty.test(property) && !isLayoutExempt) {
     problems.push(
       `${where(declaration)}: ${property} changes with a state, so the state moves the layout; mark it with color, background, outline, shadow or a positioned part`,
@@ -223,7 +223,7 @@ for (const declaration of declarations) {
       `${where(declaration)}: opacity for a disabled or dragged state; use --ref-disabled-opacity or --ref-dragging-opacity`,
     );
   }
-  const isDirtyRule = /\[data-dirty\]/.test(selector.replace(/:not\([^)]*\)/g, ''));
+  const isDirtyRule = /\[data-dirty\]/.test(selector.replaceAll(/:not\([^)]*\)/g, ''));
   const dirtyMark = { 'border-color': 'var(--ref-dirty)', outline: 'var(--ref-dirty-outline)' };
   if (
     isDirtyRule &&
@@ -265,7 +265,7 @@ for (const file of files) {
 const heightProperty = /^(?:height|min-height|block-size)$/;
 const sizeAttribute = /\[data-size='(\w+)'\]/;
 const controlHeight = /var\(--ref-control-height-(\w+)\)/g;
-const withoutSize = (selector) => selector.replace(/\[data-size='\w+'\]/g, '');
+const withoutSize = (selector) => selector.replaceAll(/\[data-size='\w+'\]/g, '');
 const scaledElements = new Set(
   declarations
     .filter(

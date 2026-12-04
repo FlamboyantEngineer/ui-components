@@ -116,12 +116,12 @@ describe('unit numbers', () => {
   it('UIC-NUMBER-FIELD-3.4 reads back what the locale and format options write', () => {
     const percent = { style: 'percent' } as const;
     const cases: [string, Intl.NumberFormatOptions | undefined, number][] = [
-      ['ar-EG', undefined, -12345.6],
+      ['ar-EG', undefined, -12_345.6],
       ['ar-EG', undefined, 10],
       ['ar-EG', percent, 0.25],
       ['en-US', percent, 0.25],
       ['fr-FR', percent, -1.5],
-      ['de-CH', undefined, 1234567.5],
+      ['de-CH', undefined, 1_234_567.5],
       ['hi-IN-u-nu-deva', undefined, 42.5],
       ['en-US', { style: 'currency', currency: 'EUR' }, -3.25],
     ];

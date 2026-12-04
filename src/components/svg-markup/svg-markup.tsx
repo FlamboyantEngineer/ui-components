@@ -32,7 +32,7 @@ const ownedRootAttribute =
   /^(class|style|width|height|role|focusable|tabindex|id|aria-.+|data-.+|overflow|transform|transform-origin|transform-box|filter|mask|clip-path|opacity)$/i;
 
 function toCamelCase(name: string): string {
-  return name.replace(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase());
+  return name.replaceAll(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
 /** The React prop for an SVG attribute: `stroke-width` → `strokeWidth`, `xlink:href` → `xlinkHref`. */

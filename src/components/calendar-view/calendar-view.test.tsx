@@ -30,7 +30,7 @@ function Calendar(props: Partial<CalendarViewProps>) {
 }
 
 /** Formatted ranges set thin spaces around their dash; tests read them as plain spaces. */
-const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string | null) => (text ?? '').replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const named = (text: string) => (name: string) => plain(name) === text;
 const cell = (name: string) =>
   screen.getByRole('gridcell', { name: (text) => plain(text).startsWith(name) });

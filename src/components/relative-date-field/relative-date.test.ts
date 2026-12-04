@@ -52,7 +52,7 @@ describe('relative date', () => {
   });
 
   it('UIC-RELATIVE-DATE-FIELD-1.2 reads date-times within a day as Now, minutes and hours', () => {
-    const plain = (text: string | undefined) => text?.replace(/\s/g, ' ');
+    const plain = (text: string | undefined) => text?.replaceAll(/\s/g, ' ');
     expect(describeRelativeDate(at(2026, 4, 23, 10, 29, 50), options)?.relative).toBe('Now');
     expect(describeRelativeDate(at(2026, 4, 23, 10, 25), options)?.relative).toBe('5 minutes ago');
     const instant = new Date(2026, 4, 23, 10, 25).toISOString();

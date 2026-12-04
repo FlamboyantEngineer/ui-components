@@ -65,7 +65,7 @@ describe('code ranges', () => {
   it('UIC-CODE-EDITOR-6.5 skips many comment ranges while scanning brackets', () => {
     const tokens = [
       { text: '(' },
-      ...Array.from({ length: 20000 }, () => ({ text: '/* [ */\n', type: 'comment' })),
+      ...Array.from({ length: 20_000 }, () => ({ text: '/* [ */\n', type: 'comment' })),
       { text: ')' },
     ];
     const text = tokens.map((token) => token.text).join('');

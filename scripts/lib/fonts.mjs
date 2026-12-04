@@ -17,7 +17,7 @@ export function createFontBundle() {
     for (const sheet of ['index.css', 'wght-italic.css']) {
       let css = readFileSync(resolvePackage(`${name}/${sheet}`), 'utf8');
       css = css.replaceAll(`'${label} Variable'`, `'${label}'`);
-      css = css.replace(/url\(\.\/files\/([^)]+)\)/g, (_, file) => {
+      css = css.replaceAll(/url\(\.\/files\/([^)]+)\)/g, (_, file) => {
         files[`${FONT_DIRECTORY}/${file}`] = resolvePackage(`${name}/files/${file}`);
         return `url('./vendor/fonts/${file}')`;
       });

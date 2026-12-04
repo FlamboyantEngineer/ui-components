@@ -153,7 +153,7 @@ function decodeFragment(fragment: string): string {
  */
 function findHeadingId(fragment: string, ids: ReadonlySet<string>): string | undefined {
   for (const candidate of new Set([fragment, decodeFragment(fragment)])) {
-    const folded = candidate.normalize('NFKD').replace(/\p{M}/gu, '');
+    const folded = candidate.normalize('NFKD').replaceAll(/\p{M}/gu, '');
     if (ids.has(candidate)) return candidate;
     if (ids.has(folded)) return folded;
   }

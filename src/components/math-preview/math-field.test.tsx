@@ -55,7 +55,7 @@ describe('MathField', () => {
     );
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     await user.click(editor);
-    await user.keyboard('{End}\\frac{{1');
+    await user.keyboard(String.raw`{End}\frac{{1`);
     await waitFor(() =>
       expect(container.querySelector('.ui-math-field__status')).toHaveTextContent(/expected '}'/),
     );

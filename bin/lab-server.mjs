@@ -114,7 +114,7 @@ export async function listenLabServer({
   strictPort = false,
 }) {
   const server = createLabServer(realpathSync(resolve(dir)));
-  const last = strictPort || port === 0 ? port : Math.min(65535, port + PORT_ATTEMPTS - 1);
+  const last = strictPort || port === 0 ? port : Math.min(65_535, port + PORT_ATTEMPTS - 1);
   for (let candidate = port; ; candidate += 1) {
     try {
       server.listen(candidate, host);

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField } from './text-field.js';
 
-const toHexDigits = (text: string) => text.replace(/[^0-9a-f]/gi, '').toUpperCase();
+const toHexDigits = (text: string) => text.replaceAll(/[^0-9a-f]/gi, '').toUpperCase();
 
 function caretOf(input: HTMLElement) {
   return (input as HTMLInputElement).selectionStart;

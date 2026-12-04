@@ -37,7 +37,7 @@ const rowNames = () =>
 describe('Tree filtering', () => {
   it('UIC-TREE-6.1 filters deeply nested items in preorder without a recursive call stack', () => {
     let leaf: Food = { id: '19999', name: 'Match' };
-    for (let index = 19998; index >= 0; index -= 1) {
+    for (let index = 19_998; index >= 0; index -= 1) {
       leaf = { id: String(index), name: String(index), children: [leaf] };
     }
     const visited: string[] = [];
@@ -55,12 +55,12 @@ describe('Tree filtering', () => {
       }),
     );
     expect(result.current.items).toEqual([leaf]);
-    expect(result.current.expansion.expandedKeys.size).toBe(19999);
-    expect(visited).toHaveLength(20000);
+    expect(result.current.expansion.expandedKeys.size).toBe(19_999);
+    expect(visited).toHaveLength(20_000);
     expect(visited.slice(0, 3)).toEqual(['0', '1', '2']);
     expect(visited.at(-1)).toBe('Match');
     let current = requireDefined(result.current.items[0]);
-    for (let index = 1; index < 20000; index += 1) {
+    for (let index = 1; index < 20_000; index += 1) {
       current = requireDefined(requireDefined(result.current.getChildren(current))[0]);
       expect(current.id).toBe(String(index));
     }

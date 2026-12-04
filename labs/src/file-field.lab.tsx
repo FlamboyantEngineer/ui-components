@@ -47,7 +47,7 @@ const harbour: FileFieldItem = {
 const notes: FileFieldItem = {
   id: 'notes',
   name: 'Notes.txt',
-  size: 1_200,
+  size: 1200,
   type: 'text/plain',
   downloadUrl: textUrl('Meeting notes'),
 };

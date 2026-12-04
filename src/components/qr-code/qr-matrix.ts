@@ -82,8 +82,8 @@ export function drawFormatBits(grid: QrGrid, options: { level: QrErrorCorrection
   const data = (formatLevelBits[options.level] << 3) | options.mask;
   let remainder = data;
   for (let step = 0; step < 10; step += 1)
-    remainder = (remainder << 1) ^ ((remainder >>> 9) * 0x537);
-  const bits = ((data << 10) | remainder) ^ 0x5412;
+    remainder = (remainder << 1) ^ ((remainder >>> 9) * 0x5_37);
+  const bits = ((data << 10) | remainder) ^ 0x54_12;
   const { size } = grid;
   for (let bit = 0; bit < 15; bit += 1) {
     const dark = isBitSet(bits, bit);
@@ -101,7 +101,7 @@ function drawVersionBits(grid: QrGrid, version: number): void {
   if (version < 7) return;
   let remainder = version;
   for (let step = 0; step < 12; step += 1)
-    remainder = (remainder << 1) ^ ((remainder >>> 11) * 0x1f25);
+    remainder = (remainder << 1) ^ ((remainder >>> 11) * 0x1f_25);
   const bits = (version << 12) | remainder;
   for (let bit = 0; bit < 18; bit += 1) {
     const along = grid.size - 11 + (bit % 3);

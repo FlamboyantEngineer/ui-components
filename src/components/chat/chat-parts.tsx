@@ -164,7 +164,7 @@ function encodeMessageId(id: string): string {
     // JSON escapes unmatched surrogates. Percent-u cannot start a normal URI escape.
     encoded = '%u' + encodeURIComponent(JSON.stringify(id));
   }
-  return encoded.replace(/-/g, '%2D');
+  return encoded.replaceAll('-', '%2D');
 }
 
 /** Keep instance identity separate from opaque message/part ids; encoded message suffixes cannot collide. */

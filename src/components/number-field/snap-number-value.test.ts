@@ -19,8 +19,8 @@ describe('snapNumberValue', () => {
     { value: 1.6e-7, bounds: { step: 1e-7 }, expected: 2e-7 },
     { value: 1e-101, bounds: { step: 1e-101 }, expected: 1e-101 },
     { value: Number.MAX_VALUE, bounds: { step: 1e-100 }, expected: Number.MAX_VALUE },
-    { value: 4503599627370496, bounds: { step: 1 }, expected: 4503599627370496 },
-    { value: -4503599627370496, bounds: { step: 1 }, expected: -4503599627370496 },
+    { value: 4_503_599_627_370_496, bounds: { step: 1 }, expected: 4_503_599_627_370_496 },
+    { value: -4_503_599_627_370_496, bounds: { step: 1 }, expected: -4_503_599_627_370_496 },
     {
       value: Number.MAX_SAFE_INTEGER,
       bounds: { step: 1 },
@@ -38,29 +38,29 @@ describe('snapNumberValue', () => {
     { value: -0.15, bounds: { step: 0.1 }, expected: -0.2 },
     { value: -0.3, bounds: { step: 0.2 }, expected: -0.4 },
     {
-      value: 4503599627370495.5,
-      bounds: { minValue: 0, maxValue: 4503599627370495.5, step: 2 },
-      expected: 4503599627370494,
+      value: 4_503_599_627_370_495.5,
+      bounds: { minValue: 0, maxValue: 4_503_599_627_370_495.5, step: 2 },
+      expected: 4_503_599_627_370_494,
     },
     {
-      value: 2251799813685248.5,
+      value: 2_251_799_813_685_248.5,
       bounds: { step: 2 },
-      expected: 2251799813685248,
+      expected: 2_251_799_813_685_248,
     },
     {
-      value: -2251799813685248.5,
+      value: -2_251_799_813_685_248.5,
       bounds: { step: 2 },
-      expected: -2251799813685248,
+      expected: -2_251_799_813_685_248,
     },
     {
-      value: 2251799813685249,
+      value: 2_251_799_813_685_249,
       bounds: { step: 2 },
-      expected: 2251799813685250,
+      expected: 2_251_799_813_685_250,
     },
     {
-      value: -2251799813685249,
+      value: -2_251_799_813_685_249,
       bounds: { step: 2 },
-      expected: -2251799813685250,
+      expected: -2_251_799_813_685_250,
     },
   ])('UIC-NUMBER-FIELD-2.2 snaps $value to $expected', ({ value, bounds, expected }) => {
     expect(snapNumberValue(value, bounds)).toBe(expected);

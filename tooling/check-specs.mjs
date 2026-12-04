@@ -74,7 +74,7 @@ function checkRequirement(file, requirement) {
       continue;
     }
     // The ID itself, not the start of a longer one: UIC-BUTTON-6.1 is not named by UIC-BUTTON-6.18.
-    const exact = new RegExp(`${id.replaceAll('.', '\\.')}(?![\\da-z]|\\.\\d)`, 'u');
+    const exact = new RegExp(`${id.replaceAll('.', String.raw`\.`)}(?![\\da-z]|\\.\\d)`, 'u');
     if (exact.test(readFileSync(full, 'utf8'))) named = true;
   }
   if (tests.length > 0 && !named) {

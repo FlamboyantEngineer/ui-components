@@ -77,7 +77,7 @@ export function searchEmojiIndex(
   const normalized = query
     .trim()
     .toLowerCase()
-    .replace(/^:+|:+$/g, '');
+    .replaceAll(/^:+|:+$/g, '');
   if (!normalized) return [];
   const glyph = plainGlyph(normalized);
   return index

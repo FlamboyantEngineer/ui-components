@@ -25,7 +25,7 @@ function readKey(text: string): string {
   try {
     return JSON.parse(text) as string;
   } catch {
-    return text.replace(/^"|"$/g, '');
+    return text.replaceAll(/^"|"$/g, '');
   }
 }
 
@@ -34,7 +34,7 @@ function describeTypes(schema: JsonSchema): string | undefined {
 }
 
 function escapeSnippet(text: string): string {
-  return text.replace(/[\\$}]/g, '\\$&');
+  return text.replaceAll(/[\\$}]/g, String.raw`\$&`);
 }
 
 function templateOf(schema: JsonSchema): string {

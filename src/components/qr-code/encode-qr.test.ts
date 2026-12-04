@@ -8,9 +8,9 @@ function drawRows(symbol: QrSymbol): string[] {
 
 /** FNV-1a over the modules as `1` and `0`, row by row, to compare large symbols compactly. */
 function digest(symbol: QrSymbol): string {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (const row of symbol.modules) {
-    for (const dark of row) hash = Math.imul(hash ^ (dark ? 49 : 48), 0x01000193) >>> 0;
+    for (const dark of row) hash = Math.imul(hash ^ (dark ? 49 : 48), 0x01_00_01_93) >>> 0;
   }
   return hash.toString(16).padStart(8, '0');
 }
@@ -131,8 +131,8 @@ describe('encodeQr', () => {
 });
 
 function digestOfRows(rows: string[]): string {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (const char of rows.join(''))
-    hash = Math.imul(hash ^ (char === '#' ? 49 : 48), 0x01000193) >>> 0;
+    hash = Math.imul(hash ^ (char === '#' ? 49 : 48), 0x01_00_01_93) >>> 0;
   return hash.toString(16).padStart(8, '0');
 }

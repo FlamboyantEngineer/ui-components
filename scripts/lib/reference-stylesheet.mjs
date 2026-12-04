@@ -35,7 +35,7 @@ const REQUIRED_RULES = [
 function topLevelBlocks(css) {
   const preludes = [];
   // Quotes can hold comment delimiters as ordinary CSS content.
-  const text = css.replace(
+  const text = css.replaceAll(
     /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\/\*[\s\S]*?\*\//g,
     (_, quoted) => quoted ?? '',
   );

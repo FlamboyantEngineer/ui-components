@@ -9,7 +9,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
  * `null`, as the dot already reads as itself or groups thousands there.
  */
 function toDotDecimalSign(locale: string): string | null {
-  const parts = getNumberFormat(locale, {}).formatToParts(11111.5);
+  const parts = getNumberFormat(locale, {}).formatToParts(11_111.5);
   const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
   const group = parts.find((part) => part.type === 'group')?.value;
   return decimal === '.' || group === '.' ? null : decimal;

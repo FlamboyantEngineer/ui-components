@@ -39,7 +39,7 @@ export interface DiagramViewportState {
 
 const diagramZoomRange = [
   requireDefined(defaultZoomLevels[0]),
-  requireDefined(defaultZoomLevels[defaultZoomLevels.length - 1]),
+  requireDefined(defaultZoomLevels.at(-1)),
 ] as const;
 
 const fitPadding = 24;

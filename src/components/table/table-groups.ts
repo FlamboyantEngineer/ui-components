@@ -145,7 +145,7 @@ interface GroupLevel {
 }
 
 function encodeGroupPart(value: string): string {
-  return value.replace(/[%/=:]/g, encodeURIComponent);
+  return value.replaceAll(/[%/=:]/g, encodeURIComponent);
 }
 
 /** The kinds of group value that never share a group, in the order equal-looking groups follow. */

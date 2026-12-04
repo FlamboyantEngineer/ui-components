@@ -198,7 +198,7 @@ export function createComposerState(doc: Node, plugins: readonly Plugin[]): Edit
  * keeping every space and tab. Formatting from HTML is dropped, since only the plain text is read.
  */
 export function createPlainPaste(state: EditorState, text: string): Transaction {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const lines = text.replaceAll(/\r\n?/g, '\n').split('\n');
   const paragraph = state.schema.nodes.paragraph;
   if (isInCode(state) || lines.length === 1 || !paragraph) {
     return state.tr.insertText(lines.join('\n')).scrollIntoView();

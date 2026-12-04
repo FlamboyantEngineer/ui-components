@@ -22,7 +22,7 @@ function segment(name: RegExp) {
   return screen.getByRole('spinbutton', { name });
 }
 
-const plain = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
 
 describe('DateTimeField field', () => {
   it('UIC-DATE-TIME-FIELD-2.1 honors Escape before an ignored page scroll can commit', async () => {

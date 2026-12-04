@@ -229,7 +229,7 @@ export function NumberFieldUnitTypeSection() {
 const quantities = {
   negative: { defaultValue: -12.5, endAdornment: '°C' },
   decimal: { defaultValue: 0.375, endAdornment: 'mm', formatOptions: { maximumFractionDigits: 3 } },
-  long: { defaultValue: 1234567.89, endAdornment: 'kg' },
+  long: { defaultValue: 1_234_567.89, endAdornment: 'kg' },
   'read-only': { defaultValue: 42, endAdornment: 'kg', isReadOnly: true },
   disabled: { defaultValue: 42, endAdornment: 'kg', isDisabled: true },
 } as const satisfies Record<string, Partial<NumberEntryFieldProps>>;

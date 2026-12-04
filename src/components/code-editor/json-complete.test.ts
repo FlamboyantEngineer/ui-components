@@ -119,7 +119,7 @@ describe('JSON completion from a schema', () => {
 
   it('UIC-CODE-EDITOR-13.2 UIC-CODE-EDITOR-13.5 resolves escaped property names as JSON strings', () => {
     const schema = { properties: { 'a"b': { description: 'Quoted key' } } };
-    const source = '{"a\\"b": 1}';
+    const source = String.raw`{"a\"b": 1}`;
     expect(describeJsonAt(schema, source, source.indexOf('a'))).toBe('Quoted key');
     const result = createJsonCompletion(schema)({
       value: source,
@@ -128,7 +128,7 @@ describe('JSON completion from a schema', () => {
       isExplicit: true,
     });
     expect(result).toMatchObject({
-      options: [expect.objectContaining({ label: '"a\\"b"' })],
+      options: [expect.objectContaining({ label: String.raw`"a\"b"` })],
     });
   });
 });

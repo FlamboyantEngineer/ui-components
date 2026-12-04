@@ -1,7 +1,7 @@
 // Reed–Solomon error correction codewords over GF(2^8) for QR symbols (specs/QR-CODE.md).
 
 /** The field's reducing polynomial, x^8 + x^4 + x^3 + x^2 + 1. */
-const fieldPolynomial = 0x11d;
+const fieldPolynomial = 0x1_1d;
 
 /** The product of two field elements, by shift-and-add with reduction. */
 function multiplyField(x: number, y: number): number {

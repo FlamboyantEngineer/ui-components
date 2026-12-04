@@ -97,8 +97,8 @@ describe('SvgMarkup', () => {
   it('UIC-SVG-MARKUP-2.1 never uses innerHTML or the DOM to parse', () => {
     for (const file of ['svg-markup.tsx', 'parse-svg-markup.ts']) {
       const code = readFileSync(join(process.cwd(), 'src/components/svg-markup', file), 'utf8')
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/\/\/[^\n]*/g, '');
+        .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+        .replaceAll(/\/\/[^\n]*/g, '');
       expect(code).not.toMatch(/dangerouslySetInnerHTML|innerHTML|DOMParser|document\./);
     }
   });

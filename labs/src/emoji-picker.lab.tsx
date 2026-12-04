@@ -33,7 +33,7 @@ const customEmoji: CustomEmoji[] = [
   { shortcode: 'on_it', src: badge('ON', '#b45309'), label: 'On it' },
 ];
 
-const regionalIndicatorA = 0x1f1e6;
+const regionalIndicatorA = 0x1_f1_e6;
 
 /** Draws a flag as its two-letter region code, as a host might on a system without flag glyphs. */
 function regionCode(unicode: string): string | null {

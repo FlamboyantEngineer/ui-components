@@ -309,7 +309,7 @@ test.describe('Combobox lab', () => {
         ['anan', 'an'],
         { timeout: 3000 },
       );
-    }).toPass({ timeout: 20000 });
+    }).toPass({ timeout: 20_000 });
     await lab.expectAccessible('.ui-combobox__popover');
     await page.keyboard.press('Escape');
 
@@ -324,7 +324,7 @@ test.describe('Combobox lab', () => {
         'true',
         { timeout: 3000 },
       );
-    }).toPass({ timeout: 20000 });
+    }).toPass({ timeout: 20_000 });
     await page.keyboard.press('Enter');
     await expect(autoHighlight).toHaveValue('Banana');
 

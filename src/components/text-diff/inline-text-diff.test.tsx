@@ -160,7 +160,8 @@ describe('InlineTextDiff', () => {
   });
 
   /** Matches the whole text content, not a part of it. */
-  const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+  const exactly = (text: string) =>
+    new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
 
   it('UIC-TEXT-DIFF-5.4 shows the final text without marks, from the segments or finalText', () => {
     const cases: Array<[string, string]> = [

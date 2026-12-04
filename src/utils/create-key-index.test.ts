@@ -4,7 +4,7 @@ import { toCollectionKey } from './to-collection-key.js';
 
 describe('createKeyIndex', () => {
   it('UIC-COMPOSITION-4.1 resolves typed collection identities without string coercion', () => {
-    const keys = [1, '1', 0, '', '["number","1"]', '"\\[]', 'a b', 'ab'];
+    const keys = [1, '1', 0, '', '["number","1"]', String.raw`"\[]`, 'a b', 'ab'];
     const index = createKeyIndex(keys);
     expect(index.size).toBe(keys.length);
     for (const key of keys) expect(index.get(toCollectionKey(key))).toBe(key);

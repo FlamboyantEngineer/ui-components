@@ -80,7 +80,7 @@ describe('ToastQueue', () => {
     await advance(1);
     expect(titles()).toEqual(['Sticky']);
     expect(onClose).toHaveBeenCalledTimes(1);
-    await advance(60000);
+    await advance(60_000);
     expect(titles()).toEqual(['Sticky']);
   });
 
@@ -99,7 +99,7 @@ describe('ToastQueue', () => {
     const region = screen.getByRole('region');
     await advance(2000);
     await user.hover(region);
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Paused']);
     await user.unhover(region);
     await advance(2999);
@@ -112,7 +112,7 @@ describe('ToastQueue', () => {
     });
     await advance(1000);
     act(() => screen.getByRole('button', { name: 'Open' }).focus());
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Focused']);
     act(() => screen.getByRole('button', { name: 'Outside' }).focus());
     await advance(3999);
@@ -170,7 +170,7 @@ describe('ToastQueue', () => {
     const region = screen.getByRole('region');
     act(() => region.focus());
     expect(region).toHaveAttribute('data-expanded', 'true');
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Landmark']);
     await user.click(screen.getByRole('button', { name: 'Outside' }));
     expect(region).not.toHaveAttribute('data-expanded');
@@ -767,7 +767,7 @@ describe('Toast updates and motion', () => {
     expect(toast.querySelector('.ui-toast__icon')).toBeNull();
     expect(within(toast).getByRole('status')).toHaveTextContent('Exporting report');
     expectHooksMatchSpec(document.body, 'TOAST', { slots: ['spinner', 'content', 'title'] });
-    await advance(60000);
+    await advance(60_000);
     expect(titles()).toEqual(['Exporting report']);
     act(() => queue.update(key, { tone: 'success', title: 'Report exported' }));
     await advance(4999);

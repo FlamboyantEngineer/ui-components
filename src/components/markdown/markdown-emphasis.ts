@@ -43,7 +43,7 @@ export function toNodes(items: Iterable<Item>): MarkdownInline[] {
   for (const item of items) {
     const node: MarkdownInline =
       item.kind === 'node' ? item.node : { type: 'text', text: itemText(item) };
-    const last = nodes[nodes.length - 1];
+    const last = nodes.at(-1);
     if (node.type === 'text' && last?.type === 'text') {
       nodes[nodes.length - 1] = { type: 'text', text: last.text + node.text };
     } else if (node.type !== 'text' || node.text) {

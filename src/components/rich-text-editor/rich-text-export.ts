@@ -15,11 +15,11 @@ const tagName = /^[a-z][a-z0-9-]*$/i;
 const attributeName = /^[a-z_:][a-z0-9_.:-]*$/i;
 
 function escapeText(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function escapeAttribute(value: string): string {
-  return escapeText(value).replace(/"/g, '&quot;');
+  return escapeText(value).replaceAll('"', '&quot;');
 }
 
 function renderAttributes(attributes: Record<string, unknown>): string {

@@ -25,7 +25,7 @@ export type StringRuleMessages = Pick<UiStrings, 'tooShort' | 'tooLong' | 'patte
  * stop at a line break. `g` and `y` are dropped, so no `lastIndex` carries over between checks.
  */
 function matchesWhole(pattern: RegExp, text: string): boolean {
-  const flags = pattern.flags.replace(/[gy]/g, '');
+  const flags = pattern.flags.replaceAll(/[gy]/g, '');
   return new RegExp(`(?<![\\s\\S])(?:${pattern.source})(?![\\s\\S])`, flags).test(text);
 }
 

@@ -127,7 +127,7 @@ describe('ChatParts part views', () => {
       expect.stringMatching(/-%F0%9F%93%84%2D1-call-1$/),
     );
     const controls = new Set<string | undefined>();
-    for (const id of ['\ud800', '\ud801', '\udc00', '\ufffd', '%uD800', '\\ud800']) {
+    for (const id of ['\ud800', '\ud801', '\udc00', '\ufffd', '%uD800', String.raw`\ud800`]) {
       rerender(view(id));
       const tool = toolCard(container);
       const card = container.querySelector('.ui-chat-question');

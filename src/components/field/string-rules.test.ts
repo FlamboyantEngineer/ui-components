@@ -54,7 +54,7 @@ describe('validateString', () => {
     expect(mismatch('ok\nok', /(?:ok\n?)+/m)).toBeUndefined();
     expect(mismatch('ab', /a|ab/)).toBeUndefined();
     expect(mismatch('😀😀', /\p{Emoji}+/u)).toBeUndefined();
-    expect(mismatch('ab', new RegExp('[\\q{ab}]', 'v'))).toBeUndefined();
+    expect(mismatch('ab', new RegExp(String.raw`[\q{ab}]`, 'v'))).toBeUndefined();
     const sticky = /ok/y;
     sticky.lastIndex = 2;
     const global = /ok/g;
