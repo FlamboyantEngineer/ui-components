@@ -498,6 +498,7 @@
   "quantityUnreadable": "Saisissez un nombre en {units}.",
   "decimalUnreadable": "Saisissez un nombre décimal.",
   "maskIncomplete": "Saisissez la valeur complète.",
+  "maskTooLong": "Trop long pour ce format. Rien n’a été collé.",
   "numberIncrease": "Augmenter",
   "numberDecrease": "Diminuer",
   "rangeOverflow": "Saisissez {maximum} ou moins.",

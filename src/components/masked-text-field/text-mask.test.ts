@@ -5,6 +5,7 @@ import {
   isNumericMask,
   maskPlaceholder,
   maskText,
+  overfillsMask,
   parseTextMask,
   readMaskValue,
   unmaskText,
@@ -91,5 +92,38 @@ describe('text masks', () => {
     expect(readMaskValue('1-23', line)).toBe('23');
     expect(readMaskValue('(555', phone)).toBe('555');
     expect(readMaskValue('5551234567', phone)).toBe('5551234567');
+  });
+  it('UIC-MASKED-TEXT-FIELD-2.1 tells an insertion that brings more characters than the free slots', () => {
+    const full = { before: '(55', after: '5) 123-4567' };
+    expect(overfillsMask({ ...full, inserted: '9' }, phone)).toBe(true);
+    expect(overfillsMask({ ...full, inserted: 'x' }, phone)).toBe(false);
+    expect(overfillsMask({ before: '(5', inserted: '9', after: '5) 123-4567' }, phone)).toBe(false);
+    expect(overfillsMask({ before: '', inserted: '+1 (555) 123-4567', after: '' }, phone)).toBe(
+      true,
+    );
+    expect(overfillsMask({ before: '', inserted: '555.123.4567', after: '' }, phone)).toBe(false);
+    expect(overfillsMask({ before: '(555) 1', inserted: '234', after: '' }, phone)).toBe(false);
+    expect(overfillsMask({ before: '(555) 1', inserted: '2345678', after: '' }, phone)).toBe(true);
+    const code = parseTextMask('ID-AAA');
+    expect(overfillsMask({ before: '', inserted: 'x', after: 'ID-IC' }, code)).toBe(false);
+    expect(overfillsMask({ before: '', inserted: 'x', after: 'ID-ICE' }, code)).toBe(true);
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 reads decimal digits of every script as ASCII digits', () => {
+    expect(unmaskText('(٥٥٥) ١٢٣-٤٥٦٧', phone)).toBe('5551234567');
+    expect(readMaskValue('５５５１２３４５６７', phone)).toBe('5551234567');
+    expect(unmaskText('ab١', reference)).toBe('AB');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.2 deletes forward from a slot and keeps the caret', () => {
+    expect(deleteAcrossLiterals('(555) 1234', 1, { direction: 1, mask: phone })).toEqual({
+      raw: '551234',
+      caret: 1,
+    });
+    expect(deleteAcrossLiterals('(555) 1', 6, { direction: 1, mask: phone })).toEqual({
+      raw: '555',
+      caret: 4,
+    });
+    expect(deleteAcrossLiterals('(555) 1', 7, { direction: 1, mask: phone })).toBeNull();
   });
 });
