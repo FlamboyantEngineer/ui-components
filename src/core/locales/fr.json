@@ -518,6 +518,7 @@
   "colorPicker": "Sélecteur de {label}",
   "pickScreenColor": "Prélever une couleur à l’écran",
   "remove": "Retirer",
+  "removeTagDescription": "Appuyez sur Supprimer pour retirer l’étiquette.",
   "clearValue": "Effacer {label}",
   "expressionResult": "Résultat",
   "expressionPending": "Évaluation…",

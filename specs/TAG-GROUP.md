@@ -8,7 +8,7 @@
 
 `TagGroup` shall render React Aria's `TagGroup` as its root (`ui-tag-group`, a `<div>`) holding a `TagList` (`ui-tag-group__list`, `role="grid"`) named by the group's `aria-label` or `aria-labelledby`. Each `Tag` is a row (`ui-tag-group__tag`, `role="row"`) named by its `textValue`, which defaults to its children when they are plain text, with its children in `ui-tag-group__label`. Buttons and checkboxes in a tag's children are free of the tag's remove-button slot: they need no `slot` and take none of its props, and the tag's own remove button keeps its slot.
 
-Implementation: `src/components/tag-group/tag-group.tsx`, `src/utils/free-controls.tsx`
+Implementation: `src/components/tag-group/tag-group.tsx`, `src/components/tag-group/tag-row.tsx`, `src/utils/free-controls.tsx`
 Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`
 
 ### UIC-TAG-GROUP-1.2 - Items or children
@@ -53,6 +53,13 @@ Verification: `src/components/tag-group/tag-group.test.tsx`
 Implementation: `src/components/tag-group/tag-group.tsx`, `labs/reference/tag-group.css`
 Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`
 
+### UIC-TAG-GROUP-1.8 - Render cost
+
+A tag shall cost about what a bare React Aria tag costs, so a table column or a page of tag groups stays cheap. Its row is the library's own (`tag-row.tsx`): React Aria's `Tag` row, cell, keys and data attributes without its subscription to the interaction modality, so a switch between keys and pointer renders no tag of its own accord. Its label and remove button sit behind a memo: a tag rendered again with the same content, a parent render of a group with the same props, and a change of items draw no remove button again; only an added tag draws one. The remove button is a bare React Aria button with the library `Button`'s element, hooks and name, and none of its tooltip or action state. React Aria still renders every row of a list when the list itself renders again, which a modality switch does for every collection (`useGridList`); that cost is upstream.
+
+Implementation: `src/components/tag-group/tag-group.tsx`, `src/components/tag-group/tag-row.tsx`
+Verification: `src/components/tag-group/tag-group-renders.test.tsx`
+
 ## UIC-TAG-GROUP-2 - Interaction
 
 ### UIC-TAG-GROUP-2.1 - Keyboard
@@ -64,10 +71,10 @@ Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec
 
 ### UIC-TAG-GROUP-2.2 - Removal
 
-With `onRemove`, each enabled tag shall publish `data-allows-removing` and end with a remove button (`ui-tag-group__remove`, a `Button` with the `close` glyph named by the provider string `remove` read with the tag's name, "Remove Apple"). Pressing it, or Delete or Backspace on a focused tag, calls `onRemove` with the set of keys to remove: that tag's, or every selected tag's when the focused tag is selected. When the caller removes the focused tag, focus moves to a neighbouring tag. Without `onRemove`, tags draw no remove button, ignore Delete and Backspace and stay focusable, so a read-only set stays readable and navigable.
+With `onRemove`, each enabled tag shall publish `data-allows-removing` and end with a remove button (`ui-tag-group__remove`, a `Button` with the `close` glyph named by the provider string `remove` read with the tag's name, "Remove Apple"). Pressing it, or Delete or Backspace on a focused tag, calls `onRemove` with the set of keys to remove: that tag's, or every selected tag's when the focused tag is selected. When the caller removes the focused tag, focus moves to a neighbouring tag. A removable tag that holds focus from the keyboard (or a screen reader's virtual cursor on a device without touch) is described by the provider string `removeTagDescription` ("Press Delete to remove tag."); other tags, and a tag the pointer focused, carry no description. Without `onRemove`, tags draw no remove button, ignore Delete and Backspace and stay focusable, so a read-only set stays readable and navigable.
 
-Implementation: `src/components/tag-group/tag-group.tsx`, `src/core/strings.ts`
-Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`
+Implementation: `src/components/tag-group/tag-group.tsx`, `src/components/tag-group/tag-row.tsx`, `src/core/strings.ts`
+Verification: `src/components/tag-group/tag-group.test.tsx`, `src/components/tag-group/tag-group-renders.test.tsx`, `e2e/tag-group.spec.ts`
 
 ### UIC-TAG-GROUP-2.3 - Disabled tags
 
