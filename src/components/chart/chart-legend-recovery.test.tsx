@@ -8,6 +8,8 @@ const categories = ['First', 'Second', 'Third'];
 const alpha: BarChartSeries = { id: 'a', label: 'Alpha', values: [1, 2, 3] };
 const blue: BarChartSeries = { id: 'b', label: 'Blue', values: [3, 4, 5] };
 
+const level = (id: string, label: string) => ({ id, label, points: [{ x: 1, y: 2 }] });
+
 describe('chart legend for a hidden series left alone', () => {
   it('UIC-CHART-2.1 keeps the legend while the only series left is hidden, to show it again', async () => {
     const user = userEvent.setup();
@@ -26,7 +28,6 @@ describe('chart legend for a hidden series left alone', () => {
 
   it('UIC-CHART-2.1 keeps a line legend after the collection is replaced and an id comes back', async () => {
     const user = userEvent.setup();
-    const level = (id: string, label: string) => ({ id, label, points: [{ x: 1, y: 2 }] });
     const { rerender } = render(
       <LineChart aria-label="Levels" series={[level('a', 'Alpha'), level('b', 'Blue')]} />,
     );

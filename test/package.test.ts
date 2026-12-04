@@ -20,14 +20,15 @@ const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'u
   publishConfig?: unknown;
 };
 
-describe('shipped reference stylesheet', () => {
-  const loadReference = async () => {
-    const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/reference-stylesheet.mjs'));
-    return (await import(moduleUrl.href)) as {
-      referenceStylesheetProblems: (css: string) => string[];
-      BROWSER_FLOOR: Record<string, number>;
-    };
+const loadReference = async () => {
+  const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/reference-stylesheet.mjs'));
+  return (await import(moduleUrl.href)) as {
+    referenceStylesheetProblems: (css: string) => string[];
+    BROWSER_FLOOR: Record<string, number>;
   };
+};
+
+describe('shipped reference stylesheet', () => {
   const required =
     '@layer ui-reference{.ui-field[data-density=compact]{} .ui-card[data-density=compact]{} .ui-button{}}';
 
@@ -349,8 +350,9 @@ describe('hosted lab browser suite', () => {
   });
 });
 
+const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+
 describe('repository workflows', () => {
-  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
   const workflows = [
     '.github/workflows/ci.yml',
     '.github/workflows/release.yml',

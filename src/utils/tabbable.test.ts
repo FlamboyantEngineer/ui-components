@@ -22,6 +22,14 @@ afterEach(() => {
   }
 });
 
+// Shadow the API even if the DOM implementation gains it in a future release.
+function omitCheckVisibility() {
+  Object.defineProperty(Element.prototype, 'checkVisibility', {
+    configurable: true,
+    value: undefined,
+  });
+}
+
 describe('listTabbables', () => {
   it('UIC-PORTAL-3.4 lists the elements Tab reaches, in document order', () => {
     const root = document.createElement('div');
@@ -81,14 +89,6 @@ describe('listTabbables', () => {
   }
 
   describe('without checkVisibility', () => {
-    // Shadow the API even if the DOM implementation gains it in a future release.
-    function omitCheckVisibility() {
-      Object.defineProperty(Element.prototype, 'checkVisibility', {
-        configurable: true,
-        value: undefined,
-      });
-    }
-
     it('UIC-PORTAL-3.4 excludes CSS-hidden controls and ancestors, preserving visible overrides', () => {
       omitCheckVisibility();
       const root = mount(`

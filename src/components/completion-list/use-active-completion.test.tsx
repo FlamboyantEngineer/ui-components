@@ -41,6 +41,15 @@ function Harness({ activeKey, outer }: { activeKey: string; outer: boolean }) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const tree = (activeKey: string) => (
+  <>
+    <div id="cities" role="listbox" aria-label="Decoy" />
+    <ShadowHost name="completions">
+      <Harness activeKey={activeKey} outer={false} />
+    </ShadowHost>
+  </>
+);
+
 describe('useActiveCompletion', () => {
   it.each(['listbox', 'popover'] as const)(
     'UIC-COMPLETION-LIST-1.2 scrolls only the latest option within its %s scroll owner',
@@ -89,14 +98,6 @@ describe('useActiveCompletion', () => {
       return frames.length;
     });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
-    const tree = (activeKey: string) => (
-      <>
-        <div id="cities" role="listbox" aria-label="Decoy" />
-        <ShadowHost name="completions">
-          <Harness activeKey={activeKey} outer={false} />
-        </ShadowHost>
-      </>
-    );
     const { rerender } = render(tree('first'));
     const list = inShadow('completions').getByRole('listbox', { name: 'Cities' });
     Object.defineProperties(list, { clientHeight: { value: 100 }, scrollHeight: { value: 400 } });

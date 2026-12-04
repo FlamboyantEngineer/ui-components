@@ -20,6 +20,22 @@ function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-relative-date-field');
 }
 
+function form() {
+  return screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
+}
+
+function ControlledDue() {
+  const [due, setDue] = useState<string | null>('2026-05-24');
+  return (
+    <form aria-label="Plan">
+      <RelativeDateField label="Due" name="due" value={due} getNow={getNow} />
+      <button type="button" onClick={() => setDue('2026-06-01')}>
+        Move
+      </button>
+    </form>
+  );
+}
+
 describe('RelativeDateField', () => {
   it.each(['isReadOnly', 'isDisabled'] as const)(
     'UIC-RELATIVE-DATE-FIELD-1.4 keeps an explicitly open list closed while %s',
@@ -305,22 +321,6 @@ describe('RelativeDateField', () => {
   });
 
   describe('UIC-RELATIVE-DATE-FIELD-1.6 form value', () => {
-    function form() {
-      return screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
-    }
-
-    function ControlledDue() {
-      const [due, setDue] = useState<string | null>('2026-05-24');
-      return (
-        <form aria-label="Plan">
-          <RelativeDateField label="Due" name="due" value={due} getNow={getNow} />
-          <button type="button" onClick={() => setDue('2026-06-01')}>
-            Move
-          </button>
-        </form>
-      );
-    }
-
     it('submits the date under its name, following picks, clear, undo and reset', async () => {
       const user = userEvent.setup();
       renderInLocale(

@@ -51,6 +51,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function Forced() {
+  const [key, setKey] = useState<Key>('apple');
+  return (
+    <Tabs selectedKey={key} onSelectionChange={setKey}>
+      <TabsList aria-label="Fruit">
+        <TabsTrigger id="apple">Apple</TabsTrigger>
+        <TabsTrigger id="banana">Banana</TabsTrigger>
+      </TabsList>
+      <TabsContent id="apple">Apples</TabsContent>
+      <TabsContent id="banana" shouldForceMount>
+        Bananas
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 describe('Tabs', () => {
   it('UIC-TABS-2.2 UIC-COMPOSITION-4.1 updates disabled tabs when the caller mutates its set', () => {
     const keys = new Set(['banana']);
@@ -594,21 +610,6 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-2.5 publishes hover, press and focus states on tabs, root and panels', async () => {
-    function Forced() {
-      const [key, setKey] = useState<Key>('apple');
-      return (
-        <Tabs selectedKey={key} onSelectionChange={setKey}>
-          <TabsList aria-label="Fruit">
-            <TabsTrigger id="apple">Apple</TabsTrigger>
-            <TabsTrigger id="banana">Banana</TabsTrigger>
-          </TabsList>
-          <TabsContent id="apple">Apples</TabsContent>
-          <TabsContent id="banana" shouldForceMount>
-            Bananas
-          </TabsContent>
-        </Tabs>
-      );
-    }
     const view = render(<Forced />);
     let container = view.container;
     const hidden = container.querySelector('.ui-tabs__panel[data-inert]');

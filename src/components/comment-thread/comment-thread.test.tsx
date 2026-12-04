@@ -32,6 +32,8 @@ function bodies(): string[] {
     .map((article) => article.querySelector('.ui-comment-thread-reply__body')?.textContent ?? '');
 }
 
+const flags = () => screen.getAllByRole('listitem').map((item) => item.getAttribute('data-reply'));
+
 describe('CommentThread', () => {
   it('UIC-COMMENT-THREAD-1.1 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
@@ -291,8 +293,6 @@ describe('CommentThread', () => {
       </CommentThread>,
     );
     expect(root).toHaveAttribute('data-indent-replies', 'true');
-    const flags = () =>
-      screen.getAllByRole('listitem').map((item) => item.getAttribute('data-reply'));
     expect(flags()).toEqual([null, 'true', 'true']);
     await user.click(screen.getByRole('button', { name: 'Show 2 more replies' }));
     expect(flags()).toEqual([null, 'true', 'true', 'true']);

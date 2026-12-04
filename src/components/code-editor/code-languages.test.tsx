@@ -5,6 +5,11 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { CodeEditor, type CodeLanguage } from './code-editor.js';
 import { createCodeTokenizer, resolveCodeTokenizer } from './code-languages.js';
 
+const kinds = (language: CodeLanguage, source: string) =>
+  requireDefined(resolveCodeTokenizer({ language }))(source)
+    .filter((token) => token.type)
+    .map((token) => `${token.type}:${token.text}`);
+
 describe('CodeEditor languages', () => {
   it('UIC-CODE-EDITOR-12.1 highlights every preset without losing any source text', () => {
     const samples = {
@@ -51,10 +56,6 @@ describe('CodeEditor languages', () => {
     ]);
   });
   it('UIC-CODE-EDITOR-12.1 marks the kinds of the C, C++, YAML, XML and shell presets', () => {
-    const kinds = (language: CodeLanguage, source: string) =>
-      requireDefined(resolveCodeTokenizer({ language }))(source)
-        .filter((token) => token.type)
-        .map((token) => `${token.type}:${token.text}`);
     expect(kinds('c', '#include <stdio.h>\nreturn 0; // done')).toEqual([
       'keyword:#include',
       'keyword:return',

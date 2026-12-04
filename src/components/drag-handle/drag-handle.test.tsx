@@ -85,6 +85,12 @@ function placeHandles() {
   }
 }
 
+const nextFrame = () => {
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+};
+
 // Keyboard drag and drop in a full React Aria collection is slow in jsdom on a busy machine.
 describe('DragHandle', { timeout: 15_000 }, () => {
   it('UIC-DRAG-HANDLE-1.1 is the row drag button, named by the collection, that starts a keyboard drag', async () => {
@@ -178,11 +184,6 @@ describe('DragHandle', { timeout: 15_000 }, () => {
     vi.useFakeTimers();
     try {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      const nextFrame = () => {
-        act(() => {
-          vi.advanceTimersToNextFrame();
-        });
-      };
       const { unmount } = render(<HandleRows isHandleOnly={false} />);
       const appleCell = cell('Apple');
       await press(user, screen.getByText('Apple'), { x: 60 });

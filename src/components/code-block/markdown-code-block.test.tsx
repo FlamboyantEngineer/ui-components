@@ -27,6 +27,9 @@ const tokenizeScript = (source: string): CodeToken[] =>
     type: text === 'const' ? 'keyword' : null,
   }));
 
+const wrapOf = (name: string) =>
+  screen.getByRole('group', { name }).querySelector('pre')?.getAttribute('data-wrap');
+
 describe('createCodeBlockOverride', () => {
   it('UIC-CODE-BLOCK-4.1 draws fenced and indented code as code blocks headed by their language', () => {
     const { container } = render(
@@ -47,8 +50,6 @@ describe('createCodeBlockOverride', () => {
       '\n',
     );
     render(<Markdown source={source} renderNode={createCodeBlockOverride()} />);
-    const wrapOf = (name: string) =>
-      screen.getByRole('group', { name }).querySelector('pre')?.getAttribute('data-wrap');
     expect(wrapOf('text')).toBe('soft');
     expect(wrapOf('TXT')).toBe('soft');
     expect(wrapOf('ts')).toBe('off');

@@ -83,6 +83,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const throwing: CompletionSource = ({ query }) => {
+  if (query === 'ba') throw new Error('Offline');
+  return fruit;
+};
+
+const active = () => screen.getByRole('option', { selected: true }).textContent;
+
 describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.1 ranks prefixes first, then word starts, leaving out an exact label', () => {
     expect(scoreCompletion('Maria Santos', 'mar')).toBe(0);
@@ -147,10 +154,6 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 UIC-COMPLETION-LIST-2.7 treats a source that throws as one that rejects', async () => {
     const user = userEvent.setup();
-    const throwing: CompletionSource = ({ query }) => {
-      if (query === 'ba') throw new Error('Offline');
-      return fruit;
-    };
     const { rerender } = render(<Notes completions={throwing} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -422,7 +425,6 @@ describe('Completions engine', () => {
     await user.keyboard('{Control>} {/Control}');
     await screen.findByRole('listbox');
     onKeyDown.mockClear();
-    const active = () => screen.getByRole('option', { selected: true }).textContent;
     expect(active()).toBe('apple');
     await user.keyboard('{ArrowDown}');
     expect(active()).toBe('apricot');

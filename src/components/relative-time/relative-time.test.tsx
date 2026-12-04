@@ -25,6 +25,8 @@ async function advance(ms: number) {
 
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
+const getFixedNow = () => new Date('2026-10-31T12:05:00Z');
+
 describe('RelativeTime', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
@@ -271,7 +273,6 @@ describe('RelativeTime', () => {
 
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
-    const getFixedNow = () => new Date('2026-10-31T12:05:00Z');
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
     const host = document.body.appendChild(document.createElement('div'));
     host.innerHTML = renderToString(element);

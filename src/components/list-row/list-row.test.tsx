@@ -16,6 +16,53 @@ const primaries = (container: HTMLElement) => [
 /** Lets pending effects and promise callbacks settle inside act. */
 const flush = () => act(() => Promise.resolve());
 
+function Results({ names }: { names: string[] }) {
+  return (
+    <>
+      <input aria-label="Query" />
+      <List aria-label="Results">
+        {names.map((name) => (
+          <ListRow key={name} title={name} onPress={() => {}} />
+        ))}
+      </List>
+    </>
+  );
+}
+
+function DisabledTrailingList({
+  disabled = ['Blue'],
+  rows = ['Alpha', 'Blue', 'Gamma'],
+}: {
+  disabled?: string[];
+  rows?: string[];
+}) {
+  return (
+    <>
+      <button type="button">Before</button>
+      <List aria-label="Letters">
+        {rows.map((name) => (
+          <ListRow
+            key={name}
+            title={name}
+            onPress={() => {}}
+            isDisabled={disabled.includes(name)}
+            trailing={<button type="button">{`Share ${name}`}</button>}
+          />
+        ))}
+      </List>
+      <button type="button">After</button>
+    </>
+  );
+}
+
+const tabStops = (container: HTMLElement) =>
+  primaries(container).flatMap((node) =>
+    node.tabIndex === 0 && !node.matches(':disabled') ? [node.textContent] : [],
+  );
+
+const primary = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
+
 describe('List', () => {
   it('UIC-LIST-ROW-1.1 renders a named native list whose rows keep link and button roles', () => {
     const { container } = render(
@@ -60,18 +107,6 @@ describe('List', () => {
 
   it('UIC-LIST-ROW-1.2 keeps the tab stop on the first row while rows change before focus enters', async () => {
     const user = userEvent.setup();
-    function Results({ names }: { names: string[] }) {
-      return (
-        <>
-          <input aria-label="Query" />
-          <List aria-label="Results">
-            {names.map((name) => (
-              <ListRow key={name} title={name} onPress={() => {}} />
-            ))}
-          </List>
-        </>
-      );
-    }
     const { rerender } = render(<Results names={['Apple', 'Banana', 'Cherry']} />);
     await flush();
     rerender(<Results names={['Avocado', 'Banana', 'Cherry']} />);
@@ -111,36 +146,6 @@ describe('List', () => {
     act(() => screen.getByRole('button', { name: 'Rename' }).focus());
     expect(primaries(container).map((node) => node.tabIndex)).toEqual([-1, 0]);
   });
-
-  function DisabledTrailingList({
-    disabled = ['Blue'],
-    rows = ['Alpha', 'Blue', 'Gamma'],
-  }: {
-    disabled?: string[];
-    rows?: string[];
-  }) {
-    return (
-      <>
-        <button type="button">Before</button>
-        <List aria-label="Letters">
-          {rows.map((name) => (
-            <ListRow
-              key={name}
-              title={name}
-              onPress={() => {}}
-              isDisabled={disabled.includes(name)}
-              trailing={<button type="button">{`Share ${name}`}</button>}
-            />
-          ))}
-        </List>
-        <button type="button">After</button>
-      </>
-    );
-  }
-  const tabStops = (container: HTMLElement) =>
-    primaries(container).flatMap((node) =>
-      node.tabIndex === 0 && !node.matches(':disabled') ? [node.textContent] : [],
-    );
 
   it("UIC-LIST-ROW-1.2 keeps the tab stop on an enabled row when a disabled row's trailing control takes keyboard focus", async () => {
     const user = userEvent.setup();
@@ -260,8 +265,6 @@ describe('List', () => {
         ))}
       </List>
     );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
     const { rerender } = render(<Rows ids={['a', 'b', 'c', 'd', 'e', 'f']} />);
     await flush();
     act(() => primary('c')?.focus());
@@ -319,8 +322,6 @@ describe('List', () => {
         ))}
       </List>
     );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
     const { rerender } = render(<Rows editing={false} />);
     await flush();
     act(() => primary('c')?.focus());
@@ -344,8 +345,6 @@ describe('List', () => {
         <button type="button">Elsewhere</button>
       </>
     );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
     const { rerender } = render(<Rows ids={['a', 'b']} />);
     await flush();
     act(() => primary('b')?.focus());
@@ -435,6 +434,13 @@ describe('List', () => {
   });
 });
 
+const renderLink: UiLinkRenderer = (props) => <a {...props} data-routed="true" />;
+
+const Harness = ({ children }: { children: ReactNode }) => {
+  const [label] = useState('Files');
+  return <List aria-label={label}>{children}</List>;
+};
+
 describe('ListRow', () => {
   it('UIC-LIST-ROW-2.1 makes the primary control a link, a button or a read-only body', async () => {
     const onPress = vi.fn();
@@ -505,7 +511,6 @@ describe('ListRow', () => {
 
   it('UIC-LIST-ROW-2.3 renders links through the provider and reports presses without blocking browser modifiers', async () => {
     const pressed: string[] = [];
-    const renderLink: UiLinkRenderer = (props) => <a {...props} data-routed="true" />;
     render(
       <UiProvider renderLink={renderLink}>
         <List aria-label="Files">
@@ -680,10 +685,6 @@ describe('ListRow', () => {
   });
 
   it('UIC-LIST-ROW-2.8 appends the caller class and forwards id and data attributes to the row', () => {
-    const Harness = ({ children }: { children: ReactNode }) => {
-      const [label] = useState('Files');
-      return <List aria-label={label}>{children}</List>;
-    };
     const { container } = render(
       <Harness>
         <ListRow

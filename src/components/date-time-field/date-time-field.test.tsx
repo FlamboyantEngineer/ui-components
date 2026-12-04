@@ -25,6 +25,14 @@ function segment(name: RegExp) {
 
 const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
 
+/** The previous value a field shows, read once and then unmounted. */
+function previousOf(element: ReactElement) {
+  const { container, unmount } = renderInLocale(element);
+  const text = plain(container.querySelector('.ui-date-time-field__previous del')?.textContent);
+  unmount();
+  return text;
+}
+
 describe('DateTimeField field', () => {
   it('UIC-DATE-TIME-FIELD-2.1 honors Escape before an ignored page scroll can commit', async () => {
     const user = userEvent.setup();
@@ -333,13 +341,6 @@ describe('DateTimeField field', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-1.6 writes the previous value at the editor precision and hour cycle', () => {
-    /** The previous value a field shows, read once and then unmounted. */
-    function previousOf(element: ReactElement) {
-      const { container, unmount } = renderInLocale(element);
-      const text = plain(container.querySelector('.ui-date-time-field__previous del')?.textContent);
-      unmount();
-      return text;
-    }
     expect(
       previousOf(
         <DateTimeField
@@ -425,6 +426,8 @@ describe('DateTimeField field', () => {
     expectHooksMatchSpec(container, 'DATE-TIME-FIELD', { callerAttributes: ['data-testid'] });
   });
 });
+
+const pad = (part: number) => String(part).padStart(2, '0');
 
 describe('DateTimeField calendar', () => {
   it('UIC-DATE-TIME-FIELD-2.1 opens a calendar dialog and picks a day with the keyboard', async () => {
@@ -522,7 +525,6 @@ describe('DateTimeField calendar', () => {
     expect(today).toHaveClass('ui-button', 'ui-date-time-field__action');
     await user.click(today);
     const date = new Date();
-    const pad = (part: number) => String(part).padStart(2, '0');
     expect(onCommit).toHaveBeenLastCalledWith(
       `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
     );

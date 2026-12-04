@@ -91,6 +91,34 @@ function rowByLabel(label: string) {
   );
 }
 
+const startsWith = (text: string, query: string) =>
+  text
+    .toLowerCase()
+    .split(' ')
+    .some((word) => word.startsWith(query.trim().toLowerCase()));
+
+function Inspector({ query }: { query: string }) {
+  return (
+    <UiProvider locale="en-US">
+      <PropertyScope query={query}>
+        <PropertyPanel aria-label="Inspector">
+          <PropertySection title="Dimensions">
+            <PropertyGroup heading="Measures">
+              <PropertyRow label="Width">
+                <Draft label="Width value" />
+              </PropertyRow>
+              <PropertyRow label="Depth">3</PropertyRow>
+            </PropertyGroup>
+            <PropertyCard name="Frame">
+              <PropertyRow label="Width offset">2</PropertyRow>
+            </PropertyCard>
+          </PropertySection>
+        </PropertyPanel>
+      </PropertyScope>
+    </UiProvider>
+  );
+}
+
 describe('PropertyScope', () => {
   it('UIC-PROPERTY-PANEL-4.1 hides rows whose path, label and keywords miss a term, keeping them mounted', async () => {
     const user = userEvent.setup();
@@ -257,11 +285,6 @@ describe('PropertyScope', () => {
   });
 
   it('UIC-PROPERTY-PANEL-4.6 matches rows through the caller’s filter', () => {
-    const startsWith = (text: string, query: string) =>
-      text
-        .toLowerCase()
-        .split(' ')
-        .some((word) => word.startsWith(query.trim().toLowerCase()));
     render(
       <PropertyScope query="ap" filter={startsWith}>
         <PropertySection title="Orchard">
@@ -312,27 +335,6 @@ describe('PropertyScope', () => {
 
   it('UIC-PROPERTY-PANEL-4.2 UIC-PROPERTY-PANEL-4.4 server-renders a preset query without hiding matches, then hydrates', async () => {
     const user = userEvent.setup();
-    function Inspector({ query }: { query: string }) {
-      return (
-        <UiProvider locale="en-US">
-          <PropertyScope query={query}>
-            <PropertyPanel aria-label="Inspector">
-              <PropertySection title="Dimensions">
-                <PropertyGroup heading="Measures">
-                  <PropertyRow label="Width">
-                    <Draft label="Width value" />
-                  </PropertyRow>
-                  <PropertyRow label="Depth">3</PropertyRow>
-                </PropertyGroup>
-                <PropertyCard name="Frame">
-                  <PropertyRow label="Width offset">2</PropertyRow>
-                </PropertyCard>
-              </PropertySection>
-            </PropertyPanel>
-          </PropertyScope>
-        </UiProvider>
-      );
-    }
     const host = document.body.appendChild(document.createElement('div'));
     host.innerHTML = renderToString(<Inspector query="Width" />);
     const section = () => host.querySelector('.ui-property-section');

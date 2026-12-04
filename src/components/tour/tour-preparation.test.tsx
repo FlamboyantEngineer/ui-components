@@ -32,6 +32,15 @@ const status = () => screen.getByRole('status');
 const root = () => document.querySelector('.ui-tour');
 const spotlight = () => document.querySelector('.ui-tour__spotlight');
 
+function Late({ shows }: { shows: boolean }) {
+  return (
+    <>
+      {shows ? <p id="late">Late</p> : null}
+      <Page steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} />
+    </>
+  );
+}
+
 describe('Tour step preparation', () => {
   it('UIC-TOUR-1.4 shows a pending step until its preparation reveals the target', async () => {
     const user = userEvent.setup();
@@ -220,14 +229,6 @@ describe('Tour step preparation', () => {
   it('UIC-TOUR-1.4 waits up to targetTimeout for a target that appears later', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      function Late({ shows }: { shows: boolean }) {
-        return (
-          <>
-            {shows ? <p id="late">Late</p> : null}
-            <Page steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} />
-          </>
-        );
-      }
       const { rerender } = render(<Late shows={false} />);
       await screen.findByRole('dialog', { name: 'Late' });
       expect(root()).toHaveAttribute('data-status', 'pending');

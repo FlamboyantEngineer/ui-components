@@ -14,6 +14,8 @@ function trigger() {
   return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
 }
 
+const form = () => screen.getByRole('form', { name: 'Theme' }) as HTMLFormElement;
+
 describe('ColorField', () => {
   it('UIC-COLOR-FIELD-1.1 is a field that starts with no color', () => {
     const { container } = render(<ColorField label="Accent" />);
@@ -195,7 +197,6 @@ describe('ColorField', () => {
         <ColorField label="Accent" name="accent" defaultValue="#336699" format="rgb" />
       </form>,
     );
-    const form = () => screen.getByRole('form', { name: 'Theme' }) as HTMLFormElement;
     expect(new FormData(form()).getAll('accent')).toEqual(['#336699']);
     trigger().focus();
     await user.keyboard('{Backspace}');

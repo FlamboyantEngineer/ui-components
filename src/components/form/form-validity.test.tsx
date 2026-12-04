@@ -52,6 +52,16 @@ function renderForm(fields: ReactNode, onSave = vi.fn(), onSubmit = vi.fn()) {
 
 const segment = (name: RegExp) => screen.getAllByRole('spinbutton', { name })[0];
 
+function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }> }) {
+  const source = requireDefined(useFormProblems());
+  useImperativeHandle(
+    ref,
+    () => ({ problems: () => source.getProblems().map((problem) => problem.label) }),
+    [source],
+  );
+  return null;
+}
+
 describe('Form validity', () => {
   it('UIC-FORM-2.1 UIC-FORM-2.2 UIC-DATE-TIME-FIELD-4.5 blocks on a date typed in part, without revealing or changing anything', async () => {
     const user = userEvent.setup();
@@ -236,15 +246,6 @@ describe('Form validity', () => {
   it('UIC-FORM-2.2 keeps problems and blockers in document order when keyed fields move', async () => {
     const onValidityChange = vi.fn<(blockers: readonly FormBlocker[]) => void>();
     const reader = createRef<{ problems: () => readonly string[] }>();
-    function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }> }) {
-      const source = requireDefined(useFormProblems());
-      useImperativeHandle(
-        ref,
-        () => ({ problems: () => source.getProblems().map((problem) => problem.label) }),
-        [source],
-      );
-      return null;
-    }
     const problems = () => requireDefined(reader.current).problems();
     const view = (names: readonly string[]) => (
       <Form aria-label="Record" validationMode="immediate" onValidityChange={onValidityChange}>

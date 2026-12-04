@@ -19,10 +19,14 @@ const choice: FilterField = { id: 'genre', label: 'Genre', type: 'choice' };
 const person: FilterField = { id: 'reader', label: 'Reader', type: 'person' };
 const boolean: FilterField = { id: 'available', label: 'Available', type: 'boolean' };
 
+const read = (field: FilterField) =>
+  getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
+
+const complete = (field: FilterField, operator: string, value: unknown) =>
+  isFilterConditionComplete({ field: field.id, operator, value } as never, field);
+
 describe('filter model', () => {
   it('UIC-FILTER-BAR-1.1 offers the operators of each type, or the field’s own', () => {
-    const read = (field: FilterField) =>
-      getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
     expect(read(text)).toEqual([
       'contains',
       'does not contain',
@@ -161,8 +165,6 @@ describe('filter model', () => {
   });
 
   it('UIC-FILTER-BAR-1.2 knows when a condition holds every value it needs', () => {
-    const complete = (field: FilterField, operator: string, value: unknown) =>
-      isFilterConditionComplete({ field: field.id, operator, value } as never, field);
     expect(complete(text, 'contains', '  ')).toBe(false);
     expect(complete(text, 'contains', 'sea')).toBe(true);
     expect(complete(text, 'empty', null)).toBe(true);

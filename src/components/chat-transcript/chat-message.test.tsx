@@ -506,22 +506,23 @@ describe('ChatMessage markers, quote and slots', () => {
   });
 });
 
+const caretOf = (props: Parameters<typeof ChatMessage>[0]) => {
+  const { container, unmount } = render(
+    <ChatMessage author={maria} time={time} getNow={getNow} {...props}>
+      Saturday suits
+    </ChatMessage>,
+  );
+  const message = messageElement(container);
+  const result = {
+    caret: message.hasAttribute('data-streaming-caret'),
+    busy: message.getAttribute('aria-busy'),
+  };
+  unmount();
+  return result;
+};
+
 describe('ChatMessage streaming caret', () => {
   it('UIC-CHAT-TRANSCRIPT-2.13 publishes the caret only when asked, on a received message that streams', () => {
-    const caretOf = (props: Parameters<typeof ChatMessage>[0]) => {
-      const { container, unmount } = render(
-        <ChatMessage author={maria} time={time} getNow={getNow} {...props}>
-          Saturday suits
-        </ChatMessage>,
-      );
-      const message = messageElement(container);
-      const result = {
-        caret: message.hasAttribute('data-streaming-caret'),
-        busy: message.getAttribute('aria-busy'),
-      };
-      unmount();
-      return result;
-    };
     expect(caretOf({ status: 'streaming' })).toEqual({ caret: false, busy: 'true' });
     expect(caretOf({ status: 'streaming', streamingCaret: true })).toEqual({
       caret: true,

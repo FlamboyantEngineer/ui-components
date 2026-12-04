@@ -46,6 +46,8 @@ const forecast = (status: ChatToolCallPart['status']) =>
 const done = (text: string): ChatPart => ({ type: 'text', text });
 const hotelsTrigger = () => screen.getByRole('button', { name: /^Search hotels/ });
 
+const hotelsError = () => screen.getByText('The hotel service timed out.');
+
 describe('ChatParts', () => {
   it('UIC-CHAT-25.1 UIC-CHAT-25.3 renders the parts in order in its root', () => {
     const { container } = render(
@@ -315,8 +317,6 @@ describe('ChatParts', () => {
   });
 
   describe('failures in a group', () => {
-    const hotelsError = () => screen.getByText('The hotel service timed out.');
-
     it('UIC-CHAT-29.4 collapses a group around a failure once the answer follows, with the error closed', () => {
       const { container, rerender } = render(
         <ChatParts parts={[reasoning(), trains, hotels('running')]} isStreaming />,

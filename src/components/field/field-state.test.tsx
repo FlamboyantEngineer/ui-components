@@ -72,6 +72,24 @@ function RecordEditor({ initial, ref }: { initial: SampleRecord; ref: Ref<Record
   );
 }
 
+const sample = (name: string, loaded?: Promise<void>): SampleRecord => ({
+  name,
+  loaded,
+  onChange: vi.fn(),
+  onCommit: vi.fn(),
+  validateAsync: vi.fn(() => Promise.resolve(null)),
+});
+
+const byId = (left: { id: number }, right: { id: number }) => left.id === right.id;
+
+const validate = (value: string[] | string) => {
+  if (value === 'bad') return { severity: 'error' as const, message: 'Bad.' };
+  if (value === 'odd') return { severity: 'warning' as const, message: 'Odd.' };
+  return undefined;
+};
+
+const isEmpty = (value: string | null) => value === null;
+
 describe('useFieldState', () => {
   it('UIC-FIELD-2.1 keeps the visible field on its committed callbacks while a transition suspends', async () => {
     const user = userEvent.setup();
@@ -103,13 +121,6 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.8 checks the visible value with its own validator while a transition suspends', async () => {
-    const sample = (name: string, loaded?: Promise<void>): SampleRecord => ({
-      name,
-      loaded,
-      onChange: vi.fn(),
-      onCommit: vi.fn(),
-      validateAsync: vi.fn(() => Promise.resolve(null)),
-    });
     const first = sample('Atlas');
     const editor = createRef<RecordShower>();
     render(<RecordEditor initial={first} ref={editor} />);
@@ -270,7 +281,6 @@ describe('useFieldState', () => {
   });
 
   it("UIC-FIELD-2.3 UIC-FIELD-3.8 compares by the control's own comparison when it gives one", async () => {
-    const byId = (left: { id: number }, right: { id: number }) => left.id === right.id;
     const validateAsync = vi.fn(() => Promise.resolve(null));
     const committedValue = { id: 1, label: 'One' };
     const { result, rerender } = renderHook(
@@ -353,11 +363,6 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 decides the status in order: required, error, pending, warning, valid', () => {
-    const validate = (value: string[] | string) => {
-      if (value === 'bad') return { severity: 'error' as const, message: 'Bad.' };
-      if (value === 'odd') return { severity: 'warning' as const, message: 'Odd.' };
-      return undefined;
-    };
     const status = (options: FieldStateOptions<string[] | string>) =>
       renderField({ validate, ...options }).result.current.validation;
     expect(status({ value: '  ', isRequired: true })).toEqual({
@@ -378,7 +383,6 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 takes what empty is from the control', () => {
-    const isEmpty = (value: string | null) => value === null;
     const { result, rerender } = renderHook(
       (value: string | null) => useFieldState({ value, isRequired: true }, { isEmpty }),
       { initialProps: '' as string | null },

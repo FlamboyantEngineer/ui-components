@@ -40,6 +40,9 @@ function optionNames() {
     .map((option) => fromCollectionKey(option.getAttribute('data-key') ?? ''));
 }
 
+const items = (length: number): SelectFieldOption[] =>
+  Array.from({ length }, (_, index) => ({ id: `item-${index}`, label: `Item ${index}` }));
+
 describe('SelectField list', () => {
   it('UIC-SELECT-FIELD-3.1 opens the options in a dropdown-layer popover and closes on Escape', async () => {
     const user = userEvent.setup();
@@ -300,8 +303,6 @@ describe('SelectField list', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
     const user = userEvent.setup();
-    const items = (length: number): SelectFieldOption[] =>
-      Array.from({ length }, (_, index) => ({ id: `item-${index}`, label: `Item ${index}` }));
     const cases = [
       { options: items(100), virtualized: undefined, isVirtual: false },
       { options: items(101), virtualized: undefined, isVirtual: true },

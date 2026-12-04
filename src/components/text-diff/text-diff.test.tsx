@@ -30,6 +30,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const words = (row: HTMLElement) =>
+  [...row.querySelectorAll('.ui-text-diff__word')].map((word) => word.textContent);
+
+const label = (row: HTMLElement) => row.querySelector('.ui-visually-hidden')?.textContent;
+
 describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-1.1 UIC-TEXT-DIFF-1.3 draws a unified table of lines with both numbers', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
@@ -77,8 +82,6 @@ describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-1.2 marks the changed words of paired lines', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
     const rows = lineRows(container);
-    const words = (row: HTMLElement) =>
-      [...row.querySelectorAll('.ui-text-diff__word')].map((word) => word.textContent);
     expect(words(requireDefined(rows[1]))).toEqual([]);
     expect(words(requireDefined(rows[3]))).toEqual(['brown ']);
     expect(words(requireDefined(rows[2]))).toEqual([]);
@@ -338,7 +341,6 @@ describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-3.1 names each row by its change and numbers', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
     const rows = lineRows(container);
-    const label = (row: HTMLElement) => row.querySelector('.ui-visually-hidden')?.textContent;
     expect(label(requireDefined(rows[0]))).toBe('Unchanged, old line 1, new line 1');
     expect(label(requireDefined(rows[1]))).toBe('Removed, old line 2');
     expect(label(requireDefined(rows[3]))).toBe('Added, new line 2');

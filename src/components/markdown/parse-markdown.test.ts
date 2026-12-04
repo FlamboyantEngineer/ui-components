@@ -20,6 +20,11 @@ function inlines(source: string): readonly MarkdownInline[] {
 
 const text = (value: string) => ({ type: 'text', text: value });
 
+const headingText = (source: string) => {
+  const [block] = blocks(source);
+  return block?.type === 'heading' ? toPlainText(block.children) : null;
+};
+
 describe('parseMarkdown', () => {
   it('UIC-MARKDOWN-1.10 UIC-MARKDOWN-1.12 keeps a hundred thousand spans, including unsafe-link text', () => {
     const content = '`x` '.repeat(100_000).trimEnd();
@@ -103,10 +108,6 @@ describe('parseMarkdown', () => {
   });
 
   it('UIC-MARKDOWN-1.2 UIC-MARKDOWN-1.13 strips a closing sequence only after a space, on a long line too', () => {
-    const headingText = (source: string) => {
-      const [block] = blocks(source);
-      return block?.type === 'heading' ? toPlainText(block.children) : null;
-    };
     expect(headingText('# Title ##')).toBe('Title');
     expect(headingText('# Title#')).toBe('Title#');
     expect(headingText('# ###')).toBe('');

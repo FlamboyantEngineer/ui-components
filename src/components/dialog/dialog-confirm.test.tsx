@@ -55,6 +55,10 @@ async function openHarness(props: Parameters<typeof Harness>[0] = {}) {
   return { trigger, dialog: await screen.findByRole('alertdialog') };
 }
 
+const overlay = () => document.querySelector('.ui-dialog');
+
+const icon = () => document.querySelector('.ui-dialog__confirmation-icon');
+
 describe('AlertDialogConfirmation', () => {
   it('UIC-DIALOG-21.1 renders an alert dialog with its message and two actions', async () => {
     const { dialog } = await openHarness({ children: <p>Shared with 3 people.</p> });
@@ -229,8 +233,6 @@ describe('AlertDialogConfirmation', () => {
 
   it('UIC-DIALOG-21.7 draws the glyph of a news tone, or the caller icon, before the title', () => {
     const { rerender } = render(<AlertDialogConfirmation title="Saved" isOpen tone="success" />);
-    const overlay = () => document.querySelector('.ui-dialog');
-    const icon = () => document.querySelector('.ui-dialog__confirmation-icon');
     expect(overlay()).toHaveAttribute('data-tone', 'success');
     expect(icon()).toHaveAttribute('data-glyph', 'success');
     expect(icon()?.closest('h2')).toHaveClass('ui-dialog__title');

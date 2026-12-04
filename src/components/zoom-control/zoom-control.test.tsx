@@ -19,6 +19,17 @@ function value(container: HTMLElement) {
   return container.querySelector('.ui-zoom-control__value');
 }
 
+function Controlled() {
+  const [zoom, setZoom] = useState(125);
+  return <ZoomControl levels={levels} value={zoom} onChange={setZoom} />;
+}
+
+const notch = () => {
+  const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+  screen.getByRole('group', { name: 'Zoom' }).dispatchEvent(event);
+  return event;
+};
+
 describe('ZoomControl', () => {
   it('UIC-ZOOM-CONTROL-1.1 orders zoom out, slider, zoom in and value in a named group', () => {
     const { container } = render(<ZoomControl levels={levels} defaultValue={100} />);
@@ -148,10 +159,6 @@ describe('ZoomControl', () => {
   });
 
   it('UIC-ZOOM-CONTROL-1.3 disables a step at the last level but keeps it focusable', async () => {
-    function Controlled() {
-      const [zoom, setZoom] = useState(125);
-      return <ZoomControl levels={levels} value={zoom} onChange={setZoom} />;
-    }
     const { container } = render(<Controlled />);
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
     zoomIn.focus();
@@ -436,11 +443,6 @@ describe('ZoomControl', () => {
     const { rerender } = render(
       <ZoomControl levels={levels} value={100} onChange={onChange} zoomsOnWheel={false} />,
     );
-    const notch = () => {
-      const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
-      screen.getByRole('group', { name: 'Zoom' }).dispatchEvent(event);
-      return event;
-    };
     expect(notch().defaultPrevented).toBe(false);
     rerender(<ZoomControl levels={levels} value={100} onChange={onChange} isDisabled />);
     expect(notch().defaultPrevented).toBe(false);

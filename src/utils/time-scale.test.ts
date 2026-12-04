@@ -16,6 +16,11 @@ const utc = (options: Partial<TimeScaleOptions> = {}) =>
     ...options,
   });
 
+const unitOf = (domain: readonly [string, string], count?: number) =>
+  utc({ domain })
+    .ticks({ count })
+    .map((tick) => tick.value);
+
 describe('createTimeScale', () => {
   it('UIC-SCALES-2.1 maps dates and date-times to positions by elapsed time', () => {
     const scale = utc();
@@ -129,10 +134,6 @@ describe('createTimeScale', () => {
   });
 
   it('UIC-SCALES-2.4 chooses the smallest unit that fits the tick count', () => {
-    const unitOf = (domain: readonly [string, string], count?: number) =>
-      utc({ domain })
-        .ticks({ count })
-        .map((tick) => tick.value);
     expect(unitOf(['2026-01-01', '2026-01-06'])).toHaveLength(6);
     expect(unitOf(['2026-01-01', '2026-02-15'])).toEqual([
       '2026-01-04',

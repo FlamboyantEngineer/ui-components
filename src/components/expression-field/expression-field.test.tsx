@@ -19,6 +19,37 @@ const tokenize = (source: string): CodeToken[] =>
 const resultOf = (container: HTMLElement) =>
   container.querySelector('.ui-expression-field__result');
 
+function Controlled() {
+  const [source, setSource] = useState('1 + 1');
+  return (
+    <>
+      <ExpressionField label="Value" value={source} onChange={setSource} />
+      <button type="button" onClick={() => setSource('7e300')}>
+        Replace
+      </button>
+    </>
+  );
+}
+
+function Host() {
+  const [result, setResult] = useState<ExpressionFieldResult>({
+    status: 'ready',
+    source: '1 + 1',
+    value: '2',
+  });
+  return (
+    <>
+      <ExpressionField label="Value" defaultValue="1 + 1" result={result} />
+      <button
+        type="button"
+        onClick={() => setResult({ status: 'ready', source: '1 + 1', value: '2.0' })}
+      >
+        Late answer
+      </button>
+    </>
+  );
+}
+
 describe('ExpressionField', () => {
   it('UIC-EXPRESSION-FIELD-1.1 UIC-EXPRESSION-FIELD-1.4 UIC-EXPRESSION-FIELD-2.1 UIC-EXPRESSION-FIELD-2.3 renders the source, unit, actions and result', () => {
     const { container } = render(
@@ -154,17 +185,6 @@ describe('ExpressionField', () => {
 
   it('UIC-EXPRESSION-FIELD-1.3 follows external source replacement', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [source, setSource] = useState('1 + 1');
-      return (
-        <>
-          <ExpressionField label="Value" value={source} onChange={setSource} />
-          <button type="button" onClick={() => setSource('7e300')}>
-            Replace
-          </button>
-        </>
-      );
-    }
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Replace' }));
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('7e300');
@@ -172,24 +192,6 @@ describe('ExpressionField', () => {
 
   it('UIC-EXPRESSION-FIELD-2.2 marks a result for older source stale and never touches the draft', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [result, setResult] = useState<ExpressionFieldResult>({
-        status: 'ready',
-        source: '1 + 1',
-        value: '2',
-      });
-      return (
-        <>
-          <ExpressionField label="Value" defaultValue="1 + 1" result={result} />
-          <button
-            type="button"
-            onClick={() => setResult({ status: 'ready', source: '1 + 1', value: '2.0' })}
-          >
-            Late answer
-          </button>
-        </>
-      );
-    }
     const { container } = render(<Host />);
     const input = screen.getByRole('textbox', { name: 'Value' });
     expect(resultOf(container)).not.toHaveAttribute('data-stale');

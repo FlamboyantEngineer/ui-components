@@ -35,6 +35,8 @@ function contentOf(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLElement>('.ui-diagram-canvas__content'));
 }
 
+const consumed = (event: WheelEvent) => event.preventDefault();
+
 describe('DiagramCanvas', () => {
   it('UIC-DIAGRAM-CANVAS-1.4 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
@@ -305,8 +307,6 @@ describe('DiagramCanvas', () => {
     expect(onViewportChange).toHaveBeenLastCalledWith({ x: 0, y: -120, zoom: 100 });
     fireEvent.wheel(notes, { deltaY: -40 });
     expect(onViewportChange).toHaveBeenCalledTimes(1);
-
-    const consumed = (event: WheelEvent) => event.preventDefault();
     notes.addEventListener('wheel', consumed);
     fireEvent.wheel(notes, { deltaY: 120, ctrlKey: true });
     expect(onViewportChange).toHaveBeenCalledTimes(1);

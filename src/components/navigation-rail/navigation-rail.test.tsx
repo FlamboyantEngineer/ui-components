@@ -52,6 +52,29 @@ function Rail(props: Partial<NavigationRailProps> & { current?: string }) {
 const nav = () => screen.getByRole('navigation', { name: 'Main navigation' });
 const toggle = (name = 'Collapse navigation') => screen.getByRole('button', { name });
 
+function Page() {
+  const [current, setCurrent] = useState('none');
+  return (
+    <>
+      <button type="button" onClick={() => setCurrent('pears')}>
+        Go to pears
+      </button>
+      <NavigationRail aria-label="Main navigation">
+        <NavigationRailSection>
+          <NavigationRailGroup label="Orchard">
+            <NavigationRailGroup label="Fruit">
+              <NavigationRailItem label="Pears" href="/pears" isCurrent={current === 'pears'} />
+            </NavigationRailGroup>
+          </NavigationRailGroup>
+          <NavigationRailGroup label="Barn" isExpanded={false}>
+            <NavigationRailItem label="Tools" href="/tools" />
+          </NavigationRailGroup>
+        </NavigationRailSection>
+      </NavigationRail>
+    </>
+  );
+}
+
 describe('NavigationRail', () => {
   it('UIC-NAVIGATION-RAIL-1.1 UIC-NAVIGATION-RAIL-3.1 renders a named navigation of header, body and footer', () => {
     const { container } = render(<Rail footer={<span>Maria</span>} />);
@@ -593,28 +616,6 @@ describe('NavigationRail', () => {
 
   it('UIC-NAVIGATION-RAIL-2.5 marks and opens groups holding the current page, nested too', async () => {
     const user = userEvent.setup();
-    function Page() {
-      const [current, setCurrent] = useState('none');
-      return (
-        <>
-          <button type="button" onClick={() => setCurrent('pears')}>
-            Go to pears
-          </button>
-          <NavigationRail aria-label="Main navigation">
-            <NavigationRailSection>
-              <NavigationRailGroup label="Orchard">
-                <NavigationRailGroup label="Fruit">
-                  <NavigationRailItem label="Pears" href="/pears" isCurrent={current === 'pears'} />
-                </NavigationRailGroup>
-              </NavigationRailGroup>
-              <NavigationRailGroup label="Barn" isExpanded={false}>
-                <NavigationRailItem label="Tools" href="/tools" />
-              </NavigationRailGroup>
-            </NavigationRailSection>
-          </NavigationRail>
-        </>
-      );
-    }
     render(<Page />);
     const orchard = screen.getByRole('button', { name: 'Orchard' });
     expect(orchard.closest('li')).not.toHaveAttribute('data-current');

@@ -100,23 +100,24 @@ it('UIC-TABS-3.11 null action output retains the native list and its public rend
   expect(add).toHaveBeenCalledOnce();
 });
 
+const content = (replacement: boolean, extra: boolean) => (
+  <Tabs>
+    <TabsList
+      aria-label="Pages"
+      renderAfterTab={(key) => (key === 'one' ? <Button>Add item</Button> : null)}
+      render={(props) => <div key={String(replacement)} {...props} />}
+    >
+      <TabsTrigger id="one">One</TabsTrigger>
+      <TabsTrigger id="two">Two</TabsTrigger>
+      {extra && <TabsTrigger id="three">Three</TabsTrigger>}
+    </TabsList>
+    <TabsContent id="one">First page.</TabsContent>
+    <TabsContent id="two">Second page.</TabsContent>
+    {extra && <TabsContent id="three">Third page.</TabsContent>}
+  </Tabs>
+);
+
 it('UIC-TABS-3.11 tracks mounted ID changes and a replacement visual list', async () => {
-  const content = (replacement: boolean, extra: boolean) => (
-    <Tabs>
-      <TabsList
-        aria-label="Pages"
-        renderAfterTab={(key) => (key === 'one' ? <Button>Add item</Button> : null)}
-        render={(props) => <div key={String(replacement)} {...props} />}
-      >
-        <TabsTrigger id="one">One</TabsTrigger>
-        <TabsTrigger id="two">Two</TabsTrigger>
-        {extra && <TabsTrigger id="three">Three</TabsTrigger>}
-      </TabsList>
-      <TabsContent id="one">First page.</TabsContent>
-      <TabsContent id="two">Second page.</TabsContent>
-      {extra && <TabsContent id="three">Third page.</TabsContent>}
-    </Tabs>
-  );
   const { rerender } = render(content(false, false));
   const owner = screen.getByRole('tablist', { name: 'Pages' });
   const tab = screen.getByRole('tab', { name: 'One' });

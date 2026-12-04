@@ -35,6 +35,28 @@ const header = (name: string) => screen.getByRole('columnheader', { name: new Re
 /** The column tracks a static table draws (UIC-TABLE-4.6). */
 const tracks = () => screen.getByRole('grid').style.getPropertyValue('--ui-table-columns');
 
+const wraps = (columnId: string) =>
+  [...document.querySelectorAll(`.ui-table__cell[data-column="${columnId}"]`)].map((cell) =>
+    cell.getAttribute('data-wrap'),
+  );
+
+function Owner() {
+  const [sort, setSort] = useState<SortDescriptor | null>(null);
+  return (
+    <Table
+      aria-label="Fruit"
+      rows={fruit}
+      columns={columns}
+      sortDescriptor={sort}
+      onSortChange={setSort}
+    />
+  );
+}
+
+const table = (filterable: boolean) => (
+  <Table aria-label="Fruit" rows={fruit} columns={columns} filterable={filterable} />
+);
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table', { timeout: 15_000 }, () => {
   it('UIC-TABLE-4.5 publishes content and default flex sizing without changing row values', () => {
@@ -221,10 +243,6 @@ describe('Table', { timeout: 15_000 }, () => {
         ]}
       />,
     );
-    const wraps = (columnId: string) =>
-      [...document.querySelectorAll(`.ui-table__cell[data-column="${columnId}"]`)].map((cell) =>
-        cell.getAttribute('data-wrap'),
-      );
     expect(wraps('name')).toEqual(['nowrap', 'nowrap', 'nowrap']);
     expect(wraps('color')).toEqual(['wrap', 'wrap', 'wrap']);
     expect(wraps('id')).toEqual(['anywhere', 'anywhere', 'anywhere']);
@@ -370,18 +388,6 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.3 renders rows as given while the caller owns the sort', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [sort, setSort] = useState<SortDescriptor | null>(null);
-      return (
-        <Table
-          aria-label="Fruit"
-          rows={fruit}
-          columns={columns}
-          sortDescriptor={sort}
-          onSortChange={setSort}
-        />
-      );
-    }
     render(<Owner />);
     await user.click(header('Name'));
     expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
@@ -424,9 +430,6 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.5 sets the query aside while the search box is gone', async () => {
     const user = userEvent.setup();
-    const table = (filterable: boolean) => (
-      <Table aria-label="Fruit" rows={fruit} columns={columns} filterable={filterable} />
-    );
     const { rerender } = render(table(true));
     await user.type(screen.getByRole('searchbox', { name: 'Filter rows' }), 'cherry');
     expect(names()).toEqual(['Cherry']);

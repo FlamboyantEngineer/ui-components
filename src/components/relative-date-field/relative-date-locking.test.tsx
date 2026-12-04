@@ -6,10 +6,11 @@ import { UiProvider } from '../../core/provider.js';
 import { Fieldset } from '../field/field.js';
 import { RelativeDateField } from './relative-date-field.js';
 
-describe('RelativeDateField locking', () => {
-  const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
-  const within = (element: ReactElement) => <UiProvider locale="en-US">{element}</UiProvider>;
+const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
+const within = (element: ReactElement) => <UiProvider locale="en-US">{element}</UiProvider>;
+
+describe('RelativeDateField locking', () => {
   it.each([
     ['its own isDisabled', (locked: boolean) => ({ isDisabled: locked }), false],
     ['its own isReadOnly', (locked: boolean) => ({ isReadOnly: locked }), false],

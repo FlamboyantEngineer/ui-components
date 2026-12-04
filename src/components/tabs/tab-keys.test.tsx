@@ -33,17 +33,18 @@ function NamedTab(props: TabsTriggerProps) {
   return <TabsTrigger {...props} />;
 }
 
+function Panels() {
+  return (
+    <>
+      <TabsContent id={1}>Numeric panel</TabsContent>
+      <TabsContent id="1">Text panel</TabsContent>
+    </>
+  );
+}
+
 describe('Tab key identities', () => {
   it('UIC-TABS-1.1 UIC-TABS-2.1 pairs panels rendered through a host component with their typed tabs', async () => {
     const user = userEvent.setup();
-    function Panels() {
-      return (
-        <>
-          <TabsContent id={1}>Numeric panel</TabsContent>
-          <TabsContent id="1">Text panel</TabsContent>
-        </>
-      );
-    }
     render(
       <Tabs>
         <TabsList aria-label="Wrapped panels">

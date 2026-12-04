@@ -37,6 +37,10 @@ const question: ChatQuestionPart = {
 
 const toolCard = (container: HTMLElement) => container.querySelector('.ui-chat-tool-call');
 
+const view = (messageId: string) => (
+  <ChatParts messageId={messageId} parts={[approvalCall, question]} />
+);
+
 describe('ChatParts part views', () => {
   it('UIC-CHAT-27.1 renders reasoning, streaming its Markdown', () => {
     const { container } = render(
@@ -119,9 +123,6 @@ describe('ChatParts part views', () => {
   });
 
   it('UIC-CHAT-25.2 accepts opaque message ids with isolated UTF-16 code units without collisions', () => {
-    const view = (messageId: string) => (
-      <ChatParts messageId={messageId} parts={[approvalCall, question]} />
-    );
     const { container, rerender } = render(view('📄-1'));
     expect(toolCard(container)).toHaveAttribute(
       'id',

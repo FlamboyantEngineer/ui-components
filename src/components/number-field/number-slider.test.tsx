@@ -662,6 +662,11 @@ describe('NumberField slider display', () => {
   });
 });
 
+function Controlled() {
+  const [value, setValue] = useState<NumberRange>([40, 45]);
+  return <NumberField range display="slider" label="Price" value={value} onChange={setValue} />;
+}
+
 describe('NumberField range', () => {
   it('UIC-NUMBER-FIELD-8.1 UIC-NUMBER-FIELD-8.4 draws two named thumbs over the whole range by default', async () => {
     const user = userEvent.setup();
@@ -704,10 +709,6 @@ describe('NumberField range', () => {
 
   it('UIC-NUMBER-FIELD-8.2 stops each thumb at the other', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState<NumberRange>([40, 45]);
-      return <NumberField range display="slider" label="Price" value={value} onChange={setValue} />;
-    }
     render(<Controlled />);
     const [start, end] = thumbs();
     expect(start).toHaveAttribute('max', '45');

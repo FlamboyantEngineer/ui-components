@@ -166,20 +166,22 @@ it('UIC-CHART-15.7 draws controlled ranges and resets them from the plot menu', 
   expect(ranges).toHaveBeenCalledWith(new Map());
 });
 
-it('UIC-CHART-15.7 holds the widest gutter while zoomed and narrows it after a reset', () => {
-  const chart = (ranges: ReadonlyMap<string, readonly [number, number]>) => (
-    <LinkedLineChart
-      label="Capture"
-      layout="overlay"
-      allowsYZoom
-      channels={[voltage, current]}
-      yRanges={ranges}
-    />
+const chart = (ranges: ReadonlyMap<string, readonly [number, number]>) => (
+  <LinkedLineChart
+    label="Capture"
+    layout="overlay"
+    allowsYZoom
+    channels={[voltage, current]}
+    yRanges={ranges}
+  />
+);
+
+const plotLeft = () =>
+  Number(
+    [...document.querySelectorAll('.ui-linked-line-chart__axis-title')].at(-1)?.getAttribute('x'),
   );
-  const plotLeft = () =>
-    Number(
-      [...document.querySelectorAll('.ui-linked-line-chart__axis-title')].at(-1)?.getAttribute('x'),
-    );
+
+it('UIC-CHART-15.7 holds the widest gutter while zoomed and narrows it after a reset', () => {
   const { rerender } = render(chart(new Map()));
   const home = plotLeft();
   rerender(chart(new Map([['i', [0.1234, 0.1236]]])));

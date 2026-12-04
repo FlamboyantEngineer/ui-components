@@ -23,6 +23,27 @@ beforeAll(() => {
   }
 });
 
+function Setting() {
+  const inherited = 'day';
+  const [explicit, setExplicit] = useState<string | null>(null);
+  return (
+    <SegmentedChoice
+      aria-label="View"
+      options={views}
+      value={explicit ?? inherited}
+      isInherited={explicit === null}
+      isClearable
+      onChange={setExplicit}
+    />
+  );
+}
+
+const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
+  { value: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
+  { value: 'week', label: 'Week', icon: FitPageGlyph },
+  { value: 'month', label: 'Month', isDisabled: true },
+];
+
 describe('SegmentedChoice', () => {
   it('UIC-SEGMENTED-CHOICE-1.6 reads no layout when picked choices unmount', () => {
     const groups = Array.from({ length: 200 }, (_, index) => (
@@ -350,20 +371,6 @@ describe('SegmentedChoice', () => {
   });
 
   it('UIC-SEGMENTED-CHOICE-2.2 UIC-SEGMENTED-CHOICE-2.3 overrides an inherited value and clears back to it', async () => {
-    function Setting() {
-      const inherited = 'day';
-      const [explicit, setExplicit] = useState<string | null>(null);
-      return (
-        <SegmentedChoice
-          aria-label="View"
-          options={views}
-          value={explicit ?? inherited}
-          isInherited={explicit === null}
-          isClearable
-          onChange={setExplicit}
-        />
-      );
-    }
     const { container } = render(<Setting />);
     const group = screen.getByRole('radiogroup');
     expect(group).toHaveAttribute('data-inherited', 'true');
@@ -754,11 +761,6 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-1.7 keeps each segment and its focus as icon-only presentation changes', async () => {
     const user = userEvent.setup();
-    const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
-      { value: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
-      { value: 'week', label: 'Week', icon: FitPageGlyph },
-      { value: 'month', label: 'Month', isDisabled: true },
-    ];
     const draw = (iconOnly: boolean, icon = true) => (
       <SegmentedChoice
         aria-label="View"

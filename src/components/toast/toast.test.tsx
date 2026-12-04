@@ -288,6 +288,9 @@ describe('ToastQueue', () => {
   });
 });
 
+const contentRole = (name: string) =>
+  screen.getByRole('alertdialog', { name }).querySelector('.ui-toast__content');
+
 describe('ToastRegion', () => {
   it('UIC-TOAST-2.1 portals a named landmark only while it has toasts and keeps focus', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
@@ -338,8 +341,6 @@ describe('ToastRegion', () => {
     expect(info).toHaveAttribute('aria-modal', 'false');
     expect(info).toHaveAttribute('tabindex', '0');
     expect(info).toHaveAccessibleDescription('Saved to Report.pdf');
-    const contentRole = (name: string) =>
-      screen.getByRole('alertdialog', { name }).querySelector('.ui-toast__content');
     expect(contentRole('Draft saved')).toHaveAttribute('role', 'status');
     expect(contentRole('Sent')).toHaveAttribute('role', 'status');
     expect(contentRole('Almost full')).toHaveAttribute('role', 'alert');
@@ -1210,21 +1211,21 @@ describe('Toast lifetimes when shown again', () => {
   });
 });
 
+/** A queue, drawn by a `ToastList` when `isMounted`, else holding its entries unrendered. */
+function setUp(isMounted: boolean) {
+  const queue = createToastQueue({ defaultTimeout: 0 });
+  let isDrawn = isMounted;
+  if (isMounted) render(<ToastList queue={queue} />);
+  const show = () => {
+    if (!isDrawn) render(<ToastList queue={queue} />);
+    isDrawn = true;
+    return titles();
+  };
+  return { queue, show };
+}
+
 describe('Toast close callbacks', () => {
   afterEach(() => vi.unstubAllGlobals());
-
-  /** A queue, drawn by a `ToastList` when `isMounted`, else holding its entries unrendered. */
-  function setUp(isMounted: boolean) {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    let isDrawn = isMounted;
-    if (isMounted) render(<ToastList queue={queue} />);
-    const show = () => {
-      if (!isDrawn) render(<ToastList queue={queue} />);
-      isDrawn = true;
-      return titles();
-    };
-    return { queue, show };
-  }
 
   it.each([
     { state: 'hidden', isMounted: false },

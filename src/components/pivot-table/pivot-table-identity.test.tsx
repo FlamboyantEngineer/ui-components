@@ -36,18 +36,19 @@ const layout: PivotLayout = {
   values: [{ field: 'boxes' }, { field: 'price' }],
 };
 
+const tree = (expandedKeys: string[], className: string) => (
+  <PivotTable
+    aria-label="Sales"
+    className={className}
+    records={records}
+    fields={fields}
+    layout={layout}
+    expandedKeys={expandedKeys}
+  />
+);
+
 describe('PivotTable table identity', () => {
   it('UIC-PIVOT-TABLE-2.7 keeps the columns, rows and child rows it hands the table across an unrelated render', () => {
-    const tree = (expandedKeys: string[], className: string) => (
-      <PivotTable
-        aria-label="Sales"
-        className={className}
-        records={records}
-        fields={fields}
-        layout={layout}
-        expandedKeys={expandedKeys}
-      />
-    );
     const { rerender } = render(tree([], 'first'));
     const first = tableProps.at(-1);
     rerender(tree(['North'], 'second'));

@@ -30,6 +30,19 @@ function renderTag(item: { id: string; name: string }) {
   return <Tag id={item.id}>{item.name}</Tag>;
 }
 
+function Basket() {
+  const [items, setItems] = useState(fruit);
+  return (
+    <TagGroup
+      aria-label="Basket"
+      items={items}
+      onRemove={(keys) => setItems((current) => current.filter((item) => !keys.has(item.id)))}
+    >
+      {(item) => <Tag id={item.id}>{item.name}</Tag>}
+    </TagGroup>
+  );
+}
+
 describe('TagGroup render cost', () => {
   it('UIC-TAG-GROUP-1.8 draws no remove button again when the reader switches between keys and pointer', async () => {
     const user = userEvent.setup();
@@ -57,18 +70,6 @@ describe('TagGroup render cost', () => {
 
   it('UIC-TAG-GROUP-1.8 draws only the changed tag when the items change', async () => {
     const user = userEvent.setup();
-    function Basket() {
-      const [items, setItems] = useState(fruit);
-      return (
-        <TagGroup
-          aria-label="Basket"
-          items={items}
-          onRemove={(keys) => setItems((current) => current.filter((item) => !keys.has(item.id)))}
-        >
-          {(item) => <Tag id={item.id}>{item.name}</Tag>}
-        </TagGroup>
-      );
-    }
     render(<Basket />);
     const counts = await countCommits(() =>
       user.click(screen.getByRole('button', { name: 'Remove Pear' })),

@@ -37,6 +37,33 @@ async function open() {
   return screen.findByRole('dialog');
 }
 
+function Panel({
+  showDescription,
+  describedBy,
+}: {
+  showDescription: boolean;
+  describedBy?: string;
+}) {
+  return (
+    <PopoverTrigger>
+      <Button>Settings</Button>
+      <Popover aria-describedby={describedBy}>
+        <PopoverHeader className="settings-header" data-section="display">
+          <PopoverTitle>Display settings</PopoverTitle>
+          {showDescription && (
+            <PopoverDescription id="appearance-hint">
+              Choose how reports are displayed.
+            </PopoverDescription>
+          )}
+        </PopoverHeader>
+        <p id="custom-hint">Available to all readers.</p>
+      </Popover>
+    </PopoverTrigger>
+  );
+}
+
+const field = () => screen.getByRole('textbox', { name: 'Page field', hidden: true });
+
 describe('Popover', () => {
   it('UIC-POPOVER-1.1 UIC-POPOVER-3.1 UIC-POPOVER-3.4 opens a titled dialog from its trigger', async () => {
     const { container } = render(
@@ -72,30 +99,6 @@ describe('Popover', () => {
 
   it('UIC-POPOVER-3.5 names and describes the popover from composed parts', async () => {
     const user = userEvent.setup();
-    function Panel({
-      showDescription,
-      describedBy,
-    }: {
-      showDescription: boolean;
-      describedBy?: string;
-    }) {
-      return (
-        <PopoverTrigger>
-          <Button>Settings</Button>
-          <Popover aria-describedby={describedBy}>
-            <PopoverHeader className="settings-header" data-section="display">
-              <PopoverTitle>Display settings</PopoverTitle>
-              {showDescription && (
-                <PopoverDescription id="appearance-hint">
-                  Choose how reports are displayed.
-                </PopoverDescription>
-              )}
-            </PopoverHeader>
-            <p id="custom-hint">Available to all readers.</p>
-          </Popover>
-        </PopoverTrigger>
-      );
-    }
 
     const { rerender } = render(<Panel showDescription />);
     await user.click(screen.getByRole('button', { name: 'Settings' }));
@@ -379,7 +382,6 @@ describe('Popover', () => {
   it('UIC-POPOVER-2.3 hides the page while open unless non-modal', async () => {
     const { unmount } = render(<Page />);
     await open();
-    const field = () => screen.getByRole('textbox', { name: 'Page field', hidden: true });
     expect(field().closest('[aria-hidden="true"], [inert]')).not.toBeNull();
     expect(document.documentElement.style.overflow).toBe('hidden');
     unmount();

@@ -81,6 +81,18 @@ function placeHandle(name: string) {
 const order = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const row = (name: string) => screen.getByRole('row', { name });
 
+const table = (options: { reorder: boolean; grouped: boolean }) => (
+  <Table
+    aria-label="Tasks"
+    rows={tasks}
+    columns={[{ id: 'title', header: 'Title' }]}
+    selectionMode="multiple"
+    defaultSelectedKeys={['dry']}
+    groupBy={options.grouped ? ['title'] : []}
+    reorder={options.reorder ? { onMove: vi.fn() } : undefined}
+  />
+);
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table reordering', { timeout: 15_000 }, () => {
   it('UIC-TABLE-5.1 UIC-TABLE-5.2 draws drag handles, disabled on fixed rows', () => {
@@ -93,17 +105,6 @@ describe('Table reordering', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-5.1 mounts the rows afresh once as reordering first turns on, then keeps them', async () => {
     const user = userEvent.setup();
-    const table = (options: { reorder: boolean; grouped: boolean }) => (
-      <Table
-        aria-label="Tasks"
-        rows={tasks}
-        columns={[{ id: 'title', header: 'Title' }]}
-        selectionMode="multiple"
-        defaultSelectedKeys={['dry']}
-        groupBy={options.grouped ? ['title'] : []}
-        reorder={options.reorder ? { onMove: vi.fn() } : undefined}
-      />
-    );
     const { container, rerender } = render(table({ reorder: false, grouped: false }));
     const root = container.querySelector('.ui-table');
     await user.click(screen.getByRole('rowheader', { name: 'Wash' }));

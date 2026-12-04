@@ -106,6 +106,9 @@ describe('Tree filtering', () => {
   });
 });
 
+const toggle = (label: string, action: 'Expand' | 'Collapse') =>
+  userEvent.click(within(row(label)).getByRole('button', { name: `${action} ${label}` }));
+
 describe('Tree filtering as items arrive', () => {
   const first: Food = { id: 'first', name: 'First', children: [{ id: 'one', name: 'Match one' }] };
   const second: Food = { id: 'second', name: 'Second', children: [{ id: 'two', name: 'Other' }] };
@@ -123,8 +126,6 @@ describe('Tree filtering as items arrive', () => {
       />
     );
   }
-  const toggle = (label: string, action: 'Expand' | 'Collapse') =>
-    userEvent.click(within(row(label)).getByRole('button', { name: `${action} ${label}` }));
 
   it('UIC-TREE-6.1 reveals a match that arrives after the reader re-expanded a branch', async () => {
     const { rerender } = render(<Branches />);

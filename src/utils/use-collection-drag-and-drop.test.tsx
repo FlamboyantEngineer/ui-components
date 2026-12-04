@@ -16,6 +16,16 @@ function readDragWarnings(warn: { mock: { calls: unknown[][] } }): string[] {
   return warn.mock.calls.map((call) => String(call[0])).filter((text) => /drag/i.test(text));
 }
 
+const list = (isReordering: boolean) => (
+  <ListView
+    aria-label="Fruit"
+    items={items}
+    reorder={isReordering ? { onMove: vi.fn() } : undefined}
+  >
+    {(item) => <ListViewItem title={item.name} />}
+  </ListView>
+);
+
 describe('useCollectionDragAndDrop (UIC-LIST-ROW-3.5, UIC-TABLE-5.1, UIC-TREE-REORDER-1.1, UIC-BOARD-2.2)', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -45,15 +55,6 @@ describe('useCollectionDragAndDrop (UIC-LIST-ROW-3.5, UIC-TABLE-5.1, UIC-TREE-RE
 
   it('warns about nothing when reordering turns on after mount, and again off and on', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const list = (isReordering: boolean) => (
-      <ListView
-        aria-label="Fruit"
-        items={items}
-        reorder={isReordering ? { onMove: vi.fn() } : undefined}
-      >
-        {(item) => <ListViewItem title={item.name} />}
-      </ListView>
-    );
     const { rerender } = render(list(false));
     rerender(list(true));
     expect(screen.getByRole('row', { name: 'Apple' })).toHaveAttribute('draggable', 'true');

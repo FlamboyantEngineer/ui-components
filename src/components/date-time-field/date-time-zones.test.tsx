@@ -18,6 +18,12 @@ function segment(name: RegExp, index = 0) {
   return htmlElement(screen.getAllByRole('spinbutton', { name })[index]);
 }
 
+const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
+
+function hourSegments(host: HTMLElement) {
+  return [...host.querySelectorAll('[data-type="hour"]')].map((part) => part.textContent);
+}
+
 describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-4.1 edits seconds and forces the hour cycle', async () => {
     const user = userEvent.setup();
@@ -89,7 +95,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
         maxValue="2026-04-13T01:00:00.000Z"
       />,
     );
-    const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
     expect(plain(container.querySelector('.ui-date-time-field__previous')?.textContent)).toBe(
       'Apr 13, 2026, 12:00 AM',
     );
@@ -241,10 +246,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
 
   describe('when the server and the browser are in different time zones', () => {
     afterEach(() => resetLocalTimeZone());
-
-    function hourSegments(host: HTMLElement) {
-      return [...host.querySelectorAll('[data-type="hour"]')].map((part) => part.textContent);
-    }
 
     /** Renders on a server in UTC, then hydrates in a browser in New York. */
     async function hydrateAcrossZones(element: ReactElement) {

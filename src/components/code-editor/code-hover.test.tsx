@@ -82,6 +82,9 @@ function tooltip() {
   return document.querySelector<HTMLElement>('.ui-code-editor__tooltip');
 }
 
+const tokenize = (text: string) =>
+  text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
+
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = layOutCopy;
@@ -196,8 +199,6 @@ describe('CodeEditor problems and hover tips', () => {
   it('UIC-CODE-EDITOR-3.6 reads the copy once while the pointer moves over an unchanged source', async () => {
     const user = userEvent.setup();
     const source = Array.from({ length: 40 }, (_, line) => `let row${line} = ${line}`).join('\n');
-    const tokenize = (text: string) =>
-      text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
     const { container } = render(<Editor initialValue={source} tokenize={tokenize} />);
     const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     layOutFixed(highlight);
@@ -211,8 +212,6 @@ describe('CodeEditor problems and hover tips', () => {
   it('UIC-CODE-EDITOR-3.6 reads the copy once per decoration change while the tip follows the pointer', async () => {
     const user = userEvent.setup();
     const source = Array.from({ length: 40 }, (_, line) => `let row${line} = ${line}`).join('\n');
-    const tokenize = (text: string) =>
-      text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
     const renderHover = (offset: number) => `Offset ${offset}`;
     const { container, rerender } = render(
       <Editor initialValue={source} tokenize={tokenize} renderHover={renderHover} />,

@@ -36,6 +36,19 @@ function status() {
   return screen.getByRole('status');
 }
 
+function Replacing() {
+  const [count, setCount] = useState(1);
+  return (
+    <FindBar
+      defaultQuery="pear"
+      matchCount={count}
+      currentIndex={0}
+      onReplace={() => setCount(0)}
+      onReplaceAll={() => setCount(0)}
+    />
+  );
+}
+
 describe('FindBar', () => {
   it('UIC-FIND-BAR-1.1 draws a find box named by its label that reports the query', async () => {
     const user = userEvent.setup();
@@ -299,18 +312,6 @@ describe('FindBar', () => {
 
   it('UIC-FIND-BAR-1.5 moves focus to the find box when a pressed button disables itself', async () => {
     const user = userEvent.setup();
-    function Replacing() {
-      const [count, setCount] = useState(1);
-      return (
-        <FindBar
-          defaultQuery="pear"
-          matchCount={count}
-          currentIndex={0}
-          onReplace={() => setCount(0)}
-          onReplaceAll={() => setCount(0)}
-        />
-      );
-    }
     render(<Replacing />);
     await user.click(screen.getByRole('button', { name: 'Replace' }));
     expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();

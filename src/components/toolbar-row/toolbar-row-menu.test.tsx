@@ -28,6 +28,8 @@ afterEach(() => {
 const itemTexts = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('.ui-toolbar-row__item'), (item) => item.textContent);
 
+const draw = (item: { label: string }) => <input aria-label={item.label} />;
+
 describe('ToolbarRow overflow menu', () => {
   it('UIC-TOOLBAR-ROW-2.1 draws tools from data as direct children of the strip', () => {
     const { container } = render(
@@ -159,7 +161,6 @@ describe('ToolbarRow overflow menu', () => {
       { id: 'tag', label: 'Tag' },
       { id: 2, label: 'Two' },
     ];
-    const draw = (item: { label: string }) => <input aria-label={item.label} />;
     const row = (props: { overflow: ToolbarRowOverflow; showScrollButtons?: boolean }) => (
       <ToolbarRow aria-label="Tools" items={items} renderItem={draw} {...props} />
     );

@@ -37,6 +37,15 @@ function Sizes(props: Omit<ChoiceGroupProps, 'label' | 'children'>) {
   );
 }
 
+const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => (
+  <div {...props} data-swapped={state.isSelected ? 'selected' : 'idle'} />
+);
+
+function Saved() {
+  const [value, setValue] = useState<string | null>('small');
+  return <Sizes showRestoreButton value={value} onChange={setValue} committedValue="small" />;
+}
+
 describe('ChoiceGroup', () => {
   it('UIC-CHOICE-GROUP-1.1 is a field around a radio group that starts with none selected', async () => {
     const user = userEvent.setup();
@@ -85,9 +94,6 @@ describe('ChoiceGroup', () => {
   });
 
   it('UIC-CHOICE-GROUP-1.2 swaps a radio element through render with its state', () => {
-    const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => (
-      <div {...props} data-swapped={state.isSelected ? 'selected' : 'idle'} />
-    );
     render(
       <ChoiceGroup label="Plan" defaultValue="basic">
         <Choice value="basic" render={swap}>
@@ -266,10 +272,6 @@ describe('ChoiceGroup', () => {
 
   it('UIC-CHOICE-GROUP-3.1 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    function Saved() {
-      const [value, setValue] = useState<string | null>('small');
-      return <Sizes showRestoreButton value={value} onChange={setValue} committedValue="small" />;
-    }
     const { container } = render(<Saved />);
     await user.click(screen.getByText('Large'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');

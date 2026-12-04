@@ -23,6 +23,24 @@ installEditorDom();
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana' } as const;
 
+const getReference = (reference: { id: string }) =>
+  reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
+
+function QueueHost() {
+  const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
+    { id: 'q1', text: 'First' },
+    { id: 'q2', text: 'Second' },
+  ]);
+  return (
+    <TestChat
+      participants={assistantPeople}
+      onSend={() => undefined}
+      queue={queue}
+      onQueueChange={setQueue}
+    />
+  );
+}
+
 describe('Chat composer', () => {
   it('UIC-CHAT-3.1 UIC-CHAT-3.2 sends the text with its tokens labelled as their pills show', async () => {
     const { user, onSend, container } = renderChat({ placeholder: 'Message the group' });
@@ -191,8 +209,6 @@ describe('Chat composer', () => {
     const note = { kind: 'reference', id: 'note-uuid', label: 'NOTE-12' } as const;
     const own = message('r1', 'sam');
     own.parts = [{ type: 'text', text: 'Review TRIP-4', tokens: [{ start: 7, end: 13, ...trip }] }];
-    const getReference = (reference: { id: string }) =>
-      reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
     const menu = (
       <MessageComposerMenuButton
         sections={[
@@ -456,20 +472,6 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-3.4 keeps focus in the queue as messages are removed, then moves it to the composer', async () => {
     const user = userEvent.setup();
-    function QueueHost() {
-      const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
-        { id: 'q1', text: 'First' },
-        { id: 'q2', text: 'Second' },
-      ]);
-      return (
-        <TestChat
-          participants={assistantPeople}
-          onSend={() => undefined}
-          queue={queue}
-          onQueueChange={setQueue}
-        />
-      );
-    }
     render(<QueueHost />);
     await user.click(screen.getByRole('button', { name: 'Remove queued message 1' }));
     await waitFor(() =>

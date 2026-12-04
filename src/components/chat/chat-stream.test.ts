@@ -20,6 +20,8 @@ function fold(
 
 const search = { type: 'tool-call', id: 'call-1', name: 'search_recipes' } as const;
 
+const file = (id: string) => ({ id, name: `${id}.png`, mediaType: 'image/png' });
+
 describe('reduceChatStream', () => {
   it('UIC-CHAT-11.1 appends text deltas to the open text part', () => {
     const message = fold([
@@ -255,7 +257,6 @@ describe('reduceChatStream', () => {
   });
 
   it('UIC-CHAT-11.6 adds files to the files part just before, else a new one', () => {
-    const file = (id: string) => ({ id, name: `${id}.png`, mediaType: 'image/png' });
     const message = fold([
       { type: 'file', attachment: file('one') },
       { type: 'file', attachment: file('two') },

@@ -52,6 +52,13 @@ async function settle(run: () => void) {
   });
 }
 
+const steers = () => screen.getAllByRole('button', { name: /^Steer with queued message/ });
+
+const marked = () =>
+  [...document.querySelectorAll('.ui-chat__queue-item')].map((item) =>
+    item.hasAttribute('data-steering'),
+  );
+
 describe('Chat progress', () => {
   it('UIC-CHAT-3.13 UIC-MESSAGE-COMPOSER-3.9 shows a slow send in the line and the send button after 400 ms', async () => {
     const sending = deferred();
@@ -191,11 +198,6 @@ describe('Chat progress', () => {
     ];
     const props = { queue, onQueueChange: vi.fn(), onSteer: () => steering.promise };
     const { user, rerenderWith } = setup({ ...props, conversationId: 'a' });
-    const steers = () => screen.getAllByRole('button', { name: /^Steer with queued message/ });
-    const marked = () =>
-      [...document.querySelectorAll('.ui-chat__queue-item')].map((item) =>
-        item.hasAttribute('data-steering'),
-      );
     await user.click(htmlElement(steers()[0]));
     expect(marked()).toEqual([true, false]);
     expect(steers()[1]).toBeDisabled();

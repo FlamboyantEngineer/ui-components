@@ -7,6 +7,8 @@ import {
   writePinCharacters,
 } from './pin-value.js';
 
+const typed = (data: string) => ({ inputType: 'insertText', data });
+
 describe('pin value', () => {
   it('UIC-PIN-INPUT-1.3 keeps only the characters a cell type takes', () => {
     expect(filterPinCharacters('12-ab 3Z', 'numeric')).toBe('123');
@@ -25,7 +27,6 @@ describe('pin value', () => {
   });
 
   it('UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-1.5 reads typed text by its data, and other edits whole', () => {
-    const typed = (data: string) => ({ inputType: 'insertText', data });
     expect(readEnteredText('5', typed('5'))).toBe('5');
     expect(readEnteredText('15', typed('5'))).toBe('5');
     expect(readEnteredText('51', typed('5'))).toBe('5');

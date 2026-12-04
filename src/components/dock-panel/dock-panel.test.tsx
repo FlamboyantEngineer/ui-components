@@ -334,21 +334,22 @@ describe('DockPanel keyboard and focus', () => {
   });
 });
 
+const renderPanel = (isExpanded: boolean, custom = false) => (
+  <DockPanel label="Counts" isExpanded={isExpanded}>
+    <DockPanelPane
+      id="notes"
+      label="Notes"
+      icon={InfoGlyph}
+      count={128}
+      countVariant={custom ? 'solid' : undefined}
+      launcherCountVariant={custom ? 'subtle' : undefined}
+    >
+      Content
+    </DockPanelPane>
+  </DockPanel>
+);
+
 it('UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 propagates independent expanded and collapsed count variants', () => {
-  const renderPanel = (isExpanded: boolean, custom = false) => (
-    <DockPanel label="Counts" isExpanded={isExpanded}>
-      <DockPanelPane
-        id="notes"
-        label="Notes"
-        icon={InfoGlyph}
-        count={128}
-        countVariant={custom ? 'solid' : undefined}
-        launcherCountVariant={custom ? 'subtle' : undefined}
-      >
-        Content
-      </DockPanelPane>
-    </DockPanel>
-  );
   const { container, rerender } = render(renderPanel(true));
   expect(container.querySelector('.ui-tabs__count')).toHaveAttribute('data-variant', 'subtle');
   rerender(renderPanel(false));

@@ -12,6 +12,19 @@ const message: MessageComposerMessage = {
   ],
 };
 
+/** The line tests a parse runs, which grow with the text when no line is searched again. */
+const countLineTests = (text: string, tokens: MessageComposerMessage['tokens'] = []) => {
+  const test = vi.spyOn(RegExp.prototype, 'test');
+  parseComposerMessage({ text, tokens });
+  const calls = test.mock.calls.length;
+  test.mockRestore();
+  return calls;
+};
+
+const openers = (count: number) => Array.from({ length: count }, () => '```javascript').join('\n');
+
+const blocks = (count: number) => Array.from({ length: count }, () => '```\nx\n```').join('\n');
+
 describe('rich composer Markdown', () => {
   it('UIC-MESSAGE-COMPOSER-4.2 keeps draft text intact when imported pill offsets are invalid', () => {
     const text = 'Say @Jo now';
@@ -107,17 +120,6 @@ describe('rich composer Markdown', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.2 reads unclosed fences, many small blocks and many tokens in linear work', () => {
-    /** The line tests a parse runs, which grow with the text when no line is searched again. */
-    const countLineTests = (text: string, tokens: MessageComposerMessage['tokens'] = []) => {
-      const test = vi.spyOn(RegExp.prototype, 'test');
-      parseComposerMessage({ text, tokens });
-      const calls = test.mock.calls.length;
-      test.mockRestore();
-      return calls;
-    };
-    const openers = (count: number) =>
-      Array.from({ length: count }, () => '```javascript').join('\n');
-    const blocks = (count: number) => Array.from({ length: count }, () => '```\nx\n```').join('\n');
     for (const make of [openers, blocks]) {
       const small = countLineTests(make(2000));
       expect(countLineTests(make(4000))).toBeLessThanOrEqual(small * 2 + 2);

@@ -16,6 +16,36 @@ async function openPicker(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('dialog');
 }
 
+function Controlled() {
+  const [format, setFormat] = useState<ColorFieldFormat>('rgb');
+  return (
+    <>
+      <ColorField
+        label="Accent"
+        defaultValue="#336699"
+        format="hex"
+        formats={['hex', 'rgb']}
+        onFormatChange={setFormat}
+      />
+      <output>{format}</output>
+    </>
+  );
+}
+
+const messageText = () => document.querySelector('.ui-field__message')?.textContent ?? '';
+
+async function typeHex(text: string, props: { allowsTyping?: boolean } = {}) {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<ColorField label="Accent" defaultValue="#336699" onChange={onChange} {...props} />);
+  const dialog = await openPicker(user);
+  const hex = within(dialog).getByRole('textbox', { name: 'Hex color' });
+  await user.clear(hex);
+  if (text) await user.type(hex, text);
+  await user.keyboard('{Enter}');
+  return { user, hex, onChange, dialog };
+}
+
 describe('ColorField formats and channels', () => {
   it('UIC-COLOR-FIELD-3.1 writes alpha and adds an alpha slider and input', async () => {
     const user = userEvent.setup();
@@ -229,21 +259,6 @@ describe('ColorField formats and channels', () => {
 
   it('UIC-COLOR-FIELD-3.3 keeps a controlled format and draws no choice for one format', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [format, setFormat] = useState<ColorFieldFormat>('rgb');
-      return (
-        <>
-          <ColorField
-            label="Accent"
-            defaultValue="#336699"
-            format="hex"
-            formats={['hex', 'rgb']}
-            onFormatChange={setFormat}
-          />
-          <output>{format}</output>
-        </>
-      );
-    }
     const { unmount } = render(<Controlled />);
     const dialog = await openPicker(user);
     await user.click(within(dialog).getByRole('radio', { name: 'RGB' }));
@@ -278,20 +293,6 @@ describe('ColorField formats and channels', () => {
   });
 
   describe('hex input text', () => {
-    const messageText = () => document.querySelector('.ui-field__message')?.textContent ?? '';
-
-    async function typeHex(text: string, props: { allowsTyping?: boolean } = {}) {
-      const user = userEvent.setup();
-      const onChange = vi.fn();
-      render(<ColorField label="Accent" defaultValue="#336699" onChange={onChange} {...props} />);
-      const dialog = await openPicker(user);
-      const hex = within(dialog).getByRole('textbox', { name: 'Hex color' });
-      await user.clear(hex);
-      if (text) await user.type(hex, text);
-      await user.keyboard('{Enter}');
-      return { user, hex, onChange, dialog };
-    }
-
     for (const [text, stored] of [
       ['rgb(1, 2, 3)', '#010203'],
       ['rgb(1 2 3)', '#010203'],

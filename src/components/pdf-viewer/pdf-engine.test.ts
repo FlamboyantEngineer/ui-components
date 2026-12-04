@@ -14,10 +14,11 @@ function acceptEngine<V extends PdfViewport, C extends PdfTextContent>(engine: P
   return engine;
 }
 
+// Compiles only while the real module satisfies the structural contract.
+const check = (engine: typeof Pdfjs) => acceptEngine(engine);
+
 describe('PDF engine contract', () => {
   it('UIC-PDF-VIEWER-1.1 is satisfied by the engine module itself', () => {
-    // Compiles only while the real module satisfies the structural contract.
-    const check = (engine: typeof Pdfjs) => acceptEngine(engine);
     expect(check).toBeTypeOf('function');
   });
 

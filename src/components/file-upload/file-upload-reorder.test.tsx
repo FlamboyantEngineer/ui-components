@@ -57,6 +57,8 @@ function names() {
     .map((row) => row.querySelector('.ui-file-upload__file-name')?.textContent);
 }
 
+const ids = (moved: FileUploadItem[]) => moved.map(({ id }) => id);
+
 describe('FileUpload reordering', () => {
   beforeEach(() => vi.stubGlobal('DataTransfer', undefined));
 
@@ -138,7 +140,6 @@ describe('FileUpload reordering', () => {
 
   it('UIC-FILE-UPLOAD-3.10 applies a move to a list, leaving it unchanged for unknown files', () => {
     const files = list();
-    const ids = (moved: FileUploadItem[]) => moved.map(({ id }) => id);
     expect(
       ids(moveFileUploadItem(files, { id: 'three', targetId: 1, position: 'before' })),
     ).toEqual(['three', 1, '1']);

@@ -52,6 +52,39 @@ function editor(name: string): HTMLElement {
   return screen.getByRole('textbox', { name: `Editor ${name}` });
 }
 
+function Scoped({ slots }: { slots: string[] }) {
+  return (
+    <ProjectionProvider>
+      <ProjectionOutlet slot="tools" />
+      <ProjectionProvider slots={slots}>
+        <Editor name="A" />
+      </ProjectionProvider>
+      <Editor name="B" />
+    </ProjectionProvider>
+  );
+}
+
+function Counter() {
+  return (
+    <ProjectionProvider>
+      <ProjectionOutlet slot="tools" />
+      <Updating />
+    </ProjectionProvider>
+  );
+}
+
+function Updating() {
+  const [count, setCount] = useState(0);
+  return (
+    <ProjectionContent slot="tools">
+      <input aria-label="Editor A" defaultValue="A" />
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Updated {count}
+      </button>
+    </ProjectionContent>
+  );
+}
+
 describe('Projection publisher identity', () => {
   it.each([false, true])(
     'UIC-PROJECTION-1.9 never hands one publisher state to another that takes over or yields (hook path: %s)',
@@ -70,17 +103,6 @@ describe('Projection publisher identity', () => {
 
   it('UIC-PROJECTION-1.4 UIC-PROJECTION-1.7 preserves publisher order when a different slot changes owner', async () => {
     const user = userEvent.setup();
-    function Scoped({ slots }: { slots: string[] }) {
-      return (
-        <ProjectionProvider>
-          <ProjectionOutlet slot="tools" />
-          <ProjectionProvider slots={slots}>
-            <Editor name="A" />
-          </ProjectionProvider>
-          <Editor name="B" />
-        </ProjectionProvider>
-      );
-    }
     const { rerender } = render(<Scoped slots={['caption']} />);
     await user.type(editor('B'), ' draft');
     rerender(<Scoped slots={['caption', 'status']} />);
@@ -89,25 +111,6 @@ describe('Projection publisher identity', () => {
 
   it('UIC-PROJECTION-1.9 keeps a publisher state across its own updates', async () => {
     const user = userEvent.setup();
-    function Counter() {
-      return (
-        <ProjectionProvider>
-          <ProjectionOutlet slot="tools" />
-          <Updating />
-        </ProjectionProvider>
-      );
-    }
-    function Updating() {
-      const [count, setCount] = useState(0);
-      return (
-        <ProjectionContent slot="tools">
-          <input aria-label="Editor A" defaultValue="A" />
-          <button type="button" onClick={() => setCount(count + 1)}>
-            Updated {count}
-          </button>
-        </ProjectionContent>
-      );
-    }
     render(<Counter />);
     await user.type(editor('A'), ' draft');
     await user.click(screen.getByRole('button', { name: 'Updated 0' }));

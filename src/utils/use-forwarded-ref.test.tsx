@@ -21,6 +21,11 @@ function Probe({
   );
 }
 
+function Box({ forwarded }: { forwarded: Ref<HTMLDivElement> }) {
+  const [, setRef] = useForwardedRef(forwarded);
+  return <div ref={setRef} />;
+}
+
 describe('useForwardedRef', () => {
   it('UIC-COMPOSITION-2.2 fills its own ref and the caller ref object or callback', () => {
     const onOwn = vi.fn();
@@ -43,10 +48,6 @@ describe('useForwardedRef', () => {
       void node;
       return cleanup;
     });
-    function Box({ forwarded }: { forwarded: Ref<HTMLDivElement> }) {
-      const [, setRef] = useForwardedRef(forwarded);
-      return <div ref={setRef} />;
-    }
     const { unmount } = render(<Box forwarded={setup} />);
     expect(setup).toHaveBeenCalledTimes(1);
     unmount();

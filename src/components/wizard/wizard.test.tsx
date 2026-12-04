@@ -49,6 +49,30 @@ async function passCity() {
   await userEvent.click(action('Next'));
 }
 
+function TripModal() {
+  const [finished, setFinished] = useState(false);
+  return (
+    <>
+      <DialogTrigger>
+        <Button>Plan a trip</Button>
+        <Dialog title="Plan a trip">
+          {({ close }) => (
+            <Wizard
+              steps={tripSteps()}
+              onCancel={close}
+              onFinish={() => {
+                setFinished(true);
+                close();
+              }}
+            />
+          )}
+        </Dialog>
+      </DialogTrigger>
+      {finished ? <p>Trip booked</p> : null}
+    </>
+  );
+}
+
 describe('Wizard', () => {
   it('UIC-WIZARD-2.1 keeps numeric and text step IDs separate when replacing an uncontrolled field', async () => {
     const user = userEvent.setup();
@@ -711,29 +735,6 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-3.2 works as the body of a modal', async () => {
-    function TripModal() {
-      const [finished, setFinished] = useState(false);
-      return (
-        <>
-          <DialogTrigger>
-            <Button>Plan a trip</Button>
-            <Dialog title="Plan a trip">
-              {({ close }) => (
-                <Wizard
-                  steps={tripSteps()}
-                  onCancel={close}
-                  onFinish={() => {
-                    setFinished(true);
-                    close();
-                  }}
-                />
-              )}
-            </Dialog>
-          </DialogTrigger>
-          {finished ? <p>Trip booked</p> : null}
-        </>
-      );
-    }
     render(<TripModal />);
     await userEvent.click(action('Plan a trip'));
     const dialog = screen.getByRole('dialog', { name: 'Plan a trip' });

@@ -21,21 +21,46 @@ function HostChip(props: Omit<AnchoredTooltipProps, 'anchor' | 'content'>) {
   );
 }
 
+function DialogHint() {
+  const anchor = useRef<HTMLSpanElement>(null);
+  return (
+    <>
+      <Dialog isOpen title="Build details" cancelAction={{ label: 'Close' }}>
+        <span ref={anchor} role="status" aria-label="Build status">
+          Passing
+        </span>
+      </Dialog>
+      <AnchoredTooltip isOpen anchor={anchor} content="All checks passed" />
+    </>
+  );
+}
+
+function Shape({ isShown }: { isShown: boolean }) {
+  const [circle, setCircle] = useState<SVGCircleElement | null>(null);
+  return (
+    <svg aria-label="Chart">
+      <circle ref={setCircle} r={4} />
+      {isShown ? <AnchoredTooltip isOpen anchor={circle} content="Peak" variant="info" /> : null}
+    </svg>
+  );
+}
+
+function Swapped({ shown }: { shown: 'first' | 'second' | 'none' }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      {shown === 'none' ? null : (
+        <button key={shown} ref={ref} type="button">
+          {shown}
+        </button>
+      )}
+      <AnchoredTooltip isOpen anchor={ref} id="swap-hint" content="Swap hint" />
+    </>
+  );
+}
+
 describe('AnchoredTooltip', () => {
   it('UIC-TOOLTIP-1.5 keeps a modal anchor hint outside the inert background', async () => {
-    function DialogHint() {
-      const anchor = useRef<HTMLSpanElement>(null);
-      return (
-        <>
-          <Dialog isOpen title="Build details" cancelAction={{ label: 'Close' }}>
-            <span ref={anchor} role="status" aria-label="Build status">
-              Passing
-            </span>
-          </Dialog>
-          <AnchoredTooltip isOpen anchor={anchor} content="All checks passed" />
-        </>
-      );
-    }
     render(<DialogHint />);
     const panel = await screen.findByRole('tooltip');
     expect(panel.closest('[inert], [aria-hidden="true"]')).toBeNull();
@@ -74,17 +99,6 @@ describe('AnchoredTooltip', () => {
   });
 
   it('UIC-TOOLTIP-2.1 UIC-TOOLTIP-2.4 points at an SVG element and cleans up when unmounted open', () => {
-    function Shape({ isShown }: { isShown: boolean }) {
-      const [circle, setCircle] = useState<SVGCircleElement | null>(null);
-      return (
-        <svg aria-label="Chart">
-          <circle ref={setCircle} r={4} />
-          {isShown ? (
-            <AnchoredTooltip isOpen anchor={circle} content="Peak" variant="info" />
-          ) : null}
-        </svg>
-      );
-    }
     const { rerender } = render(<Shape isShown />);
     expect(screen.getByRole('tooltip')).toHaveAttribute('data-variant', 'info');
     const circle = document.querySelector('circle');
@@ -141,19 +155,6 @@ describe('AnchoredTooltip', () => {
   });
 
   it('UIC-TOOLTIP-2.4 follows a stable ref to a replacement element and back from removal', async () => {
-    function Swapped({ shown }: { shown: 'first' | 'second' | 'none' }) {
-      const ref = useRef<HTMLButtonElement>(null);
-      return (
-        <>
-          {shown === 'none' ? null : (
-            <button key={shown} ref={ref} type="button">
-              {shown}
-            </button>
-          )}
-          <AnchoredTooltip isOpen anchor={ref} id="swap-hint" content="Swap hint" />
-        </>
-      );
-    }
     const { rerender } = render(<Swapped shown="first" />);
     const first = screen.getByRole('button', { name: 'first' });
     expect(first).toHaveAttribute('aria-describedby', 'swap-hint');

@@ -18,6 +18,20 @@ const statusTexts: Record<ChatToolCallStatus, [string, string]> = {
   cancelled: ['Cancelled', 'x-circle'],
 };
 
+function Controlled() {
+  const [isExpanded, setIsExpanded] = useState(false);
+  return (
+    <ChatToolCall
+      id="call"
+      name="delete_file"
+      status="succeeded"
+      result="Removed"
+      isExpanded={isExpanded}
+      onExpandedChange={setIsExpanded}
+    />
+  );
+}
+
 describe('ChatToolCall', () => {
   it('UIC-CHAT-39.8 publishes its variant, a card by default', () => {
     const { container, rerender } = render(
@@ -442,19 +456,6 @@ describe('ChatToolCall', () => {
 
   it('UIC-CHAT-41.1 hands controlled state back to the caller', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [isExpanded, setIsExpanded] = useState(false);
-      return (
-        <ChatToolCall
-          id="call"
-          name="delete_file"
-          status="succeeded"
-          result="Removed"
-          isExpanded={isExpanded}
-          onExpandedChange={setIsExpanded}
-        />
-      );
-    }
     const { container } = render(<Controlled />);
     await user.click(getToolCallTrigger(container));
     expect(getToolCallTrigger(container)).toHaveAttribute('aria-expanded', 'true');

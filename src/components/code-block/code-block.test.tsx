@@ -20,6 +20,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const commentTokens = (source: string): CodeToken[] => [
+  { text: source.slice(0, 17), type: 'comment' },
+  ...tokenize(source.slice(17)),
+];
+
 describe('CodeBlock', () => {
   it('UIC-CODE-BLOCK-1.1 UIC-CODE-BLOCK-1.2 heads the code with its language in a named group', () => {
     const { container } = render(<CodeBlock code={snippet} language="ts" />);
@@ -343,10 +348,6 @@ describe('CodeBlock', () => {
   it('UIC-CODE-BLOCK-1.5 numbers each line outside the text and copies only the code', async () => {
     const user = userEvent.setup();
     const code = '/* one\n   two */\n\n  const a = 12;\n';
-    const commentTokens = (source: string): CodeToken[] => [
-      { text: source.slice(0, 17), type: 'comment' },
-      ...tokenize(source.slice(17)),
-    ];
     const { container } = render(
       <CodeBlock code={code} tokenize={commentTokens} lineNumbers onApply={() => undefined} />,
     );

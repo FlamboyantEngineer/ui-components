@@ -24,6 +24,19 @@ function formValue(name: string) {
   return new FormData(screen.getByRole<HTMLFormElement>('form')).get(name);
 }
 
+function Controlled() {
+  const [value, setValue] = useState('');
+  return (
+    <>
+      <MaskedTextField label="Reference" mask="AAA-9999" value={value} onChange={setValue} />
+      <button type="button" onClick={() => setValue('xyz9876')}>
+        Fill
+      </button>
+      <output>{value}</output>
+    </>
+  );
+}
+
 describe('MaskedTextField', () => {
   it('UIC-MASKED-TEXT-FIELD-1.1 is a text field with a mask placeholder and a numeric keyboard', () => {
     const { container } = render(<Phone />);
@@ -99,18 +112,6 @@ describe('MaskedTextField', () => {
 
   it('UIC-MASKED-TEXT-FIELD-2.3 reads a pasted formatted value and a controlled replacement', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState('');
-      return (
-        <>
-          <MaskedTextField label="Reference" mask="AAA-9999" value={value} onChange={setValue} />
-          <button type="button" onClick={() => setValue('xyz9876')}>
-            Fill
-          </button>
-          <output>{value}</output>
-        </>
-      );
-    }
     render(<Controlled />);
     const input = textbox('Reference');
     expect(input).not.toHaveAttribute('inputmode');

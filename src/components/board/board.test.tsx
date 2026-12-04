@@ -125,6 +125,8 @@ const cardNames = (name: string) =>
     .queryAllByRole('row')
     .map((row) => row.textContent);
 
+const soup = () => screen.getByRole('row', { name: 'Make soup' });
+
 describe('Board', () => {
   it('UIC-BOARD-1.1 returns focus to a control in a card as its menu closes', async () => {
     const user = userEvent.setup();
@@ -447,7 +449,6 @@ describe('Board', () => {
     const onMove = vi.fn<(move: BoardMove) => void>();
     render(<MovingBoard lanes={lanes} onMove={onMove} />);
     const user = userEvent.setup();
-    const soup = () => screen.getByRole('row', { name: 'Make soup' });
     expect(soup()).toHaveAttribute(
       'aria-keyshortcuts',
       'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight',
@@ -691,11 +692,13 @@ describe('Board', () => {
   });
 });
 
+const getColumn = (task: Task) => task.column;
+
+const getTextValue = (task: Task) => task.title;
+
 describe('Board memoization (UIC-BOARD-1.11)', () => {
   it('renders no card again when its parent renders with the same props', () => {
     const renderCard = vi.fn((task: Task) => task.title);
-    const getColumn = (task: Task) => task.column;
-    const getTextValue = (task: Task) => task.title;
     const element = (items: Task[]) => (
       <Board
         aria-label="Kitchen"

@@ -14,6 +14,13 @@ function readout(container: HTMLElement) {
   return container.querySelector('.ui-grid-size-picker__readout');
 }
 
+const picker = (max: number) => (
+  <>
+    <GridSizePicker onSelect={() => {}} maxRows={max} maxColumns={max} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('GridSizePicker', () => {
   it('UIC-GRID-SIZE-PICKER-1.1 UIC-GRID-SIZE-PICKER-2.4 renders a named grid of rows and cells with a readout', () => {
     const { container } = render(
@@ -286,12 +293,6 @@ describe('GridSizePicker', () => {
 
   it('UIC-GRID-SIZE-PICKER-2.5 does not take focus when the picker was not focused', async () => {
     const user = userEvent.setup();
-    const picker = (max: number) => (
-      <>
-        <GridSizePicker onSelect={() => {}} maxRows={max} maxColumns={max} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
     const { rerender } = render(picker(5));
     await user.hover(cell(5, 5));
     await user.click(cell(5, 5));

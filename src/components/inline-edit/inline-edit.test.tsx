@@ -30,6 +30,47 @@ function Saved(props: Omit<InlineEditProps, 'value' | 'onSave'> & { initial?: st
 const read = () => screen.getByRole('button', { name: /^Edit Title/ });
 const textbox = () => screen.getByRole('textbox', { name: 'Title' });
 
+/** A custom editor whose buttons commit chosen values and change the value being edited. */
+function ChoiceEditor({
+  onSave,
+  value = 'start',
+}: {
+  onSave: (next: string | null) => Promise<unknown> | undefined;
+  value?: string | null;
+}) {
+  return (
+    <InlineEdit<string | null>
+      label="Title"
+      value={value}
+      onSave={onSave}
+      defaultEditing
+      renderValue={(saved) => saved ?? 'none'}
+      renderEditor={({ value: current, onChange, commit }) => (
+        <>
+          <output aria-label="Draft">{String(current)}</output>
+          <button type="button" onClick={() => commit('first')}>
+            Commit first
+          </button>
+          <button type="button" onClick={() => commit('second')}>
+            Commit second
+          </button>
+          <button type="button" onClick={() => commit(null)}>
+            Commit none
+          </button>
+          <button type="button" onClick={() => commit()}>
+            Commit draft
+          </button>
+          <button type="button" onClick={() => onChange('third')}>
+            Type third
+          </button>
+        </>
+      )}
+    />
+  );
+}
+
+const draft = () => screen.getByRole('status', { name: 'Draft' });
+
 describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.9 shows the value in a read view button', () => {
     const { container, rerender } = render(
@@ -531,47 +572,6 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(read()).toHaveTextContent('first edit extra more');
     expect(read()).toHaveFocus();
   });
-
-  /** A custom editor whose buttons commit chosen values and change the value being edited. */
-  function ChoiceEditor({
-    onSave,
-    value = 'start',
-  }: {
-    onSave: (next: string | null) => Promise<unknown> | undefined;
-    value?: string | null;
-  }) {
-    return (
-      <InlineEdit<string | null>
-        label="Title"
-        value={value}
-        onSave={onSave}
-        defaultEditing
-        renderValue={(saved) => saved ?? 'none'}
-        renderEditor={({ value: current, onChange, commit }) => (
-          <>
-            <output aria-label="Draft">{String(current)}</output>
-            <button type="button" onClick={() => commit('first')}>
-              Commit first
-            </button>
-            <button type="button" onClick={() => commit('second')}>
-              Commit second
-            </button>
-            <button type="button" onClick={() => commit(null)}>
-              Commit none
-            </button>
-            <button type="button" onClick={() => commit()}>
-              Commit draft
-            </button>
-            <button type="button" onClick={() => onChange('third')}>
-              Type third
-            </button>
-          </>
-        )}
-      />
-    );
-  }
-
-  const draft = () => screen.getByRole('status', { name: 'Draft' });
 
   it('UIC-INLINE-EDIT-1.6 keeps an edit made after a queued commit when the queue runs', async () => {
     const user = userEvent.setup();

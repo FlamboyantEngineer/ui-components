@@ -10,6 +10,25 @@ const box = (bar: { x: number; y: number; width: number; height: number }) => [
   bar.height,
 ];
 
+const large = (
+  series: Array<{ id: number; values: number[] }>,
+  options: Partial<BarGeometryInput> = {},
+) =>
+  resolveBarGeometry({
+    categories: ['A', 'B'],
+    series: series.map(({ id, values }) => ({ series: id, id, values })),
+    layout: 'stacked',
+    orientation: 'vertical',
+    width: 220,
+    height: 120,
+    margin,
+    locale: 'en-US',
+    ...options,
+  });
+
+const isFiniteBox = (bar: { x: number; y: number; width: number; height: number }) =>
+  box(bar).every(Number.isFinite);
+
 describe('resolveBarGeometry', () => {
   it('UIC-CHART-5.1 UIC-CHART-5.2 splits each band between grouped series from zero', () => {
     const input: BarGeometryInput = {
@@ -76,24 +95,6 @@ describe('resolveBarGeometry', () => {
     expect(geometry.values.domain).toEqual([0, 1]);
     expect(geometry.values.ticks().at(-1)?.label).toBe('100%');
   });
-
-  const large = (
-    series: Array<{ id: number; values: number[] }>,
-    options: Partial<BarGeometryInput> = {},
-  ) =>
-    resolveBarGeometry({
-      categories: ['A', 'B'],
-      series: series.map(({ id, values }) => ({ series: id, id, values })),
-      layout: 'stacked',
-      orientation: 'vertical',
-      width: 220,
-      height: 120,
-      margin,
-      locale: 'en-US',
-      ...options,
-    });
-  const isFiniteBox = (bar: { x: number; y: number; width: number; height: number }) =>
-    box(bar).every(Number.isFinite);
 
   it('UIC-CHART-5.1 stacks values whose total passes the largest number in proportion', () => {
     const geometry = large([

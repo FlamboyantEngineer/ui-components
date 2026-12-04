@@ -90,16 +90,23 @@ const dirtyState = () => screen.getByRole('status', { name: 'Dirty' });
 const actionNames = () =>
   [...document.querySelectorAll('.ui-dialog__actions button')].map((button) => button.textContent);
 
+function Editor({ isDirty, isMounted }: { isDirty: boolean; isMounted: boolean }) {
+  return (
+    <>
+      {isMounted ? <Source isDirty={isDirty} label="Profile" /> : null}
+      <Source isDirty={false} label="Address" />
+    </>
+  );
+}
+
+const unload = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
 describe('UnsavedChangesGuard', () => {
   it('UIC-UNSAVED-CHANGES-GUARD-1.1 UIC-UNSAVED-CHANGES-GUARD-1.2 tracks registered sources while mounted', () => {
-    function Editor({ isDirty, isMounted }: { isDirty: boolean; isMounted: boolean }) {
-      return (
-        <>
-          {isMounted ? <Source isDirty={isDirty} label="Profile" /> : null}
-          <Source isDirty={false} label="Address" />
-        </>
-      );
-    }
     const { rerender } = render(
       <UnsavedChangesGuard>
         <Editor isDirty={false} isMounted />
@@ -132,11 +139,6 @@ describe('UnsavedChangesGuard', () => {
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-1.3 asks the browser to confirm closing the page while dirty', () => {
-    const unload = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
     const { rerender, unmount } = render(
       <UnsavedChangesGuard>
         <Source isDirty={false} />

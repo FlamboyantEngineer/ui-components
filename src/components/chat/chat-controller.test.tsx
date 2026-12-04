@@ -19,6 +19,11 @@ import { ChatToolCall } from './chat-tool-call.js';
 
 afterEach(() => vi.useRealTimers());
 
+const silent: ChatSendFunction = () => {
+  const thrown: unknown = 'nope';
+  throw thrown;
+};
+
 describe('useChatController runs', () => {
   it('UIC-CHAT-12.5 admits pending follow-ups directly to the queue without a transient transcript message', () => {
     const { result } = renderController();
@@ -191,11 +196,6 @@ describe('useChatController runs', () => {
     act(() => result.current.send('Plan dinner'));
     await settle();
     expect(result.current.messages[1]).toMatchObject({ status: 'error', error: 'Network down.' });
-
-    const silent: ChatSendFunction = () => {
-      const thrown: unknown = 'nope';
-      throw thrown;
-    };
     const view = renderController({ send: silent });
     act(() => view.result.current.send('Plan dinner'));
     await settle();

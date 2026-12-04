@@ -32,6 +32,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const drawsLine = () =>
+  vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
+
 // Full field and button trees driven by userEvent are slow in jsdom on a busy machine.
 describe('MergeView', { timeout: 15_000 }, () => {
   it('UIC-MERGE-VIEW-1.1 draws our side, the base, their side and the result as named panes', () => {
@@ -339,8 +342,6 @@ describe('MergeView', { timeout: 15_000 }, () => {
 
   it('UIC-MERGE-VIEW-2.4 does not redraw the input sides while a result is typed', async () => {
     const user = userEvent.setup();
-    const drawsLine = () =>
-      vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
     render(<MergeView base={base} ours={ours} theirs={theirs} />);
     const editor = within(
       screen.getByRole('group', { name: 'Conflict 1 of 1' }),

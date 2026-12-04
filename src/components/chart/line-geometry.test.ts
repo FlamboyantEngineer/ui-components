@@ -14,6 +14,10 @@ const base = {
   locale: 'en-US',
 } satisfies Partial<LineGeometryInput>;
 
+// 100 pixels wide: 201 points is dense, 200 is not.
+const run = (count: number) =>
+  Array.from({ length: count }, (_, x) => ({ x: x / count, y: (x * 7) % 11 }));
+
 describe('resolveLineGeometry', () => {
   it('UIC-CHART-6.3 spans a large series without a function-argument limit', () => {
     const input = {
@@ -271,9 +275,6 @@ describe('resolveLineGeometry', () => {
     expect(reads).toBeLessThanOrEqual(count * 4);
   });
   it('UIC-CHART-6.6 by itself draws a dense run within four points per pixel column, keeping identities', () => {
-    // 100 pixels wide: 201 points is dense, 200 is not.
-    const run = (count: number) =>
-      Array.from({ length: count }, (_, x) => ({ x: x / count, y: (x * 7) % 11 }));
     const lay = (count: number, downsample?: boolean) =>
       resolveLineGeometry({
         ...base,

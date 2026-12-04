@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { isShallowEqual } from './is-shallow-equal.js';
 import { useEqualValue } from './use-equal-value.js';
 
+const run = () => 'ran';
+
 describe('useEqualValue', () => {
   it('keeps the first value while equal and takes the next one otherwise', () => {
     const { result, rerender } = renderHook(({ value }) => useEqualValue(value, isShallowEqual), {
@@ -19,7 +21,6 @@ describe('useEqualValue', () => {
   });
 
   it('keeps functions, which a lazy initial state would call, as values', () => {
-    const run = () => 'ran';
     const { result } = renderHook(() => useEqualValue(run, () => false));
     expect(result.current).toBe(run);
   });

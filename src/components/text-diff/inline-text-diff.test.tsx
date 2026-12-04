@@ -109,6 +109,10 @@ describe('word changes', () => {
   });
 });
 
+/** Matches the whole text content, not a part of it. */
+const exactly = (text: string) =>
+  new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
+
 describe('InlineTextDiff', () => {
   it('UIC-TEXT-DIFF-5.1 renders removed and added runs as del and ins in reading order', () => {
     const { container } = render(
@@ -159,10 +163,6 @@ describe('InlineTextDiff', () => {
     expect(root).toHaveAttribute('data-testid', 'probe');
     expectHooksMatchSpec(container, 'TEXT-DIFF', { slots: ['ui-inline-text-diff__added'] });
   });
-
-  /** Matches the whole text content, not a part of it. */
-  const exactly = (text: string) =>
-    new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
 
   it('UIC-TEXT-DIFF-5.4 shows the final text without marks, from the segments or finalText', () => {
     const cases: Array<[string, string]> = [

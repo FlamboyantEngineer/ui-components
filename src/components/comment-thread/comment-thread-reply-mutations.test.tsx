@@ -52,6 +52,8 @@ async function startDelete(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('alertdialog', { name: 'Delete comment' });
 }
 
+const renderEditor = () => <input aria-label="Rich edit" />;
+
 describe('CommentThreadReply permissions', () => {
   it('UIC-COMMENT-THREAD-2.7 ends the editor when Edit is withdrawn, and keeps it ended', async () => {
     const user = userEvent.setup();
@@ -72,7 +74,6 @@ describe('CommentThreadReply permissions', () => {
   it('UIC-COMMENT-THREAD-2.7 ends a caller editor when the thread turns read-only and back', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    const renderEditor = () => <input aria-label="Rich edit" />;
     const { rerender } = render(<Reply onEdit={onEdit} renderEditor={renderEditor} />);
     await user.click(menuButton());
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));

@@ -21,6 +21,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const form = (variant: BooleanFieldVariant, value: boolean | null) => {
+  const { container, unmount } = render(
+    <form>
+      <BooleanField label="Ripe" name="ripe" variant={variant} value={value} />
+    </form>,
+  );
+  const data = new FormData(elementOf(container.querySelector('form'), 'HTMLFormElement'));
+  unmount();
+  return data.getAll('ripe');
+};
+
 describe('BooleanField', () => {
   it('UIC-BOOLEAN-FIELD-1.1 is a field that starts false and publishes its value', async () => {
     const user = userEvent.setup();
@@ -173,16 +184,6 @@ describe('BooleanField', () => {
   });
 
   it('UIC-BOOLEAN-FIELD-1.5 submits true or false whatever the variant, and nothing while unset or disabled', () => {
-    const form = (variant: BooleanFieldVariant, value: boolean | null) => {
-      const { container, unmount } = render(
-        <form>
-          <BooleanField label="Ripe" name="ripe" variant={variant} value={value} />
-        </form>,
-      );
-      const data = new FormData(elementOf(container.querySelector('form'), 'HTMLFormElement'));
-      unmount();
-      return data.getAll('ripe');
-    };
     const variants: BooleanFieldVariant[] = [
       'checkbox',
       'switch',

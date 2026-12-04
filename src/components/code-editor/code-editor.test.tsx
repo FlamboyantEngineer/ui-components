@@ -65,6 +65,8 @@ function highlight(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-code-editor__highlight');
 }
 
+const active = () => screen.getByRole('option', { selected: true }).textContent;
+
 describe('CodeEditor', () => {
   it('UIC-CODE-EDITOR-1.1 keeps a rejected edit’s caret out of a replacement source', async () => {
     const user = userEvent.setup();
@@ -619,7 +621,6 @@ describe('CodeEditor', () => {
     await user.type(input, 'fruit.');
     await screen.findByRole('listbox');
     onKeyDown.mockClear();
-    const active = () => screen.getByRole('option', { selected: true }).textContent;
     expect(active()).toContain('fruit.apple');
     await user.keyboard('{ArrowDown}');
     expect(active()).toBe('fruit.apricot');

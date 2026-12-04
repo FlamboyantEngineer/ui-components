@@ -47,6 +47,10 @@ function FruitSection(props: ListViewSectionProps<(typeof fruit)[number]>) {
   return <ListViewSection {...props} />;
 }
 
+function CustomRow({ id }: { id: string }) {
+  return <ListViewItem id={id} title={`Row ${id}`} />;
+}
+
 describe('ListView', () => {
   it('UIC-LIST-ROW-3.1 returns focus to a trailing control as its menu closes', async () => {
     const user = userEvent.setup();
@@ -282,9 +286,6 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.1 leaves custom row props unchanged', () => {
-    function CustomRow({ id }: { id: string }) {
-      return <ListViewItem id={id} title={`Row ${id}`} />;
-    }
     render(
       <ListView aria-label="Custom rows">
         <CustomRow id="readable" />

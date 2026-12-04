@@ -29,6 +29,9 @@ const edges: DiagramEdge[] = [
   { id: 'e4', source: 'hub', target: 'hub' },
 ];
 
+const find = (id: string, direction: 'up' | 'down' | 'left' | 'right') =>
+  findConnectedNode({ id, direction, nodes, edges });
+
 describe('diagram model', () => {
   it('UIC-DIAGRAM-CANVAS-1.2 sizes nodes by default and bounds them', () => {
     expect(resolveNodeRect(requireDefined(nodes[0]))).toEqual({
@@ -107,8 +110,6 @@ describe('diagram model', () => {
   });
 
   it('UIC-DIAGRAM-CANVAS-6.3 finds the connected node closest in a direction', () => {
-    const find = (id: string, direction: 'up' | 'down' | 'left' | 'right') =>
-      findConnectedNode({ id, direction, nodes, edges });
     expect(find('hub', 'right')).toBe('east');
     expect(find('hub', 'up')).toBe('north');
     expect(find('hub', 'down')).toBe('south');

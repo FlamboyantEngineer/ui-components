@@ -13,6 +13,8 @@ import {
   TraceTitle,
 } from './index.js';
 
+const lineOf = (item: HTMLElement | undefined) => item?.querySelector('.ui-trace__line');
+
 it('UIC-TRACE-1.1 lays out lines with their status, icon, title and description', () => {
   const { container } = render(
     <Trace role="list" aria-label="Steps" data-testid="trace">
@@ -44,7 +46,6 @@ it('UIC-TRACE-1.1 lays out lines with their status, icon, title and description'
   const trace = screen.getByRole('list', { name: 'Steps' });
   expect(trace).toHaveAttribute('data-testid', 'trace');
   const [done, failed, running, pending] = within(trace).getAllByRole('listitem');
-  const lineOf = (item: HTMLElement | undefined) => item?.querySelector('.ui-trace__line');
   expect(lineOf(done)).not.toHaveAttribute('data-status');
   expect(lineOf(failed)).toHaveAttribute('data-status', 'error');
   expect(lineOf(running)).toHaveAttribute('data-status', 'running');

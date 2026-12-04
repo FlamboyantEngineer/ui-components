@@ -40,6 +40,8 @@ const entries: CommandPaletteEntry[] = [
   },
 ];
 
+const exact = (text: string, input: string) => text === input;
+
 describe('command palette entries', () => {
   it('UIC-COMMAND-PALETTE-2.7 finds a command by a keyword it does not show', () => {
     expect(labels(rankCommands(entries, { query: 'appear', match }))).toEqual(['Change theme']);
@@ -91,7 +93,6 @@ describe('command palette entries', () => {
   });
 
   it('UIC-COMMAND-PALETTE-2.7 lets a filter keep or drop by label and keywords, in the given order', () => {
-    const exact = (text: string, input: string) => text === input;
     expect(labels(rankCommands(entries, { query: 'appearance', match, filter: exact }))).toEqual([
       'Change theme',
     ]);

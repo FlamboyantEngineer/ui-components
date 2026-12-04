@@ -30,6 +30,13 @@ function recordCallbacks() {
   };
 }
 
+const single: ComboboxProps['onChange'] = (value) => value;
+
+const multiple: ComboboxProps<'multiple'>['onChange'] = (keys) => keys.length;
+
+// @ts-expect-error A multiple combobox reports a list of keys, never one key.
+const wrong: ComboboxProps<'multiple'>['onChange'] = (key: string) => key;
+
 describe('Combobox change reasons', () => {
   it('UIC-COMBOBOX-6.1 UIC-COMBOBOX-6.2 tells typing from the label a pick writes, and orders the callbacks', async () => {
     const user = userEvent.setup();
@@ -205,8 +212,6 @@ describe('Combobox change reasons', () => {
   });
 
   it('UIC-COMBOBOX-6.1 takes handlers that read only the value', () => {
-    const single: ComboboxProps['onChange'] = (value) => value;
-    const multiple: ComboboxProps<'multiple'>['onChange'] = (keys) => keys.length;
     const text: ComboboxProps['onInputChange'] = (typed) => typed;
     render(
       <>
@@ -219,8 +224,6 @@ describe('Combobox change reasons', () => {
         />
       </>,
     );
-    // @ts-expect-error A multiple combobox reports a list of keys, never one key.
-    const wrong: ComboboxProps<'multiple'>['onChange'] = (key: string) => key;
     expect(wrong).toBeTypeOf('function');
   });
 });

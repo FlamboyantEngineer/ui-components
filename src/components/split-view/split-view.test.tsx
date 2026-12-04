@@ -252,40 +252,40 @@ describe('SplitView', () => {
   });
 });
 
+function persisted(storage: ReturnType<typeof createMemoryStorage>, extra = {}) {
+  return <UiProvider storage={storage}>{resizable({ persistKey: 'a', ...extra })}</UiProvider>;
+}
+
+function pixelSplit(
+  storage: ReturnType<typeof createMemoryStorage>,
+  key: string | undefined,
+  options: { ids: string[] } & Partial<Parameters<typeof SplitView>[0]>,
+) {
+  const { ids, ...extra } = options;
+  return (
+    <UiProvider storage={storage}>
+      <SplitView
+        panes={ids.map((id) => ({ id, unit: 'pixel' }))}
+        defaultSizes={[80, 160, 240]}
+        persistKey={key}
+        {...extra}
+      >
+        {ids.map((id) => (
+          <p key={id}>Pane {id}</p>
+        ))}
+      </SplitView>
+    </UiProvider>
+  );
+}
+
+function readPixelPanes(container: HTMLElement) {
+  return Array.from(container.querySelectorAll<HTMLElement>('.ui-split-view__pane'), (pane) => ({
+    id: pane.id,
+    basis: pane.style.flexBasis,
+  }));
+}
+
 describe('SplitView owners', () => {
-  function persisted(storage: ReturnType<typeof createMemoryStorage>, extra = {}) {
-    return <UiProvider storage={storage}>{resizable({ persistKey: 'a', ...extra })}</UiProvider>;
-  }
-
-  function pixelSplit(
-    storage: ReturnType<typeof createMemoryStorage>,
-    key: string | undefined,
-    options: { ids: string[] } & Partial<Parameters<typeof SplitView>[0]>,
-  ) {
-    const { ids, ...extra } = options;
-    return (
-      <UiProvider storage={storage}>
-        <SplitView
-          panes={ids.map((id) => ({ id, unit: 'pixel' }))}
-          defaultSizes={[80, 160, 240]}
-          persistKey={key}
-          {...extra}
-        >
-          {ids.map((id) => (
-            <p key={id}>Pane {id}</p>
-          ))}
-        </SplitView>
-      </UiProvider>
-    );
-  }
-
-  function readPixelPanes(container: HTMLElement) {
-    return Array.from(container.querySelectorAll<HTMLElement>('.ui-split-view__pane'), (pane) => ({
-      id: pane.id,
-      basis: pane.style.flexBasis,
-    }));
-  }
-
   describe.each(['key', 'storage'] as const)('%s changes', (change) => {
     it.each([
       { operation: 'reordered', from: ['a', 'b'], to: ['b', 'a'] },
@@ -543,24 +543,24 @@ describe('SplitView owners', () => {
   });
 });
 
-describe('SplitView reopening', () => {
-  function reopenable(ids: string[], extra: Partial<Parameters<typeof SplitView>[0]> = {}) {
-    return (
-      <SplitView
-        panes={ids.map((id) => ({ id, minSize: 10, collapsible: true }))}
-        defaultSizes={[20, 30, 50]}
-        separatorLabel={(index) => `Resize ${ids[index]}`}
-        {...extra}
-      >
-        {ids.map((id) => (
-          <button type="button" key={id}>
-            Pane {id}
-          </button>
-        ))}
-      </SplitView>
-    );
-  }
+function reopenable(ids: string[], extra: Partial<Parameters<typeof SplitView>[0]> = {}) {
+  return (
+    <SplitView
+      panes={ids.map((id) => ({ id, minSize: 10, collapsible: true }))}
+      defaultSizes={[20, 30, 50]}
+      separatorLabel={(index) => `Resize ${ids[index]}`}
+      {...extra}
+    >
+      {ids.map((id) => (
+        <button type="button" key={id}>
+          Pane {id}
+        </button>
+      ))}
+    </SplitView>
+  );
+}
 
+describe('SplitView reopening', () => {
   for (const unit of ['pixel', 'percent'] as const) {
     it(`UIC-SPLIT-VIEW-2.1 UIC-SPLIT-VIEW-2.6 UIC-SPLIT-VIEW-2.7 restores a reordered ${unit} pane by ID`, async () => {
       const user = userEvent.setup();

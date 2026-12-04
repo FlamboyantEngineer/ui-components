@@ -10,6 +10,18 @@ import { MessageComposer } from './message-composer.js';
 
 const plan = () => screen.getByRole('button', { name: 'Plan' });
 
+function Controlled() {
+  const [isPlanning, setPlanning] = useState(true);
+  return (
+    <MessageComposerToggle
+      label="Plan"
+      icon={ListTaskGlyph}
+      isSelected={isPlanning}
+      onChange={setPlanning}
+    />
+  );
+}
+
 describe('MessageComposerToggle', () => {
   it('UIC-MESSAGE-COMPOSER-8.1 flips an uncontrolled mode on each press and reports it', async () => {
     const user = userEvent.setup();
@@ -53,17 +65,6 @@ describe('MessageComposerToggle', () => {
 
   it('UIC-MESSAGE-COMPOSER-8.1 follows a controlled state and starts from defaultSelected', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [isPlanning, setPlanning] = useState(true);
-      return (
-        <MessageComposerToggle
-          label="Plan"
-          icon={ListTaskGlyph}
-          isSelected={isPlanning}
-          onChange={setPlanning}
-        />
-      );
-    }
     const { rerender } = render(<Controlled />);
     expect(plan()).toHaveAttribute('aria-pressed', 'true');
     await user.click(plan());

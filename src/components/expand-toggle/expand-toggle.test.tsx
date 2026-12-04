@@ -13,6 +13,16 @@ function glyph(element: Element) {
   return element.querySelector('[data-glyph]')?.getAttribute('data-glyph');
 }
 
+function Row() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ExpandToggle excludeFromTabOrder isExpanded={open} onExpandedChange={setOpen} />
+      <button type="button">Citrus</button>
+    </>
+  );
+}
+
 describe('ExpandToggle', () => {
   it('UIC-EXPAND-TOGGLE-1.1 toggles an uncontrolled state with the chevron and aria-expanded', async () => {
     const onExpandedChange = vi.fn();
@@ -103,15 +113,6 @@ describe('ExpandToggle', () => {
   });
 
   it('UIC-EXPAND-TOGGLE-1.4 stays out of the tab order on request and can be disabled', async () => {
-    function Row() {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <ExpandToggle excludeFromTabOrder isExpanded={open} onExpandedChange={setOpen} />
-          <button type="button">Citrus</button>
-        </>
-      );
-    }
     const { unmount } = render(<Row />);
     const toggle = screen.getByRole('button', { name: 'Expand' });
     expect(toggle).toHaveAttribute('tabindex', '-1');

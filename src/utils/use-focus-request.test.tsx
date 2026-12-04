@@ -39,6 +39,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function advanceFrames(count: number) {
+  for (let frame = 0; frame < count; frame += 1) {
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+  }
+}
+
 describe('useFocusRequest', () => {
   it('UIC-STEP-LIST-EDITOR-4.2 focuses the requested element after the render that draws it', () => {
     render(<Editor />);
@@ -196,14 +204,6 @@ describe('useFocusRequest', () => {
   });
 
   describe('ownership after the target takes focus', () => {
-    function advanceFrames(count: number) {
-      for (let frame = 0; frame < count; frame += 1) {
-        act(() => {
-          vi.advanceTimersToNextFrame();
-        });
-      }
-    }
-
     function renderLists() {
       render(
         <div>

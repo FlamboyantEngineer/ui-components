@@ -16,12 +16,13 @@ function optionTexts() {
   return screen.getAllByRole('option').map((option) => option.textContent);
 }
 
+const endOfMonth = (now: Date) =>
+  new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('sv-SE');
+
 describe('RelativeDateField presets', () => {
   it('UIC-RELATIVE-DATE-FIELD-2.2 lists caller labels and commits computed presets', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const endOfMonth = (now: Date) =>
-      new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('sv-SE');
     renderInLocale(
       <RelativeDateField
         label="Due"

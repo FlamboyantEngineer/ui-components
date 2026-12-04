@@ -41,6 +41,8 @@ const eventNames = (element: HTMLElement) =>
     plain(node.querySelector('.ui-visually-hidden')?.textContent ?? null),
   );
 
+const at = (id: string, title: string) => ({ id, title, start: '2026-11-02' });
+
 describe('CalendarView', () => {
   it('UIC-CALENDAR-VIEW-2.1 UIC-CALENDAR-VIEW-2.2 keeps numeric and text event identities in the week view', async () => {
     const user = userEvent.setup();
@@ -109,7 +111,6 @@ describe('CalendarView', () => {
   });
 
   it('UIC-CALENDAR-VIEW-2.4 hands focus to the day when a focused event moves behind the more button', () => {
-    const at = (id: string, title: string) => ({ id, title, start: '2026-11-02' });
     const props = { date: '2026-11-02', maxEvents: 2 };
     const { rerender } = render(
       <Calendar {...props} events={[at('charlie', 'Charlie'), at('delta', 'Delta')]} />,

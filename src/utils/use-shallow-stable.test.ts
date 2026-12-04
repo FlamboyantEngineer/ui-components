@@ -2,9 +2,10 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useShallowStable } from './use-shallow-stable.js';
 
+const onPress = () => undefined;
+
 describe('useShallowStable', () => {
   it('keeps the first object while every field stays the same', () => {
-    const onPress = () => undefined;
     const { result, rerender } = renderHook(({ value }) => useShallowStable(value), {
       initialProps: { value: { size: 'md', onPress } as Record<string, unknown> },
     });

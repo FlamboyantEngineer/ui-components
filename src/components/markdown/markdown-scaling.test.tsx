@@ -19,6 +19,8 @@ const sources: Readonly<Record<string, string>> = {
   'many lines': 'a\n'.repeat(100_000),
 };
 
+const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];
+
 describe('Markdown parsing time', () => {
   for (const [name, source] of Object.entries(sources)) {
     it(`UIC-MARKDOWN-1.13 parses ${name} in linear time`, () => {
@@ -60,7 +62,6 @@ describe('Markdown parsing time', () => {
       children: [{ type: 'text' }],
     });
     const label = 'x'.repeat(999);
-    const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];
     expect(defined(label)).toMatchObject({ children: [{ type: 'link', href: '/u' }] });
     expect(defined(`${label}x`)).toMatchObject({ children: [{ type: 'text' }] });
   });

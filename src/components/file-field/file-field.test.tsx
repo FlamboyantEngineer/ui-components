@@ -39,6 +39,20 @@ function Attachments(props: Partial<FileFieldProps>) {
   return <FileField label="Attachments" onSelect={() => {}} {...props} />;
 }
 
+function Edited() {
+  const [value, setValue] = useState<FileFieldItem[]>([report, song]);
+  return (
+    <Attachments
+      allowsMultiple
+      showRestoreButton
+      maxFiles={2}
+      value={value}
+      committedValue={[report, photo]}
+      onChange={setValue}
+    />
+  );
+}
+
 describe('FileField', () => {
   it('UIC-FILE-FIELD-1.3 counts files handed on until the owner lists them, through the field renders', async () => {
     const user = userEvent.setup();
@@ -288,19 +302,6 @@ describe('FileField', () => {
 
   it('UIC-FILE-FIELD-3.1 UIC-FILE-FIELD-3.2 marks added files and puts a removed one back', async () => {
     const user = userEvent.setup();
-    function Edited() {
-      const [value, setValue] = useState<FileFieldItem[]>([report, song]);
-      return (
-        <Attachments
-          allowsMultiple
-          showRestoreButton
-          maxFiles={2}
-          value={value}
-          committedValue={[report, photo]}
-          onChange={setValue}
-        />
-      );
-    }
     const { container } = render(<Edited />);
     expect(rows(container).map((row) => row.getAttribute('data-change'))).toEqual([null, 'added']);
     const removed = container.querySelector('.ui-file-field__removed');

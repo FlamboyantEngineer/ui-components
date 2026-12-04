@@ -83,6 +83,18 @@ function RecordCard(props: Partial<Parameters<typeof Card>[0]>) {
   );
 }
 
+function Owner() {
+  const [isExpanded, setExpanded] = useState(true);
+  return (
+    <>
+      <RecordCard isExpanded={isExpanded} onExpandedChange={setExpanded} />
+      <button type="button" onClick={() => setExpanded(false)}>
+        Collapse all
+      </button>
+    </>
+  );
+}
+
 describe('Card collapse', () => {
   it('UIC-CARD-6.1 UIC-CARD-6.2 shows and hides the media, body and footer, keeping them mounted', async () => {
     const user = userEvent.setup();
@@ -135,17 +147,6 @@ describe('Card collapse', () => {
 
   it('UIC-CARD-6.2 moves focus to the toggle when an outside change hides the focused element', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [isExpanded, setExpanded] = useState(true);
-      return (
-        <>
-          <RecordCard isExpanded={isExpanded} onExpandedChange={setExpanded} />
-          <button type="button" onClick={() => setExpanded(false)}>
-            Collapse all
-          </button>
-        </>
-      );
-    }
     render(<Owner />);
     await user.click(screen.getByRole('textbox', { name: 'Notes' }));
     const collapseAll = screen.getByRole('button', { name: 'Collapse all' });
@@ -230,6 +231,11 @@ describe('Card header row', () => {
 });
 
 const steps = { compact: { width: 320 }, minimal: { width: 120 } };
+
+const glyph = (name: string) =>
+  function Glyph(props: SVGProps<SVGSVGElement>) {
+    return <svg {...props} data-glyph={name} />;
+  };
 
 describe('Card adaptive presentation', () => {
   it('UIC-CARD-7.1 picks the presentation from the host breakpoints, with a band before it grows back', async () => {
@@ -331,10 +337,6 @@ describe('Card adaptive presentation', () => {
 
   it('UIC-CARD-7.2 draws More as a plus that turns into a minus, named Show more', async () => {
     const user = userEvent.setup();
-    const glyph = (name: string) =>
-      function Glyph(props: SVGProps<SVGSVGElement>) {
-        return <svg {...props} data-glyph={name} />;
-      };
     render(
       <UiProvider icons={{ plus: glyph('plus'), minus: glyph('minus') }}>
         <RecordCard presentationSteps={steps} />
