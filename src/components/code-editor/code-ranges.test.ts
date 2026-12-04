@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createBracketMatcher,
+  createCodeMask,
   findDiagnosticRange,
   findMatches,
   toTextLines,
@@ -34,18 +35,21 @@ describe('code ranges', () => {
   it('UIC-CODE-EDITOR-6.5 pairs the bracket at the caret, skipping strings and comments', () => {
     const text = 'f(a, "(", [b])';
     const tokens = [{ text: 'f(a, ' }, { text: '"("', type: 'string' }, { text: ', [b])' }];
-    const match = createBracketMatcher(text, tokens);
+    const match = createBracketMatcher(text, () => createCodeMask(tokens));
     expect(match(2)).toEqual({ at: 1, partner: 13 });
     expect(match(14)).toEqual({ at: 13, partner: 1 });
     expect(match(10)).toEqual({ at: 10, partner: 12 });
     expect(match(6)).toBeNull();
-    expect(createBracketMatcher('(]', [{ text: '(]' }])(1)).toEqual({ at: 0, partner: null });
-    expect(createBracketMatcher('ab', [{ text: 'ab' }])(1)).toBeNull();
+    expect(createBracketMatcher('(]', () => createCodeMask([{ text: '(]' }]))(1)).toEqual({
+      at: 0,
+      partner: null,
+    });
+    expect(createBracketMatcher('ab', () => createCodeMask([{ text: 'ab' }]))(1)).toBeNull();
   });
 
   it('UIC-CODE-EDITOR-6.5 rejects mismatched nested pairs in either direction', () => {
     for (const text of ['([})', '({])', '([{)}])']) {
-      const match = createBracketMatcher(text, [{ text }]);
+      const match = createBracketMatcher(text, () => createCodeMask([{ text }]));
       expect(match(1)).toEqual({ at: 0, partner: null });
       expect(match(text.length)).toEqual({
         at: text.length - 1,
@@ -53,7 +57,7 @@ describe('code ranges', () => {
       });
     }
     const text = '(([]))';
-    const match = createBracketMatcher(text, [{ text }]);
+    const match = createBracketMatcher(text, () => createCodeMask([{ text }]));
     expect(match(1)).toEqual({ at: 0, partner: 5 });
     expect(match(6)).toEqual({ at: 5, partner: 0 });
   });
@@ -65,7 +69,10 @@ describe('code ranges', () => {
       { text: ')' },
     ];
     const text = tokens.map((token) => token.text).join('');
-    expect(createBracketMatcher(text, tokens)(1)).toEqual({ at: 0, partner: text.length - 1 });
+    expect(createBracketMatcher(text, () => createCodeMask(tokens))(1)).toEqual({
+      at: 0,
+      partner: text.length - 1,
+    });
   });
 
   it('UIC-CODE-EDITOR-6.5 skips token reads away from brackets and reads each token once on demand', () => {
@@ -79,10 +86,12 @@ describe('code ranges', () => {
     };
     const plain = 'item '.repeat(count);
     const text = `${plain}([item])`;
-    const match = createBracketMatcher(text, [
-      ...Array<typeof token>(count).fill(token),
-      { type: 'code', text: '([item])' },
-    ]);
+    const match = createBracketMatcher(text, () =>
+      createCodeMask([
+        ...Array<typeof token>(count).fill(token),
+        { type: 'code', text: '([item])' },
+      ]),
+    );
     for (let caret = 1; caret <= 100; caret += 1) expect(match(caret)).toBeNull();
     expect(read).not.toHaveBeenCalled();
     expect(match(plain.length)).toEqual({ at: plain.length, partner: text.length - 1 });
