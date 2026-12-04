@@ -385,11 +385,14 @@ describe('SearchPane', () => {
     expect(within(list()).getByRole('option', { selected: true })).toHaveTextContent('Section 1');
   });
 
-  it.each([NaN, Infinity])('UIC-SEARCH-PANE-2.3 defaults an invalid page size of %s', (size) => {
-    render(pane({ results: makeResults(205), maxMountedResults: size }));
-    expect(within(list()).getAllByRole('option')).toHaveLength(200);
-    expect(screen.getByRole('button', { name: 'Show 5 more results' })).toBeInTheDocument();
-  });
+  it.each([Number.NaN, Infinity])(
+    'UIC-SEARCH-PANE-2.3 defaults an invalid page size of %s',
+    (size) => {
+      render(pane({ results: makeResults(205), maxMountedResults: size }));
+      expect(within(list()).getAllByRole('option')).toHaveLength(200);
+      expect(screen.getByRole('button', { name: 'Show 5 more results' })).toBeInTheDocument();
+    },
+  );
 
   it('UIC-SEARCH-PANE-2.3 steps across every result and turns pages in both directions', async () => {
     const user = userEvent.setup();

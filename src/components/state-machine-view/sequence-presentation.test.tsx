@@ -37,9 +37,9 @@ function getStatePosition(name: string, scope: HTMLElement = document.body) {
 function readStatePosition(name: string) {
   const element = getStatePosition(name);
   return {
-    x: parseFloat(element.style.left),
-    y: parseFloat(element.style.top),
-    height: parseFloat(element.style.height),
+    x: Number.parseFloat(element.style.left),
+    y: Number.parseFloat(element.style.top),
+    height: Number.parseFloat(element.style.height),
   };
 }
 
@@ -76,7 +76,7 @@ describe('StateMachineSequence sequence presentation', () => {
         />,
       );
       const row = readStatePosition('Alpha');
-      const labelY = parseFloat(screen.getByText(label).style.top);
+      const labelY = Number.parseFloat(screen.getByText(label).style.top);
 
       if (direction === 'forward') expect(labelY).toBeLessThan(row.y);
       else expect(labelY).toBeGreaterThan(row.y + row.height);

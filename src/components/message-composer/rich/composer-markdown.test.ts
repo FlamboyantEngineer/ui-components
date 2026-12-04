@@ -21,7 +21,7 @@ describe('rich composer Markdown', () => {
       { start: 1.5, end: 2 },
       { start: 2, end: 2 },
       { start: 3, end: 2 },
-      { start: 8, end: NaN },
+      { start: 8, end: Number.NaN },
       { start: 8, end: 20 },
     ];
     const tokens = [...invalid.map((range) => ({ ...token, ...range })), token];

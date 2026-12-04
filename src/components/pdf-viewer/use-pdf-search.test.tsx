@@ -19,12 +19,18 @@ const currentMatchPage = (container: HTMLElement) => {
 function CallerFind({ search }: { search: PdfSearchControls }) {
   return (
     <div>
-      <button onClick={() => search.setQuery('pear')}>Find pears</button>
+      <button type="button" onClick={() => search.setQuery('pear')}>
+        Find pears
+      </button>
       <output aria-label="Matches">
         {search.isPending ? 'busy' : `${search.current + 1}/${search.total}`}
       </output>
-      <button onClick={search.findPrevious}>Back</button>
-      <button onClick={search.findNext}>Forward</button>
+      <button type="button" onClick={search.findPrevious}>
+        Back
+      </button>
+      <button type="button" onClick={search.findNext}>
+        Forward
+      </button>
     </div>
   );
 }
@@ -51,11 +57,11 @@ describe('PdfViewer find owned by the caller', () => {
   it('UIC-PDF-VIEWER-5.5 keeps a readable first match with a non-finite index or reveal request', async () => {
     const view = await renderReady({
       searchQuery: 'harvest',
-      matchIndex: NaN,
-      matchRevealRequest: NaN,
+      matchIndex: Number.NaN,
+      matchRevealRequest: Number.NaN,
     });
     await waitFor(() => expect(status()).toHaveTextContent('1 of 4'));
-    view.update({ searchQuery: 'harvest', matchIndex: Infinity, matchRevealRequest: NaN });
+    view.update({ searchQuery: 'harvest', matchIndex: Infinity, matchRevealRequest: Number.NaN });
     expect(status()).toHaveTextContent('1 of 4');
   });
 
@@ -209,7 +215,7 @@ function ResultControls({ search }: { search: PdfSearchControls }) {
       <output aria-label="Text state">{search.status}</output>
       <output aria-label="Current result">{search.current}</output>
       {search.results.map((result, index) => (
-        <button key={index} onClick={() => search.selectResult(index)}>
+        <button type="button" key={index} onClick={() => search.selectResult(index)}>
           {`Page ${result.pageIndex + 1}: ${result.text.slice(result.start, result.end)}`}
         </button>
       ))}

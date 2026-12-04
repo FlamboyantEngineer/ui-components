@@ -86,7 +86,10 @@ const frameEdges = ['border-top-width', 'border-bottom-width', 'padding-top', 'p
 function measureFrameEdges(frame: HTMLIFrameElement | null): number {
   const style = frame?.ownerDocument.defaultView?.getComputedStyle(frame);
   if (style?.boxSizing !== 'border-box') return 0;
-  return frameEdges.reduce((sum, edge) => sum + (parseFloat(style.getPropertyValue(edge)) || 0), 0);
+  return frameEdges.reduce(
+    (sum, edge) => sum + (Number.parseFloat(style.getPropertyValue(edge)) || 0),
+    0,
+  );
 }
 
 /**
@@ -96,7 +99,7 @@ function measureFrameEdges(frame: HTMLIFrameElement | null): number {
 function isFrameCapped(frame: HTMLIFrameElement, content: number): boolean {
   const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
   const padding = style
-    ? (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
+    ? (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0)
     : 0;
   return frame.clientHeight - padding + 0.5 < content;
 }

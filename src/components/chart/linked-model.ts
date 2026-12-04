@@ -98,7 +98,7 @@ function prepareChannel(channel: LinkedChartChannel, axis: LinkedChartAxis) {
     y: axis.y,
     axis: axis.key,
     samples,
-    measured: samples.filter((p) => isAxisValue(p.y ?? NaN, kind)),
+    measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
     reference: orderSamples(channel.reference ?? []),
     band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
   };
@@ -125,7 +125,7 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
   function* coordinates() {
     for (const channel of channels) {
       const validY = (value: number | null | undefined) =>
-        isAxisValue(value ?? NaN, channel.yScale ?? 'linear');
+        isAxisValue(value ?? Number.NaN, channel.yScale ?? 'linear');
       for (const p of channel.samples) {
         if (!isAxisValue(p.x, kind)) continue;
         if (

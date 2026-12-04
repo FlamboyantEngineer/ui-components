@@ -67,7 +67,7 @@ describe('MessageComposer menu', () => {
         onAttach={() => undefined}
         startControls={
           <>
-            <button>Tone</button>
+            <button type="button">Tone</button>
             {createMenu([{ id: 'note', label: 'Add a note' }])}
             <MessageComposerEmojiButton />
           </>

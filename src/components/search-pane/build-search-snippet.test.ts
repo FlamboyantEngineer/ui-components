@@ -145,8 +145,8 @@ describe('buildSearchSnippet', () => {
 
   it('UIC-SEARCH-PANE-4.1 bounds invalid counts before scanning for word boundaries', () => {
     const snippet = buildSearchSnippet(
-      { source: 'ripe pears', start: NaN, end: 4.5 },
-      { beforeLength: -1, afterLength: NaN },
+      { source: 'ripe pears', start: Number.NaN, end: 4.5 },
+      { beforeLength: -1, afterLength: Number.NaN },
     );
     expect(snippet).toMatchObject({ start: 0, end: 4, near: '', after: '', match: 'ripe' });
   });

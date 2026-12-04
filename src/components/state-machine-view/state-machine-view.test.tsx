@@ -179,8 +179,8 @@ describe('StateMachineGraph', () => {
   it('UIC-STATE-MACHINE-VIEW-2.2 lays the states out in layers from the initial state', () => {
     const { rerender } = render(<StateMachineGraph states={states} transitions={transitions} />);
     const at = (name: string) => [
-      parseFloat(state(name).style.left),
-      parseFloat(state(name).style.top),
+      Number.parseFloat(state(name).style.left),
+      Number.parseFloat(state(name).style.top),
     ];
     expect(at('Placed')[0]).toBe(0);
     expect(at('Paid')[0]).toBe(256);

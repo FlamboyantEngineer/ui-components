@@ -10,7 +10,11 @@ function Harness({ isOpen, target, log }: { isOpen: boolean; target?: unknown; l
   useLayoutEffect(() => {
     log.push(shouldUpdatePosition);
   });
-  return <button ref={anchorRef}>Anchor</button>;
+  return (
+    <button type="button" ref={anchorRef}>
+      Anchor
+    </button>
+  );
 }
 
 /** A collection publishes a second position target after its controlled value commits. */

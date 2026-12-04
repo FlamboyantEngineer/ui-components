@@ -409,10 +409,10 @@ describe('Tour', () => {
       await screen.findByRole('dialog', { name: 'Search' });
       const panel = document.querySelector<HTMLElement>('.ui-tour') as HTMLElement;
       await waitFor(() => expect(panel.style.top).not.toBe(''));
-      const before = parseFloat(panel.style.top);
+      const before = Number.parseFloat(panel.style.top);
       top = 180;
       fireEvent.scroll(window);
-      await waitFor(() => expect(parseFloat(panel.style.top)).toBe(before - 120));
+      await waitFor(() => expect(Number.parseFloat(panel.style.top)).toBe(before - 120));
       expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
     } finally {
       rect.mockRestore();

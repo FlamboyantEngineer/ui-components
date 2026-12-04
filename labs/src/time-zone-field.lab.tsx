@@ -33,7 +33,7 @@ const supported = [
 const seasons = {
   January: new Date('2028-01-15T12:00:00Z'),
   July: new Date('2028-07-15T12:00:00Z'),
-  Unknown: new Date(NaN),
+  Unknown: new Date(Number.NaN),
 };
 
 function SupportedZones() {

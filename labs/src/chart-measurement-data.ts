@@ -129,8 +129,8 @@ const riseTime =
 export function captureMeasurements({ channels, cursors }: LinkedChartMeasurementContext) {
   const a = cursors.find((c) => c.name === 'A'),
     b = cursors.find((c) => c.name === 'B');
-  const low = Math.min(a?.x ?? NaN, b?.x ?? NaN),
-    high = Math.max(a?.x ?? NaN, b?.x ?? NaN);
+  const low = Math.min(a?.x ?? Number.NaN, b?.x ?? Number.NaN),
+    high = Math.max(a?.x ?? Number.NaN, b?.x ?? Number.NaN);
   const peaks = new Map<LinkedChartChannel['id'], string>();
   const spans = new Map<LinkedChartChannel['id'], string>();
   const peakTargets: LinkedChartHighlight[] = [];
@@ -138,8 +138,8 @@ export function captureMeasurements({ channels, cursors }: LinkedChartMeasuremen
   for (const channel of channels) {
     let min = Infinity,
       max = -Infinity;
-    let minX = NaN,
-      maxX = NaN;
+    let minX = Number.NaN,
+      maxX = Number.NaN;
     for (const sample of channel.samples) {
       if (sample.x > high) break;
       if (sample.x >= low && sample.y !== null) {

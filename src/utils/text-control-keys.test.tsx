@@ -158,7 +158,9 @@ describe('text controls inside collections', () => {
       render(
         <div onKeyDown={enclosing}>
           <div {...keepTextControlKeys({ onKeyDown: collection, onKeyDownCapture: collection })}>
-            <button aria-haspopup="listbox">Pick fruit</button>
+            <button type="button" aria-haspopup="listbox">
+              Pick fruit
+            </button>
           </div>
         </div>,
       );

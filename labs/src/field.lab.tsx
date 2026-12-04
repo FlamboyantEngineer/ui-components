@@ -319,7 +319,7 @@ function MeasurementState() {
   const state = useFieldState<number | null>({ committedValue: null });
   return (
     <>
-      <Button onPress={() => state.setValue(NaN)}>Set unreadable measurement</Button>
+      <Button onPress={() => state.setValue(Number.NaN)}>Set unreadable measurement</Button>
       <Button onPress={state.restore} isDisabled={!state.isDirty}>
         Restore empty measurement
       </Button>

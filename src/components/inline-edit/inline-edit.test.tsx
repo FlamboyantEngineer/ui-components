@@ -549,11 +549,21 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
         renderEditor={({ value: current, onChange, commit }) => (
           <>
             <output aria-label="Draft">{String(current)}</output>
-            <button onClick={() => commit('first')}>Commit first</button>
-            <button onClick={() => commit('second')}>Commit second</button>
-            <button onClick={() => commit(null)}>Commit none</button>
-            <button onClick={() => commit()}>Commit draft</button>
-            <button onClick={() => onChange('third')}>Type third</button>
+            <button type="button" onClick={() => commit('first')}>
+              Commit first
+            </button>
+            <button type="button" onClick={() => commit('second')}>
+              Commit second
+            </button>
+            <button type="button" onClick={() => commit(null)}>
+              Commit none
+            </button>
+            <button type="button" onClick={() => commit()}>
+              Commit draft
+            </button>
+            <button type="button" onClick={() => onChange('third')}>
+              Type third
+            </button>
           </>
         )}
       />

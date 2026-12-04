@@ -198,7 +198,7 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 UIC-PEOPLE-PICKER-3.5 lists each id once across repeated idle records', async () => {
     const user = userEvent.setup();
-    const current = { id: NaN, name: 'Morgan' };
+    const current = { id: Number.NaN, name: 'Morgan' };
     const known = { id: 1, name: 'Noor' };
     const recent = { id: '1', name: 'Sal' };
     render(

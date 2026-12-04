@@ -520,7 +520,7 @@ describe('Table', { timeout: 15_000 }, () => {
         onRowAction={onRowAction}
         actionsColumnWidth={72}
         renderRowActions={(row) => (
-          <button onClick={() => onEdit(row.id)}>{`Edit ${row.name}`}</button>
+          <button type="button" onClick={() => onEdit(row.id)}>{`Edit ${row.name}`}</button>
         )}
       />,
     );

@@ -30,7 +30,7 @@ describe('Rich composer text offsets', () => {
       text: 'name',
       tokens: [
         { ...ana, start: 0, end: 1.5 },
-        { ...ana, start: NaN, end: 1 },
+        { ...ana, start: Number.NaN, end: 1 },
         { ...ana, start: 0, end: 4 },
       ],
     };

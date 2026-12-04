@@ -443,7 +443,7 @@ describe('MessageComposer', () => {
     const { container } = render(
       <MessageComposer
         attachments={<span>Report.pdf</span>}
-        startControls={<button>Tone</button>}
+        startControls={<button type="button">Tone</button>}
       />,
     );
     const attachments = container.querySelector('.ui-message-composer__attachments');

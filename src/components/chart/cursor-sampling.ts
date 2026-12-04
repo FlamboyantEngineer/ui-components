@@ -90,7 +90,7 @@ export function sampleLinkedChannel(
   let samples = ordered.get(channel);
   if (!samples) {
     const source = orderSamples(channel.samples);
-    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? NaN, kind)) };
+    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)) };
     ordered.set(channel, samples);
   }
   return readSourceSample({ ...samples, x: shapeOf(xScale), y: shapeOf(kind) }, x);

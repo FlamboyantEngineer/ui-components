@@ -243,7 +243,7 @@ test.describe('Dock Panel lab', () => {
       const mainNode = root?.firstElementChild;
       return panelNode && mainNode
         ? mainNode.getBoundingClientRect().right - panelNode.getBoundingClientRect().left
-        : NaN;
+        : Number.NaN;
     });
     expect(Math.abs(geometry)).toBeLessThanOrEqual(1);
     await expect(panel).toHaveAttribute('data-resizing', 'true');

@@ -29,7 +29,7 @@ describe('field values', () => {
   });
 
   it('UIC-FIELD-2.3 keeps non-finite numbers distinct from one another and null', () => {
-    const choices = [null, NaN, Infinity, -Infinity];
+    const choices = [null, Number.NaN, Infinity, -Infinity];
     for (const left of choices) {
       for (const right of choices) {
         expect(isFieldValueEqual({ amount: left }, { amount: right })).toBe(Object.is(left, right));

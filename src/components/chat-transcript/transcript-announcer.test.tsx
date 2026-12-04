@@ -50,7 +50,7 @@ function Conversation({ lines, virtualized }: { lines: Line[]; virtualized?: boo
           author={line.author ? { name: line.author } : undefined}
           time="2026-04-20T10:00:00"
           getNow={() => new Date('2026-04-20T10:30:00')}
-          actions={line.action ? <button>{line.action}</button> : undefined}
+          actions={line.action ? <button type="button">{line.action}</button> : undefined}
         >
           {line.text}
         </ChatMessage>

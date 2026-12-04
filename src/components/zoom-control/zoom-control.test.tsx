@@ -100,7 +100,7 @@ describe('ZoomControl', () => {
   it('UIC-ZOOM-CONTROL-1.2 UIC-ZOOM-CONTROL-1.4 normalises finite levels for helpers and repeated controlled values', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const unordered = [150, NaN, 50, Infinity, 100, 100, -Infinity];
+    const unordered = [150, Number.NaN, 50, Infinity, 100, 100, -Infinity];
     const { rerender } = render(<ZoomControl levels={unordered} value={75} onChange={onChange} />);
     // The levels 50, 100 and 150, with 75 as a stop of its own between them.
     expect(slider()).toHaveAttribute('max', '3');

@@ -14,14 +14,14 @@ describe('resolveAmountShares', () => {
 
   it('UIC-CHART-7.1 UIC-SEGMENTED-BAR-1.2 keeps subnormal amounts and zeroes invalid values', () => {
     const resolved = resolveAmountShares(
-      [Number.MIN_VALUE, Number.MIN_VALUE, 0, -1, NaN, Infinity],
+      [Number.MIN_VALUE, Number.MIN_VALUE, 0, -1, Number.NaN, Infinity],
       read,
     );
     expect(resolved.total).toBe(Number.MIN_VALUE * 2);
     expect(resolved.amounts.map(({ share }) => share)).toEqual([0.5, 0.5, 0, 0, 0, 0]);
     expect(resolveAmountShares([], read)).toEqual({ amounts: [], total: 0 });
     expect(
-      resolveAmountShares([0, NaN, -Infinity], read).amounts.map(({ share }) => share),
+      resolveAmountShares([0, Number.NaN, -Infinity], read).amounts.map(({ share }) => share),
     ).toEqual([0, 0, 0]);
   });
 

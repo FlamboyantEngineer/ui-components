@@ -202,7 +202,7 @@ describe('ChatMessage', () => {
         author={maria}
         time="2026-04-20T10:25:00"
         getNow={getNow}
-        actions={<button>Copy</button>}
+        actions={<button type="button">Copy</button>}
       >
         The samples arrived.
       </ChatMessage>,

@@ -144,7 +144,9 @@ test.describe('Dialog lab', () => {
       if (!body) throw new Error('no body');
       const style = getComputedStyle(body);
       const room =
-        body.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        body.clientWidth -
+        Number.parseFloat(style.paddingLeft) -
+        Number.parseFloat(style.paddingRight);
       const width = (selector: string) =>
         [...node.querySelectorAll(selector)].map((field) => field.getBoundingClientRect().width);
       return {

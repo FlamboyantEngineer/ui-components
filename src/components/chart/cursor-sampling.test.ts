@@ -46,7 +46,7 @@ it('UIC-CHART-15.2 preserves null breaks and omits values outside the data or vi
   const lane = draw([
     { x: 1, y: 1 },
     { x: 30, y: null },
-    { x: 60, y: NaN },
+    { x: 60, y: Number.NaN },
     { x: 70, y: 8 },
   ]);
   for (const x of [0, 20, 30, 50, 60, 65, 80]) expect(readCursorSample(lane, x)).toBeNull();

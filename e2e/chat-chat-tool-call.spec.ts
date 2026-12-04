@@ -307,7 +307,7 @@ test.describe('Chat Tool Call lab', () => {
       const statusBox = await box('.ui-chat-tool-call__status');
       const lineHeight = await heading
         .locator('.ui-chat-tool-call__summary')
-        .evaluate((element) => parseFloat(getComputedStyle(element).lineHeight));
+        .evaluate((element) => Number.parseFloat(getComputedStyle(element).lineHeight));
       // The label wraps onto more than one line inside the summary.
       expect(summary.height).toBeGreaterThan(lineHeight * 1.5);
       // The glyph and the indicator are centred on the first line, beside the summary.

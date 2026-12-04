@@ -39,7 +39,7 @@ describe('MessageComposer frame', () => {
             <MessageComposerAttachButton />
           </>
         }
-        endControls={<button>Model</button>}
+        endControls={<button type="button">Model</button>}
       />,
     );
     const banner = container.querySelector('.ui-message-composer__banner');

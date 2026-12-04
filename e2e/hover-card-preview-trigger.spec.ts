@@ -87,7 +87,7 @@ test.describe('Preview Trigger lab', () => {
       const lines = await sentence.evaluate((paragraph) =>
         Math.round(
           paragraph.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(paragraph).lineHeight),
+            Number.parseFloat(getComputedStyle(paragraph).lineHeight),
         ),
       );
       expect(lines, size).toBeGreaterThan(1);

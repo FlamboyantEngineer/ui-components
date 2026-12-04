@@ -27,7 +27,7 @@ describe('compareBlocks', () => {
     );
     expect(rows.map((row) => row.key)).toEqual(['id:["number","1"]', 'id:["string","1"]']);
     expect(counts).toEqual({ added: 0, removed: 0, changed: 0, moved: 0 });
-    const unusual = [Infinity, -Infinity, NaN, 'Infinity', '["number","1"]', 'x|id:y'];
+    const unusual = [Infinity, -Infinity, Number.NaN, 'Infinity', '["number","1"]', 'x|id:y'];
     const blocks = unusual.map((id) => p(String(id), id));
     expect(new Set(compareBlocks(blocks, blocks).rows.map((row) => row.key)).size).toBe(
       unusual.length,
