@@ -1,13 +1,26 @@
 'use client';
 
-import { createContext, type ReactElement, type ReactNode, useContext } from 'react';
+import {
+  createContext,
+  memo,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useId,
+} from 'react';
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Tag as AriaTag, TagGroup as AriaTagGroup, TagList } from '../../primitives/index.js';
+import {
+  Button as AriaButton,
+  type Key as AriaKey,
+  TagGroup as AriaTagGroup,
+  TagList,
+} from '../../primitives/index.js';
 import {
   fromCollectionSelection,
   toCollectionSelectionProps,
@@ -15,7 +28,9 @@ import {
 import { FreeControls } from '../../utils/free-controls.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
-import { Button } from '../button/button.js';
+import { useLatest } from '../../utils/use-latest.js';
+import { Icon } from '../icon/icon.js';
+import { TagRemoveContext, TagRow } from './tag-row.js';
 
 export type TagGroupSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
@@ -58,9 +73,10 @@ const ToneContext = createContext<Tone>('neutral');
 /**
  * A focusable collection of tags (React Aria `TagGroup`): the arrow keys move between tags, and with
  * `onRemove` each tag offers a remove button and Delete and Backspace remove the focused tag.
- * Without `onRemove` the tags stay focusable and offer no removal.
+ * Without `onRemove` the tags stay focusable and offer no removal. Memoized: a parent render with the
+ * same props renders no tag.
  */
-export function TagGroup<T extends object>({
+export const TagGroup = memo(function TagGroup<T extends object>({
   children,
   items,
   size = 'md',
@@ -75,6 +91,7 @@ export function TagGroup<T extends object>({
   ...rest
 }: TagGroupProps<T>) {
   const hooks = useDataSlotHooks(tagGroupHooks);
+  const remove = useStableRemove(onRemove);
   return (
     <AriaTagGroup
       {...rest}
@@ -87,22 +104,86 @@ export function TagGroup<T extends object>({
       })}
       onRemove={onRemove && ((keys) => onRemove(fromCollectionSelection(keys) as Set<Key>))}
     >
-      <ToneContext value={tone}>
-        <TagList
-          className={hooks.slotClass('list')}
-          items={items}
-          renderEmptyState={
-            renderEmptyState
-              ? () => <span {...hooks.slot('empty')}>{renderEmptyState()}</span>
-              : undefined
-          }
-        >
-          {keyCollectionChildren(children)}
-        </TagList>
-      </ToneContext>
+      <TagRemoveContext value={remove}>
+        <ToneContext value={tone}>
+          <TagList
+            className={hooks.slotClass('list')}
+            items={items}
+            renderEmptyState={
+              renderEmptyState
+                ? () => <span {...hooks.slot('empty')}>{renderEmptyState()}</span>
+                : undefined
+            }
+          >
+            {keyCollectionChildren(children)}
+          </TagList>
+        </ToneContext>
+      </TagRemoveContext>
     </AriaTagGroup>
   );
+}) as <T extends object>(props: TagGroupProps<T>) => ReactElement;
+
+/**
+ * The group's removal for its tags: one function for the group's life while it removes tags, so a
+ * new `onRemove` on every render reaches no tag.
+ */
+function useStableRemove(onRemove: TagGroupProps<object>['onRemove']) {
+  const latest = useLatest(onRemove);
+  const remove = useCallback(
+    (keys: Set<AriaKey>) => latest.current?.(fromCollectionSelection(keys) as Set<Key>),
+    [latest],
+  );
+  return onRemove ? remove : null;
 }
+
+interface TagContentProps {
+  /** The tag's content. */
+  label: ReactNode;
+  itemKey: AriaKey;
+  isRemovable: boolean;
+  rowId: string;
+}
+
+/**
+ * A tag's label and remove button. Memoized, so a tag rendered again with the same content, such as
+ * every tag when its list renders again, ends here.
+ */
+const TagContent = memo(function TagContent({
+  label,
+  itemKey,
+  isRemovable,
+  rowId,
+}: TagContentProps) {
+  const hooks = useDataSlotHooks(tagGroupHooks);
+  const strings = useUiStrings();
+  const onRemove = useContext(TagRemoveContext);
+  const buttonId = useId();
+  return (
+    <>
+      <span {...hooks.slot('label')}>
+        <FreeControls>{label}</FreeControls>
+      </span>
+      {isRemovable ? (
+        // The library's `Button` without its tooltip and action state, which a remove button never
+        // uses: the same element, hooks and name, at a fraction of the cost per tag.
+        <AriaButton
+          id={buttonId}
+          aria-label={strings.remove}
+          aria-labelledby={`${buttonId} ${rowId}`}
+          onPress={() => onRemove?.(new Set([itemKey]))}
+          className={`ui-button ${hooks.slotClass('remove')}`}
+          data-slot={hooks.dataSlot('remove') ?? 'button'}
+          data-size="xs"
+          data-align="center"
+          data-variant="bare"
+          data-content="icon"
+        >
+          <Icon icon={CloseGlyph} className="ui-button__icon" />
+        </AriaButton>
+      ) : null}
+    </>
+  );
+});
 
 /**
  * One tag of a `TagGroup`. In a group with `onRemove` an enabled tag ends with a remove button,
@@ -118,33 +199,17 @@ export function Tag({
   ...rest
 }: TagProps) {
   const hooks = useDataSlotHooks(tagGroupHooks);
-  const strings = useUiStrings();
   const groupTone = useContext(ToneContext);
   return (
-    <AriaTag
+    <TagRow
       {...rest}
       id={toCollectionItemKey(id)}
       {...hooks.slot('tag', { tone: tone ?? groupTone, variant }, className)}
       textValue={textValue ?? (typeof children === 'string' ? children : undefined)}
     >
-      {({ allowsRemoving, isDisabled }) => (
-        <>
-          <span {...hooks.slot('label')}>
-            <FreeControls>{children}</FreeControls>
-          </span>
-          {allowsRemoving && !isDisabled ? (
-            <Button
-              slot="remove"
-              icon={CloseGlyph}
-              label={strings.remove}
-              variant="bare"
-              size="xs"
-              className={hooks.slotClass('remove')}
-              data-slot={hooks.dataSlot('remove')}
-            />
-          ) : null}
-        </>
+      {({ isRemovable, rowId, itemKey }) => (
+        <TagContent label={children} itemKey={itemKey} isRemovable={isRemovable} rowId={rowId} />
       )}
-    </AriaTag>
+    </TagRow>
   );
 }

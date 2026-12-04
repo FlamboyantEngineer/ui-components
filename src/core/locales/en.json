@@ -516,6 +516,7 @@
   "colorPicker": "{label} picker",
   "pickScreenColor": "Pick a color from the screen",
   "remove": "Remove",
+  "removeTagDescription": "Press Delete to remove tag.",
   "clearValue": "Clear {label}",
   "expressionResult": "Result",
   "expressionPending": "Evaluating…",
