@@ -31,6 +31,7 @@ export const workerSrc = 'build/vendor/pdf.worker.min.mjs';
 /** The same sample at another address, so a viewer opens it as a new document. */
 export const otherCopyUrl = `${sampleUrl}?copy=2`;
 const engineUrl = new URL('build/vendor/pdf.min.mjs', document.baseURI).href;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the vendored engine build is the pdf.js version these types describe
 export const loadEngine = () => import(engineUrl) as Promise<typeof Pdfjs>;
 
 interface Mark extends PdfPageRect {

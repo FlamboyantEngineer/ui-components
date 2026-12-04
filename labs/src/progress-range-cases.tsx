@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Meter, ProgressBar, resolveMeterTone } from '../../src/components/progress-bar/index.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 /** Two ranges that do not start at zero, one above it and one across it, each with three values. */
 const ranges = {
@@ -101,7 +101,7 @@ export function ProgressRangeCases() {
       >
         <StateMatrix
           axes={{
-            range: Object.keys(ranges) as (keyof typeof ranges)[],
+            range: namesOf(ranges),
             value: ['below', 'within', 'above'],
             kind: kinds,
           }}

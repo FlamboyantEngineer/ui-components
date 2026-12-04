@@ -17,7 +17,7 @@ import { CopyGlyph, DeleteGlyph, EditGlyph } from '../../src/core/glyphs.js';
 import { fr } from '../../src/core/locales/index.js';
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 /** A fixed clock, so today reads the same on every day: 18 March 2026, 10:30. */
 const getNow = () => new Date(Date.UTC(2026, 2, 18, 10, 30));
@@ -516,7 +516,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          state: Object.keys(states) as Array<keyof typeof states>,
+          state: namesOf(states),
           view: viewModes,
         }}
         render={({ state, view }) => (

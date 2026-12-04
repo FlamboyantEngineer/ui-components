@@ -20,6 +20,7 @@ import {
   team,
   type TeamMemberId,
 } from './chat-transcript-message-samples.js';
+import { namesOf } from './chrome/index.js';
 
 interface TeamMessage extends ChatGroupableMessage {
   authorId?: TeamMemberId | undefined;
@@ -88,9 +89,9 @@ const readUpTo: Partial<Record<TeamMemberId, string>> = {
 const domId = (id: string) => `lab-team-${id}`;
 
 function readersOf(message: TeamMessage) {
-  return (Object.entries(readUpTo) as Array<[TeamMemberId, string]>)
-    .filter(([reader, id]) => id === message.id && reader !== message.authorId)
-    .map(([reader]) => team[reader]);
+  return namesOf(readUpTo)
+    .filter((reader) => readUpTo[reader] === message.id && reader !== message.authorId)
+    .map((reader) => team[reader]);
 }
 
 function jumpTo(id: string) {

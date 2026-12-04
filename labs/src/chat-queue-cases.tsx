@@ -11,7 +11,7 @@ import { type KeyHint, KeyHints } from '../../src/components/shortcut/index.js';
 import { fakeUpload } from './chat-agent.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId } from './chat-samples.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf, readChoice } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
 /** Thinks for a moment, then echoes the reader's latest message slowly, so a queue can build up. */
@@ -134,7 +134,7 @@ function QueueDemo() {
         label="Keys"
         orientation="horizontal"
         value={presetName}
-        onChange={(value) => setPresetName((value ?? 'default') as PresetName)}
+        onChange={(value) => setPresetName(readChoice(namesOf(presets), value, 'default'))}
       >
         {Object.entries(presets).map(([value, { label }]) => (
           <Choice key={value} value={value}>

@@ -141,7 +141,8 @@ export function MultilineEditorBridge() {
         textAreaRef={textAreaRef}
         controlProps={{
           onBeforeInput: (event) => {
-            const data = (event.nativeEvent as InputEvent).data;
+            const { nativeEvent } = event;
+            const data = nativeEvent instanceof InputEvent ? nativeEvent.data : null;
             log(`beforeinput ${data ?? ''}`.trim());
           },
           onCompositionStart: () => log('compositionstart'),

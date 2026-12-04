@@ -155,13 +155,21 @@ function LiveSignature() {
   );
 }
 
+/** The kind a submitted signature names, read from the parsed JSON. */
+function signatureKind(text: string): string {
+  const parsed: unknown = JSON.parse(text);
+  return typeof parsed === 'object' && parsed !== null && 'kind' in parsed
+    ? String(parsed.kind)
+    : 'unreadable';
+}
+
 /** A required signature blocks the submit; the form receives the value as JSON. */
 function InForm() {
   const [submitted, setSubmitted] = useState('none');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = String(new FormData(event.currentTarget).get('signature'));
-    setSubmitted(text === '' ? 'empty' : (JSON.parse(text) as SignatureValue).kind);
+    setSubmitted(text === '' ? 'empty' : signatureKind(text));
   };
   return (
     <Form

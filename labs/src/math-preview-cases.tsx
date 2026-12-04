@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { MathField, MathPreview } from '../../src/components/math-preview/index.js';
 import type { ControlSize } from '../../src/core/index.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[];
 const column: CSSProperties = { width: 360 };
@@ -45,8 +45,6 @@ const sources = {
   'unbalanced brace': String.raw`\frac{a}{b`,
 } as const;
 
-type SourceName = keyof typeof sources;
-
 /** Corner cases: structures that grow tall or wide, scripts and text, and sources that fail. */
 export function MathPreviewCorners() {
   return (
@@ -55,7 +53,7 @@ export function MathPreviewCorners() {
       description="Nested fractions, matrices, aligned lines and cases, tall operators, accents and text, letters outside ASCII, a long sum, blank source, an unknown command and an unbalanced brace, each inline and as display math."
     >
       <StateMatrix
-        axes={{ source: Object.keys(sources) as SourceName[], display: ['inline', 'display'] }}
+        axes={{ source: namesOf(sources), display: ['inline', 'display'] }}
         render={({ source, display }) => (
           <div style={growingColumn}>
             <MathPreview source={sources[source]} display={display} />

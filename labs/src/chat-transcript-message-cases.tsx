@@ -25,7 +25,7 @@ import {
   RetryingMessage,
   team,
 } from './chat-transcript-message-samples.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const origins = ['sent', 'received', 'system'] as const satisfies readonly ChatMessageOrigin[];
 const states = [
@@ -206,11 +206,11 @@ function ConversationParts() {
       />
       <StateMatrix axes={{ divider: ['unread'] }} render={() => <ChatUnreadDivider />} />
       <StateMatrix
-        axes={{ typing: Object.keys(typingCases) as Array<keyof typeof typingCases> }}
+        axes={{ typing: namesOf(typingCases) }}
         render={({ typing }) => <ChatTypingIndicator {...typingCases[typing]} />}
       />
       <StateMatrix
-        axes={{ readers: Object.keys(receiptCases) as Array<keyof typeof receiptCases> }}
+        axes={{ readers: namesOf(receiptCases) }}
         render={({ readers: count }) => (
           <ChatReadReceipts readers={readers.slice(0, receiptCases[count])} />
         )}

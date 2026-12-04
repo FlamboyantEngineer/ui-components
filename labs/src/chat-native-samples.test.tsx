@@ -13,8 +13,8 @@ installEditorDom();
 beforeEach(() => installTranscriptLayout({ viewportHeight: 200, messageHeight: 50 }));
 afterEach(() => uninstallTranscriptLayout());
 
-const clone = (messages: readonly ChatMessageData[]) =>
-  JSON.parse(JSON.stringify(messages)) as ChatMessageData[];
+const clone = (messages: readonly ChatMessageData[]): ChatMessageData[] =>
+  structuredClone([...messages]);
 
 describe('Immutable JSON transport example', () => {
   it('UIC-CHAT-1.7 retains unchanged snapshots and notices text, tool, streaming, order and deletion changes', () => {

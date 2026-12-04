@@ -134,7 +134,7 @@ function Uploads({ variant }: { variant: FileUploadVariant | 'rules' }) {
 
 /** The names of the files a submitted form carries under `attachments`. */
 function sentFiles(form: HTMLFormElement): string {
-  const files = new FormData(form).getAll('attachments') as File[];
+  const files = new FormData(form).getAll('attachments').filter((entry) => entry instanceof File);
   return files.map((file) => file.name).join(', ') || 'no files';
 }
 

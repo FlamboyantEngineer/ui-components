@@ -1,4 +1,5 @@
 import type { FilterField, FilterRecordValue } from '../../src/components/filter-bar/filter-bar.js';
+import { namesOf } from './chrome/index.js';
 import { samplePicture } from './people-samples.js';
 
 /** A book in a sample catalogue, filtered by the filter bar and condition builder labs. */
@@ -110,5 +111,6 @@ export const sampleBooks: readonly SampleBook[] = [
 
 /** Reads a sample book's value for a field id. */
 export function getBookValue(book: SampleBook, fieldId: string): FilterRecordValue {
-  return book[fieldId as keyof SampleBook];
+  const name = namesOf(book).find((candidate) => candidate === fieldId);
+  return name === undefined ? undefined : book[name];
 }

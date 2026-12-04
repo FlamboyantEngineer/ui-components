@@ -13,7 +13,7 @@ import { TextField } from '../../src/components/text-field/text-field.js';
 import { diffSequences, mapScrollOffset } from '../../src/utils/index.js';
 import type { ScrollAnchor } from '../../src/utils/scroll-offset-map.js';
 import { useSyncedScroll } from '../../src/utils/use-synced-scroll.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 import { TextDiffInlineCases } from './text-diff-inline-cases.js';
@@ -62,7 +62,7 @@ const contents = {
   cleared: ['Serves 4\nBake for 20 minutes.', ''],
   unchanged: ['Serves 4\nBake for 20 minutes.', 'Serves 4\nBake for 20 minutes.'],
 } as const;
-const contentNames = Object.keys(contents) as Array<keyof typeof contents>;
+const contentNames = namesOf(contents);
 
 const settings = (city: string, port: number, extra: string[] = []) =>
   [

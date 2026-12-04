@@ -26,7 +26,7 @@ import { ChatSurfaceCases } from './chat-surface-cases.js';
 import { ChatThinkingCases } from './chat-thinking-cases.js';
 import { ChatThinkingStyles } from './chat-thinking-styles.js';
 import { ChatWideContentCases } from './chat-wide-content-cases.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const people = {
   'one with presence': [ana],
@@ -42,7 +42,7 @@ function HeaderMatrix() {
   return (
     <StateMatrix
       axes={{
-        participants: Object.keys(people) as (keyof typeof people)[],
+        participants: namesOf(people),
         line: ['none', 'typing'],
       }}
       render={({ participants, line }) => (

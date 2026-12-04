@@ -66,7 +66,8 @@ function ReadingsTable({
       <div
         className="readings"
         onContextMenu={(event) => {
-          const id = (event.target as Element).closest('tr')?.dataset.row;
+          const { target } = event;
+          const id = target instanceof Element ? target.closest('tr')?.dataset.row : undefined;
           setTarget(rows.find((row) => row.id === id));
         }}
       >

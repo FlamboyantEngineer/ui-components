@@ -14,7 +14,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { PressedControls, StaggeredSheets, ZoomedReview } from './annotation-layer-cases.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
@@ -204,7 +204,9 @@ function LiveReview() {
             { value: 'overlap', label: 'Overlap' },
           ]}
           value={crowding}
-          onChange={(value) => setCrowding((value as CardCrowding | null) ?? 'push')}
+          onChange={(value) =>
+            setCrowding(readChoice(['push', 'overflow', 'overlap'], value, 'push'))
+          }
         />{' '}
         <Switch isSelected={clears} onChange={setClears}>
           Clear the active note when focus leaves

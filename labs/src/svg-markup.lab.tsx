@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Icon } from '../../src/components/icon/icon.js';
 import { SvgMarkup } from '../../src/components/svg-markup/svg-markup.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { SvgParseSection } from './svg-markup-parse-cases.js';
 
 const svgNamespace = 'xmlns="http://www.w3.org/2000/svg"';
 
 const markups = ['outline', 'solid', 'multi-path', 'gradient'] as const;
 
-const placements = ['standalone', 'icon sm', 'icon md', 'icon lg'] as const;
+const iconSizes = { 'icon sm': 'sm', 'icon md': 'md', 'icon lg': 'lg' } as const;
+const placements = ['standalone', ...namesOf(iconSizes)] as const;
 
 const unsafeMarkup = `<svg ${svgNamespace} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" onload="window.unsafe = true"><script>window.unsafe = true</script><a href="javascript:window.unsafe = true"><rect x="4" y="4" width="16" height="16" rx="3"/></a></svg>`;
 
@@ -84,7 +85,7 @@ mountLab(
         render={({ markup, placement }) => {
           const source = registry[markup] ?? '';
           if (placement === 'standalone') return <SvgMarkup markup={source} />;
-          const size = placement.slice('icon '.length) as 'sm' | 'md' | 'lg';
+          const size = iconSizes[placement];
           return (
             <Icon size={size}>
               <SvgMarkup markup={source} />

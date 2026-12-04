@@ -19,7 +19,7 @@ import {
   ShortcutAppearanceContext,
 } from '../../src/components/shortcut/shortcut.js';
 import { MoreGlyph, UndoGlyph } from '../../src/core/glyphs.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 import { ShortcutScopeCases } from './shortcut-scope-cases.js';
 
@@ -182,7 +182,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          sequence: Object.keys(sequences) as Array<keyof typeof sequences>,
+          sequence: namesOf(sequences),
           platform: platforms,
         }}
         render={({ sequence, platform }) => (

@@ -5,7 +5,7 @@ import {
   type ExpressionFieldResult,
 } from '../../src/components/expression-field/index.js';
 import type { ControlSize } from '../../src/core/index.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { tokenizeExpression } from './expression-field-evaluator.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[];
@@ -31,7 +31,7 @@ export function ExpressionFieldSizes() {
       description="The source box takes the control height of each size, like a text field; the unit, actions and result follow the field's type."
     >
       <StateMatrix
-        axes={{ content: Object.keys(contents) as (keyof typeof contents)[], size: sizes }}
+        axes={{ content: namesOf(contents), size: sizes }}
         render={({ content, size }) => {
           const sample = contents[content];
           const hasExtras = content === 'unit and action';

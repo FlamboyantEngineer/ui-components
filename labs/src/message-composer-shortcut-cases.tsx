@@ -9,7 +9,7 @@ import {
 import { KeyHints } from '../../src/components/shortcut/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 
 type ShortcutAction = keyof MessageComposerShortcuts;
 
@@ -46,7 +46,7 @@ function ShortcutDemo() {
   return (
     <Stack space="sm" data-lab-demo="shortcuts">
       <Cluster space="sm">
-        {(Object.keys(actions) as ShortcutAction[]).map((action) => (
+        {namesOf(actions).map((action) => (
           <TextField
             key={action}
             label={actions[action].label}

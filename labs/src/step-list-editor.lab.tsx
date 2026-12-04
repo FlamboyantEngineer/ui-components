@@ -5,7 +5,7 @@ import {
   type StepListEditorColumn,
   type StepListEditorStep,
 } from '../../src/components/step-list-editor/step-list-editor.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
 const column: CSSProperties = { width: 760 };
@@ -72,7 +72,7 @@ mountLab(
       description="No steps, steps, edits against the committed steps (a changed field, an added step and a removed one), and a read-only list."
     >
       <StateMatrix
-        axes={{ state: Object.keys(states) as Array<keyof typeof states> }}
+        axes={{ state: namesOf(states) }}
         render={({ state }) => (
           <div style={column}>
             <StepListEditor

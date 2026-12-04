@@ -6,7 +6,7 @@ import {
 } from '../../src/components/media-viewer/media-viewer.js';
 import { PdfViewer } from '../../src/components/pdf-viewer/pdf-viewer.js';
 import type { Key } from '../../src/core/props.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import {
   ArrivingItems,
@@ -60,7 +60,7 @@ const photos: MediaViewerItem[] = [
 const brokenThumbnail = 'data:image/png;base64,bm90IGFuIGltYWdl';
 
 const mixed: MediaViewerItem[] = [
-  photos[0] as MediaViewerItem,
+  requireDefined(photos[0]),
   {
     id: 'report',
     src: sampleUrl,
@@ -79,7 +79,7 @@ const typed: MediaViewerItem[] = [
   { ...requireDefined(photos[0]), id: 1 },
   { ...requireDefined(photos[1]), id: '1' },
 ];
-const sets = { photos, mixed, single: [photos[2] as MediaViewerItem], typed } as const;
+const sets = { photos, mixed, single: [requireDefined(photos[2])], typed } as const;
 type SetName = keyof typeof sets;
 
 /** Renders the PDF of a mixed set in the library's PDF viewer; other files fall back. */
@@ -188,7 +188,7 @@ mountLab(
       description="Photos of three shapes, a mixed set, a single photo, and two photos with distinct numeric and text keys of the same spelling. In the mixed set, focus the PDF pages to use Page Up and Page Down within the document. Focus the outer viewport to use those keys to move between files."
     >
       <StateMatrix
-        axes={{ set: Object.keys(sets) as SetName[], opens: ['first', 'last'] }}
+        axes={{ set: namesOf(sets), opens: ['first', 'last'] }}
         render={({ set, opens }) => <Opener set={set} opens={opens} />}
       />
     </LabSection>

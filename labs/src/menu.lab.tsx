@@ -24,7 +24,7 @@ import {
   UndoGlyph,
 } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import { MenuCoverageSections } from './menu-coverage-cases.js';
 import { MenuKeyCase } from './menu-key-case.js';
@@ -481,7 +481,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          item: Object.keys(itemKinds) as Array<keyof typeof itemKinds>,
+          item: namesOf(itemKinds),
           size: sizes,
         }}
         render={({ item, size }) => (

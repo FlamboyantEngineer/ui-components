@@ -45,7 +45,9 @@ export function ReorderDocuments() {
   const [sent, setSent] = useState('nothing');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget).getAll('documents') as File[];
+    const data = new FormData(event.currentTarget)
+      .getAll('documents')
+      .filter((entry) => entry instanceof File);
     setSent(data.map((file) => file.name).join(', ') || 'no files');
   };
   return (

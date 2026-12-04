@@ -4,13 +4,13 @@ import {
   SignaturePad,
   type SignatureValue,
 } from '../../src/components/signature-pad/signature-pad.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import { imageSignature } from './signature-samples.js';
 
 const limits = { '1 KB': 1024, '64 KB': 64 * 1024, '2 MB (default)': undefined } as const;
 type LimitLabel = keyof typeof limits;
-const limitLabels = Object.keys(limits) as LimitLabel[];
+const limitLabels = namesOf(limits);
 const isLimitLabel = (value: unknown): value is LimitLabel =>
   typeof value === 'string' && Object.hasOwn(limits, value);
 

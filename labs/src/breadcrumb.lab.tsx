@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Breadcrumb, type BreadcrumbItem } from '../../src/components/breadcrumb/breadcrumb.js';
 import type { GlyphComponentProps } from '../../src/core/index.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 
@@ -83,7 +83,7 @@ function SiblingTrail() {
     <div data-lab-demo="siblings">
       <Breadcrumb
         aria-label="Trail with nearby places"
-        onAction={(id) => setPicked(labels[id as keyof typeof labels] ?? String(id))}
+        onAction={(id) => setPicked(new Map(Object.entries(labels)).get(String(id)) ?? String(id))}
         items={[
           { id: 'home', label: 'Home', href: '#home' },
           {
@@ -239,7 +239,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          separator: Object.keys(separators) as (keyof typeof separators)[],
+          separator: namesOf(separators),
           trail: ['short', 'overflow'],
           direction: ['ltr', 'rtl'],
         }}

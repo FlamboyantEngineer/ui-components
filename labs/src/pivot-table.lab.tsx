@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { PivotTable, type PivotTableField } from '../../src/components/pivot-table/pivot-table.js';
 import { pivot, type PivotLayout } from '../../src/utils/pivot.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const regions = ['North', 'South', 'East'] as const;
 const fruits = ['Apple', 'Pear', 'Plum', 'Cherry'] as const;
@@ -74,7 +74,7 @@ const layouts = {
   },
   empty: { rows: ['region'], columns: ['year'], values: [{ field: 'boxes' }] },
 } satisfies Record<string, PivotLayout>;
-const layoutNames = Object.keys(layouts) as Array<keyof typeof layouts>;
+const layoutNames = namesOf(layouts);
 
 function Output({ name, value }: { name: string; value: string }) {
   return (

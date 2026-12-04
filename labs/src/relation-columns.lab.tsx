@@ -9,6 +9,7 @@ import {
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { requireDefined } from './require-defined.js';
 
 interface TraceItem {
   id: string;
@@ -84,7 +85,7 @@ function TraceWalk() {
     <div data-lab-demo="walk">
       <RelationColumns
         aria-label="Trace"
-        item={byId.get(focus) as TraceItem}
+        item={requireDefined(byId.get(focus))}
         getRelated={getRelated}
         getTextValue={getTextValue}
         renderItem={renderItem}
@@ -124,7 +125,7 @@ mountLab(
             <div style={frame} dir={locale === 'ar-EG' ? 'rtl' : 'ltr'}>
               <RelationColumns
                 aria-label={`Trace, ${path}, ${locale}`}
-                item={byId.get('req-13') as TraceItem}
+                item={requireDefined(byId.get('req-13'))}
                 getRelated={getRelated}
                 getTextValue={getTextValue}
                 defaultPath={paths[path]}

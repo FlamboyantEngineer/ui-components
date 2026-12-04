@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Avatar, resolveAvatarColor } from '../../src/components/avatar/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, readChoice } from './chrome/index.js';
 
 const counts = ['4', '8', '12'] as const;
 const indexes = ['none', '2', '11', '-1'] as const;
@@ -32,14 +32,14 @@ function StableColors() {
           sizing="content"
           options={counts.map((value) => ({ value, label: value }))}
           value={count}
-          onChange={(value) => setCount((value as (typeof counts)[number] | null) ?? '8')}
+          onChange={(value) => setCount(readChoice(counts, value, '8'))}
         />
         <SegmentedChoice
           aria-label="Color index"
           sizing="content"
           options={indexes.map((value) => ({ value, label: value }))}
           value={index}
-          onChange={(value) => setIndex((value as (typeof indexes)[number] | null) ?? 'none')}
+          onChange={(value) => setIndex(readChoice(indexes, value, 'none'))}
         />
       </div>
       <table>

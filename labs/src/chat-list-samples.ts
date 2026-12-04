@@ -1,6 +1,7 @@
 import type { ChatConversation } from '../../src/components/chat/index.js';
 import { HistoryGlyph, SparklesGlyph } from '../../src/core/glyphs.js';
 import { otherPicture, samplePicture } from './people-samples.js';
+import { requireDefined } from './require-defined.js';
 
 /** A fixed clock, so every time reads the same on every day. */
 export const getNow = () => new Date(2026, 3, 20, 10, 30);
@@ -119,9 +120,9 @@ export const historyConversations: ChatConversation[] = historyTitles.map((title
 
 /** One conversation of each kind, for the row matrix. */
 export const rowKinds = {
-  person: featuredConversations[0] as ChatConversation,
-  group: featuredConversations[1] as ChatConversation,
-  assistant: featuredConversations[2] as ChatConversation,
+  person: requireDefined(featuredConversations[0]),
+  group: requireDefined(featuredConversations[1]),
+  assistant: requireDefined(featuredConversations[2]),
   title: { id: 'title', title: 'Sourdough starter schedule' } as ChatConversation,
   icon: { id: 'icon', title: 'Weekend hiking routes', icon: SparklesGlyph } as ChatConversation,
   status: {

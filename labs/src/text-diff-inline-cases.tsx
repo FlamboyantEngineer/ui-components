@@ -7,7 +7,7 @@ import {
   type InlineTextDiffView,
   splitTextDiff,
 } from '../../src/components/text-diff/index.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { InlineTextDiffCases } from './inline-text-diff-cases.js';
 import { LabHelperCalls } from './lab-helper-calls.js';
 
@@ -21,14 +21,14 @@ const changes = {
   'long change': [longBefore, `${longBefore.slice(0, 40)}${'Ship the pears first. '.repeat(8)}`],
   markup: ['Text <b>bold</b>', 'Text <i>italic</i>'],
 } as const;
-const cases = Object.keys(changes) as Array<keyof typeof changes>;
+const cases = namesOf(changes);
 const wordChanges = {
   'several words': ['Ship pears to Lisbon on Monday.', 'Ship plums to Porto on Friday.'],
   'joined change': ['The quick brown fox', 'The slow red fox'],
   punctuation: ['Apples, pears and plums.', 'Apples; pears and plums!'],
   'added sentence': ['Pack the crates.', 'Pack the crates. Label each one.'],
 } as const;
-const wordCases = Object.keys(wordChanges) as Array<keyof typeof wordChanges>;
+const wordCases = namesOf(wordChanges);
 
 function LiveDiff() {
   const beforeId = useId();

@@ -25,7 +25,7 @@ import {
   ToolbarRowGroup,
   ToolbarRowSeparator,
 } from '../../src/components/toolbar-row/index.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import {
   AttachedGroups,
   PendingToolbar,
@@ -33,6 +33,21 @@ import {
   ToolbarEdgeFades,
   ToolbarOverflow,
 } from './toolbar-row-cases.js';
+
+const gridColumns = {
+  '1': 1,
+  '2': 2,
+  '3': 3,
+  '4': 4,
+  '6': 6,
+  '12': 12,
+  none: 'none',
+} as const satisfies Record<string, GridColumns>;
+const itemSpans = { '2': 2, '4': 4, '6': 6, full: 'full' } as const satisfies Record<
+  string,
+  GridItemSpan
+>;
+const itemOffsets = { '0': 0, '3': 3, '6': 6 } as const satisfies Record<string, GridItemOffset>;
 
 const spaces = ['none', '3xs', '2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'] as const;
 
@@ -136,15 +151,12 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          columns: ['1', '2', '3', '4', '6', '12', 'none'],
+          columns: namesOf(gridColumns),
           space: ['none', 'md', '2xl'],
         }}
         render={({ columns, space }) => (
           <div style={frameStyle(300)}>
-            <Grid
-              columns={(columns === 'none' ? 'none' : Number(columns)) as GridColumns}
-              space={space}
-            >
+            <Grid columns={gridColumns[columns]} space={space}>
               {boxes(6)}
             </Grid>
           </div>
@@ -207,15 +219,11 @@ mountLab(
       description="A cell's span against its offset in a 12-column grid 360px wide, followed by single-column cells."
     >
       <StateMatrix
-        axes={{ span: ['2', '4', '6', 'full'], offset: ['0', '3', '6'] }}
+        axes={{ span: namesOf(itemSpans), offset: namesOf(itemOffsets) }}
         render={({ span, offset }) => (
           <div style={frameStyle(360)}>
             <Grid columns={12} space="xs">
-              <GridItem
-                span={(span === 'full' ? 'full' : Number(span)) as GridItemSpan}
-                offset={Number(offset) as GridItemOffset}
-                data-lab-item="sized"
-              >
+              <GridItem span={itemSpans[span]} offset={itemOffsets[offset]} data-lab-item="sized">
                 <Box>Wide</Box>
               </GridItem>
               <GridItem>

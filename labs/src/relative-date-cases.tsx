@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import type { DateRangeValue } from '../../src/components/date-time-field/index.js';
 import { RelativeDateField } from '../../src/components/relative-date-field/relative-date-field.js';
-import { StateMatrix } from './chrome/index.js';
+import { namesOf, StateMatrix } from './chrome/index.js';
 import { MountOnDemand } from './lab-form.js';
 import { useHostOpen } from './lab-open-state.js';
 import { LabOutput } from './lab-output.js';
@@ -31,7 +31,7 @@ export function ZonedNow() {
   return (
     <div data-lab-demo="zoned-now">
       <p>
-        {(Object.keys(zones) as ZoneName[]).map((name) => (
+        {namesOf(zones).map((name) => (
           <Button key={name} size="sm" onPress={() => setZone(name)}>
             {`Read in ${name}`}
           </Button>

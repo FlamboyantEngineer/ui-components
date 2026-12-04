@@ -12,7 +12,7 @@ import {
 } from '../../src/components/timeline/timeline.js';
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 import { ControlledExpansion, RowHeightAndSelection } from './timeline-owned-cases.js';
 import { RowPropertiesDemo } from './timeline-row-properties.js';
@@ -178,7 +178,10 @@ const planDependencies = [
   { from: 'paint', to: 'keys' },
 ];
 
-const scaleOptions = (['day', 'week', 'month', 'quarter'] as const).map((value) => ({
+const timelineScales = ['day', 'week', 'month', 'quarter'] as const;
+const timelineViews = ['chart', 'table'] as const;
+
+const scaleOptions = timelineScales.map((value) => ({
   value,
   label: requireDefined(value[0]).toUpperCase() + value.slice(1),
 }));
@@ -364,7 +367,7 @@ function PlanDemo() {
           aria-label="Zoom"
           options={scaleOptions}
           value={scale}
-          onChange={(value) => setScale((value as TimelineScale | null) ?? 'week')}
+          onChange={(value) => setScale(readChoice(timelineScales, value, 'week'))}
           size="sm"
           sizing="content"
         />
@@ -372,7 +375,7 @@ function PlanDemo() {
           aria-label="View"
           options={viewOptions}
           value={view}
-          onChange={(value) => setView((value as TimelineView | null) ?? 'chart')}
+          onChange={(value) => setView(readChoice(timelineViews, value, 'chart'))}
           size="sm"
           sizing="content"
         />
