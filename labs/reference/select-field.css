@@ -30,13 +30,20 @@
   flex: 0 1 auto;
   align-items: center;
   gap: 6px;
-  /* The widest label, 8px padding each side, a 6px gap, the 16px chevron and the border. */
-  width: calc(var(--ui-select-field-label-width, 96px) + 40px);
+  /* The padding before the value, which a stylesheet over this one may widen. */
+  --ref-select-field-trigger-start: 8px;
+  /*
+   * The widest label, the padding before it, a 6px gap, the 16px chevron, 8px padding after it and
+   * the border.
+   */
+  width: calc(
+    var(--ui-select-field-label-width, 96px) + var(--ref-select-field-trigger-start) + 32px
+  );
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   height: var(--ref-control-height);
-  padding: 0 8px;
+  padding: 0 8px 0 var(--ref-select-field-trigger-start);
   border: 1px solid var(--ref-field-border);
   border-radius: var(--ref-radius);
   background: var(--ref-field-fill);
@@ -519,7 +526,9 @@
 }
 /* Room for an option icon and its gap, whichever option is chosen. */
 .ui-select-field[data-icons] .ui-select-field__trigger {
-  width: calc(var(--ui-select-field-label-width, 96px) + 64px);
+  width: calc(
+    var(--ui-select-field-label-width, 96px) + var(--ref-select-field-trigger-start) + 56px
+  );
 }
 
 /* Native mode: the platform's own select and picker, framed like the other fields' controls. */
