@@ -53,17 +53,24 @@ function Entry() {
   );
 }
 
-/** At most three cities, no repeats; the labels field takes repeats. */
+/** At most three cities, no repeats in any case; codes compare exactly; the labels field takes repeats. */
 function Limits() {
   const [labels, setLabels] = useState<string[]>(['Urgent']);
   return (
     <>
       <TagsInput
         label="Cities"
-        description="Up to 3 cities, each once."
+        description="Up to 3 cities, each once: “lima” and “LIMA” repeat Lima."
         defaultValue={['Oslo', 'Lima']}
         maxValues={3}
         data-lab-field="max"
+      />
+      <TagsInput
+        label="Codes"
+        description="Codes compare exactly, so “ab” and “AB” are two codes."
+        defaultValue={['AB']}
+        duplicateMatch="exact"
+        data-lab-field="exact"
       />
       <TagsInput
         label="Labels"

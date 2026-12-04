@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -52,6 +54,9 @@ beforeAll(() => {
 
 // The bundled sets are large modules, so loading them is slow on a busy machine.
 describe('EmojiPicker', { timeout: 15_000 }, () => {
+  // The grids are virtualized by default: a tall picker draws every emoji of a test's small sets.
+  beforeEach(() => stubElementSize(304, 4000));
+
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
     let resolve: (emoji: readonly NativeEmoji[]) => void = () => {};
     const pending = new Promise<readonly NativeEmoji[]>((done) => (resolve = done));
@@ -545,6 +550,21 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
       'Happy otter',
     ]);
   });
+
+  it.each([[true], [false]])(
+    'UIC-EMOJI-PICKER-2.4 redraws only the cells drawn now for a new skin tone (virtualized %s)',
+    async (virtualized) => {
+      const user = userEvent.setup();
+      render(<EmojiPicker loadEmoji={loadFixture} virtualized={virtualized} />);
+      const cells = await screen.findAllByRole('gridcell');
+      const counts = await countCommits(() =>
+        user.click(screen.getByRole('radio', { name: 'Dark' })),
+      );
+      // React Aria keeps the grid's collection: no cell is built again, each drawn emoji redraws.
+      expect(counts.drawn.GridListItem).toBeUndefined();
+      expect(counts.drawn.EmojiCellContent).toBe(cells.length);
+    },
+  );
 
   it('UIC-EMOJI-PICKER-2.4 chooses a skin tone, controlled or not, and can hide the choice', async () => {
     const onSkinToneChange = vi.fn();

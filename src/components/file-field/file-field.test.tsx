@@ -52,7 +52,7 @@ describe('FileField', () => {
     await user.tab();
     await user.upload(chooser(view.container), two);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('two.txt is over the file limit.');
 
     const uploads: FileUploadItem[] = [{ id: 'one', name: 'one.txt', progress: 0.5 }];
     view.rerender(
@@ -120,7 +120,7 @@ describe('FileField', () => {
     expect(chooser(container)).not.toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Notes.txt is over the file limit.');
     rerender(<Attachments value={[report]} onSelect={onSelect} allowsMultiple />);
     expect(chooser(container)).toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
@@ -150,7 +150,7 @@ describe('FileField', () => {
     ]);
     expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ name: 'a.png' })]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '1 file is not an accepted type. 1 file is too large. 1 file is over the file limit.',
+      'b.txt is not an accepted type. c.png is too large. d.png is over the file limit.',
     );
   });
 
