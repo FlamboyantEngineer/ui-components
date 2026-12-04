@@ -108,3 +108,44 @@ describe('NumberField negative zero over zero', () => {
     expect(input).toHaveValue('0');
   });
 });
+
+describe('NumberField malformed grouping', () => {
+  for (const variant of ['plain', 'decimal', 'units'] as const) {
+    it(`UIC-NUMBER-FIELD-1.2 refuses 1.5 in German and keeps the text (${variant})`, async () => {
+      const { input, value } = await typeIn('de-DE', variant, '1.5');
+      expect(value).toBeUndefined();
+      expect(input).toHaveValue('1.5');
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it(`UIC-NUMBER-FIELD-1.2 still reads 1.234,5 in German (${variant})`, async () => {
+      const { value } = await typeIn('de-DE', variant, '1.234,5');
+      expect(value).toBe(variant === 'decimal' ? '1234.5' : 1234.5);
+    });
+  }
+
+  it('UIC-NUMBER-FIELD-1.2 reports the plain field refusal until the text is edited', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const { container } = render(
+      <UiProvider locale="de-DE">
+        <NumberField label="Amount" defaultValue={7} onCommit={onCommit} />
+      </UiProvider>,
+    );
+    const input = amountInput();
+    await user.clear(input);
+    await user.type(input, '1.5');
+    await user.tab();
+    expect(input).toHaveValue('1.5');
+    expect(container.querySelector('.ui-field__message')).toHaveTextContent('Enter a number.');
+    expect(onCommit).not.toHaveBeenCalledWith(15);
+    await user.click(input);
+    await user.keyboard('{Enter}');
+    expect(input).toHaveValue('1.5');
+    await user.clear(input);
+    await user.type(input, '1,5{Enter}');
+    expect(onCommit).toHaveBeenLastCalledWith(1.5);
+    expect(input).toHaveValue('1,5');
+    expect(container.querySelector('.ui-field__message')?.textContent ?? '').toBe('');
+  });
+});
