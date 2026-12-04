@@ -27,9 +27,12 @@ class FakeResizeObserver {
 }
 
 function setup() {
-  const anchor = document.body.appendChild(document.createElement('button'));
-  const overlay = document.body.appendChild(document.createElement('div'));
-  const scroller = document.body.appendChild(document.createElement('div'));
+  const anchor = document.createElement('button');
+  document.body.append(anchor);
+  const overlay = document.createElement('div');
+  document.body.append(overlay);
+  const scroller = document.createElement('div');
+  document.body.append(scroller);
   const update = vi.fn();
   return { anchor, overlay, scroller, update };
 }

@@ -34,7 +34,7 @@ function title() {
 function stubViewportSize(width: number, height: number) {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
-  class ReportingObserver {
+  class ReportingObserver implements ResizeObserver {
     constructor(readonly callback: ResizeObserverCallback) {}
     observe(element: Element) {
       const entry = {
@@ -42,7 +42,7 @@ function stubViewportSize(width: number, height: number) {
         contentRect: { width, height },
         borderBoxSize: [{ inlineSize: width, blockSize: height }],
       };
-      this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      this.callback([entry as unknown as ResizeObserverEntry], this);
     }
     unobserve() {}
     disconnect() {}

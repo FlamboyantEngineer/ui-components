@@ -65,7 +65,8 @@ describe('CalendarView server rendering', () => {
           />
         </UiProvider>
       );
-      const host = document.body.appendChild(document.createElement('div'));
+      const host = document.createElement('div');
+      document.body.append(host);
       host.innerHTML = renderToString(element);
       expect(host).not.toHaveTextContent(/[\u2009\u202f]/, { normalizeWhitespace: false });
       spaceLikeAnotherRuntime();

@@ -125,9 +125,9 @@ describe('PdfViewer', () => {
   });
 
   it('UIC-PDF-VIEWER-2.5 leaves annotations and links out while they are switched off', async () => {
-    const links: Record<number, TestLink[]> = {
+    const links = {
       0: [{ rect: [46, 388, 202, 404], url: 'https://example.com/' }],
-    };
+    } satisfies Record<number, TestLink[]>;
     const engine = createEngine({ links });
     const { container, update } = await renderReady({ showAnnotations: false }, engine);
     const canvas = container.querySelector('canvas');

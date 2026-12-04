@@ -139,10 +139,10 @@ describe('UnsavedChangesGuard sources', () => {
     const user = userEvent.setup();
     const first = deferred();
     const notesSave = vi.fn();
-    const sources: Sources = {
+    const sources = {
       Profile: { isDirty: true, onSave: () => first.promise },
       Notes: { isDirty: true, onSave: notesSave },
-    };
+    } satisfies Sources;
     const { leave, update } = setup(sources);
     const result = leave();
     await screen.findByRole('alertdialog');
@@ -224,10 +224,10 @@ describe('UnsavedChangesGuard sources', () => {
     const user = userEvent.setup();
     const first = deferred();
     const notesSave = vi.fn();
-    const sources: Sources = {
+    const sources = {
       Profile: { isDirty: true, onSave: () => first.promise },
       Notes: { isDirty: true, onSave: notesSave },
-    };
+    } satisfies Sources;
     const { leave, update } = setup(sources, { isNested: true });
     const result = leave();
     await screen.findByRole('alertdialog');
@@ -305,7 +305,7 @@ describe('UnsavedChangesGuard sources', () => {
   it('UIC-UNSAVED-CHANGES-GUARD-2.6 keeps a late save of a question a clean leave replaced to itself', async () => {
     const user = userEvent.setup();
     const save = deferred();
-    const dirty: Sources = { Profile: { isDirty: true, onSave: () => save.promise } };
+    const dirty = { Profile: { isDirty: true, onSave: () => save.promise } } satisfies Sources;
     const { leave, update } = setup(dirty);
     const first = leave();
     await screen.findByRole('alertdialog');

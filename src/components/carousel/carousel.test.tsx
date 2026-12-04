@@ -335,9 +335,11 @@ describe('Carousel', () => {
 
   it('UIC-CAROUSEL-2.2 keeps focus in a carousel inside a shadow root', async () => {
     const user = userEvent.setup();
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
-    const container = shadow.appendChild(document.createElement('div'));
+    const container = document.createElement('div');
+    shadow.append(container);
     try {
       render(<Carousel aria-label="Cities">{slides()}</Carousel>, { container });
       within(container).getByRole('link', { name: 'Read about Lisbon' }).focus();

@@ -61,7 +61,8 @@ describe('PDF engine contract', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 reads URLs and bytes made in a same-origin frame', () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const view = frame.contentWindow as Window & typeof globalThis;
     expect(toDocumentParams(new view.URL('https://example.com/report.pdf'))).toEqual({
       url: 'https://example.com/report.pdf',

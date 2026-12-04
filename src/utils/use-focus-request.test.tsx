@@ -162,10 +162,12 @@ describe('useFocusRequest', () => {
   });
 
   it('UIC-STEP-LIST-EDITOR-4.2 uses the focused element document for frames and user cancellation', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = requireDefined(frame.contentDocument);
     const view = requireDefined(frame.contentWindow);
-    const input = owner.body.appendChild(owner.createElement('input'));
+    const input = owner.createElement('input');
+    owner.body.append(input);
     const requestFrame = vi.fn(() => 0);
     const cancelFrame = vi.fn();
     Object.defineProperty(view, 'requestAnimationFrame', { value: requestFrame });

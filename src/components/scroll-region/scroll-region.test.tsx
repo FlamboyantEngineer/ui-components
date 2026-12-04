@@ -4,6 +4,7 @@ import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -318,7 +319,7 @@ describe('ScrollRegion', () => {
       });
       vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockImplementation(
         function (this: HTMLTableSectionElement) {
-          return { height: this.rows.length * 20 } as DOMRect;
+          return boxRect({ height: this.rows.length * 20 });
         },
       );
       const nativeTable = (
@@ -378,9 +379,11 @@ describe('ScrollRegion', () => {
       clientWidth: 120,
       scrollWidth: 120,
     });
-    vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      height: 20,
-    } as DOMRect);
+    vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      boxRect({
+        height: 20,
+      }),
+    );
     const { container } = render(
       <UiProvider messages={{ scrollVertically: 'Faire défiler' }}>
         <ScrollRegion id="first" scrollbar="overlay" scrollbarInset="header">
@@ -571,9 +574,9 @@ describe('ScrollRegion', () => {
       </ScrollRegion>,
     );
     const viewport = requireDefined(document.getElementById('region'));
-    viewport.getBoundingClientRect = () => ({ top: 50, bottom: 450, height: 400 }) as DOMRect;
+    viewport.getBoundingClientRect = () => boxRect({ top: 50, bottom: 450, height: 400 });
     screen.getByText('Three rows').getBoundingClientRect = () =>
-      ({ top: 50, bottom: 200, height: 150 }) as DOMRect;
+      boxRect({ top: 50, bottom: 200, height: 150 });
     fireEvent.scroll(viewport);
     flushFrames();
     flushFrames();
@@ -1059,7 +1062,7 @@ describe('ScrollRegion', () => {
     trackScrollTop(viewport);
     const track = requireDefined(container.querySelector<HTMLElement>('.ui-scroll-region__track'));
     const vertical = requireDefined(thumb('long'));
-    vertical.getBoundingClientRect = () => ({ top: 40, left: 0, bottom: 60 }) as DOMRect;
+    vertical.getBoundingClientRect = () => boxRect({ top: 40, left: 0, bottom: 60 });
     const press = (target: HTMLElement, clientY: number, keys = '[MouseLeft]') =>
       user.pointer({ keys, target, coords: { clientY } });
     await press(track, 90);

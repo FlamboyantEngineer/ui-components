@@ -45,7 +45,7 @@ describe('built-in glyph names', () => {
 
 describe('tabular formatting glyphs', () => {
   it('UIC-PROVIDER-2.1 exports each formatting glyph under its provider key', () => {
-    const exports: Record<string, string> = {
+    const exports = {
       FontFamilyGlyph: 'font-family',
       FontSizeGlyph: 'font-size',
       NumberFormatGlyph: 'number-format',
@@ -82,7 +82,7 @@ describe('tabular formatting glyphs', () => {
       TextAlignRightGlyph: 'text-align-right',
       TextAlignJustifyGlyph: 'text-align-justify',
       BookOpenGlyph: 'book-open',
-    };
+    } satisfies Record<string, string>;
     const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
     for (const [name, key] of Object.entries(exports)) {
       expect(entry[name]?.glyphName, name).toBe(key);
@@ -111,12 +111,12 @@ describe('tabular formatting glyphs', () => {
 
 describe('text color and size glyphs', () => {
   it('UIC-PROVIDER-2.1 exports each text color and size glyph under its provider key', () => {
-    const exports: Record<string, string> = {
+    const exports = {
       FontColorGlyph: 'font-color',
       BackgroundColorGlyph: 'background-color',
       IncreaseFontSizeGlyph: 'increase-font-size',
       DecreaseFontSizeGlyph: 'decrease-font-size',
-    };
+    } satisfies Record<string, string>;
     const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
     for (const [name, key] of Object.entries(exports)) {
       expect(entry[name]?.glyphName, name).toBe(key);

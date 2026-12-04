@@ -20,7 +20,7 @@ const notes: Note[] = [
   { id: 'b', title: 'Blue', column: 'open' },
 ];
 
-const controls: Record<string, (note: Note) => ReactNode> = {
+const controls = {
   'a native input': (note) => <input aria-label={`Notes ${note.id}`} defaultValue="draft" />,
   'plaintext-only editable content': (note) => (
     <div contentEditable="plaintext-only" role="textbox" aria-label={`Notes ${note.id}`} />
@@ -28,7 +28,7 @@ const controls: Record<string, (note: Note) => ReactNode> = {
   'an element with role textbox': (note) => (
     <div role="textbox" tabIndex={0} aria-label={`Notes ${note.id}`} />
   ),
-};
+} satisfies Record<string, (note: Note) => ReactNode>;
 
 function NoteBoard({
   renderControl,

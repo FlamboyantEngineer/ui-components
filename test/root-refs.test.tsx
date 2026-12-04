@@ -192,7 +192,7 @@ function queueWithToast() {
   return queue;
 }
 
-const cases: Record<string, RootRefCase> = {
+const cases = {
   Chat: {
     element: (ref) => (
       <Chat ref={ref} participants={assistantPeople} currentUserId="sam" messages={[]} />
@@ -447,10 +447,10 @@ const cases: Record<string, RootRefCase> = {
     ),
     root: 'ui-preview-trigger',
   },
-};
+} satisfies Record<string, RootRefCase>;
 
 /** Fields: each forwards `ref` to the root of the `Field` it renders. */
-const fieldCases: Record<string, RootRefCase> = {
+const fieldCases = {
   BooleanField: { element: (ref) => <BooleanField ref={ref} label="Ripe" />, root: 'ui-field' },
   RatingField: { element: (ref) => <RatingField ref={ref} label="Quality" />, root: 'ui-field' },
   PeriodField: { element: (ref) => <PeriodField ref={ref} label="Period" />, root: 'ui-field' },
@@ -504,10 +504,10 @@ const fieldCases: Record<string, RootRefCase> = {
   },
   TagsInput: { element: (ref) => <TagsInput ref={ref} label="Tags" />, root: 'ui-field' },
   TextField: { element: (ref) => <TextField ref={ref} label="Street" />, root: 'ui-field' },
-};
+} satisfies Record<string, RootRefCase>;
 
 /** Inputs that are not built on `Field`. */
-const inputCases: Record<string, RootRefCase> = {
+const inputCases = {
   Choice: {
     element: (ref) => (
       <ChoiceGroup label="Size">
@@ -574,7 +574,7 @@ const inputCases: Record<string, RootRefCase> = {
     element: (ref) => <SearchField ref={ref} label="Search" />,
     root: 'ui-search-field',
   },
-};
+} satisfies Record<string, RootRefCase>;
 
 /** Composer controls, placed in a composer's start controls. */
 function inComposer(control: ReactElement) {
@@ -582,7 +582,7 @@ function inComposer(control: ReactElement) {
 }
 
 /** Panels, collections, content and the composer's controls. */
-const panelCases: Record<string, RootRefCase> = {
+const panelCases = {
   ActionRow: {
     element: (ref) => (
       <ActionRow
@@ -821,12 +821,12 @@ const panelCases: Record<string, RootRefCase> = {
     ),
     root: 'ui-toolbar-row__separator',
   },
-};
+} satisfies Record<string, RootRefCase>;
 
 const anchor = { current: null as Element | null };
 
 /** Navigation, property panels, records, editors' parts and the remaining content. */
-const restCases: Record<string, RootRefCase> = {
+const restCases = {
   Avatar: { element: (ref) => <Avatar ref={ref} name="Ana Lima" />, root: 'ui-avatar' },
   AvatarButton: {
     element: (ref) => <Avatar ref={ref} name="Ana Lima" onPress={() => {}} />,
@@ -1101,7 +1101,7 @@ const restCases: Record<string, RootRefCase> = {
     element: (ref) => <ZoomControl ref={ref} levels={[50, 100]} defaultValue={100} />,
     root: 'ui-zoom-control',
   },
-};
+} satisfies Record<string, RootRefCase>;
 
 describe('root refs', () => {
   beforeEach(() => {

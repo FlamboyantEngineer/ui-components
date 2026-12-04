@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { boxRect } from '../../test/rects.js';
 import { measureInScroller, scrollToStartWithin } from './scroll-geometry.js';
 
 /** A scroller drawn at `scale`: 200 by 100 own pixels, a 2px border, scrolled 40 down. */
@@ -14,7 +15,7 @@ function scaledScroller(scale: number) {
   });
   scroller.scrollTop = 40;
   scroller.getBoundingClientRect = () =>
-    ({ top: 10, left: 20, width: 204 * scale, height: 104 * scale }) as DOMRect;
+    boxRect({ top: 10, left: 20, width: 204 * scale, height: 104 * scale });
   return scroller;
 }
 
@@ -23,10 +24,9 @@ describe('scroll geometry', () => {
     const scroller = scaledScroller(1);
     // 104.5 pixels tall on screen while offsetHeight rounds it to 104: no scale at all.
     scroller.getBoundingClientRect = () =>
-      ({ top: 10, left: 20, width: 204, height: 104.5 }) as DOMRect;
+      boxRect({ top: 10, left: 20, width: 204, height: 104.5 });
     const element = document.createElement('div');
-    element.getBoundingClientRect = () =>
-      ({ top: 12_010, left: 22, width: 50, height: 30 }) as DOMRect;
+    element.getBoundingClientRect = () => boxRect({ top: 12_010, left: 22, width: 50, height: 30 });
     expect(measureInScroller(element, scroller).top).toBe(12_000 - 2 + 40);
   });
 
@@ -36,12 +36,12 @@ describe('scroll geometry', () => {
       // An element 130 own pixels into the content, 30 tall, seen with 40 scrolled away.
       const element = document.createElement('div');
       element.getBoundingClientRect = () =>
-        ({
+        boxRect({
           top: 10 + (2 + 130 - 40) * scale,
           left: 20 + (2 + 8) * scale,
           width: 50 * scale,
           height: 30 * scale,
-        }) as DOMRect;
+        });
       expect(measureInScroller(element, scroller)).toEqual({
         top: 130,
         left: 8,
@@ -62,7 +62,7 @@ describe('scroll geometry', () => {
     target.style.scrollMarginTop = '40px';
     // 130 own pixels into the content, seen with 40 scrolled away.
     target.getBoundingClientRect = () =>
-      ({ top: 10 + 2 + 130 - 40, left: 30, width: 50, height: 20 }) as DOMRect;
+      boxRect({ top: 10 + 2 + 130 - 40, left: 30, width: 50, height: 20 });
     const scrolls: { element: string; top: number }[] = [];
     for (const [element, name] of [
       [outer, 'outer'],

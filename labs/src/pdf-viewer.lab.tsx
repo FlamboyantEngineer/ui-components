@@ -177,7 +177,8 @@ function AnnotationsSwitch() {
 
 /** A URL made by a same-origin frame's own `URL`, as a host rendering into a popup would pass. */
 function frameUrl(): URL {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   try {
     const view = frame.contentWindow as Window & typeof globalThis;
     return new view.URL(sampleUrl, document.baseURI);

@@ -245,7 +245,8 @@ describe('RelativeTime', () => {
     async ({ props, server, client, stable, live }) => {
       vi.useFakeTimers({ now: new Date(server) });
       const element = <RelativeTime {...props} showTooltip={false} />;
-      const host = document.body.appendChild(document.createElement('div'));
+      const host = document.createElement('div');
+      document.body.append(host);
       host.innerHTML = renderToString(element);
       const time = host.querySelector('time');
       expect(time).toHaveTextContent(stable);
@@ -274,7 +275,8 @@ describe('RelativeTime', () => {
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(element);
     expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
     const recoverable: unknown[] = [];

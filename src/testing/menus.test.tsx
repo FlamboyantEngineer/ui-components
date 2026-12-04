@@ -95,7 +95,8 @@ describe('testing menus in a shadow root', () => {
   it('UIC-TESTING-2.3 returns the menu a shadow-root trigger controls, not one in the document', async () => {
     const user = userEvent.setup();
     document.body.insertAdjacentHTML('beforeend', '<div role="menu" id="menu">Page menu</div>');
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML =
       '<button type="button" aria-controls="menu">Edit</button><div role="menu" id="menu">Own menu</div>';

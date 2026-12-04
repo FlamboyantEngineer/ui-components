@@ -335,7 +335,8 @@ describe('PropertyScope', () => {
 
   it('UIC-PROPERTY-PANEL-4.2 UIC-PROPERTY-PANEL-4.4 server-renders a preset query without hiding matches, then hydrates', async () => {
     const user = userEvent.setup();
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(<Inspector query="Width" />);
     const section = () => host.querySelector('.ui-property-section');
     const group = () => host.querySelector('.ui-property-group');

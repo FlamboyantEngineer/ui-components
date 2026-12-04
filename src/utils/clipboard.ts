@@ -241,7 +241,7 @@ export async function copyImage(
   if (typeof clipboard?.write !== 'function' || !Item || options.signal?.aborted) return false;
   try {
     const type = 'type' in image && image.type ? image.type : 'image/png';
-    const formats: Record<string, Promise<Blob>> = { [type]: blob };
+    const formats = { [type]: blob } satisfies Record<string, Promise<Blob>>;
     if (options.size) formats['text/html'] = imageHtml(blob, options.size, options);
     // An early refusal or a writer that skips the HTML must still observe every format's result.
     const readable = Promise.all(Object.values(formats)).then(

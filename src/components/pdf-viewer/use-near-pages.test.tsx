@@ -29,13 +29,15 @@ function createObserver() {
 }
 
 function createScroller(Observer: unknown) {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   const owner = requireDefined(frame.contentDocument);
   Object.defineProperty(frame.contentWindow, 'IntersectionObserver', {
     configurable: true,
     value: Observer,
   });
-  const scroller = owner.body.appendChild(owner.createElement('div'));
+  const scroller = owner.createElement('div');
+  owner.body.append(scroller);
   Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 600 });
   return scroller;
 }

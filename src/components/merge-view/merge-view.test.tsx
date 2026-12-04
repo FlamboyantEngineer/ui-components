@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { en } from '../../core/locales/index.js';
 import type * as messageFormat from '../../core/message-format.js';
 import { formatMessage } from '../../core/message-format.js';
@@ -139,10 +140,10 @@ describe('MergeView', { timeout: 15_000 }, () => {
       this: Element,
     ) {
       const scroller = this.closest<HTMLElement>('.ui-scroll-region__viewport');
-      if (!scroller || this === scroller) return { top: 0 } as DOMRect;
+      if (!scroller || this === scroller) return boxRect({ top: 0 });
       const items = [...scroller.querySelectorAll('.ui-merge-view__chunk, .ui-merge-view__block')];
       const isResult = scroller.querySelector('.ui-merge-view__block') !== null;
-      return { top: items.indexOf(this) * (isResult ? 40 : 20) - scroller.scrollTop } as DOMRect;
+      return boxRect({ top: items.indexOf(this) * (isResult ? 40 : 20) - scroller.scrollTop });
     });
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);

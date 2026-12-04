@@ -4,6 +4,7 @@ import { createRef, type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Tour, type TourProps, type TourStep } from './tour.js';
@@ -161,7 +162,7 @@ describe('Tour', () => {
       this: HTMLElement,
     ) {
       const top = this.dataset.version === 'second' ? 120 : 40;
-      return { top, left: 30, width: 80, height: 24, right: 110, bottom: top + 24 } as DOMRect;
+      return boxRect({ top, left: 30, width: 80, height: 24, right: 110, bottom: top + 24 });
     });
     render(<Replacing ref={replacing} />);
     await screen.findByRole('dialog', { name: 'Save' });

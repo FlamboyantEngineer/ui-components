@@ -56,13 +56,10 @@ const status = () => document.querySelector('.ui-dashboard-grid__status');
 function stubGridWidth(width: number) {
   vi.stubGlobal(
     'ResizeObserver',
-    class {
+    class implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(target: Element) {
-        this.callback(
-          [{ target, contentRect: { width, height: 0 } } as ResizeObserverEntry],
-          this as unknown as ResizeObserver,
-        );
+        this.callback([{ target, contentRect: { width, height: 0 } } as ResizeObserverEntry], this);
       }
       unobserve() {}
       disconnect() {}

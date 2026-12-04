@@ -53,7 +53,8 @@ describe('owner document and window', () => {
     const section = shadow.querySelector('section');
     expect(getElementByIdWithin(section, 'row')?.textContent).toBe('Inside');
     expect(getElementByIdWithin(section, 'beside')).toBeNull();
-    const light = document.body.appendChild(document.createElement('section'));
+    const light = document.createElement('section');
+    document.body.append(light);
     expect(getElementByIdWithin(light, 'row')).toBeNull();
     expect(getElementByIdWithin(null, 'row')).toBeNull();
   });

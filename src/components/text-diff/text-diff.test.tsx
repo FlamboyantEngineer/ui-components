@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextDiff, type TextDiffLine } from './text-diff.js';
@@ -131,9 +132,9 @@ describe('TextDiff', () => {
       this: Element,
     ) {
       const scroller = this.closest<HTMLElement>('.ui-scroll-region__viewport');
-      if (this.tagName !== 'TR' || !scroller) return { top: 0 } as DOMRect;
+      if (this.tagName !== 'TR' || !scroller) return boxRect({ top: 0 });
       const index = [...requireDefined(this.parentElement).children].indexOf(this);
-      return { top: index * 20 - scroller.scrollTop } as DOMRect;
+      return boxRect({ top: index * 20 - scroller.scrollTop });
     });
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);

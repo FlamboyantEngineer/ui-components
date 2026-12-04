@@ -395,7 +395,8 @@ describe('ToastRegion', () => {
 
   it('UIC-TOAST-2.4 renders into an iframe body, a container of another window', async () => {
     const user = userEvent.setup();
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const body = requireFrameBody(frame);
     expect(body).not.toBeInstanceOf(HTMLElement);
     const queue = createToastQueue({ defaultTimeout: 0 });
@@ -425,7 +426,8 @@ describe('ToastRegion', () => {
         <ToastRegion queue={queue} />
       </PortalHost>
     );
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(app);
     const recoverable: unknown[] = [];
     const errors = vi.spyOn(console, 'error');

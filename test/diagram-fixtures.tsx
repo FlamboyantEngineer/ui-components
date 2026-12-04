@@ -73,11 +73,11 @@ export function stubViewportSize(width: number, height: number): void {
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
   vi.stubGlobal(
     'ResizeObserver',
-    class {
+    class implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(target: Element) {
         const entry = { target, contentRect: { width, height } };
-        this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+        this.callback([entry as unknown as ResizeObserverEntry], this);
       }
       unobserve() {}
       disconnect() {}

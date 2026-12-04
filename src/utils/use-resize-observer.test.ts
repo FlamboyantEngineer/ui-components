@@ -5,7 +5,7 @@ import * as core from '../core/index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   readonly elements = new Set<Element>();
   readonly boxes: ResizeObserverOptions[] = [];
@@ -25,7 +25,7 @@ class FakeObserver {
     this.elements.clear();
   }
   report(entries: ResizeObserverEntry[] = []): void {
-    this.callback(entries, this as unknown as ResizeObserver);
+    this.callback(entries, this);
   }
 }
 
@@ -138,7 +138,8 @@ test('UIC-MEASUREMENT-1.2 target functions swap elements, and no targets disconn
 
 test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and skips windows without an observer', async () => {
   const root = newRoot();
-  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
   const inner = requireDefined(iframe.contentDocument).body;
   class FrameObserver extends FakeObserver {}
   Object.defineProperty(requireDefined(iframe.contentWindow), 'ResizeObserver', {

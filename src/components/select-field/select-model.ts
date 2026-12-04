@@ -58,10 +58,10 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
 const noBlockedKeys: ReadonlySet<Key> = new Set();
 
 const noKeys: readonly Key[] = [];
-const noDiff: { added: ReadonlySet<Key>; removed: readonly Key[] } = {
+const noDiff = {
   added: new Set(),
   removed: [],
-};
+} satisfies { added: ReadonlySet<Key>; removed: readonly Key[] };
 
 function isAtSelectionLimit(count: number, maxValues = Infinity): boolean {
   return count >= maxValues;

@@ -120,13 +120,16 @@ describe('Dialog focus targets', () => {
     // A frame stands in for a popup window the host renders into through a portal container: it
     // keeps its own focused element while the script's document reports another. jsdom moves
     // focus out of a frame when its parent focuses an element, so the parent's is stubbed.
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = frame.contentDocument;
     if (!owner) throw new Error('The frame has no document');
     vi.spyOn(owner, 'hasFocus').mockReturnValue(true);
     const { body } = owner;
-    const host = body.appendChild(owner.createElement('div'));
-    const elsewhere = document.body.appendChild(document.createElement('button'));
+    const host = owner.createElement('div');
+    body.append(host);
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
     function Popup({ isOpen }: { isOpen: boolean }) {
       return (
         <PortalContainerProvider container={body}>

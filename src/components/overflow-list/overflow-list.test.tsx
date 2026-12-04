@@ -9,7 +9,7 @@ import { OverflowList } from './overflow-list.js';
 
 const fruit = ['Apple', 'Banana', 'Cherry', 'Fig'];
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   constructor(readonly callback: ResizeObserverCallback) {
     FakeObserver.instances.push(this);
@@ -18,7 +18,7 @@ class FakeObserver {
   unobserve(): void {}
   disconnect(): void {}
   report(target: Element): void {
-    this.callback([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+    this.callback([{ target } as ResizeObserverEntry], this);
   }
 }
 

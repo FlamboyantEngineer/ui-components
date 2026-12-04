@@ -124,7 +124,8 @@ describe('persistent state hydration', () => {
   }
 
   async function hydrate(serverStorage: UiStorage, clientStorage: UiStorage) {
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(
       <UiProvider locale="en-US" storage={serverStorage}>
         <StoredZoom />
