@@ -1,7 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useMemo, useRef } from 'react';
-import { Group, Input, NumberField as AriaNumberField } from '../../primitives/index.js';
+import { Group, Input, NumberField as AriaNumberField, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
@@ -10,6 +10,7 @@ import {
   toAriaControlProps,
   useFieldFormOwner,
 } from '../field/field.js';
+import { useDotDecimal } from './dot-decimal.js';
 import type {
   NumberControlConfig,
   NumberEntryFieldProps,
@@ -72,7 +73,8 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   const inputRef = useRef<HTMLInputElement>(null);
   const commit = (value: number) => {
     const next = commitBehavior === 'snap' ? snapNumberValue(value, bounds) : value;
-    state.setValue(Number.isNaN(next) ? null : next);
+    // Negative zero (`-0` typed) is zero.
+    state.setValue(Number.isNaN(next) ? null : next + 0);
     if (!isLeaving.current) state.commit();
   };
   const finishUnchanged = (value: number) => {
@@ -173,6 +175,7 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const presets = useSortedPresets(stepValues, config.minValue, config.maxValue);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, presets });
   const ref = useMergedRefs(inputRef, control.ref);
+  useDotDecimal(inputRef, useLocale().locale);
   const formOwner = useFieldFormOwner();
   return (
     <AriaNumberField

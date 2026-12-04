@@ -15,10 +15,10 @@ Verification: `src/components/number-field/number-field.test.tsx`, `src/componen
 
 ### UIC-NUMBER-FIELD-1.2 - Locale formatting and parsing
 
-`NumberField` shall show its value formatted with `formatOptions` in the `UiProvider` locale ([PROVIDER.md](PROVIDER.md)), and parse typed and pasted text in that locale, so `1.234,5` is a number in German. It refuses characters that cannot belong to a number in that format; text that does not parse goes back to the formatted value on commit, and emptied text gives `null`. The control is a text input (`ui-number-field__input`) with a numeric input mode, never a native number input, and `placeholder` shows while it is empty.
+`NumberField` shall show its value formatted with `formatOptions` in the `UiProvider` locale ([PROVIDER.md](PROVIDER.md)), and parse typed and pasted text in that locale, so `1.234,5` is a number in German. Where the locale's decimal sign is not the dot and the dot does not group thousands either (French, Norwegian, Russian), a dot typed or pasted into the input is written as the locale's decimal sign where it was typed, with the caret after it, so `0.25` from a numeric keypad reads as `0,25`, as the decimal and unit variants read it. It refuses characters that cannot belong to a number in that format; text that does not parse goes back to the formatted value on commit, and emptied text gives `null`. The control is a text input (`ui-number-field__input`) with a numeric input mode, never a native number input, and `placeholder` shows while it is empty.
 
-Implementation: `src/components/number-field/number-field.tsx`
-Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
+Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/dot-decimal.ts`
+Verification: `src/components/number-field/number-field.test.tsx`, `src/components/number-field/number-field-locales.test.tsx`, `e2e/number-field.spec.ts`
 
 ### UIC-NUMBER-FIELD-1.3 - Steppers
 
@@ -45,10 +45,10 @@ Verification: `src/components/number-field/number-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-2.1 - Commit
 
-`NumberField` shall keep the text being typed apart from its value: the text becomes the value, through `onChange`, when the input loses focus (Tab reads it just before focus moves), when Enter is pressed and on each step, and commits, through `onCommit`, on Enter, on each step and when focus leaves the field (UIC-FIELD-1.11), so Tab from typed text reaches the restore button. Intermediate text such as `-` or `1.` never becomes a value. A value set from outside the input (a controlled value, restore, undo or a menu action) replaces the text, valid or not, and clears the text's issue, even when the new value is formatted like the last one (1.23451 and 1.23452 both shown as `1.235`), while a render with the same value keeps what is being typed; it does so without being clamped or snapped during render, so the displayed number remains the value being validated. A snapping commit on blur or Enter also corrects an unchanged external value. Text the reader has not edited since it last showed the value stands for the value itself: in a field that types into a text input (a nondecimal base or units), focus, blur and Enter never read the shown text back, so a value more precise than its display (1.23456 shown as `1.235`) keeps its precision in the value, the form value and `onChange`, and only a snapping commit changes it.
+`NumberField` shall keep the text being typed apart from its value: the text becomes the value, through `onChange`, when the input loses focus (Tab reads it just before focus moves), when Enter is pressed and on each step, and commits, through `onCommit`, on Enter, on each step and when focus leaves the field (UIC-FIELD-1.11), so Tab from typed text reaches the restore button. Intermediate text such as `-` or `1.` never becomes a value. Negative zero is zero: `-0` typed becomes the value 0 and shows as `0` when typing ends, in every variant. A value set from outside the input (a controlled value, restore, undo or a menu action) replaces the text, valid or not, and clears the text's issue, even when the new value is formatted like the last one (1.23451 and 1.23452 both shown as `1.235`), while a render with the same value keeps what is being typed; it does so without being clamped or snapped during render, so the displayed number remains the value being validated. A snapping commit on blur or Enter also corrects an unchanged external value. Text the reader has not edited since it last showed the value stands for the value itself: in a field that types into a text input (a nondecimal base or units), focus, blur and Enter never read the shown text back, so a value more precise than its display (1.23456 shown as `1.235`) keeps its precision in the value, the form value and `onChange`, and only a snapping commit changes it.
 
-Implementation: `src/components/number-field/number-field.tsx`
-Verification: `src/components/number-field/number-field.test.tsx`, `e2e/number-field.spec.ts`
+Implementation: `src/components/number-field/number-field.tsx`, `src/components/number-field/base-ten-control.tsx`
+Verification: `src/components/number-field/number-field.test.tsx`, `src/components/number-field/number-field-locales.test.tsx`, `e2e/number-field.spec.ts`
 
 ### UIC-NUMBER-FIELD-2.2 - Range and step
 
