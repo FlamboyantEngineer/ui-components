@@ -158,6 +158,13 @@ Turning `virtualized` on or off, or `filterText` going between `undefined` and a
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-selection.ts`, `src/utils/use-carried-focus.ts`
 Verification: `src/components/tree/tree.test.tsx`
 
+### UIC-TREE-4.7 - Unchanged props render nothing
+
+`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms.
+
+Implementation: `src/components/tree/tree.tsx`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/tree/tree.test.tsx`
+
 ## UIC-TREE-5 - Checkbox selection
 
 ### UIC-TREE-5.1 - Selection checkboxes

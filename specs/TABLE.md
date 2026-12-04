@@ -360,6 +360,13 @@ Measuring has costs that a fixed height does not, and they are kept visible rath
 Implementation: `src/components/table/table.tsx`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-focus-kept-in-view.ts`, `labs/reference/table.css`
 Verification: `src/components/table/table-virtualizer.test.tsx`, `src/components/table/use-focus-kept-in-view.test.tsx`, `e2e/table-virtualized.spec.ts`
 
+### UIC-TABLE-7.6 - Unchanged props render nothing
+
+`Table` shall be memoized: when its parent renders again with props that are each the same value as before (`rows`, `columns` and callbacks keep their identity), no row or cell renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). A caller keeps those props stable, for example with `useMemo` and `useCallback`, so that state beside the table, such as a text field, does not render the table on every key. A changed row object renders that row again. Measured in a production labs build, 200 rows of six columns: rendering the parent again went from 245 to 300 ms to 0.1 ms, and at 1,000 rows from 1.4 s to 0.1 ms.
+
+Implementation: `src/components/table/table.tsx`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/table/table-memo.test.tsx`
+
 ## UIC-TABLE-8 - Column layout
 
 ### UIC-TABLE-8.1 - Hiding columns

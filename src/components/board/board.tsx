@@ -7,6 +7,7 @@ import { type ReactNode, type RefObject, useCallback, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -221,14 +222,8 @@ function BoardColumnHeaders<T>({
   );
 }
 
-/**
- * A board: columns of cards with a header each (title, count against an optional limit, collapse
- * toggle, optional caller actions), optionally repeated in collapsible lanes. Cards are the caller's content in a React Aria
- * grid list per cell; with `onMove` they move within and between cells by pointer or keyboard drag
- * and drop and Alt+Arrow keys, and with `onColumnMove` columns reorder. The board never moves cards
- * or columns itself: the owner applies each reported move.
- */
-export function Board<T extends { id: Key }>({
+/** The Board itself, which `Board` memoizes. */
+function BoardElement<T extends { id: Key }>({
   columns,
   lanes,
   items,
@@ -308,3 +303,15 @@ export function Board<T extends { id: Key }>({
     </div>
   );
 }
+
+/**
+ * A board: columns of cards with a header each (title, count against an optional limit, collapse
+ * toggle, optional caller actions), optionally repeated in collapsible lanes. Cards are the caller's content in a React Aria
+ * grid list per cell; with `onMove` they move within and between cells by pointer or keyboard drag
+ * and drop and Alt+Arrow keys, and with `onColumnMove` columns reorder. The board never moves cards
+ * or columns itself: the owner applies each reported move.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-BOARD-1.11), so `items` and callbacks
+ * should keep their identity between renders.
+ */
+export const Board = memoizeCollection(BoardElement);

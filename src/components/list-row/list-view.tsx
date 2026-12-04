@@ -32,6 +32,7 @@ import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
@@ -205,12 +206,8 @@ function ListViewRows<T extends object>(
   );
 }
 
-/**
- * A list of rows on React Aria's grid list: single or multiple selection with checkboxes, actions,
- * links, typeahead, sections, reordering by drag and drop, virtualization, loading more and an
- * empty state. For a plain list of links and buttons, use `List`.
- */
-export function ListView<T extends object>({
+/** The list view itself, which `ListView` memoizes. */
+function ListViewElement<T extends object>({
   items,
   children,
   dependencies,
@@ -344,3 +341,13 @@ export function ListViewSection<T extends object>({
     </GridListSection>
   );
 }
+
+/**
+ * A list of rows on React Aria's grid list: single or multiple selection with checkboxes, actions,
+ * links, typeahead, sections, reordering by drag and drop, virtualization, loading more and an
+ * empty state. For a plain list of links and buttons, use `List`.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-LIST-ROW-3.7), so `items` and callbacks
+ * should keep their identity between renders.
+ */
+export const ListView = memoizeCollection(ListViewElement);
