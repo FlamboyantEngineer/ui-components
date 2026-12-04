@@ -18,11 +18,6 @@ const knownMessages: readonly { lab?: string; message: RegExp; until: string }[]
     message: /Draggable items in a Table must contain a <Button slot="drag">/,
     until: 'the grouped reorder table: its group header rows and a fixed row with a hidden handle',
   },
-  {
-    lab: 'chart',
-    message: /Encountered two children with the same key/,
-    until: 'CHART-2: duplicate infinite axis ticks',
-  },
 ];
 
 /** What the browser or a third-party engine logs, not React or React Aria. */

@@ -23,6 +23,20 @@ describe('sampleRun', () => {
     expect(sampleRun(run)).toEqual(kept);
     expect(sampleRun([])).toEqual([]);
   });
+
+  it('UIC-CHART-6.6 keeps the first of equal extremes and a column of one point once', () => {
+    const run = [
+      { x: 0, y: 2 },
+      { x: 0.5, y: 2 },
+      { x: 1, y: 7 },
+      { x: 2.1, y: 1 },
+      { x: 2.2, y: 1 },
+      { x: 2.3, y: 5 },
+      { x: 2.4, y: 5 },
+      { x: 2.5, y: 3 },
+    ];
+    expect(sampleRun(run)).toEqual([run[0], run[1], run[2], run[3], run[5], run[7]]);
+  });
 });
 
 describe('LineChart downsample', () => {
@@ -63,8 +77,23 @@ describe('LineChart downsample', () => {
     },
   );
 
-  it('UIC-CHART-6.6 leaves every point drawn by default', () => {
-    render(<LineChart aria-label="Dense" series={dense} showLegend={false} />);
+  it('UIC-CHART-6.6 leaves every point drawn with downsample off', () => {
+    render(<LineChart aria-label="Dense" series={dense} downsample={false} showLegend={false} />);
     expect(screen.getAllByRole('img')).toHaveLength(2999);
+  });
+
+  it('UIC-CHART-6.6 samples by itself only a run with more points than twice the plot width', () => {
+    const sparse: LineChartSeries = {
+      id: 'sparse',
+      label: 'Sparse',
+      points: Array.from({ length: 40 }, (_, x) => ({ x: x * 75, y: x % 3 })),
+    };
+    render(<LineChart aria-label="Dense" series={[...dense, sparse]} showLegend={false} />);
+    const drawn = screen.getAllByRole('img');
+    expect(
+      drawn.filter((point) => point.getAttribute('aria-label')?.startsWith('Sparse')),
+    ).toHaveLength(40);
+    expect(drawn.length).toBeLessThan(2999);
+    expect(screen.getByRole('img', { name: 'Dense, 700: 999' })).toBeInTheDocument();
   });
 });
