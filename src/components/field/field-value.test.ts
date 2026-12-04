@@ -13,6 +13,22 @@ describe('field values', () => {
     expect(isFieldValueEqual(null, undefined)).toBe(false);
   });
 
+  it('UIC-FIELD-2.3 compares functions by identity and ends on values that hold themselves', () => {
+    const at = (offset: number) => (value: number) => value + offset;
+    expect(isFieldValueEqual(at(1), at(2))).toBe(false);
+    const add = at(1);
+    expect(isFieldValueEqual({ add }, { add })).toBe(true);
+    const loop: Record<string, unknown> = { name: 'a' };
+    loop.self = loop;
+    const list: unknown[] = [1];
+    list.push(list);
+    expect(isFieldValueEqual(loop, loop)).toBe(true);
+    expect(toFieldValueKey(loop)).toBe(toFieldValueKey(loop));
+    expect(isFieldValueEqual({ loop }, { loop: { name: 'a' } })).toBe(false);
+    expect(isFieldValueEqual([list], [list])).toBe(true);
+    expect(() => toFieldValueKey({ inner: { loop, list } })).not.toThrow();
+  });
+
   it('UIC-FIELD-2.3 keys invalid dates and big integers, and compares other objects by identity', () => {
     expect(isFieldValueEqual(new Date(Number.NaN), new Date(Number.NaN))).toBe(true);
     expect(isFieldValueEqual(new Date(Number.NaN), new Date(0))).toBe(false);

@@ -34,7 +34,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     expect(segment(/^hour/)).toHaveTextContent('13');
     expect(screen.queryByRole('spinbutton', { name: /AM\/PM/ })).not.toBeInTheDocument();
     act(() => segment(/^second/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('13:45:11');
     unmount();
     renderInLocale(
@@ -61,7 +61,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     const zone = container.querySelector('[data-type="timeZoneName"]');
     expect(zone).toHaveTextContent('GMT+9');
     act(() => segment(/^hour/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-13T13:00:00+09:00[Asia/Tokyo]');
     rerender(
       <UiProvider locale="en-US">
@@ -117,7 +117,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     expect(container.querySelectorAll('.ui-date-time-field__input')).toHaveLength(2);
     expect(segment(/^hour/, 1)).toHaveTextContent('5');
     act(() => segment(/^hour/, 1).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith({
       start: '2026-04-13T09:00:00+00:00[UTC]',
       end: '2026-04-13T18:00:00+00:00[UTC]',
@@ -146,7 +146,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       act(() => segment(/^minute/).focus());
-      await user.keyboard('{ArrowUp}');
+      await user.keyboard('{ArrowUp}{Enter}');
       expect(onCommit).toHaveBeenLastCalledWith('2026-11-01T01:31:00-05:00[America/New_York]');
     });
 
@@ -182,7 +182,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       act(() => segment(/^minute/).focus());
-      await user.keyboard('{ArrowUp}');
+      await user.keyboard('{ArrowUp}{Enter}');
       expect(onRange).toHaveBeenLastCalledWith({
         start: '2026-11-01T01:31:00-05:00[America/New_York]',
         end: '2026-11-01T03:00:00-05:00[America/New_York]',

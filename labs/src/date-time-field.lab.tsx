@@ -88,6 +88,7 @@ function MatrixField({
 
 function Bounded() {
   const [committed, setCommitted] = useState<AnyValue>('2026-04-13');
+  const [commits, setCommits] = useState(0);
   return (
     <>
       <DateTimeField
@@ -95,13 +96,17 @@ function Bounded() {
         defaultValue="2026-04-13"
         minValue="2026-04-01"
         maxValue="2026-04-30"
-        description="Any day in April 2026."
-        onCommit={setCommitted}
+        description="Any day in April 2026. A typed date commits on Enter or when you leave."
+        onCommit={(value) => {
+          setCommitted(value);
+          setCommits((count) => count + 1);
+        }}
         showRestoreButton
         data-lab-field="bounded"
       />
       <p>
-        Committed: <output data-lab-output="Committed">{JSON.stringify(committed)}</output>
+        Committed: <output data-lab-output="Committed">{JSON.stringify(committed)}</output> Commits:{' '}
+        <output data-lab-output="Commits">{commits}</output>
       </p>
     </>
   );

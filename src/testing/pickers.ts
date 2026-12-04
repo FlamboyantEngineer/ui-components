@@ -40,7 +40,7 @@ export async function pickComboboxOption(user: TestUser, input: Element, pick: C
 
 /**
  * Types an ISO 8601 date (`2026-05-14`) into the year, month and day segments of a date field, in
- * the order the locale draws them. `field` holds one run of segments: the field's root, or one input
+ * the order the locale draws them, then presses Enter, which commits it. `field` holds one run of segments: the field's root, or one input
  * (`ui-date-time-field__input`) of a range.
  */
 export async function pickDate(user: TestUser, field: Element, isoDate: string) {
@@ -59,4 +59,6 @@ export async function pickDate(user: TestUser, field: Element, isoDate: string) 
     await user.click(segment);
     await user.keyboard(parts[segment.dataset.type ?? ''] ?? '');
   }
+  // A typed date commits when the reader finishes it (UIC-DATE-TIME-FIELD-1.3).
+  await user.keyboard('{Enter}');
 }

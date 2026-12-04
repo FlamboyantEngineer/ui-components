@@ -166,4 +166,46 @@ describe('ranges across unavailable days', () => {
       ['to', '2026-04-17'],
     ]);
   });
+
+  it('UIC-DATE-TIME-FIELD-3.1 asks about the days of a range once while the value and rules hold', () => {
+    const isDateUnavailable = vi.fn((date: string) => date === '2031-01-01');
+    const value = { start: '2000-01-01', end: '2030-12-31' };
+    const field = (label: string) => (
+      <UiProvider locale="en-US">
+        <DateTimeField
+          label={label}
+          mode="date-range"
+          value={value}
+          isDateUnavailable={isDateUnavailable}
+        />
+      </UiProvider>
+    );
+    const { rerender } = render(field('Period'));
+    // The days strictly inside the range: the building block asks about the ends on its own.
+    const inside = () =>
+      isDateUnavailable.mock.calls.filter(([date]) => date > '2000-01-01' && date < '2030-12-31')
+        .length;
+    expect(inside()).toBe(11_321);
+    rerender(field('Period of time'));
+    rerender(field('Period'));
+    expect(inside()).toBe(11_321);
+    isDateUnavailable.mockClear();
+    const refusing = vi.fn((date: string) => date === '2000-01-03');
+    rerender(
+      <UiProvider locale="en-US">
+        <DateTimeField
+          label="Period"
+          mode="date-range"
+          value={value}
+          isDateUnavailable={refusing}
+        />
+      </UiProvider>,
+    );
+    // New rules ask again, and stop at the first unavailable day.
+    expect(
+      refusing.mock.calls.filter(([date]) => date > '2000-01-01' && date <= '2000-01-03').length,
+    ).toBe(2);
+    expect(refusing.mock.calls.some(([date]) => date === '2000-01-04')).toBe(false);
+    expect(screen.getByText('Choose an available date.')).toBeVisible();
+  });
 });

@@ -31,9 +31,9 @@ Verification: `src/components/date-time-field/date-values.test.ts`, `src/compone
 
 ### UIC-DATE-TIME-FIELD-1.3 - Commit
 
-Every complete change, typed into the segments, picked from the calendar or set by a quick action, shall set the value and commit it, unless the value is out of bounds (UIC-DATE-TIME-FIELD-1.4). An incomplete entry, with some segments still empty, stays in the segments as typed without changing the value. Clearing the segments sets `null`.
+Every complete change shall set the value, through `onChange`, unless the value is unreadable. When it commits, through `onCommit`, depends on where it was made. A change typed into the segments (digits, the arrow keys, Backspace) commits once, when the reader presses Enter in the segments or focus leaves the field (UIC-FIELD-1.11: its popover and buttons count as the field, so Tab between its segments does not commit), so typing `02/15/1999` sets the values `2026-02-04` to `1999-02-15` in turn and commits only `1999-02-15`. A day picked in the calendar, a time picked in its columns, a time stepped by the wheel or the later and earlier buttons (UIC-DATE-TIME-FIELD-4.6), a preset and a quick action commit at once. No commit happens while the value is out of bounds or on an unavailable date (UIC-DATE-TIME-FIELD-1.4, 3.1), nor, on Enter or leaving, while a segment group is typed in part (UIC-DATE-TIME-FIELD-4.5); the value then stays the last one committed until the entry is corrected or replaced. An incomplete entry, with some segments still empty, stays in the segments as typed without changing the value. Clearing the segments sets `null`, which commits as typing does.
 
-Implementation: `src/components/date-time-field/date-time-field.tsx`, `src/components/date-time-field/date-time-pickers.tsx`
+Implementation: `src/components/date-time-field/date-time-field.tsx`, `src/components/date-time-field/date-time-pickers.tsx`, `src/components/date-time-field/date-entry.ts`
 Verification: `src/components/date-time-field/date-time-field.test.tsx`, `e2e/date-time-field.spec.ts`
 
 ### UIC-DATE-TIME-FIELD-1.4 - Bounds
@@ -91,10 +91,10 @@ Verification: `src/components/date-time-field/date-time-field.test.tsx`, `e2e/da
 
 ### UIC-DATE-TIME-FIELD-3.1 - Unavailable dates
 
-`isDateUnavailable(date)`, called with the `YYYY-MM-DD` date a day or value falls on (in the field's time zone for a zoned value), shall refuse dates such as weekends or booked days: the calendar marks them `data-unavailable` and does not pick them, and a value typed on such a date stays on screen, uncommitted, while the field is invalid with the provider string `dateUnavailable`. By default a range is refused when any day it spans is unavailable, its ends and every day between them included, whether it is typed, picked in the calendar or chosen as a preset; `rangeAvailability` relaxes that to its ends ([UIC-DATE-TIME-FIELD-3.7](#uic-date-time-field-37---ranges-across-unavailable-days)). A value outside the bounds reports the bound instead.
+`isDateUnavailable(date)`, called with the `YYYY-MM-DD` date a day or value falls on (in the field's time zone for a zoned value), shall refuse dates such as weekends or booked days: the calendar marks them `data-unavailable` and does not pick them, and a value typed on such a date stays on screen, uncommitted, while the field is invalid with the provider string `dateUnavailable`. By default a range is refused when any day it spans is unavailable, its ends and every day between them included, whether it is typed, picked in the calendar or chosen as a preset; `rangeAvailability` relaxes that to its ends ([UIC-DATE-TIME-FIELD-3.7](#uic-date-time-field-37---ranges-across-unavailable-days)). A value outside the bounds reports the bound instead. The field asks about a range's days in order and stops at the first unavailable one, and it remembers its answer for each value it checked while `isDateUnavailable`, `getDateState`, `rangeAvailability`, the mode, the time zone and the granularity stay the same (by identity), so a render that validates the same value again calls neither callback: a caller whose unavailable dates change passes a new function.
 
-Implementation: `src/components/date-time-field/date-time-field.tsx`, `src/components/date-time-field/date-values.ts`, `src/components/date-time-field/date-time-pickers.tsx`, `src/core/strings.ts`
-Verification: `src/components/date-time-field/date-time-presets.test.tsx`, `src/components/date-time-field/date-values.test.ts`, `e2e/date-time-field.spec.ts`
+Implementation: `src/components/date-time-field/date-time-field.tsx`, `src/components/date-time-field/date-values.ts`, `src/components/date-time-field/date-states.ts`, `src/components/date-time-field/date-time-pickers.tsx`, `src/core/strings.ts`
+Verification: `src/components/date-time-field/date-time-presets.test.tsx`, `src/components/date-time-field/date-states.test.tsx`, `src/components/date-time-field/date-values.test.ts`, `e2e/date-time-field.spec.ts`
 
 ### UIC-DATE-TIME-FIELD-3.2 - Presets
 

@@ -20,13 +20,24 @@ export interface StringRules {
 export type StringRuleMessages = Pick<UiStrings, 'tooShort' | 'tooLong' | 'patternMismatch'>;
 
 /**
+ * The whole-text form of each caller pattern, built once: a pattern's source and flags never change,
+ * and dropping `g` and `y` leaves no `lastIndex` state in the copy.
+ */
+const wholePatterns = new WeakMap<RegExp, RegExp>();
+
+/**
  * Whether `pattern` matches the whole of `text`. The outer bounds are lookarounds rather than `^`
  * and `$`, so a caller's `m` flag keeps its meaning inside the pattern without letting the bounds
  * stop at a line break. `g` and `y` are dropped, so no `lastIndex` carries over between checks.
  */
 function matchesWhole(pattern: RegExp, text: string): boolean {
-  const flags = pattern.flags.replace(/[gy]/g, '');
-  return new RegExp(`(?<![\\s\\S])(?:${pattern.source})(?![\\s\\S])`, flags).test(text);
+  let whole = wholePatterns.get(pattern);
+  if (!whole) {
+    const flags = pattern.flags.replace(/[gy]/g, '');
+    whole = new RegExp(`(?<![\\s\\S])(?:${pattern.source})(?![\\s\\S])`, flags);
+    wholePatterns.set(pattern, whole);
+  }
+  return whole.test(text);
 }
 
 function error(message: string, validity: FieldValidity): FieldIssue {
@@ -50,12 +61,16 @@ export function validateString(
 ): FieldIssue | null {
   const text = rules.trim ? value.trim() : value;
   if (text === '') return null;
-  const length = (rules.getLength ?? countCodePoints)(text);
-  if (rules.minLength !== undefined && length < rules.minLength) {
-    return error(messages.tooShort(rules.minLength), 'tooShort');
-  }
-  if (rules.maxLength !== undefined && length > rules.maxLength) {
-    return error(messages.tooLong(rules.maxLength), 'tooLong');
+  const { minLength, maxLength } = rules;
+  // Counting walks the whole text, so it happens only for a length rule.
+  if (minLength !== undefined || maxLength !== undefined) {
+    const length = (rules.getLength ?? countCodePoints)(text);
+    if (minLength !== undefined && length < minLength) {
+      return error(messages.tooShort(minLength), 'tooShort');
+    }
+    if (maxLength !== undefined && length > maxLength) {
+      return error(messages.tooLong(maxLength), 'tooLong');
+    }
   }
   if (rules.pattern && !matchesWhole(rules.pattern, text)) {
     return error(messages.patternMismatch, 'patternMismatch');

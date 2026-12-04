@@ -12,6 +12,7 @@ import {
   TimeFieldStateContext,
 } from '../../primitives/index.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
+import { useRunStep } from './date-entry.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 
 /** The parts of a time the wheel and the step buttons change. */
@@ -35,6 +36,7 @@ export function useSegmentWheel(
   const dateState = useContext(DateFieldStateContext);
   const timeState = useContext(TimeFieldStateContext);
   const state = dateState ?? timeState;
+  const runStep = useRunStep();
   const canStep =
     isTimeUnit(type) && isEditable && !!state && !state.isDisabled && !state.isReadOnly;
   useWheelSteps(
@@ -42,8 +44,7 @@ export function useSegmentWheel(
     (direction) => {
       if (!state || !isTimeUnit(type)) return;
       ref.current?.focus({ preventScroll: true });
-      if (direction > 0) state.increment(type);
-      else state.decrement(type);
+      runStep(() => (direction > 0 ? state.increment(type) : state.decrement(type)));
     },
     !canStep,
   );
@@ -57,6 +58,7 @@ export function useSegmentWheel(
 export function TimeStepButtons({ unit }: { unit: TimeUnit }) {
   const strings = useUiStrings();
   const state = useContext(TimeFieldStateContext);
+  const runStep = useRunStep();
   const isLocked = !state || state.isDisabled || state.isReadOnly;
   const buttons = [
     { direction: 'later', label: strings.timeLater, icon: ChevronUpGlyph },
@@ -72,10 +74,9 @@ export function TimeStepButtons({ unit }: { unit: TimeUnit }) {
           excludeFromTabOrder
           preventFocusOnPress
           isDisabled={isLocked}
-          onPress={() => {
-            if (direction === 'later') state?.increment(unit);
-            else state?.decrement(unit);
-          }}
+          onPress={() =>
+            runStep(() => (direction === 'later' ? state?.increment(unit) : state?.decrement(unit)))
+          }
         >
           <Glyph icon={icon} />
         </AriaButton>

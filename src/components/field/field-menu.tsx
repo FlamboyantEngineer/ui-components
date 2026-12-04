@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CloseGlyph, HelpGlyph, RefreshGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
@@ -11,6 +11,7 @@ import {
   type ContextMenuTargetProps,
   useContextMenuTarget,
   useMenuController,
+  useMenuControllerState,
 } from '../context-menu/context-menu.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { resolveActionIcon } from '../menu/menu-action-icons.js';
@@ -135,11 +136,16 @@ export function useFieldContextMenu(
   useEffect(() => {
     if (model.isDisabled) controller.close();
   }, [model.isDisabled, controller]);
-  // A field with nothing to offer mounts no menu.
-  const menu = model.isDisabled ? null : (
-    <ContextMenu controller={controller} triggerRef={targetRef} aria-label={model.label}>
-      <Menu items={model.entries} onAction={model.onAction} />
-    </ContextMenu>
-  );
+  // The menu mounts when it first opens and stays for its closing animation and later opens, so a
+  // field that is never right-clicked pays for no menu; one with nothing to offer mounts none.
+  const { isOpen } = useMenuControllerState(controller);
+  const [hasOpened, setHasOpened] = useState(false);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  const menu =
+    model.isDisabled || !(hasOpened || isOpen) ? null : (
+      <ContextMenu controller={controller} triggerRef={targetRef} aria-label={model.label}>
+        <Menu items={model.entries} onAction={model.onAction} />
+      </ContextMenu>
+    );
   return { targetProps, menu };
 }

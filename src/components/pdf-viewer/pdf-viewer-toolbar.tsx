@@ -12,6 +12,7 @@ import {
 } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Input, Label, NumberField, useLocale } from '../../primitives/index.js';
+import { getNumberFormat } from '../../utils/intl-format.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
@@ -159,7 +160,7 @@ function PdfViewerPageNav({
                 event.preventDefault();
                 event.stopPropagation();
                 state.setInputValue(
-                  new Intl.NumberFormat(locale, { useGrouping: false }).format(currentPage + 1),
+                  getNumberFormat(locale, { useGrouping: false }).format(currentPage + 1),
                 );
               }}
             />
