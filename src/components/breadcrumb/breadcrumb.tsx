@@ -3,6 +3,7 @@
 import {
   type ComponentProps,
   type KeyboardEvent,
+  memo,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -225,8 +226,9 @@ function renderCrumbs(
   return crumbs;
 }
 
-/** A location trail: crumbs from the outermost container to the current page. */
-export function Breadcrumb({
+/** A location trail: crumbs from the outermost container to the current page. * Memoized: a parent render with the same props renders nothing.
+ */
+export const Breadcrumb = memo(function Breadcrumb({
   items,
   size = 'md',
   separator,
@@ -280,4 +282,4 @@ export function Breadcrumb({
       </AriaBreadcrumbs>
     </VisibleCollection>
   );
-}
+});

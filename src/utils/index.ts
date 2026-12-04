@@ -148,7 +148,7 @@ export type {
   ElementSizeTarget,
 } from './use-element-size.js';
 export { useElementSize } from './use-element-size.js';
-export type { EnterExitState } from './use-enter-exit.js';
+export type { EnterExitOptions, EnterExitState } from './use-enter-exit.js';
 export { useEnterExit } from './use-enter-exit.js';
 export type { InViewOptions, InViewTarget } from './use-in-view.js';
 export { useInView } from './use-in-view.js';

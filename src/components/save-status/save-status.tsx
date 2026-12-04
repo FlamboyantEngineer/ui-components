@@ -57,7 +57,14 @@ export function SaveStatus({
   const rootRef = useRef<HTMLSpanElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   const isHidden = useDelayedFlag(phase === 'saved', hideSavedAfter);
-  const { isMounted, isEntering, isExiting } = useEnterExit(rootRef, phase !== 'idle' && !isHidden);
+  // The fade in needs no measuring before paint: its animations are read a frame later.
+  const { isMounted, isEntering, isExiting } = useEnterExit(
+    rootRef,
+    phase !== 'idle' && !isHidden,
+    {
+      readsEnterLater: true,
+    },
+  );
   const glyph = phaseGlyphs[phase];
   const showLabel = isMounted && phase !== 'idle';
   return (
