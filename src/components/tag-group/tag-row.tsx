@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { pickDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import {
   ButtonContext,
@@ -22,7 +22,6 @@ import {
   DefaultCollectionRenderer,
   getInteractionModality,
   ItemNode,
-  type Key as AriaKey,
   type ListState,
   ListStateContext,
   mergeProps,
@@ -47,12 +46,12 @@ interface TagRowState {
   /** The row's id, which names the remove button together with the button's own name. */
   rowId: string;
   /** The tag's key in the collection. */
-  itemKey: AriaKey;
+  itemKey: Key;
 }
 
 interface TagRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement> {
   /** The tag's key in the collection. */
-  id?: AriaKey | undefined;
+  id?: Key | undefined;
   /** The tag's name. */
   textValue?: string | undefined;
   /** Leaves the tag out of the keyboard path and of removal. */
@@ -62,7 +61,7 @@ interface TagRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivElement> {
 }
 
 /** The group's removal: called with the React Aria keys to remove. */
-export const TagRemoveContext = createContext<((keys: Set<AriaKey>) => void) | null>(null);
+export const TagRemoveContext = createContext<((keys: Set<Key>) => void) | null>(null);
 
 /**
  * Whether the reader uses keys, so the focused row describes Delete and Backspace: the keyboard, or
@@ -76,7 +75,7 @@ function usesKeys(row: Element): boolean {
 }
 
 /** Delete and Backspace remove the focused tag, or every selected tag when it is selected. */
-function useRemoveKeys(state: ListState<unknown>, itemKey: AriaKey, isDisabled: boolean) {
+function useRemoveKeys(state: ListState<unknown>, itemKey: Key, isDisabled: boolean) {
   const onRemove = useContext(TagRemoveContext);
   const remove = () => {
     const manager = state.selectionManager;

@@ -15,12 +15,7 @@ import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size, Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import {
-  Button as AriaButton,
-  type Key as AriaKey,
-  TagGroup as AriaTagGroup,
-  TagList,
-} from '../../primitives/index.js';
+import { Button as AriaButton, TagGroup as AriaTagGroup, TagList } from '../../primitives/index.js';
 import {
   fromCollectionSelection,
   toCollectionSelectionProps,
@@ -130,7 +125,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
 function useStableRemove(onRemove: TagGroupProps<object>['onRemove']) {
   const latest = useLatest(onRemove);
   const remove = useCallback(
-    (keys: Set<AriaKey>) => latest.current?.(fromCollectionSelection(keys) as Set<Key>),
+    (keys: Set<Key>) => latest.current?.(fromCollectionSelection(keys) as Set<Key>),
     [latest],
   );
   return onRemove ? remove : null;
@@ -139,7 +134,7 @@ function useStableRemove(onRemove: TagGroupProps<object>['onRemove']) {
 interface TagContentProps {
   /** The tag's content. */
   label: ReactNode;
-  itemKey: AriaKey;
+  itemKey: Key;
   isRemovable: boolean;
   rowId: string;
 }
