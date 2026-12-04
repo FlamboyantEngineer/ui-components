@@ -96,9 +96,11 @@ function toLine(change: TextDiffChange, numbers: { old: number | null; new: numb
 }
 
 function toWordParts(hunks: readonly WordDiffHunk[], changed: 'delete' | 'insert'): WordPart[] {
-  return hunks
-    .filter((hunk) => hunk.kind === 'equal' || hunk.kind === changed)
-    .map((hunk) => ({ text: hunk.text, isChanged: hunk.kind === changed }));
+  return hunks.flatMap((hunk) =>
+    hunk.kind === 'equal' || hunk.kind === changed
+      ? [{ text: hunk.text, isChanged: hunk.kind === changed }]
+      : [],
+  );
 }
 
 /**

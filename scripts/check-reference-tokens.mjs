@@ -337,12 +337,9 @@ for (const file of files) {
   }
 }
 const baseTokens = new Set(
-  [...defined]
-    .filter(
-      ([name, entries]) =>
-        name.startsWith('--ref-') && entries.some((entry) => entry.file === 'base.css'),
-    )
-    .map(([name]) => name),
+  [...defined].flatMap(([name, entries]) =>
+    name.startsWith('--ref-') && entries.some((entry) => entry.file === 'base.css') ? [name] : [],
+  ),
 );
 
 const occurrences = new Map(used);

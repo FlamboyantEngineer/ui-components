@@ -1,5 +1,4 @@
 // Shared fixtures for the tool call's approval tests.
-
 import { render, within } from '@testing-library/react';
 import { useState } from 'react';
 import { vi } from 'vitest';
@@ -9,6 +8,7 @@ import {
   type ChatToolCallProps,
   type ChatToolCallStatus,
 } from '../src/components/chat/chat-tool-call.js';
+import { htmlElement } from './elements.js';
 
 /** A call that asks to delete a file, without its status and approval. */
 export const toolCallBase = {
@@ -35,7 +35,7 @@ export function renderPendingToolCall(props: Partial<ChatToolCallProps> = {}) {
 
 /** The trigger of the tool call rendered in `container`. */
 export function getToolCallTrigger(container: HTMLElement): HTMLElement {
-  const heading = container.querySelector('.ui-chat-tool-call__heading') as HTMLElement;
+  const heading = htmlElement(container.querySelector('.ui-chat-tool-call__heading'));
   return within(heading).getByRole('button');
 }
 

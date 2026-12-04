@@ -235,7 +235,7 @@ describe('Link', () => {
       </Link>,
     );
     rerender(<Link ref={ref}>All recipes</Link>);
-    const elements = nodes.filter((node) => node !== null).map((node) => node.tagName);
+    const elements = nodes.flatMap((node) => (node !== null ? [node.tagName] : []));
     expect(elements).toEqual(['A', 'SPAN']);
     expect(nodes.at(-1)).toBe(screen.getByRole('link'));
     expect(screen.getByRole('link').tagName).toBe('SPAN');

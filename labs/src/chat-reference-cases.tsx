@@ -84,7 +84,7 @@ function request(refuse: boolean) {
 
 /** The ids the host received, for the lab's log. */
 function describeReferences(tokens: readonly ChatTextToken[]): string {
-  const ids = tokens.filter((token) => token.kind === 'reference').map((token) => token.id);
+  const ids = tokens.flatMap((token) => (token.kind === 'reference' ? [token.id] : []));
   return ids.length === 0 ? 'no references' : ids.join(', ');
 }
 

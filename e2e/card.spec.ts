@@ -623,8 +623,11 @@ test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every wid
       const boxes = await header.evaluate((node, selector) => {
         return [...node.querySelectorAll(selector)]
           .map((part) => part.getBoundingClientRect())
-          .filter((rect) => rect.width > 0)
-          .map(({ x, y, width: w, height }) => ({ x, y, width: w, height }));
+          .flatMap((rect) => {
+            if (!(rect.width > 0)) return [];
+            const { x, y, width: w, height } = rect;
+            return [{ x, y, width: w, height }];
+          });
       }, rowParts);
       expect(boxes.length, `${demo} at ${width}`).toBeGreaterThanOrEqual(1);
       for (const [index, box] of boxes.entries()) {

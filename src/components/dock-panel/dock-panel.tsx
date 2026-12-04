@@ -196,12 +196,20 @@ export function DockPanel({
   const rootRefs = useMergedRefs(rootRef, ref);
   const [isResizing, setResizing] = useState(false);
   const { isOverlay, isCollapseForced, largest } = useDockPanelBounds(rootRef, {
-    ...{ position, minSize, maxSize, minMainSize, overlayBelow, collapseBelow },
+    position,
+    minSize,
+    maxSize,
+    minMainSize,
+    overlayBelow,
+    collapseBelow,
   });
   const panes = readPanes(children);
   const state = useDockPanelState({
     ...rest,
-    ...{ rootRef, defaultExpanded, defaultSize, minSize },
+    rootRef,
+    defaultExpanded,
+    defaultSize,
+    minSize,
     enabledKeys: readEnabledKeys(panes),
     maxSize: largest,
   });

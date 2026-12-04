@@ -81,8 +81,10 @@ export function searchEmojiIndex(
   if (!normalized) return [];
   const glyph = plainGlyph(normalized);
   return index
-    .map((item) => ({ item, score: scoreEntry(item, normalized, glyph) }))
-    .filter((match) => match.score > 0)
+    .flatMap((item) => {
+      const match = { item, score: scoreEntry(item, normalized, glyph) };
+      return match.score > 0 ? [match] : [];
+    })
     .sort(
       (a, b) =>
         b.score - a.score || getEmojiLabel(a.item.entry).localeCompare(getEmojiLabel(b.item.entry)),

@@ -74,11 +74,10 @@ export function scoreCompletion(label: string, query: string): number | null {
 export function matchCompletions(completions: readonly Completion[], query: string): Completion[] {
   if (!query) return [...completions];
   return completions
-    .map((completion) => ({
-      completion,
-      score: scoreCompletion(completion.label, query),
-    }))
-    .filter(({ completion, score }) => score !== null && completion.label !== query)
-    .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
+    .flatMap((completion) => {
+      const score = scoreCompletion(completion.label, query);
+      return score !== null && completion.label !== query ? [{ completion, score }] : [];
+    })
+    .sort((a, b) => a.score - b.score)
     .map(({ completion }) => completion);
 }

@@ -243,7 +243,10 @@ export function buildSearchSnippet(
     text.slice(end, snippetEnd),
   ]);
   return {
-    ...{ lead, near, match: matched, after },
+    lead,
+    near,
+    match: matched,
+    after,
     isStartOmitted: snippetStart > 0,
     isEndOmitted: snippetEnd < text.length,
     start: snippetStart,

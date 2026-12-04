@@ -186,11 +186,9 @@ export function findStatusText(messages: readonly ChatMessageData[]): string | u
 export function findMessageMatches(messages: readonly ChatMessageData[], query: string): string[] {
   const terms = splitMatchTerms(query, { ignoreAccents: true });
   if (terms.length === 0) return [];
-  return messages
-    .filter(
-      (message) =>
-        !message.isDeleted &&
-        textMatchesTerms(readMessageText(message), terms, { ignoreAccents: true }),
-    )
-    .map((message) => message.id);
+  return messages.flatMap((message) =>
+    !message.isDeleted && textMatchesTerms(readMessageText(message), terms, { ignoreAccents: true })
+      ? [message.id]
+      : [],
+  );
 }

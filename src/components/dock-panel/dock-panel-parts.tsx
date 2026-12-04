@@ -107,7 +107,7 @@ export function readPanes(children: ReactNode): PaneEntry[] {
 
 /** The keys of the panes whose tabs are enabled, in order. */
 export function readEnabledKeys(panes: readonly PaneEntry[]): Key[] {
-  return panes.filter((pane) => !pane.launcher.isDisabled).map((pane) => pane.launcher.id);
+  return panes.flatMap((pane) => (!pane.launcher.isDisabled ? [pane.launcher.id] : []));
 }
 
 /**

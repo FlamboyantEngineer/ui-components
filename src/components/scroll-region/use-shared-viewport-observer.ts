@@ -27,7 +27,7 @@ function createSharedViewportObserver(
   const watched = new Set<Targets>();
   let observer: ViewportObserver | null = null;
   const measure = () => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
   const getExtraTargets = () => [...watched].flatMap((targets) => [...targets()]);
   const start = () => {

@@ -41,9 +41,11 @@ function VisibleCollectionRoot({ collection }: CollectionRootProps) {
   // (a scroll) does not draw the items again.
   const items = useMemo(
     () =>
-      [...collection]
-        .filter((node) => keys?.has(node.key) ?? true)
-        .map((node) => <Fragment key={toKeyIdentity(node.key)}>{node.render?.(node)}</Fragment>),
+      [...collection].flatMap((node) =>
+        (keys?.has(node.key) ?? true)
+          ? [<Fragment key={toKeyIdentity(node.key)}>{node.render?.(node)}</Fragment>]
+          : [],
+      ),
     [collection, keys],
   );
   if (!visible) return null;

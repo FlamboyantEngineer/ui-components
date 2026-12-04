@@ -60,7 +60,7 @@ function request(refuse: boolean) {
 
 /** The labels of the records a message refers to, for the reply. */
 function listRecords(tokens: readonly ChatTextToken[]) {
-  const labels = tokens.filter((token) => token.kind === 'reference').map((token) => token.label);
+  const labels = tokens.flatMap((token) => (token.kind === 'reference' ? [token.label] : []));
   return labels.length > 0 ? labels.join(', ') : 'no record';
 }
 

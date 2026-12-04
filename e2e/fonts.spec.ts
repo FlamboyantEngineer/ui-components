@@ -29,13 +29,17 @@ for (const includesFonts of [false, true]) {
         }
       }
       await document.fonts.ready;
-      return [...document.fonts]
-        .filter((font) => font.status === 'loaded')
-        .map((font) => ({
-          family: font.family.replaceAll(/['"]/g, ''),
-          style: font.style,
-          weight: font.weight,
-        }));
+      return [...document.fonts].flatMap((font) =>
+        font.status === 'loaded'
+          ? [
+              {
+                family: font.family.replaceAll(/['"]/g, ''),
+                style: font.style,
+                weight: font.weight,
+              },
+            ]
+          : [],
+      );
     });
     if (!includesFonts) {
       expect(loaded).toEqual([]);

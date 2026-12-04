@@ -19,7 +19,7 @@ function stubResolutionQueries(view: Window) {
   const setRatio = (ratio: number) => {
     const previous = `(resolution: ${String(view.devicePixelRatio)}dppx)`;
     Object.defineProperty(view, 'devicePixelRatio', { value: ratio, configurable: true });
-    for (const listener of [...(listeners.get(previous) ?? [])]) listener();
+    for (const listener of Array.from(listeners.get(previous) ?? [])) listener();
   };
   const count = () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0);
   return { setRatio, count };

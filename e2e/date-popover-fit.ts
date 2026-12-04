@@ -14,8 +14,11 @@ export async function expectPopoverFits(popover: Locator): Promise<void> {
     return parts
       .filter((part) => !part.closest('[aria-hidden="true"]'))
       .map((part) => part.getBoundingClientRect())
-      .filter((box) => box.width > 0 && (box.left < 0 || box.right > width + 0.5))
-      .map((box) => `${Math.round(box.left)}..${Math.round(box.right)} of ${width}`);
+      .flatMap((box) =>
+        box.width > 0 && (box.left < 0 || box.right > width + 0.5)
+          ? [`${Math.round(box.left)}..${Math.round(box.right)} of ${width}`]
+          : [],
+      );
   });
   expect(outside).toEqual([]);
   // Nothing is hidden past the popover's own edge either.

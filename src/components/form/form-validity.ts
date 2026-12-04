@@ -104,7 +104,7 @@ export function createFormValidityStore(fields: ReadonlySet<FieldRegistration>):
     notify() {
       if (getBlockers() === notified) return;
       notified = blockers;
-      for (const listener of [...listeners]) listener();
+      for (const listener of Array.from(listeners)) listener();
     },
   };
 }

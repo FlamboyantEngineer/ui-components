@@ -149,7 +149,7 @@ function splitItems<T>(
   const visibleIndices = indices.filter((index) => kept.has(index));
   return {
     visibleItems: visibleIndices.map((index) => items[index] as T),
-    hiddenItems: indices.filter((index) => !kept.has(index)).map((index) => items[index] as T),
+    hiddenItems: indices.flatMap((index) => (!kept.has(index) ? [items[index] as T] : [])),
     visibleIndices,
   };
 }

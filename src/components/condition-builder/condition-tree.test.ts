@@ -97,7 +97,7 @@ describe('condition tree', () => {
       getValue: (book: (typeof books)[number], id: string) => book[id as keyof typeof book],
     };
     const titles = (group: ConditionGroup) =>
-      books.filter((book) => matchesConditionGroup(book, group, options)).map((book) => book.title);
+      books.flatMap((book) => (matchesConditionGroup(book, group, options) ? [book.title] : []));
     expect(titles(query)).toEqual(['Long history', 'Long travel']);
     expect(titles({ ...query, combinator: 'or' })).toEqual([
       'Short history',

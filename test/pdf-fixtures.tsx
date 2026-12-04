@@ -1,5 +1,4 @@
 // Shared fixtures for the PDF viewer's unit tests: a stand-in engine with three pages of text.
-
 import { act, render, waitFor } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import {
@@ -16,6 +15,7 @@ import {
 } from '../src/components/pdf-viewer/pdf-engine.js';
 import { PdfViewer, type PdfViewerProps } from '../src/components/pdf-viewer/pdf-viewer.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { htmlElement } from './elements.js';
 
 export const sampleLines = [
   ['Seasonal Report', 'The apple harvest began', 'and the pear harvest followed.'],
@@ -253,7 +253,7 @@ export function renderViewer(props: Partial<PdfViewerProps> = {}, engine = creat
   return {
     ...view,
     engine,
-    root: view.container.firstElementChild as HTMLElement,
+    root: htmlElement(view.container.firstElementChild),
     /** Renders the viewer again with these props instead. */
     update: (next: Partial<PdfViewerProps>) => view.rerender(viewer(next)),
   };

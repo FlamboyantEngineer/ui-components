@@ -100,9 +100,7 @@ const accessRows = [
 ];
 const rights = ['read', 'write'] as const;
 const editableGrants = accessRows.flatMap((row) =>
-  rights
-    .filter((right) => !(row.inherited && right === 'read'))
-    .map((right) => `${row.id}:${right}`),
+  rights.flatMap((right) => (!(row.inherited && right === 'read') ? [`${row.id}:${right}`] : [])),
 );
 
 /** Inherited grants and group toggles are host policy over independently accessible checkboxes. */

@@ -272,7 +272,10 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
         className,
         props: rest,
         data: {
-          ...{ variant, spacing, size, sizing },
+          variant,
+          spacing,
+          size,
+          sizing,
           selectionMode: selection.selectionMode,
           iconOnly: showsIcons,
           inherited: isInherited,

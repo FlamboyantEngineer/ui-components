@@ -146,9 +146,9 @@ export function layoutWeek(
       const lane = takeFreeLane(lanes, column, span);
       return { placed, column, span, lane, ...ends };
     });
-  const previews = inWeek
-    .filter((placed) => placed.isPreview)
-    .map((placed) => ({ placed, lane: 0, ...readWeekSpan(placed, days) }));
+  const previews = inWeek.flatMap((placed) =>
+    placed.isPreview ? [{ placed, lane: 0, ...readWeekSpan(placed, days) }] : [],
+  );
   return { segments, laneCount: lanes.length, previews };
 }
 
@@ -253,9 +253,9 @@ export function layoutDay(
         second.placed.end - first.placed.end,
     );
   // A preview is drawn last, over the day's whole width from its inline start, packed with nothing.
-  const previews = shown
-    .filter((block) => block.placed.isPreview)
-    .map((block) => ({ ...block, left: 0, width: 100 }));
+  const previews = shown.flatMap((block) =>
+    block.placed.isPreview ? [{ ...block, left: 0, width: 100 }] : [],
+  );
   return [...packColumns(blocks), ...previews];
 }
 
@@ -286,10 +286,11 @@ export function layoutAgenda(
   { emptyDays }: { emptyDays: 'hide' | 'show' },
 ): AgendaDay[] {
   const listed = events.filter((placed) => !placed.isPreview).sort(compareAgendaEvents);
-  return days
-    .map((date) => ({
+  return days.flatMap((date) => {
+    const day = {
       date,
       events: listed.filter((placed) => placed.startDay <= date && placed.endDay >= date),
-    }))
-    .filter((day) => emptyDays === 'show' || day.events.length > 0);
+    };
+    return emptyDays === 'show' || day.events.length > 0 ? [day] : [];
+  });
 }

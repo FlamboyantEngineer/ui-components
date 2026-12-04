@@ -234,7 +234,11 @@ export function DialogSurface({
   const isShown = useContext(DialogShownContext);
   const hasCustomActions = footer.actions !== undefined;
   const onKeyDown = toDialogKeyDown({
-    ...{ canEscape, isFloating, shouldCloseOnEscape, actionState, hasCustomActions },
+    canEscape,
+    isFloating,
+    shouldCloseOnEscape,
+    actionState,
+    hasCustomActions,
     onCallerKeyDown,
   });
   return (

@@ -110,9 +110,11 @@ const countedReasons = [
 function rejectionMessage(rejections: readonly FileRejection[], strings: UiStrings): string {
   const named = rejections.length <= namedRefusals;
   const counts = countedReasons.map(([reason, key, countString]) => {
-    const names = rejections
-      .filter((entry) => entry.reason === reason)
-      .map(({ file }) => file.name);
+    const names = rejections.flatMap((entry) => {
+      if (!(entry.reason === reason)) return [];
+      const { file } = entry;
+      return [file.name];
+    });
     if (names.length === 0) return '';
     return named
       ? strings.rejectedFileNamed(names, names.length, key)

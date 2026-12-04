@@ -61,7 +61,7 @@ export function useTreeLoads(
   // and forgotten with their branch, so a branch that comes back may ask again.
   const running = useRef(new Map<Key, symbol>());
   useLayoutEffect(() => {
-    for (const key of [...running.current.keys()]) {
+    for (const key of Array.from(running.current.keys())) {
       if (!isListed(key)) running.current.delete(key);
     }
   }, [isListed]);

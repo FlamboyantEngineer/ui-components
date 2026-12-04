@@ -113,9 +113,10 @@ export function useToastStackPosition(
 
 /** Whether a point lies in the box around the region and its toasts, where they are drawn now. */
 function isOverStack(region: Element, x: number, y: number): boolean {
-  const boxes = [region, ...region.querySelectorAll('[role="alertdialog"]')]
-    .map((element) => element.getBoundingClientRect())
-    .filter((box) => box.width > 0 && box.height > 0);
+  const boxes = [region, ...region.querySelectorAll('[role="alertdialog"]')].flatMap((element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 ? [box] : [];
+  });
   if (boxes.length === 0) return false;
   const left = Math.min(...boxes.map((box) => box.left));
   const right = Math.max(...boxes.map((box) => box.right));

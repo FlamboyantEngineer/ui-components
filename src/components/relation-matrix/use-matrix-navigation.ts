@@ -152,9 +152,12 @@ export function useMatrixNavigation({
       return;
     }
     const next = moveMatrixFocus(from, {
-      ...{ key: event.key, isPrimaryModifier: event.ctrlKey || event.metaKey },
-      ...{ isRightToLeft: direction === 'rtl', pageSize },
-      ...{ rowCount: rowIds.length, columnCount: columnIds.length },
+      key: event.key,
+      isPrimaryModifier: event.ctrlKey || event.metaKey,
+      isRightToLeft: direction === 'rtl',
+      pageSize,
+      rowCount: rowIds.length,
+      columnCount: columnIds.length,
     });
     if (!next) return;
     event.preventDefault();

@@ -57,8 +57,14 @@ export function useMessageDisplay({
   deliveryPresentation,
 }: ChatMessageDisplayOptions): ChatMessageDisplayOptions {
   return useShallowStable({
-    ...{ showAvatars, showAuthorNames, timePlacement, activityTimePlacement },
-    ...{ collapseFooterTime, streamingCaret, sentVariant, receivedVariant },
+    showAvatars,
+    showAuthorNames,
+    timePlacement,
+    activityTimePlacement,
+    collapseFooterTime,
+    streamingCaret,
+    sentVariant,
+    receivedVariant,
     deliveryPresentation,
   });
 }

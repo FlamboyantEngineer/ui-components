@@ -34,7 +34,7 @@ function getStack(owner: Document): DialogStack {
 
 function change(stack: DialogStack, edit: () => void): void {
   edit();
-  for (const listener of [...stack.listeners]) listener();
+  for (const listener of Array.from(stack.listeners)) listener();
 }
 
 const noStack = (): (() => void) => () => undefined;

@@ -78,8 +78,11 @@ export function matchInsertItems(
 ): InsertMenuItem[] {
   if (!query) return [...items];
   return items
-    .map((item) => ({ item, score: scoreInsertItem(item, query) }))
-    .filter(({ score }) => score !== null)
+    .flatMap((item) => {
+      const mapped = { item, score: scoreInsertItem(item, query) };
+      const { score } = mapped;
+      return score !== null ? [mapped] : [];
+    })
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
     .map(({ item }) => item);
 }

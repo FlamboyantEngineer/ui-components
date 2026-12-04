@@ -278,8 +278,10 @@ if (existsSync(referenceDir)) {
 
 // A removed or renamed spec must not leave links to it behind.
 const markdownFiles = ['specs', 'docs']
-  .map((dir) => join(root, dir))
-  .filter((dir) => existsSync(dir))
+  .flatMap((name) => {
+    const dir = join(root, name);
+    return existsSync(dir) ? [dir] : [];
+  })
   .flatMap((dir) => walk(dir))
   .filter((file) => file.endsWith('.md'));
 problems.push(...findBrokenLinks(root, markdownFiles));

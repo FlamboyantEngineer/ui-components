@@ -1,7 +1,7 @@
 // A small vertical layout for transcript tests: jsdom computes no geometry, so the scroll viewport,
 // the blocks in it and their rectangles are derived here from the markup.
-
 import { act, fireEvent } from '@testing-library/react';
+import { htmlElement } from './elements.js';
 
 /** The sizes the fake layout gives the transcript's parts, in pixels. Tests change them freely. */
 export interface TranscriptLayout {
@@ -136,7 +136,7 @@ export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): 
     if (isViewport(this)) return rect(0, current().viewportHeight);
     const position = contentTop(this);
     if (!position) return rect(0, 0);
-    return rect(position.top - (position.viewport as HTMLElement).scrollTop, heightOf(this));
+    return rect(position.top - htmlElement(position.viewport).scrollTop, heightOf(this));
   };
   // Observers notice size changes only when a test says the layout changed (`resizeContent`).
   Object.assign(window, {

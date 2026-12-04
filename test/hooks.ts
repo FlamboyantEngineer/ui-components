@@ -130,6 +130,15 @@ function checkAttribute(attribute: Attr, allowed: Map<string, string[] | null>, 
   return null;
 }
 
+/** An HTML or SVG element's inline style; none for other elements. */
+function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
+  const view = element.ownerDocument.defaultView;
+  if (!view) return undefined;
+  return element instanceof view.HTMLElement || element instanceof view.SVGElement
+    ? element.style
+    : undefined;
+}
+
 function checkElement(element: Element, context: CheckContext): void {
   const hookClasses = [...element.classList].filter((token) => token.startsWith('ui-'));
   if (hookClasses.length === 0) return;
@@ -143,7 +152,7 @@ function checkElement(element: Element, context: CheckContext): void {
     const problem = checkAttribute(attribute, allowed, label);
     if (problem) context.problems.push(problem);
   }
-  const style = (element as HTMLElement).style;
+  const style = inlineStyle(element);
   for (let index = 0; style && index < style.length; index += 1) {
     const property = style.item(index);
     if (property.startsWith('--ui-') && !allowed.has(property)) {
@@ -224,8 +233,11 @@ export function expectHooksMatchSpec(
   const callerAttributes = new Set(expectations.callerAttributes ?? []);
   const dataSlots = expectations.dataSlots ?? {};
   const context: CheckContext = {
-    ...{ owners, callerAttributes, dataSlots },
-    ...{ problems: [], seen: new Set<string>() },
+    owners,
+    callerAttributes,
+    dataSlots,
+    problems: [],
+    seen: new Set<string>(),
   };
   for (const element of [container, ...container.querySelectorAll('*')]) {
     checkElement(element, context);

@@ -42,8 +42,9 @@ export function createSlotRegistry<Slot extends string>(): SlotRegistry<Slot> {
     readAll(slot) {
       const prefix = `${slot}:`;
       return [...nodes.entries()]
-        .filter(([key]) => key.startsWith(prefix))
-        .map(([key, node]) => [Number(key.slice(prefix.length)), node] as const)
+        .flatMap(([key, node]) =>
+          key.startsWith(prefix) ? [[Number(key.slice(prefix.length)), node] as const] : [],
+        )
         .sort(([left], [right]) => left - right)
         .map(([, node]) => node);
     },

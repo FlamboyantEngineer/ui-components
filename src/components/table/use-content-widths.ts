@@ -40,7 +40,7 @@ export function useContentWidths(
   forwardedRef?: Ref<HTMLDivElement>,
 ): ContentWidths {
   const measuredColumns = useShallowStable(
-    columns.filter((column) => column.width === 'content').map((column) => column.id),
+    columns.flatMap((column) => (column.width === 'content' ? [column.id] : [])),
   );
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const ref = useMergedRefs(forwardedRef, measuredColumns.length ? setRoot : undefined);
