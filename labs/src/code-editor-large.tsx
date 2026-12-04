@@ -38,7 +38,7 @@ export function CodeEditorLargeSection() {
   return (
     <LabSection
       title="Large source"
-      description={`About ${lineCount.toLocaleString('en')} lines of JavaScript. Type anywhere: a key draws again only the lines it changes, and moving the caret draws nothing.`}
+      description={`About ${lineCount.toLocaleString('en')} lines of JavaScript. Only the lines near the viewport are drawn token by token. Type anywhere: a key draws again only the lines it changes, and moving the caret draws nothing.`}
     >
       <div data-lab-demo="large">
         {isShown ? (

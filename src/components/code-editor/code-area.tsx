@@ -7,7 +7,7 @@ import { isComposingKey } from '../../utils/is-composing-key.js';
 import { toCompletionInputAttributes } from '../completion-list/completion-list.js';
 import { type FieldTextInputProps, useFieldFormOwner } from '../field/field.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
-import { CodeHighlight } from './code-layers.js';
+import { CodeHighlight } from './code-highlight.js';
 import { alignLayers, type CodeEditorModel } from './use-code-editor.js';
 
 /**
@@ -113,6 +113,11 @@ function useKeyProps(
   };
 }
 
+/** The caret's offset, or null while text is selected. */
+function caretOf(input: HTMLTextAreaElement): number | null {
+  return input.selectionStart === input.selectionEnd ? input.selectionStart : null;
+}
+
 /** The text area's props: the caller's, with the editor's handlers run first. */
 function useInputProps(
   model: CodeEditorModel,
@@ -140,14 +145,13 @@ function useInputProps(
     onChange: (event) => {
       const text = event.target.value;
       onChange?.(multiline ? text : text.replace(/\r?\n/g, ' '));
+      // The caret with the text, so a key renders once, not again when the selection event comes.
+      model.setCaret(caretOf(event.target));
       hover.close();
       completion.track('input');
     },
     onClick: () => completion.track('move'),
-    onSelect: (event) => {
-      const input = event.currentTarget;
-      model.setCaret(input.selectionStart === input.selectionEnd ? input.selectionStart : null);
-    },
+    onSelect: (event) => model.setCaret(caretOf(event.currentTarget)),
     onBlur: (event) => {
       completion.close();
       hover.close();
@@ -157,6 +161,7 @@ function useInputProps(
     },
     onScroll: () => {
       alignLayers(layers);
+      model.window.measure();
       if (completion.isOpen) completion.reposition();
     },
     onPointerMove: (event) => hover.onPointerMove(event),

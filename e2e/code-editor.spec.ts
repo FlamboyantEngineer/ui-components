@@ -939,3 +939,49 @@ test('UIC-CODE-EDITOR-1.9 submits current source with command Enter', async ({ p
   await expect(form.locator('output')).toHaveText('Submitted: select title');
   await expect(input).toHaveValue('select title');
 });
+
+test('UIC-CODE-EDITOR-1.10 types into thousands of lines within the typing budget, drawing only the lines near the viewport', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor');
+  const demo = page.locator('[data-lab-demo="large"]');
+  await demo.getByRole('button', { name: 'Show the large source' }).click();
+  const input = demo.getByRole('textbox', { name: 'Large source' });
+  await input.click();
+  await input.evaluate((element: HTMLTextAreaElement) => {
+    const middle = Math.floor(element.value.length / 2);
+    element.setSelectionRange(middle, middle);
+    element.blur();
+    element.focus();
+  });
+  // From each key down to the end of the frame that shows it: after its animation frame, a task.
+  await page.evaluate(() => {
+    const keys: number[] = [];
+    Object.assign(window, { labKeyTimes: keys });
+    window.addEventListener(
+      'keydown',
+      () => {
+        const start = performance.now();
+        requestAnimationFrame(() => setTimeout(() => keys.push(performance.now() - start), 0));
+      },
+      true,
+    );
+  });
+  for (const letter of 'basket of pears') {
+    await page.keyboard.type(letter);
+    await page.waitForTimeout(50);
+  }
+  await page.waitForTimeout(100);
+  const times = await page.evaluate(() =>
+    (window as unknown as { labKeyTimes: number[] }).labKeyTimes.toSorted((a, b) => a - b),
+  );
+  expect(times).toHaveLength(15);
+  // About three times the median measured locally, so a slower runner still passes.
+  expect(times[Math.floor(times.length / 2)]).toBeLessThan(75);
+  await expect(input).toHaveValue(/basket of pears/);
+  // Only the chunks near the viewport are drawn line by line; the rest stay plain text.
+  const drawnLines = await demo.locator('.ui-code-editor__highlight > div > div').count();
+  expect(drawnLines).toBeGreaterThan(0);
+  expect(drawnLines).toBeLessThan(1000);
+});

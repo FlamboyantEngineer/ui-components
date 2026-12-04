@@ -2,6 +2,7 @@
 // update keeps what stayed. A tokenizer that reads one token at a time is run again only around
 // the edit; any other runs over the whole source, as before.
 
+import { chunkCodeLines, type CodeChunk } from './code-chunks.js';
 import { findScanStep } from './code-languages.js';
 import type { CodeToken, CodeTokenizer } from './code-layers.js';
 import {
@@ -94,6 +95,7 @@ export function createCodeLineCache() {
   let tokenized: Tokenized | null = null;
   let lines: CodeLine[] = [];
   let decorations = new Map<number, CodeLineDecorations>();
+  let chunks: CodeChunk[] = [];
   const draw = (next: Tokenized) => {
     tokenized = next;
     const { edit, source, starts } = next;
@@ -121,6 +123,11 @@ export function createCodeLineCache() {
       return draw(
         isEdit && tokenized ? tokenizeEdit(tokenized, source) : tokenizeAll(source, tokenizer),
       );
+    },
+    /** The lines cut into chunks that keep their bounds across edits. */
+    chunk(drawn: readonly CodeLine[]): readonly CodeChunk[] {
+      chunks = chunkCodeLines(chunks, drawn);
+      return chunks;
     },
     decorate(
       drawn: readonly CodeLine[],
