@@ -16,9 +16,8 @@ import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLayerZIndex } from '../portal/portal.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import { type CopyText, findOffsetAt, measureRange, readCopyText } from './code-geometry.js';
-import type { CodeDiagnostic } from './code-layers.js';
+import type { CodeDiagnostic, CodeHighlightModel } from './code-layers.js';
 import type { CodeRange } from './code-ranges.js';
-import type { CodeSegment } from './code-segments.js';
 
 /** A diagnostic and the source it marks. */
 export interface MarkedDiagnostic {
@@ -32,13 +31,13 @@ interface CodeHoverOptions {
   marked: readonly MarkedDiagnostic[];
   renderHover: ((offset: number) => ReactNode) | undefined;
   /** What the highlighted copy draws; its text is read again only after it changes. */
-  segments: readonly (CodeSegment | null)[];
+  highlight: CodeHighlightModel;
 }
 
 /** The copy's text as last read, and the render it was read from. */
 interface ReadCopy {
   highlight: HTMLElement;
-  segments: readonly (CodeSegment | null)[];
+  drawn: CodeHighlightModel;
   text: CopyText;
 }
 
@@ -89,7 +88,7 @@ export function useCodeHover({
   highlightRef,
   marked,
   renderHover,
-  segments,
+  highlight: drawn,
 }: CodeHoverOptions): CodeHoverModel {
   const [tip, setTip] = useState<CodeHoverTip | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,8 +98,8 @@ export function useCodeHover({
   // Pointer moves read the copy's text nodes from the last render instead of walking it each time.
   const readCopy = (highlight: HTMLElement): CopyText => {
     const last = copy.current;
-    if (last?.highlight === highlight && last.segments === segments) return last.text;
-    copy.current = { highlight, segments, text: readCopyText(highlight) };
+    if (last?.highlight === highlight && last.drawn === drawn) return last.text;
+    copy.current = { highlight, drawn, text: readCopyText(highlight) };
     return copy.current.text;
   };
   const hold = useCallback(() => {

@@ -15,10 +15,10 @@ Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components
 
 ### UIC-CODE-EDITOR-1.2 - Tokens
 
-`tokenize` shall split the source into tokens that cover it exactly, in order. Each token with a `type` renders in a `ui-code-editor__token` span carrying `data-token` with that type (`keyword`, `string`, …); tokens without one render as plain text. Without a preset, custom syntax or tokenizer the source is one plain run. The copy ends with a line break, so its last line is as tall as the text area's.
+`tokenize` shall split the source into tokens that cover it exactly, in order. Each token with a `type` renders in a `ui-code-editor__token` span carrying `data-token` with that type (`keyword`, `string`, …); tokens without one render as plain text. Without a preset, custom syntax or tokenizer the source is one plain run. The copy draws each source line in its own block (a `div` holding the line's tokens and its line break, so an empty line keeps its height), and its text is the source followed by one line break, so its last line is as tall as the text area's. A line draws again only when its tokens or the marks on it change: a typed key draws the lines it edited, a line break adds one block, and a caret move draws nothing unless a bracket mark (UIC-CODE-EDITOR-6.5) or the completion caret marker (UIC-CODE-EDITOR-4.5) moves, and then only the lines they leave and reach. A preset or custom `syntax` tokenizer reads the source one token at a time from the text at and just before each offset, so after an edit the editor reads it again only from the line above the edit to the first token past the edit that starts where an old one started; a `tokenize` of the caller's own is run over the whole source on each change. Since a rule can read far past its own token (a quote can pair with one many lines below), the editor tokenizes the whole source again once typing pauses for 400 ms and draws the lines that differ.
 
-Implementation: `src/components/code-editor/code-layers.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Implementation: `src/components/code-editor/code-layers.tsx`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-scan.ts`, `src/components/code-editor/code-line-cache.ts`
+Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-layers.test.tsx`, `src/components/code-editor/code-lines.test.ts`, `src/components/code-editor/code-line-cache.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-1.3 - Aligned layers
 
@@ -119,8 +119,8 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 
 The highlighted copy shall draw the source each diagnostic points at inside `ui-code-editor__mark` with `data-severity` (the worst one where marks overlap): from its `column` up to `endLine` and `endColumn` (counted from 1, the end excluded, `endLine` defaulting to `line`), or else the word at its column (at least one character, the one before the line end when the column is past it); a diagnostic with a line and no column marks the line's text without its indentation.
 
-Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-layers.tsx`
-Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-ranges.test.ts`, `e2e/code-editor.spec.ts`
+Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/code-layers.tsx`
+Verification: `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-lines.test.ts`, `e2e/code-editor.spec.ts`
 
 ### UIC-CODE-EDITOR-3.5 - Next and previous problem
 
@@ -245,8 +245,8 @@ While the text area has focus with a collapsed caret, the bracket right before t
 
 Moving the caret away from brackets skips the token scan. The first adjacent bracket builds the token mask, which is reused until the source or its tokens change.
 
-Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/use-code-editor.ts`
-Verification: `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
+Implementation: `src/components/code-editor/code-ranges.ts`, `src/components/code-editor/code-segments.ts`, `src/components/code-editor/code-lines.ts`, `src/components/code-editor/use-code-editor.ts`
+Verification: `src/components/code-editor/code-ranges.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `src/components/code-editor/code-lines.test.ts`, `src/components/code-editor/code-layers.test.tsx`, `e2e/code-editor.spec.ts`
 
 ## UIC-CODE-EDITOR-7 - Find and replace
 
