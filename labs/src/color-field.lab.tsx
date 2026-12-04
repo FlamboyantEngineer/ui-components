@@ -53,7 +53,7 @@ function Picking() {
       <ColorField
         label="Marker"
         defaultValue="#2e8b57"
-        description="Pick in the area, the hue slider or the hex input; the color commits on close."
+        description="Pick in the area, the hue slider or the hex input, which also reads rgb(), hsl() and color names; the color commits on close."
         onChange={(value) => setChanged(value ?? 'empty')}
         onCommit={(value) => setCommitted(value ?? 'empty')}
         data-lab-field="picking"
@@ -237,7 +237,7 @@ function Typing() {
         spellCheck={false}
         autoComplete="off"
         swatches={swatches}
-        description="Type hex, rgb() or hsl(): a color is the value as it is typed; Enter, or leaving the field, commits. Enter and Escape that an input method composition owns stay with it."
+        description="Type hex, rgb(), hsl() or a color name such as rebeccapurple: a color is the value as it is typed; Enter, or leaving the field, commits. Enter and Escape that an input method composition owns stay with it."
         onChange={(value) => setTyped(value ?? 'empty')}
         onCommit={(value) => setCommitted(value ?? 'empty')}
         showRestoreButton
