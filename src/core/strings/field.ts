@@ -17,8 +17,19 @@ interface FieldStrings {
   rejectedFileReason: (name: string, reason: string) => string;
   /** Counts chosen files the host's own check could not check, because it failed. */
   rejectedFileUnchecked: (count: number) => string;
+  /**
+   * Names the chosen files refused for one reason (`small` for too small, `unchecked` when the
+   * host's check failed), when three or fewer files were refused; `count` is how many are named.
+   */
+  rejectedFileNamed: (
+    names: readonly string[],
+    count: number,
+    reason: 'type' | 'size' | 'small' | 'count' | 'unchecked',
+  ) => string;
   /** States how many files an upload holds at most. */
   fileCountLimit: (count: number) => string;
+  /** Names a family of accepted files (`image`, `video`, `audio`, `text` or another) in a hint. */
+  fileKindFamily: (family: string) => string;
   /** Names a listed file's drag handle, by the file's name. */
   moveFile: (name: string) => string;
   /** Announces a listed file moved: its position in the list, from 1, and the number of files. */
@@ -234,7 +245,9 @@ export const fieldStrings = defineStrings<FieldStrings>({
   rejectedFileCount: (count) => ({ count }),
   rejectedFileReason: (name, reason) => ({ name, reason }),
   rejectedFileUnchecked: (count) => ({ count }),
+  rejectedFileNamed: (names, count, reason) => ({ names, count, reason }),
   fileCountLimit: (count) => ({ count }),
+  fileKindFamily: (family) => ({ family }),
   moveFile: (name) => ({ name }),
   fileMoved: (name, position, count) => ({ name, position, count }),
   problemCount: (errors, warnings) => ({ errors, warnings }),

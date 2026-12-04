@@ -129,9 +129,9 @@ describe('FileUpload', () => {
       />,
     );
     const description = container.querySelector('.ui-file-upload__description');
-    expect(description).toHaveTextContent('.pdf, image/* · Up to 5.0 MB');
+    expect(description).toHaveTextContent('PDF, images · Up to 5.0 MB');
     expect(screen.getByRole('button', { name: 'Attach' })).toHaveAccessibleDescription(
-      '.pdf, image/* · Up to 5.0 MB',
+      'PDF, images · Up to 5.0 MB',
     );
     rerender(
       <FileUpload label="Attach" description="CSV exports only" maxSize={10} onSelect={() => {}} />,
@@ -143,6 +143,37 @@ describe('FileUpload', () => {
     expect(container.querySelector('.ui-file-upload__description')).toBeNull();
     expect(screen.getByRole('button', { name: 'Attach' })).not.toHaveAttribute('aria-describedby');
     expectHooksMatchSpec(container, 'FILE-UPLOAD');
+  });
+
+  it.each([
+    [['text/csv', 'application/pdf'], 'CSV, PDF'],
+    [['.csv', 'text/csv', 'application/vnd.ms-excel'], 'CSV, XLS'],
+    [['image/png', 'image/jpeg', '.JPG', 'image/svg+xml'], 'PNG, JPEG, JPG, SVG'],
+    [['video/*', 'audio/*', 'text/*', 'font/*'], 'videos, audio files, text files, font files'],
+    [
+      [
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/x-zip-compressed',
+        'model/gltf+json',
+      ],
+      'DOCX, ZIP, model/gltf+json',
+    ],
+  ])('UIC-FILE-UPLOAD-1.2 names accepted %j as kinds a reader knows', (types, hint) => {
+    const { container } = render(
+      <FileUpload label="Attach" acceptedFileTypes={types} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(hint);
+  });
+
+  it('UIC-FILE-UPLOAD-1.2 names the accepted families in the locale', () => {
+    const { container } = render(
+      <UiProvider locale="fr-FR">
+        <FileUpload label="Joindre" acceptedFileTypes={['image/*', '.pdf']} onSelect={() => {}} />
+      </UiProvider>,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(
+      'images, PDF',
+    );
   });
 
   it('UIC-FILE-UPLOAD-1.2 writes the size limit in the locale', () => {
@@ -269,7 +300,9 @@ describe('FileUpload', () => {
       );
       expect(onSelect).not.toHaveBeenCalled();
       expect(validate).not.toHaveBeenCalled();
-      expect(screen.getByRole('alert')).toHaveTextContent('2 files are over the file limit.');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'First.pdf and Second.txt are over the file limit.',
+      );
       expect(
         [...container.querySelectorAll('.ui-file-upload__file-name')].map(
           (node) => node.textContent,
@@ -350,10 +383,14 @@ describe('FileUpload', () => {
     ]);
     const message = screen.getByRole('alert');
     expect(message.parentElement).toHaveClass('ui-file-upload__rejections', 'ui-inline-error');
-    expect(message).toHaveTextContent('1 file is not an accepted type. 2 files are too large.');
+    expect(message).toHaveTextContent(
+      'notes.txt is not an accepted type. large.png and huge.png are too large.',
+    );
     expectHooksMatchSpec(container, 'FILE-UPLOAD', { slots: ['rejections'] });
-    await user.upload(chooser(container), [notes, notes]);
-    expect(screen.getByRole('alert')).toHaveTextContent('2 files are not an accepted type.');
+    await user.upload(chooser(container), [notes, large, huge, notes]);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '2 files are not an accepted type. 2 files are too large.',
+    );
     await user.upload(chooser(container), [small]);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalledWith([]);
@@ -602,7 +639,7 @@ describe('FileUpload', () => {
       { file: c, reason: 'count' },
     ]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '1 file is too small. 1 file is over the file limit.',
+      'tiny.txt is too small. c.txt is over the file limit.',
     );
   });
 
@@ -647,7 +684,7 @@ describe('FileUpload', () => {
     await waitFor(() => expect(onReject).toHaveBeenCalledWith([{ file: b, reason: 'count' }]));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('list')).toHaveTextContent('a.txt');
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('b.txt is over the file limit.');
   });
 
   it('UIC-FILE-UPLOAD-2.6 counts handed-on files through its own renders until the owner gives a new list', async () => {
@@ -790,7 +827,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), [broken, fine]);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith([fine]);
     expect(onReject).toHaveBeenCalledExactlyOnceWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file could not be checked.');
+    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
 
     const slow = file('slow.txt', 'text/plain');
     await user.upload(chooser(container), slow);
@@ -918,7 +955,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), [broken, fine]);
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith([fine]));
     expect(onReject).toHaveBeenCalledWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file could not be checked.');
+    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
   });
 
   it('UIC-FILE-UPLOAD-2.8 checks the first file even when the drag starts with text', () => {

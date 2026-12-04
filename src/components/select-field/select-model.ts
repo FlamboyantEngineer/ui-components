@@ -10,6 +10,7 @@ import type { SelectFieldOptionRenderer } from './select-option.js';
 import {
   type ChosenSelectOption,
   diffSelectKeys,
+  indexSelectOptions,
   mergeSelectOptions,
   orderSelectKeys,
   resolveSelectOptions,
@@ -86,24 +87,29 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const remote = search?.isRemote ? search : null;
   // The latest loader result of an option wins over earlier ones and over the seed `options`, so a
   // row, the trigger and a chip draw the same version of it.
-  const known = useMemo(
-    () => mergeSelectOptions(seen ?? [], flattenPickerItems(options)),
-    [seen, options],
-  );
+  const flat = useMemo(() => flattenPickerItems(options), [options]);
+  const known = useMemo(() => mergeSelectOptions(seen ?? [], flat), [seen, flat]);
+  const byKey = useMemo(() => indexSelectOptions(known), [known]);
   const keys = toChosenKeys(state.value, known);
-  const chosen = resolveSelectOptions(keys, known);
+  const chosen = resolveSelectOptions(keys, byKey);
   const diff = state.isDirty
     ? diffSelectKeys(keys, toChosenKeys(state.committedValue, known))
     : { added: new Set<Key>(), removed: [] };
-  const empty: ChosenSelectOption | null =
-    config.emptyLabel && !isMultiple
-      ? { id: emptyKey, label: config.emptyLabel, isMissing: false }
-      : null;
-  const listed = remote ? mergeSelectOptions(chosen, remote.results) : options;
-  const removed = resolveSelectOptions(diff.removed, known);
+  const { emptyLabel } = config;
+  const empty: ChosenSelectOption | null = useMemo(
+    () =>
+      emptyLabel && !isMultiple ? { id: emptyKey, label: emptyLabel, isMissing: false } : null,
+    [emptyLabel, isMultiple, emptyKey],
+  );
+  const remoteListed = remote ? mergeSelectOptions(chosen, remote.results) : null;
+  // Without a remote search the listed items keep their identity, so the list is not rebuilt.
+  const localListed = useMemo(() => (empty ? [empty, ...options] : options), [empty, options]);
+  const removed = resolveSelectOptions(diff.removed, byKey);
   const blockedKeys = isMultiple ? findBlockedKeys(keys, known, config.maxValues) : noBlockedKeys;
   return {
     search: remote,
+    /** The `options` with their groups flattened. */
+    flat,
     known,
     keys,
     chosen,
@@ -113,7 +119,7 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
     blockedKeys,
     /** A multiple select holds `maxValues` keys or more, whatever options are known. */
     isFull: isMultiple && isAtSelectionLimit(keys.length, config.maxValues),
-    listed: empty ? [empty, ...listed] : listed,
+    listed: remoteListed ? (empty ? [empty, ...remoteListed] : remoteListed) : localListed,
     /** A single select's chosen option, the empty option standing for no value. */
     single: isMultiple ? null : (chosen[0] ?? empty),
     /** The committed option a single select's edit replaced. */

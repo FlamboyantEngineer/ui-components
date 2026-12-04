@@ -60,12 +60,18 @@ export function orderSelectKeys(
   return [...ordered, ...keys.filter((key) => !known.has(key))];
 }
 
+/** The options by their keys, for `resolveSelectOptions`. */
+export function indexSelectOptions(
+  options: readonly SelectFieldOption[],
+): ReadonlyMap<Key, SelectFieldOption> {
+  return new Map(options.map((option) => [option.id, option]));
+}
+
 /** The option of each chosen key, or a stand-in labelled with the key when no option names it. */
 export function resolveSelectOptions(
   keys: readonly Key[],
-  options: readonly SelectFieldOption[],
+  byKey: ReadonlyMap<Key, SelectFieldOption>,
 ): ChosenSelectOption[] {
-  const byKey = new Map(options.map((option) => [option.id, option]));
   return keys.map((key) => {
     const option = byKey.get(key);
     return option

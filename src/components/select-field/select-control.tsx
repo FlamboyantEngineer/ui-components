@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useRef } from 'react';
+import { type CSSProperties, useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Select as AriaSelect } from '../../primitives/index.js';
@@ -13,7 +13,6 @@ import {
   type FieldControlProps,
   FieldFormValue,
   type FieldState,
-  flattenPickerItems,
   toAriaControlProps,
   usePickerEmptyContent,
 } from '../field/field.js';
@@ -51,8 +50,7 @@ function useListProps(
   const { search } = model;
   const renderEmpty = usePickerEmptyContent(search);
   const isFilterable =
-    props.filterable ??
-    (Boolean(search) || isFilterableLength(flattenPickerItems(props.options).length));
+    props.filterable ?? (Boolean(search) || isFilterableLength(model.flat.length));
   return {
     items: model.listed,
     popoverProps: props.popoverProps,
@@ -83,13 +81,15 @@ function useTrigger(
   const labelRef = useRef<HTMLSpanElement | null>(null);
   const ref = useMergedRefs(triggerRef, control.ref, props.triggerRef);
   const placeholder = props.placeholder ?? strings.selectPlaceholder;
-  const options = flattenPickerItems(props.options);
   const count = model.keys.length;
-  const texts = [
-    model.empty?.label ?? placeholder,
-    ...(props.isMultiple ? [strings.selectedCount(options.length)] : []),
-    ...options.map((option) => option.label),
-  ];
+  const emptyText = model.empty?.label ?? placeholder;
+  const { flat } = model;
+  const countText = props.isMultiple ? strings.selectedCount(flat.length) : null;
+  // Built again only when the options or the texts beside them change.
+  const texts = useMemo(
+    () => [emptyText, ...(countText === null ? [] : [countText]), ...flat.map((o) => o.label)],
+    [emptyText, countText, flat],
+  );
   // A stylesheet may draw the chosen option in a font of its own, so a new choice measures again.
   const width = useWidestTextWidth(labelRef, texts, model.single?.id);
   const style =
