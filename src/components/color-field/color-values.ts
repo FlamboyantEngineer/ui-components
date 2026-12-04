@@ -147,19 +147,14 @@ export function toStoredValue(
   return format === 'hex' ? toHexText(color, notation).toLowerCase() : color.toString(notation);
 }
 
-/** The color a typed text spells in any form `toColorText` reads, or `null` when it is none. */
-export function readColor(value: string) {
-  const text = toColorText(value);
-  return text === null ? null : attemptParse(text);
-}
-
 /** A typed color text as the stored text, or `null` when it is no color. */
 export function storeColorText(
   value: string,
   format: ColorFieldFormat,
   allowsTransparency = false,
 ): string | null {
-  const color = readColor(value);
+  const text = toColorText(value);
+  const color = text === null ? null : attemptParse(text);
   return color ? toStoredValue(color, format, allowsTransparency) : null;
 }
 

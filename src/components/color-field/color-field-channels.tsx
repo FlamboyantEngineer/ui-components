@@ -8,6 +8,7 @@ import {
   Input,
   Label,
   NumberField,
+  parseColor,
   TextField,
   useLocale,
 } from '../../primitives/index.js';
@@ -25,7 +26,7 @@ import {
   type ColorFormatChannel,
   type ColorFormatSpace,
   describeFormatInputs,
-  readColor,
+  toColorText,
 } from './color-values.js';
 
 interface ColorFormatChoiceProps {
@@ -150,7 +151,9 @@ function HexInput({
   const picker = useContext(ColorPickerStateContext);
   const [draft, setDraft] = useState<string | null>(null);
   const shown = picker?.color.toString('hex') ?? '';
-  const isUnreadable = draft !== null && draft.trim() !== '' && readColor(draft) === null;
+  // Text that spells a color, with a `#` added to bare hex digits (`toColorText`), or `null`.
+  const colorText = draft === null ? null : toColorText(draft);
+  const isUnreadable = draft !== null && draft.trim() !== '' && colorText === null;
   useLayoutEffect(() => {
     onIssue(isUnreadable ? { severity: 'error', message: strings.colorUnreadable } : null);
   }, [isUnreadable, onIssue, strings.colorUnreadable]);
@@ -159,8 +162,8 @@ function HexInput({
   const finish = () => {
     if (draft === null || isUnreadable) return;
     setDraft(null);
-    const next = readColor(draft);
-    if (!picker || !next) return;
+    if (!picker || colorText === null) return;
+    const next = parseColor(colorText);
     picker.setColor(next.withChannelValue('alpha', picker.color.getChannelValue('alpha')));
   };
   return (

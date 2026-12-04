@@ -8,7 +8,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
  * dot and the dot is not its grouping sign either (`,` in French, Norwegian or Russian), else
  * `null`, as the dot already reads as itself or groups thousands there.
  */
-export function toDotDecimalSign(locale: string): string | null {
+function toDotDecimalSign(locale: string): string | null {
   const parts = getNumberFormat(locale, {}).formatToParts(11111.5);
   const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
   const group = parts.find((part) => part.type === 'group')?.value;
