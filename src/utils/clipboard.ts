@@ -164,6 +164,7 @@ export async function copyRichText(
         'text/plain': new Blob([text], { type: 'text/plain' }),
         'text/html': new Blob([html], { type: 'text/html' }),
       });
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Item is the clipboard's own window's ClipboardItem constructor, so the item is the ClipboardItem that window's clipboard.write takes.
       await clipboard.write([item as never]);
       return 'rich';
     } catch {
@@ -244,6 +245,7 @@ export async function copyImage(
       () => true,
       () => false,
     );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Item is the clipboard's own window's ClipboardItem constructor, so the item is the ClipboardItem that window's clipboard.write takes.
     await clipboard.write([new Item(formats) as never]);
     return readable;
   } catch {

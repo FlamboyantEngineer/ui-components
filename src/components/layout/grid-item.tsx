@@ -34,6 +34,7 @@ export function GridItem<E extends LayoutElement = 'div'>({
   return createElement(
     as ?? 'div',
     { ...rest, ...hooks.root({ className, data: { span, offset } }) },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createElement cannot relate children to an element type chosen at run time; children is the caller's ReactNode.
     children as never,
   );
 }

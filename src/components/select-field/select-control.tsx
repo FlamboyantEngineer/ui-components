@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
@@ -98,10 +98,7 @@ function useTrigger(
   );
   // A stylesheet may draw the chosen option in a font of its own, so a new choice measures again.
   const width = useWidestTextWidth(labelRef, texts, model.single?.id);
-  const style =
-    width === null
-      ? undefined
-      : (measuredProperty('select-field-label-width', width) as CSSProperties);
+  const style = width === null ? undefined : measuredProperty('select-field-label-width', width);
   return {
     ref,
     labelRef,

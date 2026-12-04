@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { measuredProperty } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
@@ -119,9 +120,7 @@ export function CarouselViewport({
             hidden={!isShown}
             inert={!isShown}
             style={
-              isShown
-                ? ({ '--ui-carousel-slot': position - index + 1 } as CSSProperties)
-                : undefined
+              isShown ? measuredProperty('carousel-slot', String(position - index + 1)) : undefined
             }
           >
             {content}

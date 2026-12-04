@@ -100,6 +100,7 @@ function usePressOpening({ isActive, isOpen, setOpen, buttonRef }: OpeningOption
   const { onPress, ...ariaProps } = triggerProps;
   return {
     triggerProps: ariaProps,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's overlay trigger opens on press without reading the event, and this press has no pointer event to give.
     onPress: () => onPress?.({} as never),
     state,
     dialog: overlayProps,

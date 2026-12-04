@@ -79,6 +79,7 @@ export function SelectTreeField<
   M extends SelectFieldSelectionMode = 'single',
 >(props: SelectTreeFieldProps<T, M>) {
   const isMultiple = props.selectionMode === 'multiple';
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectFieldValue<M> is a key array when M is 'multiple' and a key or null otherwise, as isMultiple says.
   const empty = (isMultiple ? [] : null) as SelectFieldValue<M>;
   const { state, field, rest } = useFieldControl<SelectFieldValue<M>, SelectTreeFieldProps<T, M>>(
     props,

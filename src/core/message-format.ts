@@ -95,6 +95,7 @@ export function formatMessage(
   // value fails, and an own `__proto__` value is stored rather than setting the prototype.
   const format = getFormat(message, locale);
   const numeric = findNumericArguments(format);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const args = Object.create(null) as Record<string, string | number>;
   for (const [name, value] of Object.entries(values)) {
     // A missing count is zero, so a plural's `=0` branch reads it.

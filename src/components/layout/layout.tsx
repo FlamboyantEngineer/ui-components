@@ -157,6 +157,7 @@ function renderAs(
   props: Record<string, unknown>,
   children: unknown,
 ): ReactElement {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createElement cannot relate children to an element type chosen at run time; children is the caller's ReactNode.
   return createElement(element, props, children as never);
 }
 

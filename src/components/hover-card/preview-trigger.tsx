@@ -150,6 +150,7 @@ export function PreviewTrigger({
   ) : null;
   return (
     // The same providers and button render with or without a preview, so the button keeps its focus.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- contexts holds [Context, value] pairs built together in usePreviewOpening, each value of its context's type.
     <Provider values={opening.contexts as never}>
       <AriaButton
         {...rest}

@@ -80,6 +80,7 @@ export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
     size = 'md',
     ...props
   }: ChoiceGroupOptions<M> & { selectionMode?: M | undefined } = choice;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ChoiceGroupValue<M> is an array when M is 'multiple' and a value or null otherwise.
   const empty = (selectionMode === 'multiple' ? [] : null) as ChoiceGroupValue<M>;
   const [listed, setListed] = useState<readonly string[] | null>(null);
   const { state, field, rest } = useFieldControl(props, {
