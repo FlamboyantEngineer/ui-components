@@ -17,14 +17,14 @@ import {
  */
 export interface OverlayPresence {
   /** Whether at least one interactive overlay is open. */
-  isActive(): boolean;
+  isActive: () => boolean;
   /** How many interactive overlays are open; nested ones count separately. */
   getCount(): number;
   /**
    * Calls `listener` after the count changes, once per batch of changes made together, so a menu
    * that replaces another in one update reports no gap. Returns the function that unsubscribes.
    */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /** The store behind `OverlayPresence`, which the library's overlays register with. */

@@ -32,7 +32,7 @@ interface PdfViewerStageProps<
   pagesRef: RefObject<HTMLDivElement | null>;
   menu: {
     controller: ContextMenuProps['controller'];
-    onContextMenu(event: MouseEvent<HTMLElement>): void;
+    onContextMenu: (event: MouseEvent<HTMLElement>) => void;
   };
   /** Reports a primary click on a page. */
   onPageClick(event: MouseEvent<HTMLElement>): void;

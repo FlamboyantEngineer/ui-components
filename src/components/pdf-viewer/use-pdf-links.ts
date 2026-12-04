@@ -28,7 +28,7 @@ export interface PdfLinks {
   /** Sends the reader to a named or explicit destination of the open document. */
   followDestination(destination: unknown): void;
   /** Sends the reader to a page, zero-based, superseding a destination still being looked up. */
-  goToPage(pageIndex: number): void;
+  goToPage: (pageIndex: number) => void;
 }
 
 /**

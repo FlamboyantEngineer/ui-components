@@ -26,8 +26,8 @@ import type { PdfZoomState } from './use-pdf-zoom.js';
 /** The document commands of the toolbar's menu. */
 export interface PdfCommands {
   rotate(degrees: 90 | -90): void;
-  print(): void;
-  download(): void;
+  print: () => void;
+  download: () => void;
 }
 
 interface PdfViewerToolbarProps {

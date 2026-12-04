@@ -9,7 +9,7 @@ export interface DeferredSave {
   /** Runs the waiting save now, if there is one. */
   flush(): void;
   /** Drops the waiting save. */
-  drop(): void;
+  drop: () => void;
 }
 
 /**

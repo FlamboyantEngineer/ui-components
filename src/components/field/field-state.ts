@@ -149,9 +149,9 @@ export interface FieldState<T> {
   /** Finishes an edit: the current value becomes the committed value and `onCommit` runs. */
   commit(): void;
   /** Puts the committed value back. */
-  restore(): void;
-  clear(): void;
-  setToDefault(): void;
+  restore: () => void;
+  clear: () => void;
+  setToDefault: () => void;
   undo(): void;
   redo(): void;
   /** Records that focus left the field, which shows a `blur` mode field's validation. */

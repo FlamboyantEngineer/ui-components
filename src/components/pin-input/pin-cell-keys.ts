@@ -24,7 +24,7 @@ interface WholeSelection {
   isSelected: boolean;
   select(): void;
   /** Ends the selection without changing the code. */
-  release(): void;
+  release: () => void;
   /** Empties every cell and focuses the first one. */
   clear(): void;
 }

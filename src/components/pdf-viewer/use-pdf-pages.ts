@@ -37,7 +37,7 @@ export interface PdfPagesController {
   /** Scrolls an element inside a page into the middle of the view unless it is fully visible. */
   revealElement(element: HTMLElement): void;
   /** Call from the scroller's scroll handler. */
-  handleScroll(): void;
+  handleScroll: () => void;
   /** Reports a shared scroll measurement once the view is measured. */
   observePosition(report: (position: PdfScrollPosition) => void): () => void;
   /** Records the reader's position before the page sizes change. */

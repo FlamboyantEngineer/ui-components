@@ -35,7 +35,7 @@ interface ListNavigationOptions {
 
 /** How rows join a list's single tab stop. */
 interface RowRegistry {
-  register(id: string, node: HTMLElement): () => void;
+  register: (id: string, node: HTMLElement) => () => void;
   subscribe(id: string, listener: () => void): () => void;
   getActiveId(): string | null;
   activate(id: string): void;

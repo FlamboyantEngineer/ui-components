@@ -59,9 +59,9 @@ export interface CodeHoverModel {
   showAt(range: CodeRange): void;
   onPointerMove(event: PointerEvent<HTMLTextAreaElement>): void;
   /** Hides the tip shortly, unless the pointer moves into it. */
-  onPointerLeave(): void;
+  onPointerLeave: () => void;
   /** Keeps the tip open while the pointer is over it. */
-  hold(): void;
+  hold: () => void;
   close(): void;
 }
 

@@ -67,9 +67,9 @@ export interface DialogController {
   /** Dismisses every open modal, topmost first. */
   closeAll(): void;
   /** The open modals, oldest first. A new array whenever the list or an entry changes. */
-  getSnapshot(): readonly DialogEntry[];
+  getSnapshot: () => readonly DialogEntry[];
   /** Calls `listener` after every change; returns the unsubscribe function. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**
