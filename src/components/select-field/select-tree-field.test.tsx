@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { SelectField } from './select-field.js';
 
@@ -35,15 +36,10 @@ const places: Place[] = [
 const getTextValue = (place: Place) => place.name;
 
 /** Reports every observed loading sentinel as in view at once: jsdom has no layout. */
-class VisibleObserver {
-  constructor(private readonly callback: IntersectionObserverCallback) {}
-  observe(target: Element) {
-    this.callback(
-      [{ isIntersecting: true, target } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+class VisibleObserver extends IntersectionObserverStub {
+  override observe(target: Element) {
+    this.callback([intersectionEntry(target)], this);
   }
-  disconnect() {}
 }
 
 afterEach(() => {

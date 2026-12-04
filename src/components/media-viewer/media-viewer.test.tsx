@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { MediaViewer, type MediaViewerItem, type MediaViewerProps } from './media-viewer.js';
@@ -37,12 +38,7 @@ function stubViewportSize(width: number, height: number) {
   class ReportingObserver implements ResizeObserver {
     constructor(readonly callback: ResizeObserverCallback) {}
     observe(element: Element) {
-      const entry = {
-        target: element,
-        contentRect: { width, height },
-        borderBoxSize: [{ inlineSize: width, blockSize: height }],
-      };
-      this.callback([entry as unknown as ResizeObserverEntry], this);
+      this.callback([resizeEntry(element, { width, height })], this);
     }
     unobserve() {}
     disconnect() {}

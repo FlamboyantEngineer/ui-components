@@ -24,6 +24,27 @@ function hourSegments(host: HTMLElement) {
   return [...host.querySelectorAll('[data-type="hour"]')].map((part) => part.textContent);
 }
 
+async function hydrateAcrossZones(element: ReactElement) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  setLocalTimeZone('UTC');
+  host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
+  const serverHours = hourSegments(host);
+  setLocalTimeZone('America/New_York');
+  const recoverable: unknown[] = [];
+  let app: ReturnType<typeof hydrateRoot> | undefined;
+  await act(async () => {
+    app = hydrateRoot(host, <UiProvider locale="en-US">{element}</UiProvider>, {
+      onRecoverableError: (error) => recoverable.push(error),
+    });
+  });
+  const unmount = () => {
+    act(() => app?.unmount());
+    host.remove();
+  };
+  return { host, serverHours, recoverable, unmount };
+}
+
 describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-4.1 edits seconds and forces the hour cycle', async () => {
     const user = userEvent.setup();
@@ -246,28 +267,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
 
   describe('when the server and the browser are in different time zones', () => {
     afterEach(() => resetLocalTimeZone());
-
-    /** Renders on a server in UTC, then hydrates in a browser in New York. */
-    async function hydrateAcrossZones(element: ReactElement) {
-      const host = document.createElement('div');
-      document.body.append(host);
-      setLocalTimeZone('UTC');
-      host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
-      const serverHours = hourSegments(host);
-      setLocalTimeZone('America/New_York');
-      const recoverable: unknown[] = [];
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, <UiProvider locale="en-US">{element}</UiProvider>, {
-          onRecoverableError: (error) => recoverable.push(error),
-        });
-      });
-      const unmount = () => {
-        act(() => app?.unmount());
-        host.remove();
-      };
-      return { host, serverHours, recoverable, unmount };
-    }
 
     it.each([
       { name: 'an offset', value: '2026-11-01T06:30:00Z' },

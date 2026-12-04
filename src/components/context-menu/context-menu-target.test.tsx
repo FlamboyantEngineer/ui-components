@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
@@ -48,7 +49,7 @@ function rightClick(user: UserEvent, target: Element, clientX = 10, clientY = 10
   return user.pointer({ keys: '[MouseRight]', target, coords: { clientX, clientY } });
 }
 
-function FileMenu({ onAction }: { onAction?: (key: unknown) => void }) {
+function FileMenu({ onAction }: { onAction?: (key: Key) => void }) {
   return (
     <Menu onAction={onAction}>
       <MenuItem id="open">Open</MenuItem>

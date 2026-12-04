@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
+import type { Key } from '../../core/props.js';
 import { I18nProvider, type Selection } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../menu/menu.js';
@@ -34,7 +35,7 @@ const viewEntries: MenuEntry[] = [
   },
 ];
 
-function Bar({ onAction, ...props }: MenubarProps & { onAction?: (key: unknown) => void }) {
+function Bar({ onAction, ...props }: MenubarProps & { onAction?: (key: Key) => void }) {
   return (
     <>
       <button type="button">Before</button>

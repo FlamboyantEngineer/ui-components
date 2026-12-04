@@ -2,39 +2,33 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { LoadMore } from './load-more.js';
 
 /** Whether the control is in view; a new observation reports it, like a real observer. */
 let controlInView = false;
 
-class FakeIntersectionObserver {
+class FakeIntersectionObserver extends IntersectionObserverStub {
   static instances: FakeIntersectionObserver[] = [];
   target: Element | null = null;
   constructor(
-    readonly callback: IntersectionObserverCallback,
+    callback: IntersectionObserverCallback,
     readonly init?: IntersectionObserverInit,
   ) {
+    super(callback);
     FakeIntersectionObserver.instances.push(this);
   }
-  observe(target: Element): void {
+  override observe(target: Element): void {
     this.target = target;
     queueMicrotask(() => this.report());
   }
-  unobserve(): void {}
-  disconnect(): void {
+  override disconnect(): void {
     this.target = null;
-  }
-  takeRecords(): IntersectionObserverEntry[] {
-    return [];
   }
   report(): void {
     if (!this.target) return;
-    const entry = {
-      target: this.target,
-      isIntersecting: controlInView,
-    } as IntersectionObserverEntry;
-    this.callback([entry], this as unknown as IntersectionObserver);
+    this.callback([intersectionEntry(this.target, controlInView)], this);
   }
 }
 
@@ -51,7 +45,7 @@ function setInView(isIntersecting: boolean) {
 
 function deferred() {
   let resolve: () => void = () => {};
-  let reject: (error: unknown) => void = () => {};
+  let reject: (error: Error) => void = () => {};
   const promise = new Promise<void>((settle, fail) => {
     resolve = settle;
     reject = fail;

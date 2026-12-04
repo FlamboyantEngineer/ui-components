@@ -19,7 +19,7 @@ const { usePaletteDrop } = await import('./diagram-palette.js');
 
 function deferredText() {
   let resolve!: (text: string) => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (error: Error) => void;
   const promise = new Promise<string>((done, fail) => {
     resolve = done;
     reject = fail;

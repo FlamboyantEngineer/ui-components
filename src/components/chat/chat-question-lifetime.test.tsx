@@ -5,7 +5,7 @@ import { nameQuestion } from '../../../test/chat-question-fixtures.js';
 import { ChatQuestion, type ChatQuestionStatus } from './chat-question.js';
 
 function deferred() {
-  let reject!: (error: unknown) => void;
+  let reject!: (error: Error) => void;
   const promise = new Promise<void>((_, fail) => {
     reject = fail;
   });

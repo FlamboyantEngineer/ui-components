@@ -24,6 +24,11 @@ const silent: ChatSendFunction = () => {
   throw thrown;
 };
 
+const failing: ChatSendFunction = async function* () {
+  yield { type: 'text-delta', text: 'Sure' };
+  throw new Error('Network down.');
+};
+
 describe('useChatController runs', () => {
   it('UIC-CHAT-12.5 admits pending follow-ups directly to the queue without a transient transcript message', () => {
     const { result } = renderController();
@@ -188,10 +193,6 @@ describe('useChatController runs', () => {
   });
 
   it('UIC-CHAT-12.4 marks the reply failed when send throws', async () => {
-    const failing: ChatSendFunction = async function* () {
-      yield { type: 'text-delta', text: 'Sure' };
-      throw new Error('Network down.');
-    };
     const { result } = renderController({ send: failing });
     act(() => result.current.send('Plan dinner'));
     await settle();
@@ -409,6 +410,17 @@ describe('useChatController runs', () => {
   });
 });
 
+const agent: ChatSendFunction = async function* (_messages, { waitFor }) {
+  yield { type: 'tool-call', id: 'call-1', name: 'delete_draft', label: 'Delete the draft' };
+  yield { type: 'approval-request', id: 'call-1', await: true };
+  const response = await waitFor('call-1');
+  yield {
+    type: 'text-delta',
+    text: `The reader chose ${response.type === 'approval' ? response.decision : ''}.`,
+  };
+  yield { type: 'finish' };
+};
+
 describe('useChatController props', () => {
   it('UIC-CHAT-15.1 hands a chat everything it needs, with stable callbacks', () => {
     const { result, rerender } = renderController({ upload: vi.fn() });
@@ -542,16 +554,6 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.1 drives a rendered approval through the props', async () => {
     const user = userEvent.setup();
-    const agent: ChatSendFunction = async function* (_messages, { waitFor }) {
-      yield { type: 'tool-call', id: 'call-1', name: 'delete_draft', label: 'Delete the draft' };
-      yield { type: 'approval-request', id: 'call-1', await: true };
-      const response = await waitFor('call-1');
-      yield {
-        type: 'text-delta',
-        text: `The reader chose ${response.type === 'approval' ? response.decision : ''}.`,
-      };
-      yield { type: 'finish' };
-    };
     function Conversation() {
       const { props } = useChatController({
         send: agent,

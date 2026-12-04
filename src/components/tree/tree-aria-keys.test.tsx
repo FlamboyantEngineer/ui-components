@@ -2,8 +2,16 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key, Selection } from '../../core/props.js';
 import { Tree } from './tree.js';
+
+/** Reports every observed element as in view at once: jsdom has no layout. */
+class VisibleObserver extends IntersectionObserverStub {
+  override observe(target: Element) {
+    this.callback([intersectionEntry(target)], this);
+  }
+}
 
 interface Entry {
   id: Key;
@@ -129,21 +137,7 @@ describe('Tree primitive keys', () => {
   });
 
   it('UIC-TREE-2.4 loads each typed branch with its original item', async () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      function createObserver(callback: IntersectionObserverCallback) {
-        const observer = {
-          observe(target: Element) {
-            callback(
-              [{ isIntersecting: true, target } as IntersectionObserverEntry],
-              observer as unknown as IntersectionObserver,
-            );
-          },
-          disconnect() {},
-        };
-        return observer;
-      },
-    );
+    vi.stubGlobal('IntersectionObserver', VisibleObserver);
     const user = userEvent.setup();
     const onLoadChildren = vi.fn();
     const items: Entry[] = [

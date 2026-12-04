@@ -23,7 +23,7 @@ const assistantChat: ChatProps['messages'] = [
 /** A promise the test settles. */
 function deferred() {
   let resolve: () => void = () => undefined;
-  let reject: (error: unknown) => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
   const promise = new Promise<void>((onResolve, onReject) => {
     resolve = onResolve;
     reject = onReject;

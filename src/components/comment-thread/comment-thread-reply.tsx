@@ -243,9 +243,9 @@ function useReplyEditing(onEdit: CommentThreadReplyProps['onEdit'], canEdit: boo
     setSession(current);
     const settle = (failure: string | null) =>
       setSession((open) => (open === current ? (failure === null ? null : { failure }) : open));
-    const fail = (error: unknown) => {
-      settle(toErrorMessage(error, strings.actionFailed));
-      throw error;
+    const fail = (cause: unknown) => {
+      settle(toErrorMessage(cause, strings.actionFailed));
+      throw cause;
     };
     let result: void | Promise<unknown>;
     try {

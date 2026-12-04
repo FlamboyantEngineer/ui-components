@@ -1,35 +1,31 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { useInView } from './use-in-view.js';
 
-class FakeIntersectionObserver {
+class FakeIntersectionObserver extends IntersectionObserverStub {
   static instances: FakeIntersectionObserver[] = [];
   readonly elements = new Set<Element>();
   disconnected = false;
   constructor(
-    readonly callback: IntersectionObserverCallback,
+    callback: IntersectionObserverCallback,
     readonly init?: IntersectionObserverInit,
   ) {
+    super(callback);
     FakeIntersectionObserver.instances.push(this);
   }
-  observe(element: Element): void {
+  override observe(element: Element): void {
     this.elements.add(element);
   }
-  unobserve(element: Element): void {
+  override unobserve(element: Element): void {
     this.elements.delete(element);
   }
-  disconnect(): void {
+  override disconnect(): void {
     this.disconnected = true;
     this.elements.clear();
   }
-  takeRecords(): IntersectionObserverEntry[] {
-    return [];
-  }
   report(target: Element, isIntersecting: boolean): void {
-    this.callback(
-      [{ target, isIntersecting } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+    this.callback([intersectionEntry(target, isIntersecting)], this);
   }
 }
 
