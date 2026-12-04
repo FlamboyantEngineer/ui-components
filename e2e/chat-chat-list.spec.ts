@@ -79,7 +79,8 @@ test.describe('Chat List lab', () => {
     await expect(menu).toBeVisible();
     await expect(recipe).toHaveAttribute('data-menu-open', 'true');
     const popover = await page.locator('.ui-menu-popover').boundingBox();
-    expect(Math.abs((popover?.x ?? 0) - at.x)).toBeLessThan(2);
+    // After the pointer, 2 pixels away (UIC-CONTEXT-MENU-1.9).
+    expect(Math.abs((popover?.x ?? 0) - (at.x + 2))).toBeLessThan(2);
     await expect(menu.getByRole('menuitem').and(page.locator(':focus'))).toHaveCount(1);
     await expect(recipe).toHaveAttribute('data-muted', 'true');
     await menu.getByRole('menuitem', { name: 'Unmute' }).click();

@@ -10,10 +10,11 @@
  */
 
 .ui-menu-popover {
+  --ref-menu-surface: var(--popover);
+
   min-width: min(128px, calc(100vw - 18px));
   border: 0;
   border-radius: var(--ref-radius);
-  background: var(--popover);
   color: var(--popover-foreground);
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),

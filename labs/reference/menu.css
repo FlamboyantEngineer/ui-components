@@ -1,12 +1,26 @@
-/* Menu. Position and z-index of popovers come from the component; the popover scrolls a menu taller than the room in the viewport. */
+/*
+ * Menu. Position and z-index of popovers come from the component; the popover scrolls a menu taller
+ * than the room in the viewport. A popover that scrolls fades each edge its items run past, as a
+ * scroll region's edge fades do: a shade fixed to the edge (attached to the popover) under a cover
+ * of the surface that scrolls with the items (attached to the content), so the shade shows only
+ * once items have scrolled past that edge.
+ */
 
 .ui-menu-popover {
+  --ref-menu-surface: var(--ref-raised);
+  --ref-menu-shade: color-mix(in srgb, var(--ref-text) var(--ref-tint), transparent);
+
   box-sizing: border-box;
   min-width: min(180px, calc(100vw - 18px));
   overflow: auto;
   border: 1px solid var(--ref-border);
   border-radius: var(--ref-radius);
-  background: var(--ref-raised);
+  background:
+    linear-gradient(var(--ref-menu-surface) 50%, transparent) top / 100% 16px no-repeat local,
+    linear-gradient(transparent, var(--ref-menu-surface) 50%) bottom / 100% 16px no-repeat local,
+    linear-gradient(var(--ref-menu-shade), transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, var(--ref-menu-shade)) bottom / 100% 8px no-repeat scroll,
+    var(--ref-menu-surface);
   color: var(--ref-text);
   box-shadow: var(--ref-shadow);
   font: var(--ref-font-size)/1.5 var(--ref-font);

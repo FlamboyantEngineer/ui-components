@@ -1,5 +1,6 @@
 // Context Menu cases for text controls inside a target, element anchoring at another placement,
-// a point menu whose trigger scrolls, and a controller made outside React and observed from it.
+// a point menu whose trigger scrolls, a controller made outside React and observed from it, and
+// menus taller than the room below the pointer.
 
 import { type CSSProperties, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
@@ -32,6 +33,30 @@ function EditMenu({ onAction }: { onAction: (key: Key) => void }) {
       <MenuItem id="copy">Copy</MenuItem>
       <MenuItem id="paste">Paste</MenuItem>
     </Menu>
+  );
+}
+
+/** Targets whose menus are taller than the room below a pointer low in the window. */
+function LongMenus() {
+  const [action, setAction] = useState('none');
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      {[20, 40].map((count) => (
+        <ContextMenuTrigger key={count} aria-label={`${String(count)} entries`}>
+          <div tabIndex={0} role="button" style={{ ...box, minHeight: 120 }} data-lab-long={count}>
+            {count} entries
+          </div>
+          <Menu onAction={(key) => setAction(String(key))}>
+            {Array.from({ length: count }, (_, index) => (
+              <MenuItem key={index} id={`entry-${String(index + 1)}`}>
+                {`Entry ${String(index + 1)}`}
+              </MenuItem>
+            ))}
+          </Menu>
+        </ContextMenuTrigger>
+      ))}
+      <p data-lab-output="long">Last action: {action}</p>
+    </div>
   );
 }
 
@@ -207,6 +232,12 @@ export function ContextMenuCoverageSections() {
         description="createMenuController makes the controller once at module level; useMenuControllerState reports its open state and anchor, and a subscription logs each step, as the button opens the non-modal menu at Pears (placed at its end), moves it to Plums and closes it."
       >
         <ExternalController />
+      </LabSection>
+      <LabSection
+        title="Long menus"
+        description="Right-click low in the window, or press Shift+F10: a menu that fits the window opens beside the pointer and slides up until all of it shows. Only a menu taller than the window scrolls, with a fade at each edge its entries run past."
+      >
+        <LongMenus />
       </LabSection>
     </>
   );
