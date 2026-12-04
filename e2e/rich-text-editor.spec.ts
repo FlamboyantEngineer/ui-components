@@ -798,7 +798,7 @@ test.describe('Rich Text Editor lab', () => {
     await expect(box.locator('p').nth(749)).toHaveAttribute('data-severity', 'warning');
     // The second marker spans rows 481 and 482, at their place in the whole document.
     const [mark, rows] = await Promise.all([
-      markers.nth(1).evaluate((node) => Number.parseFloat((node as HTMLElement).style.top) / 100),
+      markers.nth(1).evaluate((node: HTMLElement) => Number.parseFloat(node.style.top) / 100),
       surface.evaluate((node) => {
         const row = node.querySelectorAll('.ui-rich-text-editor__content > p')[480];
         const top = (row?.getBoundingClientRect().top ?? 0) - node.getBoundingClientRect().top;

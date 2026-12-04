@@ -111,7 +111,7 @@ test.describe('Command Palette lab', () => {
       await expect(overlay).toHaveAttribute('data-exiting', 'true');
       expect((await page.evaluate(() => performance.now())) - closed, how).toBeLessThan(800);
       await expect(overlay).toHaveCSS('pointer-events', 'none');
-      expect(await overlay.evaluate((node) => (node as HTMLElement).inert)).toBe(true);
+      expect(await overlay.evaluate((node: HTMLElement) => node.inert)).toBe(true);
       // One fade of a quarter second, running now.
       const fade = await overlay.evaluate((node) =>
         node.getAnimations().map((animation) => ({

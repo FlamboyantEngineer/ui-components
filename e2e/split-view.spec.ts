@@ -195,16 +195,16 @@ test.describe('Split View lab', () => {
     for (const layout of [reading, editing]) {
       await page.getByRole('radio', { name: layout.name, exact: true }).check();
       await expect(separator).toHaveAttribute('aria-valuenow', layout.size);
-      const live = await panes.evaluateAll((nodes) =>
-        nodes.map((node) => ({ id: node.id, basis: (node as HTMLElement).style.flexBasis })),
+      const live = await panes.evaluateAll((nodes: HTMLElement[]) =>
+        nodes.map((node) => ({ id: node.id, basis: node.style.flexBasis })),
       );
       const width = (await box(panes.first())).width;
       await page.reload();
       await page.getByRole('radio', { name: layout.name, exact: true }).check();
       await expect(separator).toHaveAttribute('aria-valuenow', layout.size);
       expect(
-        await panes.evaluateAll((nodes) =>
-          nodes.map((node) => ({ id: node.id, basis: (node as HTMLElement).style.flexBasis })),
+        await panes.evaluateAll((nodes: HTMLElement[]) =>
+          nodes.map((node) => ({ id: node.id, basis: node.style.flexBasis })),
         ),
       ).toEqual(live);
       await expect(async () => {
@@ -424,12 +424,12 @@ test("UIC-SPLIT-VIEW-2.1 keeps a pane's draft, focus and share as a pane opens b
   await note.fill('Ripe');
   const toggle = demo.getByRole('checkbox', { name: 'Show filters' });
   // Toggle without moving focus, as a host command would.
-  await toggle.evaluate((node) => (node as HTMLInputElement).click());
+  await toggle.evaluate((node: HTMLInputElement) => node.click());
   await expect(demo.getByText('Filters', { exact: true })).toBeVisible();
   await expect(note).toBeFocused();
   await expect(note).toHaveValue('Ripe');
   await expect(list).toHaveAttribute('style', /\b51%/);
-  await toggle.evaluate((node) => (node as HTMLInputElement).click());
+  await toggle.evaluate((node: HTMLInputElement) => node.click());
   await expect(demo.getByText('Filters', { exact: true })).toHaveCount(0);
   await expect(note).toHaveValue('Ripe');
   expect(await list.evaluate((node) => node.getBoundingClientRect().width)).toBeCloseTo(before, 0);

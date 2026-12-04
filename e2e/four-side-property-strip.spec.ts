@@ -269,9 +269,9 @@ test.describe('Four Side Property Strip lab', () => {
         const cell = matrixCell(page, `align=${align} shape=${shape}`);
         const inputs = cell.getByRole('textbox');
         await expect(inputs).toHaveCount(4);
-        const measured = await inputs.evaluateAll((nodes) =>
+        const measured = await inputs.evaluateAll((nodes: HTMLInputElement[]) =>
           nodes.map((node) => {
-            const input = node as HTMLInputElement;
+            const input = node;
             return {
               align: getComputedStyle(input).textAlign,
               clipped: input.scrollWidth > input.clientWidth,
@@ -305,7 +305,7 @@ test.describe('Four Side Property Strip lab', () => {
     await expect(
       cell.getByRole('textbox', { name: 'Offset center physical pairs right' }),
     ).toHaveValue('4.5');
-    expect(await left.evaluate((node) => (node as HTMLInputElement).selectionStart)).toBe(3);
+    expect(await left.evaluate((node: HTMLInputElement) => node.selectionStart)).toBe(3);
     await lab.expectAccessible();
   });
 

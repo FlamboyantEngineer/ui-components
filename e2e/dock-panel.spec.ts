@@ -335,9 +335,9 @@ test.describe('Dock Panel lab', () => {
     await expect(separator).toHaveAttribute('aria-valuenow', '240');
     await page.keyboard.press('Home');
     await expect(separator).toHaveAttribute('aria-valuenow', '100');
-    await frame(page, 'console').evaluate((node) => {
-      (node as HTMLElement).style.transform = 'scale(0.5)';
-      (node as HTMLElement).style.transformOrigin = '0 0';
+    await frame(page, 'console').evaluate((node: HTMLElement) => {
+      node.style.transform = 'scale(0.5)';
+      node.style.transformOrigin = '0 0';
     });
     const { x, y } = await press(page, separator);
     await page.mouse.move(x, y - 20, { steps: 2 });

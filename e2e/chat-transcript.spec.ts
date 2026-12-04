@@ -282,9 +282,9 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await page.getByRole('button', { name: 'Use half size' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Use full size' })).toBeVisible();
     await expect(async () => {
-      const size = await viewport.evaluate((element) => ({
+      const size = await viewport.evaluate((element: HTMLElement) => ({
         rendered: element.getBoundingClientRect().height,
-        layout: (element as HTMLElement).offsetHeight,
+        layout: element.offsetHeight,
       }));
       expect(size.rendered / size.layout).toBeCloseTo(0.5);
       expect(await distanceToBottom(viewport)).toBeLessThanOrEqual(1);

@@ -116,9 +116,7 @@ test.describe('Avatar lab', () => {
     const image = avatar.locator('img');
     await expect(image).toBeVisible();
     await expect(avatar).not.toHaveAttribute('data-loading');
-    expect(await image.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(
-      0,
-    );
+    expect(await image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
   });
 
   test('UIC-AVATAR-1.2 UIC-AVATAR-3.1 names avatars, hides decorative ones and passes axe', async ({

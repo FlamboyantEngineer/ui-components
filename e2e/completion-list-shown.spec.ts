@@ -5,8 +5,8 @@ const output = (page: Page, name: string) => page.locator(`[data-lab-output="${n
 
 /** Focuses the editor and presses `key` in the same task, before the list's next frame. */
 async function pressBeforeShown(page: Page, key: string): Promise<void> {
-  await page.locator('[data-lab-editor="handshake"]').evaluate((node, name) => {
-    (node as HTMLInputElement).focus();
+  await page.locator('[data-lab-editor="handshake"]').evaluate((node: HTMLInputElement, name) => {
+    node.focus();
     node.dispatchEvent(
       new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
     );

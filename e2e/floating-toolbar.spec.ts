@@ -7,7 +7,7 @@ const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Selection act
 // Selects the words of the passage's paragraph from the start of one word to the end of another.
 async function selectWords(page: Page, first: string, last: string) {
   await passage(page).evaluate(
-    (element, [from, to]) => {
+    (element: HTMLElement, [from, to]) => {
       const text = element.querySelector('p')?.firstChild;
       if (!text?.textContent) return;
       const range = document.createRange();
@@ -15,7 +15,7 @@ async function selectWords(page: Page, first: string, last: string) {
       const end = text.textContent.indexOf(to ?? '') + (to ?? '').length;
       range.setStart(text, start);
       range.setEnd(text, end);
-      (element as HTMLElement).focus();
+      element.focus();
       const selection = document.getSelection();
       selection?.removeAllRanges();
       selection?.addRange(range);

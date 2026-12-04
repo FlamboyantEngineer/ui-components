@@ -13,7 +13,7 @@ const handle = (page: Page, id: string) =>
 async function order(page: Page): Promise<string[]> {
   return canvas(page)
     .locator('.ui-form-layout-designer__node')
-    .evaluateAll((nodes) => nodes.map((element) => (element as HTMLElement).dataset.key ?? ''));
+    .evaluateAll((nodes: HTMLElement[]) => nodes.map((element) => element.dataset.key ?? ''));
 }
 
 /** Drags from `from`'s centre to a point in `to`, `fraction` of the way down. */
@@ -116,7 +116,7 @@ test.describe('Form Layout lab', () => {
       .poll(() =>
         rtl
           .locator('.ui-form-layout-designer__node')
-          .evaluateAll((nodes) => nodes.map((element) => (element as HTMLElement).dataset.key)),
+          .evaluateAll((nodes: HTMLElement[]) => nodes.map((element) => element.dataset.key)),
       )
       .toEqual(['contact', 'name', 'place', 'zip', 'city']);
   });

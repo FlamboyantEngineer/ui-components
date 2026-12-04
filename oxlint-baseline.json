@@ -15,9 +15,6 @@
   "e2e/avatar-group.spec.ts": {
     "typescript/no-unsafe-return": 1
   },
-  "e2e/avatar.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "e2e/axe-incomplete.ts": {
     "quality/no-known-value-widening": 1
   },
@@ -25,12 +22,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/board.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "e2e/breadcrumb.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "e2e/button-action.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/card.spec.ts": {
@@ -60,7 +51,7 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "e2e/chat-transcript.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 4,
+    "typescript/no-unsafe-type-assertion": 3,
     "unicorn/consistent-function-scoping": 1
   },
   "e2e/code-editor.spec.ts": {
@@ -73,9 +64,6 @@
     "unicorn/consistent-function-scoping": 2
   },
   "e2e/command-palette.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
-  "e2e/completion-list-shown.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/control-sizes.spec.ts": {
@@ -90,7 +78,7 @@
   },
   "e2e/dock-panel.spec.ts": {
     "quality/no-chained-type-assertions": 2,
-    "typescript/no-unsafe-type-assertion": 5
+    "typescript/no-unsafe-type-assertion": 3
   },
   "e2e/drag-handle.spec.ts": {
     "quality/no-array-filter-map": 1
@@ -101,9 +89,6 @@
   "e2e/field-frames.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 4
-  },
-  "e2e/field.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/file-upload-owner.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1,
@@ -116,16 +101,13 @@
     "unicorn/consistent-function-scoping": 10
   },
   "e2e/floating-toolbar.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
-  "e2e/form-layout.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/form.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/four-side-property-strip.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 5
+    "typescript/no-unsafe-type-assertion": 3
   },
   "e2e/hover-card-preview-trigger.spec.ts": {
     "typescript/no-unsafe-type-assertion": 1,
@@ -157,9 +139,6 @@
   "e2e/menu.spec.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "e2e/message-composer-controls.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "e2e/mini-app.spec.ts": {
     "quality/no-reflect-get": 2,
     "quality/no-unknown-returns": 1,
@@ -172,14 +151,8 @@
   "e2e/outline.spec.ts": {
     "typescript/no-unsafe-type-assertion": 2
   },
-  "e2e/overflow-list.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "e2e/pdf-viewer.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
-  "e2e/pin-input.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 3
+    "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/portal-layers.spec.ts": {
     "typescript/no-unsafe-type-assertion": 2
@@ -201,32 +174,20 @@
   },
   "e2e/rich-text-editor.spec.ts": {
     "quality/no-unknown-returns": 1,
-    "typescript/no-unsafe-type-assertion": 8
+    "typescript/no-unsafe-type-assertion": 7
   },
   "e2e/scaled-reveals.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 5
-  },
-  "e2e/scroll-region.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 4
+    "typescript/no-unsafe-type-assertion": 1
   },
   "e2e/section-header.spec.ts": {
     "typescript/no-unsafe-type-assertion": 3,
     "unicorn/consistent-function-scoping": 1
   },
-  "e2e/segmented-bar.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "e2e/segmented-choice.spec.ts": {
     "unicorn/consistent-function-scoping": 1
   },
-  "e2e/separator.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "e2e/shortcut.spec.ts": {
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "e2e/split-view.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 4
   },
   "e2e/stable-states.spec.ts": {
     "quality/no-known-value-widening": 1,
@@ -236,11 +197,7 @@
     "typescript/no-unsafe-call": 2,
     "typescript/no-unsafe-return": 1
   },
-  "e2e/table-content-contracts.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "e2e/table.spec.ts": {
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 3
   },
   "e2e/timeline.spec.ts": {

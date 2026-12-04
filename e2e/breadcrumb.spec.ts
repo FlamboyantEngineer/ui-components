@@ -256,7 +256,7 @@ test.describe('Breadcrumb lab', () => {
     const deeper = demo.getByRole('checkbox', { name: 'One level deeper' });
     // Click without moving focus, as a route change would.
     for (const checked of [true, false]) {
-      await deeper.evaluate((node) => (node as HTMLInputElement).click());
+      await deeper.evaluate((node: HTMLInputElement) => node.click());
       await expect(deeper).toBeChecked({ checked });
       await expect(demo.getByRole('listitem')).toHaveCount(checked ? 3 : 2);
       expect(
