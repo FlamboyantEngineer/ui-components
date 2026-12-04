@@ -49,11 +49,12 @@ function band(reference: readonly LinkedChartSample[], relative: number, floor: 
   }));
 }
 
+const volts = (value: number) => String(Number(value.toFixed(3)));
+
 /** The capture's channels, with references and acceptance bands placed from Start. */
 export function overlayChannels(start: number, withProbe: boolean): LinkedChartChannel[] {
   const vRef = template(voltageShape, 0.2, start);
   const iRef = template(currentShape, 0.05, start);
-  const volts = (value: number) => String(Number(value.toFixed(3)));
   const channels: LinkedChartChannel[] = [
     {
       id: 'voltage',
@@ -177,15 +178,16 @@ function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartC
   };
 }
 
+const verdict = (id: Key, value: number) => {
+  const limit = peakLimits[String(id)];
+  return limit && value >= limit.low && value <= limit.high ? 'pass' : 'fail';
+};
+
 function peakRows(channels: readonly LinkedChartChannel[], start: number): OverlayRow[] {
   const peaks = channels.flatMap((c) => {
     const peak = findPeak(c.samples, start);
     return peak ? [{ channel: c, peak }] : [];
   });
-  const verdict = (id: Key, value: number) => {
-    const limit = peakLimits[String(id)];
-    return limit && value >= limit.low && value <= limit.high ? 'pass' : 'fail';
-  };
   const half = peaks.flatMap(({ channel, peak }) => {
     const base = channel.baseline ?? 0;
     const level = base + (peak.y - base) / 2;

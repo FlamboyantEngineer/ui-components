@@ -53,6 +53,14 @@ interface PressEventLike {
 
 const isModified = (event: PressEventLike) => event.shiftKey || event.altKey;
 
+const isPressKey = (event: KeyboardEvent<HTMLButtonElement>) =>
+  event.key === 'Enter' || event.key === ' ';
+
+const blockPress = (event: PressEventLike) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 /**
  * Capture handlers that take a step button's plain press from React Aria, which would step by
  * `step`, and step to the next preset instead through `onStep`, once per press. Presses with Shift
@@ -64,12 +72,6 @@ export function toStepValuePressProps(onStep: () => void, modified: StepperPress
     event.stopPropagation();
     onStep();
   };
-  const block = (event: PressEventLike) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  const isPressKey = (event: KeyboardEvent<HTMLButtonElement>) =>
-    event.key === 'Enter' || event.key === ' ';
   return {
     onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
       if (isModified(event)) modified.onPointerDownCapture(event);
@@ -82,7 +84,7 @@ export function toStepValuePressProps(onStep: () => void, modified: StepperPress
     onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (isModified(event)) modified.onClickCapture(event);
       else if (event.detail === 0) take(event);
-      else block(event);
+      else blockPress(event);
     },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (isModified(event)) modified.onKeyDownCapture(event);
@@ -90,7 +92,7 @@ export function toStepValuePressProps(onStep: () => void, modified: StepperPress
     },
     onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (isModified(event)) modified.onKeyUpCapture(event);
-      else if (isPressKey(event)) block(event);
+      else if (isPressKey(event)) blockPress(event);
     },
   };
 }

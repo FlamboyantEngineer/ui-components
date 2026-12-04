@@ -136,10 +136,11 @@ function ShadowReview() {
   );
 }
 
+const label = (key: Key | null) => (key === null ? 'none' : `${typeof key} ${String(key)}`);
+
 /** Two notes whose ids differ only in type, 1 and '1', each anchored to its own phrase. */
 function NumericAndTextIds() {
   const [currentKey, setCurrentKey] = useState<Key | null>(null);
-  const label = (key: Key | null) => (key === null ? 'none' : `${typeof key} ${String(key)}`);
   return (
     <div data-lab-demo="id-types">
       <p>

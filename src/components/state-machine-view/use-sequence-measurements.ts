@@ -21,17 +21,18 @@ function equalSizes(a: Sizes, b: Sizes): boolean {
   );
 }
 
+const readPixels = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
+
 function readStatePadding(element: HTMLElement): { width: number; height: number } {
   const button = element.querySelector(`.${hooks.slotClass('state')}`);
   const style = button ? element.ownerDocument.defaultView?.getComputedStyle(button) : null;
-  const read = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
   return {
-    width: 32 + read(style?.paddingLeft) + read(style?.paddingRight),
+    width: 32 + readPixels(style?.paddingLeft) + readPixels(style?.paddingRight),
     height:
-      read(style?.paddingTop) +
-      read(style?.paddingBottom) +
-      read(style?.borderTopWidth) +
-      read(style?.borderBottomWidth),
+      readPixels(style?.paddingTop) +
+      readPixels(style?.paddingBottom) +
+      readPixels(style?.borderTopWidth) +
+      readPixels(style?.borderBottomWidth),
   };
 }
 

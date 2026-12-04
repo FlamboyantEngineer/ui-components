@@ -43,6 +43,8 @@ interface UsePdfAccessOptions<V extends PdfViewport, C extends PdfTextContent> {
   onDocumentChange?: ((document: PdfDocumentAccess<V, C> | null) => void) | undefined;
 }
 
+const closedDocumentError = () => new Error('The document is no longer open');
+
 /**
  * A handle on one open document: `read` gives the document as the reader turns it now, or `null`
  * once it has closed, after which every read is refused.
@@ -51,16 +53,15 @@ function createDocumentAccess<V extends PdfViewport, C extends PdfTextContent>(
   pageCount: number,
   read: () => LoadedPdf<V, C> | null,
 ): PdfDocumentAccess<V, C> {
-  const closed = () => new Error('The document is no longer open');
   return {
     pageCount,
     async getPageText(pageIndex) {
       const view = read();
-      if (!view) throw closed();
+      if (!view) throw closedDocumentError();
       const page = view.pages[pageIndex];
       if (!page) throw new RangeError(`No page ${pageIndex}`);
       const content = await view.getTextContent(pageIndex);
-      if (!read()) throw closed();
+      if (!read()) throw closedDocumentError();
       const viewport = page.getViewport({
         scale: 1,
         rotation: toPageRotation(page, view.rotation),

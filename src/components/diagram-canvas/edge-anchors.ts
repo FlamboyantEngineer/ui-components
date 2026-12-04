@@ -120,21 +120,22 @@ export function resolveStraightAnchors(options: DiagramRouteOptions): [Anchor, A
   ];
 }
 
+const sideAnchor = (end: DiagramEdgeEnd, other: DiagramEdgeEnd): Anchor => {
+  const facing = findFacingSide(end.rect, other.rect);
+  return {
+    point: resolvePortPoint(end.rect, { side: facing, position: 0.5 }),
+    normal: normals[facing],
+  };
+};
+
 /**
  * The ends of a curved or orthogonal edge: ports, or the middles of the sides that face, slid along
  * the side to the right of travel by the fitted offset.
  */
 export function resolveSideAnchors(options: DiagramRouteOptions): [Anchor, Anchor] {
   const { source, target, offset = 0 } = options;
-  const side = (end: DiagramEdgeEnd, other: DiagramEdgeEnd): Anchor => {
-    const facing = findFacingSide(end.rect, other.rect);
-    return {
-      point: resolvePortPoint(end.rect, { side: facing, position: 0.5 }),
-      normal: normals[facing],
-    };
-  };
-  const from = resolvePortAnchor(source) ?? side(source, target);
-  const to = resolvePortAnchor(target) ?? side(target, source);
+  const from = resolvePortAnchor(source) ?? sideAnchor(source, target);
+  const to = resolvePortAnchor(target) ?? sideAnchor(target, source);
   const shift = findRightHand(from.point, to.point);
   const slide = (anchor: Anchor, end: DiagramEdgeEnd): Anchor => {
     if (end.port || !anchor.normal || offset === 0) return anchor;

@@ -310,13 +310,13 @@ function Settings({ children, onSubmit }: { children: ReactNode; onSubmit?: () =
 
 const width = () => screen.getByRole('textbox', { name: /^Width/, hidden: true });
 
-describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
-  const expectRevealed = () => {
-    expect(width()).toHaveFocus();
-    expect(width().closest('[hidden]')).toBeNull();
-    expect(width().closest('[aria-hidden="true"]')).toBeNull();
-  };
+const expectRevealed = () => {
+  expect(width()).toHaveFocus();
+  expect(width().closest('[hidden]')).toBeNull();
+  expect(width().closest('[aria-hidden="true"]')).toBeNull();
+};
 
+describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
   it.each([
     ['a filter', 'filter'],
     ['a collapsed section', 'section'],

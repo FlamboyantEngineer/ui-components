@@ -204,7 +204,7 @@ export function isRichTextHeadlessView(view: unknown): boolean {
  * dispatch body returns. Members that need a rendered document, such as `coordsAtPos`, throw.
  */
 export function createRichTextHeadlessEngine(options: RichTextEngineOptions): RichTextEngineHandle {
-  let settleDestroyed = () => undefined as void;
+  let settleDestroyed!: () => void;
   const destroyed = new Promise<void>((resolve) => {
     settleDestroyed = resolve;
   });

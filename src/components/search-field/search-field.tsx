@@ -303,6 +303,11 @@ export function SearchField({
   const hasMessage = hasLabel && validation.message !== undefined;
   const data = { size, labelLayout, pending: isPending, validation: validation.status };
   const isDisabled = useScopedDisabled(rest.isDisabled);
+  const clear = () => {
+    input.current?.focus();
+    change('');
+    onClear?.();
+  };
   return (
     <AriaSearchField
       {...rest}
@@ -320,11 +325,6 @@ export function SearchField({
       {...toDescriptionSlot(hasLabel ? description : undefined)}
     >
       {({ isEmpty, isDisabled, isReadOnly }) => {
-        const clear = () => {
-          input.current?.focus();
-          change('');
-          onClear?.();
-        };
         const box = (
           <SearchBox
             inputRef={setInput}

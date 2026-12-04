@@ -29,6 +29,10 @@ export function tokenizeExpression(source: string): CodeToken[] {
   }));
 }
 
+const fail = (message: string): never => {
+  throw new Error(message);
+};
+
 /** Evaluates the source, or says why it cannot. */
 export function evaluateExpression(source: string): Read {
   const tokens: string[] = [];
@@ -36,9 +40,6 @@ export function evaluateExpression(source: string): Read {
   for (const match of source.matchAll(tokenPattern)) tokens.push(match[0].trim());
   let at = 0;
   const peek = () => tokens[at];
-  const fail = (message: string): never => {
-    throw new Error(message);
-  };
   const primary = (): number => {
     const token = tokens[at++];
     if (token === undefined) return fail('The expression ends early.');

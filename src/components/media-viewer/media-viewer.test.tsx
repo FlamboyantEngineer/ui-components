@@ -619,12 +619,11 @@ function viewport() {
   return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
 }
 
-describe('MediaViewer zoom', () => {
-  /** Rolls the wheel over the viewport; returns whether the viewer let the browser handle it. */
-  function wheel(init: WheelEventInit) {
-    return fireEvent.wheel(viewport(), init);
-  }
+function wheel(init: WheelEventInit) {
+  return fireEvent.wheel(viewport(), init);
+}
 
+describe('MediaViewer zoom', () => {
   it('UIC-MEDIA-VIEWER-2.1 leaves the reset button out unless asked for, and resets to defaultZoom', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Viewer />);

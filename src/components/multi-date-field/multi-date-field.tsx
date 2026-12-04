@@ -44,6 +44,8 @@ export interface MultiDateFieldProps extends FieldInputProps<string[]> {
   weekNumbers?: DateTimeFieldWeekNumbers | undefined;
 }
 
+const errorIssue = (message: string): FieldIssue => ({ severity: 'error', message });
+
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
   const strings = useUiStrings();
@@ -51,17 +53,16 @@ function useDatesCheck(rules: MultiDateRules) {
   return (dates: string[]): FieldIssue | null => {
     const issue = findDatesIssue(dates, rules);
     if (!issue) return null;
-    const error = (message: string): FieldIssue => ({ severity: 'error', message });
     switch (issue.kind) {
       case 'unreadable':
-        return error(strings.dateUnreadable);
+        return errorIssue(strings.dateUnreadable);
       case 'unavailable':
-        return error(strings.dateUnavailable);
+        return errorIssue(strings.dateUnavailable);
       case 'too-many':
-        return error(strings.tooManyDates(issue.maxValues));
+        return errorIssue(strings.tooManyDates(issue.maxValues));
       case 'bound': {
         const limit = formatDateValue(issue.limit, 'date', { locale });
-        return error(
+        return errorIssue(
           issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit),
         );
       }

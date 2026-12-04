@@ -120,6 +120,8 @@ function extraOptions(extra: (typeof extras)[number], count: number): ListOption
   return {};
 }
 
+const isInserting = (key: string) => key === 'Enter' || key === 'Tab';
+
 /**
  * An input that owns its list: it filters the items, moves the active option with the arrow keys,
  * names it in `aria-activedescendant` and inserts it on Enter or Tab, as any editor does. It asks
@@ -154,7 +156,6 @@ function DemoEditor({
     if (item) setValue(item.label);
     setIsOpen(false);
   };
-  const isInserting = (key: string) => key === 'Enter' || key === 'Tab';
   const onKeyDown = (event: KeyboardEvent) => {
     const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (isInserting(event.key)) {

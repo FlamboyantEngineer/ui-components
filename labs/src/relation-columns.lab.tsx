@@ -71,8 +71,9 @@ const paths: Record<string, RelationColumnsPath> = {
   'both sides': { upstream: ['goal-2'], downstream: ['des-6'] },
 };
 
+const titles = (keys: readonly Key[]) => keys.map((key) => byId.get(String(key))?.title ?? '');
+
 function describePath(path: RelationColumnsPath): string {
-  const titles = (keys: readonly Key[]) => keys.map((key) => byId.get(String(key))?.title ?? '');
   return `Upstream: ${titles(path.upstream).join(' › ') || 'none'}; downstream: ${titles(path.downstream).join(' › ') || 'none'}`;
 }
 
