@@ -28,7 +28,11 @@ test('UIC-CHART-15.2 snaps dense readings and interpolates during a narrow, zoom
     await edit.fill(frequency);
     await edit.press('Enter');
   }
-  await plot.press('Shift+F10');
+  // A focus that scrolls the page closes the menu it opens (React Aria closes overlays on scroll),
+  // so the plot is brought into view first and focused without scrolling.
+  await plot.scrollIntoViewIfNeeded();
+  await plot.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
+  await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Zoom between cursors' }).click();
   const a = plot.getByRole('slider', { name: 'A', exact: true });
   const b = plot.getByRole('slider', { name: 'B', exact: true });

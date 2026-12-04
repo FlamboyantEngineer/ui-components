@@ -23,6 +23,38 @@ beforeAll(() => {
 });
 
 describe('SegmentedChoice', () => {
+  it('UIC-SEGMENTED-CHOICE-1.6 reads no layout when picked choices unmount', () => {
+    const groups = Array.from({ length: 200 }, (_, index) => (
+      <SegmentedChoice
+        key={index}
+        aria-label={`View ${index}`}
+        options={views}
+        defaultValue="week"
+      />
+    ));
+    const { unmount } = render(<>{groups}</>);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    unmount();
+    expect(style).not.toHaveBeenCalled();
+    expect(box).not.toHaveBeenCalled();
+    style.mockRestore();
+    box.mockRestore();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-1.6 measures the indicator it leaves so the next one slides', async () => {
+    const user = userEvent.setup();
+    render(<SegmentedChoice aria-label="View" options={views} defaultValue="day" />);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    await user.click(screen.getByRole('radio', { name: 'Month' }));
+    const indicators = style.mock.calls.filter(([element]) =>
+      element.classList.contains('ui-segmented-choice__indicator'),
+    );
+    style.mockRestore();
+    expect(indicators.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-exiting]')).toBeNull();
+  });
+
   it('UIC-SEGMENTED-CHOICE-1.1 renders one named segment per option and marks the value', () => {
     const { container } = render(
       <SegmentedChoice aria-label="View" options={views} value="week" />,

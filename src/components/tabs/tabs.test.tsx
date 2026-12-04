@@ -79,6 +79,95 @@ describe('Tabs', () => {
     });
   });
 
+  it('UIC-TABS-1.3 reads no layout when selected tab lists unmount', () => {
+    const lists = Array.from({ length: 200 }, (_, index) => (
+      <Fruit key={index} listLabel={`Fruit ${index}`} />
+    ));
+    const { unmount } = render(<>{lists}</>);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    unmount();
+    expect(style).not.toHaveBeenCalled();
+    expect(box).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-1.3 measures the indicator it leaves so the next one slides from there', async () => {
+    const user = userEvent.setup();
+    render(<Fruit />);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    const indicators = style.mock.calls.filter(([element]) =>
+      element.classList.contains('ui-tabs__indicator'),
+    );
+    expect(indicators.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-exiting]')).toBeNull();
+  });
+
+  it('UIC-TABS-2.1 reports only the selections the reader makes', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const { unmount } = render(<Fruit onSelectionChange={onSelectionChange} />);
+    expect(selected()).toHaveTextContent('Apple');
+    await user.click(screen.getByRole('tab', { name: 'Apple' }));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    await user.keyboard('{Enter} ');
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('cherry');
+    await user.keyboard('{ArrowLeft}');
+    expect(onSelectionChange).toHaveBeenLastCalledWith('banana');
+    unmount();
+
+    onSelectionChange.mockClear();
+    render(<Fruit onSelectionChange={onSelectionChange} disabledKeys={['apple']} />);
+    expect(selected()).toHaveTextContent('Banana');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-2.1 reports nothing for a controlled key that names no tab', async () => {
+    const onSelectionChange = vi.fn();
+    render(<Fruit selectedKey="kiwi" onSelectionChange={onSelectionChange} />);
+    await act(() => Promise.resolve());
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-1.1 draws no tab again for a parent render with equal props', async () => {
+    const user = userEvent.setup();
+    const drawn: string[] = [];
+    const draw = (name: string) => (props: object) => {
+      drawn.push(name);
+      return <div {...props} />;
+    };
+    const names = ['One', 'Two', 'Three', 'Four'];
+    const renders = names.map((name) => draw(name));
+    const tabs = () => (
+      <Tabs>
+        <TabsList aria-label="Sections">
+          {names.map((name, index) => (
+            // A label of text pieces is a new array on every render.
+            <TabsTrigger key={name} id={name} render={renders[index]}>
+              Section {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {names.map((name) => (
+          <TabsContent key={name} id={name}>
+            About {name}
+          </TabsContent>
+        ))}
+      </Tabs>
+    );
+    const { rerender } = render(tabs());
+    await act(() => Promise.resolve());
+    drawn.length = 0;
+    rerender(tabs());
+    rerender(tabs());
+    expect(drawn).toEqual([]);
+    await user.click(screen.getByRole('tab', { name: 'Section Three' }));
+    expect(drawn).toContain('Three');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('About Three');
+  });
+
   it('UIC-TABS-1.1 commits once when its tab list is drawn again unchanged', () => {
     let commits = 0;
     const counted = () => (
