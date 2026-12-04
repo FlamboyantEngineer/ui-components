@@ -1036,11 +1036,6 @@
     "typescript/no-unsafe-type-assertion": 4,
     "unicorn/consistent-function-scoping": 1
   },
-  "src/components/breadcrumb/breadcrumb-renders.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1,
-    "unicorn/consistent-function-scoping": 1
-  },
   "src/components/breadcrumb/breadcrumb.test.tsx": {
     "typescript/no-unsafe-type-assertion": 5,
     "unicorn/consistent-function-scoping": 1
@@ -2543,10 +2538,6 @@
     "typescript/no-unsafe-type-assertion": 5,
     "unicorn/consistent-function-scoping": 12
   },
-  "src/components/list-row/list-view-memo.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1
-  },
   "src/components/list-row/list-view.test.tsx": {
     "typescript/no-unsafe-type-assertion": 5,
     "unicorn/consistent-function-scoping": 2
@@ -2845,8 +2836,6 @@
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/multi-date-field/multi-date-field-renders.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/multi-date-field/multi-date-field.test.tsx": {
@@ -2965,8 +2954,6 @@
     "quality/no-array-filter-map": 1
   },
   "src/components/pagination/pagination-renders.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/pdf-viewer/page-bitmap.ts": {
@@ -3813,10 +3800,6 @@
   "src/components/table/table-header.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/table/table-memo.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1
-  },
   "src/components/table/table-pinned-rows.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -3978,8 +3961,6 @@
     "react/no-children-prop": 1
   },
   "src/components/tag-group/tag-group-renders.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/tag-group/tag-group.test.tsx": {
@@ -3999,10 +3980,6 @@
   },
   "src/components/tags-input/tag-entry.ts": {
     "quality/no-array-filter-map": 1
-  },
-  "src/components/tags-input/tags-input-parts.test.tsx": {
-    "anti-slop/no-module-mocking": 1,
-    "import/no-namespace": 1
   },
   "src/components/tags-input/tags-input-parts.tsx": {
     "typescript/no-unnecessary-type-assertion": 1,

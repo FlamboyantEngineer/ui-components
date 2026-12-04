@@ -1,24 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import type * as TooltipModule from '../tooltip/tooltip.js';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
 import { Breadcrumb } from './breadcrumb.js';
 
-// Every crumb's label is a truncation tooltip, so the props it is drawn with count the crumbs drawn.
-// A tooltip updating its own state draws with the props it had, so it adds nothing to the count.
-const labelRenders = vi.hoisted(() => ({ count: 0, seen: new WeakSet<object>() }));
-vi.mock('../tooltip/tooltip.js', async (importOriginal) => {
-  const original = await importOriginal<typeof TooltipModule>();
-  return {
-    ...original,
-    TruncationTooltip: (props: Parameters<typeof original.TruncationTooltip>[0]) => {
-      if (!labelRenders.seen.has(props)) labelRenders.count += 1;
-      labelRenders.seen.add(props);
-      return original.TruncationTooltip(props);
-    },
-  };
-});
+// Every crumb's label is a truncation tooltip, so its draws count the crumbs drawn.
 
 const items = [
   { id: 'home', label: 'Home', href: '#home' },
@@ -40,12 +27,16 @@ describe('Breadcrumb render cost', () => {
         </>
       );
     }
-    render(<Host />);
-    expect(labelRenders.count).toBeGreaterThan(0);
+    const mounting = await countCommits(() => {
+      render(<Host />);
+    });
+    expect(mounting.mounted.TruncationTooltip).toBe(items.length);
     // The first click moves the page to pointer input, which some parts follow on their own.
     await user.click(screen.getByRole('button', { name: 'Render again' }));
-    labelRenders.count = 0;
-    await user.click(screen.getByRole('button', { name: 'Render again' }));
-    expect(labelRenders.count).toBe(0);
+    const counts = await countCommits(() =>
+      user.click(screen.getByRole('button', { name: 'Render again' })),
+    );
+    expect(counts.drawn).toMatchObject({ Host: 1 });
+    expect(counts.drawn.TruncationTooltip).toBeUndefined();
   });
 });

@@ -1,21 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import type * as ButtonModule from '../button/button.js';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
 import { Pagination } from './pagination.js';
-
-const buttonRenders = vi.hoisted(() => ({ count: 0 }));
-vi.mock('../button/button.js', async (importOriginal) => {
-  const original = await importOriginal<typeof ButtonModule>();
-  return {
-    ...original,
-    Button: (props: Parameters<typeof original.Button>[0]) => {
-      buttonRenders.count += 1;
-      return original.Button(props);
-    },
-  };
-});
 
 const onPageChange = () => {};
 
@@ -36,8 +24,10 @@ describe('Pagination render cost', () => {
     render(<Host />);
     // The first click moves the page to pointer input, which some parts follow on their own.
     await user.click(screen.getByRole('button', { name: 'Render again' }));
-    buttonRenders.count = 0;
-    await user.click(screen.getByRole('button', { name: 'Render again' }));
-    expect(buttonRenders.count).toBe(0);
+    const counts = await countCommits(() =>
+      user.click(screen.getByRole('button', { name: 'Render again' })),
+    );
+    expect(counts.drawn).toMatchObject({ Host: 1 });
+    expect(counts.drawn.Button).toBeUndefined();
   });
 });
