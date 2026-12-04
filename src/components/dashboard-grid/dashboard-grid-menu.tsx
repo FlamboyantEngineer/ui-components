@@ -9,6 +9,7 @@ import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
+import { isNode } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import {
   ContextMenu,
@@ -178,8 +179,9 @@ function useSpaceMenu(
   const targetRef = useRef<HTMLElement | null>(null);
   const cell = useRef({ x: 0, y: 0 });
   const entries = options.entries ?? [];
-  const keepCell = (event: { clientX: number; clientY: number }) => {
-    if (!grid.element) return;
+  const keepCell = (event: { clientX: number; clientY: number; target: EventTarget }) => {
+    // A press in the open menu reaches the grid through React's portal; it names no cell.
+    if (!grid.element || !isNode(event.target) || !grid.element.contains(event.target)) return;
     cell.current = cellAt(
       grid.element,
       { x: event.clientX, y: event.clientY },
