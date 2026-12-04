@@ -55,9 +55,9 @@ function pickTabStop(
   candidates: readonly (Key | null | undefined)[],
 ): string | undefined {
   const enabled = new Set(states.filter((state) => !state.isDisabled).map((state) => state.id));
-  const chosen = candidates.find((key) => key != null && enabled.has(key));
+  const chosen = candidates.find((key) => key !== null && key !== undefined && enabled.has(key));
   const first = states.find((state) => !state.isDisabled);
-  if (chosen != null) return toKeyIdentity(chosen);
+  if (chosen !== null && chosen !== undefined) return toKeyIdentity(chosen);
   return first ? toKeyIdentity(first.id) : undefined;
 }
 
@@ -226,7 +226,7 @@ function SequenceState({
     strings,
   );
   const hint = props.getStateTooltip?.(state);
-  const isDescribed = Boolean(description) || hint != null;
+  const isDescribed = Boolean(description) || (hint !== null && hint !== undefined);
   const id = `${descriptionId}-${index}`;
   return (
     <div
@@ -242,7 +242,7 @@ function SequenceState({
     >
       <Tooltip
         content={hint}
-        isDisabled={hint == null}
+        isDisabled={hint === null || hint === undefined}
         placement={props.stateTooltipPlacement ?? 'top'}
       >
         <Button

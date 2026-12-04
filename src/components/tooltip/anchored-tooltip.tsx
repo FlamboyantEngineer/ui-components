@@ -114,7 +114,8 @@ function useAnchorElement(anchor: TooltipAnchor | null | undefined, isOpen: bool
     // eslint-disable-next-line react-hooks/set-state-in-effect -- A ref's element is known only once the commit has attached it.
     setElement(read.current());
   });
-  const isElementAnchor = isOpen && anchor != null && !isVirtualAnchor(anchor);
+  const isElementAnchor =
+    isOpen && anchor !== null && anchor !== undefined && !isVirtualAnchor(anchor);
   useLayoutEffect(() => {
     if (!isElementAnchor) return undefined;
     // Until the tooltip has an element, the script's document stands in.

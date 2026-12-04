@@ -68,7 +68,9 @@ function sampleCell(lane: DrawnChannel, mark: ReadingPosition) {
   const write = lane.channel.formatY ?? String;
   if (mark.point) return mark.point.lane === lane ? write(mark.point.value.y) : '—';
   const sample = readCursorSample(lane, mark.x);
-  return sample?.y == null ? null : (sample.interpolated ? '≈ ' : '') + write(sample.y);
+  return sample?.y === null || sample?.y === undefined
+    ? null
+    : (sample.interpolated ? '≈ ' : '') + write(sample.y);
 }
 
 function positionName(mark: ReadingPosition, s: ReturnType<typeof useUiStrings>) {

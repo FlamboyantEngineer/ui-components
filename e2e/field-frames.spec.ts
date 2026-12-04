@@ -87,7 +87,7 @@ for (const { lab: name, frame, focus } of frames) {
           enabled: style(enabled),
           disabled: style(disabled),
           readOnly: style(readOnly),
-          hasFocusTarget: target != null,
+          hasFocusTarget: target !== null && target !== undefined,
         };
       },
       { frame, focus: focus ?? 'input, textarea, button' },

@@ -209,7 +209,10 @@ export function readCursors(
         channelId: channel.id,
         samples: [a, b],
         peakToPeak: measurements.peakToPeak,
-        deltaY: a?.y != null && b?.y != null ? b.y - a.y : null,
+        deltaY:
+          a?.y !== null && a?.y !== undefined && b?.y !== null && b?.y !== undefined
+            ? b.y - a.y
+            : null,
       };
     }),
   };

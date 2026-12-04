@@ -82,7 +82,7 @@ export function useTableHandle<T extends TableRow>(
   const rootRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<RevealLayout>(null);
   const { visibleRows } = grid;
-  const isEnabled = handleRef != null;
+  const isEnabled = handleRef !== null && handleRef !== undefined;
   const visibleKeys = useMemo(
     () => (isEnabled ? new Set(visibleRows.map((row) => row.id)) : null),
     [isEnabled, visibleRows],

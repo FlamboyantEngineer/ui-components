@@ -53,7 +53,7 @@ export function useTabListParts(
     for (const node of collection) {
       parts.push({ id: JSON.stringify(['tab', node.key]), key: node.key, kind: 'tab' });
       const content = renderAfterTab(fromCollectionKey(node.key));
-      if (content != null && content !== false)
+      if (content !== null && content !== undefined && content !== false)
         parts.push({
           id: JSON.stringify(['action', node.key]),
           key: node.key,

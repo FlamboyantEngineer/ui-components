@@ -17,7 +17,7 @@ export function toCaptureTable(
     ],
     rows: channels.flatMap((c) => {
       const write = (n: number | null | undefined) =>
-        n == null || !Number.isFinite(n) ? '' : String(n);
+        n === null || n === undefined || !Number.isFinite(n) ? '' : String(n);
       const name = c.label + (c.unit ? ' (' + c.unit + ')' : '');
       const rows = c.samples.map((p) => [
         name,

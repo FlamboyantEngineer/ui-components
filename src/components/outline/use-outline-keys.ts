@@ -86,10 +86,11 @@ function pickTabStop(
   current: string | null | undefined,
   tree: ShownTree,
 ): string | undefined {
-  const currentEntry = current == null ? undefined : tree.byId.get(current);
+  const currentEntry =
+    current === null || current === undefined ? undefined : tree.byId.get(current);
   const ids = [focused, current, ...(currentEntry?.ancestors.toReversed() ?? [])];
   const entry = ids
-    .map((id) => (id == null ? undefined : tree.byId.get(id)))
+    .map((id) => (id === null || id === undefined ? undefined : tree.byId.get(id)))
     .find((candidate) => candidate !== undefined && tree.isShown(candidate));
   return (entry ?? tree.shown[0])?.heading.id;
 }

@@ -195,7 +195,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       const children = getChildren(item) ?? [];
       const isLazy = children.length === 0 && (hasChildItems?.(item) ?? false);
       const href = getHref?.(item);
-      const isCurrent = currentKey != null && item.id === currentKey;
+      const isCurrent = currentKey !== null && currentKey !== undefined && item.id === currentKey;
       const isNew = isItemNew?.(item) ?? false;
       const isIndeterminate = content.isIndeterminate(item.id);
       const isMovable = content.isMovable(item.id);
