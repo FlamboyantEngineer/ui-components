@@ -401,6 +401,40 @@ describe('TagsInput', () => {
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
   });
 
+  it('UIC-TAGS-INPUT-3.3 refuses a tag that differs only in case or accents', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<TagsInput label="Fruit" defaultValue={['Pear', 'Café']} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'pear{Enter}');
+    expect(tagTexts()).toEqual(['Pear', 'Café']);
+    expect(message(container)).toBe('“pear” is already added.');
+    await user.clear(input);
+    await user.type(input, 'CAFE{Enter}');
+    expect(tagTexts()).toEqual(['Pear', 'Café']);
+    expect(message(container)).toBe('“CAFE” is already added.');
+    await user.clear(input);
+    await user.type(input, 'Fig{Enter}');
+    expect(tagTexts()).toEqual(['Pear', 'Café', 'Fig']);
+  });
+
+  it('UIC-TAGS-INPUT-3.3 compares identical text only with duplicateMatch exact', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TagsInput label="Fruit" defaultValue={['Pear']} duplicateMatch="exact" />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    await user.type(input, 'pear{Enter}Pear{Enter}');
+    expect(tagTexts()).toEqual(['Pear', 'pear']);
+    expect(message(container)).toBe('“Pear” is already added.');
+  });
+
+  it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag in another case', () => {
+    const { container } = render(
+      <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'fig']} validationMode="immediate" />,
+    );
+    expect(message(container)).toBe('“fig” is already added.');
+  });
+
   it('UIC-TAGS-INPUT-3.3 flags a given value that repeats a tag', () => {
     const { container, rerender } = render(
       <TagsInput label="Fruit" value={['Fig', 'Kiwi', 'Fig']} validationMode="immediate" />,
