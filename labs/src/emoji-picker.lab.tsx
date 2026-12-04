@@ -164,10 +164,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Virtualized"
-      description="Only the emoji in view of each grid render; the grid scrolls itself, and Home and End still reach every emoji. Down in the search field returns to the first emoji however far the grid scrolled."
+      description="By default only the emoji in view of each grid render; the grid scrolls itself, and Home and End still reach every emoji. Down in the search field returns to the first emoji however far the grid scrolled. The second picker opts out with virtualized={false}: every emoji renders and the section scrolls."
     >
       <div data-lab-demo="virtualized">
-        <EmojiPicker aria-label="Emoji, virtualized" virtualized />
+        <EmojiPicker aria-label="Emoji, virtualized" />
+      </div>
+      <div data-lab-demo="every-cell">
+        <EmojiPicker aria-label="Emoji, every cell" virtualized={false} />
       </div>
     </LabSection>
     <LabSection
