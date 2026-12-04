@@ -4,6 +4,7 @@
 
 export {
   FocusScope,
+  useFocusable,
   useFocusManager,
   useFocusRing,
   useFocusVisible,

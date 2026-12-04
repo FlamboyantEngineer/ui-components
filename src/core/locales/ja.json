@@ -518,6 +518,7 @@
   "colorPicker": "{label}のピッカー",
   "pickScreenColor": "画面から色を選択",
   "remove": "削除",
+  "removeTagDescription": "Delete キーを押してタグを削除します。",
   "clearValue": "{label}をクリア",
   "expressionResult": "結果",
   "expressionPending": "評価中…",
