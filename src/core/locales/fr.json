@@ -499,6 +499,7 @@
   "decimalUnreadable": "Saisissez un nombre décimal.",
   "numberUnreadable": "Saisissez un nombre.",
   "maskIncomplete": "Saisissez la valeur complète.",
+  "maskTooLong": "Trop long pour ce format. Rien n’a été collé.",
   "numberIncrease": "Augmenter",
   "numberDecrease": "Diminuer",
   "rangeOverflow": "Saisissez {maximum} ou moins.",

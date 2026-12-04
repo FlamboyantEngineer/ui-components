@@ -499,6 +499,7 @@
   "decimalUnreadable": "Enter a decimal number.",
   "numberUnreadable": "Enter a number.",
   "maskIncomplete": "Enter the complete value.",
+  "maskTooLong": "Too long for this format. Nothing was pasted.",
   "numberIncrease": "Increase",
   "numberDecrease": "Decrease",
   "rangeOverflow": "Enter {maximum} or less.",
