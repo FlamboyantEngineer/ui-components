@@ -1,6 +1,7 @@
 // Plain text and HTML from a document, without a browser document, so a server can render them.
 
 import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
+import { requireDefined } from '../../utils/require-defined.js';
 import { getEngineSchema } from './engine-schema.js';
 import type { RichTextNode } from './rich-text-document.js';
 import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schema.js';
@@ -67,7 +68,7 @@ function renderInline(node: Node): string {
   node.forEach((child) => {
     let keep = 0;
     while (keep < active.length && keep < child.marks.length) {
-      if (!active[keep]?.mark.eq(child.marks[keep] as Mark)) break;
+      if (!active[keep]?.mark.eq(requireDefined(child.marks[keep]))) break;
       keep += 1;
     }
     for (const { close } of active.slice(keep).reverse()) html += close;

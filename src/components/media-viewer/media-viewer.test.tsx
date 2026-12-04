@@ -209,7 +209,7 @@ describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.2 follows a controlled key and hides the set controls for one item', () => {
     const { rerender } = render(<Viewer selectedKey="guide" />);
     expect(title()).toBe('Guide.pdf');
-    rerender(<MediaViewer items={[items[0] as MediaViewerItem]} isOpen />);
+    rerender(<MediaViewer items={[requireDefined(items[0])]} isOpen />);
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(document.querySelector('.ui-media-viewer__counter')).toBeNull();
     expect(document.querySelector('.ui-media-viewer__thumbnails')).toBeNull();

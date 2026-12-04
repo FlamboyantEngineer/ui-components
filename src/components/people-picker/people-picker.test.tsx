@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   PeoplePicker,
   type PeoplePickerLoader,
@@ -250,7 +251,7 @@ describe('PeoplePicker', () => {
       <PeoplePicker
         label="Owner"
         currentUser={me}
-        recent={[directory[1] as PeoplePickerPerson, me]}
+        recent={[requireDefined(directory[1]), me]}
         loadItems={loadItems}
         searchDelay={0}
         onChange={onChange}
@@ -277,8 +278,8 @@ describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-3.5 names known people of a saved value and lists them before a search', async () => {
     const user = userEvent.setup();
     const loadItems = vi.fn<PeoplePickerLoader>(async (query) => findPeople(query));
-    const ada = directory[0] as PeoplePickerPerson;
-    const ben = directory[1] as PeoplePickerPerson;
+    const ada = requireDefined(directory[0]);
+    const ben = requireDefined(directory[1]);
     render(
       <PeoplePicker
         label="Reviewers"

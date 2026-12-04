@@ -13,6 +13,7 @@ import {
   getComposedActiveElement,
   isFocusLost,
 } from '../../utils/focus-target.js';
+import { isElement } from '../../utils/is-element.js';
 import { type CalendarPeriod, moveFocusedDay } from './calendar-days.js';
 
 interface CalendarGridOptions {
@@ -67,8 +68,14 @@ export function useCalendarGrid({
   return {
     ref,
     onKeyDown: (event) => {
-      const target = event.target as Element;
-      if (!target.matches(dayCellSelector) || event.altKey || event.ctrlKey || event.metaKey)
+      const target = event.target;
+      if (
+        !isElement(target) ||
+        !target.matches(dayCellSelector) ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
         return;
       const isRightToLeft = direction === 'rtl';
       const from = target.getAttribute('data-date') ?? focused;
@@ -89,7 +96,7 @@ export function useCalendarGrid({
       }, 0);
     },
     onFocus: (event) => {
-      const cell = (event.target as Element).closest(dayCellSelector);
+      const cell = isElement(event.target) ? event.target.closest(dayCellSelector) : null;
       const day = cell?.getAttribute('data-date');
       if (day && day !== focused && isInPeriod(day)) setFocused(day);
     },

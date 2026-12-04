@@ -21,6 +21,7 @@ import {
 } from '../../primitives/index.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
@@ -207,7 +208,7 @@ function renderCrumbs(
   // The current crumb never navigates, so it never joins the menu of hidden crumbs.
   const entries = overflow.hiddenIndices.flatMap((index) => {
     if (index === items.length - 1) return [];
-    const item = items[index] as BreadcrumbItem;
+    const item = requireDefined(items[index]);
     return [{ id: toCrumbKey(item, index), label: toCrumbText(item, index), href: item.href }];
   });
   crumbs.splice(

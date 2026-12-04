@@ -1,4 +1,5 @@
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { type Completion, matchCompletions } from './completion-match.js';
 
 /** What a completion source knows about the place it completes. */
@@ -113,7 +114,7 @@ export function toPendingState(state: CompletionState, lookup: Lookup): Completi
   }
   const typed = lookup.value.slice(state.start, lookup.caret);
   const options = state.isFiltered ? matchCompletions(state.options, typed) : state.options;
-  const active = options.indexOf(state.options[state.activeIndex] as Completion);
+  const active = options.indexOf(requireDefined(state.options[state.activeIndex]));
   return {
     ...state,
     end: lookup.caret + Math.max(state.end - state.caret, 0),

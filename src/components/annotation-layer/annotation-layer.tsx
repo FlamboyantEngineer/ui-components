@@ -158,7 +158,8 @@ export function AnnotationLayer({
     [anchors, active, setCurrentKey, layer],
   );
   const onClick = (event: MouseEvent) => {
-    if (!layer || (event.target as Element).closest(`.${hooks.slotClass('margin')}`)) return;
+    if (!layer || !isElement(event.target) || event.target.closest(`.${hooks.slotClass('margin')}`))
+      return;
     const point = getLayerFrame(layer).toLocalPoint(event.clientX, event.clientY);
     const hit = findAnnotationAt(anchors, point);
     if (hit !== null && hit !== active) setActive(hit);

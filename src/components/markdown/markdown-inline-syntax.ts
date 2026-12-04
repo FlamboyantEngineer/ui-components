@@ -2,6 +2,7 @@
 // labels, and the flanking rules of emphasis delimiters (specs/MARKDOWN.md).
 
 import { decodeEntities } from '../../utils/markup.js';
+import { requireDefined } from '../../utils/require-defined.js';
 
 export interface LinkTarget {
   href: string;
@@ -118,7 +119,7 @@ function findUnescaped(
   { char, stop }: { char: string; stop: string },
 ): number {
   for (let index = at; index < text.length; index += 1) {
-    const current = text[index] as string;
+    const current = requireDefined(text[index]);
     if (current === '\\' && isEscapable(text[index + 1])) index += 1;
     else if (current === char) return index;
     else if (stop.includes(current)) return -1;
@@ -137,7 +138,7 @@ function readBareDestination(text: string, at: number): number {
   let depth = 0;
   let index = at;
   for (; index < text.length; index += 1) {
-    const char = text[index] as string;
+    const char = requireDefined(text[index]);
     if (char === '\\' && isEscapable(text[index + 1])) index += 1;
     else if (char <= ' ' || char === '\u007f') break;
     else if (char === '(' && depth === maxParenDepth) return -1;

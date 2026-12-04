@@ -1,3 +1,4 @@
+import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 
 /** Where a revealed message sits: just into view, at the top, or in the middle. */
@@ -68,7 +69,7 @@ export function findFirstVisible(elements: readonly Element[], viewport: HTMLEle
   let high = elements.length;
   while (low < high) {
     const middle = (low + high) >> 1;
-    const element = elements[middle] as Element;
+    const element = requireDefined(elements[middle]);
     const box = readOffsetBox(element, viewport);
     const bottom = box.top + box.height;
     if (bottom > 0) high = middle;
@@ -83,7 +84,8 @@ export function findLastVisible(elements: readonly Element[], viewport: HTMLElem
   let high = elements.length;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (readOffset(elements[middle] as Element, viewport) < viewport.clientHeight) low = middle + 1;
+    if (readOffset(requireDefined(elements[middle]), viewport) < viewport.clientHeight)
+      low = middle + 1;
     else high = middle;
   }
   return low - 1;

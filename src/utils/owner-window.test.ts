@@ -7,6 +7,7 @@ import {
   getOwnerWindow,
   getTreeRoot,
 } from './owner-window.js';
+import { requireDefined } from './require-defined.js';
 
 function frameWindow(): Window {
   const frame = document.createElement('iframe');
@@ -64,7 +65,7 @@ describe('owner document and window', () => {
       .appendChild(document.createElement('div'))
       .attachShadow({ mode: 'open' });
     shadow.innerHTML = '<form><div></div></form>';
-    const inner = shadow.querySelector('div') as HTMLDivElement;
+    const inner = requireDefined(shadow.querySelector('div'));
     const nested = inner.attachShadow({ mode: 'open' });
     nested.innerHTML = '<input>';
     expect(getTreeRoot(inner)).toBe(shadow);

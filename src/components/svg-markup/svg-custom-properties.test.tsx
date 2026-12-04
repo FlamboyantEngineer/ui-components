@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import { parseSvgMarkup } from './parse-svg-markup.js';
 import { SvgMarkup } from './svg-markup.js';
 
@@ -27,11 +28,11 @@ describe('SVG custom properties', () => {
 
   it('UIC-SVG-MARKUP-2.1 renders distinct custom properties per case, in the DOM and on the server', () => {
     const { container } = render(<SvgMarkup markup={tokens} />);
-    const group = container.querySelector('g') as SVGGElement;
+    const group = requireDefined(container.querySelector('g'));
     expect(group.style.getPropertyValue('--Leaf')).toBe('#16a34a');
     expect(group.style.getPropertyValue('--leaf')).toBe('red');
     expect(group.style.getPropertyValue('--LEAF-shade')).toBe('var(--Leaf)');
-    expect((container.querySelector('rect') as SVGRectElement).style.fill).toBe(
+    expect(requireDefined(container.querySelector('rect')).style.fill).toBe(
       'var(--LEAF-shade, red)',
     );
     expect(renderToStaticMarkup(<SvgMarkup markup={tokens} />)).toContain(

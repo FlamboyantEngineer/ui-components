@@ -1,3 +1,4 @@
+import { requireDefined } from '../../utils/require-defined.js';
 /** The virtual feed's keys in draw order and each key's position. */
 export interface TranscriptOrder {
   readonly keys: readonly string[];
@@ -51,8 +52,8 @@ function buildHeightTree(
   for (let child = 1; child < sums.length; child += 1) {
     const parent = child + (child & -child);
     if (parent >= sums.length) continue;
-    sums[parent] = (sums[parent] as number) + (sums[child] as number);
-    counts[parent] = (counts[parent] as number) + (counts[child] as number);
+    sums[parent] = requireDefined(sums[parent]) + requireDefined(sums[child]);
+    counts[parent] = requireDefined(counts[parent]) + requireDefined(counts[child]);
   }
   return { sums, counts };
 }
@@ -61,8 +62,8 @@ function readPrefix({ sums, counts }: HeightTree, end: number): Measurements {
   let sum = 0;
   let count = 0;
   for (let node = end; node > 0; node -= node & -node) {
-    sum += sums[node] as number;
-    count += counts[node] as number;
+    sum += requireDefined(sums[node]);
+    count += requireDefined(counts[node]);
   }
   return { sum, count };
 }
@@ -81,8 +82,8 @@ function createHeightIndex(
       const index = order.indexOf.get(key);
       if (index === undefined) return;
       for (let node = index + 1; node < sums.length; node += node & -node) {
-        sums[node] = (sums[node] as number) + change.sum;
-        counts[node] = (counts[node] as number) + change.count;
+        sums[node] = requireDefined(sums[node]) + change.sum;
+        counts[node] = requireDefined(counts[node]) + change.count;
       }
     },
     heightBetween(start, end) {
@@ -99,8 +100,8 @@ function createHeightIndex(
       for (let step = maxStep; step >= 1; step >>= 1) {
         const candidate = end + step;
         if (candidate >= sums.length) continue;
-        const nextSum = sum + (sums[candidate] as number);
-        const nextCount = count + (counts[candidate] as number);
+        const nextSum = sum + requireDefined(sums[candidate]);
+        const nextCount = count + requireDefined(counts[candidate]);
         if (!accept(candidate, nextSum + (candidate - nextCount) * estimate)) continue;
         end = candidate;
         sum = nextSum;

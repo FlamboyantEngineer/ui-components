@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import {
   aggregateCellValues,
@@ -170,7 +171,7 @@ describe('table grouping helpers', () => {
       { id: 'city', label: 'City', direction: 'descending' },
       { id: 'heavy', label: 'Heavy', direction: 'ascending' },
     ]);
-    expect(groupings[0]?.getValue(items[0] as Item)).toBe('Oslo');
+    expect(groupings[0]?.getValue(requireDefined(items[0]))).toBe('Oslo');
   });
 
   it('UIC-TABLE-13.1 UIC-TABLE-13.5 groups rows by value in order, empty values last, rows kept in order', () => {

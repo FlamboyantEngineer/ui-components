@@ -5,6 +5,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Card } from '../card/card.js';
 import { AvatarGroup, type AvatarGroupPerson } from './avatar-group.js';
 
@@ -53,7 +54,7 @@ describe('AvatarGroup', () => {
     rerender(
       <AvatarGroup
         layout="strip"
-        people={[people[2] as AvatarGroupPerson, people[0] as AvatarGroupPerson]}
+        people={[requireDefined(people[2]), requireDefined(people[0])]}
       />,
     );
     expect(screen.getByRole('img', { name: 'Lena Ortiz' })).toBe(lena);

@@ -1,6 +1,6 @@
 import type { FocusEvent, KeyboardEvent } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isNode } from '../../utils/is-element.js';
+import { isElement, isNode } from '../../utils/is-element.js';
 import { listTabbables } from '../../utils/tabbable.js';
 import type { RevealAlignment } from './transcript-geometry.js';
 import type { TranscriptRegistry } from './transcript-registry.js';
@@ -77,7 +77,8 @@ export function handleTranscriptKeyDown(
   event: KeyboardEvent<HTMLElement>,
   nav: TranscriptNavigation,
 ) {
-  const target = event.target as Element;
+  const target = event.target;
+  if (!isElement(target)) return;
   if (event.altKey || event.ctrlKey || event.metaKey || !event.currentTarget.contains(target)) {
     return;
   }
@@ -119,7 +120,8 @@ function resolveTabTarget(target: Element, controls: HTMLElement[], backwards: b
  */
 export function handleTranscriptTab(event: KeyboardEvent<HTMLElement>, nav: TranscriptNavigation) {
   if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
-  const target = event.target as Element;
+  const target = event.target;
+  if (!isElement(target)) return;
   const owner = findOwner(target, event.currentTarget, nav.registry);
   if (!owner || target === owner.element) return;
   const next = resolveTabTarget(target, listTabbables(owner.element), event.shiftKey);

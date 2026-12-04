@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -86,7 +87,7 @@ export function RelationMatrixHeader({
         {rowsLabel}
       </div>
       {indices.map((columnIndex) => {
-        const column = columns[columnIndex] as RelationMatrixItem;
+        const column = requireDefined(columns[columnIndex]);
         const count = index.countColumn(column.id);
         const isFocused = focus.row === -1 && focus.column === columnIndex;
         const isCurrent = isFocusWithin && focus.column === columnIndex;

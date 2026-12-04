@@ -3,6 +3,7 @@
 import { cloneElement, type KeyboardEvent, type ReactElement } from 'react';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Menu } from '../menu/menu.js';
@@ -73,7 +74,7 @@ export function ConditionActions(props: ConditionActionsProps) {
   const { moveByKey, ...menu } = useConditionMenu(props);
   const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
     // Keys from the open menu reach here through its portal; only the button's own keys move.
-    if (!event.currentTarget.contains(event.target as Node) || !moveByKey(event)) return;
+    if (!event.currentTarget.contains(nodeOf(event.target)) || !moveByKey(event)) return;
     // Captured before the menu button, which would open its menu on Alt+Arrow Down.
     event.preventDefault();
     event.stopPropagation();

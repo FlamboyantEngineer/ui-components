@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb.js';
 
 const trail: BreadcrumbItem[] = [
@@ -416,7 +417,7 @@ describe('Breadcrumb', () => {
       <Breadcrumb
         onAction={onAction}
         items={[
-          trail[0] as BreadcrumbItem,
+          requireDefined(trail[0]),
           {
             label: 'Recipes',
             href: '/recipes',
@@ -425,7 +426,7 @@ describe('Breadcrumb', () => {
               { id: 'menus', label: 'Menus' },
             ],
           },
-          trail[2] as BreadcrumbItem,
+          requireDefined(trail[2]),
         ]}
       />,
     );
@@ -473,9 +474,9 @@ describe('Breadcrumb', () => {
       <Breadcrumb
         isDisabled
         items={[
-          trail[0] as BreadcrumbItem,
+          requireDefined(trail[0]),
           { label: 'Recipes', href: '/recipes', menu: [{ id: 'drinks', label: 'Drinks' }] },
-          trail[2] as BreadcrumbItem,
+          requireDefined(trail[2]),
         ]}
       />,
     );

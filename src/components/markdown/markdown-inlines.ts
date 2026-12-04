@@ -2,6 +2,7 @@
 // autolinks and line breaks, with CommonMark's delimiter and bracket rules (specs/MARKDOWN.md).
 
 import { decodeEntities } from '../../utils/markup.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 import {
   type Bracket,
@@ -68,7 +69,7 @@ function push(state: InlineState, node: MarkdownInline, end: number): true {
 
 function readDelimiter(state: InlineState): boolean {
   const { text, at } = state;
-  const char = text[at] as string;
+  const char = requireDefined(text[at]);
   const end = runEnd(text, at, char);
   if (char === '~' && end - at > 2) {
     state.buffer += text.slice(at, end);
@@ -229,7 +230,7 @@ export function parseMarkdownInlines(
     codeRuns: null,
   };
   while (state.at < text.length) {
-    const char = text[state.at] as string;
+    const char = requireDefined(text[state.at]);
     if (readers[char]?.(state)) continue;
     state.buffer += char;
     state.at += 1;

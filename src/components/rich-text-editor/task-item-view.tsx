@@ -8,6 +8,7 @@ import {
 import { useContext, useId, useRef } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { RichTextEditorContext, richTextEditorHooks as hooks } from './rich-text-context.js';
 
@@ -30,7 +31,7 @@ export function TaskItemView({
     view.dispatch(view.state.tr.setNodeAttribute(getPos(), 'checked', checked));
   });
   // The editor leaves events on the checkbox to it, so a press ticks the box instead of moving the caret.
-  useStopEvent((_view, event) => box.current?.contains(event.target as Node | null) ?? false);
+  useStopEvent((_view, event) => box.current?.contains(nodeOf(event.target)) ?? false);
   const hookProps = hooks.slot('task-item', { checked: isChecked });
   // Every checkbox has the same name; the item's text describes it, so each one is told apart.
   const contentId = useId();

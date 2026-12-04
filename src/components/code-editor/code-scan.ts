@@ -4,6 +4,7 @@
 // first step past the edit that starts where an old step started, since every step from there on
 // reads the same text and so comes out the same.
 
+import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
 
 /** Reads the token at `offset`: never empty, and as long as the text it covers. */
@@ -147,7 +148,7 @@ export function tokensBetween(scan: CodeScan, from: number, to: number): CodeTok
   for (let index = lastAtOrBefore(scan.starts, from); index < scan.starts.length; index++) {
     const start = scan.starts[index] ?? 0;
     if (start >= to) break;
-    const token = scan.tokens[index] as CodeToken;
+    const token = requireDefined(scan.tokens[index]);
     const text = token.text.slice(Math.max(0, from - start), to - start);
     if (!text) continue;
     const last = pieces.at(-1);

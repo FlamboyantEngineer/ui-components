@@ -60,7 +60,8 @@ function focusEditor(editor: HTMLElement | null) {
  * text area or an editable region (where Ctrl or Cmd with Enter saves instead).
  */
 function isOwnEnter(event: KeyboardEvent<HTMLElement>): boolean {
-  const target = event.target as HTMLElement;
+  const target = event.target;
+  if (!isHTMLElement(target)) return false;
   if (target.closest('button, [role="button"]')) return true;
   if (target.getAttribute('aria-expanded') === 'true') return true;
   const isMultiline = target.tagName === 'TEXTAREA' || target.isContentEditable;
@@ -69,8 +70,12 @@ function isOwnEnter(event: KeyboardEvent<HTMLElement>): boolean {
 
 /** Whether a key went to the editor's own elements rather than to an overlay it opened. */
 function isEditorKey(event: KeyboardEvent<HTMLElement>): boolean {
-  const target = event.target as HTMLElement;
-  return event.currentTarget.contains(target) && target.getAttribute('aria-expanded') !== 'true';
+  const target = event.target;
+  return (
+    isHTMLElement(target) &&
+    event.currentTarget.contains(target) &&
+    target.getAttribute('aria-expanded') !== 'true'
+  );
 }
 
 /** Focus follows the editor: into it when it opens, back to the read view when asked. */

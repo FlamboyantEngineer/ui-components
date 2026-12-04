@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Avatar } from '../avatar/avatar.js';
 import { AvatarGroup, AvatarGroupCount, type AvatarGroupPerson } from './avatar-group.js';
 
@@ -49,14 +50,10 @@ describe('AvatarGroup', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { container, rerender } = render(<AvatarGroup people={people.slice(0, 3)} />);
     const lena = screen.getByRole('img', { name: 'Lena Ortiz' });
-    rerender(
-      <AvatarGroup people={[people[2] as AvatarGroupPerson, people[0] as AvatarGroupPerson]} />,
-    );
+    rerender(<AvatarGroup people={[requireDefined(people[2]), requireDefined(people[0])]} />);
     expect(screen.getByRole('img', { name: 'Lena Ortiz' })).toBe(lena);
     expect(avatarNames(container)).toEqual(['Lena Ortiz', 'Maria Santos']);
-    rerender(
-      <AvatarGroup people={[people[0] as AvatarGroupPerson, people[0] as AvatarGroupPerson]} />,
-    );
+    rerender(<AvatarGroup people={[requireDefined(people[0]), requireDefined(people[0])]} />);
     expect(container.querySelectorAll('.ui-avatar-group__avatar')).toHaveLength(2);
     expect(errors).not.toHaveBeenCalled();
     rerender(<AvatarGroup people={[]} />);

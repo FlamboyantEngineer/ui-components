@@ -6,6 +6,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { getComposedActiveElement, isFocusLost } from './focus-target.js';
 import { isNode } from './is-element.js';
+import { requireDefined } from './require-defined.js';
 
 interface OverflowFocusSelectors {
   /** Matches each item of the row that can hold focus or contain it. */
@@ -39,7 +40,7 @@ function findFocusedItem(
   const index = target ? items.findIndex((item) => item.contains(target)) : -1;
   if (index === -1) return null;
   return {
-    item: items[index] as Element,
+    item: requireDefined(items[index]),
     following: items.slice(index + 1),
     preceding: items.slice(0, index).reverse(),
   };

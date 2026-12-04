@@ -37,3 +37,9 @@ export function isHTMLElement(value: unknown, tag?: string): boolean {
 export function isShadowRoot(node: Node): node is ShadowRoot {
   return node.nodeType === 11 && 'host' in node;
 }
+
+/** `target` when it is a node of any window, otherwise null: an event target narrowed for `contains`. */
+export function nodeOf(target: EventTarget | null): Node | null {
+  // oxlint-disable-next-line quality/no-known-value-widening -- isNode is the boundary check and takes any value.
+  return isNode(target) ? target : null;
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   addRecentEmoji,
   applySkinTone,
@@ -77,9 +78,9 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-4.2 ranks shortcode, label and keyword matches, custom emoji included', async () => {
     const entries = natives(await loadEmojiData());
-    expect(getEmojiLabel(searchEmoji(entries, ':wave:', 5)[0] as EmojiEntry)).toBe('waving hand');
+    expect(getEmojiLabel(requireDefined(searchEmoji(entries, ':wave:', 5)[0]))).toBe('waving hand');
     const grinning = searchEmoji(entries, 'grinning', 60);
-    expect(getEmojiLabel(grinning[0] as EmojiEntry)).toContain('grinning');
+    expect(getEmojiLabel(requireDefined(grinning[0]))).toContain('grinning');
     expect(searchEmoji(entries, 'zzzznotanemoji', 60)).toEqual([]);
     expect(searchEmoji(entries, '  ', 60)).toEqual([]);
     expect(searchEmoji(entries, 'heart', 3)).toHaveLength(3);
@@ -92,10 +93,10 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-4.2 finds an emoji typed or pasted as itself, in any skin tone', async () => {
     const entries = natives(await loadEmojiData());
-    expect(getEmojiLabel(searchEmoji(entries, '😀', 60)[0] as EmojiEntry)).toBe('grinning face');
-    expect(getEmojiLabel(searchEmoji(entries, ' 👋🏽 ', 60)[0] as EmojiEntry)).toBe('waving hand');
-    expect(getEmojiLabel(searchEmoji(entries, '❤', 60)[0] as EmojiEntry)).toBe('red heart');
-    expect(getEmojiLabel(searchEmoji(entries, '❤️', 60)[0] as EmojiEntry)).toBe('red heart');
+    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '😀', 60)[0]))).toBe('grinning face');
+    expect(getEmojiLabel(requireDefined(searchEmoji(entries, ' 👋🏽 ', 60)[0]))).toBe('waving hand');
+    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '❤', 60)[0]))).toBe('red heart');
+    expect(getEmojiLabel(requireDefined(searchEmoji(entries, '❤️', 60)[0]))).toBe('red heart');
   });
 
   it('UIC-EMOJI-PICKER-4.3 applies skin tones only to emoji that take one', () => {
@@ -133,7 +134,7 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-2.2 keys, resolves and orders recently used emoji', () => {
     const list = parseEmojiData(fixture);
-    const wave = { kind: 'native', emoji: list[1] as NativeEmoji } as const;
+    const wave = { kind: 'native', emoji: requireDefined(list[1]) } as const;
     expect(getEmojiKey(wave)).toBe('👋');
     expect(getEmojiKey({ kind: 'custom', emoji: party })).toBe(':party_parrot:');
     expect(
@@ -145,8 +146,8 @@ describe('emoji catalog', () => {
 
   it('UIC-EMOJI-PICKER-2.2 counts repeats and other tones of the same emoji once', () => {
     const list = parseEmojiData(fixture);
-    const wave = { kind: 'native', emoji: list[1] as NativeEmoji } as const;
-    const heart = { kind: 'native', emoji: list[3] as NativeEmoji } as const;
+    const wave = { kind: 'native', emoji: requireDefined(list[1]) } as const;
+    const heart = { kind: 'native', emoji: requireDefined(list[3]) } as const;
     expect(resolveEmojiKeys(['👋', '👋🏽', '❤️', '❤', '👋'], list, [])).toEqual([wave, heart]);
     expect(resolveEmojiKeys([':party_parrot:', ':party_parrot:'], list, [party])).toEqual([
       { kind: 'custom', emoji: party },
