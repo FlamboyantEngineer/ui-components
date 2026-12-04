@@ -137,6 +137,9 @@ const TagsInputTags = memo(function TagsInputTags({
   edit: TagEdit | null;
   renderEditor: ((edit: TagEdit) => ReactNode) | null;
 }) {
+  const { emptyValue } = useUiStrings();
+  // A blank tag's text is the provider's word for an empty value, for typeahead and React Aria.
+  const textOf = (value: string) => (value.trim() === '' ? emptyValue : value);
   // The collection caches each tag's render by its item, so the edited tag gets a new item.
   const items = edit
     ? tags.map((tag, index) => (index === edit.index ? { ...tag, edit } : tag))
@@ -151,11 +154,13 @@ const TagsInputTags = memo(function TagsInputTags({
     >
       {(tag: KeyedValue<string> & { edit?: TagEdit }) =>
         tag.edit && renderEditor ? (
-          <Tag id={tag.key} textValue={tag.value}>
+          <Tag id={tag.key} textValue={textOf(tag.value)}>
             {renderEditor(tag.edit)}
           </Tag>
         ) : (
-          <Tag id={tag.key}>{tag.value}</Tag>
+          <Tag id={tag.key} textValue={textOf(tag.value)}>
+            {tag.value}
+          </Tag>
         )
       }
     </TagGroup>

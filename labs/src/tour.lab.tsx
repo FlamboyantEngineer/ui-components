@@ -99,7 +99,7 @@ const pageSteps: TourStep[] = [
 function RecipePage({ name }: { name: string }) {
   return (
     <div data-lab-page={name}>
-      <p style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
         <span data-lab-target="search">
           <SearchField label="Search recipes" />
         </span>
@@ -109,7 +109,7 @@ function RecipePage({ name }: { name: string }) {
         <Button size="sm" data-lab-target="share">
           Share
         </Button>
-      </p>
+      </div>
       <ul data-lab-target="list">
         <li>Lemon tart</li>
         <li>Tomato soup</li>

@@ -36,7 +36,7 @@ Verification: `src/components/form-layout/form-layout.test.tsx`, `src/components
 
 ### UIC-FORM-LAYOUT-2.1 - Structure
 
-`FormLayout` shall render a root (`ui-form-layout`) with one `ui-form-layout__node` per node, publishing its `type` as `data-type`, `data-container` on containers and its id as `data-key`. A container's children sit in `ui-form-layout__children`, which publishes the type's `data-arrangement` and, for a node with `columns`, the measured property `--ui-form-layout-columns`. A container type without `render` draws its label in `ui-form-layout__title` and is a group named by it; a leaf without `render` draws its label. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes.
+`FormLayout` shall render a root (`ui-form-layout`) with one `ui-form-layout__node` per node, publishing its `type` as `data-type`, `data-container` on containers and its id as `data-key`. A container's children sit in `ui-form-layout__children`, which publishes the type's `data-arrangement` and, for a node with `columns`, the measured property `--ui-form-layout-columns`. A container type without `render` draws its label in `ui-form-layout__title` and is a group named by it; a leaf without `render` draws its label. The root appends the caller's `className` and forwards `id`, `ref` and caller `data-*` attributes. In the reference and shadcn/ui stylesheets a field drawn directly in a node fills the node's width, as in a dialog's body ([UIC-DIALOG-4.5](DIALOG.md#uic-dialog-45---field-widths)).
 
 Implementation: `src/components/form-layout/form-layout.tsx`
 Verification: `src/components/form-layout/form-layout.test.tsx`, `e2e/form-layout.spec.ts`

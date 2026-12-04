@@ -1,18 +1,20 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { measureScale } from '../../utils/element-scale.js';
 import {
   EditorScrollbars,
-  measureScrollTrackMark,
   type ScrollTrackMark,
   useEditorScrollbars,
 } from '../scroll-region/scroll-region.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
+import { measureRange, readCopyText } from './code-geometry.js';
 import type { CodeDiagnostic } from './code-layers.js';
+import { findLineStarts } from './find-line-starts.js';
 
 interface CodeScrollbarsProps {
   input: RefObject<HTMLTextAreaElement | null>;
-  gutter: RefObject<HTMLDivElement | null>;
+  highlight: RefObject<HTMLPreElement | null>;
   inputId: string;
   diagnostics: readonly CodeDiagnostic[];
   value: string;
@@ -20,40 +22,52 @@ interface CodeScrollbarsProps {
   wrap: string;
 }
 
+/**
+ * Where each diagnostic's lines sit along the source, read from the highlighted copy, which lays
+ * out every line, drawn or plain, as the text area wraps it.
+ */
 function measureMarks({
   input,
-  gutter,
+  highlight,
   diagnostics,
-}: Pick<CodeScrollbarsProps, 'input' | 'gutter' | 'diagnostics'>): ScrollTrackMark[] {
+}: Pick<CodeScrollbarsProps, 'input' | 'highlight' | 'diagnostics'>): ScrollTrackMark[] {
   const viewport = input.current;
-  const lineGutter = gutter.current;
-  if (!viewport || !lineGutter) return [];
+  const copy = highlight.current;
+  if (!viewport || !copy) return [];
   const height = viewport.scrollHeight;
   if (height <= viewport.clientHeight) return [];
-  const lines = lineGutter.children;
+  const { value } = viewport;
+  const starts = findLineStarts(value);
+  const text = readCopyText(copy);
+  const frame = copy.getBoundingClientRect();
+  const scale = measureScale(copy);
   return diagnostics.flatMap((diagnostic) => {
     if (diagnostic.line === undefined) return [];
     const start = diagnostic.line - 1;
-    const first = lines[start];
-    if (!first) return [];
+    const from = starts[start];
+    if (from === undefined) return [];
     const end = Math.max(
       start,
-      Math.min(lines.length - 1, (diagnostic.endLine ?? diagnostic.line) - 1),
+      Math.min(starts.length - 1, (diagnostic.endLine ?? diagnostic.line) - 1),
     );
-    const last = lines[end] ?? first;
+    // Through the line break that ends the last line, so an empty line has a box too.
+    const to = (starts[end + 1] ?? value.length + 1) - 1;
+    const box = measureRange(text, { start: from, end: to + 1 });
+    if (!box) return [];
+    const top = (box.top - frame.top) / scale.y - copy.clientTop + copy.scrollTop;
     return [
-      measureScrollTrackMark(
-        { first, last, severity: diagnostic.severity ?? 'error' },
-        lineGutter,
-        height,
-      ),
+      {
+        top: top / height,
+        height: box.height / scale.y / height,
+        severity: diagnostic.severity ?? 'error',
+      },
     ];
   });
 }
 
 /** The editor's custom scrollbars share the native viewport, with diagnostics painted inside the vertical track. */
 export function CodeScrollbars(props: CodeScrollbarsProps) {
-  const { input, inputId, gutter, diagnostics, value, lineCount, wrap } = props;
+  const { input, inputId, highlight, diagnostics, value, lineCount, wrap } = props;
   const scrollbars = useEditorScrollbars(input);
   const {
     updateMarks,
@@ -65,17 +79,14 @@ export function CodeScrollbars(props: CodeScrollbarsProps) {
       updateMarks([]);
       return undefined;
     }
-    const update = () => updateMarks(measureMarks({ input, gutter, diagnostics }));
+    const update = () => updateMarks(measureMarks({ input, highlight, diagnostics }));
     update();
-    // A line that wraps anew moves the marks after it without resizing the gutter, so each row is
-    // watched; the rows are watched again only when lines are added or removed, not per keystroke.
+    // A line that wraps anew moves the marks after it without resizing the copy, so each chunk of
+    // lines is watched; the chunks are watched again when lines are added or removed.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     if (input.current) observer?.observe(input.current);
-    if (gutter.current) {
-      observer?.observe(gutter.current);
-      for (const line of gutter.current.children) observer?.observe(line);
-    }
+    for (const chunk of highlight.current?.children ?? []) observer?.observe(chunk);
     return () => observer?.disconnect();
-  }, [input, gutter, diagnostics, wrap, lineCount, updateMarks]);
+  }, [input, highlight, diagnostics, wrap, lineCount, updateMarks]);
   return <EditorScrollbars viewportId={inputId} hooks={hooks} scrollbars={scrollbars} horizontal />;
 }

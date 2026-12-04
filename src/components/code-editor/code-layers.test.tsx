@@ -39,12 +39,12 @@ async function changedLines(container: HTMLElement, act: () => Promise<void>) {
   observer.disconnect();
   const changed = new Set<string>();
   for (const { target, addedNodes } of records) {
-    if (target === copy) {
+    if (target.parentNode === copy) {
       addedNodes.forEach((line) => changed.add(`added ${line.textContent}`));
       continue;
     }
     let line: Node | null = target;
-    while (line?.parentNode !== copy) line = line?.parentNode ?? null;
+    while (line?.parentNode?.parentNode !== copy) line = line?.parentNode ?? null;
     changed.add(`changed ${line.textContent}`);
   }
   return [...changed];
@@ -53,12 +53,14 @@ async function changedLines(container: HTMLElement, act: () => Promise<void>) {
 describe('highlighted copy', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('UIC-CODE-EDITOR-1.2 draws each line in its own block ending in its line break', () => {
+  it('UIC-CODE-EDITOR-1.2 UIC-CODE-EDITOR-1.10 draws each line in its own block ending in its line break, inside the block of its chunk', () => {
     const { container } = render(
       <CodeEditor variant="surface" aria-label="Source" value={'a\n\nb\n'} />,
     );
     const copy = highlight(container);
-    expect([...copy.children].map((line) => [line.tagName, line.textContent])).toEqual([
+    const [chunk] = copy.children;
+    expect(copy.children).toHaveLength(1);
+    expect([...(chunk?.children ?? [])].map((line) => [line.tagName, line.textContent])).toEqual([
       ['DIV', 'a\n'],
       ['DIV', '\n'],
       ['DIV', 'b\n'],
