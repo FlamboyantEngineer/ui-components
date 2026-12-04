@@ -79,6 +79,30 @@ describe('Tabs', () => {
     });
   });
 
+  it('UIC-TABS-1.3 reads no layout when selected tab lists unmount', () => {
+    const lists = Array.from({ length: 200 }, (_, index) => (
+      <Fruit key={index} listLabel={`Fruit ${index}`} />
+    ));
+    const { unmount } = render(<>{lists}</>);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    unmount();
+    expect(style).not.toHaveBeenCalled();
+    expect(box).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-1.3 measures the indicator it leaves so the next one slides from there', async () => {
+    const user = userEvent.setup();
+    render(<Fruit />);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    const indicators = style.mock.calls.filter(([element]) =>
+      element.classList.contains('ui-tabs__indicator'),
+    );
+    expect(indicators.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-exiting]')).toBeNull();
+  });
+
   it('UIC-TABS-1.1 commits once when its tab list is drawn again unchanged', () => {
     let commits = 0;
     const counted = () => (

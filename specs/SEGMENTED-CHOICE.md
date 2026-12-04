@@ -41,9 +41,9 @@ Verification: `src/components/segmented-choice/segmented-choice.test.tsx`
 
 ### UIC-SEGMENTED-CHOICE-1.6 - Selection indicator
 
-Each segment shall hold a selection indicator in the `ui-segmented-choice__indicator` slot, rendered while the segment is selected. When the selection moves, the indicator animates from the previous segment's position through any `translate` or size transition the stylesheet declares, so one thumb appears to slide between segments, and publishes `data-entering` and `data-exiting` on it.
+Each segment shall hold a selection indicator in the `ui-segmented-choice__indicator` slot, rendered while the segment is selected. When the selection moves, the indicator animates from the previous segment's position through any `translate` or size transition the stylesheet declares, so one thumb appears to slide between segments, and publishes `data-entering` and `data-exiting` on it. A group that unmounts with a picked segment shall read no layout for its indicator: nothing slides from a group that is gone.
 
-Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `labs/reference/segmented-choice.css`
+Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `src/utils/use-indicator-release.ts`, `labs/reference/segmented-choice.css`
 Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `e2e/segmented-choice.spec.ts`
 
 ### UIC-SEGMENTED-CHOICE-1.7 - Icon-only segments

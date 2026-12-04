@@ -22,9 +22,9 @@ Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-1.3 - Selection indicator
 
-The selected tab shall contain a selection indicator in the `ui-tabs__indicator` slot. When the selection moves, the indicator animates from the previous tab's position through any `translate` or size transition the stylesheet declares, so one bar appears to slide between tabs.
+The selected tab shall contain a selection indicator in the `ui-tabs__indicator` slot. When the selection moves, the indicator animates from the previous tab's position through any `translate` or size transition the stylesheet declares, so one bar appears to slide between tabs. A tab list that unmounts with a selected tab shall read no layout for its indicator: nothing slides from a list that is gone, so its indicators skip the measuring a slide starts from.
 
-Implementation: `src/components/tabs/tabs.tsx`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/utils/use-indicator-release.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-1.4 - Orientation and sizes
