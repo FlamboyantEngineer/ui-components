@@ -60,7 +60,8 @@ export interface LineChartProps
   /**
    * Draws a dense series with at most its first, lowest, highest and last value in each pixel
    * column: the line keeps its shape and the kept values stay real, focusable points, while the
-   * summary and the table keep every value. Off by default.
+   * summary and the table keep every value. Unset, a run with more points than twice the plot's
+   * width in pixels is downsampled by itself; `true` samples every run and `false` none.
    */
   downsample?: boolean | undefined;
   /** Lines and bands at values of the value axis; they do not stretch it, and the plot cuts them. */

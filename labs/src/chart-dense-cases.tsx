@@ -21,12 +21,12 @@ const readings: LineChartSeries[] = [
 ];
 
 function DenseSeries() {
-  const [downsample, setDownsample] = useState(true);
+  const [drawsEvery, setDrawsEvery] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   return (
     <div data-lab-demo="dense-series">
-      <Switch isSelected={downsample} onChange={setDownsample}>
-        Downsample
+      <Switch isSelected={drawsEvery} onChange={setDrawsEvery}>
+        Draw every value
       </Switch>
       <Switch isSelected={showSummary} onChange={setShowSummary}>
         Show summary
@@ -34,7 +34,7 @@ function DenseSeries() {
       <LineChart
         label="Load over a day"
         series={readings}
-        downsample={downsample}
+        downsample={drawsEvery ? false : undefined}
         showSummary={showSummary}
         formatOptions={{ maximumFractionDigits: 0 }}
       />
@@ -46,7 +46,7 @@ export function ChartDenseCases() {
   return (
     <LabSection
       title="Dense series"
-      description="20 000 values. Downsample draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw; turn it off to draw every value. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value."
+      description="20 000 values, more than twice the plot's width, so the chart downsamples by itself: it draws each pixel column's first, lowest, highest and last value, so the spike and the gap stay while a few thousand points draw. Draw every value passes downsample={false}. Show summary renders the frame again without redrawing the plot, and the table, built only when shown, lists every value."
     >
       <DenseSeries />
     </LabSection>
