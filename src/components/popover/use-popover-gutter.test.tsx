@@ -9,9 +9,9 @@ describe('Popover gutter correction', () => {
     let resize = () => {};
     vi.stubGlobal(
       'ResizeObserver',
-      class {
+      class implements ResizeObserver {
         constructor(callback: ResizeObserverCallback) {
-          resize = () => callback([], this as unknown as ResizeObserver);
+          resize = () => callback([], this);
         }
         observe() {}
         unobserve() {}

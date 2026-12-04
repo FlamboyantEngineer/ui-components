@@ -5,7 +5,7 @@ import * as core from '../core/index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   readonly elements = new Set<Element>();
   readonly boxes: ResizeObserverOptions[] = [];
@@ -25,7 +25,7 @@ class FakeObserver {
     this.elements.clear();
   }
   report(entries: ResizeObserverEntry[] = []): void {
-    this.callback(entries, this as unknown as ResizeObserver);
+    this.callback(entries, this);
   }
 }
 

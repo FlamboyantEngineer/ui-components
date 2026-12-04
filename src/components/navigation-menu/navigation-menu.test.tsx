@@ -279,7 +279,7 @@ describe('NavigationMenu', () => {
 
   it('UIC-NAVIGATION-MENU-3.1 publishes the open panel size', async () => {
     const user = userEvent.setup();
-    class ReportingObserver {
+    class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
         const entry = {
@@ -287,7 +287,7 @@ describe('NavigationMenu', () => {
           contentRect: { width: 316, height: 116 },
           borderBoxSize: [{ inlineSize: 320, blockSize: 120 }],
         } as unknown as ResizeObserverEntry;
-        this.callback([entry], this as unknown as ResizeObserver);
+        this.callback([entry], this);
       }
       unobserve() {}
       disconnect() {}

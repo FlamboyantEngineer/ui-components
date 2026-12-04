@@ -1419,9 +1419,8 @@
     "quality/no-known-value-widening": 1
   },
   "src/components/code-editor/code-editor.test.tsx": {
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "quality/no-chained-type-assertions": 1,
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/code-editor/code-field.tsx": {
     "typescript/unbound-method": 1
@@ -1682,11 +1681,9 @@
     "anti-slop/no-unknown-parameters": 2
   },
   "src/components/dashboard-grid/dashboard-grid.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
     "quality/no-known-value-widening": 1,
-    "typescript/no-unnecessary-type-assertion": 1,
     "typescript/no-unsafe-call": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/dashboard-grid/dashboard-layout.ts": {
     "oxc/no-accumulating-spread": 1,
@@ -2246,9 +2243,8 @@
     "quality/no-known-value-widening": 1
   },
   "src/components/media-viewer/media-viewer.test.tsx": {
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 3,
+    "quality/no-chained-type-assertions": 1,
+    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/media-viewer/media-viewer.tsx": {
@@ -2406,10 +2402,9 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/navigation-menu/navigation-menu.test.tsx": {
-    "quality/no-chained-type-assertions": 2,
+    "quality/no-chained-type-assertions": 1,
     "typescript/await-thenable": 6,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/navigation-rail/navigation-rail.test.tsx": {
     "quality/no-array-filter-map": 1,
@@ -2484,9 +2479,7 @@
     "unicorn/consistent-function-scoping": 5
   },
   "src/components/overflow-list/overflow-list.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 2,
+    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/overflow-list/visible-collection.tsx": {
@@ -2651,9 +2644,7 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/popover/use-popover-gutter.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unnecessary-type-assertion": 2,
-    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/portal/portal.test.tsx": {
@@ -3825,10 +3816,9 @@
     "quality/no-unknown-returns": 1
   },
   "src/utils/use-element-size.test.tsx": {
-    "quality/no-chained-type-assertions": 5,
+    "quality/no-chained-type-assertions": 4,
     "quality/no-unsafe-dictionary-type": 3,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 5,
+    "typescript/no-unsafe-type-assertion": 4,
     "unicorn/consistent-function-scoping": 3,
     "unicorn/prefer-dom-node-append": 4
   },
@@ -3902,9 +3892,8 @@
   },
   "src/utils/use-resize-observer.test.ts": {
     "import/no-namespace": 1,
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 3,
+    "quality/no-chained-type-assertions": 1,
+    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/prefer-dom-node-append": 1
   },
   "src/utils/use-resize-observer.ts": {
@@ -3982,9 +3971,8 @@
     "typescript/no-unsafe-type-assertion": 2
   },
   "test/diagram-fixtures.tsx": {
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "quality/no-chained-type-assertions": 1,
+    "typescript/no-unsafe-type-assertion": 1
   },
   "test/dock-panel-fixtures.tsx": {
     "quality/no-chained-type-assertions": 2,

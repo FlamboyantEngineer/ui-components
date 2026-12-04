@@ -312,11 +312,11 @@ describe('CodeEditor', () => {
 
   it("UIC-CODE-EDITOR-2.2 gives the gutter the input's text width so wrapped lines keep one number", () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
-    class ReportingObserver {
+    class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
         const entry = { target: element, contentRect: { width: 320, height: 80 } };
-        this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+        this.callback([entry as unknown as ResizeObserverEntry], this);
       }
       unobserve() {}
       disconnect() {}

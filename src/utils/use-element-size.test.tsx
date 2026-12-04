@@ -10,7 +10,7 @@ interface Size {
   height: number;
 }
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   readonly targets: Array<{ element: Element; options: ResizeObserverOptions | undefined }> = [];
   disconnected = false;
@@ -40,7 +40,7 @@ class FakeObserver {
       contentBoxSize: [{ inlineSize: content.width, blockSize: content.height }],
       devicePixelContentBoxSize: [],
     } as unknown as ResizeObserverEntry;
-    this.callback([entry], this as unknown as ResizeObserver);
+    this.callback([entry], this);
   }
 }
 
