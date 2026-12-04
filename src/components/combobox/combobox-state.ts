@@ -81,19 +81,25 @@ export function useInlineCompletionState({
 }
 
 /**
- * The input's text as the caller controls it or as the reader typed it. The suggestion list is a
- * collection React Aria builds before its state exists, so the add row reads the text from here.
+ * The input's text as the caller controls it or as the reader typed it, and the query a search
+ * runs: the text, or nothing while the input shows the label the combobox wrote for a pick. The
+ * suggestion list is a collection React Aria builds before its state exists, so the add row reads
+ * the text from here.
  */
 function useInputText(
   { inputValue, defaultInputValue, onInputChange }: InputTextOptions,
   readInput: ComboboxModelReasons['readInput'],
 ) {
   const [typed, setTyped] = useState(defaultInputValue ?? '');
+  const [written, setWritten] = useState<string | null>(null);
   const onChange = (text: string) => {
+    const reason = readInput(text);
     setTyped(text);
-    onInputChange?.(text, { reason: readInput(text) });
+    setWritten(reason === 'sync' ? text : null);
+    onInputChange?.(text, { reason });
   };
-  return { text: inputValue ?? typed, onInputChange: onChange };
+  const text = inputValue ?? typed;
+  return { text, query: text === written ? '' : text, onInputChange: onChange };
 }
 
 /**
@@ -116,7 +122,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   };
   useCloseWhenLocked(open, isLocked, () => setOpenFor(false, 'lock'));
   const input = useInputText(options, reasons.readInput);
-  const search = useComboboxSearch({ ...options, isOpen, text: input.text });
+  const search = useComboboxSearch({ ...options, isOpen, text: input.query });
   const renderEmpty = usePickerEmptyContent(search, options.renderEmptyState);
   const source = options.items ?? options.defaultItems;
   // A generator yields only once, so each source is read once and every projection shares the copy.

@@ -132,4 +132,39 @@ describe('Combobox picked options', () => {
     );
     expect(input()).toHaveValue('');
   });
+
+  it('UIC-COMBOBOX-5.1 opens after a pick on the empty search, not the picked label', async () => {
+    const user = userEvent.setup();
+    const loadItems = vi.fn(findCities);
+    render(<Combobox label="City" loadItems={loadItems} minSearchLength={0} searchDelay={0} />);
+    await user.click(input());
+    await setText(user, 'par');
+    await user.click(await screen.findByRole('option', { name: 'Paris' }));
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(screen.queryAllByRole('option')).toHaveLength(cities.length));
+    expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal));
+    expect(input()).toHaveValue('Paris');
+    await user.keyboard('{Backspace}');
+    await waitFor(() =>
+      expect(loadItems).toHaveBeenLastCalledWith('Pari', expect.any(AbortSignal)),
+    );
+  });
+
+  it('UIC-COMBOBOX-5.1 lists the given items after a pick when the empty text is too short', async () => {
+    const user = userEvent.setup();
+    const loadItems = vi.fn(findCities);
+    const recent = cities.slice(3);
+    render(<Combobox label="City" loadItems={loadItems} items={recent} searchDelay={0} />);
+    await user.click(input());
+    await setText(user, 'par');
+    await user.click(await screen.findByRole('option', { name: 'Paris' }));
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(screen.queryAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Lisbon',
+        'Cairo',
+      ]),
+    );
+    expect(loadItems).toHaveBeenCalledTimes(1);
+  });
 });
