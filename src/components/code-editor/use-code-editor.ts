@@ -1,16 +1,21 @@
 'use client';
 
-import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { Completions, CompletionsModel } from '../completion-list/completion-list.js';
 import { revealRange } from './code-geometry.js';
 import { type CodeHoverModel, type MarkedDiagnostic, useCodeHover } from './code-hover.js';
-import type {
-  CodeDiagnostic,
-  CodeHighlightModel,
-  CodeToken,
-  CodeTokenizer,
-} from './code-layers.js';
-import { createCodeLineCache } from './code-lines.js';
+import type { CodeDiagnostic, CodeHighlightModel, CodeTokenizer } from './code-layers.js';
+import { createCodeLineCache } from './code-line-cache.js';
+import { createLineCodeMask } from './code-lines.js';
 import { type BracketMatch, createBracketMatcher, findDiagnosticRange } from './code-ranges.js';
 import type { CodeDecorations } from './code-segments.js';
 import { findLineStarts } from './find-line-starts.js';
@@ -97,13 +102,47 @@ function toDecorations({
   };
 }
 
+/** How long typing pauses before the whole source is tokenized again to check the edits' tokens. */
+const verifyDelay = 400;
+
 /**
- * The source's lines with their tokens and decorations. A line keeps its record while its text and
- * tokens stay, and its decorations while they stay, so a render for anything else (the hover tip,
- * a caret move without a bracket) draws no line again, and an edit draws only the lines it changed.
+ * The source's lines with their tokens, from a cache that keeps each line's record while its text
+ * and tokens stay, tokenizing again only around an edit when the tokenizer allows. Once typing
+ * pauses, it checks the edits' tokens against the whole source's and draws again if they differ.
+ */
+function useCodeLines(value: string, tokenize: CodeTokenizer | undefined) {
+  const [cache] = useState(() => {
+    const created = createCodeLineCache();
+    const listeners = new Set<() => void>();
+    return {
+      ...created,
+      subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      check() {
+        if (created.verify()) listeners.forEach((listener) => listener());
+      },
+    };
+  });
+  const lines = useSyncExternalStore(
+    cache.subscribe,
+    () => cache.update(value, tokenize),
+    () => cache.update(value, tokenize),
+  );
+  useEffect(() => {
+    const timer = setTimeout(cache.check, verifyDelay);
+    return () => clearTimeout(timer);
+  }, [cache, value, tokenize]);
+  return { cache, lines };
+}
+
+/**
+ * The decorations of the lines that have some. A line keeps its decorations while they stay, so a
+ * render for anything else (the hover tip, a caret move without a bracket) draws no line again.
  */
 function useHighlight(
-  { value, tokens }: { value: string; tokens: readonly CodeToken[] },
+  { cache, lines }: ReturnType<typeof useCodeLines>,
   {
     marked,
     search,
@@ -116,8 +155,6 @@ function useHighlight(
     completion: CompletionsModel;
   },
 ): CodeHighlightModel {
-  const [cache] = useState(createCodeLineCache);
-  const lines = useMemo(() => cache.update(value, tokens), [cache, value, tokens]);
   const { matches, current } = search;
   const caret = completion.isOpen ? completion.caret : null;
   const decorations = useMemo(
@@ -148,12 +185,12 @@ function useLayers(): CodeLayers {
 /** The marks of an editor without diagnostics, the same each render. */
 const noMarks: readonly MarkedDiagnostic[] = [];
 
-function useDecoratedText(options: CodeEditorOptions, caret: number | null) {
-  const { value, tokenize, diagnostics } = options;
-  const tokens = useMemo<readonly CodeToken[]>(
-    () => (tokenize ? tokenize(value) : [{ text: value }]),
-    [tokenize, value],
-  );
+function useDecoratedText(
+  options: CodeEditorOptions,
+  caret: number | null,
+  { lines }: ReturnType<typeof useCodeLines>,
+) {
+  const { value, diagnostics } = options;
   const marked = useMemo(() => {
     if (diagnostics.length === 0) return noMarks;
     const starts = findLineStarts(value);
@@ -162,12 +199,15 @@ function useDecoratedText(options: CodeEditorOptions, caret: number | null) {
       return range ? [{ diagnostic, range }] : [];
     });
   }, [diagnostics, value]);
-  const matchBracket = useMemo(() => createBracketMatcher(value, tokens), [value, tokens]);
+  const matchBracket = useMemo(
+    () => createBracketMatcher(value, () => createLineCodeMask(lines)),
+    [value, lines],
+  );
   const bracket = useMemo(
     () => (caret === null ? null : matchBracket(caret)),
     [matchBracket, caret],
   );
-  return { tokens, marked, bracket };
+  return { marked, bracket };
 }
 
 /**
@@ -190,11 +230,9 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   const search = useCodeSearch({ value, inputRef: layers.input, applyEdit });
   const [caret, setCaret] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const { tokens, marked, bracket } = useDecoratedText(options, caret);
-  const highlight = useHighlight(
-    { value: options.value, tokens },
-    { marked, search, bracket, completion },
-  );
+  const codeLines = useCodeLines(value, options.tokenize);
+  const { marked, bracket } = useDecoratedText(options, caret, codeLines);
+  const highlight = useHighlight(codeLines, { marked, search, bracket, completion });
   const hover = useCodeHover({
     inputRef: layers.input,
     highlightRef: layers.highlight,

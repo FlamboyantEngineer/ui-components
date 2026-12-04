@@ -57,7 +57,7 @@ function countShared(a: readonly CodeLine[], b: readonly string[]) {
 }
 
 /** Makes keys for lines that did not exist before. */
-interface CodeLineKeys {
+export interface CodeLineKeys {
   next: number;
 }
 
@@ -182,29 +182,30 @@ export function decorateCodeLines(
   return decorated;
 }
 
-/**
- * The last lines and decorations an editor drew, so each update keeps the records, keys and
- * decorations that stayed.
- */
-export function createCodeLineCache() {
-  const keys: CodeLineKeys = { next: 0 };
-  let lines: CodeLine[] = [];
-  let decorations = new Map<number, CodeLineDecorations>();
-  return {
-    update(value: string, tokens: readonly CodeToken[]): readonly CodeLine[] {
-      lines = updateCodeLines(
-        lines,
-        { texts: value.split('\n'), tokens: splitTokenLines(tokens) },
-        keys,
-      );
-      return lines;
-    },
-    decorate(
-      drawn: readonly CodeLine[],
-      marks: CodeDecorations,
-    ): ReadonlyMap<number, CodeLineDecorations> {
-      decorations = decorateCodeLines(drawn, marks, decorations);
-      return decorations;
-    },
+/** Token kinds whose text is not code, so their brackets pair with nothing. */
+const textTypes = new Set(['string', 'key', 'comment']);
+
+/** Whether the character at each offset is code: not in a string, key or comment token. */
+export function createLineCodeMask(lines: readonly CodeLine[]): (offset: number) => boolean {
+  const starts: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    starts.push(offset);
+    offset += line.text.length + 1;
+  }
+  return (at) => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if ((starts[middle] ?? 0) <= at) low = middle;
+      else high = middle - 1;
+    }
+    let from = starts[low] ?? 0;
+    for (const { text, type } of lines[low]?.tokens ?? []) {
+      if (at < from + text.length) return !(type && textTypes.has(type));
+      from += text.length;
+    }
+    return true;
   };
 }

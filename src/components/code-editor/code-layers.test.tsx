@@ -1,13 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from './code-editor.js';
 
 const source = ['let a = (1)', 'let b = 2', 'let c = 3', 'let d = 4'].join('\n');
 
-function Editor() {
-  const [value, setValue] = useState(source);
+function Editor({ initialValue = source }: { initialValue?: string }) {
+  const [value, setValue] = useState(initialValue);
   return (
     <CodeEditor
       variant="surface"
@@ -51,6 +51,8 @@ async function changedLines(container: HTMLElement, act: () => Promise<void>) {
 }
 
 describe('highlighted copy', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('UIC-CODE-EDITOR-1.2 draws each line in its own block ending in its line break', () => {
     const { container } = render(
       <CodeEditor variant="surface" aria-label="Source" value={'a\n\nb\n'} />,
@@ -93,5 +95,23 @@ describe('highlighted copy', () => {
       'changed let a = (1)\n',
     ]);
     expect(container.querySelectorAll('.ui-code-editor__bracket')).toHaveLength(2);
+  });
+
+  it('UIC-CODE-EDITOR-1.2 draws a string again once typing pauses when its closing quote is typed lines below', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { container } = render(<Editor initialValue={'let a = "open\nlet b = 1\n'} />);
+    const input = screen.getByRole('textbox', { name: 'Source' });
+    const strings = () =>
+      [...container.querySelectorAll('[data-token="string"]')].map(
+        ({ textContent }) => textContent,
+      );
+    await user.click(input);
+    await user.keyboard('{Control>}{End}{/Control}"');
+    expect(strings()).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(strings()).toEqual(['"open', 'let b = 1', '"']);
   });
 });
