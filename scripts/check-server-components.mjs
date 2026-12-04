@@ -18,7 +18,7 @@ import { packTarball, runNpm } from '../tooling/lib/npm.mjs';
 import { reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
 
-const NEXT_VERSION = '16.4.3';
+const NEXT_VERSION = '16.5.0';
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const reactVersion = JSON.parse(
   readFileSync(join(root, 'node_modules', 'react', 'package.json'), 'utf8'),

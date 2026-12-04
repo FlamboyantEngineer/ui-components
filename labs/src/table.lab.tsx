@@ -45,7 +45,11 @@ import {
 import { RevealRows } from './table-reveal-cases.js';
 import { RepeatedSelection } from './table-selection-cases.js';
 import { Grouping } from './table-sheet-cases.js';
-import { VirtualGroupsAndSummary, VirtualMeasuredRows } from './table-virtual-cases.js';
+import {
+  AutomaticVirtualizing,
+  VirtualGroupsAndSummary,
+  VirtualMeasuredRows,
+} from './table-virtual-cases.js';
 
 function TrailingActions() {
   const [count, setCount] = useState(0);
@@ -627,6 +631,12 @@ mountLab(
       description="1,000 notes with rowHeight auto: one-line and wrapped notes and opened details take their own heights. Resize the Note column or lengthen the notes and the rows are measured again; the row at the top of the view stays where it is."
     >
       <VirtualMeasuredRows />
+    </LabSection>
+    <LabSection
+      title="Virtualizing by itself"
+      description="300 rows and no virtualized prop: above 100 rows the table draws only the rows near the view and follows the page's scroll. Pin the Name column and every row is drawn again, since a virtualized table pins nothing."
+    >
+      <AutomaticVirtualizing />
     </LabSection>
   </>,
 );

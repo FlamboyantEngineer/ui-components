@@ -96,7 +96,15 @@ describe('Table measured rows', { timeout: 15_000 }, () => {
     const { container, rerender } = renderNotes({ virtualized: true, rowHeight: 'auto' });
     const root = container.querySelector('.ui-table');
     expect(root).toHaveAttribute('data-measured-rows', 'true');
-    rerender(<Table aria-label="Notes" rows={notes} columns={columns} rowHeight="auto" />);
+    rerender(
+      <Table
+        aria-label="Notes"
+        rows={notes}
+        columns={columns}
+        rowHeight="auto"
+        virtualized={false}
+      />,
+    );
     expect(root).not.toHaveAttribute('data-measured-rows');
   });
 

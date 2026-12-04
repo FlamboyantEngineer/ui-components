@@ -49,16 +49,18 @@ export function RevealTreeRows() {
       </div>
       <LabOutput name="Tree reveal result">{result}</LabOutput>
       <TextField label="Filter shelves" value={filterText} onChange={setFilterText} />
-      <Tree
-        aria-label="Shelves"
-        items={shelves}
-        getTextValue={(shelf) => shelf.name}
-        defaultExpandedKeys={expanded}
-        filterText={filterText || undefined}
-        virtualized
-        handleRef={handleRef}
-        data-lab-tree="reveal"
-      />
+      <div style={{ height: 240 }}>
+        <Tree
+          aria-label="Shelves"
+          items={shelves}
+          getTextValue={(shelf) => shelf.name}
+          defaultExpandedKeys={expanded}
+          filterText={filterText || undefined}
+          virtualized
+          handleRef={handleRef}
+          data-lab-tree="reveal"
+        />
+      </div>
     </div>
   );
 }
