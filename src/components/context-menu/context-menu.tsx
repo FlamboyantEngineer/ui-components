@@ -52,7 +52,10 @@ export interface ContextMenuProps extends RefProps<HTMLElement>, BaseProps {
   children?: ReactNode;
   /** The overlay layer. Defaults to `context-menu`. */
   layer?: MenuPopoverProps['layer'];
-  /** Placement against an element anchor. Defaults to `bottom start`. */
+  /**
+   * Placement against an element anchor. By default the menu opens at the element's bottom start
+   * corner and slides up until it fits, as at a point.
+   */
   placement?: Placement | undefined;
   /** Leaves outside content reachable and selectable without locking page scroll. Defaults to false. */
   isNonModal?: boolean | undefined;
@@ -163,7 +166,7 @@ export function ContextMenu({
   controller,
   children,
   layer = 'context-menu',
-  placement = 'bottom start',
+  placement,
   isNonModal = false,
   triggerRef,
   'aria-label': ariaLabel,

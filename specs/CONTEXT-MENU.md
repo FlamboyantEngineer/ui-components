@@ -1,19 +1,19 @@
 # Context Menu
 
-A context menu lists actions for whatever the reader points at. `ContextMenu` shows a menu that something outside React opens, moves and closes through a `MenuController` (from `createMenuController` or `useMenuController`), anchored to a viewport point or an element; a host keeps its own menu state and drives the controller. `ContextMenuTrigger` composes a `ContextMenu` with any element: it opens at the pointer on a secondary click or a long touch, and below the element on the Context Menu key or Shift+F10. Both draw the menu family's hooks ([MENU.md](MENU.md)) and put their popover on the `context-menu` overlay layer by default; they add no hooks of their own.
+A context menu lists actions for whatever the reader points at. `ContextMenu` shows a menu that something outside React opens, moves and closes through a `MenuController` (from `createMenuController` or `useMenuController`), anchored to a viewport point or an element; a host keeps its own menu state and drives the controller. `ContextMenuTrigger` composes a `ContextMenu` with any element: it opens at the pointer on a secondary click or a long touch, and at the element's bottom start corner on the Context Menu key or Shift+F10. Both draw the menu family's hooks ([MENU.md](MENU.md)) and put their popover on the `context-menu` overlay layer by default; they add no hooks of their own.
 
 ## UIC-CONTEXT-MENU-1 - Context menu trigger
 
 ### UIC-CONTEXT-MENU-1.1 - Opening at the pointer
 
-A secondary click on the target (a `contextmenu` event) shall prevent the browser's own menu, keep the event from reaching enclosing context menu triggers, and open the menu below and after the pointer, except on a text control inside the target (a text input, a text area or editable content, not the target itself), where the browser's own menu edits the text, unless `opensInsideText` asks for the menu there too. The menu opens `DEFAULT_POINT_OFFSET` (2 pixels) away, flipped above or shifted along the edge when it does not fit in the viewport. The menu is a popover anchored to that point, so it publishes `data-placement`.
+A secondary click on the target (a `contextmenu` event) shall prevent the browser's own menu, keep the event from reaching enclosing context menu triggers, and open the menu at the pointer ([UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits)), except on a text control inside the target (a text input, a text area or editable content, not the target itself), where the browser's own menu edits the text, unless `opensInsideText` asks for the menu there too. The menu is a popover anchored to that point, so it publishes `data-placement`.
 
 Implementation: `src/components/context-menu/context-menu.tsx`, `src/components/context-menu/context-menu-target.ts`, `src/components/context-menu/menu-anchor.ts`
 Verification: `src/components/context-menu/context-menu-target.test.tsx`, `e2e/context-menu.spec.ts`
 
 ### UIC-CONTEXT-MENU-1.2 - Opening from the keyboard
 
-The Context Menu key or Shift+F10 pressed on the focused target shall open the menu below the target, as React Aria places a menu against its trigger. Pressed in a text control inside the target (a text input, a text area or editable content, not the target itself), the keys stay with the control and its editing menu, as a secondary click does, unless `opensInsideText` asks for the menu there too, for a menu about that control, such as a field's. A control inside the target that stops the key before it bubbles, as React Aria controls such as a select trigger do, still opens the menu of the innermost target the key reached, once every handler has run, unless a handler prevented the key's default.
+The Context Menu key or Shift+F10 pressed on the focused target shall open the menu at the target's bottom start corner, `DEFAULT_DROPDOWN_OFFSET` (4 pixels) below it, placed as at a point ([UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits)), unless `placement` places it against the target instead. Pressed in a text control inside the target (a text input, a text area or editable content, not the target itself), the keys stay with the control and its editing menu, as a secondary click does, unless `opensInsideText` asks for the menu there too, for a menu about that control, such as a field's. A control inside the target that stops the key before it bubbles, as React Aria controls such as a select trigger do, still opens the menu of the innermost target the key reached, once every handler has run, unless a handler prevented the key's default.
 
 Implementation: `src/components/context-menu/context-menu-target.ts`, `src/components/context-menu/menu-anchor.ts`
 Verification: `src/components/context-menu/context-menu-target.test.tsx`, `src/components/context-menu/context-menu-text.test.tsx`, `e2e/context-menu.spec.ts`
@@ -62,6 +62,13 @@ An outside primary press on a non-modal menu also reaches the outside control. S
 Implementation: `src/components/context-menu/context-menu.tsx`, `src/components/menu/menu-popover.tsx`
 Verification: `src/components/context-menu/context-menu.test.tsx`, `e2e/context-menu.spec.ts`
 
+### UIC-CONTEXT-MENU-1.9 - Placement that fits
+
+A menu at a point shall open as platform menus do: after the point (to its right, or its left right to left), `DEFAULT_POINT_OFFSET` (2 pixels) away, with its top edge on the point (`end top`, so it publishes `data-placement` `right` or `left`). A menu taller than the room below the point shall slide up along the point's side until it fits inside the viewport less `DEFAULT_OVERLAY_GUTTER` (8 pixels), and is never cut while it fits the viewport; only a menu taller than the viewport is capped to it and scrolls. A menu wider than the room after the point opens before it. A keyboard opening without `placement` is placed the same way from the target's bottom start corner. Submenus, `MenuTrigger` and `DropdownMenu` keep their own placement ([UIC-MENU-4.3](MENU.md#uic-menu-43---popover)). In the reference and shadcn/ui stylesheets a menu popover that scrolls fades each edge its items run past.
+
+Implementation: `src/components/context-menu/menu-anchor.ts`, `labs/reference/menu.css`, `labs/shadcn/menu.css`
+Verification: `src/components/context-menu/context-menu-target.test.tsx`, `src/components/context-menu/context-menu.test.tsx`, `e2e/context-menu.spec.ts`
+
 ## UIC-CONTEXT-MENU-2 - Menu controller
 
 ### UIC-CONTEXT-MENU-2.1 - Controller
@@ -73,7 +80,7 @@ Verification: `src/components/context-menu/menu-controller.test.ts`
 
 ### UIC-CONTEXT-MENU-2.2 - Controlled menu
 
-`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: below and after a point anchor, or against an element anchor with `placement` (a `Placement`, `bottom start` by default). Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close.
+`ContextMenu` shall show its children (a `Menu`), or a `Menu` of the controller's entries, while its controller is open: at a point anchor, or at an element anchor's bottom start corner, as [UIC-CONTEXT-MENU-1.9](#uic-context-menu-19---placement-that-fits) places them, or against an element anchor with `placement` (a `Placement`) when one is given. Focus enters the first item, and an action, Escape or a press outside closes the controller, so subscribers see the menu close.
 
 Implementation: `src/components/context-menu/context-menu.tsx`, `src/components/context-menu/menu-state.ts`
 Verification: `src/components/context-menu/context-menu.test.tsx`, `e2e/context-menu.spec.ts`

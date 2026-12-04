@@ -216,6 +216,9 @@ function separatorBefore(index: number, separators: readonly number[]) {
   return <span key={`separator-${index}`} {...hooks.slot('separator')} aria-hidden="true" />;
 }
 
+/** A code is never spell checked, capitalised or corrected by a mobile keyboard. */
+const codeTyping = { spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off' } as const;
+
 /**
  * The cells of a code, one input each, in a group named by the field's label. One cell is in the
  * tab order, and focus never lands past the cell that takes the next character, so the value has
@@ -264,6 +267,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
         {Array.from({ length }, (_, index) => [
           separatorBefore(index, cells.separators),
           <Input
+            key={`cell-${String(index)}`}
             {...hooks.slot('cell', { filled: index < value.length })}
             ref={index === 0 ? firstRef : slots.refAt('cell', index)}
             id={index === 0 ? control.id : undefined}
@@ -274,10 +278,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
             {...cellControl}
             placeholder={cells.placeholder}
             enterKeyHint={cells.enterKeyHint}
-            // A code is never spell checked, capitalised or corrected by a mobile keyboard.
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
+            {...codeTyping}
             tabIndex={index === tabbable ? 0 : -1}
             value={composition.textOf(index, value)}
             onChange={(event) => {

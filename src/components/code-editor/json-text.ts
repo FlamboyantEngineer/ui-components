@@ -42,7 +42,8 @@ function isKey(source: string, end: number): boolean {
   return /^\s*:/.test(source.slice(end));
 }
 
-function readToken(source: string, index: number): CodeToken {
+/** The JSON token at `index`: whitespace, a key or string, a number, a literal or one character. */
+export function readJsonToken(source: string, index: number): CodeToken {
   const rest = source.slice(index);
   const space = whitespacePattern.exec(rest)?.[0];
   if (space) return { text: space };
@@ -131,7 +132,7 @@ function findGrammarError(source: string): number | null {
 export function tokenizeJson(source: string): CodeToken[] {
   const tokens: CodeToken[] = [];
   for (let index = 0; index < source.length;) {
-    const token = readToken(source, index);
+    const token = readJsonToken(source, index);
     tokens.push(token);
     index += token.text.length;
   }

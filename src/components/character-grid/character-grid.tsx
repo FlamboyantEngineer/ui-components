@@ -108,28 +108,29 @@ function getCellKey(section: string, char: string): string {
 }
 
 /**
- * The decorative preview of the character last hovered or focused: itself, its name and code. It
- * reads the active character from a store, so a hover re-renders the preview alone, not the grid.
+ * The decorative preview of the character last hovered or focused, or else the first one shown
+ * (the one Enter in the search chooses): itself, its name and code. It reads the active character
+ * from a store, so a hover re-renders the preview alone, not the grid. With no character shown it
+ * is left out.
  */
 function CharacterPreview({
   active,
+  first,
   font,
 }: {
   active: ValueStore<CharacterGridCharacter | null>;
+  first: CharacterGridCharacter | undefined;
   font: CSSProperties | undefined;
 }) {
-  const character = useStoreValue(active);
+  const character = useStoreValue(active) ?? first;
+  if (!character) return null;
   return (
     <div {...hooks.slot('preview')} aria-hidden="true">
-      {character ? (
-        <>
-          <span {...hooks.slot('preview-char')} style={font}>
-            {character.char}
-          </span>
-          <span {...hooks.slot('preview-name')}>{character.name}</span>
-          <span {...hooks.slot('preview-code')}>{formatCodePoints(character.char)}</span>
-        </>
-      ) : null}
+      <span {...hooks.slot('preview-char')} style={font}>
+        {character.char}
+      </span>
+      <span {...hooks.slot('preview-name')}>{character.name}</span>
+      <span {...hooks.slot('preview-code')}>{formatCodePoints(character.char)}</span>
     </div>
   );
 }
@@ -223,7 +224,7 @@ function useSections(
  * A searchable grid of characters, such as symbols to insert, grouped in the caller's categories:
  * one React Aria grid list whose sections are headed by category, moved through with the arrow keys
  * in two dimensions. The search matches names and code points, the recently chosen characters lead
- * the grid (kept through the provider's storage), and a preview names the hovered or focused one.
+ * the grid (kept through the provider's storage), and a preview names the hovered or focused one, or the first one shown.
  */
 export function CharacterGrid({
   ref,
@@ -277,7 +278,11 @@ export function CharacterGrid({
         placeholder={strings.searchCharacters}
         size="sm"
         value={query}
-        onChange={setQuery}
+        onChange={(text) => {
+          // The preview follows the first match, the one Enter chooses, until a cell is reached.
+          active.set(null);
+          setQuery(text);
+        }}
         onSubmit={() => choose(sections[0]?.characters[0])}
         autoFocus={autoFocus}
       />
@@ -297,7 +302,7 @@ export function CharacterGrid({
           onActiveChange={active.set}
         />
       )}
-      <CharacterPreview active={active} font={font} />
+      <CharacterPreview active={active} first={sections[0]?.characters[0]} font={font} />
     </div>
   );
 }

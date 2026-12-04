@@ -1,5 +1,6 @@
-import type { CodeToken, CodeTokenizer } from './code-layers.js';
-import { tokenizeJson } from './json-text.js';
+import type { CodeTokenizer } from './code-layers.js';
+import { type CodeScanStep, scanAll, tokensBetween } from './code-scan.js';
+import { readJsonToken, tokenizeJson } from './json-text.js';
 
 export type CodeLanguage =
   | 'text'
@@ -175,11 +176,8 @@ function longLineEnd(source: string, offset: number): number | null {
   return end - offset > maxHighlightedLine ? end : null;
 }
 
-/** Ordered syntax rules preserve every source character, including unmatched text. */
-export function createCodeTokenizer(
-  syntax: CodeSyntax,
-  { wordStarts }: TokenizerOptions = { wordStarts: false },
-): CodeTokenizer {
+/** Reads one token at an offset by the syntax rules, or a plain run where none matches. */
+function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): CodeScanStep {
   const rules = syntax.map((rule) => ({
     ...rule,
     pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replace(/[gy]/g, '') + 'y'),
@@ -192,29 +190,43 @@ export function createCodeTokenizer(
     }
     return null;
   };
-  return (source) => {
-    const tokens: CodeToken[] = [];
-    let plain = '';
-    for (let offset = 0; offset < source.length;) {
-      const skipTo = longLineEnd(source, offset);
-      const match = skipTo === null ? matchAt(source, offset) : null;
-      if (!match) {
-        const isWord = wordStarts && wordCharacter.test(source[offset] ?? '');
-        const end = skipTo ?? (isWord ? runEndOf(wordRun, source, offset) : offset + 1);
-        plain += source.slice(offset, end);
-        offset = end;
-        continue;
-      }
-      if (plain) {
-        tokens.push({ text: plain });
-        plain = '';
-      }
-      tokens.push(match);
-      offset += match.text.length;
-    }
-    if (plain) tokens.push({ text: plain });
-    return tokens;
+  return (source, offset) => {
+    const skipTo = longLineEnd(source, offset);
+    const match = skipTo === null ? matchAt(source, offset) : null;
+    if (match) return match;
+    const isWord = wordStarts && wordCharacter.test(source[offset] ?? '');
+    const end = skipTo ?? (isWord ? runEndOf(wordRun, source, offset) : offset + 1);
+    return { text: source.slice(offset, end) };
   };
+}
+
+/** The scan step behind each tokenizer that reads the source one token at a time. */
+const scanSteps = new WeakMap<CodeTokenizer, CodeScanStep>();
+
+/**
+ * The step a tokenizer reads the source with, when it reads one token at a time from the text at
+ * and just before an offset, so an editor can tokenize again only around an edit.
+ */
+export function findScanStep(tokenizer: CodeTokenizer | undefined): CodeScanStep | undefined {
+  return tokenizer && scanSteps.get(tokenizer);
+}
+
+/** A tokenizer that reads with `step`, joining neighbouring plain runs. */
+function tokenizerFromStep(step: CodeScanStep): CodeTokenizer {
+  const tokenizer: CodeTokenizer = (source) =>
+    tokensBetween(scanAll(step, source), 0, source.length);
+  scanSteps.set(tokenizer, step);
+  return tokenizer;
+}
+
+scanSteps.set(tokenizeJson, readJsonToken);
+
+/** Ordered syntax rules preserve every source character, including unmatched text. */
+export function createCodeTokenizer(
+  syntax: CodeSyntax,
+  options: TokenizerOptions = { wordStarts: false },
+): CodeTokenizer {
+  return tokenizerFromStep(createScanStep(syntax, options));
 }
 const tokenizers = Object.fromEntries(
   Object.entries(presets).map(([language, syntax]) => [

@@ -29,7 +29,7 @@ export function useHostOpen(name: string) {
     isReadOnly,
   };
   const panel = (
-    <p>
+    <div>
       <Button size="sm" onPress={() => setOpen(true)}>{`Open the ${name}`}</Button>{' '}
       <Button size="sm" onPress={() => later(() => setOpen(false))}>
         {`Close the ${name} in 2 s`}
@@ -48,7 +48,7 @@ export function useHostOpen(name: string) {
       </Button>
       <LabOutput name={`Host open ${name}`}>{String(isOpen)}</LabOutput>
       <LabOutput name={`Open requests ${name}`}>{requests.join(', ') || 'none'}</LabOutput>
-    </p>
+    </div>
   );
   return { props, panel };
 }
