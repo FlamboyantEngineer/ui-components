@@ -11,6 +11,7 @@ import type {
 import { ToggleButtonGroup } from '../../primitives/index.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import { FieldFormValue, useScopedDisabled } from '../field/field.js';
@@ -150,6 +151,8 @@ function renderGroupState(
   };
 }
 
+const indicatorSelector = `.${hooks.slotClass('indicator')}`;
+
 /** The selection props the building block takes from the choice selection. */
 function toGroupSelection({
   selectedKeys,
@@ -200,10 +203,10 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
     isReadOnly,
   });
   const [group, setGroup] = useForwardedRef(ref);
+  useIndicatorRelease(group, indicatorSelector);
   useNativeReset(group, selection.reset);
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const showsIcons = useSegmentIcons(group, iconOnly, options);
-  const look = { variant, spacing, size, sizing };
 
   return (
     <ToggleButtonGroup
@@ -214,7 +217,7 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
         className,
         props: rest,
         data: {
-          ...look,
+          ...{ variant, spacing, size, sizing },
           selectionMode: selection.selectionMode,
           iconOnly: showsIcons,
           inherited: isInherited,

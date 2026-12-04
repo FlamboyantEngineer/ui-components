@@ -8,9 +8,9 @@ Pointer ownership and drag lifecycle cleanup follow the shared [drag interaction
 
 ### UIC-TABS-1.1 - Tabs, list and panels
 
-`Tabs` shall render its root, a `TabsList` with role `tablist` named by its `aria-label` or `aria-labelledby`, one `TabsTrigger` per section with role `tab` named by its label, and the `TabsContent` of the selected tab with role `tabpanel`, labelled by its tab. Each selected tab carries `aria-selected="true"` and `aria-controls` naming its panel, including tabs and panels returned from a host component that forwards their props ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)). `selectedKey` with `onSelectionChange` controls the selection and `defaultSelectedKey` sets it when uncontrolled; without either, the first enabled tab is selected. A panel whose tab is not selected unmounts, unless `shouldForceMount` keeps it mounted, hidden and inert (`data-inert`), so its content keeps its state. A tab list drawn again with tabs of equal props commits once: a `TabsTrigger` with equal props does not render again (React Aria rebuilds its collection for each item that does), and the list's overflow measure sets no state when it finds the same answer.
+`Tabs` shall render its root, a `TabsList` with role `tablist` named by its `aria-label` or `aria-labelledby`, one `TabsTrigger` per section with role `tab` named by its label, and the `TabsContent` of the selected tab with role `tabpanel`, labelled by its tab. Each selected tab carries `aria-selected="true"` and `aria-controls` naming its panel, including tabs and panels returned from a host component that forwards their props ([UIC-COMPOSITION-4.2](COMPOSITION.md#uic-composition-42---collection-items-behind-a-host-component)). `selectedKey` with `onSelectionChange` controls the selection and `defaultSelectedKey` sets it when uncontrolled; without either, the first enabled tab is selected. A panel whose tab is not selected unmounts, unless `shouldForceMount` keeps it mounted, hidden and inert (`data-inert`), so its content keeps its state. A tab list drawn again with tabs of equal props commits once: a `TabsTrigger` with equal props, counting a label made again of the same text pieces as equal, does not render again (React Aria rebuilds its collection for each item that does), no drawn tab renders again, as the tabs read React Aria's list state only when the selection, focus, the tabs or the disabled ones change, and the list's overflow measure sets no state when it finds the same answer.
 
-Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-list-overflow.ts`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab.tsx`, `src/components/tabs/tab-list-overflow.ts`, `src/components/tabs/tab-selection.ts`
 Verification: `src/components/tabs/tabs.test.tsx`, `src/components/tabs/tab-keys.test.tsx`, `e2e/tabs.spec.ts`, `e2e/tabs-composition.spec.ts`
 
 ### UIC-TABS-1.2 - Labels, icons and counts
@@ -22,9 +22,9 @@ Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-1.3 - Selection indicator
 
-The selected tab shall contain a selection indicator in the `ui-tabs__indicator` slot. When the selection moves, the indicator animates from the previous tab's position through any `translate` or size transition the stylesheet declares, so one bar appears to slide between tabs.
+The selected tab shall contain a selection indicator in the `ui-tabs__indicator` slot. When the selection moves, the indicator animates from the previous tab's position through any `translate` or size transition the stylesheet declares, so one bar appears to slide between tabs. A tab list that unmounts with a selected tab shall read no layout for its indicator: nothing slides from a list that is gone, so its indicators skip the measuring a slide starts from.
 
-Implementation: `src/components/tabs/tabs.tsx`, `labs/reference/tabs.css`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/utils/use-indicator-release.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-1.4 - Orientation and sizes
@@ -59,9 +59,9 @@ Verification: `src/components/tabs/tabs.test.tsx`
 
 ### UIC-TABS-2.1 - Pointer and keyboard selection
 
-Pressing a tab shall select it. Focus roves: only the selected tab is in the tab order. The arrow keys of the list's orientation (mirrored in right-to-left locales for a horizontal list) shall move to the previous or next enabled tab, wrapping at both ends, and Home and End to the first and last enabled tab. With the default `keyboardActivation="automatic"` moving focus also selects; with `manual`, Space or Enter selects the focused tab.
+Pressing a tab shall select it. Focus roves: only the selected tab is in the tab order. The arrow keys of the list's orientation (mirrored in right-to-left locales for a horizontal list) shall move to the previous or next enabled tab, wrapping at both ends, and Home and End to the first and last enabled tab. With the default `keyboardActivation="automatic"` moving focus also selects; with `manual`, Space or Enter selects the focused tab. `onSelectionChange` shall report only a selection the reader makes, from one tab of the list to another, and the tab the list selects in place of a selected tab that left (UIC-TABS-2.8): not the tab selected on mount without `defaultSelectedKey`, not a press, Space or Enter on the tab already selected, and nothing for a controlled `selectedKey` that names no tab of the list.
 
-Implementation: `src/components/tabs/tabs.tsx`
+Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-selection.ts`
 Verification: `src/components/tabs/tabs.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-2.2 - Disabled tabs
@@ -110,7 +110,7 @@ Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-2.8 - Removable and added tabs
 
-With `onRemove` every tab with an `id` shall draw a close mark in a `ui-tabs__remove` slot and announce `Delete` in `aria-keyshortcuts` (UIC-TABS-3.6). Pressing the mark with a pointer calls `onRemove` with a set holding the tab's `id`, without selecting or focusing the tab; the mark is hidden from assistive technology because Delete or Backspace on the focused tab does the same from the keyboard. Delete or Backspace with Alt, Control, Meta or Shift, or during a text composition, is left to the browser and the system and removes nothing. The caller removes the tab, and focus moves to a neighbouring tab. When the selected tab leaves the list, by these actions or otherwise, the list selects the tab that followed it, else the one before it (enabled tabs only), through the selection, so `onSelectionChange` reports it whether the selection is controlled or not and its panel shows; a selected key the list never held selects the first enabled tab. It asks once for each change of the tabs. With `onAdd` the list draws a `ui-tabs__add` [Icon Button](BUTTON.md) (`plus`, named by the provider's `addTab` string) after the tabs, in a `ui-tabs__bar` element, that calls it.
+With `onRemove` every tab with an `id` shall draw a close mark in a `ui-tabs__remove` slot and announce `Delete` in `aria-keyshortcuts` (UIC-TABS-3.6). Pressing the mark with a pointer calls `onRemove` with a set holding the tab's `id`, without selecting or focusing the tab; the mark is hidden from assistive technology because Delete or Backspace on the focused tab does the same from the keyboard. Delete or Backspace with Alt, Control, Meta or Shift, or during a text composition, is left to the browser and the system and removes nothing. The caller removes the tab, and focus moves to a neighbouring tab. When the selected tab leaves the list, by these actions or otherwise, the list selects the tab that followed it, else the one before it (enabled tabs only), through the selection, so `onSelectionChange` reports it once whether the selection is controlled or not and its panel shows; a selected key the list never held selects the first enabled tab without reporting it. It asks once for each change of the tabs. When the last tab closes while it held focus, focus moves to the add button, else to the list. With `onAdd` the list draws a `ui-tabs__add` [Icon Button](BUTTON.md) (`plus`, named by the provider's `addTab` string) after the tabs, in a `ui-tabs__bar` element, that calls it.
 
 Implementation: `src/components/tabs/tabs.tsx`, `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab-selection.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-list.test.tsx`, `e2e/tabs.spec.ts`

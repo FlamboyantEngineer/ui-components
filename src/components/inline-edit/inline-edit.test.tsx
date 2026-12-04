@@ -222,6 +222,18 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(read()).toHaveFocus();
   });
 
+  it('UIC-INLINE-EDIT-1.4 saves the value at Enter, not keys typed right after it', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onSave = vi.fn();
+    render(<InlineEdit label="Title" value="Rye loaf" onSave={onSave} />);
+    await user.click(read());
+    await user.clear(textbox());
+    await user.keyboard('Abc{Enter}def');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith('Abc');
+  });
+
   it('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.5 leaves Enter and Escape to an input method while it composes', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
@@ -442,6 +454,8 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await user.click(read());
     await user.keyboard('Seeded rye{Enter}');
     expect(root).toHaveAttribute('data-pending', 'true');
+    expect(textbox()).toHaveAccessibleDescription('Saving');
+    expect(root).not.toHaveTextContent('Validating');
     await user.keyboard('{Escape}{Enter}');
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(textbox()).toBeInTheDocument();

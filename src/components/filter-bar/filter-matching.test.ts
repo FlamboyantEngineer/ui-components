@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { createFilterMatcher, matchesFilterCondition } from './filter-matching.js';
+import {
+  createConditionTest,
+  createFilterMatcher,
+  matchesFilterCondition,
+} from './filter-matching.js';
 import type { FilterCondition, FilterField, FilterValue } from './filter-model.js';
 
 const fields: Record<string, FilterField> = {
@@ -19,6 +23,12 @@ function test(field: string, operator: FilterCondition['operator'], value: Filte
     matchesFilterCondition(recordValue, condition, requireDefined(fields[field]));
 }
 
+/** A test of `published` being `day`, reading days in `timeZone`. */
+function onDay(day: string, timeZone: string) {
+  const condition: FilterCondition = { field: 'published', operator: 'equals', value: day };
+  return createConditionTest(condition, requireDefined(fields.published), { timeZone });
+}
+
 describe('filter matching', () => {
   it('UIC-FILTER-BAR-3.1 matches text without case', () => {
     expect(test('title', 'contains', 'SEA')('A Lantern at Sea')).toBe(true);
@@ -33,6 +43,15 @@ describe('filter matching', () => {
     expect(test('title', 'contains', 'STRASSE')('Die Straße')).toBe(true);
     expect(test('title', 'equals', 'ΟΔΟΣ')('οδος')).toBe(true);
     expect(test('title', 'equals', 'Cafe\u0301')('CAF\u00c9')).toBe(true);
+  });
+
+  it('UIC-FILTER-BAR-3.1 matches text without accents', () => {
+    expect(test('title', 'contains', 'cafe')('Le Café du Coin')).toBe(true);
+    expect(test('title', 'equals', 'CAFÉ')('cafe')).toBe(true);
+    expect(test('title', 'starts-with', 'ecole')('École normale')).toBe(true);
+    expect(test('title', 'contains', 'Muller')('Müller und Söhne')).toBe(true);
+    expect(test('title', 'not-contains', 'senor')('El Señor')).toBe(false);
+    expect(test('title', 'contains', 'cafe')('Le Bistrot')).toBe(false);
   });
 
   it('UIC-FILTER-BAR-3.1 passes every record for a date that is not a day or an inverted range', () => {
@@ -67,7 +86,16 @@ describe('filter matching', () => {
     expect(test('pages', 'at-least', 300)(299)).toBe(false);
     const between = test('pages', 'between', { min: 100, max: 200 });
     expect([99, 100, 200, 201].map(between)).toEqual([false, true, true, false]);
-    expect(test('pages', 'equals', 300)('300')).toBe(false);
+  });
+
+  it('UIC-FILTER-BAR-3.1 reads numeric text records as numbers', () => {
+    expect(test('pages', 'equals', 300)('300')).toBe(true);
+    expect(test('pages', 'equals', 300)(' 300.0 ')).toBe(true);
+    expect(test('pages', 'at-least', 100)('2.5e2')).toBe(true);
+    expect(test('pages', 'less-than', 0)('-4')).toBe(true);
+    expect(test('pages', 'between', { min: 100, max: 200 })(['90', '150'])).toBe(true);
+    for (const text of ['', ' ', '300 pages', '1,000', '0x10', 'Infinity', 'NaN'])
+      expect(test('pages', 'at-least', 0)(text)).toBe(false);
   });
 
   it('UIC-FILTER-BAR-3.1 compares dates by day', () => {
@@ -84,6 +112,37 @@ describe('filter matching', () => {
     ]);
     expect(test('published', 'after', '2024-03-02')('soon')).toBe(false);
     expect(test('published', 'after', '2024-03-02')(new Date(Number.NaN))).toBe(false);
+  });
+
+  it('UIC-FILTER-BAR-3.1 reads a text and a Date of the same instant as the same day', () => {
+    const instant = '2024-03-02T23:30:00Z';
+    for (const [zone, day] of [
+      ['UTC', '2024-03-02'],
+      ['Europe/Paris', '2024-03-03'],
+      ['America/New_York', '2024-03-02'],
+      ['Asia/Tokyo', '2024-03-03'],
+    ] as const) {
+      expect(onDay(day, zone)(instant)).toBe(true);
+      expect(onDay(day, zone)(new Date(instant))).toBe(true);
+      expect(onDay(day, zone)('2024-03-03T08:30:00+09:00[Asia/Tokyo]')).toBe(true);
+    }
+    // A text without an offset is a wall time: its written day in every zone.
+    expect(onDay('2024-03-02', 'Asia/Tokyo')('2024-03-02T23:30:00')).toBe(true);
+    expect(onDay('2024-03-02', 'Asia/Tokyo')('2024-03-02')).toBe(true);
+    // Outside years 1 to 9999 there is no day.
+    expect(onDay('9999-12-31', 'Asia/Tokyo')(new Date('9999-12-31T20:00:00Z'))).toBe(false);
+  });
+
+  it('UIC-FILTER-BAR-3.2 reads days in the matcher time zone', () => {
+    const matches = createFilterMatcher({
+      conditions: [{ field: 'published', operator: 'equals', value: '2024-03-03' }],
+      fields: Object.values(fields),
+      getValue: (record: { at: string | Date }) => record.at,
+      timeZone: 'Asia/Tokyo',
+    });
+    expect(matches({ at: '2024-03-02T23:30:00Z' })).toBe(true);
+    expect(matches({ at: new Date('2024-03-02T23:30:00Z') })).toBe(true);
+    expect(matches({ at: '2024-03-02T10:00:00Z' })).toBe(false);
   });
 
   it('UIC-FILTER-BAR-3.1 compares only real calendar days in text records', () => {
