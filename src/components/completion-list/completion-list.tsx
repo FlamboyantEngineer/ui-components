@@ -1,31 +1,20 @@
 'use client';
 
-import {
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  type RefObject,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-} from 'react';
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Popover, useHover, usePress } from '../../primitives/index.js';
-import { mergeProps } from '../../utils/merge-props.js';
+import { Popover } from '../../primitives/index.js';
 import { DEFAULT_POINT_OFFSET } from '../../utils/overlay-defaults.js';
-import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
 import { useLatest } from '../../utils/use-latest.js';
-import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
+import type { IconSource } from '../icon/icon.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { triggerWidthProperty, useLayerZIndex } from '../portal/portal.js';
+import { completionListHooks } from './completion-list-hooks.js';
 import type { Completion } from './completion-match.js';
-import { getCompletionOptionId } from './completion-option-id.js';
+import { CompletionOptions } from './completion-options.js';
 import { useActiveCompletion } from './use-active-completion.js';
 import type { CompletionsModel } from './use-completions.js';
 import { useMirrorScrollHold } from './use-mirror-scroll-hold.js';
@@ -35,6 +24,11 @@ export interface CompletionListItem extends Completion {
   id: Key;
   /** An imported icon component or rendered element before the label. */
   icon?: IconSource;
+  /**
+   * The heading of the group the item belongs to. Items next to each other with the same group
+   * show together under it; items without one show without a heading.
+   */
+  group?: string | undefined;
 }
 
 /** What an item's renderer knows about it. */
@@ -96,85 +90,7 @@ interface ControlCompletionListProps {
   shouldFlip?: boolean | undefined;
 }
 
-const hooks = createHooks('completion-list', [
-  'listbox',
-  'option',
-  'icon',
-  'label',
-  'description',
-  'documentation',
-  'empty',
-  'footer',
-]);
-
-function CompletionOption({
-  item,
-  listId,
-  props,
-  documentationId,
-}: {
-  item: CompletionListItem;
-  listId: string;
-  props: CompletionListProps;
-  documentationId: string | undefined;
-}) {
-  const isActive = item.id === props.activeKey;
-  const acceptsPointer = useRef(false);
-  const { pressProps } = usePress({
-    // A press inserts the option without taking focus from the editor.
-    preventFocusOnPress: true,
-    onPress: () => props.onAction(item.id),
-  });
-  const { hoverProps } = useHover({
-    onHoverStart: () => {
-      acceptsPointer.current = true;
-    },
-    onHoverEnd: () => {
-      acceptsPointer.current = false;
-    },
-  });
-  const activate = () => {
-    if (acceptsPointer.current && !isActive) props.onActiveKeyChange?.(item.id);
-  };
-  return (
-    <div
-      {...mergeProps(pressProps, hoverProps, {
-        // Nor its caret: a press does not move the document's selection into the option.
-        onMouseDown: (event: MouseEvent) => event.preventDefault(),
-      })}
-      // Layout can move an option beneath a resting pointer and emit enter without movement.
-      onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
-        if (
-          typeof globalThis.PointerEvent !== 'undefined' &&
-          (event.pointerType === 'mouse' || event.pointerType === 'pen')
-        )
-          activate();
-      }}
-      onMouseMove={() => {
-        if (typeof globalThis.PointerEvent === 'undefined') activate();
-      }}
-      {...hooks.slot('option', { focused: isActive, kind: item.kind })}
-      id={getCompletionOptionId(listId, item.id)}
-      role="option"
-      aria-selected={isActive}
-      aria-describedby={isActive ? documentationId : undefined}
-    >
-      {props.renderItem ? (
-        props.renderItem(item, { isActive })
-      ) : (
-        <>
-          {item.icon ? (
-            <Icon {...toIconProps(item.icon)} className={hooks.slotClass('icon')} />
-          ) : null}
-          <span {...hooks.slot('label')}>{item.label}</span>
-          {/* The space keeps the label and the description apart in the option's name. */}
-          {item.description ? ' ' : null}
-          {item.description ? <span {...hooks.slot('description')}>{item.description}</span> : null}
-        </>
-      )}
-    </div>
-  );
-}
+const hooks = completionListHooks;
 
 /**
  * Whether the list is on screen: a frame after it opens with something to show, so focus-driven
@@ -255,15 +171,12 @@ export function CompletionList(props: CompletionListProps) {
             aria-describedby={props['aria-describedby']}
             aria-details={props['aria-details']}
           >
-            {items.map((item) => (
-              <CompletionOption
-                key={toKeyIdentity(item.id)}
-                item={item}
-                listId={listId}
-                props={props}
-                documentationId={documentationId}
-              />
-            ))}
+            <CompletionOptions
+              items={items}
+              listId={listId}
+              props={props}
+              documentationId={documentationId}
+            />
           </div>
         ) : (
           <div {...hooks.slot('empty')} id={listId} role="status">
