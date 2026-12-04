@@ -13,9 +13,9 @@ Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-uploa
 
 ### UIC-FILE-UPLOAD-1.2 - Description
 
-`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description lists the accepted types, the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
+`description` shall render in `ui-file-upload__description` and describe the button. Without one, the description names the accepted types as kinds a reader knows, each once in the given order (an extension or a plain MIME type as its short name in capitals, so `.pdf` and `application/pdf` read `PDF`; common office, archive, vector and text types by their usual short names, such as `DOCX`, `XLS`, `ZIP`, `SVG` and `TXT`; a family such as `image/*` by the provider string `fileKindFamily`, `images`; any other type as written), the size limit (provider string `fileSizeLimit` with the size from `formatBytes`) and the count limit (provider string `fileCountLimit`) on one metadata line; with none of them, there is no description.
 
-Implementation: `src/components/file-upload/file-upload.tsx`, `src/core/strings.ts`
+Implementation: `src/components/file-upload/file-upload.tsx`, `src/components/file-upload/file-kinds.ts`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload.test.tsx`
 
 ### UIC-FILE-UPLOAD-1.3 - Chooser
@@ -57,7 +57,7 @@ Verification: `src/components/file-upload/file-upload-files.test.tsx`
 
 ### UIC-FILE-UPLOAD-2.1 - Accepted types
 
-A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given. `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
+A chosen or dropped file shall pass when it matches one of `acceptedFileTypes` by extension (`.pdf`), exact MIME type (`image/png`) or MIME family (`image/*`), ignoring case, or always when no types are given. The type is the one the browser reports, which varies by system: a `.csv` file reports `application/vnd.ms-excel` on some, and many files report no type, so a host that accepts a kind of file lists its extension too (`['.csv', 'text/csv']`). `onSelect` receives the files that pass, in order. Without `allowsMultiple` or `acceptDirectory` only the first offered file is considered by default (`multipleFileBehavior="first"`); `multipleFileBehavior="reject"` refuses the whole multi-file offer ([UIC-FILE-UPLOAD-2.6](#uic-file-upload-26---count-limit)).
 
 Implementation: `src/components/file-upload/file-rules.ts`, `src/components/file-upload/file-upload.tsx`
 Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/file-upload/file-upload.test.tsx`
@@ -71,7 +71,7 @@ Verification: `src/components/file-upload/file-rules.test.ts`, `src/components/f
 
 ### UIC-FILE-UPLOAD-2.3 - Refusals
 
-`onReject` shall receive each refused file with its reason (`type`, `size`, `min-size`, `count`, `invalid` with the owner's `message`, or `unchecked` when the owner's check failed), and an `InlineError` alert (`ui-file-upload__rejections`) below the command counts the refusals of each reason (provider strings `rejectedFileType`, `rejectedFileSize`, `rejectedFileSmall`, `rejectedFileCount` and `rejectedFileUnchecked`) and gives each `invalid` file's name and message (`rejectedFileReason`). The next offer of files replaces the message, and one whose files all pass removes it.
+`onReject` shall receive each refused file with its reason (`type`, `size`, `min-size`, `count`, `invalid` with the owner's `message`, or `unchecked` when the owner's check failed), and an `InlineError` alert (`ui-file-upload__rejections`) below the command names the refused files of each reason when three or fewer files were refused (provider string `rejectedFileNamed`, the names as a locale-aware list: `notes.txt is not an accepted type. large.png and huge.png are too large.`), and otherwise counts the refusals of each reason (provider strings `rejectedFileType`, `rejectedFileSize`, `rejectedFileSmall`, `rejectedFileCount` and `rejectedFileUnchecked`) and gives each `invalid` file's name and message (`rejectedFileReason`). The next offer of files replaces the message, and one whose files all pass removes it.
 
 Implementation: `src/components/file-upload/file-upload.tsx`, `src/core/strings.ts`
 Verification: `src/components/file-upload/file-upload.test.tsx`, `e2e/file-upload.spec.ts`

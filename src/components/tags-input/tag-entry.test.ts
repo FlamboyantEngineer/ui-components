@@ -16,11 +16,38 @@ const rules: TagRules = {
   delimiters: [','],
   maxValues: undefined,
   allowsDuplicates: false,
+  collator: null,
   validateTag: undefined,
   strings: defaultStrings,
 };
 
 describe('tag entry', () => {
+  it('UIC-TAGS-INPUT-3.3 finds the first repeat under the collator with one read per tag', () => {
+    const count = 5000;
+    let reads = 0;
+    const value = new Proxy(
+      [...Array.from({ length: count }, (_, index) => `Tag ${index}`), 'tag 42', 'TAG 7'],
+      {
+        get(target, key, receiver) {
+          if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+          return Reflect.get(target, key, receiver) as unknown;
+        },
+      },
+    );
+    const collator = new Intl.Collator('en', { sensitivity: 'base' });
+    expect(checkGivenTags(value, { ...rules, collator })?.message).toBe(
+      '“tag 42” is already added.',
+    );
+    expect(reads).toBe(count + 2);
+  });
+
+  it('UIC-TAGS-INPUT-2.1 tests for delimiters the same way on every call', () => {
+    for (let call = 0; call < 3; call++) {
+      expect(hasTagDelimiter('a;b', [';'])).toBe(true);
+      expect(hasTagDelimiter('ab', [';'])).toBe(false);
+    }
+  });
+
   it('UIC-TAGS-INPUT-3.3 checks a large given list with one read per tag', () => {
     const count = 5000;
     let reads = 0;

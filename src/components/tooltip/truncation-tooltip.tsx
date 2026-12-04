@@ -104,18 +104,28 @@ function useEscapeToClose({ isOpen, close }: ManualTooltipState, ref: RefObject<
   }, [isOpen, close, ref]);
 }
 
+/** A ref to no element, for text whose cut is never watched. */
+const unwatched: RefObject<HTMLElement | null> = { current: null };
+
 /**
- * Whether the text in `ref` is cut, measured when it changes and on resize. Whole text is not
- * measured: it keeps the value it had before it was shown whole, which it returns to when cut again.
+ * Whether expandable text in `ref` is cut, measured when it changes and on resize, which draws its
+ * control. Whole text is not measured: it keeps the value it had before it was shown whole, which
+ * it returns to when cut again. Text that is not expandable is never measured here (the tooltip
+ * measures it when it could open), so it forces no layout and holds no observers.
  */
-function useIsCut(ref: RefObject<HTMLElement | null>, children: ReactNode, isWhole: boolean) {
+function useIsCut(
+  ref: RefObject<HTMLElement | null>,
+  children: ReactNode,
+  { isExpandable, isWhole }: { isExpandable: boolean; isWhole: boolean },
+) {
   const [isCut, setCut] = useState(false);
+  const watched = isExpandable ? ref : unwatched;
   const measure = useCallback(() => {
-    if (!isWhole) setCut(ref.current !== null && isTruncated(ref.current));
-  }, [ref, isWhole]);
-  useResizeObserver([ref], measure);
+    if (!isWhole) setCut(isExpandable && ref.current !== null && isTruncated(ref.current));
+  }, [ref, isExpandable, isWhole]);
+  useResizeObserver([watched], measure);
   // A child re-rendering its own text, or a late font, cuts the text without resizing the box.
-  useLayoutChanges(ref, measure);
+  useLayoutChanges(watched, measure);
   useLayoutEffect(measure, [measure, children]);
   return isCut;
 }
@@ -205,7 +215,7 @@ export function TruncationTooltip({
     onExpandedChange,
   );
   const isWhole = expandable && expanded;
-  const isCut = useIsCut(ref, children, isWhole);
+  const isCut = useIsCut(ref, children, { isExpandable: expandable, isWhole });
   const textId = `${useId()}-text`;
   const id = rest.id ?? (expandable ? textId : undefined);
 
