@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { ClipboardGlyph, DeleteGlyph, UploadGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
-import { FileTrigger, useLocale } from '../../primitives/index.js';
+import { useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { Button } from '../button/button.js';
@@ -121,15 +121,21 @@ export function useImageIntake(options: ImageIntakeOptions): ImageIntake {
   };
 }
 
-/** The hidden file input of the image intake, mounted in every mode so the menu can open it. */
+/**
+ * The hidden file input of the image intake, mounted in every mode so the menu can open it. It is a
+ * plain input: React Aria's `FileTrigger` expects a pressable child to open it, and this one is
+ * opened by the menu and the Upload button through `upload`.
+ */
 export function SignatureImageChooser({ intake }: { intake: ImageIntake }) {
   const { chooserRef, take } = intake;
   return (
-    <FileTrigger
+    <input
       ref={chooserRef}
-      acceptedFileTypes={[...signatureImageTypes]}
-      onSelect={(files) => {
-        const [file] = files ? Array.from(files) : [];
+      type="file"
+      hidden
+      accept={signatureImageTypes.join(',')}
+      onChange={(event) => {
+        const [file] = event.target.files ? Array.from(event.target.files) : [];
         if (file) void take(file);
       }}
     />

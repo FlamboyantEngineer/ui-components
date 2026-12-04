@@ -2,20 +2,24 @@
 // Bundles every labs/src/<name>.lab.tsx into labs/build/<name>.js (ESM with shared chunks).
 // --reference builds the package's reference and shadcn/ui stylesheets and optional fonts, leaving
 // the lab JavaScript bundles in place; `build:package` runs it.
-//   node scripts/build-labs.mjs [--dev] [--watch] [--reference]
+// --outdir <dir> writes the bundles elsewhere and leaves the package's font files alone, for a
+// second build beside labs/build, such as the development build the warnings check loads.
+//   node scripts/build-labs.mjs [--dev] [--watch] [--reference] [--outdir <dir>]
 
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import * as esbuild from 'esbuild';
-import { flag } from '../tooling/lib/script.mjs';
+import { flag, option } from '../tooling/lib/script.mjs';
 import { createFontBundle, FONT_DIRECTORY } from './lib/fonts.mjs';
 import { labsDir, labSourceDir, listLabSources } from './lib/labs.mjs';
 import { LAB_LOCALES, optimizeLocalesForEsbuild } from './lib/react-aria-locales.mjs';
 import { BROWSER_TARGETS } from './lib/reference-stylesheet.mjs';
 import { root } from './lib/root.mjs';
 
-const outdir = join(labsDir, 'build');
+const defaultOutdir = join(labsDir, 'build');
+const outdir = resolve(root, option('outdir', defaultOutdir));
+const isDefaultOutdir = outdir === defaultOutdir;
 const dev = flag('dev');
 const watch = flag('watch');
 const referenceOnly = flag('reference');
@@ -51,11 +55,13 @@ if (!referenceOnly) {
 
 // Package preparation also ships the fonts, while loading them remains a separate CSS import.
 const fonts = createFontBundle();
-rmSync(join(root, FONT_DIRECTORY), { recursive: true, force: true });
-for (const [target, source] of Object.entries(fonts.files)) {
-  const destination = join(root, target);
-  mkdirSync(dirname(destination), { recursive: true });
-  copyFileSync(source, destination);
+if (isDefaultOutdir) {
+  rmSync(join(root, FONT_DIRECTORY), { recursive: true, force: true });
+  for (const [target, source] of Object.entries(fonts.files)) {
+    const destination = join(root, target);
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(source, destination);
+  }
 }
 mkdirSync(outdir, { recursive: true });
 writeFileSync(join(outdir, 'fonts.css'), fonts.css);
@@ -106,6 +112,6 @@ if (watch) {
   console.log(
     referenceOnly
       ? 'Built labs/build/reference.css, shadcn.css and fonts.css.'
-      : `Built ${labNames.length} labs into labs/build/.`,
+      : `Built ${labNames.length} labs into ${outdir}.`,
   );
 }

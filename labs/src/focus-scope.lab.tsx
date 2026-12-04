@@ -1,5 +1,5 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '../../src/components/button/button.js';
 import { FocusScope, useFocusManager } from '../../src/components/focus-scope/focus-scope.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
@@ -169,22 +169,22 @@ function FramedNote() {
   );
 }
 
+/** The note renders into the frame's body through a portal, so it unmounts with the page's own root. */
 function FramedScope() {
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    const body = frameRef.current?.contentDocument?.body;
-    if (!body) return;
-    const root = createRoot(body);
-    root.render(<FramedNote />);
-    return () => root.unmount();
+  const [body, setBody] = useState<HTMLElement | null>(null);
+  const attach = useCallback((frame: HTMLIFrameElement | null) => {
+    setBody(frame?.contentDocument?.body ?? null);
   }, []);
   return (
-    <iframe
-      ref={frameRef}
-      title="Framed note"
-      data-lab-demo="frame"
-      style={{ width: 360, height: 140, border: '1px dotted currentColor' }}
-    />
+    <>
+      <iframe
+        ref={attach}
+        title="Framed note"
+        data-lab-demo="frame"
+        style={{ width: 360, height: 140, border: '1px dotted currentColor' }}
+      />
+      {body ? createPortal(<FramedNote />, body) : null}
+    </>
   );
 }
 
