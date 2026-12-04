@@ -16,7 +16,7 @@ import { isDialogPrimaryShortcut } from './dialog-shortcut.js';
 
 function deferred() {
   let resolve!: () => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (error: Error) => void;
   const promise = new Promise<void>((done, fail) => {
     resolve = done;
     reject = fail;

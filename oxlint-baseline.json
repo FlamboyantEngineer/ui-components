@@ -874,9 +874,6 @@
   "src/components/breadcrumb/breadcrumb.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/button/button-action.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/button/button-action.tsx": {
     "anti-slop/no-unknown-parameters": 1,
     "react/button-has-type": 1,
@@ -1053,7 +1050,6 @@
     "quality/no-conditional-empty-object-spread": 6
   },
   "src/components/chat/chat-composer-handle.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/chat/chat-composer-handle.ts": {
@@ -1074,7 +1070,6 @@
     "unicorn/consistent-function-scoping": 3
   },
   "src/components/chat/chat-edit-session.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/chat/chat-engine.ts": {
@@ -1105,9 +1100,6 @@
   },
   "src/components/chat/chat-progress.test.tsx": {
     "unicorn/consistent-function-scoping": 2
-  },
-  "src/components/chat/chat-question-lifetime.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/chat/chat-question-pending.test.tsx": {
     "typescript/no-unsafe-return": 1
@@ -1379,7 +1371,6 @@
     "unicorn/no-useless-spread": 1
   },
   "src/components/comment-composer/comment-composer-submit.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/comment-composer/comment-composer.test.tsx": {
@@ -1394,11 +1385,9 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/comment-thread/comment-thread-reply-mutations.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/comment-thread/comment-thread-reply.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unknown-returns": 3
   },
   "src/components/comment-thread/comment-thread.tsx": {
@@ -1488,7 +1477,7 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/diagram-canvas/diagram-palette.test.tsx": {
-    "anti-slop/no-unknown-parameters": 2,
+    "anti-slop/no-unknown-parameters": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/diagram-canvas/diagram-palette.tsx": {
@@ -1526,7 +1515,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/dialog/dialog.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 2,
@@ -1815,7 +1803,6 @@
     "quality/no-array-filter-map": 1
   },
   "src/components/load-more/load-more.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 2,
     "unicorn/consistent-function-scoping": 3
@@ -2008,7 +1995,6 @@
     "quality/no-unknown-returns": 1
   },
   "src/components/message-composer/use-submission.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/mini-app/mini-app.test.tsx": {
@@ -3133,9 +3119,6 @@
   },
   "src/utils/time-scale.ts": {
     "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/utils/to-error-message.ts": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/utils/toolbar-caret-keys.test.tsx": {
     "quality/no-known-value-widening": 1
