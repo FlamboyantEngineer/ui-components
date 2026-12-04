@@ -131,6 +131,43 @@ describe('Tabs', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-TABS-1.1 draws no tab again for a parent render with equal props', async () => {
+    const user = userEvent.setup();
+    const drawn: string[] = [];
+    const draw = (name: string) => (props: object) => {
+      drawn.push(name);
+      return <div {...props} />;
+    };
+    const names = ['One', 'Two', 'Three', 'Four'];
+    const renders = names.map((name) => draw(name));
+    const tabs = () => (
+      <Tabs>
+        <TabsList aria-label="Sections">
+          {names.map((name, index) => (
+            // A label of text pieces is a new array on every render.
+            <TabsTrigger key={name} id={name} render={renders[index]}>
+              Section {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {names.map((name) => (
+          <TabsContent key={name} id={name}>
+            About {name}
+          </TabsContent>
+        ))}
+      </Tabs>
+    );
+    const { rerender } = render(tabs());
+    await act(() => Promise.resolve());
+    drawn.length = 0;
+    rerender(tabs());
+    rerender(tabs());
+    expect(drawn).toEqual([]);
+    await user.click(screen.getByRole('tab', { name: 'Section Three' }));
+    expect(drawn).toContain('Three');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('About Three');
+  });
+
   it('UIC-TABS-1.1 commits once when its tab list is drawn again unchanged', () => {
     let commits = 0;
     const counted = () => (
