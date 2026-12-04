@@ -29,6 +29,16 @@ const cities: CompletionListItem[] = [
   { id: 'oslo', label: 'Oslo', description: 'Norway', kind: 'city' },
 ];
 
+// Cities by country, each country a group the list heads.
+const groupedCities: CompletionListItem[] = [
+  { id: 'porto', label: 'Porto', group: 'Portugal' },
+  { id: 'lisbon', label: 'Lisbon', group: 'Portugal' },
+  { id: 'lyon', label: 'Lyon', group: 'France' },
+  { id: 'paris', label: 'Paris', group: 'France' },
+  { id: 'nice', label: 'Nice', group: 'France' },
+  { id: 'oslo', label: 'Oslo', group: 'Norway' },
+];
+
 const typedItems: CompletionListItem[] = [
   { id: 1, label: 'Numeric option' },
   { id: '1', label: 'Textual option' },
@@ -226,6 +236,12 @@ mountLab(
       description="Numeric and text ids that read alike remain separate options."
     >
       <DemoEditor label="Primitive keys" items={typedItems} options={{}} cell="typed" />
+    </LabSection>
+    <LabSection
+      title="Groups"
+      description="Neighbouring options of a group show under its heading; typing filters across the groups, and a group with no match leaves the list."
+    >
+      <DemoEditor label="City by country" items={groupedCities} options={{}} cell="groups" />
     </LabSection>
     <LabSection
       title="Content and extras"
