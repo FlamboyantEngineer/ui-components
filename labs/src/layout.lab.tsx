@@ -57,12 +57,12 @@ const orchardDocument =
   "<!doctype html><html lang='en'><title>Orchard map</title>" +
   "<main aria-label='Orchard map'><h1 style='font: 14px sans-serif'>Orchard map</h1></main></html>";
 
-const growValues: Record<string, LayoutGrow> = {
+const growValues = {
   false: false,
   true: true,
   auto: 'auto',
   none: 'none',
-};
+} satisfies Record<string, LayoutGrow>;
 
 function Box({ children, tall }: { children: ReactNode; tall?: boolean }) {
   return (

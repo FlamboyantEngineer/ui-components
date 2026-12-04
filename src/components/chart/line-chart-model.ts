@@ -112,13 +112,13 @@ const optionKeys = [
 export function splitLineChartOptions(
   props: LineChartProps,
 ): [LineChartOptions, Omit<LineChartProps, (typeof optionKeys)[number]>] {
-  const rest: Record<string, unknown> = { ...props };
+  const rest = { ...props } satisfies Record<string, unknown>;
   const options: Record<string, unknown> = {};
   for (const key of optionKeys) {
     options[key] = props[key];
     delete rest[key];
   }
-  return [options, rest as Omit<LineChartProps, (typeof optionKeys)[number]>];
+  return [options, rest];
 }
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */

@@ -58,7 +58,7 @@ const textTypes = new Set(['application/json', 'application/xml', 'application/y
 /** Media types that say nothing about the file, so its name decides. */
 const genericTypes = new Set(['', 'application/octet-stream']);
 
-const extensionKinds: Readonly<Record<string, AttachmentKind>> = {
+const extensionKinds = {
   avif: 'image',
   gif: 'image',
   jpeg: 'image',
@@ -83,7 +83,7 @@ const extensionKinds: Readonly<Record<string, AttachmentKind>> = {
   xml: 'text',
   yaml: 'text',
   yml: 'text',
-};
+} satisfies Readonly<Record<string, AttachmentKind>>;
 
 const kindGlyphs: Readonly<Partial<Record<AttachmentKind, GlyphComponent>>> = {
   pdf: FilePdfGlyph,

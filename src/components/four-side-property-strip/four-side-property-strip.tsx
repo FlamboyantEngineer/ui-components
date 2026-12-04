@@ -151,7 +151,7 @@ function setSide<T>(
   groups: readonly LinkGroup[],
 ): FourSideValues<string, T> {
   const group = groups.find((each) => each.sides.includes(side));
-  const next: Partial<Record<string, T>> = { ...values };
+  const next = { ...values } satisfies Partial<Record<string, T>>;
   for (const each of group?.sides ?? [side]) next[each] = value;
   return next;
 }

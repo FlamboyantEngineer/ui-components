@@ -36,7 +36,7 @@ const toneMarkup = (color: string, reference = 'url(#tone)') =>
   `<svg ${svgNamespace} viewBox="0 0 24 24"><defs><linearGradient id="tone"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}"/></linearGradient></defs><rect width="24" height="24" fill="${reference}"/></svg>`;
 
 /** Adversarial drawings: each would run script or load a remote resource if rendered unfiltered. */
-const adversarialMarkups: Record<string, string> = {
+const adversarialMarkups = {
   'iframe in description': `<desc><iframe srcdoc="&lt;script&gt;parent.${attack}&lt;/script&gt;"></iframe></desc>`,
   'image in title': `<title><img src="x" onerror="${attack}"/></title>`,
   'foreign object': `<foreignObject width="24" height="24"><img src="x" onerror="${attack}"/></foreignObject>`,
@@ -50,15 +50,15 @@ const adversarialMarkups: Record<string, string> = {
   'HTML breakout': `<html:iframe src="javascript:${attack}"/><p><img src="x" onerror="${attack}"/></p>`,
   'CDATA in description': `<desc><![CDATA[</desc><img src="x" onerror="${attack}">]]></desc>`,
   'event handler': `<circle cx="12" cy="12" r="4" onload="${attack}" onclick="${attack}"/>`,
-};
+} satisfies Record<string, string>;
 
 /** A small registry of drawings kept as markup strings, as a host icon registry would. */
-const registry: Record<string, string> = {
+const registry = {
   outline: `<svg ${svgNamespace} fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 8v8M8 12h8"/></svg>`,
   solid: `<svg ${svgNamespace} viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 4h16v16H4Zm5 5v6h6V9Z"/></svg>`,
   'multi-path': `<svg ${svgNamespace} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 4 4 10-10"/><path d="M5 20h14"/></svg>`,
   gradient: `<svg ${svgNamespace} viewBox="0 0 24 24"><defs><linearGradient id="sunrise" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#db2777"/></linearGradient></defs><circle cx="12" cy="12" r="9" fill="url(#sunrise)"/></svg>`,
-};
+} satisfies Record<string, string>;
 
 /** A drawing whose label changes on every press, while its markup, and so its parse, stays. */
 function RerenderDemo() {

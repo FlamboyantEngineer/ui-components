@@ -16,12 +16,12 @@ export interface MaskToken {
  * The tokens a mask pattern reads: `9` a digit, `a` a letter, `A` a letter written in upper case,
  * and `*` a letter or a digit. Every other character is a literal; `\` makes the next one literal.
  */
-export const defaultMaskTokens: Readonly<Record<string, MaskToken>> = {
+export const defaultMaskTokens = {
   '9': { pattern: /^\d$/ },
   a: { pattern: /^\p{L}$/u },
   A: { pattern: /^\p{L}$/u, transform: (character) => character.toLocaleUpperCase() },
   '*': { pattern: /^[\p{L}\d]$/u },
-};
+} satisfies Readonly<Record<string, MaskToken>>;
 
 /** One place of a mask: a slot with its token, or a literal character. */
 type MaskPart = { token: MaskToken } | { literal: string };

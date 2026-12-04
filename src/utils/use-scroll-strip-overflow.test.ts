@@ -60,14 +60,14 @@ interface Geometry {
 }
 
 function defineGeometry(element: HTMLElement, geometry: Geometry, counter: { reads: number }) {
-  const getters: Record<string, () => number> = {
+  const getters = {
     scrollLeft: () => geometry.position,
     scrollTop: () => geometry.position,
     clientWidth: () => geometry.visible,
     clientHeight: () => geometry.visible,
     scrollWidth: () => geometry.total,
     scrollHeight: () => geometry.total,
-  };
+  } satisfies Record<string, () => number>;
   for (const [key, read] of Object.entries(getters)) {
     Object.defineProperty(element, key, {
       configurable: true,

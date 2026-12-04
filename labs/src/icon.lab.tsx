@@ -27,7 +27,7 @@ const formattingGlyphs = [
   'text-align-justify',
 ] as const;
 
-const sources: Record<string, { code: string; source: IconSource }> = {
+const sources = {
   component: { code: 'glyphCatalog.check', source: glyphCatalog.check },
   element: {
     code: '<svg>…</svg>',
@@ -40,7 +40,7 @@ const sources: Record<string, { code: string; source: IconSource }> = {
   null: { code: 'null', source: null },
   undefined: { code: 'undefined', source: undefined },
   false: { code: 'false', source: false },
-};
+} satisfies Record<string, { code: string; source: IconSource }>;
 
 /** What toIconProps returns for a source, in words. */
 function describeIconProps(source: IconSource): string {
