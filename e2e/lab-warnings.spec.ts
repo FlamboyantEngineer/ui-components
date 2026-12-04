@@ -29,6 +29,12 @@ const foreignMessages = [/^Failed to load resource/, /^Warning: Indexing all PDF
 
 const labs = (listLabSources() as string[]).filter((name) => !name.startsWith('zz-'));
 
+/**
+ * Labs whose development build takes over a second per Tab on CI: each move between the table lab's
+ * many tables renders them all again with React's development checks.
+ */
+const slowLabs = new Set(['table']);
+
 let devBuild = '';
 
 // A development build renders several times slower than the production one the other tests load.
@@ -49,6 +55,7 @@ test.afterAll(() => {
 
 for (const name of labs) {
   test(`UIC-LABS-3.12 ${name} logs no development warning`, async ({ page }) => {
+    test.slow(slowLabs.has(name), 'Tab is slow in this lab in a development build');
     const messages: string[] = [];
     page.on('pageerror', (error) => messages.push(error.message));
     page.on('console', (message) => {
