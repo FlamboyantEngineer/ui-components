@@ -218,6 +218,13 @@ With the default light and dark palettes, a focused Button shall show a keyboard
 Implementation: `labs/shadcn.css`, `labs/shadcn/tokens.css`, `labs/shadcn/bridge.css`, `labs/shadcn/button.css`, `scripts/lib/labs.mjs`, `scripts/new-lab.mjs`, `scripts/check-labs.mjs`, `scripts/check-shadcn-stylesheet.mjs`
 Verification: `test/shadcn-stylesheet.test.ts`, `e2e/accessibility.spec.ts`, `e2e/lab-harness.spec.ts`, `e2e/shadcn-stylesheet.spec.ts`
 
+### UIC-LABS-3.12 - No development warnings
+
+Every lab shall render, and take 40 presses of Tab, in a development build without a React or React Aria warning or error in the console and without a page error. `e2e/lab-warnings.spec.ts` builds the labs in development mode once per worker (`node scripts/build-labs.mjs --dev --outdir <dir>`, which writes outside `labs/build` and leaves the package's font files alone) and loads those scripts in place of the production ones. Messages from the browser itself or a third-party engine (a failed resource load, the PDF engine's own warnings) do not count, and a known message waiting on its own fix is listed with that fix in the spec, until the fix lands.
+
+Implementation: `scripts/build-labs.mjs`, `labs/src/`
+Verification: `e2e/lab-warnings.spec.ts`
+
 ## UIC-LABS-4 - Lab shell for other libraries
 
 ### UIC-LABS-4.1 - Lab bar

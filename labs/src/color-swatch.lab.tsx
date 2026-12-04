@@ -143,15 +143,15 @@ mountLab(
       />
     </LabSection>
     <LabSection title="Names" description="A color's own name, a given name and an added label.">
-      <p>
+      <div>
         <ColorSwatch color="#336699" data-lab-swatch="named" /> Named by its color
-      </p>
-      <p>
+      </div>
+      <div>
         <ColorSwatch color="#cc3300" colorName="Signal red" data-lab-swatch="given" /> A given name
-      </p>
-      <p>
+      </div>
+      <div>
         <ColorSwatch color="#2e8b57" aria-label="Ripe" data-lab-swatch="label" /> An added label
-      </p>
+      </div>
     </LabSection>
     <LabSection
       title="Swatch picker"
