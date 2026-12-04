@@ -41,6 +41,7 @@ export interface UiLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
 export type UiLinkRenderer = (props: UiLinkProps) => ReactElement;
 
 /** Navigates client-side to a router href, with the options a link or item passed. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 export type UiNavigate = (href: string, routerOptions?: unknown) => void;
 
 /** Maps a router href to the native href a link renders. */

@@ -139,10 +139,13 @@ export interface PdfTextLayerOptions<
 /** What the engine's annotation layer asks of the viewer when a link is drawn or followed. */
 export interface PdfLinkService {
   addLinkAttributes(link: HTMLAnchorElement, url: string, newWindow?: boolean): void;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   getDestinationHash(destination: unknown): string;
   getAnchorUrl(hash: string): string;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   goToDestination(destination: unknown): void;
   executeNamedAction(action: string): void;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   executeSetOCGState(action: unknown): void;
 }
 

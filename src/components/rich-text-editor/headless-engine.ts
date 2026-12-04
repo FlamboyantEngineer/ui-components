@@ -193,6 +193,7 @@ export function withoutReactKeys(state: EditorState): EditorState {
 }
 
 /** Whether a view is a headless engine's, which renders no document. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any thrown value may be asked about; only the marked ones match.
 export function isRichTextHeadlessView(view: unknown): boolean {
   return typeof view === 'object' && view !== null && headlessViews.has(view);
 }

@@ -84,10 +84,7 @@ export function resolveSelectOptions(
 }
 
 /** The keys a value added to, and removed from, the committed value. */
-export function diffSelectKeys(
-  keys: readonly Key[],
-  committedKeys: readonly Key[],
-): { added: Set<Key>; removed: Key[] } {
+export function diffSelectKeys(keys: readonly Key[], committedKeys: readonly Key[]) {
   const current = new Set(keys);
   const committed = new Set(committedKeys);
   return {

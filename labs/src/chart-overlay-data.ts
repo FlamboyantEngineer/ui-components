@@ -122,9 +122,13 @@ export interface Reading {
   at?: string;
 }
 
-const units: Record<string, string> = { voltage: 'V', probe: 'V', current: 'A' };
+const units = new Map<string, string>([
+  ['voltage', 'V'],
+  ['probe', 'V'],
+  ['current', 'A'],
+]);
 const reading = (value: number, channelId: Key) =>
-  value.toFixed(3) + ' ' + units[String(channelId)];
+  value.toFixed(3) + ' ' + units.get(String(channelId));
 
 interface Peak {
   x: number;
@@ -149,11 +153,11 @@ function findCrossing(samples: readonly LinkedChartSample[], from: number, level
   return undefined;
 }
 
-const peakLimits: Record<string, { low: number; high: number }> = {
-  voltage: { low: 4.4, high: 5.2 },
-  probe: { low: 4.4, high: 5.2 },
-  current: { low: 1.2, high: 1.6 },
-};
+const peakLimits = new Map<string, { low: number; high: number }>([
+  ['voltage', { low: 4.4, high: 5.2 }],
+  ['probe', { low: 4.4, high: 5.2 }],
+  ['current', { low: 1.2, high: 1.6 }],
+]);
 
 function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartCursor): OverlayRow {
   const values = channels.flatMap((c) => {
@@ -179,7 +183,7 @@ function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartC
 }
 
 const verdict = (id: Key, value: number) => {
-  const limit = peakLimits[String(id)];
+  const limit = peakLimits.get(String(id));
   return limit && value >= limit.low && value <= limit.high ? 'pass' : 'fail';
 };
 

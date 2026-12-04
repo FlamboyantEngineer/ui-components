@@ -64,6 +64,7 @@ export function useComboboxReasons(inputRef: RefObject<HTMLInputElement | null>)
   return {
     marksRef,
     probeRef,
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
     readChange: (value: unknown, isSingle: boolean): ComboboxChangeReason => {
       const marked = marksRef.current.change;
       if (marked) return marked;

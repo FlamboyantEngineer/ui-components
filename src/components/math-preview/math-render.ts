@@ -78,6 +78,7 @@ export function useMathRender(options: {
               : { generation, math: null, message: answer.message },
           );
         },
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         (error: unknown) => {
           if (isCurrent) {
             setTypeset({

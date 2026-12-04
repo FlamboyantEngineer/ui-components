@@ -21,7 +21,7 @@ interface ComposerStateOptions<T> {
   onSubmit?: Submitter<T> | undefined;
   /** Sends at once while a reply runs; set only while that is allowed. Without it, sending now sends. */
   onSubmitNow?: Submitter<T> | undefined;
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   persistKey?: string | undefined;
   editValue?: T | undefined;
   history?: readonly string[] | undefined;

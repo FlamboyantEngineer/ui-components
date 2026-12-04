@@ -126,6 +126,7 @@ function groupRecords(
   return [...groups.values()].sort((left, right) => compareKeys(left.key, right.key, collator));
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function isPresent(value: unknown): boolean {
   return value !== undefined && value !== null && value !== '';
 }

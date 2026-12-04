@@ -6,7 +6,11 @@ import {
   type SplitViewPaneUnit,
 } from '../../src/components/split-view/index.js';
 
-const names: Record<string, string> = { a: 'Alpha', b: 'Blue', c: 'Gamma' };
+const names = new Map<string, string>([
+  ['a', 'Alpha'],
+  ['b', 'Blue'],
+  ['c', 'Gamma'],
+]);
 
 export function SplitViewReorderingCase({ unit }: { unit: SplitViewPaneUnit }) {
   const handle = useRef<SplitViewHandle>(null);
@@ -39,11 +43,11 @@ export function SplitViewReorderingCase({ unit }: { unit: SplitViewPaneUnit }) {
             collapsible: true,
           }))}
           defaultSizes={unit === 'pixel' ? [100, 200, 300] : [20, 30, 50]}
-          separatorLabel={(index) => `Resize ${names[ids[index] ?? '']}, ${unit}`}
+          separatorLabel={(index) => `Resize ${names.get(ids[index] ?? '')}, ${unit}`}
         >
           {ids.map((id) => (
             <p key={id} style={{ margin: 0, padding: 8 }}>
-              {names[id]}
+              {names.get(id)}
             </p>
           ))}
         </SplitView>

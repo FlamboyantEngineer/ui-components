@@ -51,7 +51,7 @@ export interface ToastPromiseContents<T> {
   /** Defaults to the `success` tone. */
   success: ToastContent | ((value: T) => ToastContent);
   /** Defaults to the `danger` tone. */
-  error: ToastContent | ((error: unknown) => ToastContent);
+  error: ToastContent | ((cause: unknown) => ToastContent);
 }
 
 export interface ToastQueueOptions {
@@ -219,6 +219,7 @@ function startPromiseToast<T>({
     queue.update(key, { ...content, isPending: false }, timeout === undefined ? {} : { timeout });
   work.then(
     (value) => settle({ tone: 'success', ...resolveContent(success, value) }),
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
     (reason: unknown) => settle({ tone: 'danger', ...resolveContent(error, reason) }),
   );
   return key;
@@ -228,11 +229,11 @@ function startPromiseToast<T>({
  * Reports an error a host callback threw, as an uncaught error would be, without unwinding the
  * queue or the React effect that closed the toast.
  */
-function reportCallbackError(error: unknown) {
-  if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+function reportCallbackError(cause: unknown) {
+  if (typeof globalThis.reportError === 'function') globalThis.reportError(cause);
   else
     setTimeout(() => {
-      throw error;
+      throw cause;
     });
 }
 

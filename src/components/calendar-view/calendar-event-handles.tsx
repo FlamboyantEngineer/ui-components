@@ -320,7 +320,7 @@ export function readGestures(
   placed: PlacedEvent,
   where: { placement: EventPlacement | 'list'; continuesBefore: boolean; continuesAfter: boolean },
   context: CalendarEventHandlesContext,
-): { move: boolean; edges: Array<'start' | 'end'> } {
+) {
   if (where.placement === 'list' || placed.isPreview) return { move: false, edges: [] };
   const { event } = placed;
   const fits = where.placement === 'block' || placed.isSpan;

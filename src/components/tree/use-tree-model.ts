@@ -184,7 +184,7 @@ export interface TreeShownSection<T> {
 function groupSections<T extends TreeItemData>(
   items: readonly T[],
   getSection: (item: T) => TreeSectionData | undefined,
-): { loose: T[]; sections: TreeShownSection<T>[] } {
+) {
   const loose: T[] = [];
   const sections = new Map<string, { section: TreeSectionData; items: T[] }>();
   for (const item of items) {

@@ -217,13 +217,13 @@ function FruitFilters({
         : undefined,
   });
   const onKeyDown = (event: KeyboardEvent) => {
-    const moves: Record<string, () => Element | null | undefined> = {
-      ArrowRight: () => manager?.focusNext(managerOptions()),
-      ArrowLeft: () => manager?.focusPrevious(managerOptions()),
-      Home: () => manager?.focusFirst(managerOptions()),
-      End: () => manager?.focusLast(managerOptions()),
-    };
-    const move = moves[event.key];
+    const moves = new Map<string, () => Element | null | undefined>([
+      ['ArrowRight', () => manager?.focusNext(managerOptions())],
+      ['ArrowLeft', () => manager?.focusPrevious(managerOptions())],
+      ['Home', () => manager?.focusFirst(managerOptions())],
+      ['End', () => manager?.focusLast(managerOptions())],
+    ]);
+    const move = moves.get(event.key);
     if (!move) return;
     event.preventDefault();
     const focused = move();

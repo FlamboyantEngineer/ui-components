@@ -8,6 +8,7 @@ import { isKey } from './is-key.js';
  * turns the value into the data stored, when that differs from the value itself.
  */
 export function createJsonCodec<T>(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   read: (value: unknown) => T,
   write: (value: T) => unknown = (value) => value,
 ): PersistCodec<T> {

@@ -22,13 +22,13 @@ interface TimelineHeaderProps {
 /** Whether a header row names the larger unit above or the scale's own unit below it. */
 type ScaleTier = 'major' | 'minor';
 
-const labelFormats: Readonly<Record<string, Intl.DateTimeFormatOptions>> = {
-  'major:month': { month: 'long', year: 'numeric' },
-  'major:year': { year: 'numeric' },
-  'minor:day': { day: 'numeric' },
-  'minor:week': { month: 'short', day: 'numeric' },
-  'minor:month': { month: 'short' },
-};
+const labelFormats = new Map<string, Intl.DateTimeFormatOptions>([
+  ['major:month', { month: 'long', year: 'numeric' }],
+  ['major:year', { year: 'numeric' }],
+  ['minor:day', { day: 'numeric' }],
+  ['minor:week', { month: 'short', day: 'numeric' }],
+  ['minor:month', { month: 'short' }],
+]);
 
 /** Writes a header cell's label from the first day it covers. */
 function useScaleLabel(
@@ -36,8 +36,8 @@ function useScaleLabel(
 ): (date: string, unit: TimeScaleUnit, tier: ScaleTier) => string {
   const strings = useUiStrings();
   const plan = timelineScales[scale];
-  const major = useDateFormatter({ ...labelFormats[`major:${plan.major}`], timeZone: 'UTC' });
-  const minor = useDateFormatter({ ...labelFormats[`minor:${plan.minor}`], timeZone: 'UTC' });
+  const major = useDateFormatter({ ...labelFormats.get(`major:${plan.major}`), timeZone: 'UTC' });
+  const minor = useDateFormatter({ ...labelFormats.get(`minor:${plan.minor}`), timeZone: 'UTC' });
   return (date, unit, tier) => {
     const instant = new Date(date);
     if (unit === 'quarter')

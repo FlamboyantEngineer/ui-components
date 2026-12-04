@@ -115,15 +115,15 @@ export function moveFocusedDay(
     locale,
   }: { key: string; period: CalendarPeriod; isRightToLeft: boolean; locale: string },
 ): string | null {
-  const moves: Readonly<Record<string, () => string>> = {
-    ArrowLeft: () => shiftDay(day, { days: isRightToLeft ? 1 : -1 }),
-    ArrowRight: () => shiftDay(day, { days: isRightToLeft ? -1 : 1 }),
-    ArrowUp: () => shiftDay(day, { weeks: -1 }),
-    ArrowDown: () => shiftDay(day, { weeks: 1 }),
-    Home: () => getWeekDays(day, locale)[0] ?? day,
-    End: () => getWeekDays(day, locale)[6] ?? day,
-    PageUp: () => shiftPeriod(day, period, -1),
-    PageDown: () => shiftPeriod(day, period, 1),
-  };
-  return moves[key]?.() ?? null;
+  const moves = new Map<string, () => string>([
+    ['ArrowLeft', () => shiftDay(day, { days: isRightToLeft ? 1 : -1 })],
+    ['ArrowRight', () => shiftDay(day, { days: isRightToLeft ? -1 : 1 })],
+    ['ArrowUp', () => shiftDay(day, { weeks: -1 })],
+    ['ArrowDown', () => shiftDay(day, { weeks: 1 })],
+    ['Home', () => getWeekDays(day, locale)[0] ?? day],
+    ['End', () => getWeekDays(day, locale)[6] ?? day],
+    ['PageUp', () => shiftPeriod(day, period, -1)],
+    ['PageDown', () => shiftPeriod(day, period, 1)],
+  ]);
+  return moves.get(key)?.() ?? null;
 }

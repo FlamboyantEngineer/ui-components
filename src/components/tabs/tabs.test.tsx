@@ -508,13 +508,13 @@ describe('Tabs', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
-      const boxes: Record<string, [number, number]> = {
-        Apple: [0, 150],
-        Banana: [150, 150],
-        Cherry: [300, 300],
-      };
+      const boxes = new Map<string, [number, number]>([
+        ['Apple', [0, 150]],
+        ['Banana', [150, 150]],
+        ['Cherry', [300, 300]],
+      ]);
       if (this.getAttribute('role') === 'tablist') return new DOMRect(0, 0, 200, 30);
-      const [left, width] = boxes[this.textContent ?? ''] ?? [0, 0];
+      const [left, width] = boxes.get(this.textContent ?? '') ?? [0, 0];
       return new DOMRect(left - (this.parentElement?.scrollLeft ?? 0), 0, width, 30);
     });
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', {

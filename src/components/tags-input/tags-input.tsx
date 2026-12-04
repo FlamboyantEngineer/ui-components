@@ -96,7 +96,7 @@ function useTagRules<P extends TagRuleProps>({
   duplicateMatch = 'similar',
   validateTag,
   ...props
-}: P): { rules: TagRules; props: Omit<P, keyof TagRuleProps> } {
+}: P) {
   const strings = useUiStrings();
   const { locale } = useLocale();
   const collator = duplicateMatch === 'exact' ? null : getCollator(locale, { sensitivity: 'base' });

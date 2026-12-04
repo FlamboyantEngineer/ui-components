@@ -28,21 +28,27 @@ interface Note {
   text: string;
 }
 
-const noteText: Record<string, Note> = {
-  kitchen: { author: jon, quote: 'Oven corner', text: 'The oven sits too close to the sink.' },
-  butter: {
-    author: maria,
-    quote: 'Rub the butter into the flour',
-    text: 'Use cold butter, straight from the fridge.',
-  },
-  blind: {
-    author: lena,
-    quote: 'bake the shell blind',
-    text: 'Fifteen minutes is short for a deep tin. Try twenty.',
-  },
-  beans: { author: maria, quote: 'paper and beans', text: 'Rice works as well as beans.' },
-  pantry: { author: jon, quote: 'Pantry shelf', text: 'This paragraph was removed.' },
-};
+const noteText = new Map<string, Note>([
+  ['kitchen', { author: jon, quote: 'Oven corner', text: 'The oven sits too close to the sink.' }],
+  [
+    'butter',
+    {
+      author: maria,
+      quote: 'Rub the butter into the flour',
+      text: 'Use cold butter, straight from the fridge.',
+    },
+  ],
+  [
+    'blind',
+    {
+      author: lena,
+      quote: 'bake the shell blind',
+      text: 'Fifteen minutes is short for a deep tin. Try twenty.',
+    },
+  ],
+  ['beans', { author: maria, quote: 'paper and beans', text: 'Rice works as well as beans.' }],
+  ['pantry', { author: jon, quote: 'Pantry shelf', text: 'This paragraph was removed.' }],
+]);
 
 /** Anchors: a region of the plan by rectangle, two phrases by element, and one lost anchor. */
 function createAnnotations(prefix: string): Annotation[] {
@@ -55,7 +61,7 @@ function createAnnotations(prefix: string): Annotation[] {
 }
 
 function renderCard(annotation: Annotation, { isActive, isOrphaned }: AnnotationCardState) {
-  const note = requireDefined(noteText[String(annotation.id)]);
+  const note = requireDefined(noteText.get(String(annotation.id)));
   return (
     <CommentThread
       aria-label={`Note on ${note.quote}`}

@@ -131,7 +131,7 @@ export function layoutWeek(
   days: readonly string[],
   events: readonly PlacedEvent[],
   { spansOnly }: { spansOnly: boolean },
-): { segments: WeekSegment[]; laneCount: number; previews: WeekSegment[] } {
+) {
   const [first, last] = [days[0], days.at(-1)];
   if (!first || !last) return { segments: [], laneCount: 0, previews: [] };
   const inWeek = events.filter(

@@ -128,7 +128,7 @@ export function drawSequenceRoute(options: {
   attachmentY: number;
   laneY: number;
   cornerRadius: number;
-}): { path: string; arrow: string; radius: number } {
+}) {
   const { sourceX: sx, targetX: tx, attachmentY: y, laneY: ly, cornerRadius } = options;
   const dx = Math.sign(tx - sx);
   const dy = Math.sign(ly - y);

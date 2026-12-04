@@ -56,14 +56,12 @@ export interface NavigationRailProps extends RefProps<HTMLElement>, BaseProps, A
 
 const linkSelector = `.${hooks.slotClass('link')}, .${hooks.slotClass('group-trigger')}`;
 
-const bodyKeys: Readonly<
-  Record<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>
-> = {
-  ArrowDown: 'focusNext',
-  ArrowUp: 'focusPrevious',
-  Home: 'focusFirst',
-  End: 'focusLast',
-};
+const bodyKeys = new Map<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>([
+  ['ArrowDown', 'focusNext'],
+  ['ArrowUp', 'focusPrevious'],
+  ['Home', 'focusFirst'],
+  ['End', 'focusLast'],
+]);
 
 interface RailBodyProps {
   id: string;
@@ -78,7 +76,7 @@ function RailBody({ id, children }: RailBodyProps) {
       {...hooks.slot('body')}
       id={id}
       onKeyDown={(event) => {
-        const move = bodyKeys[event.key];
+        const move = bodyKeys.get(event.key);
         if (!move || !focusManager || event.defaultPrevented) return;
         // A field a host places in a section keeps its caret keys.
         if (isEditableTarget(event.target)) return;

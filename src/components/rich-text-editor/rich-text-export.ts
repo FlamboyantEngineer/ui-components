@@ -53,7 +53,7 @@ function renderSpec(spec: DOMOutputSpec, content: string): string {
 // appears in rendered HTML otherwise, whatever characters a mark's attributes hold.
 const contentHole = '<>';
 
-function renderMarkOpen(mark: Mark): { open: string; close: string } {
+function renderMarkOpen(mark: Mark) {
   const spec = mark.type.spec.toDOM?.(mark, true) ?? ['span', 0];
   const html = renderSpec(spec, contentHole);
   const at = html.indexOf(contentHole);

@@ -155,6 +155,7 @@ const statusBarHooks = createHooks('status-bar');
 function renderAs(
   element: LayoutElement,
   props: Record<string, unknown>,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
   children: unknown,
 ): ReactElement {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createElement cannot relate children to an element type chosen at run time; children is the caller's ReactNode.

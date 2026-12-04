@@ -16,12 +16,12 @@ export interface SvgMarkupProps extends RefProps<SVGSVGElement>, BaseProps {
 
 const hooks = createHooks('svg-markup');
 
-const reactPropNames: Readonly<Record<string, string>> = {
-  class: 'className',
-  tabindex: 'tabIndex',
-  crossorigin: 'crossOrigin',
-  'xmlns:xlink': 'xmlnsXlink',
-};
+const reactPropNames = new Map<string, string>([
+  ['class', 'className'],
+  ['tabindex', 'tabIndex'],
+  ['crossorigin', 'crossOrigin'],
+  ['xmlns:xlink', 'xmlnsXlink'],
+]);
 
 /**
  * Root attributes the component and its caller own, and those that would let the drawing paint
@@ -37,7 +37,7 @@ function toCamelCase(name: string): string {
 
 /** The React prop for an SVG attribute: `stroke-width` → `strokeWidth`, `xlink:href` → `xlinkHref`. */
 function toPropName(attribute: string): string {
-  const mapped = reactPropNames[attribute];
+  const mapped = reactPropNames.get(attribute);
   if (mapped) return mapped;
   if (attribute.startsWith('data-') || attribute.startsWith('aria-')) return attribute;
   return toCamelCase(attribute);

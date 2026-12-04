@@ -5,7 +5,7 @@ import { measureInScroller } from '../../utils/scroll-geometry.js';
 export type RevealAlignment = 'nearest' | 'start' | 'center';
 
 /** The viewport's paddings, inside which the content starts and ends. */
-export function readViewportPadding(viewport: HTMLElement): { top: number; bottom: number } {
+export function readViewportPadding(viewport: HTMLElement) {
   const style = viewport.ownerDocument.defaultView?.getComputedStyle(viewport);
   return {
     top: Number.parseFloat(style?.paddingTop ?? '') || 0,
@@ -17,10 +17,7 @@ export function readViewportPadding(viewport: HTMLElement): { top: number; botto
  * How far an element's top edge sits below the top of the viewport's padding box, and its height,
  * in the viewport's own pixels under any ancestor scale.
  */
-export function readOffsetBox(
-  element: Element,
-  viewport: HTMLElement,
-): { top: number; height: number } {
+export function readOffsetBox(element: Element, viewport: HTMLElement) {
   const box = measureInScroller(element, viewport);
   return { top: box.top - viewport.scrollTop, height: box.height };
 }

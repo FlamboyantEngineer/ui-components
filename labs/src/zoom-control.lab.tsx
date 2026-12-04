@@ -25,7 +25,10 @@ const fitPresets: readonly ZoomPreset[] = [
 ];
 
 /** What the lab's stage would need to fit its page, in percent. */
-const fitZoom: Record<string, number> = { 'fit-width': 137.5, 'fit-page': 82 };
+const fitZoom = new Map<string, number>([
+  ['fit-width', 137.5],
+  ['fit-page', 82],
+]);
 
 const startValue: Record<(typeof states)[number], number> = {
   default: 100,
@@ -115,7 +118,7 @@ function Presets() {
           setLast(`${next}%`);
         }}
         onPresetAction={(id) => {
-          setZoom(fitZoom[id] ?? 100);
+          setZoom(fitZoom.get(id) ?? 100);
           setLast(id);
         }}
       />

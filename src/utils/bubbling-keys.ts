@@ -13,7 +13,7 @@ type KeyHandler<E> = ((event: E) => void) | undefined;
 export function toBubblingKeyHandlers<E>(props: {
   onKeyDown?: KeyHandler<E>;
   onKeyUp?: KeyHandler<E>;
-}): { onKeyDown: KeyHandler<E>; onKeyUp: KeyHandler<E> } {
+}) {
   return { onKeyDown: bubble(props.onKeyDown), onKeyUp: bubble(props.onKeyUp) };
 }
 

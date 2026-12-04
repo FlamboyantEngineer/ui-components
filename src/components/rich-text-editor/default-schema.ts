@@ -19,10 +19,7 @@ function toListStart(value: string | null) {
 }
 
 /** A default link's anchor attributes: its `href` when it is safe, and its `title`. */
-export function toLinkAttributes(attrs: Readonly<Record<string, unknown>>): {
-  href?: string;
-  title?: string;
-} {
+export function toLinkAttributes(attrs: Readonly<Record<string, unknown>>) {
   const href = String(attrs.href);
   return {
     ...(isSafeUrl(href) ? { href } : {}),

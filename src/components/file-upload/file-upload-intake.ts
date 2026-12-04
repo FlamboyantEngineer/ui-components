@@ -21,6 +21,7 @@ function readOffer(offered: readonly File[] | Promise<File[]>): IntakeOffer | Pr
   return isThenable(offered)
     ? Promise.resolve(offered).then(
         (files) => ({ files }),
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         (error: unknown) => ({ error }),
       )
     : { files: offered };

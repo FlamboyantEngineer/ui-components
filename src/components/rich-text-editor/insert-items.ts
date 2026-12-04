@@ -20,18 +20,18 @@ export interface InsertMenuItem {
   command: RichTextCommand;
 }
 
-const defaultKeywords: Record<string, readonly string[]> = {
-  paragraph: ['plain', 'text'],
-  'heading-1': ['title', 'h1'],
-  'heading-2': ['subtitle', 'h2'],
-  'heading-3': ['h3'],
-  'code-block': ['pre', 'snippet'],
-  'bullet-list': ['unordered', 'ul'],
-  'numbered-list': ['ordered', 'ol'],
-  'task-list': ['todo', 'checkbox'],
-  quote: ['blockquote', 'citation'],
-  divider: ['rule', 'hr', 'line', 'separator'],
-};
+const defaultKeywords = new Map<string, readonly string[]>([
+  ['paragraph', ['plain', 'text']],
+  ['heading-1', ['title', 'h1']],
+  ['heading-2', ['subtitle', 'h2']],
+  ['heading-3', ['h3']],
+  ['code-block', ['pre', 'snippet']],
+  ['bullet-list', ['unordered', 'ul']],
+  ['numbered-list', ['ordered', 'ol']],
+  ['task-list', ['todo', 'checkbox']],
+  ['quote', ['blockquote', 'citation']],
+  ['divider', ['rule', 'hr', 'line', 'separator']],
+]);
 
 function scoreInsertItem(item: InsertMenuItem, query: string): number | null {
   let best = scoreCompletion(item.label, query);
@@ -65,7 +65,7 @@ export function getInsertItems(
       label,
       icon,
       command,
-      keywords: defaultKeywords[id],
+      keywords: defaultKeywords.get(id),
     })),
     ...extra,
   ];

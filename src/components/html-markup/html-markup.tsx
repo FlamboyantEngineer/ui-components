@@ -30,26 +30,26 @@ export interface HtmlMarkupProps extends RefProps<HTMLDivElement>, BaseProps {
 
 const hooks = createHooks('html-markup');
 
-const reactPropNames: Readonly<Record<string, string>> = {
-  accesskey: 'accessKey',
-  class: 'className',
-  colspan: 'colSpan',
-  crossorigin: 'crossOrigin',
-  datetime: 'dateTime',
-  hreflang: 'hrefLang',
-  referrerpolicy: 'referrerPolicy',
-  rowspan: 'rowSpan',
-  srcset: 'srcSet',
-  tabindex: 'tabIndex',
-  usemap: 'useMap',
-};
+const reactPropNames = new Map<string, string>([
+  ['accesskey', 'accessKey'],
+  ['class', 'className'],
+  ['colspan', 'colSpan'],
+  ['crossorigin', 'crossOrigin'],
+  ['datetime', 'dateTime'],
+  ['hreflang', 'hrefLang'],
+  ['referrerpolicy', 'referrerPolicy'],
+  ['rowspan', 'rowSpan'],
+  ['srcset', 'srcSet'],
+  ['tabindex', 'tabIndex'],
+  ['usemap', 'useMap'],
+]);
 
 const booleanAttributes = new Set(['checked', 'disabled', 'hidden', 'open', 'reversed']);
 
 function toElementProps(attributes: Readonly<Record<string, string>>): Record<string, unknown> {
   const props: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(attributes)) {
-    props[reactPropNames[name] ?? name] = booleanAttributes.has(name) ? true : value;
+    props[reactPropNames.get(name) ?? name] = booleanAttributes.has(name) ? true : value;
   }
   return props;
 }

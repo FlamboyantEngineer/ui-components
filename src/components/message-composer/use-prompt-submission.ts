@@ -13,7 +13,7 @@ export interface PromptSubmissionOptions {
   /** Accepts the prompt. Returning a promise holds sending until that promise settles. */
   onSubmit: (value: string) => void | Promise<unknown>;
   /** Receives a thrown error or rejected promise. Without it the error is rethrown. */
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   /** Blocks sending while a reply is running. */
   isPending?: boolean | undefined;
   /** Blocks sending. Set the controls' disabled props separately as needed. */

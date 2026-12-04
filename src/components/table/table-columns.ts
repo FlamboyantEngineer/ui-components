@@ -43,6 +43,7 @@ function pinRank(column: PinnedColumn): number {
   return pinRanks[column.pin ?? 'none'];
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readIds(source: unknown, known: ReadonlySet<string>): string[] | undefined {
   if (!Array.isArray(source)) return undefined;
   const ids = source.filter((id): id is string => typeof id === 'string' && known.has(id));
@@ -114,6 +115,7 @@ export const storedColumnsCodec = createJsonCodec((value): unknown => value);
 
 /** The usable part of a stored layout: arrays of known column ids, each listed once. */
 export function readColumnLayout(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   source: unknown,
   columns: readonly PinnedColumn[],
 ): TableColumnLayout {

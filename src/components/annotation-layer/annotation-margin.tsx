@@ -78,12 +78,12 @@ interface MarginGeometry {
   heights: ReadonlyMap<Key, number>;
 }
 
-const steps: Readonly<Record<string, (index: number, last: number) => number>> = {
-  ArrowDown: (index, last) => Math.min(last, index + 1),
-  ArrowUp: (index) => Math.max(0, index - 1),
-  Home: () => 0,
-  End: (_, last) => last,
-};
+const steps = new Map<string, (index: number, last: number) => number>([
+  ['ArrowDown', (index, last) => Math.min(last, index + 1)],
+  ['ArrowUp', (index) => Math.max(0, index - 1)],
+  ['Home', () => 0],
+  ['End', (_, last) => last],
+]);
 
 function isSameGeometry(a: MarginGeometry, b: MarginGeometry): boolean {
   if (a.offset !== b.offset || a.heights.size !== b.heights.size) return false;
@@ -202,7 +202,7 @@ function moveFocusFrom(
   targets: RefObject<ReadonlyMap<Key, HTMLElement>>,
 ) {
   return (event: KeyboardEvent<HTMLElement>, index: number) => {
-    const step = steps[event.key];
+    const step = steps.get(event.key);
     if (event.target !== event.currentTarget || !step) return;
     event.preventDefault();
     const card = placements[step(index, placements.length - 1)];

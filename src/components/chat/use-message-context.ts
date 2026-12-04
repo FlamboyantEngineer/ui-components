@@ -75,6 +75,7 @@ function useCommandHandlers(options: ChatMessageOptions, state: ChatState): Chat
 }
 
 /** Whether two nodes draw the same: the same value, or elements of one type and key whose props do. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 function isSameNode(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (Array.isArray(left) && Array.isArray(right)) {

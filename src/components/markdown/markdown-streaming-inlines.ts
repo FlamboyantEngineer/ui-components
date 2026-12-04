@@ -52,7 +52,7 @@ function contentEnd(text: string, end = text.length): number {
 }
 
 /** The code spans of the text, and the first backtick run that no run of its length closes. */
-function findCodeSpans(text: string): { spans: Span[]; open: Span | null } {
+function findCodeSpans(text: string) {
   const runs = [...text.matchAll(/`+/g)].flatMap((match) =>
     !isEscaped(text, match.index)
       ? [{ start: match.index, end: match.index + match[0].length }]

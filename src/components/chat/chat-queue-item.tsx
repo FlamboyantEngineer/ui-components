@@ -27,7 +27,7 @@ interface ChatQueueItemProps {
   onSteer: (() => void | Promise<unknown>) | undefined;
   onEdit: (() => void) | undefined;
   onRemove: (() => void | Promise<unknown>) | undefined;
-  onError: ((error: unknown) => void) | undefined;
+  onError: ((cause: unknown) => void) | undefined;
   registerRemove: (button: HTMLButtonElement | null) => void;
 }
 

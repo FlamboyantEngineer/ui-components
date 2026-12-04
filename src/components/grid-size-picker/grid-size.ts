@@ -29,15 +29,15 @@ export function moveGridSize(
   { key, isRtl, isCorner, max }: { key: string; isRtl: boolean; isCorner: boolean; max: GridSize },
 ): GridSize | null {
   const forward = isRtl ? -1 : 1;
-  const steps: Readonly<Record<string, GridSize>> = {
-    ArrowUp: { rows: size.rows - 1, columns: size.columns },
-    ArrowDown: { rows: size.rows + 1, columns: size.columns },
-    ArrowLeft: { rows: size.rows, columns: size.columns - forward },
-    ArrowRight: { rows: size.rows, columns: size.columns + forward },
-    Home: { rows: isCorner ? 1 : size.rows, columns: 1 },
-    End: { rows: isCorner ? max.rows : size.rows, columns: max.columns },
-  };
-  const next = steps[key];
+  const steps = new Map<string, GridSize>([
+    ['ArrowUp', { rows: size.rows - 1, columns: size.columns }],
+    ['ArrowDown', { rows: size.rows + 1, columns: size.columns }],
+    ['ArrowLeft', { rows: size.rows, columns: size.columns - forward }],
+    ['ArrowRight', { rows: size.rows, columns: size.columns + forward }],
+    ['Home', { rows: isCorner ? 1 : size.rows, columns: 1 }],
+    ['End', { rows: isCorner ? max.rows : size.rows, columns: max.columns }],
+  ]);
+  const next = steps.get(key);
   return next
     ? { rows: limit(next.rows, max.rows), columns: limit(next.columns, max.columns) }
     : null;

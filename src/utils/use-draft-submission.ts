@@ -15,7 +15,7 @@ export type Submitter<T> = (value: T) => void | Promise<unknown>;
 
 interface SubmissionOptions<T> {
   onSubmit?: Submitter<T> | undefined;
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   persistKey?: string | undefined;
   /** The draft once it is sent. */
   empty: T;
@@ -77,10 +77,10 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const revision = useRef(0);
   const beginSubmission = useLifetimeSignal();
 
-  const fail = (error: unknown) => {
+  const fail = (cause: unknown) => {
     const onSubmitError = latest.current.onSubmitError;
-    if (!onSubmitError) throw error;
-    onSubmitError(error);
+    if (!onSubmitError) throw cause;
+    onSubmitError(cause);
   };
   const clear = (
     from: DraftOwner,
@@ -123,6 +123,7 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
         track(owner, false);
         if (clearsDraft) clear(owner, sent, signal);
       },
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => {
         track(owner, false);
         fail(error);

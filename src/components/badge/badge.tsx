@@ -208,7 +208,7 @@ function resolveLabelName({
   role: 'status' | undefined;
   ariaLabel: string | undefined;
   ariaHidden: NativeProps<'span'>['aria-hidden'];
-}): { name: string | undefined; hiddenText: string | undefined } {
+}) {
   if (role) return { name: ariaLabel, hiddenText: undefined };
   const isSpoken = Boolean(ariaLabel) && !isAriaHidden(ariaHidden);
   return { name: undefined, hiddenText: isSpoken ? ariaLabel : undefined };

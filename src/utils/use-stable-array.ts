@@ -4,6 +4,7 @@ import { isShallowEqual } from './is-shallow-equal.js';
 import { useEqualValue } from './use-equal-value.js';
 
 /** Whether two items are the same value, or objects whose fields are (`isShallowEqual`). */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 function isSameItem(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (typeof left !== 'object' || typeof right !== 'object') return false;

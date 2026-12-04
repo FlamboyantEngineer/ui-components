@@ -27,6 +27,7 @@ interface ThumbDrag {
  * The container's scroll position, read again at most once a frame as it scrolls, and whenever
  * the measurements change.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 export function useScrollTop(scrollRef: RefObject<HTMLElement | null>, measured: unknown): number {
   const [top, setTop] = useState(0);
   useEffect(() => {

@@ -8,7 +8,7 @@ export async function runPendingAction(options: {
   blocked: boolean;
   setPending: (pending: boolean) => void;
   action?: PendingAction;
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
 }): Promise<boolean> {
   if (options.blocked) return false;
   options.setPending(true);

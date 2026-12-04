@@ -11,6 +11,7 @@ const unset: unique symbol = Symbol('unset');
  * forgets the value, even one the setter never ran for, so returning to an earlier owner starts from
  * `initial` too. The setter stays the same function while `owner` does.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 export function useStateFor<T>(owner: unknown, initial: T): [T, (value: T) => void] {
   const [state, setState] = useState<{ owner: unknown; value: T | typeof unset }>({
     owner,

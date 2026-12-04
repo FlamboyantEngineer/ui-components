@@ -13,7 +13,7 @@ const three = [databaseQuestion, featuresQuestion, nameQuestion];
 
 function deferred() {
   let resolve!: () => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (cause: unknown) => void;
   const promise = new Promise<void>((done, fail) => {
     resolve = done;
     reject = fail;

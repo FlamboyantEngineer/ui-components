@@ -22,6 +22,7 @@ export interface PdfViewerSidebarProps<
   currentPage: number;
   onPageChange: (pageIndex: number) => void;
   /** Sends the reader to a destination of the document. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination: (destination: unknown) => void;
 }
 
@@ -59,6 +60,7 @@ function PdfViewerOutline({
   followDestination,
 }: {
   outline: readonly PdfOutlineNode[];
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination: (destination: unknown) => void;
 }) {
   const strings = useUiStrings();

@@ -200,19 +200,19 @@ function openBracket(state: InlineState, isImage: boolean): true {
   return true;
 }
 
-const readers: Readonly<Record<string, (state: InlineState) => boolean>> = {
-  '\\': readBackslash,
-  '`': readBackticks,
-  '*': readDelimiter,
-  _: readDelimiter,
-  '~': readDelimiter,
-  '!': (state) => state.text[state.at + 1] === '[' && openBracket(state, true),
-  '[': (state) => openBracket(state, false),
-  ']': closeBracket,
-  '<': readAngle,
-  '&': readEntity,
-  '\n': readNewline,
-};
+const readers = new Map<string, (state: InlineState) => boolean>([
+  ['\\', readBackslash],
+  ['`', readBackticks],
+  ['*', readDelimiter],
+  ['_', readDelimiter],
+  ['~', readDelimiter],
+  ['!', (state) => state.text[state.at + 1] === '[' && openBracket(state, true)],
+  ['[', (state) => openBracket(state, false)],
+  [']', closeBracket],
+  ['<', readAngle],
+  ['&', readEntity],
+  ['\n', readNewline],
+]);
 
 /** Parses the inline content of a paragraph, heading or table cell. */
 export function parseMarkdownInlines(
@@ -231,7 +231,7 @@ export function parseMarkdownInlines(
   };
   while (state.at < text.length) {
     const char = requireDefined(text[state.at]);
-    if (readers[char]?.(state)) continue;
+    if (readers.get(char)?.(state)) continue;
     state.buffer += char;
     state.at += 1;
   }

@@ -22,15 +22,15 @@ const entries: Record<string, Entry> = {
   plan: { id: 'plan', title: 'Design 5' },
   test: { id: 'test', title: 'Test 7' },
 };
-const links: Record<string, Partial<Record<RelationDirection, string[]>>> = {
-  goal: { downstream: ['need'] },
-  need: { upstream: ['goal'], downstream: ['spec', 'plan'] },
-  spec: { upstream: ['need'], downstream: ['test'] },
-  plan: { upstream: ['need'] },
-  test: { upstream: ['spec'] },
-};
+const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
+  ['goal', { downstream: ['need'] }],
+  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
+  ['spec', { upstream: ['need'], downstream: ['test'] }],
+  ['plan', { upstream: ['need'] }],
+  ['test', { upstream: ['spec'] }],
+]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links[entry.id]?.[direction] ?? []).map((id) => requireDefined(entries[id]));
+  (links.get(entry.id)?.[direction] ?? []).map((id) => requireDefined(entries[id]));
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (

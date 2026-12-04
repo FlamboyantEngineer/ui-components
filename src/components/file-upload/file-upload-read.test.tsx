@@ -23,7 +23,7 @@ function unreadableDirectory(error: unknown) {
           createReader: () => ({
             readEntries: (
               _resolve: (entries: object[]) => void,
-              reject: (error: unknown) => void,
+              reject: (cause: unknown) => void,
             ) => reject(error),
           }),
         }),

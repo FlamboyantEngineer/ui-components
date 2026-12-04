@@ -78,7 +78,7 @@ interface TableHandleOptions<T extends TableRow> {
 export function useTableHandle<T extends TableRow>(
   handleRef: Ref<TableHandle> | undefined,
   { rows, getChildRows, grid, virtualized, ref }: TableHandleOptions<T>,
-): { ref: Ref<HTMLDivElement>; layoutRef: Ref<RevealLayout> } {
+) {
   const rootRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<RevealLayout>(null);
   const { visibleRows } = grid;
