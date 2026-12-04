@@ -16,6 +16,7 @@ import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { type TabActions, TabActionsContext, TabsSharedContext } from './tab-actions.js';
 import { TabBar } from './tab-bar.js';
@@ -126,6 +127,8 @@ function renderListKeys(
     return render ? render(forwarded, state) : <div {...forwarded} />;
   };
 }
+
+const indicatorSelector = `.${hooks.slotClass('indicator')}`;
 
 /** Whether a key went to a tab, rather than to a field inside one. */
 function isTabKey(event: KeyboardEvent<HTMLElement>) {
@@ -293,6 +296,7 @@ export function TabsList({
   const shape = resolveTabListParts({ orientation, overflow, scrollButtons, showEdgeFades });
   const { isMenu, isStrip, hasButtons, hasFades, hasEdges } = shape;
   const [listRef, setListRef] = useForwardedRef(ref);
+  useIndicatorRelease(listRef, indicatorSelector);
   const { editingKey } = useContext(TabsSharedContext);
   const parts = useTabListParts(state, renderAfterTab);
   const { menuMode, menu, scroll, elementRef, overflowing } = useTabListLayout(listRef, {
@@ -347,7 +351,7 @@ export function TabsList({
       ) : (
         list
       )}
-      <TabListStateSync state={state} />
+      <TabListStateSync state={state} listRef={listRef} />
       <TabRenameOverlay rename={actions.rename} state={state} listRef={listRef} />
       <TabMenuOverlay menu={actions.menu} state={state} />
     </TabActionsContext>

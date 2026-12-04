@@ -132,9 +132,16 @@ function CityTabs({ label, ...list }: { label: string } & Partial<TabsListProps>
 function EditableTabs() {
   const [notes, setNotes] = useState(['Groceries', 'Recipes', 'Travel']);
   const [selected, setSelected] = useState<Key>('Groceries');
+  const [reports, setReports] = useState<Key[]>([]);
   return (
     <div data-lab-demo="editable" style={{ width: 420 }}>
-      <Tabs selectedKey={selected} onSelectionChange={setSelected}>
+      <Tabs
+        selectedKey={selected}
+        onSelectionChange={(key) => {
+          setSelected(key);
+          setReports((current) => [...current, key]);
+        }}
+      >
         <TabsList
           aria-label="Notes"
           onRemove={(keys) => setNotes(notes.filter((note) => !keys.has(note)))}
@@ -157,6 +164,7 @@ function EditableTabs() {
         ))}
       </Tabs>
       <p data-lab-output="notes">Notes: {notes.join(', ')}</p>
+      <p data-lab-output="reports">Reported selections: {reports.join(', ') || 'none'}</p>
     </div>
   );
 }

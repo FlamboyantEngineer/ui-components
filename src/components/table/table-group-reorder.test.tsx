@@ -68,6 +68,7 @@ describe('grouped row reordering', { timeout: 15_000 }, () => {
       ({ groupKeys }) =>
         useTableReorder({
           rows: entries,
+          topLevelRows: entries,
           groupKeys,
           isRowDisabled: () => false,
           reorder: { grouped: 'within-group', canMove: (row) => !row.isFixed, onMove },

@@ -94,24 +94,26 @@ describe('ListView', () => {
     await waitFor(() => expect(screen.getByRole('row', { name: 'Banana' })).toHaveFocus());
   });
 
-  it('UIC-LIST-ROW-3.5 keeps the same rows mounted while reorder turns on and off', async () => {
+  it('UIC-LIST-ROW-3.5 mounts the rows afresh once as reorder first turns on, then keeps them', async () => {
     const user = userEvent.setup();
     const list = (reorder: boolean) => (
       <ListView
         aria-label="Fruit"
         items={fruit}
+        selectionMode="multiple"
         reorder={reorder ? { onMove: vi.fn() } : undefined}
       >
         {(item) => <ListViewItem title={item.name} />}
       </ListView>
     );
     const { rerender } = render(list(false));
-    const banana = screen.getByRole('row', { name: 'Banana' });
-    await user.click(banana);
+    await user.click(screen.getByRole('row', { name: 'Banana' }));
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-reordering');
+    expect(screen.getByRole('row', { name: 'Banana' })).not.toHaveAttribute('data-allows-dragging');
     rerender(list(true));
-    expect(screen.getByRole('row', { name: 'Banana' })).toBe(banana);
-    expect(banana).toHaveFocus();
+    const banana = screen.getByRole('row', { name: 'Banana' });
+    await waitFor(() => expect(banana).toHaveFocus());
+    expect(banana).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('grid')).toHaveAttribute('data-reordering', 'true');
     expect(banana.querySelector('.ui-list-view-item__drag-handle')).not.toBeNull();
     rerender(list(false));
@@ -120,6 +122,8 @@ describe('ListView', () => {
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-reordering');
     expect(banana.querySelector('.ui-list-view-item__drag-handle')).toBeNull();
     expect(banana).not.toHaveAttribute('draggable');
+    rerender(list(true));
+    expect(screen.getByRole('row', { name: 'Banana' })).toBe(banana);
   });
 
   it('UIC-LIST-ROW-3.3 retains one-shot selected and disabled key iterables across rerenders', () => {

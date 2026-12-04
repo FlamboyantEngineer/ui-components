@@ -12,7 +12,9 @@ describe('pin value', () => {
     expect(filterPinCharacters('12-ab 3Z', 'numeric')).toBe('123');
     expect(filterPinCharacters('12-ab 3Z', 'alphanumeric')).toBe('12ab3Z');
     expect(filterPinCharacters('12-ab 3Z', 'alphabetic')).toBe('abZ');
-    expect(filterPinCharacters('é٣', 'alphanumeric')).toBe('');
+    expect(filterPinCharacters('é٣', 'alphanumeric')).toBe('3');
+    expect(filterPinCharacters('٣４x', 'numeric')).toBe('34');
+    expect(filterPinCharacters('é٣', 'alphabetic')).toBe('');
   });
 
   it('UIC-PIN-INPUT-2.1 UIC-PIN-INPUT-2.4 writes over the cells from one on, within the length', () => {

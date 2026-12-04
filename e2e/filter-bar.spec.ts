@@ -97,14 +97,25 @@ test.describe('Filter Bar lab', () => {
     await expect(several.getByRole('button', { name: 'Add filter' })).toBeFocused();
   });
 
-  test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.1 matches padded text, early years and fresh ranges', async ({
+  test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.1 UIC-FILTER-BAR-3.2 matches padded text, accents, numeric text, zoned days, early years and fresh ranges', async ({
     page,
     lab,
   }) => {
     await lab.open('filter-bar');
     const results = page.locator('[data-lab-helpers] [data-lab-call]');
-    // The invalid leap day matches no date, and two newly created ranges are separate values.
-    await expect(results).toHaveText(['true', 'false', 'true', 'false', 'false']);
+    // An instant falls on its Tokyo day as a text and as a Date, the invalid leap day matches no
+    // date, and two newly created ranges are separate values.
+    await expect(results).toHaveText([
+      'true',
+      'false',
+      'true',
+      'true',
+      'true',
+      'true',
+      'true',
+      'false',
+      'false',
+    ]);
   });
 });
 

@@ -226,7 +226,8 @@ export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): 
   const keyIndex = useTableKeyIndex(options.rows, options.getChildRows, onRowAction !== undefined);
   const { isRowDisabled } = selection;
   const reorderView = useGroupReorder(options, view, grouped);
-  const reordering = useTableReorder({ ...reorderView, isRowDisabled });
+  const topLevelRows = view.pinned.rest;
+  const reordering = useTableReorder({ ...reorderView, topLevelRows, isRowDisabled });
   const structure = useStructure(options, layout.visibleColumns, grouped.isGrouped);
   const body = useBodyNodes(grouped, view);
   const visibleRows = useVisibleRows<T>(body);

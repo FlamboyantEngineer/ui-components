@@ -1,4 +1,12 @@
-import { act, createEvent, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -82,7 +90,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'TABLE', { slots: ['drag-handle'] });
   });
 
-  it('UIC-TABLE-5.1 keeps the rows mounted while reordering or grouping turns on and off', async () => {
+  it('UIC-TABLE-5.1 mounts the rows afresh once as reordering first turns on, then keeps them', async () => {
     const user = userEvent.setup();
     const table = (options: { reorder: boolean; grouped: boolean }) => (
       <Table
@@ -97,14 +105,15 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     );
     const { container, rerender } = render(table({ reorder: false, grouped: false }));
     const root = container.querySelector('.ui-table');
-    const dry = row('Dry');
     await user.click(screen.getByRole('rowheader', { name: 'Wash' }));
-    const focused = document.activeElement;
-    expect(row('Wash').contains(focused)).toBe(true);
+    expect(row('Wash').contains(document.activeElement)).toBe(true);
     expect(root).not.toHaveAttribute('data-reordering');
+    expect(row('Dry')).not.toHaveAttribute('data-allows-dragging');
     rerender(table({ reorder: true, grouped: false }));
-    expect(row('Dry')).toBe(dry);
-    expect(focused).toHaveFocus();
+    const dry = row('Dry');
+    // The focused cell's row takes focus again.
+    await waitFor(() => expect(row('Wash').contains(document.activeElement)).toBe(true));
+    expect(dry).toHaveAttribute('aria-selected', 'true');
     expect(root).toHaveAttribute('data-reordering', 'true');
     expect(dry.querySelector('.ui-table__drag-handle')).toBeEnabled();
     rerender(table({ reorder: true, grouped: true }));
@@ -121,6 +130,8 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expect(ungrouped.querySelector('.ui-table__drag-handle')).toBeNull();
     expect(ungrouped).toHaveAttribute('aria-selected', 'true');
     expect(ungrouped).not.toHaveAttribute('draggable');
+    rerender(table({ reorder: true, grouped: false }));
+    expect(row('Dry')).toBe(ungrouped);
   });
 
   it('UIC-TABLE-5.1 moves a row by keyboard drag and drop from its handle', async () => {
@@ -333,6 +344,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder<Task>({
         rows: tasks,
+        topLevelRows: tasks,
         reorder: { canMove: (row) => !row.isPinned, onMove },
         isRowDisabled: (row) => disabled.has(row.id),
       }),
@@ -376,6 +388,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder({
         rows: [{ id: 'a b' }, { id: 1 }],
+        topLevelRows: [],
         reorder: { onMove() {} },
         isRowDisabled: () => false,
       }),

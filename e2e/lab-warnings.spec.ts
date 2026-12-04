@@ -14,13 +14,9 @@ import { formatLabUrl, waitForLab } from './fixtures.js';
  */
 const knownMessages: readonly { lab?: string; message: RegExp; until: string }[] = [
   {
-    message: /Draggable items in a (GridList|Table|Tree) must contain a <Button slot="drag">/,
-    until: 'GRID-3: draggable rows without a drag button',
-  },
-  {
-    lab: 'chart',
-    message: /Encountered two children with the same key/,
-    until: 'CHART-2: duplicate infinite axis ticks',
+    lab: 'table',
+    message: /Draggable items in a Table must contain a <Button slot="drag">/,
+    until: 'the grouped reorder table: its group header rows and a fixed row with a hidden handle',
   },
 ];
 

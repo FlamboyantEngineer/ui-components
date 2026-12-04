@@ -98,7 +98,7 @@ function findValueUnit(input: BarGeometryInput): number {
 
 /**
  * A scale over values divided by `unit`, read and labelled in the values themselves. A tick past
- * the largest number reads as the number format's infinity.
+ * the largest number is left out, so every tick is a finite value and none repeats.
  */
 function toUnitScale(
   scale: LinearScale,
@@ -116,9 +116,10 @@ function toUnitScale(
     map: (value) => scale.map(value / unit),
     invert: (position) => scale.invert(position) * unit,
     ticks: () =>
-      scale
-        .ticks()
-        .map((tick) => ({ ...tick, value: tick.value * unit, label: format(tick.value * unit) })),
+      scale.ticks().flatMap((tick) => {
+        const value = tick.value * unit;
+        return Number.isFinite(value) ? [{ ...tick, value, label: format(value) }] : [];
+      }),
     format,
   };
   unitScales.set(scaled, { scale, unit });

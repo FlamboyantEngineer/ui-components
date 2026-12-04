@@ -160,4 +160,20 @@ describe('condition tree', () => {
     const none = createConditionMatcher({ group: { ...group, rules: [] }, fields, getValue });
     expect(books.every(none)).toBe(true);
   });
+
+  it('UIC-CONDITION-BUILDER-2.2 reads days in the given time zone', () => {
+    const group: ConditionGroup = {
+      type: 'group',
+      id: 'root',
+      combinator: 'and',
+      rules: [{ type: 'rule', id: 'day', field: 'due', operator: 'equals', value: '2024-03-03' }],
+    };
+    const fields: FilterField[] = [{ id: 'due', label: 'Due', type: 'date' }];
+    const getValue = (record: { due: string }) => record.due;
+    const late = { due: '2024-03-02T23:30:00Z' };
+    expect(createConditionMatcher({ group, fields, getValue, timeZone: 'Asia/Tokyo' })(late)).toBe(
+      true,
+    );
+    expect(matchesConditionGroup(late, group, { fields, getValue, timeZone: 'UTC' })).toBe(false);
+  });
 });
