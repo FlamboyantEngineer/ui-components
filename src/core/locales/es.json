@@ -499,6 +499,7 @@
   "decimalUnreadable": "Introduce un número decimal.",
   "numberUnreadable": "Introduce un número.",
   "maskIncomplete": "Introduce el valor completo.",
+  "maskTooLong": "Demasiado largo para este formato. No se ha pegado nada.",
   "numberIncrease": "Aumentar",
   "numberDecrease": "Disminuir",
   "rangeOverflow": "Introduce {maximum} o menos.",

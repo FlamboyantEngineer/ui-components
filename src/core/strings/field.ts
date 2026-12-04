@@ -69,6 +69,8 @@ interface FieldStrings {
   numberUnreadable: string;
   /** The message of a masked value that leaves slots of its mask empty. */
   maskIncomplete: string;
+  /** The message of a paste a masked field refused whole, as it holds more than the free slots. */
+  maskTooLong: string;
   /** Names the numeric increment button. */
   numberIncrease: string;
   /** Names the numeric decrement button. */
