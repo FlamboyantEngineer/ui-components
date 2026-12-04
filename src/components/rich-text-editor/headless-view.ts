@@ -102,7 +102,7 @@ export function findProp(
   ];
   for (const holder of holders) {
     const value = holder?.[name];
-    if (value == null) continue;
+    if (value === null || value === undefined) continue;
     const result = select ? select(value as never) : value;
     if (result) return result;
   }

@@ -196,7 +196,11 @@ function DialogContents({
   return (
     <>
       {hasHeading || header.showCloseButton ? <BuiltInHeader {...header} /> : null}
-      {hasHeading && content != null ? <DialogBody>{content}</DialogBody> : content}
+      {hasHeading && content !== null && content !== undefined ? (
+        <DialogBody>{content}</DialogBody>
+      ) : (
+        content
+      )}
     </>
   );
 }

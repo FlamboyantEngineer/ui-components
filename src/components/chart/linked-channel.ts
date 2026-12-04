@@ -224,8 +224,14 @@ function findExtremes(values: readonly LinkedChartSample[]) {
     minSample: min,
     maxSample: max,
     max: max?.x,
-    peakToPeak: min?.y != null && max?.y != null ? max.y - min.y : null,
+    peakToPeak: spread(min?.y, max?.y),
   };
+}
+
+/** `high - low`, or null when either reading is missing. */
+function spread(low: number | null | undefined, high: number | null | undefined) {
+  if (low === null || low === undefined || high === null || high === undefined) return null;
+  return high - low;
 }
 
 function validBandViolation(p: LinkedChartSample) {

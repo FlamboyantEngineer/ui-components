@@ -107,7 +107,14 @@ function firstRisingCrossing(trace: readonly LinkedChartSample[], level: number)
   for (let i = 1; i < trace.length; i++) {
     const a = trace[i - 1],
       b = trace[i];
-    if (a?.y != null && b?.y != null && a.y < level && b.y >= level) {
+    if (
+      a?.y !== null &&
+      a?.y !== undefined &&
+      b?.y !== null &&
+      b?.y !== undefined &&
+      a.y < level &&
+      b.y >= level
+    ) {
       return a.x + ((level - a.y) / (b.y - a.y)) * (b.x - a.x);
     }
   }
@@ -135,7 +142,7 @@ export function captureMeasurements({ channels, cursors }: LinkedChartMeasuremen
       maxX = NaN;
     for (const sample of channel.samples) {
       if (sample.x > high) break;
-      if (sample.x >= low && sample.y != null) {
+      if (sample.x >= low && sample.y !== null) {
         if (sample.y < min) {
           min = sample.y;
           minX = sample.x;

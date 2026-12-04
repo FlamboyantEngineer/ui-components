@@ -84,7 +84,9 @@ export function SegmentedProgressBar({
             label={label}
             showValueLabel={showValueLabel}
             values={
-              valueLabel == null ? { ...values, valueText: strings.segmentCount(parts) } : values
+              valueLabel === undefined
+                ? { ...values, valueText: strings.segmentCount(parts) }
+                : values
             }
           />
           <div {...hooks.slot('track')}>

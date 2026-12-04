@@ -56,7 +56,7 @@ export function readSourceSample(
     const exact = measured[findStart(measured, coordinate)];
     return exact?.x === coordinate ? exact : null;
   }
-  if (!a || !b || a.y == null || b.y == null) return null;
+  if (!a || !b || a.y === null || b.y === null) return null;
   const start = x.map(a.x);
   const fraction = (x.map(at) - start) / (x.map(b.x) - start);
   const left = y.map(a.y);

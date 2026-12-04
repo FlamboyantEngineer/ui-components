@@ -148,7 +148,7 @@ function useTagRow(
   const { hoverProps, isHovered } = useHover({
     isDisabled: !states.allowsSelection && !states.hasAction,
   });
-  const tabIndex = !isDisabled && (states.isFocused || manager.focusedKey == null) ? 0 : -1;
+  const tabIndex = !isDisabled && (states.isFocused || manager.focusedKey === null) ? 0 : -1;
   const data = { isHovered, isFocusVisible, allowsRemoving, mode: manager.selectionMode };
   return {
     rowProps: {

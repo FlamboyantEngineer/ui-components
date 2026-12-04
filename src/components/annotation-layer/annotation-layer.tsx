@@ -66,7 +66,8 @@ export interface AnnotationLayerHandle {
 /** The layer's own output, which never moves a target: its marks and its margin. */
 function isOwnOutput(node: Node): boolean {
   const element = isElement(node) ? node : node.parentElement;
-  return element?.closest(`.${hooks.slotClass('marks')}, .${hooks.slotClass('margin')}`) != null;
+  const output = element?.closest(`.${hooks.slotClass('marks')}, .${hooks.slotClass('margin')}`);
+  return output !== null && output !== undefined;
 }
 
 /**

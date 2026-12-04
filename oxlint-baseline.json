@@ -152,7 +152,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "e2e/field-frames.spec.ts": {
-    "eqeqeq": 1,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 4
   },
@@ -420,7 +419,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "labs/src/chart-measurement-data.ts": {
-    "eqeqeq": 3,
     "quality/no-conditional-empty-object-spread": 1,
     "unicorn/prefer-number-properties": 6
   },
@@ -428,7 +426,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "labs/src/chart-overlay-data.ts": {
-    "eqeqeq": 3,
     "quality/no-known-value-widening": 2,
     "unicorn/consistent-function-scoping": 2
   },
@@ -573,7 +570,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "labs/src/composition-collections-options.tsx": {
-    "eqeqeq": 2,
     "quality/no-array-filter-map": 1
   },
   "labs/src/composition-editors-grid.tsx": {
@@ -1042,7 +1038,6 @@
     "unicorn/consistent-function-scoping": 6
   },
   "src/components/annotation-layer/annotation-layer.tsx": {
-    "eqeqeq": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/annotation-layer/annotation-margin.test.tsx": {
@@ -1328,9 +1323,6 @@
   "src/components/chart/chart-differentials.test.tsx": {
     "unicorn/consistent-function-scoping": 1
   },
-  "src/components/chart/chart-differentials.ts": {
-    "eqeqeq": 1
-  },
   "src/components/chart/chart-format.ts": {
     "typescript/unbound-method": 2
   },
@@ -1345,9 +1337,6 @@
   },
   "src/components/chart/chart-legend.tsx": {
     "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/chart/chart-placement.tsx": {
-    "eqeqeq": 2
   },
   "src/components/chart/chart-position-edit.tsx": {
     "unicorn/prefer-number-properties": 3
@@ -1366,7 +1355,6 @@
     "unicorn/prefer-number-properties": 1
   },
   "src/components/chart/cursor-sampling.ts": {
-    "eqeqeq": 2,
     "unicorn/prefer-number-properties": 1
   },
   "src/components/chart/donut-chart.test.tsx": {
@@ -1413,7 +1401,6 @@
     "unicorn/prefer-number-properties": 1
   },
   "src/components/chart/linked-channel.ts": {
-    "eqeqeq": 2,
     "unicorn/prefer-number-properties": 8
   },
   "src/components/chart/linked-legend.test.tsx": {
@@ -1426,7 +1413,6 @@
     "quality/no-array-filter-map": 1
   },
   "src/components/chart/linked-model.ts": {
-    "eqeqeq": 2,
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/prefer-number-properties": 2
   },
@@ -1438,11 +1424,9 @@
     "typescript/unbound-method": 2
   },
   "src/components/chart/linked-readings.tsx": {
-    "eqeqeq": 1,
     "quality/no-array-filter-map": 1
   },
   "src/components/chart/linked-summary.ts": {
-    "eqeqeq": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/chart/numeric-axis.ts": {
@@ -2226,9 +2210,6 @@
   "src/components/date-time-field/time-columns-model.test.ts": {
     "unicorn/consistent-function-scoping": 1
   },
-  "src/components/date-time-field/time-segment-steps.tsx": {
-    "eqeqeq": 1
-  },
   "src/components/description-list/description-list.test.tsx": {
     "typescript/no-unsafe-type-assertion": 2
   },
@@ -2342,7 +2323,6 @@
     "unicorn/no-useless-spread": 1
   },
   "src/components/dialog/dialog-surface.tsx": {
-    "eqeqeq": 1,
     "unicorn/no-useless-spread": 1
   },
   "src/components/dialog/dialog.test.tsx": {
@@ -2468,9 +2448,6 @@
   },
   "src/components/field/field-form-value.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/field/field-form-value.tsx": {
-    "eqeqeq": 1
   },
   "src/components/field/field-form.test.tsx": {
     "no-promise-executor-return": 6,
@@ -3236,9 +3213,6 @@
     "unicorn/consistent-function-scoping": 12,
     "unicorn/prefer-dom-node-append": 3
   },
-  "src/components/outline/use-outline-keys.ts": {
-    "eqeqeq": 2
-  },
   "src/components/overflow-list/overflow-list-identity.test.tsx": {
     "unicorn/consistent-function-scoping": 1
   },
@@ -3496,9 +3470,6 @@
   "src/components/progress-bar/progress-segments.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/progress-bar/progress-segments.tsx": {
-    "eqeqeq": 1
-  },
   "src/components/progress-bar/progress-value-label.test.tsx": {
     "quality/no-object-parameters": 1
   },
@@ -3708,7 +3679,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/rich-text-editor/headless-view.ts": {
-    "eqeqeq": 1,
     "quality/no-unknown-returns": 2,
     "quality/no-unsafe-dictionary-type": 1,
     "typescript/no-unsafe-type-assertion": 3,
@@ -4003,9 +3973,6 @@
   "src/components/state-machine-view/sequence-content.test.tsx": {
     "typescript/await-thenable": 2
   },
-  "src/components/state-machine-view/sequence-interaction.ts": {
-    "eqeqeq": 1
-  },
   "src/components/state-machine-view/sequence-layout.test.ts": {
     "unicorn/prefer-number-properties": 1
   },
@@ -4022,12 +3989,8 @@
     "quality/no-known-value-widening": 1
   },
   "src/components/state-machine-view/sequence-states.tsx": {
-    "eqeqeq": 4,
     "quality/no-array-filter-map": 1,
     "unicorn/prefer-array-index-of": 1
-  },
-  "src/components/state-machine-view/state-machine-sequence.tsx": {
-    "eqeqeq": 4
   },
   "src/components/state-machine-view/state-machine-view.test.tsx": {
     "typescript/no-unsafe-call": 2,
@@ -4171,7 +4134,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/table/table-reveal.ts": {
-    "eqeqeq": 1,
     "quality/no-known-value-widening": 1
   },
   "src/components/table/table-row.test.tsx": {
@@ -4219,9 +4181,6 @@
   },
   "src/components/table/use-cell-editing.test.tsx": {
     "unicorn/consistent-function-scoping": 1
-  },
-  "src/components/table/use-cell-editing.ts": {
-    "eqeqeq": 1
   },
   "src/components/table/use-column-drag.ts": {
     "unicorn/no-useless-spread": 1
@@ -4287,7 +4246,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/tabs/tab-list-parts.tsx": {
-    "eqeqeq": 1,
     "quality/no-array-filter-map": 2,
     "unicorn/consistent-function-scoping": 1
   },
@@ -4353,9 +4311,6 @@
   },
   "src/components/tag-group/tag-group.tsx": {
     "typescript/no-unsafe-type-assertion": 3
-  },
-  "src/components/tag-group/tag-row.tsx": {
-    "eqeqeq": 1
   },
   "src/components/tags-input/tag-editor.tsx": {
     "@nkzw/require-use-effect-arguments": 1,
@@ -4484,7 +4439,6 @@
     "unicorn/consistent-function-scoping": 3
   },
   "src/components/tooltip/anchored-tooltip.tsx": {
-    "eqeqeq": 1,
     "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/tooltip/caller-trigger.ts": {
@@ -4531,7 +4485,6 @@
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/tree/tree-item.tsx": {
-    "eqeqeq": 1,
     "quality/no-conditional-empty-object-spread": 1,
     "unicorn/no-useless-spread": 2
   },
@@ -5171,9 +5124,6 @@
     "typescript/no-unsafe-assignment": 1,
     "typescript/no-unsafe-call": 1,
     "typescript/no-unsafe-member-access": 1
-  },
-  "src/utils/use-retained-key.ts": {
-    "eqeqeq": 1
   },
   "src/utils/use-retained-state.ts": {
     "typescript/no-unsafe-type-assertion": 3

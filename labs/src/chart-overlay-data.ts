@@ -141,7 +141,7 @@ function findCrossing(samples: readonly LinkedChartSample[], from: number, level
   let previous: LinkedChartSample | undefined;
   for (const p of samples) {
     if (p.x < from || p.y === null) continue;
-    if (previous?.y != null && previous.y < level && p.y >= level)
+    if (previous?.y !== null && previous?.y !== undefined && previous.y < level && p.y >= level)
       return previous.x + ((level - previous.y) / (p.y - previous.y)) * (p.x - previous.x);
     previous = p;
   }
@@ -157,7 +157,7 @@ const peakLimits: Record<string, { low: number; high: number }> = {
 function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartCursor): OverlayRow {
   const values = channels.flatMap((c) => {
     const sample = sampleLinkedChannel(c, cursor.x);
-    return sample?.y == null ? [] : [{ channel: c, y: sample.y }];
+    return sample?.y === null || sample?.y === undefined ? [] : [{ channel: c, y: sample.y }];
   });
   return {
     id: 'cursor:' + cursor.name,
@@ -237,7 +237,7 @@ function powerRow(channels: readonly LinkedChartChannel[], start: number): Overl
   let best: Peak | undefined;
   v.samples.forEach((p, index) => {
     const current = i.samples[index]?.y;
-    if (p.x < start || p.y === null || current == null) return;
+    if (p.x < start || p.y === null || current === null || current === undefined) return;
     if (!best || p.y * current > best.y) best = { x: p.x, y: p.y * current };
   });
   if (!best) return [];
