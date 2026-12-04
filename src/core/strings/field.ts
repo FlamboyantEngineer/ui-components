@@ -107,6 +107,8 @@ interface FieldStrings {
   pickScreenColor: string;
   /** Names the button that removes a chosen value, read with the value it removes. */
   remove: string;
+  /** Describes a removable tag while it has keyboard focus: Delete and Backspace remove it. */
+  removeTagDescription: string;
   /** Names the button that clears a field's value in one press, from the field's label. */
   clearValue: (label: string) => string;
   /** Labels an expression field's result, which the host evaluates. */
