@@ -311,6 +311,8 @@ test.describe('Date Time Field lab', () => {
     await expect(seconds.getByRole('spinbutton', { name: /^second/ })).toHaveText('15');
     await seconds.getByRole('spinbutton', { name: /^second/ }).focus();
     await page.keyboard.press('ArrowUp');
+    // A typed step commits on Enter (UIC-DATE-TIME-FIELD-1.3).
+    await page.keyboard.press('Enter');
     await expect(zonedOutput).toHaveText('"06:30:16"');
     await lab.expectAccessible();
   });
@@ -323,6 +325,8 @@ test.describe('Date Time Field lab', () => {
     await expect(zoned.locator('[data-type="timeZoneName"]')).toHaveText(/GMT\+9/);
     await zoned.getByRole('spinbutton', { name: /^hour/ }).focus();
     await page.keyboard.press('ArrowUp');
+    // A typed step commits on Enter (UIC-DATE-TIME-FIELD-1.3).
+    await page.keyboard.press('Enter');
     await expect(zonedOutput).toHaveText('"2026-04-13T13:00:00+09:00[Asia/Tokyo]"');
     await lab.expectAccessible();
   });
@@ -334,6 +338,8 @@ test.describe('Date Time Field lab', () => {
     await expect(range.locator('[data-type="timeZoneName"]')).toHaveCount(0);
     await range.getByRole('spinbutton', { name: /^hour/ }).nth(1).focus();
     await page.keyboard.press('ArrowDown');
+    // A typed step commits on Enter (UIC-DATE-TIME-FIELD-1.3).
+    await page.keyboard.press('Enter');
     await expect(zonedOutput).toHaveText(
       '{"start":"2026-04-13T09:00:00+00:00[UTC]","end":"2026-04-13T16:00:00+00:00[UTC]"}',
     );
