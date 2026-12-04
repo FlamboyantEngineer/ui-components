@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
-import { I18nProvider } from '../../primitives/index.js';
+import { UiProvider } from '../../core/provider.js';
 import { Form } from '../form/form.js';
 import { PinInput, type PinInputProps } from './pin-input.js';
 
@@ -483,18 +483,42 @@ describe('PinInput', () => {
     expect(focusedIndex()).toBe(2);
   });
 
-  it('UIC-PIN-INPUT-2.3 mirrors the arrow keys in a right-to-left locale', async () => {
+  it('UIC-PIN-INPUT-2.3 runs its cells and arrow keys left to right in a right-to-left page', async () => {
     const user = userEvent.setup();
     render(
-      <I18nProvider locale="he-IL">
-        <PinInput label="Code" length={4} defaultValue="123" />
-      </I18nProvider>,
+      <UiProvider locale="he-IL">
+        <div dir="rtl">
+          <PinInput label="Code" length={4} defaultValue="123" description="Sent by message" />
+        </div>
+      </UiProvider>,
+    );
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('dir', 'ltr');
+    const description = screen.getByText('Sent by message');
+    expect(description.closest('[dir="ltr"]')).toBeNull();
+    await user.click(cells()[0] as HTMLElement);
+    await user.keyboard('{ArrowRight}');
+    expect(focusedIndex()).toBe(1);
+    await user.keyboard('{ArrowLeft}');
+    expect(focusedIndex()).toBe(0);
+  });
+
+  it('UIC-PIN-INPUT-1.3 takes decimal digits of every script as ASCII digits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiProvider locale="ar-EG">
+        <PinInput label="Code" length={6} onChange={onChange} />
+        <PinInput label="Second code" length={6} />
+      </UiProvider>,
     );
     await user.click(cells()[0] as HTMLElement);
-    await user.keyboard('{ArrowLeft}');
-    expect(focusedIndex()).toBe(1);
-    await user.keyboard('{ArrowRight}');
-    expect(focusedIndex()).toBe(0);
+    await user.keyboard('١٢٣');
+    await user.paste('４５６');
+    expect(values().slice(0, 6)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(onChange).toHaveBeenLastCalledWith('123456');
+    await user.click(cells()[6] as HTMLElement);
+    await user.paste('١٢٣٤٥٦');
+    expect(values().slice(6)).toEqual(['1', '2', '3', '4', '5', '6']);
   });
 
   it('UIC-PIN-INPUT-2.4 fills the cells from the focused one with pasted characters', async () => {

@@ -20,10 +20,10 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec
 
 ### UIC-PIN-INPUT-1.3 - Character type
 
-`type` shall choose the characters a cell takes: `numeric` (the default) takes the digits 0 to 9 and gives the cells `inputMode="numeric"`; `alphanumeric` takes Latin letters and digits, and `alphabetic` Latin letters, both with `inputMode="text"`. Other characters are dropped from typing, pasting and autofill; a value the caller supplies is checked, not rewritten (UIC-PIN-INPUT-2.6).
+`type` shall choose the characters a cell takes: `numeric` (the default) takes the digits 0 to 9 and gives the cells `inputMode="numeric"`; `alphanumeric` takes Latin letters and digits, and `alphabetic` Latin letters, both with `inputMode="text"`. A decimal digit of any script typed, pasted or autofilled (`٤`, `４`, `४`) is entered as its ASCII digit, so the value stays ASCII. Other characters are dropped from typing, pasting and autofill; a value the caller supplies is checked, not rewritten (UIC-PIN-INPUT-2.6).
 
-Implementation: `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`
-Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin-input/pin-value.test.ts`, `e2e/pin-input.spec.ts`
+Implementation: `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`, `src/utils/ascii-digits.ts`
+Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin-input/pin-value.test.ts`, `src/utils/ascii-digits.test.ts`, `e2e/pin-input.spec.ts`
 
 ### UIC-PIN-INPUT-1.4 - Mask and placeholder
 
@@ -85,7 +85,7 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec
 
 ### UIC-PIN-INPUT-2.3 - Moving between cells
 
-Left and Right Arrow shall move focus to the previous and next cell (mirrored in a right-to-left locale), Home to the first cell and End to the active cell: the first empty cell, or the last cell once every cell is filled. One cell is in the tab order, the focused cell while focus is in the code and the active cell otherwise, so Tab moves into and out of the code in one step. Focus never lands past the active cell: a press on a later cell focuses the active one. A key that belongs to an input method composition (`isComposing`, or key code 229), as in a text cell, is the input method's: it neither moves focus nor erases.
+Left and Right Arrow shall move focus to the cell on the left and on the right, which are the previous and the next cell: the cell group is always laid out left to right (`dir="ltr"` on the group), as a code is written in every script and in the message it is copied from, while the label, description and message keep the page's direction. Home moves to the first cell and End to the active cell: the first empty cell, or the last cell once every cell is filled. One cell is in the tab order, the focused cell while focus is in the code and the active cell otherwise, so Tab moves into and out of the code in one step. Focus never lands past the active cell: a press on a later cell focuses the active one. A key that belongs to an input method composition (`isComposing`, or key code 229), as in a text cell, is the input method's: it neither moves focus nor erases.
 
 Implementation: `src/components/pin-input/pin-input-cells.tsx`, `src/components/pin-input/pin-value.ts`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin-input/pin-value.test.ts`, `e2e/pin-input.spec.ts`

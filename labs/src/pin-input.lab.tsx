@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Form } from '../../src/components/form/form.js';
 import { PinInput, type PinInputType } from '../../src/components/pin-input/pin-input.js';
+import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
   fieldLayouts,
@@ -211,6 +212,16 @@ mountLab(
     >
       <PinInput label="Code in threes" length={6} separators={[3]} defaultValue="123456" />
       <PinInput label="Code in pairs" length={6} separators={[2, 4]} />
+    </LabSection>
+    <LabSection
+      title="Right-to-left page"
+      description="In Hebrew the label and the message run right to left, while the cells keep the code's left-to-right order and the arrow keys move as the cells run. Digits of other scripts, such as ١٢٣ or ４５６, are entered as ASCII digits."
+    >
+      <UiProvider locale="he-IL">
+        <div dir="rtl" data-lab-demo="rtl">
+          <PinInput label="קוד אימות" length={6} description="הקוד נשלח בהודעה" />
+        </div>
+      </UiProvider>
     </LabSection>
     <LabSection
       title="One-time code"
