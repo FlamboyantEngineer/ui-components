@@ -379,8 +379,10 @@ test.describe('Tabs lab', () => {
     const output = demo.locator('[data-lab-output="notes"]');
     const recipes = demo.getByRole('tab', { name: 'Recipes' });
     await expect(recipes).toHaveAttribute('aria-keyshortcuts', 'Delete');
+    const reports = demo.locator('[data-lab-output="reports"]');
     await recipes.locator('.ui-tabs__remove').click();
     await expect(output).toHaveText('Notes: Groceries, Travel');
+    await expect(reports).toHaveText('Reported selections: none');
     const groceries = demo.getByRole('tab', { name: 'Groceries' });
     await expect(groceries).toHaveAttribute('aria-selected', 'true');
     await groceries.focus();
@@ -396,6 +398,8 @@ test.describe('Tabs lab', () => {
     await expect(travel).toBeFocused();
     await expect(travel).toHaveAttribute('aria-selected', 'true');
     await expect(demo.getByRole('tabpanel')).toHaveText('The travel note.');
+    // The neighbour is reported once, not the first tab picked for a moment before it.
+    await expect(reports).toHaveText('Reported selections: Travel');
     await demo.getByRole('button', { name: 'Add tab' }).click();
     await expect(output).toHaveText('Notes: Travel, Note 2');
     await expect(demo.getByRole('tab', { name: 'Note 2' })).toHaveAttribute(
@@ -403,6 +407,13 @@ test.describe('Tabs lab', () => {
       'true',
     );
     await lab.expectAccessible();
+    // Closing the last tab leaves focus on the add button.
+    await demo.getByRole('tab', { name: 'Note 2' }).focus();
+    await page.keyboard.press('Delete');
+    await expect(demo.getByRole('tab', { name: 'Travel' })).toBeFocused();
+    await page.keyboard.press('Delete');
+    await expect(output).toHaveText('Notes: ');
+    await expect(demo.getByRole('button', { name: 'Add tab' })).toBeFocused();
   });
 
   test('UIC-TABS-3.1 UIC-TABS-3.2 renames a tab by double click and F2, refusing a duplicate name', async ({
