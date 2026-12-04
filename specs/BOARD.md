@@ -76,6 +76,13 @@ A `BoardColumn` or `BoardLane` with an `icon` (an icon component or a rendered e
 Implementation: `src/components/board/board.tsx`, `src/components/board/board-column-header.tsx`, `src/components/board/board-lane.tsx`, `labs/reference/board.css`
 Verification: `src/components/board/board-icons.test.tsx`, `e2e/board.spec.ts`
 
+### UIC-BOARD-1.11 - Unchanged props render nothing
+
+`Board` shall be memoized: when its parent renders again with props that are each the same value as before (`columns`, `items` and callbacks such as `renderCard`, `getColumn` and `getTextValue` keep their identity), no card renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)).
+
+Implementation: `src/components/board/board.tsx`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/board/board.test.tsx`
+
 ## UIC-BOARD-2 - Card moves
 
 ### UIC-BOARD-2.1 - Cells from data

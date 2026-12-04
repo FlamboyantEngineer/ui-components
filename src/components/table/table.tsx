@@ -11,6 +11,7 @@ import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
@@ -274,14 +275,8 @@ function TableGridElement<T extends TableRow>({
   );
 }
 
-/**
- * A data table on React Aria's Table: columns and rows as plain data with render callbacks;
- * sorting by one or several columns; a search box and column filters; selection with a selection
- * bar and bulk edit; resizable, reorderable, hideable, pinned and grouped columns; row groups with
- * aggregates; nested and detail rows; cell editing; a summary row; row
- * reordering; pagination, loading more and virtualization; and loading, empty and error notices.
- */
-export function Table<T extends TableRow>({
+/** The table itself, which `Table` memoizes. */
+function TableElement<T extends TableRow>({
   size = 'md',
   stickyHeader,
   rowHeight,
@@ -355,3 +350,15 @@ export function Table<T extends TableRow>({
     </div>
   );
 }
+
+/**
+ * A data table on React Aria's Table: columns and rows as plain data with render callbacks;
+ * sorting by one or several columns; a search box and column filters; selection with a selection
+ * bar and bulk edit; resizable, reorderable, hideable, pinned and grouped columns; row groups with
+ * aggregates; nested and detail rows; cell editing; a summary row; row
+ * reordering; pagination, loading more and virtualization; and loading, empty and error notices.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-TABLE-7.6), so `rows`,
+ * `columns` and callbacks should keep their identity between renders.
+ */
+export const Table = memoizeCollection(TableElement);
