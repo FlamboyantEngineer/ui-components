@@ -651,7 +651,8 @@ describe('Tabs remembered selection', () => {
       </UiProvider>
     );
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(element(createMemoryStorage()));
     expect(host).toHaveTextContent('Bananas are soft.');
     const recoverable: unknown[] = [];

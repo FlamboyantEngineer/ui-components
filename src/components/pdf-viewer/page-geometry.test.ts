@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   findBoxAtPoint,
@@ -37,7 +38,7 @@ function selectAcross(start: Node, end: Node, rects: DOMRect[], bounds: DOMRect)
 }
 
 const rect = (left: number, top: number, width: number, height: number) =>
-  ({ left, top, width, height }) as DOMRect;
+  boxRect({ left, top, width, height });
 
 describe('page geometry', () => {
   it('UIC-PDF-VIEWER-7.4 converts client positions to page points inside the page border', () => {

@@ -4,6 +4,7 @@ import { createRef, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Outline, type OutlineProps } from './outline.js';
@@ -256,10 +257,9 @@ describe('Outline', () => {
       scrollHeight: { configurable: true, get: () => 2000 },
       clientHeight: { configurable: true, get: () => 200 },
     });
-    viewport.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    viewport.getBoundingClientRect = () => boxRect({ top: 0 });
     for (const heading of viewport.querySelectorAll('h2')) {
-      heading.getBoundingClientRect = () =>
-        ({ top: (tops[heading.id] ?? 0) - scrollTop }) as DOMRect;
+      heading.getBoundingClientRect = () => boxRect({ top: (tops[heading.id] ?? 0) - scrollTop });
     }
     scroll(viewport);
     expect(currentName()).toBe('Introduction');
@@ -299,7 +299,7 @@ describe('Outline', () => {
       clientHeight: { configurable: true, get: () => 200 },
     });
     const scope = within(viewport).getByRole('heading', { name: 'Scope' });
-    scope.getBoundingClientRect = () => ({ top: 500 }) as DOMRect;
+    scope.getBoundingClientRect = () => boxRect({ top: 500 });
     fireEvent.scroll(viewport);
     expect(currentName()).toBe('Introduction');
   });
@@ -346,13 +346,14 @@ describe('Outline', () => {
       callback(0);
       return 0;
     });
-    const decoy = document.body.appendChild(document.createElement('h2'));
+    const decoy = document.createElement('h2');
+    document.body.append(decoy);
     decoy.id = 'scope';
     decoy.tabIndex = -1;
-    const host = document.body.appendChild(document.createElement('div'));
-    const container = host
-      .attachShadow({ mode: 'open' })
-      .appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
     try {
       const { rerender } = render(<Embedded hasViewport />, { container });
       const view = within(container);

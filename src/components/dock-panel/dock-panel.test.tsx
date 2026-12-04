@@ -171,7 +171,8 @@ describe('DockPanel structure', () => {
   it('UIC-DOCK-PANEL-1.1 renders the panes in place on the server and hydrates without errors', async () => {
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(<Panel />);
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = markup;
     expect(host.querySelectorAll('.ui-dock-panel__body > .ui-dock-panel__pane')).toHaveLength(3);
     const hydrateErrors: unknown[] = [];

@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { pointsToPixels, renderReady } from '../../../test/pdf-fixtures.js';
+import { boxRect } from '../../../test/rects.js';
 import { CopyGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { findBoxAtPoint, type PdfPagePoint } from './page-geometry.js';
 
 /** The client rectangle every selected range reports in these tests. */
-const firstLine = { left: 40, top: 80, width: 120, height: 16 } as DOMRect;
+const firstLine = boxRect({ left: 40, top: 80, width: 120, height: 16 });
 
 function selectText(node: Node, start: number, end: number) {
   const range = document.createRange();

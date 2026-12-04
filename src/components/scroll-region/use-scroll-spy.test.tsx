@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ScrollRegion } from './scroll-region.js';
 import { resolveScrollSpy, useScrollSpy } from './use-scroll-spy.js';
@@ -14,10 +15,10 @@ function stubLayout(viewport: HTMLElement) {
     scrollHeight: { configurable: true, get: () => viewportBox.scrollHeight },
     clientHeight: { configurable: true, get: () => viewportBox.clientHeight },
   });
-  viewport.getBoundingClientRect = () => ({ top: viewportBox.top }) as DOMRect;
+  viewport.getBoundingClientRect = () => boxRect({ top: viewportBox.top });
   for (const section of viewport.querySelectorAll<HTMLElement>('section')) {
     section.getBoundingClientRect = () =>
-      ({ top: (sectionTops[section.id] ?? 0) - viewportBox.scrollTop }) as DOMRect;
+      boxRect({ top: (sectionTops[section.id] ?? 0) - viewportBox.scrollTop });
   }
 }
 
@@ -75,15 +76,18 @@ afterEach(() => {
 
 describe('useScrollSpy', () => {
   it('UIC-SCROLL-REGION-4.5 looks the sections up in the shadow root of the viewport', () => {
-    const decoy = document.body.appendChild(document.createElement('section'));
+    const decoy = document.createElement('section');
+    document.body.append(decoy);
     decoy.id = 'plums';
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
-    const viewport = shadow.appendChild(document.createElement('div'));
+    const viewport = document.createElement('div');
+    shadow.append(viewport);
     for (const id of ['apples', 'pears']) {
       viewport.appendChild(document.createElement('section')).id = id;
     }
-    viewport.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    viewport.getBoundingClientRect = () => boxRect({ top: 0 });
     try {
       expect(resolveScrollSpy(viewport, { ids: ['apples', 'pears', 'plums'] })).toBe('pears');
     } finally {

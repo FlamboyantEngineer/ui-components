@@ -126,7 +126,8 @@ describe('FileUpload asynchronous intake', () => {
   );
   it('UIC-FILE-UPLOAD-2.7 accepts validators that return a promise from another window', async () => {
     const user = userEvent.setup();
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     try {
       const owner = requireDefined(frame.contentWindow) as Window & typeof globalThis;
       const result = owner.Promise.resolve(null);

@@ -52,11 +52,13 @@ describe('List window focus ownership', () => {
   );
 
   it('UIC-LIST-ROW-1.5 listens to the list owner window when rendered in another document', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = frame.contentDocument;
     const ownerWindow = owner?.defaultView;
     if (!owner || !ownerWindow) throw new Error('The frame has no window');
-    const host = owner.body.appendChild(owner.createElement('div'));
+    const host = owner.createElement('div');
+    owner.body.append(host);
     const view = render(<Rows ids={['a', 'b', 'c']} />, { container: host });
     const controls = within(host);
     try {

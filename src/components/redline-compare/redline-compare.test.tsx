@@ -154,7 +154,8 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(tree);
     expect(
       host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),

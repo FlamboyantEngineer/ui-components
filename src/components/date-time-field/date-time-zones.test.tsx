@@ -249,7 +249,8 @@ describe('DateTimeField time settings, zones and ranges', () => {
 
     /** Renders on a server in UTC, then hydrates in a browser in New York. */
     async function hydrateAcrossZones(element: ReactElement) {
-      const host = document.body.appendChild(document.createElement('div'));
+      const host = document.createElement('div');
+      document.body.append(host);
       setLocalTimeZone('UTC');
       host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
       const serverHours = hourSegments(host);

@@ -172,7 +172,8 @@ test('UIC-MEASUREMENT-2.2 measures the border box, the client box or the parent'
   await act(async () => border.report({ width: 100, height: 20 }));
   expect(latest()).toEqual({ width: 104, height: 24 });
 
-  const container = document.body.appendChild(document.createElement('div'));
+  const container = document.createElement('div');
+  document.body.append(container);
   await mount({ box: 'client', parent: true }, container);
   const client = requireDefined(FakeObserver.instances[1]);
   const row = requireDefined(container.querySelector<HTMLElement>('[data-row="true"]'));
@@ -254,7 +255,8 @@ test('UIC-MEASUREMENT-2.3 is null while disabled or unsupported, and stopping ca
 });
 
 test('UIC-MEASUREMENT-2.4 measures iframe content with the iframe window observer and frames', async () => {
-  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
   const frameWindow = requireDefined(iframe.contentWindow);
   const frameDocument = requireDefined(iframe.contentDocument);
   class FrameObserver extends FakeObserver {}
@@ -368,7 +370,8 @@ test('UIC-MEASUREMENT-2.5 follows the parent of an element held in state and kee
         )
       : null;
   }
-  const host = document.body.appendChild(document.createElement('div'));
+  const host = document.createElement('div');
+  document.body.append(host);
   const root = createRoot(host);
   roots.push(root);
   const renderPanel = (visible: boolean, rowKey = 'first') =>

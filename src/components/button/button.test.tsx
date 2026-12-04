@@ -322,7 +322,8 @@ describe('Button', () => {
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(print);
     expect(markup).toContain('aria-keyshortcuts="Control+P"');
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = markup;
     const errors = vi.spyOn(console, 'error');
     const hydrateErrors: unknown[] = [];

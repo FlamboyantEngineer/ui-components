@@ -50,7 +50,8 @@ afterEach(() => {
 
 describe('useInView', () => {
   it('UIC-MEASUREMENT-4.1 reports whether the element intersects the viewport', () => {
-    const element = document.body.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    document.body.append(element);
     const other = document.createElement('div');
     const { result, unmount } = renderHook(() => useInView(element));
     expect(result.current).toBe(false);
@@ -68,7 +69,8 @@ describe('useInView', () => {
   });
 
   it('UIC-MEASUREMENT-4.2 observes a ref element and stops while disabled', () => {
-    const element = document.body.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    document.body.append(element);
     const ref = { current: element };
     const { result, rerender } = renderHook(({ enabled }) => useInView(ref, { enabled }), {
       initialProps: { enabled: true },
@@ -89,13 +91,15 @@ describe('useInView', () => {
     const ref: { current: Element | null } = { current: null };
     const { result, rerender } = renderHook(() => useInView(ref));
     expect(FakeIntersectionObserver.instances).toHaveLength(0);
-    const first = document.body.appendChild(document.createElement('div'));
+    const first = document.createElement('div');
+    document.body.append(first);
     ref.current = first;
     rerender();
     act(() => latestObserver().report(first, true));
     expect(result.current).toBe(true);
     const old = latestObserver();
-    const second = document.body.appendChild(document.createElement('div'));
+    const second = document.createElement('div');
+    document.body.append(second);
     ref.current = second;
     rerender();
     expect(old.disconnected).toBe(true);
@@ -143,12 +147,14 @@ describe('useInView', () => {
   });
 
   it('UIC-MEASUREMENT-4.3 extends the scrolling container view by the scroll offset', () => {
-    const scroller = document.body.appendChild(document.createElement('div'));
+    const scroller = document.createElement('div');
+    document.body.append(scroller);
     scroller.style.overflowY = 'auto';
     Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 400 });
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 100 });
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 200 });
-    const element = scroller.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    scroller.append(element);
     const { result, rerender } = renderHook(
       ({ scrollOffset }: { scrollOffset?: number }) => useInView(element, { scrollOffset }),
       { initialProps: {} },
@@ -162,14 +168,15 @@ describe('useInView', () => {
     expect(result.current).toBe(true);
 
     scroller.remove();
-    document.body.appendChild(element);
+    document.body.append(element);
     rerender({ scrollOffset: -1 });
     expect(latestObserver().init).toEqual({ root: null, rootMargin: '0px 0px 0px 0px' });
     element.remove();
   });
 
   it('UIC-MEASUREMENT-4.3 follows the viewport dimensions when it resizes', () => {
-    const element = document.body.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    document.body.append(element);
     vi.stubGlobal('innerWidth', 800);
     vi.stubGlobal('innerHeight', 400);
     const { unmount } = renderHook(() => useInView(element, { scrollOffset: 0.5 }));
@@ -201,14 +208,16 @@ describe('useInView', () => {
         disconnect = disconnect;
       },
     );
-    const scroller = document.body.appendChild(document.createElement('div'));
+    const scroller = document.createElement('div');
+    document.body.append(scroller);
     scroller.style.overflowY = 'auto';
     Object.defineProperties(scroller, {
       scrollHeight: { configurable: true, value: 1000 },
       clientHeight: { configurable: true, value: 200 },
       clientWidth: { configurable: true, value: 400 },
     });
-    const element = scroller.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    scroller.append(element);
     const { result, unmount } = renderHook(() => useInView(element, { scrollOffset: 1 }));
     const old = latestObserver();
     expect(old.init?.rootMargin).toBe('0px 400px 200px 400px');

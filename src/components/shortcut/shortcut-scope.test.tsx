@@ -314,7 +314,8 @@ describe('ShortcutScope and useShortcut', () => {
   });
 
   it('UIC-SHORTCUT-4.5 keeps a scope in another document to that document', () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const inner = frame.contentDocument;
     if (!inner) throw new Error('No frame document');
     const ran = vi.fn();
@@ -349,7 +350,8 @@ describe('ShortcutScope and useShortcut', () => {
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(<Save />);
     expect(markup).toContain('aria-keyshortcuts="Control+S"');
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = markup;
     const hydrateErrors: unknown[] = [];
     let app: ReturnType<typeof hydrateRoot> | undefined;

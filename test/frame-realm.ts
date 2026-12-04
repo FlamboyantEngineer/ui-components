@@ -5,7 +5,8 @@ import { onTestFinished } from 'vitest';
 
 /** The globals of a new same-origin frame, removed when the test finishes. */
 export function createFrameRealm(): Window & typeof globalThis {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   onTestFinished(() => frame.remove());
   return frame.contentWindow as Window & typeof globalThis;
 }

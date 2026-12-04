@@ -181,9 +181,11 @@ describe('copyRichText', () => {
 
 /** A same-origin frame: a second window and document, as a popup rendered through a portal. */
 function openFrame() {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   const view = frame.contentWindow as Window & typeof globalThis;
-  const button = view.document.body.appendChild(view.document.createElement('button'));
+  const button = view.document.createElement('button');
+  view.document.body.append(button);
   return { view, button };
 }
 
@@ -263,7 +265,8 @@ describe('copyImage', () => {
   });
 
   it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     try {
       const view = frame.contentWindow as Window & typeof globalThis;
       const image = new view.Blob(['image'], { type: 'image/webp' });

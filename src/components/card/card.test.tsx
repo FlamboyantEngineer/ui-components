@@ -706,7 +706,8 @@ describe('CardGrid', () => {
         expect(onSelectionChange).toHaveBeenCalledTimes(notified);
 
         // Focus moved out of the grid stays where it went.
-        const outside = document.body.appendChild(document.createElement('button'));
+        const outside = document.createElement('button');
+        document.body.append(outside);
         outside.focus();
         rerender(grid({ virtualized: true }));
         expect(outside).toHaveFocus();

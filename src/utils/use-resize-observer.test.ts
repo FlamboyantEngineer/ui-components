@@ -138,7 +138,8 @@ test('UIC-MEASUREMENT-1.2 target functions swap elements, and no targets disconn
 
 test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and skips windows without an observer', async () => {
   const root = newRoot();
-  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
   const inner = requireDefined(iframe.contentDocument).body;
   class FrameObserver extends FakeObserver {}
   Object.defineProperty(requireDefined(iframe.contentWindow), 'ResizeObserver', {

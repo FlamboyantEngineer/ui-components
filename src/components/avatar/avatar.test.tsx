@@ -225,7 +225,8 @@ describe('Avatar', () => {
     const element = (
       <Avatar name="Maria Santos" src="/gone.png" onLoadingStatusChange={onLoadingStatusChange} />
     );
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(element);
     expect(host.querySelector('img')).toHaveAttribute('src', '/gone.png');
     let app: ReturnType<typeof hydrateRoot> | undefined;

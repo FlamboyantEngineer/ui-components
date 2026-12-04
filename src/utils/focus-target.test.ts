@@ -3,10 +3,12 @@ import { getDeepActiveElement, isFocusableElement, isFocused } from './focus-tar
 
 /** A same-origin frame with a button, appended to the page. */
 function createFrame() {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   const inner = frame.contentDocument?.body;
   if (!inner) throw new Error('No frame document');
-  const button = inner.appendChild(inner.ownerDocument.createElement('button'));
+  const button = inner.ownerDocument.createElement('button');
+  inner.append(button);
   return { frame, button };
 }
 
@@ -25,7 +27,8 @@ describe('focus targets', () => {
   });
 
   it('UIC-DIALOG-3.4 follows focus into a same-origin frame', () => {
-    const outside = document.body.appendChild(document.createElement('button'));
+    const outside = document.createElement('button');
+    document.body.append(outside);
     const { frame, button } = createFrame();
     outside.focus();
     expect(getDeepActiveElement()).toBe(outside);
@@ -35,10 +38,13 @@ describe('focus targets', () => {
     expect(getDeepActiveElement()).toBe(button);
   });
   it('UIC-FOCUS-SCOPE-2.8 follows focus into open shadow roots, also through a frame', () => {
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
-    const inner = shadow.appendChild(document.createElement('button'));
-    const other = shadow.appendChild(document.createElement('button'));
+    const inner = document.createElement('button');
+    shadow.append(inner);
+    const other = document.createElement('button');
+    shadow.append(other);
     inner.focus();
     expect(host).toHaveFocus();
     expect(getDeepActiveElement()).toBe(inner);

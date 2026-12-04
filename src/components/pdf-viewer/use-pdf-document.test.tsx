@@ -41,7 +41,8 @@ describe('PdfViewer document', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 opens URLs made in a same-origin frame as the same document', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const view = frame.contentWindow as Window & typeof globalThis;
     const address = () => new view.URL('/files/Report.pdf', 'https://example.test/');
     const { engine, update } = renderViewer({ source: address() });

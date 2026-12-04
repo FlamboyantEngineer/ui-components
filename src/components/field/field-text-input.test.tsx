@@ -145,11 +145,14 @@ describe('Field text input props', () => {
   it('UIC-FIELD-8.3 UIC-PORTAL-1.7 takes focus in another window from the element focused there before it mounts', () => {
     // A frame stands in for a popup window the host renders into through a portal container: it
     // keeps its own focused element while the script's document focuses another.
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = frame.contentDocument;
     if (!owner) throw new Error('The frame has no document');
-    const host = owner.body.appendChild(owner.createElement('div'));
-    const elsewhere = document.body.appendChild(document.createElement('button'));
+    const host = owner.createElement('div');
+    owner.body.append(host);
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
     const Popup = ({ field }: { field: boolean }) => (
       <PortalContainerProvider container={owner.body}>
         <button type="button">Open</button>
