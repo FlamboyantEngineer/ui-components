@@ -20,7 +20,7 @@ interface PdfRotationState<
   /** The open document as the reader turned it. */
   view: LoadedPdf<V, C> | null;
   /** Turns every page a quarter turn clockwise (90) or counterclockwise (-90). */
-  rotate(degrees: 90 | -90): void;
+  rotate: (degrees: 90 | -90) => void;
 }
 
 /** The document turned by `rotation` degrees clockwise: a quarter turn swaps each page's sides. */

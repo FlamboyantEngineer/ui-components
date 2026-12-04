@@ -115,7 +115,7 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
     setExpanded,
     navigation,
     /** A moved row goes to its other position; a row with child rows expands or collapses. */
-    onAction(key: Key) {
+    onAction: (key: Key) => {
       const row = index.byId.get(key);
       if (row?.counterpartId !== undefined) navigation.reveal(row.counterpartId);
       else if (row && row.children.length > 0) {
@@ -125,7 +125,7 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
       }
     },
     /** F7 steps to the next difference and Shift+F7 to the previous one. */
-    onItemKeyDown(_row: Row<T>, event: KeyboardEvent<HTMLElement>) {
+    onItemKeyDown: (_row: Row<T>, event: KeyboardEvent<HTMLElement>) => {
       if (event.key !== 'F7') return false;
       navigation.step(event.shiftKey ? -1 : 1);
       return true;

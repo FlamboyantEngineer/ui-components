@@ -121,7 +121,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     isDragAcceptable,
     receive,
     readDrop: receive,
-    onDragEnter(event: DragEvent) {
+    onDragEnter: (event: DragEvent) => {
       const items = readDraggedItems(event);
       const behavior = isMultiple ? 'all' : (props.multipleFileBehavior ?? 'first');
       setDragAcceptable(canAcceptDrag(items, rules, { held: readHeld(), behavior }));

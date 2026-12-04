@@ -64,11 +64,11 @@ export function useTreeCompareNavigation<T extends CompareTreeNode>(
   return {
     treeRef,
     reveal,
-    step(step: 1 | -1) {
+    step: (step: 1 | -1) => {
       const target = findNextChange(index, { from: currentKey.current, step });
       if (target) reveal(target.id);
     },
-    onFocus(event: FocusEvent<HTMLElement>) {
+    onFocus: (event: FocusEvent<HTMLElement>) => {
       const row = event.target.closest('[role="row"]');
       const key = row?.getAttribute('data-key');
       const focused =

@@ -66,7 +66,7 @@ function useActivityExpansion({
   const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setFocusWithin });
   return {
     isExpanded: isExpanded ?? choice ?? ((expandsAutomatically && isActive) || isFocusWithin),
-    onExpandedChange(next: boolean) {
+    onExpandedChange: (next: boolean) => {
       setChoice(next);
       onExpandedChange?.(next);
     },

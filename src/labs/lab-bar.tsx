@@ -86,7 +86,7 @@ function useBarState(initial: LabSettings, onChange: (settings: LabSettings) => 
       if (next === 'custom') commitUrl();
       else commit({ ...settings, stylesheet: { kind: next } });
     },
-    commitAttribute() {
+    commitAttribute: () => {
       const name = attribute.trim() || DEFAULT_THEME_ATTRIBUTE;
       if (!isValidThemeAttribute(name)) {
         setAttribute(settings.themeAttribute);

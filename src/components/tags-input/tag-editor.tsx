@@ -42,9 +42,9 @@ export interface TagEditing {
 
 interface TagEditorProps {
   edit: TagEdit;
-  onDraftChange(draft: string): void;
+  onDraftChange: (draft: string) => void;
   /** Ends the edit, `byKey` for Enter and Escape; `true` once it has ended. */
-  onFinish(options: { accept: boolean; byKey: boolean }): boolean;
+  onFinish: (options: { accept: boolean; byKey: boolean }) => boolean;
   isInvalid: boolean;
   /** The field's description and message ids, which describe the editor too. */
   describedBy: string | undefined;

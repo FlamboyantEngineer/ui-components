@@ -25,7 +25,7 @@ interface ConditionBuilderContextValue {
   validate: ConditionRuleValidator | undefined;
   actions: ConditionBuilderActions;
   /** The element id of a node, or of a group's add-rule button. */
-  elementId(id: string, part?: 'add'): string;
+  elementId: (id: string, part?: 'add') => string;
   /** Rules and nested groups show their menu buttons, not only their context menus. */
   showActionButtons: boolean;
   menuIcons: ConditionMenuIcons | undefined;

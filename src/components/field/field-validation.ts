@@ -44,7 +44,7 @@ export interface FieldReveal {
   /** Focus has left the field. */
   touch: () => void;
   /** The value changed through the field. */
-  markChanged(): void;
+  markChanged: () => void;
   /** Shows the validation now, whatever the mode. */
   revealValidation: () => void;
 }

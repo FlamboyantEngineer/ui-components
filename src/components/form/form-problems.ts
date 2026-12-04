@@ -15,7 +15,7 @@ export interface FormProblem {
   label: string;
   issue: FieldIssue;
   /** Moves focus to the field's control. */
-  focus(): void;
+  focus: () => void;
 }
 
 /** The fields' problems in document order, and a subscription to their changes. */

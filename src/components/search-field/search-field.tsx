@@ -114,7 +114,15 @@ const hooks = createHooks(
  * The clear button. React Aria's own clear button is left out of the tab order and moves focus as a
  * press starts, which a keyboard press cannot survive, so this one stays outside its context.
  */
-function ClearButton({ label, text, onPress }: { label: string; text?: string; onPress(): void }) {
+function ClearButton({
+  label,
+  text,
+  onPress,
+}: {
+  label: string;
+  text?: string;
+  onPress: () => void;
+}) {
   const shared = { className: hooks.slotClass('clear'), size: 'xs' as const, onPress };
   return (
     <ButtonContext value={null}>

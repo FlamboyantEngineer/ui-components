@@ -90,7 +90,7 @@ interface RevealButtonProps {
   label: string;
   isRevealed: boolean;
   isDisabled: boolean;
-  onChange(isRevealed: boolean): void;
+  onChange: (isRevealed: boolean) => void;
 }
 
 interface TextFieldFrameProps {

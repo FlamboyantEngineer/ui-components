@@ -12,7 +12,7 @@ import { pdfViewerHooks as hooks } from './styling-hooks.js';
 interface PdfViewerFrameProps<V extends PdfViewport, C extends PdfTextContent> {
   children: ReactNode;
   sidebar?: Omit<PdfViewerSidebarProps<V, C>, 'id' | 'width'> | undefined;
-  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 const minSidebarWidth = 120;

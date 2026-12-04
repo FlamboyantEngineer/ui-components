@@ -59,7 +59,7 @@ interface ScrollAnchorOptions extends UsePdfPagesOptions {
   elements: NearPages['elements'];
   nearPages: NearPages['nearPages'];
   /** Reports the page the reader is on whenever the anchor is recorded. */
-  onPageChange(pageIndex: number): void;
+  onPageChange: (pageIndex: number) => void;
 }
 
 function measureAnchor(
