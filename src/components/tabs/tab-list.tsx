@@ -12,6 +12,7 @@ import {
   useSlottedContext,
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
@@ -132,7 +133,7 @@ const indicatorSelector = `.${hooks.slotClass('indicator')}`;
 
 /** Whether a key went to a tab, rather than to a field inside one. */
 function isTabKey(event: KeyboardEvent<HTMLElement>) {
-  return (event.target as Element).getAttribute('role') === 'tab';
+  return isElement(event.target) && event.target.getAttribute('role') === 'tab';
 }
 
 /**

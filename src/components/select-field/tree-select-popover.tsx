@@ -5,6 +5,7 @@ import type { Key, Selection } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Dialog } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { usePickerVirtualized } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
@@ -88,7 +89,8 @@ function handleDialogKey(
   onClose: () => void,
 ) {
   if (isComposingKey(event.nativeEvent)) return;
-  const isInSearch = (event.target as Element).closest(`.${hooks.slotClass('search')}`) !== null;
+  const isInSearch =
+    isElement(event.target) && event.target.closest(`.${hooks.slotClass('search')}`) !== null;
   if (event.key === 'ArrowDown' && isInSearch) {
     event.preventDefault();
     tree?.querySelector<HTMLElement>('[role="row"]')?.focus();

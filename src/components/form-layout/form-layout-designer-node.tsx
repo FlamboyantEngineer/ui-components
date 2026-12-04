@@ -4,6 +4,7 @@ import { createContext, type KeyboardEvent, type MouseEvent, use, useRef } from 
 import { CloseGlyph, DragHandleGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import { formLayoutColumnsStyle, renderFormLayoutBody } from './form-layout.js';
@@ -124,7 +125,10 @@ function createNodeKeyHandler(
 
 /** Selects the node a click lands in, not a container around it. */
 function selectOwnClick(event: MouseEvent<HTMLDivElement>, select: () => void) {
-  if ((event.target as Element).closest(`.${hooks.slotClass('node')}`) === event.currentTarget) {
+  if (
+    isElement(event.target) &&
+    event.target.closest(`.${hooks.slotClass('node')}`) === event.currentTarget
+  ) {
     select();
   }
 }

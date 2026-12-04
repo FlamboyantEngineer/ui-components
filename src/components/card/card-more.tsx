@@ -7,6 +7,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
@@ -104,7 +105,8 @@ export function useMoreEscape(more: CardMore, ids: Record<MovableRegion | 'more'
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'Escape' || !more.isOpen) return;
     if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
-    const target = event.target as HTMLElement;
+    const target = event.target;
+    if (!isElement(target)) return;
     const region = target.closest<HTMLElement>('[data-moved]');
     if (!region || !Object.values(ids).includes(region.id)) return;
     event.preventDefault();

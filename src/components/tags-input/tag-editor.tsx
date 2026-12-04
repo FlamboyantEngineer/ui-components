@@ -12,6 +12,7 @@ import {
 import { useUiStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { FieldIssue } from '../field/field.js';
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
@@ -174,7 +175,8 @@ export function useTagEditorControl(options: {
   const open = (row: Element | null) =>
     row !== null && editing !== null && editing.open(readRows().indexOf(row as HTMLElement));
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const target = event.target as Element;
+    const target = event.target;
+    if (!isElement(target)) return;
     const isEditKey = event.key === 'Enter' || event.key === 'F2';
     if (!isEditKey || !target.matches('[role="row"]') || !open(target)) {
       onTagKeyDownCapture(event);
@@ -184,7 +186,7 @@ export function useTagEditorControl(options: {
     event.stopPropagation();
   };
   const onDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    open((event.target as Element).closest('[role="row"]'));
+    open(isElement(event.target) ? event.target.closest('[role="row"]') : null);
   };
   const edit = editing?.edit ?? null;
   const renderEditor =

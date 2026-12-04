@@ -14,6 +14,7 @@ import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import { createValueStore, type ValueStore } from '../../utils/value-store.js';
@@ -94,7 +95,8 @@ function toFontStyle(font: CharacterFont): CSSProperties | undefined {
 function useMoveToGrid() {
   const gridRef = useRef<HTMLDivElement>(null);
   const moveToGrid = (event: KeyboardEvent<HTMLElement>) => {
-    const target = event.target as Element;
+    const target = event.target;
+    if (!isElement(target)) return;
     if (event.key !== 'ArrowDown' || isComposingKey(event.nativeEvent)) return;
     if (!target.closest(`.${hooks.slotClass('search')}`)) return;
     event.preventDefault();
