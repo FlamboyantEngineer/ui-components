@@ -344,6 +344,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder<Task>({
         rows: tasks,
+        topLevelRows: tasks,
         reorder: { canMove: (row) => !row.isPinned, onMove },
         isRowDisabled: (row) => disabled.has(row.id),
       }),
@@ -387,6 +388,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder({
         rows: [{ id: 'a b' }, { id: 1 }],
+        topLevelRows: [],
         reorder: { onMove() {} },
         isRowDisabled: () => false,
       }),

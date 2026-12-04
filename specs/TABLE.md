@@ -137,10 +137,12 @@ The table shall derive the rows it presents in three steps, each kept for one ta
 
 Measured with React rendering the table's row hook in the unit test environment, with a search query and a sorted column: for 20,000 flat rows a sort change went from 250 to 300 ms, 20,000 `getChildRows` calls and 20,000 reads of each searched column to 4 to 76 ms with none of them; for 5,000 rows of four nested rows each, from 270 to 340 ms and 25,000 `getChildRows` calls to 1 to 6 ms with none. Sorting still reads each sorted value once per row.
 
+Filtering and sorting keep a row's node, the object React Aria caches its drawn row by, whenever the row keeps its children in the same order, so a sort or filter does not draw a kept row again for a new node, and a table that does not reorder neither indexes its rows for reordering nor makes its rows' movability depend on the sorted or filtered rows. Cells of a column without `renderCell`, `renderEditor` or `allowsEditing` hold plain text, skip the cell element that hands focus from a control to the grid, and pass React Aria one content element instead of a function when they draw no drag handle or expand button. Measured in a production build, a 10,000-row virtualized table went from 1,040 to 1,370 ms to about 380 ms for the first sort click (about 730 ms for the second, which reverses every row) and from 340 ms to about 80 ms for a key typed in its search box; the rest is React Aria building its collection again.
+
 With no pinned keys the initial derivation reads each row's ID once to build its node, including when the caller supplies the current page. When the current page contains every presented row, the page and full view share the nodes and rows.
 
-Implementation: `src/components/table/use-table-rows.ts`
-Verification: `src/components/table/table-derivations.test.tsx`, `src/components/table/use-table-rows.test.tsx`
+Implementation: `src/components/table/use-table-rows.ts`, `src/components/table/table-tree.ts`, `src/components/table/table-data-cell.tsx`, `src/components/table/use-table-reorder.tsx`
+Verification: `src/components/table/table-derivations.test.tsx`, `src/components/table/use-table-rows.test.tsx`, `src/components/table/table-tree.test.ts`
 
 ## UIC-TABLE-3 - Selection and row actions
 

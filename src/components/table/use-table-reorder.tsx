@@ -65,6 +65,11 @@ export interface TableReorder<T> {
 
 interface ReorderSnapshot<T> {
   rows: readonly T[];
+  /**
+   * The top-level rows that may move wherever they are drawn: the caller's, pinned ones aside. A new
+   * sort or filter keeps them, so the cells' movability check stays the same function.
+   */
+  topLevelRows: readonly T[];
   reorder: TableReorderOptions<T> | undefined;
   /** Whether a row is disabled, which keeps it from moving. */
   isRowDisabled: (row: T) => boolean;
@@ -185,7 +190,12 @@ function createDragPreview<T extends TableRow>(snapshot: ReorderSnapshot<T>) {
  */
 export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>): TableReorder<T> {
   const { reorder, isRowDisabled } = snapshot;
-  const index = useMemo(() => indexRows(snapshot.rows), [snapshot.rows]);
+  // A table that does not reorder reads no index, so a new sort or filter builds none.
+  const isReordering = reorder !== undefined;
+  const index = useMemo(
+    () => indexRows(isReordering ? snapshot.rows : []),
+    [isReordering, snapshot.rows],
+  );
   const indexed = { ...snapshot, index };
   const dragAndDrop = useReorderDragAndDrop<TableMove>({
     resolveMove: (target, keys) => resolveDrop(indexed, target, keys),
@@ -194,8 +204,9 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
     renderDropIndicator,
     renderDragPreview: createDragPreview(snapshot),
   });
-  // Only the top-level rows of the page move, so nested rows draw disabled handles.
-  const topLevel = useMemo(() => new Set(snapshot.rows), [snapshot.rows]);
+  // Only top-level rows move, so nested rows draw disabled handles. A drawn top-level row is on the
+  // current page, so the caller's rows answer as the page's would, through sorts and filters.
+  const topLevel = useMemo(() => new Set(snapshot.topLevelRows), [snapshot.topLevelRows]);
   const isMovable = useCallback(
     (row: T) => topLevel.has(row) && canMoveRow(reorder, row) && !isRowDisabled(row),
     [topLevel, reorder, isRowDisabled],
