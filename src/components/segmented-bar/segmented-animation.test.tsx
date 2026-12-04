@@ -1,24 +1,22 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry,IntersectionObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedBar, type SegmentedBarShape } from './segmented-bar.js';
 
-class VisibilityObserver {
+class VisibilityObserver extends IntersectionObserverStub {
   static instances: VisibilityObserver[] = [];
   target: Element | null = null;
-  constructor(private readonly callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback) {
+    super(callback);
     VisibilityObserver.instances.push(this);
   }
-  observe(target: Element) {
+  override observe(target: Element) {
     this.target = target;
   }
-  disconnect() {}
   report(isIntersecting: boolean) {
-    this.callback(
-      [{ target: this.target, isIntersecting } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+    if (this.target) this.callback([intersectionEntry(this.target, isIntersecting)], this);
   }
 }
 

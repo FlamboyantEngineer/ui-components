@@ -8,6 +8,7 @@ import {
   expectReplacedValueDropsCompletions,
 } from '../../../test/completion-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import {
   type Completion,
   type Completions,
@@ -315,8 +316,7 @@ describe('CodeEditor', () => {
     class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
-        const entry = { target: element, contentRect: { width: 320, height: 80 } };
-        this.callback([entry as unknown as ResizeObserverEntry], this);
+        this.callback([resizeEntry(element, { width: 320, height: 80 })], this);
       }
       unobserve() {}
       disconnect() {}
