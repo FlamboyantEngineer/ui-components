@@ -4,6 +4,7 @@
 // it as if it sat there, through focus guards in place and at both ends of the portal wrapper.
 
 import { type FocusEvent, type ReactNode, type RefObject, useMemo, useRef } from 'react';
+import { nodeOf } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { isSameRadioGroup, listTabStops, type TabDirection } from '../../utils/tabbable.js';
 
@@ -207,7 +208,7 @@ function isPlainTab(event: KeyboardEvent): boolean {
 function onTabKeyDown(event: KeyboardEvent) {
   restoreTabOrder();
   if (!isPlainTab(event)) return;
-  const owner = getOwnerDocument(event.currentTarget as Node | null);
+  const owner = getOwnerDocument(nodeOf(event.currentTarget));
   // The page's tab sequence is walked from the document's own focused element, a shadow host for
   // focus inside one, as the browser's sequential navigation does.
   // eslint-disable-next-line no-restricted-syntax

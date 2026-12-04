@@ -4,6 +4,7 @@
 
 import { type FocusEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isFocusLost } from '../../utils/focus-target.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
 
 interface FieldFocusOptions {
@@ -75,7 +76,7 @@ export function useFieldFocus(options: FieldFocusOptions): FieldFocus {
     },
     onBlur: (event) => {
       const root = getRoot();
-      const next = event.relatedTarget as Node | null;
+      const next = nodeOf(event.relatedTarget);
       if (next && root?.contains(next)) return;
       const view = root?.ownerDocument.defaultView;
       if (!next || !view) return leave();

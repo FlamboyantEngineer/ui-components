@@ -14,7 +14,7 @@ import { useUiStrings } from '../../core/provider.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isHTMLElement, nodeOf } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { armElementDrag } from '../../utils/pointer-drag.js';
 import { useDragType } from '../../utils/use-drag-type.js';
@@ -170,7 +170,7 @@ export function useFileRowDrag({
   const { draggable: _draggable, ...rowDragProps } = dragProps;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
     const delta = moveKeys[event.key];
-    const isOwn = event.currentTarget.contains(event.target as Node);
+    const isOwn = event.currentTarget.contains(nodeOf(event.target));
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A text control in the row's actions keeps the chord for its caret.
     if (isEditableTarget(event.target) || isDisabled) return;

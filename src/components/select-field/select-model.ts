@@ -4,6 +4,7 @@ import { type KeyboardEvent, type Ref, useId, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { type FieldState, flattenPickerItems } from '../field/field.js';
@@ -51,7 +52,7 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
   if (event.key.length !== 1 || event.key === ' ') return false;
   if (event.ctrlKey || event.metaKey || event.altKey || isComposingKey(event.nativeEvent))
     return false;
-  return event.currentTarget.contains(event.target as Node);
+  return event.currentTarget.contains(nodeOf(event.target));
 }
 
 // One empty set for every list that blocks nothing, so the rows that depend on it stay cached.

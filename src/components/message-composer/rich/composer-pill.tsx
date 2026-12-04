@@ -10,6 +10,7 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import { createContext, useContext, useMemo, useRef } from 'react';
 import { mergeClassNames } from '../../../core/hooks.js';
+import { nodeOf } from '../../../utils/is-element.js';
 import { mergeRefs } from '../../../utils/merge-props.js';
 import { Icon, toIconProps } from '../../icon/icon.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -86,7 +87,7 @@ function ComposerPill({ nodeProps, ref, className, ...props }: NodeViewComponent
   // The editor leaves events in a chip to it, so its link and remove button take presses and keys.
   useStopEvent(
     (_view, event) =>
-      kind === 'reference' && (element.current?.contains(event.target as Node | null) ?? false),
+      kind === 'reference' && (element.current?.contains(nodeOf(event.target)) ?? false),
   );
   const refs = useMemo(() => mergeRefs(element, ref), [ref]);
   const { trigger } = nodeProps.node.attrs as PillAttributes;

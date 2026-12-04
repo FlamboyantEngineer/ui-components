@@ -8,6 +8,7 @@ import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -117,7 +118,7 @@ export function StepRow(props: StepRowProps) {
     const delta = moveKeys[event.key];
     // Keys from an open menu reach the step through its portal; only the step's own keys move it,
     // and never while an input method in a field owns them.
-    const isOwn = event.currentTarget.contains(event.target as Node);
+    const isOwn = event.currentTarget.contains(nodeOf(event.target));
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A step's text field keeps the chord for its caret (Option+Arrow moves by paragraph).
     if (isEditableTarget(event.target)) return;
