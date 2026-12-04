@@ -214,7 +214,7 @@ describe('SegmentedChoice', () => {
     expectHooksMatchSpec(document.body, 'SEGMENTED-CHOICE', { callerAttributes: ['data-sample'] });
   });
 
-  it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop with arrow-key focus and Space or Enter to pick', async () => {
+  it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop whose arrow keys pick, as a radio group', async () => {
     const onChange = vi.fn();
     render(
       <>
@@ -228,13 +228,77 @@ describe('SegmentedChoice', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
-    expect(onChange).not.toHaveBeenCalled();
-    await userEvent.keyboard(' ');
-    expect(onChange).toHaveBeenLastCalledWith('week');
-    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('week');
+    await userEvent.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith('month');
+    // Space or Enter on the picked segment, and an arrow past the last one, change nothing.
+    await userEvent.keyboard(' {Enter}{ArrowRight}');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onChange).toHaveBeenLastCalledWith('week');
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-2.1 moves focus only with the arrows of a multiple choice, and reads only while read-only', async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <SegmentedChoice
+        aria-label="Days"
+        selectionMode="multiple"
+        options={views}
+        defaultValue={['day']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith(['day', 'week']);
+    unmount();
+
+    onChange.mockClear();
+    render(
+      <SegmentedChoice
+        aria-label="View"
+        options={views}
+        value="day"
+        isReadOnly
+        onChange={onChange}
+      />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-2.1 enters a single choice on its picked segment, and a multiple one on the first', async () => {
+    const { unmount } = render(
+      <SegmentedChoice aria-label="View" options={views} defaultValue="month" />,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
+    unmount();
+
+    render(
+      <SegmentedChoice
+        aria-label="Days"
+        selectionMode="multiple"
+        options={views}
+        defaultValue={['month']}
+      />,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Day' })).toHaveFocus();
   });
 
   it('UIC-SEGMENTED-CHOICE-2.1 mirrors the arrow keys in right-to-left locales', async () => {
@@ -352,6 +416,8 @@ describe('SegmentedChoice', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('month');
+    onChange.mockClear();
     await userEvent.click(screen.getByRole('radio', { name: 'Week' }));
     expect(onChange).not.toHaveBeenCalled();
   });
