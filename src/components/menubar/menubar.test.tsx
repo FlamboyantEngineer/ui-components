@@ -79,7 +79,7 @@ function Controlled() {
           </MenuSection>
         </MenubarMenu>
       </Menubar>
-      <output>{[...modes].join(',')}</output>
+      <output>{Array.from(modes).join(',')}</output>
     </>
   );
 }

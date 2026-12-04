@@ -193,7 +193,7 @@ describe('CompletionList', () => {
     const onActiveKeyChange = vi.fn();
     render(<Harness onActiveKeyChange={onActiveKeyChange} />);
     const jon = await screen.findByRole('option', { name: 'Jon Berg' });
-    if (typeof globalThis.PointerEvent !== 'undefined') {
+    if ('PointerEvent' in globalThis) {
       // eslint-disable-next-line testing-library/prefer-user-event -- Layout emits entry beneath a stationary mouse without the move that user.hover includes.
       fireEvent.pointerOver(jon, { pointerType: 'mouse' });
     } else {

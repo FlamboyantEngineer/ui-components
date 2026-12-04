@@ -86,8 +86,8 @@ function confirmationMessage(): ChatMessageData {
     },
     [[ana.id, '@Ana Lopez']],
   );
-  const shared = ['harbour', 'tower', 'pdf'];
-  const attachments = tripAttachments.filter((entry) => shared.includes(entry.id));
+  const shared = new Set(['harbour', 'tower', 'pdf']);
+  const attachments = tripAttachments.filter((entry) => shared.has(entry.id));
   return { ...message, parts: [...message.parts, { type: 'files', attachments }] };
 }
 

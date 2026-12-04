@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { Combobox, type ComboboxLoader, type ComboboxPage } from './combobox.js';
 
 type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
@@ -14,7 +15,7 @@ function stubObservers(): Observed[] {
   return observers;
 }
 
-const input = () => screen.getByRole('combobox') as HTMLInputElement;
+const input = () => elementOf(screen.getByRole('combobox'), 'HTMLInputElement');
 const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
 const page = (labels: string[], cursor?: string): ComboboxPage => ({
   items: labels.map((label) => ({ id: label, label })),

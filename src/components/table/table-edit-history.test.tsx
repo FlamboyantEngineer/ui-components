@@ -45,7 +45,10 @@ function Sheet({ history: historyOptions, onBatch, ...props }: SheetProps) {
     setRows((current) =>
       current.map((row) => {
         const changes = edits.filter((edit) => edit.row.id === row.id);
-        return changes.reduce((next, edit) => ({ ...next, [edit.columnId]: edit.value }), row);
+        return changes.reduce(
+          (next, edit) => Object.assign(next, { [edit.columnId]: edit.value }),
+          { ...row },
+        );
       }),
     );
   };

@@ -32,7 +32,7 @@ const startsWithCombiningMark = /^\p{M}/u;
 const characterCluster =
   /[\u1100-\u1112][\u1161-\u1175][\u11a8-\u11c2]?|[\uac00-\ud7a3][\u11a8-\u11c2]|\P{M}\p{M}*|\p{M}+/gsu;
 /** Text whose clusters are single ASCII characters, which fold by case and separators alone. */
-const asciiText = /^[\0-\x7f]*$/;
+const asciiText = /^[\0-\u007F]*$/;
 
 /** The code point that ends right before `index`, keeping a surrogate pair whole. */
 function characterBefore(text: string, index: number): string | undefined {
@@ -54,7 +54,7 @@ function isWordCharacter(character: string | undefined): boolean {
  */
 export function isWordMatchAt(text: string, index: number, term: string): boolean {
   if (index < 0 || isWordCharacter(characterBefore(text, index))) return false;
-  if ([...term].length >= wordPrefixMinLength) return true;
+  if (Array.from(term).length >= wordPrefixMinLength) return true;
   return !isWordCharacter(text.slice(index + term.length, index + term.length + 2));
 }
 

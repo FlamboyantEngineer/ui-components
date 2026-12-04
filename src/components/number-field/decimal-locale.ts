@@ -30,8 +30,8 @@ function getSymbols(locale: string): DecimalSymbols {
   const symbols = {
     decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
     group: parts.find((part) => part.type === 'group')?.value ?? ',',
-    digits: [...'0123456789'].map(
-      (_, digit) => [...digitText].at(digit === 0 ? -1 : digit - 1) ?? '',
+    digits: Array.from('0123456789').map(
+      (_, digit) => Array.from(digitText).at(digit === 0 ? -1 : digit - 1) ?? '',
     ),
   };
   symbolCache.set(locale, symbols);
@@ -79,6 +79,8 @@ export function formatLocaleDecimal(
   const { decimal, digits } = getSymbols(locale);
   // The exact integer text, so `-0` (the whole part of `-0.5`) keeps its sign.
   const integer = getNumberFormat(locale, { useGrouping }).format(whole as `${number}`);
-  const fractionText = [...padded].map((digit) => digits[Number(digit)] ?? digit).join('');
+  const fractionText = Array.from(padded)
+    .map((digit) => digits[Number(digit)] ?? digit)
+    .join('');
   return normalizeIntlSpaces(`${integer}${padded ? `${decimal}${fractionText}` : ''}`);
 }

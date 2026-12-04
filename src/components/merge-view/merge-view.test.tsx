@@ -11,6 +11,7 @@ import { formatMessage } from '../../core/message-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { MergeView } from './merge-view.js';
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real formatter, unchanged, to count the messages a render formats; nothing is replaced.
 vi.mock('../../core/message-format.js', async (importOriginal) => {
   const actual = await importOriginal<typeof messageFormat>();
   return { ...actual, formatMessage: vi.fn(actual.formatMessage) };

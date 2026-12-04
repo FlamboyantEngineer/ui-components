@@ -8,6 +8,7 @@ describe('default strings (UIC-PROVIDER-3.1)', () => {
   it('compiles the English text on first use, not when the library loads', async () => {
     vi.resetModules();
     let reads = 0;
+    // oxlint-disable-next-line anti-slop/no-module-mocking -- wraps the real English strings, unchanged, to count reads and show they compile on first use; nothing is replaced.
     vi.doMock('./locales/index.js', async (load) => {
       const actual = await load<typeof Locales>();
       const en = new Proxy(actual.en, {

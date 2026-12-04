@@ -66,6 +66,7 @@ describe('renderMathElement', () => {
 
   it('UIC-MATH-PREVIEW-3.2 fails gracefully when KaTeX is not installed', async () => {
     vi.resetModules();
+    // oxlint-disable-next-line anti-slop/no-module-mocking -- simulates the optional KaTeX peer being absent; no seam can uninstall a package.
     vi.doMock('katex', () => {
       throw new Error('Cannot find package katex');
     });

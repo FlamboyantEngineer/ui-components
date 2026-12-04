@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { CodeEditor } from './code-editor.js';
 
 const source = ['let a = (1)', 'let b = 2', 'let c = 3', 'let d = 4'].join('\n');
@@ -73,7 +73,7 @@ describe('highlighted copy', () => {
   it('UIC-CODE-EDITOR-1.2 draws again only the line a key edits', async () => {
     const user = userEvent.setup();
     const { container } = render(<Editor />);
-    const input = screen.getByRole('textbox', { name: 'Source' }) as HTMLTextAreaElement;
+    const input = elementOf(screen.getByRole('textbox', { name: 'Source' }), 'HTMLTextAreaElement');
     await user.click(input);
     input.setSelectionRange(source.indexOf('2') + 1, source.indexOf('2') + 1);
     expect(await changedLines(container, () => user.keyboard('5'))).toEqual([
@@ -88,7 +88,7 @@ describe('highlighted copy', () => {
   it('UIC-CODE-EDITOR-1.2 UIC-CODE-EDITOR-6.5 draws nothing again for a caret move, and only the lines of a moved bracket mark', async () => {
     const user = userEvent.setup();
     const { container } = render(<Editor />);
-    const input = screen.getByRole('textbox', { name: 'Source' }) as HTMLTextAreaElement;
+    const input = elementOf(screen.getByRole('textbox', { name: 'Source' }), 'HTMLTextAreaElement');
     await user.click(input);
     input.setSelectionRange(source.length, source.length);
     await user.keyboard('{ArrowLeft}');

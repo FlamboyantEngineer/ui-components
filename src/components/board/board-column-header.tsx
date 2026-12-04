@@ -53,7 +53,7 @@ const columnShortcuts = 'Alt+ArrowLeft Alt+ArrowRight';
 
 /** A `<button>` that publishes the column's move keys. */
 const renderWithShortcuts = (domProps: ComponentProps<'button'>) => (
-  <button {...domProps} aria-keyshortcuts={columnShortcuts} />
+  <button type="button" {...domProps} aria-keyshortcuts={columnShortcuts} />
 );
 
 const isEmptyNode = (node: ReactNode) => node === undefined || node === null || node === false;

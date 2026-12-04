@@ -1,22 +1,7 @@
-import { render } from '@testing-library/react';
-import { createElement } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import type * as TableModule from '../table/table.js';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
 import { Timeline, type TimelineItem, type TimelineRow } from './timeline.js';
-
-const tableProps = vi.hoisted(() => [] as Array<Record<string, unknown>>);
-
-// Records the props each render hands the Table, to compare their identities.
-vi.mock('../table/table.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof TableModule>();
-  return {
-    ...actual,
-    Table: (props: Parameters<typeof actual.Table>[0]) => {
-      tableProps.push(props as unknown as Record<string, unknown>);
-      return createElement(actual.Table, props);
-    },
-  };
-});
 
 const rows: TimelineRow[] = [
   { id: 'survey', label: 'Survey' },
@@ -46,17 +31,16 @@ const tree = (selected: string[]) => (
 );
 
 describe('Timeline table identity', () => {
-  it('UIC-TIMELINE-3.2 keeps the columns and rows it hands the table across a selection change', () => {
+  it('UIC-TIMELINE-3.2 keeps the columns and rows it hands the table, so a selection change redraws no row', async () => {
     const { rerender } = render(tree([]));
-    const first = tableProps.at(-1);
-    rerender(tree(['walls']));
-    const last = tableProps.at(-1);
-    expect(last?.selectedKeys).not.toBe(first?.selectedKeys);
-    expect(last?.columns).toBe(first?.columns);
-    expect(last?.rows).toBe(first?.rows);
-    expect((last?.rows as Array<{ id: string }>).map((row) => row.id)).toEqual([
-      'measure',
-      'walls',
-    ]);
+    const selected = await countCommits(() => {
+      rerender(tree(['walls']));
+    });
+    expect(selected.drawn).not.toHaveProperty('TableDataRow');
+    expect(selected.drawn).not.toHaveProperty('TableDataCell');
+    expect(screen.getByRole('row', { name: /Raise walls/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

@@ -171,7 +171,7 @@ describe('StateMachineSequence sequence tooltips', () => {
       .getAttribute('aria-describedby');
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(() => {
+    await act(async () => {
       root = hydrateRoot(host, machine);
     });
     expect(errors).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('StateMachineSequence sequence tooltips', () => {
       'aria-describedby',
       before,
     );
-    await act(() => root?.unmount());
+    await act(async () => root?.unmount());
     host.remove();
   });
 });

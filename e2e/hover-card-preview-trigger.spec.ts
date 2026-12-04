@@ -57,7 +57,7 @@ test.describe('Preview Trigger lab', () => {
       await expect(sentence.locator('[data-lab-inline-name]')).toHaveCount(3);
       const shifts = await sentence.evaluate((paragraph) => {
         const charRects = (node: Text) =>
-          [...node.data].flatMap((character, index) => {
+          Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];
             const range = document.createRange();
             range.setStart(node, index);

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { appendElement } from '../../test/elements.js';
 import { DOWNLOAD_URL_LIFETIME, downloadBlob, downloadUrl } from './download.js';
 
 const clicks: Array<{ href: string; download: string; hidden: boolean; attached: boolean }> = [];
@@ -77,7 +78,7 @@ describe('downloadUrl', () => {
   describe('under a base element', () => {
     let base: HTMLBaseElement;
     beforeEach(() => {
-      base = document.head.appendChild(document.createElement('base'));
+      base = appendElement(document.head, 'base');
     });
     afterEach(() => base.remove());
 

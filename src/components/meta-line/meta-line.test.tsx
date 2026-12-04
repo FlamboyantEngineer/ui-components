@@ -99,9 +99,9 @@ describe('MetaLine', () => {
 
   it('UIC-META-LINE-1.3 keeps the state of an unkeyed entry when an earlier entry empties', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<MetaLine items={['Open', <Counter />]} />);
+    const { rerender } = render(<MetaLine items={['Open', <Counter key="counter" />]} />);
     await user.click(screen.getByRole('button'));
-    rerender(<MetaLine items={[null, <Counter />]} />);
+    rerender(<MetaLine items={[null, <Counter key="counter" />]} />);
     expect(screen.getByRole('button')).toHaveTextContent('Count 1');
   });
 

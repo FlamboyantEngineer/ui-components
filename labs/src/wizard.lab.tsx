@@ -13,13 +13,13 @@ interface Project {
   members: string;
 }
 
-const takenNames = ['apollo', 'atlas'];
+const takenNames = new Set(['apollo', 'atlas']);
 
 /** Answers like a server would, after a short wait. */
 function checkName(name: string): Promise<true | string> {
   return new Promise((resolve) => {
     setTimeout(() => {
-      resolve(takenNames.includes(name.trim().toLowerCase()) ? `“${name}” is taken.` : true);
+      resolve(takenNames.has(name.trim().toLowerCase()) ? `“${name}” is taken.` : true);
     }, 600);
   });
 }

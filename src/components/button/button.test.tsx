@@ -508,7 +508,7 @@ describe('Button', () => {
         onPress={onPress}
         render={(props, state) => {
           states.push(state.isHovered, state.isPressed, state.isFocusVisible, state.isPending);
-          return <button {...mergeProps(props, { 'data-caller': 'yes' })} />;
+          return <button type="button" {...mergeProps(props, { 'data-caller': 'yes' })} />;
         }}
       >
         Bold

@@ -127,7 +127,7 @@ describe('ExpressionField', () => {
     await user.keyboard('{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith(exact);
     expect(input).toHaveValue(exact);
-    const form = screen.getByRole('form', { name: 'Sample' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Sample' }), 'HTMLFormElement');
     expect(new FormData(form).get('tolerance')).toBe(exact);
   });
 

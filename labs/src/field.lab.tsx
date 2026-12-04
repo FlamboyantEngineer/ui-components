@@ -41,7 +41,7 @@ const modes = [
   'submit',
 ] as const satisfies readonly FieldValidationMode[];
 
-const takenHandles = ['ada', 'grace'];
+const takenHandles = new Set(['ada', 'grace']);
 
 /** A server check that answers after 500 ms: ada and grace are taken. */
 function checkHandle(value: string, signal: AbortSignal): Promise<FieldIssues> {
@@ -49,7 +49,7 @@ function checkHandle(value: string, signal: AbortSignal): Promise<FieldIssues> {
   if (value.trim().includes(' ')) throw new Error('No request for a handle with a space.');
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
-      const isTaken = takenHandles.includes(value.trim().toLowerCase());
+      const isTaken = takenHandles.has(value.trim().toLowerCase());
       resolve(isTaken ? { severity: 'error', message: `${value.trim()} is taken.` } : null);
     }, 500);
     signal.addEventListener('abort', () => clearTimeout(timer));

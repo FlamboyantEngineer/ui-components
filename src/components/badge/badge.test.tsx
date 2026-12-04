@@ -295,9 +295,11 @@ describe('Badge', () => {
       </Badge>,
     );
     const status = htmlElement(container.firstElementChild);
-    expect(
-      Array.from(status.children, (node) => node.classList[node.classList.length - 1]),
-    ).toEqual(['ui-badge__dot', 'ui-badge__start-icon', 'ui-badge__label']);
+    expect(Array.from(status.children, (node) => [...node.classList].at(-1))).toEqual([
+      'ui-badge__dot',
+      'ui-badge__start-icon',
+      'ui-badge__label',
+    ]);
     expect(container.querySelector('.ui-badge__end-icon')).toBeNull();
   });
 

@@ -90,8 +90,7 @@ function createObservers(sync: ScrollSync): ScrollSync['observers'] {
   const [first] = sync.containers;
   if (!first) return null;
   const view = getOwnerWindow(first);
-  if (typeof view.ResizeObserver === 'undefined' || typeof view.MutationObserver === 'undefined')
-    return null;
+  if (!view.ResizeObserver || !view.MutationObserver) return null;
   const forget = () => sync.anchors.clear();
   return {
     resize: new view.ResizeObserver(forget),

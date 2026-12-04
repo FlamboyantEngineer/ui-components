@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { htmlElement } from '../../../test/elements.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
@@ -14,7 +14,7 @@ function trigger() {
   return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
 }
 
-const form = () => screen.getByRole('form', { name: 'Theme' }) as HTMLFormElement;
+const form = () => elementOf(screen.getByRole('form', { name: 'Theme' }), 'HTMLFormElement');
 
 describe('ColorField', () => {
   it('UIC-COLOR-FIELD-1.1 is a field that starts with no color', () => {

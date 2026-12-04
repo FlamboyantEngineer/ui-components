@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { elementOf } from '../../test/elements.js';
+import { appendElement, elementOf } from '../../test/elements.js';
 import {
   getElementByIdFrom,
   getElementByIdWithin,
@@ -47,9 +47,7 @@ describe('owner document and window', () => {
 
   it('UIC-PORTAL-1.7 finds an id inside a container in its shadow root, never outside it', () => {
     document.body.innerHTML = '<p id="row">Outside</p>';
-    const shadow = document.body
-      .appendChild(document.createElement('div'))
-      .attachShadow({ mode: 'open' });
+    const shadow = appendElement(document.body, 'div').attachShadow({ mode: 'open' });
     shadow.innerHTML = '<section><p id="row">Inside</p></section><p id="beside">Beside</p>';
     const section = shadow.querySelector('section');
     expect(getElementByIdWithin(section, 'row')?.textContent).toBe('Inside');
@@ -61,9 +59,7 @@ describe('owner document and window', () => {
   });
 
   it('UIC-FIELD-2.6 takes the shadow root a node is in as its tree root, else its document', () => {
-    const shadow = document.body
-      .appendChild(document.createElement('div'))
-      .attachShadow({ mode: 'open' });
+    const shadow = appendElement(document.body, 'div').attachShadow({ mode: 'open' });
     shadow.innerHTML = '<form><div></div></form>';
     const inner = requireDefined(shadow.querySelector('div'));
     const nested = inner.attachShadow({ mode: 'open' });

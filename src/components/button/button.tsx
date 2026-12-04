@@ -266,7 +266,7 @@ function PointerMoveButton(props: ComponentProps<typeof AriaButton>) {
       {...props}
       render={(dom, state) => {
         const restored = { ...dom, onPointerMove };
-        return render ? render(restored, state) : <button {...restored} />;
+        return render ? render(restored, state) : <button type="button" {...restored} />;
       }}
     />
   );

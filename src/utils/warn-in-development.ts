@@ -22,5 +22,6 @@ function isDevelopment(): boolean {
 export function warnInDevelopment(message: string): void {
   if (!isDevelopment() || warned.has(message)) return;
   warned.add(message);
+  // oxlint-disable-next-line eslint/no-console -- the development warning is this function's purpose; production builds return above.
   console.warn(`[ui-components] ${message}`);
 }

@@ -88,7 +88,7 @@ const fileItem = (entry: File): DroppedFile => ({
 
 // jsdom builds form data without its event, so the browser's event is played here.
 const submitted = (name: string) => {
-  const form = screen.getByRole('form', { name }) as HTMLFormElement;
+  const form = elementOf(screen.getByRole('form', { name }), 'HTMLFormElement');
   const formData = new FormData(form);
   const event = Object.assign(new Event('formdata'), { formData });
   form.dispatchEvent(event);
@@ -1128,7 +1128,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
     const { container, rerender } = render(
-      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <FileUpload label="Attach" name="attachments" isRequired onSelect={() => {}} />
         <button type="submit">Send</button>
       </form>,

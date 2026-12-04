@@ -72,7 +72,9 @@ const trailingMarks = String.raw`\p{M}*`;
 function accentPattern(character: string): string {
   if (character.charCodeAt(0) < 128) return escapeRegExp(character) + trailingMarks;
   const base = character.normalize('NFD').replaceAll(combiningMarks, '');
-  const letters = [...base].map((letter) => escapeRegExp(letter) + trailingMarks).join('');
+  const letters = Array.from(base)
+    .map((letter) => escapeRegExp(letter) + trailingMarks)
+    .join('');
   // Page folding preserves characters such as Hangul whose decompositions would move offsets.
   return base.length === character.length
     ? letters
@@ -90,7 +92,7 @@ function createQueryPattern(query: string, options: PdfSearchOptions): RegExp | 
   const words = text.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return null;
   const pattern = options.ignoreAccents ? accentPattern : escapeRegExp;
-  const body = words.map((word) => [...word].map(pattern).join('')).join(String.raw`\s+`);
+  const body = words.map((word) => Array.from(word).map(pattern).join('')).join(String.raw`\s+`);
   const source = options.wholeWords ? `${wordBefore}${body}${wordAfter}` : body;
   return new RegExp(source, options.matchCase ? 'gu' : 'giu');
 }

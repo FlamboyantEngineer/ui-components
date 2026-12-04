@@ -92,7 +92,7 @@ test.describe('Attribution lab', () => {
         const nameNode = root.querySelector('.ui-attribution__name');
         const name = nameNode?.getBoundingClientRect();
         const charBottoms = (node: Text) =>
-          [...node.data].flatMap((character, index) => {
+          Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];
             const range = document.createRange();
             range.setStart(node, index);

@@ -194,9 +194,9 @@ export function createEngine({
   const engine: PdfEngine = {
     getDocument,
     GlobalWorkerOptions: { workerSrc: '' },
-    TextLayer: TextLayer as unknown as PdfEngine['TextLayer'],
-    AnnotationLayer: AnnotationLayer as unknown as PdfEngine['AnnotationLayer'],
-    TouchManager: TouchManager as unknown as PdfEngine['TouchManager'],
+    TextLayer,
+    AnnotationLayer,
+    TouchManager,
     AnnotationMode: { DISABLE: 0, ENABLE: 1 },
     PasswordResponses: passwordResponses,
   };

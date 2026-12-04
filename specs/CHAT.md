@@ -181,7 +181,7 @@ Verification: `src/components/chat/chat-composer.test.tsx`, `e2e/chat.spec.ts`
 `onSend`, `onSendNow`, `onReply`, `onEdit` and, for a queued message's edit, `onQueueChange` may return a promise that resolves once the host accepts the message (a request is stored, for example) and rejects when it does not. While it is pending, the composer publishes `data-submitting` and sends nothing more from that conversation's draft, however often the reader presses Send or the chord ([UIC-MESSAGE-COMPOSER-3.9](MESSAGE-COMPOSER.md#uic-message-composer-39---accepting-a-message)); the reader may keep typing. Once it resolves, the draft empties unless the reader has changed it since (even to the same words again), and the reply or the edit ends only if it is the same session (the reader has not left it, the conversation included, or started an edit or reply again since sending, even on the same message with the same words) and the composer still shows the message that was sent: words the reader added to the edit or reply while it waited stay, with its banner, for another Save or Send. When it rejects, or the callback throws, the text, its tokens and the reply's quote stay for another try, and `onSendError` receives the error (without `onSendError` the error is rethrown). A message settles in the conversation it was sent from: switching `conversationId` while it is pending neither clears nor restores another conversation's draft, reply or edit, and returning to the conversation finds its draft emptied once the message was accepted, or kept. A callback that returns nothing is accepted at once, as before. Acceptance is not the reply that follows: once accepted, `isPending` and `onStop` govern the running reply.
 
 Implementation: `src/components/chat/chat-submit.ts`, `src/components/chat/use-chat-state.ts`, `src/utils/use-draft-submission.ts`, `src/components/message-composer/composer-message.ts`
-Verification: `src/components/chat/chat-submit.test.tsx`, `src/components/message-composer/use-submission.test.tsx`, `src/components/chat/chat-edit-session.test.tsx`, `src/components/chat/chat-immediate-reply.test.tsx`
+Verification: `src/components/chat/chat-submit.test.tsx`, `src/components/message-composer/use-submission.test.tsx`, `src/components/chat/chat-edit-session.test.tsx`, `src/components/chat/chat-immediate-reply.test.tsx`, `src/components/chat/chat-mac-shortcuts.test.tsx`
 
 ### UIC-CHAT-3.8 - Composer controls
 
@@ -245,14 +245,14 @@ Each option is the host's while it passes its value (`steersWhilePending`, `send
 With `showSendOptions` (off by default), the composer's "+" menu shall end with a section headed by the provider string `chatSendOptions` ("Sending") holding the options as toggles ([UIC-MESSAGE-COMPOSER-5.4](MESSAGE-COMPOSER.md#uic-message-composer-54---toggles)): `chatSteerWhilePending` ("Steer automatically", with the note `chatSteerWhilePendingNote`), always offered, whether or not a reply runs and whatever callbacks the host passes (without `onSendNow` and `onQueueChange` the choice is kept and does nothing until they come), and `chatSendWith` ("Send with") followed by the Ctrl+Enter chord. The section joins the host's own "+" menu button among the composer's controls, after its sections, or a "+" button the composer adds at the start of its row when the host placed none ([UIC-MESSAGE-COMPOSER-5.6](MESSAGE-COMPOSER.md#uic-message-composer-56---the-composers-own-sections)).
 
 Implementation: `src/components/chat/chat-send-options.ts`, `src/components/chat/chat-composer.tsx`, `src/core/strings/chat-widget.ts`
-Verification: `src/components/chat/chat-send-options.test.tsx`, `e2e/chat-progress.spec.ts`
+Verification: `src/components/chat/chat-send-options.test.tsx`, `e2e/chat-progress.spec.ts`, `src/components/chat/chat-mac-shortcuts.test.tsx`
 
 ### UIC-CHAT-3.15 - Effective composer hint
 
 `placeholder` shall accept a string or `(hint: ChatComposerHint) => string`. The formatter receives the actual submission action (`send`, `queue`, `steer`, `save`), first resolved `shortcut`, available `sendNowShortcut` and localized `text` from `chatComposerHint`. Shortcuts follow the same pointer, modifier, edit and pending rules as the keyboard handler. Key names follow provider localization and Command on macOS. Quotes steer when automatic steering is enabled. While a response runs with automatic steering off, a quote handled by `onReply` reports `send`, as the progress line does. The host owns its empty-draft wording.
 
 Implementation: `src/components/chat/chat-composer-hint.ts`, `src/components/chat/chat-composer.tsx`, `src/components/chat/chat-submit.ts`
-Verification: `src/components/chat/chat-native-options.test.tsx`, `src/components/chat/chat-progress.test.tsx`, `e2e/chat-native.spec.ts`
+Verification: `src/components/chat/chat-native-options.test.tsx`, `src/components/chat/chat-progress.test.tsx`, `e2e/chat-native.spec.ts`, `src/components/chat/chat-mac-shortcuts.test.tsx`
 
 ## UIC-CHAT-4 - Activity and receipts
 

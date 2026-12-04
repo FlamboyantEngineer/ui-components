@@ -16,7 +16,9 @@ const patterns: Record<PinInputType, RegExp> = {
  * digit of any script (`٤`, `４`) reads as its ASCII digit, so the code stays ASCII.
  */
 export function filterPinCharacters(text: string, type: PinInputType): string {
-  return [...toAsciiDigits(text)].filter((character) => patterns[type].test(character)).join('');
+  return Array.from(toAsciiDigits(text))
+    .filter((character) => patterns[type].test(character))
+    .join('');
 }
 
 /**

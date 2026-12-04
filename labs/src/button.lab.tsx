@@ -296,7 +296,9 @@ mountLab(
       >
         <Button
           variant="primary"
-          render={(props) => <button {...mergeProps(props, { 'data-lab-swapped': '' })} />}
+          render={(props) => (
+            <button type="button" {...mergeProps(props, { 'data-lab-swapped': '' })} />
+          )}
         >
           Swapped
         </Button>
