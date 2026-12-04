@@ -1,0 +1,95 @@
+'use client';
+
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { useUiStrings } from '../../core/provider.js';
+import type { FieldIssue, FieldState } from '../field/field.js';
+import { hasMalformedGrouping } from './number-grouping.js';
+
+/** Text the field refused and the value it kept, so a value set from elsewhere retires the text. */
+interface Refusal {
+  text: string;
+  value: number | null;
+}
+
+/** The part of React Aria's number field state that writes the input's text. */
+interface InputTextState {
+  inputValue: string;
+  setInputValue(text: string): void;
+}
+
+/**
+ * Refuses typed text whose grouping no locale writes (`1.5` in German, where the dot groups
+ * thousands; `hasMalformedGrouping`) instead of letting React Aria read it as another number:
+ * when typing ends (Enter, Tab, blur) the value stays, the text stays in the input and the field
+ * reports the provider string `numberUnreadable` until the text is edited or the value is replaced
+ * from elsewhere. `guard` wraps React Aria's change handler, `inputProps` go on the group around the
+ * input (its capture handlers run before the input's own) and
+ * `refusedText` to `RefusedText`.
+ */
+export function useRefusedGrouping(
+  input: RefObject<HTMLInputElement | null>,
+  state: FieldState<number | null>,
+  locale: string,
+) {
+  const strings = useUiStrings();
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const current = refusal && Object.is(refusal.value, state.value) ? refusal : null;
+  // Text read as typing ends, before React Aria parses it.
+  const ending = useRef<string | null>(null);
+  const issue: FieldIssue | null = current
+    ? { severity: 'error', message: strings.numberUnreadable, validity: 'badInput' }
+    : null;
+  const { setDraftIssue } = state;
+  useLayoutEffect(() => setDraftIssue(issue));
+  const read = (target: EventTarget) => {
+    if (target !== input.current) return;
+    const text = input.current?.value ?? '';
+    const isRefused = hasMalformedGrouping(text, locale);
+    if (!isRefused) return;
+    ending.current = text;
+    // React Aria reads the text later in the same event, after the browser has run the microtasks
+    // of the capture listeners: later events (a step) are its own again.
+    setTimeout(() => {
+      ending.current = null;
+    });
+    setRefusal({ text, value: state.value });
+  };
+  const inputProps = {
+    onBlurCapture: (event: FocusEvent) => read(event.target),
+    onKeyDownCapture: (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === 'Tab') read(event.target);
+    },
+    onInput: () => setRefusal(null),
+  };
+  /** React Aria's change, unless the text it read is the refused one. */
+  const guard =
+    (commit: (value: number) => void) =>
+    (value: number): void => {
+      if (ending.current !== input.current?.value) commit(value);
+    };
+  return { guard, inputProps, refusedText: current?.text };
+}
+
+/**
+ * Puts the refused text (`useRefusedGrouping`) back into React Aria's number field after it
+ * writes the kept value over it.
+ */
+export function RefusedText({
+  inputState,
+  text,
+}: {
+  inputState: InputTextState;
+  text: string | undefined;
+}) {
+  useLayoutEffect(() => {
+    if (text !== undefined && inputState.inputValue !== text) inputState.setInputValue(text);
+  });
+  return null;
+}
