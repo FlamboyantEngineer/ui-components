@@ -351,7 +351,7 @@ export function TabsList({
       ) : (
         list
       )}
-      <TabListStateSync state={state} />
+      <TabListStateSync state={state} listRef={listRef} />
       <TabRenameOverlay rename={actions.rename} state={state} listRef={listRef} />
       <TabMenuOverlay menu={actions.menu} state={state} />
     </TabActionsContext>

@@ -53,6 +53,8 @@ export interface TabsShared {
   menuKey: RefObject<Key | null>;
   /** The collection state of the drawn list, for actions that run on an event. */
   stateRef: RefObject<TabListModel | null>;
+  /** The tab the list is selecting in place of a selected one that left, while it does. */
+  successorKey: RefObject<Key | null>;
 }
 
 /** What a list lets its tabs do, for the tabs inside it. */
@@ -84,6 +86,7 @@ export const TabsSharedContext = createContext<TabsShared>({
   draggingKey: { current: null },
   menuKey: { current: null },
   stateRef: { current: null },
+  successorKey: { current: null },
 });
 
 /** The actions of the enclosing `TabsList`. */
@@ -142,6 +145,7 @@ export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSha
   const draggingKey = useRef<Key | null>(null);
   const menuKey = useRef<Key | null>(null);
   const stateRef = useRef<TabListModel | null>(null);
+  const successorKey = useRef<Key | null>(null);
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   return useMemo<TabsShared>(
     () => ({
@@ -154,6 +158,7 @@ export function useTabsShared({ orientation, isDisabled, disabledKeys }: TabsSha
       draggingKey,
       menuKey,
       stateRef,
+      successorKey,
     }),
     [orientation, isDisabled, disabled, controller, editingKey],
   );

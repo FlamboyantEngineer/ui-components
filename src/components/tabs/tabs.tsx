@@ -12,6 +12,7 @@ import { useKeySet } from '../../utils/use-key-set.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { TabsSharedContext, useTabsShared } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
+import { reportsSelection } from './tab-selection.js';
 
 export type TabsSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
@@ -113,12 +114,6 @@ export function Tabs({
   onSelectionChange,
   ...rest
 }: TabsProps) {
-  const selection = usePersistedSelection({
-    persistKey,
-    selectedKey,
-    defaultSelectedKey,
-    onSelectionChange,
-  });
   const isClient = useIsClient();
   const blocked = useKeySet(rest.disabledKeys);
   const disabledKeys = useMemo(() => blocked && Array.from(blocked, toCollectionKey), [blocked]);
@@ -126,6 +121,17 @@ export function Tabs({
     orientation: rest.orientation ?? 'horizontal',
     isDisabled: rest.isDisabled ?? false,
     disabledKeys,
+  });
+  const selection = usePersistedSelection({
+    persistKey,
+    selectedKey,
+    defaultSelectedKey,
+    // The store keeps every selection; the host hears only the ones it did not already know.
+    onSelectionChange:
+      onSelectionChange &&
+      ((key) => {
+        if (reportsSelection(shared, toCollectionKey(key))) onSelectionChange(key);
+      }),
   });
   return (
     <TabsSharedContext value={shared}>
