@@ -142,6 +142,7 @@ export {
 } from './dates.js';
 export {
   type DragAndDropHooks,
+  type DragAndDropOptions,
   DropIndicator,
   DropZone,
   ListKeyboardDelegate,
