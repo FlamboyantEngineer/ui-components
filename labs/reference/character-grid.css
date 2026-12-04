@@ -1,4 +1,9 @@
-/* Character Grid: a search, headed sections of square cells eight to a row, and a preview. */
+/*
+ * Character Grid: a search, headed sections of cells eight to a row, and a preview. Cells and
+ * headings have fixed heights, so the grid is as tall as a heading and six rows and ends on a whole
+ * row; scrolling settles on a whole row too, and each edge the cells run past fades, as a scroll
+ * region's edge fades do (a shade fixed to the edge under a cover that scrolls with the cells).
+ */
 
 .ui-character-grid {
   box-sizing: border-box;
@@ -20,8 +25,18 @@
 }
 
 .ui-character-grid__grid {
-  max-height: 220px;
+  --ref-character-grid-cell: 34px;
+  --ref-character-grid-heading: 24px;
+  --ref-character-grid-shade: color-mix(in srgb, var(--ref-text) var(--ref-tint), transparent);
+
+  max-height: calc(var(--ref-character-grid-heading) + 6 * (var(--ref-character-grid-cell) + 2px));
   overflow-y: auto;
+  scroll-snap-type: y proximity;
+  background:
+    linear-gradient(var(--ref-raised) 50%, transparent) top / 100% 16px no-repeat local,
+    linear-gradient(transparent, var(--ref-raised) 50%) bottom / 100% 16px no-repeat local,
+    linear-gradient(var(--ref-character-grid-shade), transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, var(--ref-character-grid-shade)) bottom / 100% 8px no-repeat scroll;
   outline: none;
 }
 
@@ -34,7 +49,10 @@
 
 .ui-character-grid__heading {
   grid-column: 1 / -1;
+  box-sizing: border-box;
+  height: var(--ref-character-grid-heading);
   padding: 4px 0 2px;
+  line-height: 1.5;
   color: var(--ref-muted);
   font-size: var(--ref-font-size-sm);
   font-weight: var(--ref-font-weight-strong);
@@ -44,13 +62,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1;
+  height: var(--ref-character-grid-cell);
   min-width: 0;
   border-radius: var(--ref-radius-sm);
   font-size: var(--ref-font-size-xl);
   line-height: 1;
   cursor: pointer;
   outline: none;
+  scroll-snap-align: end;
 }
 
 .ui-character-grid__cell[data-hovered] {

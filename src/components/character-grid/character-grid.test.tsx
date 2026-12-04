@@ -159,23 +159,40 @@ describe('CharacterGrid', () => {
   it('UIC-CHARACTER-GRID-1.4 previews the hovered or focused character with its code point', async () => {
     const user = userEvent.setup();
     const { container } = render(<CharacterGrid categories={categories} onSelect={() => {}} />);
-    const preview = container.querySelector('.ui-character-grid__preview');
-    expect(preview).toBeEmptyDOMElement();
-    expect(preview).toHaveAttribute('aria-hidden', 'true');
+    const preview = () => container.querySelector('.ui-character-grid__preview');
+    // From the start it shows the first character, the one Enter in the search chooses.
+    expect(preview()?.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
+      'Leftwards arrow',
+    );
+    expect(preview()).toHaveAttribute('aria-hidden', 'true');
     await user.hover(cell('Euro sign'));
-    expect(preview?.querySelector('.ui-character-grid__preview-char')).toHaveTextContent('€');
-    expect(preview?.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
+    expect(preview()?.querySelector('.ui-character-grid__preview-char')).toHaveTextContent('€');
+    expect(preview()?.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
       'Euro sign',
     );
-    expect(preview?.querySelector('.ui-character-grid__preview-code')).toHaveTextContent('U+20AC');
+    expect(preview()?.querySelector('.ui-character-grid__preview-code')).toHaveTextContent(
+      'U+20AC',
+    );
     await user.tab();
     await user.tab();
-    expect(preview?.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
+    expect(preview()?.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
       'Leftwards arrow',
     );
     expectHooksMatchSpec(container, 'CHARACTER-GRID', {
       slots: ['preview-char', 'preview-name', 'preview-code'],
     });
+  });
+
+  it('UIC-CHARACTER-GRID-1.4 previews the first match while searching and folds away with none', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<CharacterGrid categories={categories} onSelect={() => {}} />);
+    const name = () => container.querySelector('.ui-character-grid__preview-name');
+    await user.hover(cell('Euro sign'));
+    expect(name()).toHaveTextContent('Euro sign');
+    await user.type(screen.getByRole('searchbox'), 'pound');
+    expect(name()).toHaveTextContent('Pound sign');
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    expect(container.querySelector('.ui-character-grid__preview')).not.toBeInTheDocument();
   });
 
   it('UIC-CHARACTER-GRID-1.4 redraws only the preview, not the cells, on hover', async () => {

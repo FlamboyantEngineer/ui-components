@@ -21,6 +21,23 @@
 }
 
 /*
+ * A field fills the width a dialog body, a drawer body or a form layout cell gives it, directly or
+ * through a Form; 280 pixels stay the width of a field on its own. A field for a short value (a
+ * number, a date or time, a color) and a compact one keep their own width there too.
+ */
+:is(.ui-dialog__body, .ui-drawer__body, .ui-form-layout__node) > .ui-field,
+:is(.ui-dialog__body, .ui-drawer__body, .ui-form-layout__node) > .ui-form > .ui-field {
+  &:not(
+    .ui-number-field:not([data-display='slider']),
+    .ui-date-time-field,
+    .ui-color-field,
+    [data-density='compact']
+  ) {
+    width: 100%;
+  }
+}
+
+/*
  * Sizes. The control box takes the control height of the field's size, the buttons beside and
  * inside it the size below, and the type the matching step; content never changes the box's height.
  */
