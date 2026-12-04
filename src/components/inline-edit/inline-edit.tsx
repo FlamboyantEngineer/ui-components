@@ -80,9 +80,13 @@ const hooks = createHooks('inline-edit', [
   'error',
 ]);
 
-/** The default editor: a one-line text field named by the label. */
-function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
+/**
+ * The default editor: a one-line text field named by the label. While a save runs it is busy with
+ * the provider's saving text, not the field's checking text (UIC-INLINE-EDIT-1.6).
+ */
+function TextEditor<T>(props: InlineEditEditorProps<T>) {
   const { value, onChange, label, isPending, isDisabled } = props;
+  const strings = useUiStrings();
   const text = String(value ?? '');
   return (
     <TextField
@@ -93,9 +97,16 @@ function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
       tracksChanges={false}
       onChange={(next) => onChange(next as T)}
       isPending={isPending}
+      renderMessage={(validation) =>
+        validation.status === 'pending' ? strings.saving : validation.message
+      }
       isDisabled={isDisabled}
     />
   );
+}
+
+function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
+  return <TextEditor {...props} />;
 }
 
 /** The save and cancel buttons after the editor. */

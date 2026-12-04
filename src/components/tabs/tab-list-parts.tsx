@@ -31,7 +31,7 @@ import {
 } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import type { TabsListProps } from './tab-list.js';
-import { useRemovedTabSuccessor } from './tab-selection.js';
+import { useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
 
 type Part = { id: string; key: Key; kind: 'tab' | 'action'; content?: ReactNode };
 
@@ -193,11 +193,18 @@ export function TabListCollection({ actions, ...props }: TabsListProps & { actio
 
 /**
  * Publish committed collection state before the overlays read it in their layout effects, and
- * select the tab that follows a removed selected one.
+ * select the tab that follows a removed selected one, keeping focus when the last tab closes.
  */
-export function TabListStateSync({ state }: { state: TabListModel }) {
+export function TabListStateSync({
+  state,
+  listRef,
+}: {
+  state: TabListModel;
+  listRef: RefObject<HTMLElement | null>;
+}) {
   const { stateRef } = useContext(TabsSharedContext);
   useRemovedTabSuccessor(state);
+  useLastTabFocus(state, listRef);
   useLayoutEffect(() => {
     stateRef.current = state;
   });

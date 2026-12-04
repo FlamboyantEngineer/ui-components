@@ -20,6 +20,7 @@ import { ComboboxInputs } from './combobox-field.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
 import type { ComboboxItem, ComboboxOption } from './combobox-options.js';
 import { ComboboxLayout } from './combobox-parts.js';
+import { ComboboxPickedText } from './combobox-picked-text.js';
 import {
   type ComboboxChangeDetails,
   type ComboboxInputChangeDetails,
@@ -34,6 +35,7 @@ import {
   useComboboxCollection,
   useComboboxModel,
   useInlineCompletionState,
+  usePickedOptions,
 } from './combobox-state.js';
 import type { ComboboxOptionRenderer } from './combobox-suggestions.js';
 import { decodeComboboxValue, useComboboxValues } from './combobox-values.js';
@@ -96,8 +98,9 @@ interface ComboboxOptions<M extends ComboboxSelectionMode>
   /** Suggestions the caller filters (for example from `onInputChange`, possibly asynchronously). */
   items?: Iterable<ComboboxItem> | undefined;
   /**
-   * Options that name chosen ids the suggestions do not list now, such as earlier search results:
-   * the input and the chips show their labels and icons. They are never listed.
+   * Options that name chosen ids that arrive from outside and the suggestions do not list now, such
+   * as a saved value: the input and the chips show their labels and icons. They are never listed.
+   * The combobox remembers the options it picked itself, so earlier search results need none.
    */
   knownOptions?: Iterable<ComboboxOption> | undefined;
   /** The caller is still fetching suggestions: shows a busy indicator and marks the input busy. */
@@ -228,22 +231,33 @@ function ComboboxMessages({
 }
 
 /**
- * The input element, the reasons the combobox reports, and the value change React Aria reports,
- * held through a native reset, to `onChange` with its reason.
+ * The input element, the reasons the combobox reports, its model and collection, the encoded
+ * value for React Aria, and the value change React Aria reports, held through a native reset, to `onChange` with its reason; each
+ * reported value is remembered with the options it picked.
  */
-function useComboboxChange<M extends ComboboxSelectionMode>({
+function useComboboxData<M extends ComboboxSelectionMode>({
   inputRef,
   onChange,
   isMultiple,
-}: Pick<ComboboxOptions<M>, 'inputRef' | 'onChange'> & { isMultiple: boolean }) {
+  model: modelOptions,
+  aria,
+}: Pick<ComboboxOptions<M>, 'inputRef' | 'onChange'> & {
+  isMultiple: boolean;
+  model: ComboboxModelOptions;
+  aria: Pick<ComboboxOptions<M>, 'value' | 'defaultValue'>;
+}) {
+  const values = useComboboxValues(aria.value, aria.defaultValue);
   const [input, setInput] = useForwardedRef(inputRef);
   const reasons = useComboboxReasons(input);
-  const reset = useHeldChange(reasons.probeRef, (next) =>
-    onChange?.(decodeComboboxValue(next) as ComboboxValue<M>, {
-      reason: reasons.readChange(next, !isMultiple),
-    }),
-  );
-  return { input, setInput, reasons, reset };
+  const model = useComboboxModel(modelOptions, reasons);
+  const { picked, remember } = usePickedOptions(model.flatOptions);
+  const reset = useHeldChange(reasons.probeRef, (next) => {
+    const value = decodeComboboxValue(next);
+    remember(value);
+    onChange?.(value as ComboboxValue<M>, { reason: reasons.readChange(next, !isMultiple) });
+  });
+  const collection = useComboboxCollection(model, modelOptions.knownOptions, picked);
+  return { input, setInput, reasons, model, reset, values, ...collection };
 }
 
 /**
@@ -270,11 +284,10 @@ export function Combobox<M extends ComboboxSelectionMode = 'single'>({
 }: ComboboxProps<M>) {
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const aria = omitModelProps(rest);
-  const values = useComboboxValues(aria.value, aria.defaultValue);
   const isMultiple = aria.selectionMode === 'multiple';
-  const { input, setInput, reasons, reset } = useComboboxChange({ inputRef, onChange, isMultiple });
-  const model = useComboboxModel({ ...rest, isPending, isDisabled, isReadOnly }, reasons);
-  const { suggestions, known, collection } = useComboboxCollection(model, rest.knownOptions);
+  const modelOptions = { ...rest, isPending, isDisabled, isReadOnly };
+  const combobox = useComboboxData({ inputRef, onChange, isMultiple, model: modelOptions, aria });
+  const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });
   const createdRef = useRef<string | null>(null);
   const naming = useChipsLabel({ label, aria, isEnabled: isMultiple, inputRef: input });
@@ -308,7 +321,7 @@ export function Combobox<M extends ComboboxSelectionMode = 'single'>({
     <ComboboxMarksContext value={reasons.marksRef}>
       <AriaComboBox<ComboboxItem, ComboboxSelectionMode>
         {...aria}
-        {...values}
+        {...combobox.values}
         onChange={reset.onChange}
         onSelectionChange={reasons.onSelectionChange}
         name={aria.allowsCustomValue ? name : undefined}
@@ -322,6 +335,7 @@ export function Combobox<M extends ComboboxSelectionMode = 'single'>({
         allowsEmptyCollection={allowsEmptyCollection}
       >
         <ComboboxReset {...reset} input={input} isControlled={aria.value !== undefined} />
+        <ComboboxPickedText owner={aria} />
         <ComboboxLabel label={label} labelRef={naming.labelRef} />
         <ComboboxLayout parts={parts}>{children}</ComboboxLayout>
         <ComboboxMessages description={description} errorMessage={errorMessage} />
