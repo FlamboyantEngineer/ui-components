@@ -401,7 +401,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Large amounts"
-      description="Two equal finite amounts keep equal slices and table shares even when their total exceeds the numeric range, and stacked bars keep equal lengths; an axis label past the largest number reads as infinity."
+      description="Two equal finite amounts keep equal slices and table shares even when their total exceeds the numeric range, and stacked bars keep equal lengths; the value axis leaves out ticks past the largest number."
     >
       <DonutChart
         label="Large amounts"
