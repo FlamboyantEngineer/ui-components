@@ -92,11 +92,7 @@ function renderWithProps(render: TabRender | undefined, extra: object): TabRende
   return (props, state) => {
     const merged = mergeProps(props, extra);
     if (render) return render(merged, state);
-    return 'href' in merged ? (
-      <a {...(merged as NativeProps<'a'>)} />
-    ) : (
-      <div {...(merged as NativeProps<'div'>)} />
-    );
+    return 'href' in merged ? <a {...(merged as NativeProps<'a'>)} /> : <div {...merged} />;
   };
 }
 

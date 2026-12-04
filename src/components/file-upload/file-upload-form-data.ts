@@ -39,7 +39,7 @@ function findReplacements(
   const replacements = new Map<number, readonly File[]>();
   // Named controls can shadow form.elements; invoke the native getter with the form as receiver.
   const prototype = getOwnerWindow(form).HTMLFormElement.prototype;
-  const controls = Reflect.get(prototype, 'elements', form) as HTMLFormControlsCollection;
+  const controls = Reflect.get(prototype, 'elements', form);
   // Include unmanaged file inputs: even an empty one contributes a native File placeholder.
   for (const input of Array.from(controls).filter(isSuccessfulFileInput)) {
     const offset = offsets.get(input.name) ?? 0;

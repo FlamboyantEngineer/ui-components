@@ -118,7 +118,7 @@ export function splitLineChartOptions(
     options[key] = props[key];
     delete rest[key];
   }
-  return [options as LineChartOptions, rest as Omit<LineChartProps, (typeof optionKeys)[number]>];
+  return [options, rest as Omit<LineChartProps, (typeof optionKeys)[number]>];
 }
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */

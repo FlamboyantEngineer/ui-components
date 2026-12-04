@@ -6,7 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField } from '../text-field/text-field.js';
 import { FormLayoutDesigner } from './form-layout-designer.js';
-import type { FormLayoutNode, FormLayoutValue } from './form-layout-tree.js';
+import type { FormLayoutValue } from './form-layout-tree.js';
 import type { FormLayoutTypes } from './form-layout-types.js';
 import type { FormLayoutPaletteEntry } from './use-form-layout-designer.js';
 
@@ -264,7 +264,7 @@ describe('FormLayoutDesigner', () => {
             <TextField
               label="Label"
               value={selected.label ?? ''}
-              onChange={(label) => update({ ...selected, label } as FormLayoutNode)}
+              onChange={(label) => update({ ...selected, label })}
             />
           )}
         />

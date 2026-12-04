@@ -104,7 +104,7 @@ export function useTabbableCell(active: number, onLeave: () => void) {
     tabbable: Math.min(focused ?? active, active),
     setFocused,
     onGroupBlur: (event: FocusEvent<Element>) => {
-      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      if (event.currentTarget.contains(event.relatedTarget)) return;
       setFocused(null);
       onLeave();
     },

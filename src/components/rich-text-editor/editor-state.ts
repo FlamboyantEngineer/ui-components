@@ -10,7 +10,6 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
 import {
   isRichTextEqual,
   isSameData,
-  type RichTextAttributes,
   type RichTextDocument,
   type RichTextMark,
   type RichTextNode,
@@ -64,7 +63,7 @@ export function toRichTextJson(node: Node): RichTextNode {
     node.forEach((child) => content.push(toRichTextJson(child)));
     json = {
       type: node.type.name,
-      ...(Object.keys(node.attrs).length > 0 ? { attrs: node.attrs as RichTextAttributes } : {}),
+      ...(Object.keys(node.attrs).length > 0 ? { attrs: node.attrs } : {}),
       content,
       ...(node.marks.length > 0
         ? { marks: node.marks.map((mark) => mark.toJSON() as RichTextMark) }

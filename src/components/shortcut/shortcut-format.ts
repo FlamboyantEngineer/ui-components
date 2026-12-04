@@ -84,7 +84,7 @@ const ariaKeys: Readonly<Record<string, string>> = {
 let detected: ShortcutPlatform | undefined;
 
 function getBrowserSource(): ShortcutPlatformSource | undefined {
-  return typeof navigator === 'undefined' ? undefined : (navigator as ShortcutPlatformSource);
+  return typeof navigator === 'undefined' ? undefined : navigator;
 }
 
 function isSequence(chord: ShortcutChord | ShortcutSequence): chord is ShortcutSequence {

@@ -243,7 +243,7 @@ describe('Timeline', () => {
       ref,
       'data-view': 'caller',
       'aria-describedby': 'note',
-    } as Partial<TimelineProps>);
+    });
     const root = screen.getByRole('group', { name: 'Kitchen plan' });
     expect(root).toHaveClass('ui-timeline', 'caller');
     expect(root).toHaveAttribute('id', 'plan');

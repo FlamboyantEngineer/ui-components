@@ -96,7 +96,7 @@ export function useStepRowDrag({
   const { draggable: _draggable, ...stepDragProps } = dragProps;
   return {
     ref,
-    props: drag ? (stepDragProps as HTMLAttributes<HTMLLIElement>) : {},
+    props: drag ? stepDragProps : {},
     handleProps: {
       onPressStart: armStep,
       onPress: startDrag,

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
 import { DragHandleGlyph, ResizeGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
@@ -127,7 +127,7 @@ export function DashboardTile({
     ) : null;
   const tileMenu = useTileMenu(grid, label, {
     handles,
-    ownRef: ref as Ref<HTMLElement> | undefined,
+    ownRef: ref,
     findFallback,
   });
   return (

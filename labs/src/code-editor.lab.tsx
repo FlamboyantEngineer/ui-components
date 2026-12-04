@@ -3,7 +3,6 @@ import { Button } from '../../src/components/button/button.js';
 import {
   type CodeDiagnostic,
   CodeEditor,
-  type CodeEditorSize,
   type CodeEditorSurfaceProps,
   type CodeEditorWrap,
   type CodeToken,
@@ -494,11 +493,7 @@ mountLab(
         <StateMatrix
           axes={{ wrap: wraps, state: states, size: sizes }}
           render={({ wrap, state, size }) => (
-            <Editor
-              size={size as CodeEditorSize}
-              wrap={wrap as CodeEditorWrap}
-              {...stateProps[state]}
-            />
+            <Editor size={size} wrap={wrap} {...stateProps[state]} />
           )}
         />
       </LabSection>

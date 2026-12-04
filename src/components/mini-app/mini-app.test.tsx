@@ -43,7 +43,7 @@ function rootOf(frame: HTMLElement): HTMLElement {
  */
 function connect(
   frame: HTMLIFrameElement,
-  { data = { type: 'ui-mini-app:connect' } as unknown, source = frame.contentWindow } = {},
+  { data = { type: 'ui-mini-app:connect' }, source = frame.contentWindow } = {},
 ): FramePort {
   const channel = new MessageChannel();
   window.dispatchEvent(new MessageEvent('message', { data, source, ports: [channel.port2] }));

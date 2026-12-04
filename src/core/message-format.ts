@@ -57,7 +57,7 @@ function findNumericArguments(format: IntlMessageFormat): ReadonlySet<string> {
   const names = new Set<string>();
   const pending: MessageElement[] = [...format.getAst()];
   for (let element = pending.pop(); element; element = pending.pop()) {
-    if (numericElementTypes.has(element.type as number) && 'value' in element)
+    if (numericElementTypes.has(element.type) && 'value' in element)
       names.add(String(element.value));
     if ('options' in element)
       for (const option of Object.values(element.options)) pending.push(...option.value);

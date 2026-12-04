@@ -167,7 +167,7 @@ describe('NumberField slider scale', () => {
     await user.click(screen.getByRole('button', { name: 'Preset' }));
     expect(low).toHaveValue('20');
     expect(high).toHaveValue('200');
-    const data = new FormData(screen.getByRole('form', { name: 'Band' }) as HTMLFormElement);
+    const data = new FormData(screen.getByRole('form', { name: 'Band' }));
     expect([data.get('low'), data.get('high')]).toEqual(['20', '200']);
     low?.focus();
     await user.keyboard('{End}');

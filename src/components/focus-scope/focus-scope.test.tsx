@@ -71,8 +71,8 @@ function ArrowButtons() {
   );
 }
 
-const focused = (name: string) => screen.getByRole('button', { name }) as HTMLElement;
-const field = (name: string) => screen.getByRole('textbox', { name }) as HTMLElement;
+const focused = (name: string) => screen.getByRole('button', { name });
+const field = (name: string) => screen.getByRole('textbox', { name });
 
 describe('FocusScope', () => {
   it('UIC-FOCUS-SCOPE-1.1 UIC-FOCUS-SCOPE-2.1 wraps its content in one element with no role of its own', () => {

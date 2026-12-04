@@ -37,7 +37,7 @@ describe('readLineBox (UIC-RICH-TEXT-EDITOR-1.2)', () => {
       ...getComputedStyle(unreadable),
       lineHeight: 'normal',
       fontSize: '',
-    } as CSSStyleDeclaration);
+    });
     expect(readLineBox(unreadable)?.lineHeight).toBe(16);
   });
 

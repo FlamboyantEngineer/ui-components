@@ -37,8 +37,8 @@ function useFocusedPartRecovery(
     if (!root || isFocusLost(root)) getControl()?.focus();
   });
   return (event: FocusEvent) => {
-    const inside = getRoot()?.contains(event.target as Node);
-    part.current = inside ? (event.target as Element) : null;
+    const inside = getRoot()?.contains(event.target);
+    part.current = inside ? event.target : null;
   };
 }
 

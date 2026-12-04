@@ -19,7 +19,7 @@ export function findOwnerDocument(node: Node | null | undefined): Document | nul
 
 /** The window `node`'s document belongs to, or the script's own window without a node. */
 export function getOwnerWindow(node: Node | null | undefined): Window & typeof globalThis {
-  return (getOwnerDocument(node).defaultView as (Window & typeof globalThis) | null) ?? window;
+  return getOwnerDocument(node).defaultView ?? window;
 }
 
 /**

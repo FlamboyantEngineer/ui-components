@@ -47,7 +47,7 @@ export function AvatarRoot({
       </PreviewTrigger>
     );
   const image = (
-    <span {...rest} ref={ref as Ref<HTMLSpanElement> | undefined} {...toImageProps(imageLabel)}>
+    <span {...rest} ref={ref} {...toImageProps(imageLabel)}>
       {children}
     </span>
   );

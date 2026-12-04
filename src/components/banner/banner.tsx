@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type Ref, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Tone } from '../../core/props.js';
@@ -132,7 +132,7 @@ export function Banner({
     <Element
       {...rest}
       // The root is a `<div>` or a `<span>`; either is the `HTMLElement` the caller's ref expects.
-      ref={setRef as Ref<HTMLDivElement>}
+      ref={setRef}
       {...hooks.root({ className, data })}
       tabIndex={autoFocus ? -1 : undefined}
       aria-busy={isPending || undefined}

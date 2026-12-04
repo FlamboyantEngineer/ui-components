@@ -3,10 +3,9 @@ import { Button } from '../../src/components/button/button.js';
 import {
   CodeEditor,
   type CodeEditorFieldProps,
-  type CodeEditorSize,
   type JsonSchema,
 } from '../../src/components/code-editor/code-editor.js';
-import type { FieldIssue, FieldLabelLayout } from '../../src/components/field/field.js';
+import type { FieldIssue } from '../../src/components/field/field.js';
 import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { fieldLayouts, type FieldStateName, fieldStates } from './field-states.js';
@@ -213,7 +212,7 @@ export const jsonExamples = (
         axes={{ state: fieldStates, layout: fieldLayouts }}
         render={({ state, layout }) => (
           <Sample
-            labelLayout={layout as FieldLabelLayout}
+            labelLayout={layout}
             start={state === 'dirty' ? '{\n  "fruit": "Pear"\n}' : undefined}
             {...stateProps[state]}
           />
@@ -227,11 +226,7 @@ export const jsonExamples = (
       <StateMatrix
         axes={{ numbers: ['on', 'off'], size: sizes }}
         render={({ numbers, size }) => (
-          <Sample
-            size={size as CodeEditorSize}
-            lineNumbers={numbers === 'on'}
-            defaultValue={basket}
-          />
+          <Sample size={size} lineNumbers={numbers === 'on'} defaultValue={basket} />
         )}
       />
     </LabSection>

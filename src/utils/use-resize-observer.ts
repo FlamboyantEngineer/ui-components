@@ -47,7 +47,7 @@ function collectTargets(targets: ResizeObserverTargets): Wanted {
   for (const target of typeof targets === 'function' ? targets() : targets) {
     if (!target) continue;
     const [element, box] = resolveTarget(target);
-    const view = element?.ownerDocument.defaultView as OwnerWindow | null | undefined;
+    const view = element?.ownerDocument.defaultView;
     if (!element || !view || typeof view.ResizeObserver !== 'function') continue;
     getOrCreate(
       getOrCreate(wanted, view, () => new Map()),

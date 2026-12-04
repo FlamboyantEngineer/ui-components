@@ -44,7 +44,7 @@ const shownTexts = (section: HTMLElement) =>
   [...section.querySelectorAll('.ui-calendar-view__event')].map((node) =>
     plain([...node.querySelectorAll('[aria-hidden]')].map((part) => part.textContent).join(' | ')),
   );
-const agendaDay = (heading: string) => screen.getByRole('group', { name: heading }) as HTMLElement;
+const agendaDay = (heading: string) => screen.getByRole('group', { name: heading });
 
 describe('CalendarView day view', () => {
   it('UIC-CALENDAR-VIEW-1.7 shows the focused day with its all-day bars and time grid', () => {

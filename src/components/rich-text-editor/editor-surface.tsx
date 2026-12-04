@@ -76,8 +76,8 @@ function getViewComponents(schema: Schema): SchemaViews {
   const taskViews = schema.nodes.taskItem?.spec === defaultNodes.taskItem ? defaultTaskViews : {};
   const linkViews = schema.marks.link?.spec === defaultMarks.link ? defaultLinkViews : {};
   views = {
-    nodes: { ...taskViews, ...kit?.nodeViews } as ViewComponents,
-    marks: { ...linkViews, ...kit?.markViews } as ViewComponents,
+    nodes: { ...taskViews, ...kit?.nodeViews },
+    marks: { ...linkViews, ...kit?.markViews },
   };
   schemaViews.set(schema, views);
   return views;

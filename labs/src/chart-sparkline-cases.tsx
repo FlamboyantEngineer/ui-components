@@ -219,13 +219,7 @@ export function ChartSparklineCases() {
           render={({ shape }) => (
             <Sparkline
               aria-label={`${shape} series`}
-              values={
-                shape === 'gaps'
-                  ? gapped
-                  : shape === 'empty'
-                    ? []
-                    : series[shape as keyof typeof series]
-              }
+              values={shape === 'gaps' ? gapped : shape === 'empty' ? [] : series[shape]}
               variant="area"
               markers={['last']}
             />

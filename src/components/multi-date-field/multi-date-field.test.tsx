@@ -29,7 +29,7 @@ describe('MultiDateField', () => {
       className: 'leave',
       id: 'leave',
       'data-section': 'team',
-    } as Partial<MultiDateFieldProps>);
+    });
     const root = container.querySelector('.ui-multi-date-field');
     expect(root).toHaveClass('ui-field', 'leave');
     expect(root).toHaveAttribute('data-section', 'team');

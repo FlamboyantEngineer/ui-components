@@ -61,5 +61,5 @@ export function getPinStyle(
   pin: TableColumnPin | undefined,
   offset: number | undefined,
 ): CSSProperties | undefined {
-  return pin ? (measuredProperty('table-pin-offset', offset ?? 0) as CSSProperties) : undefined;
+  return pin ? measuredProperty('table-pin-offset', offset ?? 0) : undefined;
 }

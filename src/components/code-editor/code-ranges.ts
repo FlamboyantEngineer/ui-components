@@ -35,7 +35,7 @@ const word = /[\w$]+/y;
 function lineBounds(value: string, line: number, starts: readonly number[]): CodeRange | null {
   const start = starts[line - 1];
   if (start === undefined) return null;
-  return { start, end: starts[line] === undefined ? value.length : (starts[line] as number) - 1 };
+  return { start, end: starts[line] === undefined ? value.length : starts[line] - 1 };
 }
 
 /** The offset of a line and column counted from 1, kept within the line. */
