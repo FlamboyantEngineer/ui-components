@@ -138,6 +138,7 @@ export function Link({
     <AriaLink
       {...rest}
       // The building block types its ref as the anchor, though it hands it the span it draws too.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
       ref={ref as Ref<HTMLAnchorElement> | undefined}
       routerOptions={routerOptions as never}
       {...hooks.root({

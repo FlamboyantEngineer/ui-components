@@ -1,6 +1,7 @@
 // Leaf block readers of the Markdown parser: code, headings, breaks, tables and paragraphs with
 // their link reference definitions (specs/MARKDOWN.md).
 
+import { requireDefined } from '../../utils/require-defined.js';
 import { type LinkTarget, normalizeLabel, unescapeMarkdown } from './markdown-inline-syntax.js';
 import {
   decodeBlockText,
@@ -57,10 +58,12 @@ function deferInlines(context: BlockContext, text: string): MarkdownInline[] {
   return target;
 }
 
+const headingLevels: ReadonlyArray<MarkdownHeading['level']> = [1, 2, 3, 4, 5, 6];
+
 function createHeading(context: BlockContext, level: number, text: string): MarkdownHeading {
   const heading = {
     type: 'heading' as const,
-    level: level as MarkdownHeading['level'],
+    level: requireDefined(headingLevels[level - 1]),
     id: '',
     children: deferInlines(context, text),
   };

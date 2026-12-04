@@ -687,9 +687,6 @@
   "src/components/avatar-group/avatar-group-presence.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/avatar/avatar-root.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/badge/badge-collapse.test.tsx": {
     "quality/no-chained-type-assertions": 2,
     "typescript/no-unsafe-type-assertion": 2
@@ -743,7 +740,7 @@
     "quality/no-object-parameters": 1,
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 2,
-    "typescript/no-unsafe-type-assertion": 3
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/button/button.test.tsx": {
     "import/no-namespace": 1
@@ -837,9 +834,6 @@
   },
   "src/components/chat-transcript/chat-message.tsx": {
     "unicorn/no-useless-spread": 6
-  },
-  "src/components/chat-transcript/chat-quote.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/chat-transcript/transcript-geometry.ts": {
     "quality/no-known-value-widening": 2
@@ -1484,7 +1478,7 @@
     "typescript/no-unsafe-return": 1
   },
   "src/components/link/link.tsx": {
-    "typescript/no-unsafe-type-assertion": 4
+    "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/list-row/list-row.test.tsx": {
     "unicorn/consistent-function-scoping": 4
@@ -1504,9 +1498,6 @@
   },
   "src/components/markdown/markdown-block-cache.ts": {
     "quality/no-object-parameters": 1
-  },
-  "src/components/markdown/markdown-blocks.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/markdown/markdown-inline-syntax.ts": {
     "quality/no-known-value-widening": 1
@@ -1562,9 +1553,6 @@
   },
   "src/components/menu/menu-item.tsx": {
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/menu/menu-trigger-press.tsx": {
-    "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/menu/menu.test.tsx": {
     "typescript/no-unsafe-type-assertion": 2,
@@ -1785,13 +1773,7 @@
   "src/components/pin-input/pin-input-cells.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/pivot-table/pivot-field-chooser.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/pivot-table/pivot-fields.test.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/pivot-table/pivot-fields.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/popover/use-popover-gutter.test.tsx": {
@@ -1800,9 +1782,6 @@
   "src/components/portal/portal.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 4
-  },
-  "src/components/portal/tab-order.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/progress-bar/progress-root.tsx": {
     "quality/no-known-value-widening": 1
@@ -1843,17 +1822,13 @@
     "quality/no-known-value-widening": 1
   },
   "src/components/relation-matrix/relation-matrix-menu.tsx": {
-    "quality/no-conditional-empty-object-spread": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/relation-matrix/relation-matrix.tsx": {
     "unicorn/no-useless-spread": 5
   },
   "src/components/relative-date-field/relative-date-field.tsx": {
     "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/relative-time/relative-time.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/rich-text-editor/block-handle.test.tsx": {
     "unicorn/consistent-function-scoping": 2
@@ -2086,11 +2061,7 @@
     "typescript/no-unsafe-type-assertion": 6
   },
   "src/components/step-list-editor/step-row.tsx": {
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/steps/steps.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-known-value-widening": 1
   },
   "src/components/svg-markup/parse-svg-markup.ts": {
     "typescript/no-unsafe-type-assertion": 1
@@ -2148,9 +2119,6 @@
   },
   "src/components/table/table-groups.test.ts": {
     "anti-slop/no-unknown-parameters": 2,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/table/table-groups.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/table/table-header.test.tsx": {

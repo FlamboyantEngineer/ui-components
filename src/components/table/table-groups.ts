@@ -156,7 +156,8 @@ type GroupValueKind = (typeof groupValueKinds)[number];
 function getGroupValueKind(value: TableCellValue): GroupValueKind {
   if (isEmptyCellValue(value)) return 'empty';
   if (isDate(value)) return 'date';
-  return typeof value as 'string' | 'number' | 'boolean';
+  if (typeof value === 'string') return 'string';
+  return typeof value === 'number' ? 'number' : 'boolean';
 }
 
 interface GroupBucket<T> {

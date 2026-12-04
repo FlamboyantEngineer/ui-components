@@ -54,6 +54,7 @@ export function ChatQuote({
   // The root is a `<blockquote>` or a button, so each takes the caller's ref as its own element's.
   if (!onPress) {
     return (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
       <blockquote {...rootProps} ref={ref as Ref<HTMLQuoteElement> | undefined}>
         {parts}
       </blockquote>
@@ -62,6 +63,7 @@ export function ChatQuote({
   return (
     <AriaButton
       {...rootProps}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
       ref={ref as Ref<HTMLButtonElement> | undefined}
       aria-label={strings.chatQuoteLabel(name, excerpt)}
       onPress={onPress}
