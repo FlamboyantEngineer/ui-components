@@ -218,7 +218,9 @@ describe('FocusScope', () => {
     await user.click(focused('Open'));
     await user.click(focused('Close'));
     expect(focused('Summary')).toHaveFocus();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     expect(focused('Summary')).toHaveFocus();
   });
 

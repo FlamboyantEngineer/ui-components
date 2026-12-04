@@ -53,7 +53,7 @@ function LookDemo({ name, messages, queue: initialQueue = [], isPending, width }
           setQueue((current) => [...current, { id: `${name}-${current.length}`, text }])
         }
         // The host never settles a steer here, so the row stays in its steering state.
-        onSteer={() => new Promise<void>(() => undefined)}
+        onSteer={() => new Promise<void>(() => {})}
         onAnswerQuestion={() => undefined}
         presentation="embedded"
         showSendOptions

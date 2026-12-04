@@ -35,7 +35,12 @@ describe('useFollowAnchor', () => {
     const log: boolean[] = [];
     render(<Harness isOpen log={log} />);
     // Let the observers' first reports settle.
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     const from = log.length;
     fireEvent.scroll(window);
     await waitFor(() => expect(hasReplaced(log, from)).toBe(true));
@@ -48,11 +53,21 @@ describe('useFollowAnchor', () => {
     const { rerender } = render(<Harness isOpen={false} target="1,2" log={log} />);
     fireEvent.scroll(window);
     rerender(<Harness isOpen={false} target="3,4" log={log} />);
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(log.every(Boolean)).toBe(true);
 
     rerender(<Harness isOpen target="3,4" log={log} />);
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     const from = log.length;
     rerender(<Harness isOpen target="5,6" log={log} />);
     expect(hasReplaced(log, from)).toBe(true);

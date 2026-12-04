@@ -107,7 +107,9 @@ describe('imperative dialogs', () => {
     await user.type(field, 'Lima');
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set keyCode on a keydown
     fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(settled).toBe(false);
     await user.type(field, '{Enter}');
     await expect(answer).resolves.toBe('Lima');

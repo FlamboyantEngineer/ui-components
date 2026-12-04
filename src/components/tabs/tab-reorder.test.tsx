@@ -147,7 +147,12 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     place(text, 100);
     const transfer = createDataTransfer();
     drag('dragStart', numeric, { transfer });
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     drag('dragEnter', text, { transfer, clientX: 180 });
     drag('drop', text, { transfer, clientX: 180 });
     drag('dragEnd', numeric, { transfer });
@@ -217,7 +222,12 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     const transfer = createDataTransfer();
     drag('dragStart', apple, { transfer });
     expect(transfer.getData('text/plain')).toBe('Apple');
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(tab('Apple')).toHaveAttribute('data-dragging', 'true');
 
     drag('dragEnter', cherry, { transfer, clientX: 220 });
@@ -245,7 +255,12 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     place(cherry, 200);
     const transfer = createDataTransfer();
     drag('dragStart', apple, { transfer });
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     drag('dragEnter', cherry, { transfer, clientX: 220 });
     expect(cherry).toHaveAttribute('data-drop-position', 'before');
     rerender(<Reorderable onReorder={current} disabledKeys={['cherry']} />);

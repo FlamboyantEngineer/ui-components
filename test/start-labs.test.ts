@@ -168,7 +168,9 @@ describe('lab start', () => {
       const response = await fetch(`${url}index.html`);
       expect(await response.text()).toBe('labs/index.html');
     } finally {
-      const stopped = new Promise<void>((resolve) => server.once('exit', () => resolve()));
+      const stopped = new Promise<void>((resolve) => {
+        server.once('exit', () => resolve());
+      });
       server.kill();
       await stopped;
     }

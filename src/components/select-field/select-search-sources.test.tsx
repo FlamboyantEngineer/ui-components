@@ -24,7 +24,9 @@ const reachEnd = (observers: Observed[]) =>
 function pendingLoader(name: string, pending: Map<string, (page: Page) => void>) {
   return vi.fn<SelectFieldLoader>(
     (_query, _signal, cursor) =>
-      new Promise((resolve) => pending.set(`${name} ${cursor ?? 'first'}`, resolve)),
+      new Promise((resolve) => {
+        pending.set(`${name} ${cursor ?? 'first'}`, resolve);
+      }),
   );
 }
 

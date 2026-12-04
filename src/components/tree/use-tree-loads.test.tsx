@@ -57,7 +57,12 @@ describe('Tree loading children', () => {
 
   it('UIC-TREE-2.4 asks for an opened branch’s children and shows them once loaded', async () => {
     let resolve: (children: Place[]) => void = () => {};
-    const onLoad = vi.fn(() => new Promise<Place[]>((done) => (resolve = done)));
+    const onLoad = vi.fn(
+      () =>
+        new Promise<Place[]>((done) => {
+          resolve = done;
+        }),
+    );
     render(<Places onLoad={onLoad} />);
     expect(onLoad).not.toHaveBeenCalled();
     await userEvent.click(within(row('Europe')).getByRole('button', { name: 'Expand Europe' }));

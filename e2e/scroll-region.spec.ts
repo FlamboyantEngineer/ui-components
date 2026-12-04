@@ -148,7 +148,10 @@ test.describe('Scroll Region lab', () => {
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const before = await page.evaluate(() => window.scrollY);
     const start = await box(thumb);

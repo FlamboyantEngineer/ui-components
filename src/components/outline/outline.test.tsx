@@ -439,7 +439,10 @@ describe('Outline', () => {
   it('UIC-OUTLINE-5.1 jumps to the next heading starting with the typed letters', async () => {
     const user = userEvent.setup();
     const link = (name: string) => screen.getByRole('link', { name });
-    const pause = () => new Promise((resolve) => setTimeout(resolve, 550));
+    const pause = () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 550);
+      });
     render(<Outline headings={headings} />);
     act(() => link('Introduction').focus());
     await user.keyboard('t');

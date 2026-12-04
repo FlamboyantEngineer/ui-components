@@ -10,7 +10,9 @@ describe('mapBounded', () => {
       async (index) => {
         inFlight += 1;
         peak = Math.max(peak, inFlight);
-        await new Promise((resolve) => setTimeout(resolve, (20 - index) % 3));
+        await new Promise((resolve) => {
+          setTimeout(resolve, (20 - index) % 3);
+        });
         inFlight -= 1;
         return index * 2;
       },

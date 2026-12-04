@@ -5,7 +5,10 @@ import { armElementDrag, listenPointerRelease } from './pointer-drag.js';
 import { requireDefined } from './require-defined.js';
 
 /** Lets the task that dispatched the last event pass. */
-const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+const nextTask = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 describe('native drag lifecycle', () => {
   it('UIC-DRAG-INTERACTIONS-2.2 ignores another pointer and reports cancellation separately from release', async () => {

@@ -300,7 +300,9 @@ describe('ColorField native reset', () => {
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Lid' });
     const reset = async () => {
       act(() => form.reset());
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     };
     await user.clear(input());
     await user.type(input(), '#12');
@@ -334,7 +336,9 @@ describe('ColorField native reset', () => {
     };
     const reset = async (name: string) => {
       act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     };
     moveTo('first-owner');
     await user.clear(input());

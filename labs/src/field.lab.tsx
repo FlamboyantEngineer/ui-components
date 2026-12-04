@@ -259,7 +259,12 @@ function RecordSwitch() {
   };
   const load = () =>
     startTransition(() =>
-      setRecord({ name: other, loaded: new Promise((resolve) => setTimeout(resolve, 2000)) }),
+      setRecord({
+        name: other,
+        loaded: new Promise((resolve) => {
+          setTimeout(resolve, 2000);
+        }),
+      }),
     );
   return (
     <>

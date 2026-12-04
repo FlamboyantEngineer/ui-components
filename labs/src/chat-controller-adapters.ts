@@ -136,7 +136,9 @@ export async function* fromUiMessageStream(
 /** Emits `items` one after another, `pause` milliseconds apart, until the signal aborts. */
 async function* paced<T>(items: readonly T[], signal: AbortSignal, pause = 120) {
   for (const item of items) {
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    await new Promise((resolve) => {
+      setTimeout(resolve, pause);
+    });
     if (signal.aborted) return;
     yield item;
   }

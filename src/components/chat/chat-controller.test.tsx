@@ -86,7 +86,9 @@ describe('useChatController runs', () => {
     'UIC-CHAT-12.1 completes the reply at finish while the stream cleanup %s later',
     async (cleanupOutcome) => {
       let endCleanup: () => void = () => {};
-      const cleanup = new Promise<void>((resolve) => (endCleanup = resolve));
+      const cleanup = new Promise<void>((resolve) => {
+        endCleanup = resolve;
+      });
       const finished: string[] = [];
       // A stream whose cleanup (`return`, as a generator's finally runs it) takes time, then
       // settles or fails.
@@ -468,7 +470,9 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.3 resets the conversation, dropping the old reply and its queue', async () => {
     let finish = () => {};
-    const gate = new Promise<void>((resolve) => (finish = resolve));
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     const send = vi.fn<ChatSendFunction>(async function* () {
       // A host stream that ignores its signal and finishes late.
       await gate;

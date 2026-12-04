@@ -194,7 +194,9 @@ describe('DashboardGrid layout changes during a gesture', () => {
     await user.pointer({ coords: { pageX: 0, pageY: 160 } });
     await user.pointer({ keys: '[/MouseLeft]' });
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
     });
     expect(onLayoutChange).not.toHaveBeenCalled();
     expect(JSON.parse(storage.getItem('second') ?? '[]')).toEqual([tileA, companion]);

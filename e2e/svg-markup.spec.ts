@@ -64,7 +64,10 @@ test.describe('SVG Markup lab', () => {
     await lab.open('svg-markup');
     const host = page.locator('#lab-host-status');
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     expect(await host.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
     const drawing = page.getByRole('img', { name: 'Drawing aimed at the page' });
@@ -216,7 +219,10 @@ test.describe('SVG Markup lab', () => {
       `<!doctype html><body><svg><rect id="host-status" width="100" height="100" fill="green"/></svg>${drawings}</body>`,
     );
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const host = page.locator('#host-status');
     expect(await host.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');

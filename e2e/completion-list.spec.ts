@@ -142,9 +142,9 @@ test.describe('Completion List lab', () => {
     await input.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await input.focus();
     const list = page.getByRole('listbox', { name: 'Suggestions' });
@@ -215,9 +215,9 @@ test.describe('Completion List lab', () => {
     await expect(london).toBeVisible();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await expect(page.getByRole('option', { name: 'Lisbon', exact: true })).toHaveAttribute(
       'aria-selected',
@@ -233,9 +233,9 @@ test.describe('Completion List lab', () => {
     );
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const reopened = await london.boundingBox();
     if (!reopened) throw new Error('The reopened second completion has no bounds.');

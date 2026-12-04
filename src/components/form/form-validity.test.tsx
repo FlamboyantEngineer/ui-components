@@ -107,7 +107,10 @@ describe('Form validity', () => {
   it('UIC-FORM-2.2 follows required, pending and warning checks, disabled fields and unmount', async () => {
     let finish: (issues: null) => void = () => undefined;
     // A stable validator: a new function would be a new validator, checking the value again.
-    const checkCode = () => new Promise<null>((resolve) => (finish = resolve));
+    const checkCode = () =>
+      new Promise<null>((resolve) => {
+        finish = resolve;
+      });
     function Fields() {
       const [isDisabled, setDisabled] = useState(false);
       const [isShown, setShown] = useState(true);
@@ -142,7 +145,10 @@ describe('Form validity', () => {
 
   it('UIC-FORM-2.2 UIC-FIELD-3.8 blocks Save while a value checked before is checked again', async () => {
     const pending: Array<(issues: null) => void> = [];
-    const checkCode = () => new Promise<null>((resolve) => pending.push(resolve));
+    const checkCode = () =>
+      new Promise<null>((resolve) => {
+        pending.push(resolve);
+      });
     const user = userEvent.setup();
     const { verdict, onSave } = renderForm(
       <TextField label="Code" defaultValue="A" validateAsync={checkCode} />,

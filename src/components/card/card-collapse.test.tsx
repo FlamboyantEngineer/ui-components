@@ -48,7 +48,9 @@ function installResizeObserver() {
           observer.callback([entry], observer as unknown as ResizeObserver);
         }
       }
-      await new Promise((done) => setTimeout(done, 0));
+      await new Promise((done) => {
+        setTimeout(done, 0);
+      });
     });
   };
 }

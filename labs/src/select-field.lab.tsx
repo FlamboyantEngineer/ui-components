@@ -219,7 +219,9 @@ function Search() {
   // its own counter update would then create another, searching forever.
   const loadItems = useCallback(async (query: string) => {
     setCalls((count) => count + 1);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
     return cities.filter((city) => city.label.toLowerCase().includes(query.toLowerCase()));
   }, []);
   return (

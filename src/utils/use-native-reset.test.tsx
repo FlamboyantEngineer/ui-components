@@ -10,7 +10,13 @@ function Control({ form, onReset }: { form?: string; onReset: () => void }) {
   return <input ref={ref} form={form} aria-label="Note" />;
 }
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+const settle = () =>
+  act(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      }),
+  );
 
 function resetForm(id: string, cancel = false) {
   const form = document.getElementById(id) as HTMLFormElement;

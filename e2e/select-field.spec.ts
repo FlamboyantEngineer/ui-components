@@ -379,9 +379,9 @@ test.describe('Select Field lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await trigger.click();
     const text = 'A considerably longer option label than the column';
@@ -558,7 +558,9 @@ test.describe('Select Field lab', () => {
     // Ten frames: each pass of the loop this guards against widened the popover again.
     await page.evaluate(async () => {
       for (let frame = 0; frame < 10; frame += 1) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
       }
     });
     expect((await popover.boundingBox())?.width).toBe(width);

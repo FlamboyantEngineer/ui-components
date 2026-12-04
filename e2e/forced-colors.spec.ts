@@ -15,7 +15,9 @@ const tabStops = 12;
  */
 async function focusWithoutOutline(): Promise<string | null> {
   // Focus-visible state arrives with the next render.
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
   const host = document.activeElement;
   if (!host || !document.querySelector('#lab-root')?.contains(host)) return null;
   let focused = host;

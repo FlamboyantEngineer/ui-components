@@ -20,7 +20,10 @@ test('UIC-IMAGE-HOTSPOTS-1.2 keeps the canvas and hotspot steady when classic sc
   await expect(zoom).toHaveText('125%');
 
   const sizes = await canvas.evaluate(async (element) => {
-    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const frame = () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     const samples = new Set<string>();
     for (let i = 0; i < 24; i += 1) {
       await frame();

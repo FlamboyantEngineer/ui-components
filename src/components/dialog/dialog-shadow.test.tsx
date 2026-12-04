@@ -39,7 +39,9 @@ describe('Dialog in a shadow root', () => {
     // eslint-disable-next-line testing-library/prefer-user-event
     fireEvent.click(done);
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(inShadow('page').queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
     expect(deepActive()).toBe(trigger);

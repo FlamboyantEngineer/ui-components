@@ -110,7 +110,7 @@ describe('PdfViewer document', () => {
     engine.getDocument.mockImplementation((params) => {
       const task = requireDefined(open)(params);
       if (!('url' in params) || params.url !== '/files/Other.pdf') return task;
-      return { ...task, promise: new Promise<never>(() => undefined) };
+      return { ...task, promise: new Promise<never>(() => {}) };
     });
     const { root, update, unmount, container } = renderViewer({}, engine);
     const pageCount = () => container.querySelectorAll('span[role="presentation"]').length;
@@ -158,7 +158,9 @@ describe('PdfViewer document', () => {
     engine.pdf.getPage = async (pageNumber: number) => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
       inFlight -= 1;
       return getPage(pageNumber);
     };

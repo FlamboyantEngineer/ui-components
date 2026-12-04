@@ -180,9 +180,9 @@ test.describe('Preview Trigger lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const card = page.getByRole('dialog', { name: 'Priya Nair' });
     await trigger.hover();

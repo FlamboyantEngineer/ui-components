@@ -4,7 +4,13 @@ import { createTestSend, settle, textMessage } from '../../../test/chat-controll
 import { useChatController } from './chat-controller.js';
 
 /** Lets pushed events reach the controller, without waiting for the next frame. */
-const deliver = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+const deliver = () =>
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      }),
+  );
 
 const deltas = (count: number) =>
   Array.from({ length: count }, (_, index) => ({ type: 'text-delta' as const, text: `${index} ` }));

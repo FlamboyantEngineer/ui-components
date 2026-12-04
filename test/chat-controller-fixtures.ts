@@ -31,7 +31,10 @@ function createTestStream(
       const next = pending.shift();
       if (next) yield next;
       else if (isDone) return;
-      else await new Promise<void>((resolve) => (wake = resolve));
+      else
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
     }
   }
   const stream: TestStream = {
@@ -70,9 +73,13 @@ export function createTestSend() {
 /** Lets pending promises and the events they stream settle, inside `act`. */
 export function settle(): Promise<void> {
   return act(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     // The controller writes streamed events to the conversation once per frame.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
   });
 }
 

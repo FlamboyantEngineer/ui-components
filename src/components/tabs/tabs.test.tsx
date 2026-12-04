@@ -583,7 +583,9 @@ describe('Tabs', () => {
     try {
       render(<Fruit defaultSelectedKey="cherry" />);
       expect(screen.getByRole('tablist')).not.toHaveAttribute('data-overflowing');
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
       expect(scrollTo).not.toHaveBeenCalled();
     } finally {
       delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;

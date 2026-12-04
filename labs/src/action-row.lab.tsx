@@ -157,7 +157,9 @@ function SlowSave() {
   const [saves, setSaves] = useState(0);
   const save = () => {
     setSaves((count) => count + 1);
-    return new Promise<void>((resolve) => setTimeout(resolve, 2000));
+    return new Promise<void>((resolve) => {
+      setTimeout(resolve, 2000);
+    });
   };
   return (
     <div data-lab-case="slow-save">

@@ -544,7 +544,9 @@ describe('NavigationRail', () => {
     const user = userEvent.setup();
     render(<Rail />);
     await user.hover(screen.getByRole('link', { name: 'Harvest plan' }));
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 700);
+    });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 

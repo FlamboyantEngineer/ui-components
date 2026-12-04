@@ -329,7 +329,9 @@ test.describe('Timeline lab', () => {
       });
       try {
         element.click();
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        });
         return calls;
       } finally {
         Object.defineProperty(prototype, 'format', descriptor);

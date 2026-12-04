@@ -205,7 +205,9 @@ export function isRichTextHeadlessView(view: unknown): boolean {
  */
 export function createRichTextHeadlessEngine(options: RichTextEngineOptions): RichTextEngineHandle {
   let settleDestroyed = () => undefined as void;
-  const destroyed = new Promise<void>((resolve) => (settleDestroyed = resolve));
+  const destroyed = new Promise<void>((resolve) => {
+    settleDestroyed = resolve;
+  });
   const engine: Engine = {
     options,
     view: createView(() => engine),

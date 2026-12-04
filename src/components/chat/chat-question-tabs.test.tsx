@@ -72,7 +72,7 @@ describe('ChatQuestion tabs', () => {
     expect(screen.getByRole('textbox', { name: nameQuestion.question })).toHaveAttribute(
       'readonly',
     );
-    const pending = new Promise<void>(() => undefined);
+    const pending = new Promise<void>(() => {});
     rerender(<ChatQuestion id="ask" questions={three} status="pending" onSubmit={() => pending} />);
     await user.click(tab('Database'));
     await user.click(screen.getByRole('radio', { name: 'SQLite' }));

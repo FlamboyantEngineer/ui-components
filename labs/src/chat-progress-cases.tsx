@@ -36,7 +36,9 @@ type IconName = keyof typeof icons;
 /** Calls `run` once the host has taken `delay` to accept, as a request to a server would. */
 function later<T extends unknown[]>(delay: number, run: (...args: T) => void) {
   return async (...args: T) => {
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    await new Promise((resolve) => {
+      setTimeout(resolve, delay);
+    });
     run(...args);
   };
 }

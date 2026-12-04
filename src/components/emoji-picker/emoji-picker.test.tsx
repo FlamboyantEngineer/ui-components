@@ -59,7 +59,9 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
 
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
     let resolve: (emoji: readonly NativeEmoji[]) => void = () => {};
-    const pending = new Promise<readonly NativeEmoji[]>((done) => (resolve = done));
+    const pending = new Promise<readonly NativeEmoji[]>((done) => {
+      resolve = done;
+    });
     const loadEmoji = () => pending;
     const { container, unmount } = render(<EmojiPicker loadEmoji={loadEmoji} />);
     const root = container.querySelector('.ui-emoji-picker') as HTMLElement;

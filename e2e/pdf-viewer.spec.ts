@@ -45,7 +45,9 @@ function countScrollPageReads(document: Locator) {
         };
       }
       scroller.scrollTop += 32;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
       return reads;
     } finally {
       for (const page of pages) Reflect.deleteProperty(page, 'getBoundingClientRect');
@@ -765,9 +767,13 @@ test.describe('PDF Viewer lab', () => {
       const press = (name: string) =>
         [...root.querySelectorAll('button')].find((button) => button.textContent === name)?.click();
       press('Go to varieties');
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
       press('Back to the first page');
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
     });
     await expect(field).toHaveValue('1');
 

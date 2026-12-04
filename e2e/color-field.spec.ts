@@ -606,7 +606,10 @@ test.describe('Color Field lab', () => {
         labSamples: samples,
         EyeDropper: function EyeDropper() {
           return {
-            open: () => new Promise((resolve) => samples.push((hex) => resolve({ sRGBHex: hex }))),
+            open: () =>
+              new Promise((resolve) => {
+                samples.push((hex) => resolve({ sRGBHex: hex }));
+              }),
           };
         },
       });

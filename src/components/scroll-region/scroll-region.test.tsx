@@ -976,7 +976,15 @@ describe('ScrollRegion', () => {
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
       value: () =>
-        animate ? [{ finished: new Promise<void>((resolve) => (finish = resolve)) }] : [],
+        animate
+          ? [
+              {
+                finished: new Promise<void>((resolve) => {
+                  finish = resolve;
+                }),
+              },
+            ]
+          : [],
     });
     try {
       viewports.set('feed', {

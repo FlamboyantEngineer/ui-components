@@ -18,7 +18,10 @@ function createClipboard(fails = false) {
 function createDeferredClipboard() {
   const writes: { resolve: () => void; reject: (error: Error) => void }[] = [];
   const clipboard: ClipboardWriter = {
-    writeText: () => new Promise<void>((resolve, reject) => writes.push({ resolve, reject })),
+    writeText: () =>
+      new Promise<void>((resolve, reject) => {
+        writes.push({ resolve, reject });
+      }),
   };
   return { clipboard, writes };
 }

@@ -77,7 +77,10 @@ function stubClipboard() {
 }
 
 /** Lets pending reads and decodes run. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 
 function fileInput(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLInputElement>('input[type="file"]'));
@@ -217,7 +220,9 @@ describe('SignaturePad image mode', () => {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
     paste(screen.getByRole('img', { name: 'Signature' }), [png()]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 

@@ -60,7 +60,9 @@ function ColorPicker({
 /** Whether a modal with this hook is still on the page one frame after its result settles. */
 async function onPageAfterClose(handle: DialogHandle<unknown>, name: string) {
   await handle.result;
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
   return document.querySelector(`[data-lab-modal="${name}"]`) ? 'still on the page' : 'gone';
 }
 
@@ -129,7 +131,10 @@ function OpenList() {
   );
 }
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /**
  * Opens two modals, updates and closes the top one, then closes all. A blocking modal makes the

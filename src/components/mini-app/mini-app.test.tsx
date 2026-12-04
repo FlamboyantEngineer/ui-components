@@ -325,7 +325,9 @@ describe('MiniApp', () => {
     const { send, port } = connect(frame);
     send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     const root = rootOf(frame);
     fireEvent.load(frame);
     expect(root).toHaveAttribute('data-error', 'navigation');
@@ -346,7 +348,12 @@ describe('MiniApp', () => {
     const bridge = connect(frame);
     const late = connect(frame);
     for (const other of [stranger, unknown, late]) other.send({ type: 'ready' });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        }),
+    );
     expect(rootOf(frame)).toHaveAttribute('data-status', 'loading');
     bridge.send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
@@ -382,7 +389,9 @@ describe('MiniApp', () => {
     const { send, port } = connect(first);
     send({ type: 'ready' });
     await waitFor(() => expect(rootOf(first)).toHaveAttribute('data-status', 'ready'));
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     rerender(
       <MiniApp title="Loan calculator" source={{ html: '<p>Version 2</p>' }} initialState={2} />,
     );
@@ -413,7 +422,9 @@ describe('MiniApp', () => {
   it('UIC-MINI-APP-3.3 closes the channel when unmounted', async () => {
     const { unmount } = renderMiniApp();
     const { port } = connect(frameOf());
-    const closed = new Promise<Event>((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise<Event>((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     unmount();
     await expect(closed).resolves.toMatchObject({ type: 'close' });
   });

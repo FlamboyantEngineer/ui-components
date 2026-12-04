@@ -76,7 +76,12 @@ const content = (name: string) =>
 async function startDrag(name: string, transfer: object) {
   const label = requireDefined(header(name).querySelector('.ui-table__column-label'));
   drag('dragStart', label, { transfer });
-  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await act(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
   return label;
 }
 
