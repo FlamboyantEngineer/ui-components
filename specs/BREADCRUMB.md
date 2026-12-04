@@ -97,6 +97,13 @@ Each crumb's label shall be a [Truncation Tooltip](TOOLTIP.md): while the styles
 Implementation: `src/components/breadcrumb/breadcrumb.tsx`, `src/components/tooltip/truncation-tooltip.tsx`
 Verification: `src/components/breadcrumb/breadcrumb.test.tsx`, `e2e/breadcrumb.spec.ts`
 
+### UIC-BREADCRUMB-2.6 - Render cost
+
+`Breadcrumb` shall be memoized: a parent render with the same props renders no crumb.
+
+Implementation: `src/components/breadcrumb/breadcrumb.tsx`
+Verification: `src/components/breadcrumb/breadcrumb-renders.test.tsx`
+
 ## Hooks
 
 | Hook                       | Kind      | Values                 | Description                                                       |

@@ -655,8 +655,11 @@ mountLab(
     >
       <LockWhileOpen />
     </LabSection>
-    <LabSection title="Virtualized list" description="5000 cities render only the options in view.">
-      <Combobox label="Any city" defaultItems={manyCities} virtualized />
+    <LabSection
+      title="Virtualized list"
+      description="5000 cities, virtualized by themselves above 100: only the options in view render."
+    >
+      <Combobox label="Any city" defaultItems={manyCities} />
     </LabSection>
     <LabSection
       title="Loading more"

@@ -7,9 +7,11 @@ export {
   Header,
   Heading,
   Label,
+  LabelContext,
   Meter,
   ProgressBar,
   ProgressBarContext,
   Text,
+  TextContext,
   VisuallyHidden,
 } from 'react-aria-components';

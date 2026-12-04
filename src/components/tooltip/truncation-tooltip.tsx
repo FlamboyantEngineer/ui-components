@@ -216,6 +216,9 @@ export function TruncationTooltip({
   );
   const isWhole = expandable && expanded;
   const isCut = useIsCut(ref, children, { isExpandable: expandable, isWhole });
+  // The panel mounts the first time it opens and then stays, so it can animate out.
+  const [hasShown, setShown] = useState(false);
+  if (state.isOpen && !hasShown) setShown(true);
   const textId = `${useId()}-text`;
   const id = rest.id ?? (expandable ? textId : undefined);
 
@@ -241,14 +244,16 @@ export function TruncationTooltip({
         />
       ) : null}
       {/* Without trigger props the panel is isolated from an enclosing tooltip trigger. */}
-      <ManualTooltip
-        state={state}
-        triggerRef={ref}
-        className={hooks.slotClass('panel')}
-        placement={placement}
-      >
-        <PanelText sourceRef={ref}>{children}</PanelText>
-      </ManualTooltip>
+      {hasShown ? (
+        <ManualTooltip
+          state={state}
+          triggerRef={ref}
+          className={hooks.slotClass('panel')}
+          placement={placement}
+        >
+          <PanelText sourceRef={ref}>{children}</PanelText>
+        </ManualTooltip>
+      ) : null}
     </>
   );
 }

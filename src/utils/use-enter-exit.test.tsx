@@ -3,9 +3,9 @@ import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEnterExit } from './use-enter-exit.js';
 
-function Notice({ isOpen }: { isOpen: boolean }) {
+function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
+  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen, { readsEnterLater });
   if (!isMounted) return null;
   return (
     <div ref={ref} data-entering={isEntering || undefined} data-exiting={isExiting || undefined}>
@@ -108,5 +108,22 @@ describe('useEnterExit', () => {
     expect(notice).not.toHaveAttribute('data-entering');
     await act(async () => fade.finish());
     expect(screen.getByText('Saved')).toBe(notice);
+  });
+
+  it('UIC-ENTER-EXIT-1.2 reads the enter animations a frame later with readsEnterLater', async () => {
+    vi.useFakeTimers();
+    const fade = createAnimation();
+    const getAnimations = stubAnimations(() => [fade]);
+    render(<Notice isOpen readsEnterLater />);
+    const notice = screen.getByText('Saved');
+    expect(getAnimations).not.toHaveBeenCalled();
+    expect(notice).toHaveAttribute('data-entering', 'true');
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+    expect(getAnimations).toHaveBeenCalledTimes(1);
+    await act(async () => fade.finish());
+    expect(notice).not.toHaveAttribute('data-entering');
+    vi.useRealTimers();
   });
 });

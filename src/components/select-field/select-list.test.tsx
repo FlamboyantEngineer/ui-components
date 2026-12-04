@@ -292,4 +292,42 @@ describe('SelectField list', () => {
     expect(screen.getAllByRole('option')[0]).toHaveAccessibleName('Item 4');
     expect(reads).toBeLessThan(many.length / 10);
   });
+
+  it('UIC-SELECT-FIELD-7.3 renders a list over 100 options virtualized unless told not to', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    const user = userEvent.setup();
+    const items = (length: number): SelectFieldOption[] =>
+      Array.from({ length }, (_, index) => ({ id: `item-${index}`, label: `Item ${index}` }));
+    const cases = [
+      { options: items(100), virtualized: undefined, isVirtual: false },
+      { options: items(101), virtualized: undefined, isVirtual: true },
+      { options: items(500), virtualized: false, isVirtual: false },
+      { options: items(20), virtualized: true, isVirtual: true },
+    ];
+    for (const { options, virtualized, isVirtual } of cases) {
+      const { unmount } = render(
+        <SelectField
+          label="Fruit"
+          options={options}
+          filterable={false}
+          virtualized={virtualized}
+          defaultValue="item-0"
+        />,
+      );
+      await user.click(trigger('Item 0 Fruit'));
+      const listbox = screen.getByRole('listbox');
+      expect(listbox.dataset.virtualized !== undefined, `${options.length} options`).toBe(
+        isVirtual,
+      );
+      const rendered = screen.getAllByRole('option');
+      expect(rendered.length < options.length).toBe(isVirtual);
+      // A virtual list announces the whole count; a full one has every option in the page.
+      if (isVirtual) expect(rendered[0]).toHaveAttribute('aria-setsize', String(options.length));
+      await user.keyboard('{Escape}');
+      unmount();
+    }
+  });
 });

@@ -54,7 +54,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Custom glyphs and range"
-      description="Ten positions drawn with a thumbs-up for the filled part and a thumbs-down for the empty part."
+      description="Ten positions, the most a rating draws (a larger maxValue is capped at 10, with a warning in development), drawn with a thumbs-up for the filled part and a thumbs-down for the empty part."
     >
       <div data-lab-demo="glyphs">
         <RatingField

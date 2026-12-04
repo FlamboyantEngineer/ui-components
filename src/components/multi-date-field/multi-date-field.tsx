@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import {
@@ -73,8 +74,9 @@ function useDatesCheck(rules: MultiDateRules) {
  * selection): each pressed day joins or leaves the set, which is `YYYY-MM-DD` dates, each once and
  * earliest first. The chosen dates also show as removable tags. It has the field base's label,
  * validation, dirty state, restore, undo and menu.
+ * Memoized: a parent render with the same props renders nothing, the calendar included.
  */
-export function MultiDateField({
+export const MultiDateField = memo(function MultiDateField({
   minValue,
   maxValue,
   isDateUnavailable,
@@ -118,4 +120,4 @@ export function MultiDateField({
       )}
     </Field>
   );
-}
+});

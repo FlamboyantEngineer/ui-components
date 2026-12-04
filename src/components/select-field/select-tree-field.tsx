@@ -61,6 +61,11 @@ export interface SelectTreeFieldProps<
   triggerRef?: Ref<HTMLButtonElement> | undefined;
   /** Attributes and hook classes for the portalled popover, independent of the field. */
   popoverProps?: BaseProps | undefined;
+  /**
+   * Renders only the rows in view. Defaults to on once the tree holds more than 100 nodes (and
+   * stays on while the list is open); `false` or `true` forces either way.
+   */
+  virtualized?: boolean | undefined;
 }
 
 /**

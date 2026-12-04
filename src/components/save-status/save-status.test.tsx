@@ -139,6 +139,12 @@ describe('SaveStatus', () => {
     });
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
     expect(root(container)).toHaveAttribute('data-entering', 'true');
+    // The enter animations are read a frame later, not before the first paint.
+    expect(getAnimations).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+    expect(getAnimations).toHaveBeenCalledTimes(1);
     await act(async () => {
       finish();
       await finished;

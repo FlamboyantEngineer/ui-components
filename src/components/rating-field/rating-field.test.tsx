@@ -85,6 +85,21 @@ describe('RatingField', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(1);
   });
 
+  it('UIC-RATING-FIELD-1.2 caps the maximum at 10 glyphs and warns in development', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(<Quality maxValue={1000} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(radio('10 out of 10')).toBeInTheDocument();
+    rerender(<Quality maxValue={1000} step={0.5} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(20);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/maxValue.*1000.*10/);
+    rerender(<Quality maxValue={10} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('UIC-RATING-FIELD-1.4 submits the picked rating under its name', async () => {
     const user = userEvent.setup();
     const submitted: Array<FormDataEntryValue | null> = [];

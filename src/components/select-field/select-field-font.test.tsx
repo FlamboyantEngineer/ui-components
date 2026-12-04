@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
@@ -85,13 +85,14 @@ describe('SelectField label font', () => {
         return style.label;
       },
     }));
-    const form = (
+    // A new element each time, so React renders the selects again.
+    const form = () => (
       <>
         <SelectField label="First" options={counted} placeholder="Pick" />
         <SelectField label="Second" options={counted} placeholder="Pick" />
       </>
     );
-    const { container, rerender } = render(form);
+    const { container, rerender } = render(form());
     await waitFor(() =>
       expect(
         container
@@ -102,10 +103,37 @@ describe('SelectField label font', () => {
     // The placeholder and the two labels, measured by the first select only.
     expect([...canvas.measured].sort()).toEqual(['Body', 'Heading', 'Pick']);
     const read = reads;
-    rerender(form);
-    rerender(form);
+    rerender(form());
+    rerender(form());
     expect(canvas.measured).toHaveLength(3);
     // Rendering again with the same options neither measures nor reads them.
+    expect(reads).toBe(read);
+  });
+
+  it("UIC-SELECT-FIELD-2.2 keeps a multiple select's chips while its choices stay the same", () => {
+    stubCanvas();
+    let reads = 0;
+    const counted = styles.map((style) => ({
+      id: style.id,
+      get label() {
+        reads += 1;
+        return style.label;
+      },
+    }));
+    const form = () => (
+      <SelectField
+        label="Styles"
+        selectionMode="multiple"
+        options={counted}
+        defaultValue={['body', 'heading']}
+      />
+    );
+    const { rerender } = render(form());
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    const read = reads;
+    rerender(form());
+    rerender(form());
+    // Neither the measured texts, the list's rows nor the chips read the options again.
     expect(reads).toBe(read);
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -107,7 +107,8 @@ describe('pickers inside toolbars', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('title');
-    expect(field).toHaveFocus();
+    // The closing popover hands focus back to the trigger in the next animation frame.
+    await waitFor(() => expect(field).toHaveFocus());
   });
 
   it('UIC-TOOLBAR-ROW-1.2 keeps Left and Right from a select across a vertical toolbar', async () => {
