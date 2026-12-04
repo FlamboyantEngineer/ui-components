@@ -112,7 +112,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
           ) : null}
           <FormLayoutChildren
             parentId={null}
-            nodes={layout as never}
+            nodes={layout}
             arrangement="stack"
             name={strings.formLayoutTopLevel}
           />

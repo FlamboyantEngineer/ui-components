@@ -17,6 +17,11 @@ const titles = () =>
     (node) => node.textContent,
   );
 
+function Field() {
+  const [text, setText] = useState('');
+  return <input aria-label="Note" value={text} onChange={(event) => setText(event.target.value)} />;
+}
+
 describe('Dialog controller', () => {
   it('UIC-DIALOG-24.1 creates independent controllers', () => {
     const first = createDialogController();
@@ -206,12 +211,6 @@ describe('Dialog controller', () => {
 
   it('UIC-DIALOG-25.2 stacks the newest on top, keeps the one beneath and returns focus', async () => {
     const controller = createDialogController();
-    function Field() {
-      const [text, setText] = useState('');
-      return (
-        <input aria-label="Note" value={text} onChange={(event) => setText(event.target.value)} />
-      );
-    }
     render(
       <>
         <button

@@ -23,6 +23,10 @@ function ThirdPartyIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+function Dot(props: GlyphComponentProps) {
+  return <svg {...props} data-dot="true" />;
+}
+
 describe('Icon', () => {
   it('UIC-ICON-1.1 draws a built-in glyph in the glyph slot', () => {
     const { container } = render(<Icon icon={CloseGlyph} />);
@@ -40,10 +44,6 @@ describe('Icon', () => {
     );
     expect(screen.getByLabelText('Custom glyph').parentElement).toHaveClass('ui-icon');
     expect(container.querySelector('.ui-icon__glyph')).toBeNull();
-
-    function Dot(props: GlyphComponentProps) {
-      return <svg {...props} data-dot="true" />;
-    }
     rerender(
       <UiProvider icons={{ check: Dot }}>
         <Icon icon={CheckGlyph} />

@@ -14,6 +14,8 @@ const crates: BarChartSeries[] = [
 const bars = () => [...document.querySelectorAll('.ui-bar-chart__bar')];
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
+const focused = () => document.activeElement?.getAttribute('aria-label');
+
 describe('BarChart', () => {
   it('UIC-CHART-5.1 UIC-CHART-4.1 UIC-CHART-4.2 UIC-CHART-1.4 draws a named bar per finite value', () => {
     render(<BarChart label="Crates by month" categories={months} series={crates} />);
@@ -91,7 +93,6 @@ describe('BarChart', () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    const focused = () => document.activeElement?.getAttribute('aria-label');
     expect(focused()).toBe('Apples, Jan: 12');
     await user.keyboard('{ArrowRight}');
     expect(focused()).toBe('Apples, Feb: 18');

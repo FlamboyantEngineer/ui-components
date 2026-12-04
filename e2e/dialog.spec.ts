@@ -26,10 +26,7 @@ async function topmostAt(page: Page, target: Locator, attribute: string) {
   if (!box) throw new Error('target not rendered');
   return page.evaluate(
     ([x, y, name]) =>
-      document
-        .elementFromPoint(x as number, y as number)
-        ?.closest(`[${name as string}]`)
-        ?.getAttribute(name as string) ?? null,
+      document.elementFromPoint(x, y)?.closest(`[${name}]`)?.getAttribute(name) ?? null,
     [box.x + box.width / 2, box.y + box.height / 2, attribute] as const,
   );
 }

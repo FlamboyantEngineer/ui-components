@@ -19,6 +19,25 @@ function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-field');
 }
 
+function Toppings() {
+  const [value, setValue] = useState(['truffle']);
+  return (
+    <ChoiceGroup
+      selectionMode="multiple"
+      label="Toppings"
+      selectAllLabel="All toppings"
+      value={value}
+      onChange={setValue}
+    >
+      {toppings.map(({ label, ...option }) => (
+        <Choice key={option.value} {...option}>
+          {label}
+        </Choice>
+      ))}
+    </ChoiceGroup>
+  );
+}
+
 describe('ChoiceGroup', () => {
   it('UIC-CHOICE-GROUP-4.1 is a field around a checkbox group that starts empty', async () => {
     const user = userEvent.setup();
@@ -120,24 +139,6 @@ describe('ChoiceGroup', () => {
 
   it('UIC-CHOICE-GROUP-4.4 ticks and clears every enabled option from a parent box', async () => {
     const user = userEvent.setup();
-    function Toppings() {
-      const [value, setValue] = useState(['truffle']);
-      return (
-        <ChoiceGroup
-          selectionMode="multiple"
-          label="Toppings"
-          selectAllLabel="All toppings"
-          value={value}
-          onChange={setValue}
-        >
-          {toppings.map(({ label, ...option }) => (
-            <Choice key={option.value} {...option}>
-              {label}
-            </Choice>
-          ))}
-        </ChoiceGroup>
-      );
-    }
     const { container } = render(<Toppings />);
     const parent = screen.getByRole<HTMLInputElement>('checkbox', { name: 'All toppings' });
     expect(parent.closest('.ui-checkbox')).toHaveClass('ui-choice-group__select-all');

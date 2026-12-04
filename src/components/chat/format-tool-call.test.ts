@@ -18,6 +18,8 @@ describe('formatToolName', () => {
   });
 });
 
+const action = () => 1;
+
 describe('formatToolValue', () => {
   it('UIC-CHAT-40.1 writes values as JSON indented by two spaces', () => {
     expect(formatToolValue({ city: 'Porto', days: [1, 2] })).toBe(
@@ -51,7 +53,6 @@ describe('formatToolValue', () => {
     const cycle: Record<string, unknown> = { name: 'loop' };
     cycle.self = cycle;
     expect(formatToolValue(cycle)).toBe('[object Object]');
-    const action = () => 1;
     expect(formatToolValue(action)).toBe(String(action));
   });
 });

@@ -177,10 +177,10 @@ describe('Tree loading children', () => {
   });
 });
 
-describe('Tree loads of branches that leave the items', () => {
-  /** Lets the hook's requests start, a microtask after `load`. */
-  const settled = () => act(() => Promise.resolve());
+/** Lets the hook's requests start, a microtask after `load`. */
+const settled = () => act(() => Promise.resolve());
 
+describe('Tree loads of branches that leave the items', () => {
   function setup() {
     const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
     const onLoad = vi.fn(

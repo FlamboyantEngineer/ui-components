@@ -18,6 +18,82 @@ import {
 } from './property-panel.js';
 import { PropertyScope } from './property-scope.js';
 
+function Controlled() {
+  const [keys, setKeys] = useState<Set<Key>>(new Set());
+  const [query, setQuery] = useState('');
+  return (
+    <>
+      <button type="button" onClick={() => setKeys(new Set(['fill', 'stroke']))}>
+        Expand all
+      </button>
+      <button type="button" onClick={() => setKeys(new Set())}>
+        Collapse all
+      </button>
+      <button type="button" onClick={() => setQuery(query ? '' : 'width')}>
+        Search
+      </button>
+      <PropertyPanel aria-label="Shape" expandedKeys={keys} onExpandedChange={setKeys}>
+        <PropertyScope query={query}>
+          <PropertySection id="fill" title="Fill">
+            <PropertyRow label="Color">red</PropertyRow>
+          </PropertySection>
+          <PropertySection id="stroke" title="Stroke">
+            <PropertyRow label="Width">1</PropertyRow>
+          </PropertySection>
+        </PropertyScope>
+      </PropertyPanel>
+    </>
+  );
+}
+
+const triggers = () => screen.queryAllByRole('button', { expanded: true });
+
+function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    <button type="button" onClick={() => setCount(count + 1)}>
+      Count {count}
+    </button>
+  );
+}
+
+function Panel(props: {
+  allowsMultipleExpanded?: boolean;
+  defaultExpandedKeys?: Key[];
+  expandedKeys?: Key[];
+}) {
+  return (
+    <PropertyPanel aria-label="Shape" {...props}>
+      <PropertySection id="main" title="Main">
+        <PropertyRow label="Width">
+          <input aria-label="Width value" />
+        </PropertyRow>
+        <PropertyCard name="Frame" defaultExpanded>
+          <Counter />
+        </PropertyCard>
+      </PropertySection>
+      <PropertySection id="more" title="More">
+        <PropertyRow label="Depth">3</PropertyRow>
+      </PropertySection>
+    </PropertyPanel>
+  );
+}
+
+function Name() {
+  const state = useFieldState<string>({ defaultValue: 'Plum' });
+  return (
+    <Field state={state} label="Name">
+      {(control) => (
+        <input
+          {...control}
+          value={state.value}
+          onChange={(event) => state.setValue(event.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
 describe('PropertyPanel', () => {
   it('UIC-PROPERTY-PANEL-1.1 is a named section with an optional header and a body', () => {
     const { container, rerender } = render(
@@ -188,35 +264,7 @@ describe('PropertyPanel', () => {
   });
 
   it('UIC-PROPERTY-PANEL-1.4 expands and collapses every section from controlled keys, a query still opening matches', async () => {
-    function Controlled() {
-      const [keys, setKeys] = useState<Set<Key>>(new Set());
-      const [query, setQuery] = useState('');
-      return (
-        <>
-          <button type="button" onClick={() => setKeys(new Set(['fill', 'stroke']))}>
-            Expand all
-          </button>
-          <button type="button" onClick={() => setKeys(new Set())}>
-            Collapse all
-          </button>
-          <button type="button" onClick={() => setQuery(query ? '' : 'width')}>
-            Search
-          </button>
-          <PropertyPanel aria-label="Shape" expandedKeys={keys} onExpandedChange={setKeys}>
-            <PropertyScope query={query}>
-              <PropertySection id="fill" title="Fill">
-                <PropertyRow label="Color">red</PropertyRow>
-              </PropertySection>
-              <PropertySection id="stroke" title="Stroke">
-                <PropertyRow label="Width">1</PropertyRow>
-              </PropertySection>
-            </PropertyScope>
-          </PropertyPanel>
-        </>
-      );
-    }
     render(<Controlled />);
-    const triggers = () => screen.queryAllByRole('button', { expanded: true });
     expect(triggers()).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Expand all' }));
     expect(triggers()).toHaveLength(2);
@@ -235,35 +283,6 @@ describe('PropertyPanel', () => {
   });
 
   it('UIC-PROPERTY-PANEL-1.4 keeps the sections’ content when the panel starts or stops managing them', async () => {
-    function Counter() {
-      const [count, setCount] = useState(0);
-      return (
-        <button type="button" onClick={() => setCount(count + 1)}>
-          Count {count}
-        </button>
-      );
-    }
-    function Panel(props: {
-      allowsMultipleExpanded?: boolean;
-      defaultExpandedKeys?: Key[];
-      expandedKeys?: Key[];
-    }) {
-      return (
-        <PropertyPanel aria-label="Shape" {...props}>
-          <PropertySection id="main" title="Main">
-            <PropertyRow label="Width">
-              <input aria-label="Width value" />
-            </PropertyRow>
-            <PropertyCard name="Frame" defaultExpanded>
-              <Counter />
-            </PropertyCard>
-          </PropertySection>
-          <PropertySection id="more" title="More">
-            <PropertyRow label="Depth">3</PropertyRow>
-          </PropertySection>
-        </PropertyPanel>
-      );
-    }
     const errors = vi.spyOn(console, 'error');
     const user = userEvent.setup();
     const { rerender } = render(<Panel />);
@@ -296,20 +315,6 @@ describe('PropertyPanel', () => {
   });
 
   it('UIC-PROPERTY-PANEL-1.5 disables or locks every field inside and keeps sections browsable', async () => {
-    function Name() {
-      const state = useFieldState<string>({ defaultValue: 'Plum' });
-      return (
-        <Field state={state} label="Name">
-          {(control) => (
-            <input
-              {...control}
-              value={state.value}
-              onChange={(event) => state.setValue(event.target.value)}
-            />
-          )}
-        </Field>
-      );
-    }
     const content = (
       <PropertySection title="General">
         <PropertyRow label="Name row">

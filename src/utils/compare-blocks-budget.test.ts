@@ -40,6 +40,30 @@ function countDiffs(oldTexts: readonly string[], newTexts: readonly string[]) {
 
 const size = 300;
 
+/** How many inserted blocks a comparison reads, through a proxy that counts index reads. */
+const countReads = (count: number) => {
+  let reads = 0;
+  const newBlocks = new Proxy(
+    paragraphs(Array.from({ length: count }, (_, index) => `newword${String(index)}`)),
+    {
+      get(target, property, receiver) {
+        if (typeof property === 'string' && /^\d+$/.test(property)) reads += 1;
+        return Reflect.get(target, property, receiver) as unknown;
+      },
+    },
+  );
+  const oldBlocks = paragraphs(
+    Array.from({ length: count }, (_, index) => `oldword${String(index)}`),
+  );
+  expect(compareBlocks(oldBlocks, newBlocks).counts).toEqual({
+    added: count,
+    removed: count,
+    changed: 0,
+    moved: 0,
+  });
+  return reads;
+};
+
 describe('compareBlocks pairing budget', () => {
   it('UIC-REDLINE-COMPARE-1.2 runs a bounded number of word diffs when the same words are reordered', () => {
     // Every block holds the same words, so no cheap bound rules a pair out, yet no order is close
@@ -76,29 +100,6 @@ describe('compareBlocks pairing budget', () => {
   });
 
   it('UIC-REDLINE-COMPARE-1.2 weighs a bounded number of candidates per block when no words are shared', () => {
-    /** How many inserted blocks a comparison reads, through a proxy that counts index reads. */
-    const countReads = (count: number) => {
-      let reads = 0;
-      const newBlocks = new Proxy(
-        paragraphs(Array.from({ length: count }, (_, index) => `newword${String(index)}`)),
-        {
-          get(target, property, receiver) {
-            if (typeof property === 'string' && /^\d+$/.test(property)) reads += 1;
-            return Reflect.get(target, property, receiver) as unknown;
-          },
-        },
-      );
-      const oldBlocks = paragraphs(
-        Array.from({ length: count }, (_, index) => `oldword${String(index)}`),
-      );
-      expect(compareBlocks(oldBlocks, newBlocks).counts).toEqual({
-        added: count,
-        removed: count,
-        changed: 0,
-        moved: 0,
-      });
-      return reads;
-    };
     const small = countReads(500);
     const large = countReads(1000);
     expect(large).toBeLessThanOrEqual(2 * small + 100);

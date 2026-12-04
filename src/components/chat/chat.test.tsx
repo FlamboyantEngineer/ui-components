@@ -62,6 +62,42 @@ function askingReply(question: string, labels: [string, string]): ChatMessageDat
   };
 }
 
+const toggle = () => screen.queryByRole('button', { name: 'Thought for 4 s' });
+
+const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
+  {
+    type: 'reasoning',
+    id: 'plan',
+    text: 'Trains first.',
+    status: 'complete',
+    durationMs: 1000,
+  },
+  {
+    type: 'tool-call',
+    id: 'trains',
+    name: 'search_trains',
+    label: 'Search trains',
+    status: 'succeeded',
+    durationMs: 1000,
+  },
+  {
+    type: 'tool-call',
+    id: 'hotels',
+    name: 'search_hotels',
+    label: 'Search hotels',
+    status: hotels,
+    error: hotels === 'failed' ? 'The hotel service timed out.' : undefined,
+  },
+];
+
+const group = () => within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
+
+const error = () => within(article('w1')).getByText('The hotel service timed out.');
+
+const indicator = () => htmlElement(document.querySelector('.ui-chat__typing'));
+
+const line = () => article('r').querySelector('.ui-chat__status');
+
 describe('Chat', () => {
   it('UIC-CHAT-1.1 ships from its own entry point and stays out of the package root', () => {
     const root = [...collectImports(join(process.cwd(), 'src/index.ts'))];
@@ -243,7 +279,6 @@ describe('Chat', () => {
       ],
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [thought] });
-    const toggle = () => screen.queryByRole('button', { name: 'Thought for 4 s' });
     await user.click(htmlElement(toggle()));
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [] });
@@ -253,31 +288,6 @@ describe('Chat', () => {
   });
 
   it('UIC-CHAT-1.5 UIC-CHAT-29.4 keeps a failed call a collapsed row as the final answer arrives', async () => {
-    const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
-      {
-        type: 'reasoning',
-        id: 'plan',
-        text: 'Trains first.',
-        status: 'complete',
-        durationMs: 1000,
-      },
-      {
-        type: 'tool-call',
-        id: 'trains',
-        name: 'search_trains',
-        label: 'Search trains',
-        status: 'succeeded',
-        durationMs: 1000,
-      },
-      {
-        type: 'tool-call',
-        id: 'hotels',
-        name: 'search_hotels',
-        label: 'Search hotels',
-        status: hotels,
-        error: hotels === 'failed' ? 'The hotel service timed out.' : undefined,
-      },
-    ];
     const running = {
       ...message('w1', 'helper'),
       status: 'streaming' as const,
@@ -289,10 +299,7 @@ describe('Chat', () => {
       parts: [...steps('failed'), { type: 'text', text: 'Take the 8:05; no hotel answered.' }],
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [running] });
-    const group = () =>
-      within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
     const hotels = () => within(article('w1')).getByRole('button', { name: /^Search hotels/ });
-    const error = () => within(article('w1')).getByText('The hotel service timed out.');
     expect(group()).toHaveAccessibleName('Working…');
     expect(group()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [final] });
@@ -360,7 +367,6 @@ describe('Chat', () => {
 
   it('UIC-CHAT-4.1 shows who is typing, also while the assistant thinks', () => {
     const { rerenderWith } = renderChat({ typingIds: ['ana', 'sam'] });
-    const indicator = () => htmlElement(document.querySelector('.ui-chat__typing'));
     expect(indicator()).toHaveTextContent('Ana Lopez is typing…');
     expect(indicator()).not.toHaveAttribute('data-variant');
     const thinking = { ...message('r', 'helper'), parts: [], status: 'streaming' as const };
@@ -371,7 +377,6 @@ describe('Chat', () => {
   it('UIC-CHAT-4.2 shows the assistant thinking inside its reply until the text streams in', () => {
     const thinking: ChatMessageData = { ...message('r', 'helper'), parts: [], status: 'streaming' };
     const { rerenderWith } = renderChat({ ...assistantChat, messages: [thinking] });
-    const line = () => article('r').querySelector('.ui-chat__status');
     expect(line()).toHaveClass('ui-chat-status-line');
     expect(line()).toHaveTextContent('Thinking…');
     expect(line()?.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
@@ -408,7 +413,6 @@ describe('Chat', () => {
       thinkingUntil: 'content',
       expandsActivity: false,
     });
-    const line = () => article('r').querySelector('.ui-chat__status');
     expect(line()).toBeNull();
     expect(screen.getByRole('button', { name: 'Thinking…' })).toHaveAttribute(
       'aria-expanded',

@@ -58,7 +58,7 @@ export function MathPreviewCorners() {
         axes={{ source: Object.keys(sources) as SourceName[], display: ['inline', 'display'] }}
         render={({ source, display }) => (
           <div style={growingColumn}>
-            <MathPreview source={sources[source]} display={display as 'inline' | 'display'} />
+            <MathPreview source={sources[source]} display={display} />
           </div>
         )}
       />

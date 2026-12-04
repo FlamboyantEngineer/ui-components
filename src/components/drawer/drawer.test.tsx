@@ -85,6 +85,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const backdrop = () => document.querySelector('.ui-drawer__backdrop');
+
 describe('Drawer', () => {
   it('UIC-DRAWER-1.1 UIC-DRAWER-4.1 UIC-DRAWER-4.3 opens a titled dialog in a sliding panel', async () => {
     render(
@@ -238,7 +240,6 @@ describe('Drawer', () => {
   it('UIC-DRAWER-1.5 publishes entering and exiting, staying mounted until it has left', async () => {
     render(<Page />);
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    const backdrop = () => document.querySelector('.ui-drawer__backdrop');
     expect(overlay()).toHaveAttribute('data-entering', 'true');
     expect(backdrop()).toHaveAttribute('data-entering', 'true');
     await settle();

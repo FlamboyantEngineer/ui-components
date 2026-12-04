@@ -51,6 +51,9 @@ function handle() {
   return document.querySelector('.ui-block-handle');
 }
 
+// Each paragraph 20px tall with a 10px gap, from the viewport's top.
+const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
+
 describe('BlockHandle', () => {
   it('UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-11.2 sits beside the block holding the selection while the document has focus', () => {
     const { container } = renderHandle();
@@ -72,8 +75,6 @@ describe('BlockHandle', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.1 picks the block level with the pointer in the gutter, across gaps and scrolling', async () => {
-    // Each paragraph 20px tall with a 10px gap, from the viewport's top.
-    const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {

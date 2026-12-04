@@ -118,20 +118,20 @@ describe('ChatTranscript conversation reset (UIC-CHAT-TRANSCRIPT-3.7)', () => {
   });
 });
 
-describe('ChatTranscript conversation reset', () => {
-  /** A virtualized conversation of `count` messages whose ids start with `prefix`. */
-  function Conversation({ prefix, count }: { prefix: string; count: number }) {
-    return (
-      <ChatTranscript aria-label="Conversation" virtualized>
-        {Array.from({ length: count }, (_, index) => (
-          <ChatMessage key={`${prefix}${index}`} id={`${prefix}${index}`} author={ana}>
-            Message {index}
-          </ChatMessage>
-        ))}
-      </ChatTranscript>
-    );
-  }
+/** A virtualized conversation of `count` messages whose ids start with `prefix`. */
+function Conversation({ prefix, count }: { prefix: string; count: number }) {
+  return (
+    <ChatTranscript aria-label="Conversation" virtualized>
+      {Array.from({ length: count }, (_, index) => (
+        <ChatMessage key={`${prefix}${index}`} id={`${prefix}${index}`} author={ana}>
+          Message {index}
+        </ChatMessage>
+      ))}
+    </ChatTranscript>
+  );
+}
 
+describe('ChatTranscript conversation reset', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 estimates the next conversation from its own measured heights only', () => {
     const sizes = installTranscriptLayout({ viewportHeight: 400, messageHeight: 200 });
     const { rerender } = render(<Conversation prefix="old-" count={300} />);

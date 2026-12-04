@@ -4,6 +4,25 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { assignOccurrenceKeys, toOccurrenceKey } from './stable-keys.js';
 
+function Entry({ label }: { label: string }) {
+  const [ticks, setTicks] = useState(0);
+  return (
+    <button type="button" onClick={() => setTicks((value) => value + 1)}>
+      {label} {ticks}
+    </button>
+  );
+}
+
+function List({ values }: { values: string[] }) {
+  return (
+    <>
+      {assignOccurrenceKeys(values, (value) => value).map(({ key, value }) => (
+        <Entry key={key} label={value} />
+      ))}
+    </>
+  );
+}
+
 describe('assignOccurrenceKeys', () => {
   it('UIC-STABLE-KEYS-1.1 keys values by identity and occurrence without changing the input', () => {
     const fruit = Object.freeze(['apple', 'pear', 'apple', 'plum', 'apple']);
@@ -32,23 +51,6 @@ describe('assignOccurrenceKeys', () => {
 
   it('UIC-STABLE-KEYS-1.2 keeps entry state when other entries are inserted or removed', async () => {
     const user = userEvent.setup();
-    function Entry({ label }: { label: string }) {
-      const [ticks, setTicks] = useState(0);
-      return (
-        <button type="button" onClick={() => setTicks((value) => value + 1)}>
-          {label} {ticks}
-        </button>
-      );
-    }
-    function List({ values }: { values: string[] }) {
-      return (
-        <>
-          {assignOccurrenceKeys(values, (value) => value).map(({ key, value }) => (
-            <Entry key={key} label={value} />
-          ))}
-        </>
-      );
-    }
     const { rerender } = render(<List values={['pear', 'plum']} />);
     await user.click(screen.getByRole('button', { name: 'plum 0' }));
     rerender(<List values={['apple', 'pear', 'plum']} />);

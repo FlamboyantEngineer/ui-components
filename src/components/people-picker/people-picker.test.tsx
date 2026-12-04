@@ -46,6 +46,32 @@ async function setText(user: UserEvent, text: string) {
   if (text) await user.paste(text);
 }
 
+function renderWith(
+  sources: Pick<PeoplePickerProps, 'currentUser' | 'knownPeople' | 'recent'>,
+  result: PeoplePickerPerson,
+) {
+  const onChange = vi.fn();
+  const view = render(
+    <PeoplePicker
+      label="Owner"
+      {...sources}
+      loadItems={async () => [result]}
+      searchDelay={0}
+      onChange={onChange}
+    />,
+  );
+  return { ...view, onChange };
+}
+
+async function searchAlexThenBlair(user: UserEvent) {
+  await user.click(input());
+  await setText(user, 'alex');
+  await screen.findByRole('option', { name: /Alex Lund/ });
+  await setText(user, 'blair');
+  await screen.findByRole('option', { name: /Blair Ito/ });
+  expect(screen.queryByRole('option', { name: /Alex Lund/ })).not.toBeInTheDocument();
+}
+
 describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-1.1 UIC-PEOPLE-PICKER-3.4 renders a combobox field with the caller hooks', () => {
     const { container } = render(
@@ -313,23 +339,6 @@ describe('PeoplePicker', () => {
       disabledReason: 'Access revoked',
     };
 
-    function renderWith(
-      sources: Pick<PeoplePickerProps, 'currentUser' | 'knownPeople' | 'recent'>,
-      result: PeoplePickerPerson,
-    ) {
-      const onChange = vi.fn();
-      const view = render(
-        <PeoplePicker
-          label="Owner"
-          {...sources}
-          loadItems={async () => [result]}
-          searchDelay={0}
-          onChange={onChange}
-        />,
-      );
-      return { ...view, onChange };
-    }
-
     it.each([
       ['knownPeople', { knownPeople: [oldCopy] }],
       ['recent', { recent: [oldCopy] }],
@@ -426,15 +435,6 @@ describe('PeoplePicker', () => {
           searchDelay={0}
         />
       );
-    }
-
-    async function searchAlexThenBlair(user: UserEvent) {
-      await user.click(input());
-      await setText(user, 'alex');
-      await screen.findByRole('option', { name: /Alex Lund/ });
-      await setText(user, 'blair');
-      await screen.findByRole('option', { name: /Blair Ito/ });
-      expect(screen.queryByRole('option', { name: /Alex Lund/ })).not.toBeInTheDocument();
     }
 
     it('UIC-PEOPLE-PICKER-3.1 names a controlled single value found by an earlier search', async () => {

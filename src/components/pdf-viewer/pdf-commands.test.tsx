@@ -162,6 +162,21 @@ describe('PdfViewer commands', () => {
   });
 });
 
+/** Makes the printed renders of the pages settle as `settle` decides, page by page. */
+function holdPrintedPages(engine: TestEngine) {
+  const tasks: Array<{ resolve: () => void; reject: (cause: Error) => void; cancel: Mock }> = [];
+  const viewerRender = engine.render.getMockImplementation();
+  engine.render.mockImplementation((params: PdfRenderParams) => {
+    if (params.viewport.scale !== 150 / 72) return requireDefined(viewerRender)(params);
+    const cancel = vi.fn();
+    const promise = new Promise<void>((resolve, reject) => {
+      tasks.push({ resolve: () => resolve(), reject, cancel });
+    });
+    return { promise, cancel };
+  });
+  return tasks;
+}
+
 describe('PdfViewer print failures', () => {
   beforeEach(() => {
     let created = 0;
@@ -179,21 +194,6 @@ describe('PdfViewer print failures', () => {
     Reflect.deleteProperty(URL, 'createObjectURL');
     Reflect.deleteProperty(URL, 'revokeObjectURL');
   });
-
-  /** Makes the printed renders of the pages settle as `settle` decides, page by page. */
-  function holdPrintedPages(engine: TestEngine) {
-    const tasks: Array<{ resolve: () => void; reject: (cause: Error) => void; cancel: Mock }> = [];
-    const viewerRender = engine.render.getMockImplementation();
-    engine.render.mockImplementation((params: PdfRenderParams) => {
-      if (params.viewport.scale !== 150 / 72) return requireDefined(viewerRender)(params);
-      const cancel = vi.fn();
-      const promise = new Promise<void>((resolve, reject) => {
-        tasks.push({ resolve: () => resolve(), reject, cancel });
-      });
-      return { promise, cancel };
-    });
-    return tasks;
-  }
 
   it('UIC-PDF-VIEWER-9.3 releases the frame and the pages drawn so far when a later page fails', async () => {
     const onCommandError = vi.fn();

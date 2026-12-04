@@ -79,11 +79,7 @@ function TableColumnLabel({ children }: { children: ReactNode }) {
 function renderColumnElement(isVirtualized: boolean) {
   return (props: JSX.IntrinsicElements['th' | 'div']) => {
     const keyed = keepTextControlKeys(props);
-    return isVirtualized ? (
-      <div {...(keyed as JSX.IntrinsicElements['div'])} />
-    ) : (
-      <th {...(keyed as JSX.IntrinsicElements['th'])} />
-    );
+    return isVirtualized ? <div {...keyed} /> : <th {...(keyed as JSX.IntrinsicElements['th'])} />;
   };
 }
 

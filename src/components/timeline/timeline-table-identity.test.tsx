@@ -34,18 +34,19 @@ const items: TimelineItem[] = [
   },
 ];
 
+const tree = (selected: string[]) => (
+  <Timeline
+    aria-label="Plan"
+    view="table"
+    rows={rows}
+    items={items}
+    selectionMode="multiple"
+    selectedKeys={selected}
+  />
+);
+
 describe('Timeline table identity', () => {
   it('UIC-TIMELINE-3.2 keeps the columns and rows it hands the table across a selection change', () => {
-    const tree = (selected: string[]) => (
-      <Timeline
-        aria-label="Plan"
-        view="table"
-        rows={rows}
-        items={items}
-        selectionMode="multiple"
-        selectedKeys={selected}
-      />
-    );
     const { rerender } = render(tree([]));
     const first = tableProps.at(-1);
     rerender(tree(['walls']));

@@ -10,6 +10,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const announcement = () => screen.getByRole('status').textContent;
+
 describe('CopyButton', () => {
   it('UIC-COPY-BUTTON-1.1 copies its value and shows and announces the outcome', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -120,7 +122,6 @@ describe('CopyButton', () => {
     rerender(<CopyButton value="new record" onCopy={onCopy} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
     expect(writeText.mock.calls).toEqual([['old record'], ['new record']]);
-    const announcement = () => screen.getByRole('status').textContent;
     const announced = announcement();
     expect(announced).toContain('Copied');
     await act(async () => refuseEarlier?.(new Error('Denied')));

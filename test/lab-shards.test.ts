@@ -28,6 +28,9 @@ const line = formatTestListLine as (project: string, test: LabTest) => string;
 const testsOf = (file: string, count: number): LabTest[] =>
   Array.from({ length: count }, (_, index) => ({ file, titles: [`case ${String(index + 1)}`] }));
 
+const names = (shards: Shard[]) =>
+  shards.map((shard) => shard.tests.map((test) => line('chromium', test)));
+
 describe('lab shards', () => {
   it('UIC-LABS-1.7 deals slow files across shards so each runs about as long', () => {
     // In file order, an even split by count would put all six slow tests in the first shard.
@@ -55,8 +58,6 @@ describe('lab shards', () => {
   it('UIC-LABS-1.7 plans the same shards whatever order the tests are listed in', () => {
     const tests = [...testsOf('a.spec.ts', 5), ...testsOf('b.spec.ts', 5)];
     const durations = { 'a.spec.ts': 2, 'b.spec.ts': 2 };
-    const names = (shards: Shard[]) =>
-      shards.map((shard) => shard.tests.map((test) => line('chromium', test)));
     expect(names(plan([...tests].reverse(), durations, 3))).toEqual(
       names(plan(tests, durations, 3)),
     );

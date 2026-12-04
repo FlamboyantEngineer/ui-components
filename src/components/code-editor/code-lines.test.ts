@@ -12,6 +12,8 @@ function linesOf(source: string, previous: readonly CodeLine[] = [], keys = { ne
   return updateCodeLines(previous, { texts, tokens: texts.map((text) => [{ text }]) }, keys);
 }
 
+const at = (start: number) => ({ start, end: start + 1, isUnmatched: false });
+
 describe('code lines', () => {
   it('UIC-CODE-EDITOR-1.2 cuts tokens at line breaks and keeps their kinds', () => {
     expect(
@@ -88,7 +90,6 @@ describe('code lines', () => {
 
   it('UIC-CODE-EDITOR-6.5 keeps the decorations of the lines whose marks stay', () => {
     const lines = linesOf('(a)\n[b]');
-    const at = (start: number) => ({ start, end: start + 1, isUnmatched: false });
     const empty = { marks: [], matches: [], caret: null };
     const first = decorateCodeLines(
       lines,

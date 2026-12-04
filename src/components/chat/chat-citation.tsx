@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, useState } from 'react';
+import { useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
@@ -52,7 +52,7 @@ export function ChatCitation({ ref, source, index, className, id, ...rest }: Cha
         <Link
           {...rootProps}
           // The root is this link or the button below, each typed as its own element.
-          ref={ref as Ref<HTMLAnchorElement> | undefined}
+          ref={ref}
           href={href}
           isExternal={isExternalUrl(href)}
           underline="hover"

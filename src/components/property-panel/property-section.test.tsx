@@ -28,6 +28,13 @@ function contentOf(container: HTMLElement) {
   return htmlElement(container.querySelector('.ui-property-section__content'));
 }
 
+function Draft() {
+  const [value, setValue] = useState('Draft');
+  return (
+    <input aria-label="Name" value={value} onChange={(event) => setValue(event.target.value)} />
+  );
+}
+
 describe('PropertySection', () => {
   it('UIC-PROPERTY-PANEL-2.1 is an open disclosure whose trigger sits in a heading and controls the content', async () => {
     const onExpandedChange = vi.fn();
@@ -214,12 +221,6 @@ describe('PropertySection', () => {
   });
 
   it('UIC-PROPERTY-PANEL-2.5 stays mounted while hidden', () => {
-    function Draft() {
-      const [value, setValue] = useState('Draft');
-      return (
-        <input aria-label="Name" value={value} onChange={(event) => setValue(event.target.value)} />
-      );
-    }
     const { container, rerender } = render(
       <PropertySection title="Identity">
         <Draft />
@@ -261,50 +262,53 @@ describe('PropertySection', () => {
   });
 });
 
-describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
-  function Sizes({ hideIn }: { hideIn: 'none' | 'section' | 'card' }) {
-    const width = <TextField label="Width" name="width" isRequired />;
-    return (
-      <PropertySection title="Size" defaultExpanded={hideIn !== 'section'}>
-        <PropertyGroup heading="Box">
-          {hideIn === 'card' ? (
-            <PropertyCard name="Frame">
-              <PropertyRow label="Width">{width}</PropertyRow>
-            </PropertyCard>
-          ) : (
+function Sizes({ hideIn }: { hideIn: 'none' | 'section' | 'card' }) {
+  const width = <TextField label="Width" name="width" isRequired />;
+  return (
+    <PropertySection title="Size" defaultExpanded={hideIn !== 'section'}>
+      <PropertyGroup heading="Box">
+        {hideIn === 'card' ? (
+          <PropertyCard name="Frame">
             <PropertyRow label="Width">{width}</PropertyRow>
-          )}
-          <PropertyRow label="Height">
-            <TextField label="Height" name="height" defaultValue="2" isRequired />
-          </PropertyRow>
-        </PropertyGroup>
-      </PropertySection>
-    );
-  }
-  function Validate() {
-    const validity = useFormValidity();
-    return (
-      <button type="button" onClick={() => validity?.validate()}>
-        Check
-      </button>
-    );
-  }
-  function Settings({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
-    return (
-      <Form
-        aria-label="Settings"
-        validationBehavior="aria"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit?.();
-        }}
-      >
-        {children}
-        <Validate />
-        <button type="submit">Submit</button>
-      </Form>
-    );
-  }
+          </PropertyCard>
+        ) : (
+          <PropertyRow label="Width">{width}</PropertyRow>
+        )}
+        <PropertyRow label="Height">
+          <TextField label="Height" name="height" defaultValue="2" isRequired />
+        </PropertyRow>
+      </PropertyGroup>
+    </PropertySection>
+  );
+}
+
+function Validate() {
+  const validity = useFormValidity();
+  return (
+    <button type="button" onClick={() => validity?.validate()}>
+      Check
+    </button>
+  );
+}
+
+function Settings({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
+  return (
+    <Form
+      aria-label="Settings"
+      validationBehavior="aria"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit?.();
+      }}
+    >
+      {children}
+      <Validate />
+      <button type="submit">Submit</button>
+    </Form>
+  );
+}
+
+describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
   const width = () => screen.getByRole('textbox', { name: /^Width/, hidden: true });
   const expectRevealed = () => {
     expect(width()).toHaveFocus();

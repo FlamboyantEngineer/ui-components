@@ -103,6 +103,14 @@ const duplicated: ConditionGroup = {
   ],
 };
 
+const restoredRule = (id: string, value: string): ConditionRule => ({
+  type: 'rule',
+  id,
+  field: 'title',
+  operator: 'contains',
+  value,
+});
+
 describe('ConditionBuilder', () => {
   it('UIC-CONDITION-BUILDER-1.2 UIC-CONDITION-BUILDER-1.3 UIC-CONDITION-BUILDER-3.1 draws named groups and rules', () => {
     render(<Controlled />);
@@ -229,13 +237,6 @@ describe('ConditionBuilder', () => {
     const first = requireDefined((onChange.mock.lastCall?.[0] as ConditionGroup).rules[0]).id;
     // A tree saved earlier holds the ids this builder would make next, one of them nested.
     const base = first.slice(0, -1);
-    const restoredRule = (id: string, value: string): ConditionRule => ({
-      type: 'rule',
-      id,
-      field: 'title',
-      operator: 'contains',
-      value,
-    });
     const restored: ConditionGroup = {
       ...empty,
       rules: [

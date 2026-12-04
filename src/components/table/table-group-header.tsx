@@ -110,7 +110,7 @@ export function createGroupedHeader<T>({
   });
   if (structure.isVirtualized) {
     return (props: JSX.IntrinsicElements['thead'] | JSX.IntrinsicElements['div']) => (
-      <div {...(props as JSX.IntrinsicElements['div'])}>
+      <div {...props}>
         <VirtualGroupRow cells={cells} height={model.rowHeight} />
         {/* React Aria places header cells from the top of the header; this lowers them below the group row. */}
         <div

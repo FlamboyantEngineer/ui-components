@@ -499,7 +499,7 @@ mountLab(
         axes={{ state: states, variant: variants }}
         render={({ state, variant }) => (
           <FileUpload
-            variant={variant as FileUploadVariant}
+            variant={variant}
             label={variant === 'button' ? 'Attach files' : 'Drop files here'}
             onSelect={() => {}}
             {...stateProps[state]}

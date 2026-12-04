@@ -14,6 +14,29 @@ import {
   type FourSideValues,
 } from './four-side-property-strip.js';
 
+const pressed = () =>
+  screen.getAllByRole('button').map((button) => button.getAttribute('aria-pressed'));
+
+function Controlled() {
+  const [values, setValues] = useState<FourSideValues<BoxSide, number>>({ top: 4 });
+  return (
+    <FourSidePropertyStrip<number>
+      label="Padding"
+      value={values}
+      onChange={setValues}
+      link="all"
+      defaultLinked={['vertical', 'horizontal']}
+      renderSide={(side, field) => (
+        <button type="button" onClick={() => field.onChange((field.value ?? 0) + 1)}>
+          {`Grow ${side} ${field.value ?? 0}`}
+        </button>
+      )}
+    />
+  );
+}
+
+const shown = (side: string) => screen.getByRole('status', { name: `Margin ${side}` });
+
 describe('FourSidePropertyStrip', () => {
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 draws top, bottom, left and right cells in that order with decorative letters', () => {
     const { container } = render(
@@ -206,8 +229,6 @@ describe('FourSidePropertyStrip', () => {
       />
     );
     const { rerender } = render(strip('pairs', ['inline']));
-    const pressed = () =>
-      screen.getAllByRole('button').map((button) => button.getAttribute('aria-pressed'));
     expect(pressed()).toEqual(['false', 'true']);
     await userEvent.click(screen.getByRole('button', { name: 'Link top and bottom' }));
     expect(onLinkedChange).toHaveBeenLastCalledWith(['block', 'inline']);
@@ -225,23 +246,6 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 links all four sides under a controlled value', async () => {
-    function Controlled() {
-      const [values, setValues] = useState<FourSideValues<BoxSide, number>>({ top: 4 });
-      return (
-        <FourSidePropertyStrip<number>
-          label="Padding"
-          value={values}
-          onChange={setValues}
-          link="all"
-          defaultLinked={['vertical', 'horizontal']}
-          renderSide={(side, field) => (
-            <button type="button" onClick={() => field.onChange((field.value ?? 0) + 1)}>
-              {`Grow ${side} ${field.value ?? 0}`}
-            </button>
-          )}
-        />
-      );
-    }
     const { container } = render(<Controlled />);
     const bracket = () => container.querySelector('.ui-four-side-property-strip__bracket');
     expect(bracket()).toHaveAttribute('data-linked', 'true');
@@ -280,7 +284,6 @@ describe('FourSidePropertyStrip', () => {
       if (!found) throw new Error(`no ${side} field`);
       return found;
     };
-    const shown = (side: string) => screen.getByRole('status', { name: `Margin ${side}` });
 
     const { unmount } = render(<Strip />);
     act(() => {

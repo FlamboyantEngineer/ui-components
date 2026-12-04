@@ -16,6 +16,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const page = (text: string) => (
+  <Announcer data-scope="page">
+    <p>{text}</p>
+  </Announcer>
+);
+
 describe('Announcer', () => {
   it('UIC-ANNOUNCER-1.1 renders a polite and an assertive live region, hidden from view', () => {
     const { container } = render(
@@ -121,11 +127,6 @@ describe('Announcer', () => {
   });
 
   it('UIC-ANNOUNCER-1.5 draws only itself when drawn again with only new children', async () => {
-    const page = (text: string) => (
-      <Announcer data-scope="page">
-        <p>{text}</p>
-      </Announcer>
-    );
     const { rerender } = render(page('Some text'));
     const counts = await countCommits(() => {
       rerender(page('Some text'));

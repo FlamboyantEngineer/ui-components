@@ -73,6 +73,8 @@ it('UIC-CHART-15.5 draws every channel in one plot with an axis per channel or s
   });
 });
 
+const series = () => document.querySelector('.ui-linked-line-chart__series[data-key="v"]');
+
 it('UIC-CHART-15.5 UIC-CHART-2.4 toggles each channel layer from a vertical legend', async () => {
   const user = userEvent.setup();
   render(<LinkedLineChart label="Capture" layout="overlay" channels={[voltage, current]} />);
@@ -83,7 +85,6 @@ it('UIC-CHART-15.5 UIC-CHART-2.4 toggles each channel layer from a vertical lege
       .getAllByRole('button')
       .map((b) => b.textContent),
   ).toEqual(['Voltage (V)', 'Reference', 'Band', 'Baseline']);
-  const series = () => document.querySelector('.ui-linked-line-chart__series[data-key="v"]');
   expect(series()?.querySelector('.ui-linked-line-chart__envelope')).not.toBeNull();
   await user.click(within(legend).getByRole('button', { name: 'Band' }));
   expect(series()?.querySelector('.ui-linked-line-chart__envelope')).toBeNull();

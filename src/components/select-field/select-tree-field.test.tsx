@@ -62,6 +62,26 @@ function row(name: string) {
   return within(tree()).getByRole('row', { name });
 }
 
+const wide = (length: number): Place[] =>
+  Array.from({ length }, (_, index) => ({ id: `place-${index}`, name: `Place ${index}` }));
+
+function Lazy() {
+  const [items, setItems] = useState<Place[]>([{ id: 'asia', name: 'Asia', hasChildren: true }]);
+  return (
+    <SelectField
+      mode="tree"
+      label="Place"
+      items={items}
+      getTextValue={getTextValue}
+      hasChildItems={(place) => Boolean(place.hasChildren)}
+      onLoadChildren={() => {
+        setItems([{ id: 'asia', name: 'Asia', children: [{ id: 'nepal', name: 'Nepal' }] }]);
+      }}
+      defaultValue="nepal"
+    />
+  );
+}
+
 describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.6 preserves hidden inputs for numeric and text keys when reordered', () => {
     const items = [
@@ -206,8 +226,6 @@ describe('SelectTreeField', () => {
   });
 
   it('UIC-SELECT-FIELD-9.2 renders a tree over 100 nodes virtualized unless told not to', () => {
-    const wide = (length: number): Place[] =>
-      Array.from({ length }, (_, index) => ({ id: `place-${index}`, name: `Place ${index}` }));
     const cases = [
       { items: wide(100), virtualized: undefined, isVirtual: false },
       { items: wide(101), virtualized: undefined, isVirtual: true },
@@ -661,24 +679,6 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.4 loads a branch lazily and reindexes the grown items', async () => {
     vi.stubGlobal('IntersectionObserver', VisibleObserver);
     const user = userEvent.setup();
-    function Lazy() {
-      const [items, setItems] = useState<Place[]>([
-        { id: 'asia', name: 'Asia', hasChildren: true },
-      ]);
-      return (
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={items}
-          getTextValue={getTextValue}
-          hasChildItems={(place) => Boolean(place.hasChildren)}
-          onLoadChildren={() => {
-            setItems([{ id: 'asia', name: 'Asia', children: [{ id: 'nepal', name: 'Nepal' }] }]);
-          }}
-          defaultValue="nepal"
-        />
-      );
-    }
     const { container } = render(<Lazy />);
     expect(container.querySelector('.ui-select-field__value')).toHaveTextContent('nepal');
     await user.click(trigger('Place nepal'));

@@ -22,6 +22,11 @@ function toFloating(date: Date): string {
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+const tokyo = (text: string) => {
+  const value = parseIsoDateTime(text, 'Asia/Tokyo');
+  return value ? formatIsoDate(value) : null;
+};
+
 describe('date values', () => {
   it('UIC-DATE-TIME-FIELD-1.2 reads ISO 8601 texts by kind and refuses unreadable ones', () => {
     expect(parseIsoDate('2026-04-13')?.toString()).toBe('2026-04-13');
@@ -244,10 +249,6 @@ describe('date values', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-4.2 reads any instant into the zone and writes zoned texts', () => {
-    const tokyo = (text: string) => {
-      const value = parseIsoDateTime(text, 'Asia/Tokyo');
-      return value ? formatIsoDate(value) : null;
-    };
     const noon = '2026-04-13T12:00:00+09:00[Asia/Tokyo]';
     expect(tokyo('2026-04-13T03:00:00.000Z')).toBe(noon);
     expect(tokyo('2026-04-13T05:00:00+02:00')).toBe(noon);

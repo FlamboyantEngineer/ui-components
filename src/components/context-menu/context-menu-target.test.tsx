@@ -65,6 +65,28 @@ function FileMenu({ onAction }: { onAction?: (key: unknown) => void }) {
   );
 }
 
+const stop = (event: React.KeyboardEvent) => event.stopPropagation();
+
+const menu = (isDisabled: boolean) => (
+  <ContextMenuTrigger isDisabled={isDisabled}>
+    <div tabIndex={0}>Report.pdf</div>
+    <FileMenu />
+  </ContextMenuTrigger>
+);
+
+function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => void }) {
+  return (
+    <StrictMode>
+      <ContextMenuTrigger>
+        <button type="button" ref={targetRef}>
+          Report.pdf
+        </button>
+        <FileMenu />
+      </ContextMenuTrigger>
+    </StrictMode>
+  );
+}
+
 describe('ContextMenuTrigger', () => {
   it('UIC-CONTEXT-MENU-1.1 opens at the pointer instead of the browser menu', async () => {
     const user = userEvent.setup();
@@ -118,7 +140,6 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.2 opens from the keys a control inside stopped, the innermost target only', async () => {
     const user = userEvent.setup();
-    const stop = (event: React.KeyboardEvent) => event.stopPropagation();
     render(
       <ContextMenuTrigger aria-label="Outer">
         <div>
@@ -274,12 +295,6 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.3 UIC-CONTEXT-MENU-1.5 cancels a resting touch when the trigger becomes disabled', async () => {
     const user = setupOnFakeClock();
-    const menu = (isDisabled: boolean) => (
-      <ContextMenuTrigger isDisabled={isDisabled}>
-        <div tabIndex={0}>Report.pdf</div>
-        <FileMenu />
-      </ContextMenuTrigger>
-    );
     const { rerender } = render(menu(false));
     const target = screen.getByText('Report.pdf');
     await user.pointer({ keys: '[TouchA>]', target });
@@ -395,18 +410,6 @@ describe('ContextMenuTrigger', () => {
       attached.push(node);
       return cleanups;
     };
-    function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => void }) {
-      return (
-        <StrictMode>
-          <ContextMenuTrigger>
-            <button type="button" ref={targetRef}>
-              Report.pdf
-            </button>
-            <FileMenu />
-          </ContextMenuTrigger>
-        </StrictMode>
-      );
-    }
     const { rerender, unmount } = render(<Target targetRef={callbackRef} />);
     const target = screen.getByRole('button', { name: 'Report.pdf' });
     expect(attached.length).toBeGreaterThan(0);

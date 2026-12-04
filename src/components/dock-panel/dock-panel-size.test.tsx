@@ -242,15 +242,15 @@ describe('DockPanel abandoned resize', () => {
   });
 });
 
-describe('DockPanel persistence', () => {
-  function persisted(storage: UiStorage, props: Partial<DockPanelProps> = {}) {
-    return (
-      <UiProvider storage={storage}>
-        <Panel persistKey="side" {...props} />
-      </UiProvider>
-    );
-  }
+function persisted(storage: UiStorage, props: Partial<DockPanelProps> = {}) {
+  return (
+    <UiProvider storage={storage}>
+      <Panel persistKey="side" {...props} />
+    </UiProvider>
+  );
+}
 
+describe('DockPanel persistence', () => {
   it('UIC-DOCK-PANEL-3.5 saves and restores the selection, expanded state and size', async () => {
     const storage = createMemoryStorage();
     const { unmount } = render(persisted(storage));

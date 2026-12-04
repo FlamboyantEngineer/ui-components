@@ -6,6 +6,18 @@ import type { ChatProps } from './chat.js';
 
 installEditorDom();
 
+const question = (status: 'pending' | 'dismissed') =>
+  message('question', 'ana', {
+    parts: [
+      {
+        type: 'question',
+        id: 'ask',
+        status,
+        questions: [{ id: 'note', question: 'Any notes?', selectionMode: 'none', options: [] }],
+      },
+    ],
+  });
+
 describe('Conversation-owned interactive drafts', () => {
   it('UIC-CHAT-1.5 UIC-CHAT-32.7 retains an in-flight answer and its failure across removal and remount', async () => {
     let reject: (error: Error) => void = () => undefined;
@@ -86,17 +98,6 @@ describe('Conversation-owned interactive drafts', () => {
       acceptNew = resolve;
     });
     const onAnswerQuestion = vi.fn().mockReturnValueOnce(oldRequest).mockReturnValue(newRequest);
-    const question = (status: 'pending' | 'dismissed') =>
-      message('question', 'ana', {
-        parts: [
-          {
-            type: 'question',
-            id: 'ask',
-            status,
-            questions: [{ id: 'note', question: 'Any notes?', selectionMode: 'none', options: [] }],
-          },
-        ],
-      });
     const options = {
       conversationId: 'first',
       onAnswerQuestion,

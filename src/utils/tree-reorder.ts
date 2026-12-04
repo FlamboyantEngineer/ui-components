@@ -125,7 +125,7 @@ function getRowModel<T>(rows: readonly TreeMoveRow<T>[]): RowModel<T> {
   const known = rowModels.get(rows) as RowModel<T> | undefined;
   if (known) return known;
   const model = buildRowModel(rows);
-  rowModels.set(rows, model as RowModel<unknown>);
+  rowModels.set(rows, model);
   return model;
 }
 

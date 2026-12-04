@@ -47,7 +47,7 @@ function Recentring({ onPathChange }: { onPathChange: (path: RelationColumnsPath
   const [key, setKey] = useState('need');
   return (
     <Walk
-      item={entries[key] as Entry}
+      item={entries[key]}
       onPathChange={onPathChange}
       onAction={(next: Key) => setKey(String(next))}
     />

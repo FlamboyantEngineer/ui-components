@@ -537,6 +537,9 @@ describe('Card', () => {
   });
 });
 
+const isSelected = (name: string) =>
+  screen.getByRole('row', { name }).getAttribute('data-selected') === 'true';
+
 describe('CardGrid', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -685,8 +688,6 @@ describe('CardGrid', () => {
           )}
         </CardGrid>
       );
-      const isSelected = (name: string) =>
-        screen.getByRole('row', { name }).getAttribute('data-selected') === 'true';
       try {
         const user = userEvent.setup();
         const { rerender } = render(grid({}));

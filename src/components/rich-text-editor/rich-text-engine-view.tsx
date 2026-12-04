@@ -93,7 +93,7 @@ function EngineEffects(props: {
 }) {
   const { eventsRef, trackingRef } = props;
   useEditorEffect((view) => {
-    const engineView = view as EditorView;
+    const engineView = view;
     const { shown, byTransaction } = trackingRef.current;
     if (shown === engineView.state) return;
     trackingRef.current = { shown: engineView.state, byTransaction: false };

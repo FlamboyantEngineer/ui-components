@@ -124,6 +124,33 @@ const cards = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-annotation-layer__card'),
 ];
 
+function Article() {
+  const [isLong, setLong] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setLong(true)}>
+        Add a paragraph
+      </button>
+      <section aria-label="Article" style={{ overflow: 'auto' }}>
+        {isLong ? <p>Wash the apples first.</p> : null}
+        <span id="phrase">slice them thin</span>
+      </section>
+    </>
+  );
+}
+
+function Controlled() {
+  const [active, setActive] = useState<Key | null>('figure');
+  return (
+    <>
+      <Notes currentKey={active} onCurrentKeyChange={setActive} />
+      <button type="button" onClick={() => setActive(null)}>
+        Clear
+      </button>
+    </>
+  );
+}
+
 describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.1 draws a hidden mark per anchor rectangle over the content', () => {
     const { container } = render(<Notes withMargin={false} defaultCurrentKey="phrase" />);
@@ -165,20 +192,6 @@ describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.4 follows a target moved by a child render and by a nested scroll', async () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
-    function Article() {
-      const [isLong, setLong] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setLong(true)}>
-            Add a paragraph
-          </button>
-          <section aria-label="Article" style={{ overflow: 'auto' }}>
-            {isLong ? <p>Wash the apples first.</p> : null}
-            <span id="phrase">slice them thin</span>
-          </section>
-        </>
-      );
-    }
     const { container } = render(
       <AnnotationLayer
         annotations={[{ id: 'phrase', targetId: 'phrase' }]}
@@ -306,23 +319,14 @@ describe('AnnotationLayer', () => {
 
   it('UIC-ANNOTATION-LAYER-1.3 follows a controlled active annotation', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [active, setActive] = useState<Key | null>('figure');
-      return (
-        <>
-          <Notes currentKey={active} onCurrentKeyChange={setActive} />
-          <button type="button" onClick={() => setActive(null)}>
-            Clear
-          </button>
-        </>
-      );
-    }
     const { container } = render(<Controlled />);
     expect(marks(container)[0]).toHaveAttribute('data-active', 'true');
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(container.querySelector('[data-active]')).toBeNull();
   });
 });
+
+const at = (top: number) => [{ top, left: 20, width: 10, height: 10 }];
 
 describe('AnnotationMargin', () => {
   it('UIC-ANNOTATION-LAYER-2.1 keeps numeric and text IDs distinct when a card is removed', () => {
@@ -347,7 +351,6 @@ describe('AnnotationMargin', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-2.1 draws again only the cards whose annotation, state or place changed', () => {
-    const at = (top: number) => [{ top, left: 20, width: 10, height: 10 }];
     const entries: Annotation[] = Array.from({ length: 50 }, (_, index) => ({
       id: index,
       rects: at(index * 100),
@@ -508,16 +511,17 @@ describe('AnnotationMargin', () => {
   });
 });
 
+const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
+  if (element.getAttribute('data-box') === 'layer') return layerSize;
+  return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
+};
+
 describe('AnnotationLayer under a scale', () => {
   // The layer is 400 by 200 CSS pixels, drawn 1.5 times wider and twice taller.
   beforeEach(() => {
     boxes.layer = { top: 100, left: 50, width: 600, height: 400 };
     boxes.margin = { top: 120, left: 650 };
     targetRects.phrase = [{ top: 180, left: 95, width: 300, height: 40 }];
-    const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
-      if (element.getAttribute('data-box') === 'layer') return layerSize;
-      return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
-    };
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -569,6 +573,24 @@ describe('AnnotationLayer under a scale', () => {
   });
 });
 
+function Steps({ onCurrentKeyChange }: { onCurrentKeyChange?: (id: Key | null) => void }) {
+  return (
+    <AnnotationLayer
+      annotations={[{ id: 'fold', targetId: 'fold' }]}
+      data-box="layer"
+      onCurrentKeyChange={onCurrentKeyChange}
+    >
+      <div data-box="scroller" style={{ overflowX: 'auto', overflowY: 'auto' }}>
+        <span id="fold">Fold in the egg whites</span>
+      </div>
+      <AnnotationMargin
+        data-box="margin"
+        renderCard={(annotation, { isOrphaned }) => `Note${isOrphaned ? ' (orphaned)' : ''}`}
+      />
+    </AnnotationLayer>
+  );
+}
+
 describe('AnnotationLayer inside clipping elements', () => {
   beforeEach(() => {
     boxes.scroller = { top: 120, left: 50, width: 200, height: 80 };
@@ -585,24 +607,6 @@ describe('AnnotationLayer inside clipping elements', () => {
       return clientSize(this, 'height');
     });
   });
-
-  function Steps({ onCurrentKeyChange }: { onCurrentKeyChange?: (id: Key | null) => void }) {
-    return (
-      <AnnotationLayer
-        annotations={[{ id: 'fold', targetId: 'fold' }]}
-        data-box="layer"
-        onCurrentKeyChange={onCurrentKeyChange}
-      >
-        <div data-box="scroller" style={{ overflowX: 'auto', overflowY: 'auto' }}>
-          <span id="fold">Fold in the egg whites</span>
-        </div>
-        <AnnotationMargin
-          data-box="margin"
-          renderCard={(annotation, { isOrphaned }) => `Note${isOrphaned ? ' (orphaned)' : ''}`}
-        />
-      </AnnotationLayer>
-    );
-  }
 
   it('UIC-ANNOTATION-LAYER-1.5 draws and hits only the part of an anchor its scroller shows', async () => {
     const user = userEvent.setup();

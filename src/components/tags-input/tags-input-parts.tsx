@@ -101,7 +101,7 @@ function useEntryKeys(entry: TagsInputEntry, slots: TagsInputSlots) {
     focusInput();
   };
   const onBlur = (event: FocusEvent<HTMLInputElement>) => {
-    const isInside = slots.read('group')?.contains(event.relatedTarget as Node | null);
+    const isInside = slots.read('group')?.contains(event.relatedTarget);
     if (entry.addOnBlur && !isInside && entry.text.trim() !== '') entry.enter(entry.text);
   };
   return { focusInput, onInputKeyDown, onTagKeyDownCapture, onBlur };

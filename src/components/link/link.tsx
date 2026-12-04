@@ -85,7 +85,7 @@ export function renderLinkElement(
   props: JSX.IntrinsicElements['a'] | JSX.IntrinsicElements['span'],
 ): ReactElement {
   if ('href' in props && typeof props.href === 'string' && props['aria-disabled'] === undefined) {
-    return <UiLink {...(props as JSX.IntrinsicElements['a'])} href={props.href} />;
+    return <UiLink {...props} href={props.href} />;
   }
   const {
     href: _href,
@@ -93,7 +93,7 @@ export function renderLinkElement(
     rel: _rel,
     ...spanProps
   } = props as JSX.IntrinsicElements['a'];
-  return <span {...(spanProps as JSX.IntrinsicElements['span'])} />;
+  return <span {...spanProps} />;
 }
 
 /**

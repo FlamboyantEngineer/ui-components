@@ -29,6 +29,8 @@ function input() {
   return screen.getByRole('combobox');
 }
 
+const fruitInput = () => screen.getByRole('combobox', { name: 'Fruit' });
+
 describe('Combobox', () => {
   it('UIC-COMBOBOX-2.4 UIC-COMBOBOX-2.8 keeps numeric and text selections distinct and submits original keys', async () => {
     const user = userEvent.setup();
@@ -423,7 +425,6 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-5.5 lets text fields and selects in the list header keep focus', async () => {
     const user = userEvent.setup();
-    const fruitInput = () => screen.getByRole('combobox', { name: 'Fruit' });
     render(
       <Combobox
         label="Fruit"

@@ -21,6 +21,10 @@ describe('prefersReducedMotion', () => {
   });
 });
 
+function Probe() {
+  return String(usePrefersReducedMotion());
+}
+
 describe('usePrefersReducedMotion', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -50,9 +54,6 @@ describe('usePrefersReducedMotion', () => {
 
   it('UIC-CAROUSEL-3.4 is false on the server', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    function Probe() {
-      return String(usePrefersReducedMotion());
-    }
     expect(renderToString(<Probe />)).toBe('false');
   });
 });

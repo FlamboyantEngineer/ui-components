@@ -70,6 +70,18 @@ async function openRunAction(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Run action' })).toHaveFocus());
 }
 
+const field = (isLoading: boolean) => (
+  <LoadingRegion isLoading={isLoading} label="Refreshing">
+    <SelectField
+      label="Fruit"
+      options={[
+        { id: 'apple', label: 'Apple' },
+        { id: 'pear', label: 'Pear' },
+      ]}
+    />
+  </LoadingRegion>
+);
+
 describe('LoadingRegion and Skeleton suspend the overlays their content opened', () => {
   it.each<Boundary>(['region', 'skeleton'])(
     'UIC-LOADING-OVERLAY-3.5 UIC-SKELETON-2.3 closes a menu focused before %s loading starts, so Enter runs nothing',
@@ -107,17 +119,6 @@ describe('LoadingRegion and Skeleton suspend the overlays their content opened',
 
   it('UIC-LOADING-OVERLAY-3.5 closes a select field popup', async () => {
     const user = userEvent.setup();
-    const field = (isLoading: boolean) => (
-      <LoadingRegion isLoading={isLoading} label="Refreshing">
-        <SelectField
-          label="Fruit"
-          options={[
-            { id: 'apple', label: 'Apple' },
-            { id: 'pear', label: 'Pear' },
-          ]}
-        />
-      </LoadingRegion>
-    );
     const { rerender } = render(field(false));
     const trigger = screen.getByRole('button', { name: /Fruit$/ });
     await user.click(trigger);

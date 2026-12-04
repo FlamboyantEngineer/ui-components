@@ -298,7 +298,7 @@ function useEditorHandlers<T>(options: {
       };
     },
     onBlur: (event: FocusEvent<HTMLDivElement>) => {
-      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      if (event.currentTarget.contains(event.relatedTarget)) return;
       if (press.current) press.current.isBlurred = true;
       else commitLater('none');
     },

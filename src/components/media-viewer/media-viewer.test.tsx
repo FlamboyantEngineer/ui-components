@@ -65,6 +65,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const pick = (ids: string[]) =>
+  ids.map((id) => requireDefined(items.find((item) => item.id === id)));
+
+const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
+
+function Draft({ item }: { item: MediaViewerItem }) {
+  const [draft, setDraft] = useState(item.name);
+  return (
+    <input
+      aria-label={`Draft of ${String(item.id)}`}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+    />
+  );
+}
+
+const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
+
 describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 keeps numeric and text thumbnail identities and selections', async () => {
     const user = userEvent.setup();
@@ -121,8 +139,6 @@ describe('MediaViewer', () => {
 
   it('UIC-MEDIA-VIEWER-1.2 keeps the first item shown by id when items arrive, are added or reordered', () => {
     const onSelectionChange = vi.fn();
-    const pick = (ids: string[]) =>
-      ids.map((id) => requireDefined(items.find((item) => item.id === id)));
     const { rerender } = render(<Viewer items={[]} onSelectionChange={onSelectionChange} />);
     rerender(<Viewer items={pick(['harbour', 'bridge'])} onSelectionChange={onSelectionChange} />);
     expect(title()).toBe('Harbour.jpg');
@@ -238,7 +254,6 @@ describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.4 moves with the arrow keys and zooms with + and -', async () => {
     const user = userEvent.setup();
     render(<Viewer />);
-    const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
     loadImage(800, 600);
     await user.keyboard('+');
     expect(zoomValue()).toBe('125%');
@@ -370,19 +385,6 @@ describe('MediaViewer', () => {
       { id: '1', src: '/b.pdf', name: 'Text file', type: 'application/pdf' },
       { id: 'c', src: '/c.pdf', name: 'Third file', type: 'application/pdf' },
     ];
-
-    function Draft({ item }: { item: MediaViewerItem }) {
-      const [draft, setDraft] = useState(item.name);
-      return (
-        <input
-          aria-label={`Draft of ${String(item.id)}`}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-      );
-    }
-
-    const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
 
     it('UIC-MEDIA-VIEWER-3.1 gives each typed id its own rendering state', async () => {
       const user = userEvent.setup();
@@ -618,8 +620,6 @@ describe('MediaViewer', () => {
 });
 
 describe('MediaViewer zoom', () => {
-  const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
-
   function viewport() {
     return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
   }

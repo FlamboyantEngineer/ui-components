@@ -47,6 +47,16 @@ async function pickThenSearchAgain(user: UserEvent, pickedText = 'Paris') {
   );
 }
 
+function Filtered() {
+  const [text, setTextState] = useState('');
+  const items = cities.filter((city) => city.label.toLowerCase().includes(text.toLowerCase()));
+  return (
+    <Form>
+      <Combobox label="City" name="city" items={items} onInputChange={setTextState} />
+    </Form>
+  );
+}
+
 describe('Combobox picked options', () => {
   it.each([['{Tab}'], ['{Escape}'], ['{Enter}']])(
     'UIC-COMBOBOX-3.7 keeps naming its own pick after a later search, left with %s',
@@ -97,15 +107,6 @@ describe('Combobox picked options', () => {
   });
 
   it('UIC-COMBOBOX-3.7 keeps naming its own pick when caller-filtered items change', async () => {
-    function Filtered() {
-      const [text, setTextState] = useState('');
-      const items = cities.filter((city) => city.label.toLowerCase().includes(text.toLowerCase()));
-      return (
-        <Form>
-          <Combobox label="City" name="city" items={items} onInputChange={setTextState} />
-        </Form>
-      );
-    }
     const user = userEvent.setup();
     render(<Filtered />);
     await pickThenSearchAgain(user);

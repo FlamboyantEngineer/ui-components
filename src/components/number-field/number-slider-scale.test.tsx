@@ -19,6 +19,28 @@ function percentOf(text: string | undefined): number {
 
 const frequency = { minValue: 1, maxValue: 1000, scale: 'logarithmic' } as const;
 
+function Controlled() {
+  const [band, setBand] = useState<NumberRange>([10, 100]);
+  return (
+    <form aria-label="Band">
+      <NumberField
+        {...frequency}
+        range
+        display="slider"
+        label="Band"
+        startName="low"
+        endName="high"
+        minStepsBetweenThumbs={5}
+        value={band}
+        onChange={setBand}
+      />
+      <button type="button" onClick={() => setBand([20, 200])}>
+        Preset
+      </button>
+    </form>
+  );
+}
+
 describe('NumberField slider scale', () => {
   it('UIC-NUMBER-FIELD-5.8 places the thumb, fill and marks by ratio and keeps values in ARIA', () => {
     const marks = [{ value: 1 }, { value: 10 }, { value: 100 }, { value: 1000 }];
@@ -139,34 +161,13 @@ describe('NumberField slider scale', () => {
 
   it('UIC-NUMBER-FIELD-5.8 takes controlled values, submits values and keeps a range apart in values', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [band, setBand] = useState<NumberRange>([10, 100]);
-      return (
-        <form aria-label="Band">
-          <NumberField
-            {...frequency}
-            range
-            display="slider"
-            label="Band"
-            startName="low"
-            endName="high"
-            minStepsBetweenThumbs={5}
-            value={band}
-            onChange={setBand}
-          />
-          <button type="button" onClick={() => setBand([20, 200])}>
-            Preset
-          </button>
-        </form>
-      );
-    }
     render(<Controlled />);
     const [low, high] = thumbs();
     expect(percentOf(thumbOf(htmlElement(high))?.style.left)).toBeCloseTo(200 / 3, 4);
     await user.click(screen.getByRole('button', { name: 'Preset' }));
     expect(low).toHaveValue('20');
     expect(high).toHaveValue('200');
-    const data = new FormData(screen.getByRole('form', { name: 'Band' }) as HTMLFormElement);
+    const data = new FormData(screen.getByRole('form', { name: 'Band' }));
     expect([data.get('low'), data.get('high')]).toEqual(['20', '200']);
     low?.focus();
     await user.keyboard('{End}');

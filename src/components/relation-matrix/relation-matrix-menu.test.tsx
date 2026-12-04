@@ -120,22 +120,22 @@ describe('RelationMatrix menus', () => {
   });
 });
 
-describe('RelationMatrix header menus', () => {
-  function Headers(props: Partial<RelationMatrixProps>) {
-    const onAxisAction = vi.fn<(action: RelationMatrixAxisAction) => void>();
-    render(
-      <RelationMatrix
-        aria-label="Coverage"
-        rows={rows}
-        columns={columns}
-        relations={[]}
-        onAxisAction={onAxisAction}
-        {...props}
-      />,
-    );
-    return onAxisAction;
-  }
+function Headers(props: Partial<RelationMatrixProps>) {
+  const onAxisAction = vi.fn<(action: RelationMatrixAxisAction) => void>();
+  render(
+    <RelationMatrix
+      aria-label="Coverage"
+      rows={rows}
+      columns={columns}
+      relations={[]}
+      onAxisAction={onAxisAction}
+      {...props}
+    />,
+  );
+  return onAxisAction;
+}
 
+describe('RelationMatrix header menus', () => {
   it('UIC-RELATION-MATRIX-2.5 moves, inserts and removes rows by key, with the ends unavailable', async () => {
     const user = userEvent.setup();
     const onAxisAction = Headers({});

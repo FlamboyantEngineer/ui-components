@@ -37,6 +37,8 @@ const textOf = (view: EditorView) => view.state.doc.textContent;
 const append = (view: EditorView, text: string) =>
   view.state.tr.insertText(text, view.state.doc.content.size - 1);
 
+const handleTextInput = () => true;
+
 describe('createRichTextHeadlessEngine', () => {
   it('UIC-RICH-TEXT-EDITOR-14.3 creates, updates and destroys plugin views', async () => {
     const log: string[] = [];
@@ -375,7 +377,6 @@ describe('createRichTextHeadlessEngine', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-14.4 finds view props before plugin props and merges new ones', () => {
-    const handleTextInput = () => true;
     const fromPlugin = new Plugin({
       props: { handleKeyDown: () => true, handleTextInput: () => false },
     });

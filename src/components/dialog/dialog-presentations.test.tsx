@@ -33,6 +33,20 @@ function FloatingPage(props: Partial<DialogProps>) {
 
 const root = () => document.querySelector<HTMLElement>('.ui-dialog');
 
+function Toggle() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(!open)}>
+        Toggle
+      </button>
+      <Dialog title="Palette" isNonModal isOpen={open} isKeyboardDismissDisabled>
+        <button type="button">Swatch</button>
+      </Dialog>
+    </>
+  );
+}
+
 describe('Dialog presentations', () => {
   it('UIC-DIALOG-8.1 floats a non-modal dialog over a page that stays usable', async () => {
     const user = userEvent.setup();
@@ -99,19 +113,6 @@ describe('Dialog presentations', () => {
 
   it('UIC-DIALOG-8.1 leaves focus where the reader moved it and honours keyboard dismissal settings', async () => {
     const user = userEvent.setup();
-    function Toggle() {
-      const [open, setOpen] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(!open)}>
-            Toggle
-          </button>
-          <Dialog title="Palette" isNonModal isOpen={open} isKeyboardDismissDisabled>
-            <button type="button">Swatch</button>
-          </Dialog>
-        </>
-      );
-    }
     render(<Toggle />);
     expect(await screen.findByRole('button', { name: 'Swatch' })).toHaveFocus();
     await user.keyboard('{Escape}');

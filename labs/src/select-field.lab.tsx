@@ -488,11 +488,7 @@ mountLab(
         <StateMatrix
           axes={{ state: fieldStates, mode: ['single', 'multiple', 'chips-inside'] }}
           render={({ state, mode }) => (
-            <MatrixField
-              state={state}
-              mode={mode as SelectFieldSelectionMode | 'chips-inside'}
-              layout="label-control"
-            />
+            <MatrixField state={state} mode={mode} layout="label-control" />
           )}
         />
       </LabSection>

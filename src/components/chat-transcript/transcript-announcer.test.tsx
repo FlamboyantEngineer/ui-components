@@ -72,6 +72,14 @@ const batch: Line[] = Array.from({ length: 100 }, (_, index) => ({
   text: `Reply ${index + 1}`,
 }));
 
+const arrival = (index: number): Line => ({ id: `n${index}`, text: `Reply ${index}` });
+
+const shown = (lines: Line[], mode: 'visible' | 'hidden' = 'visible') => (
+  <Activity mode={mode}>
+    <Conversation lines={lines} />
+  </Activity>
+);
+
 describe('ChatTranscript announcements', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 announces every received arrival once after a batch releases', () => {
     const lines = [
@@ -206,12 +214,6 @@ describe('ChatTranscript announcements', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-3.6 keeps announcing after it was hidden with an announcement pending', () => {
-    const arrival = (index: number): Line => ({ id: `n${index}`, text: `Reply ${index}` });
-    const shown = (lines: Line[], mode: 'visible' | 'hidden' = 'visible') => (
-      <Activity mode={mode}>
-        <Conversation lines={lines} />
-      </Activity>
-    );
     const { rerender } = render(shown(history));
     const arrived = [...history, arrival(1)];
     rerender(shown(arrived));

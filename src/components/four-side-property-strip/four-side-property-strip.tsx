@@ -275,7 +275,7 @@ export function FourSidePropertyStrip<T = string>(props: FourSidePropertyStripPr
   const [values, setValues] = useControllableState<FourSideValues<string, T>>(
     value,
     defaultValue ?? {},
-    onChange as ((next: FourSideValues<string, T>) => void) | undefined,
+    onChange,
   );
   const [linked, setLinked] = useControllableState<readonly string[]>(
     linkedProp,

@@ -121,16 +121,18 @@ describe('Chat message display', () => {
   });
 });
 
+const reply = (parts: ChatPart[], fields: Partial<ChatMessageData> = {}) =>
+  ({
+    id: 'a2',
+    authorId: 'helper',
+    createdAt: '2026-04-20T10:00:05',
+    parts,
+    ...fields,
+  }) as ChatMessageData;
+
+const caret = () => article('a2').hasAttribute('data-streaming-caret');
+
 describe('Chat streaming caret', () => {
-  const reply = (parts: ChatPart[], fields: Partial<ChatMessageData> = {}) =>
-    ({
-      id: 'a2',
-      authorId: 'helper',
-      createdAt: '2026-04-20T10:00:05',
-      parts,
-      ...fields,
-    }) as ChatMessageData;
-  const caret = () => article('a2').hasAttribute('data-streaming-caret');
   const streaming = { status: 'streaming' } as const;
   const text: ChatPart = { type: 'text', text: 'The lakeside cafe', status: 'streaming' };
   const tool: ChatPart = {

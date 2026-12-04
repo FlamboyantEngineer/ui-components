@@ -36,6 +36,10 @@ function Page({ initialFocus, finalFocus, isNonModal, refs }: PageProps & { refs
   );
 }
 
+const byName = (name: string) => () => screen.queryByRole<HTMLElement>('textbox', { name });
+
+const after = () => screen.getByRole('button', { name: 'After' });
+
 describe('Dialog focus targets', () => {
   it.each([false, true])(
     'UIC-DIALOG-3.1 UIC-DIALOG-3.4 skips unavailable fields with an explicit target %s',
@@ -93,8 +97,6 @@ describe('Dialog focus targets', () => {
 
   it('UIC-DIALOG-3.4 asks function targets when focus moves, and the floating dialog honours them', async () => {
     const user = userEvent.setup();
-    const byName = (name: string) => () => screen.queryByRole<HTMLElement>('textbox', { name });
-    const after = () => screen.getByRole('button', { name: 'After' });
     render(<Page isNonModal initialFocus={byName('Street')} finalFocus={after} />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(await screen.findByRole('textbox', { name: 'Street' })).toHaveFocus();

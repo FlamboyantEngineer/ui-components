@@ -27,6 +27,34 @@ function input() {
   return screen.getByRole('combobox');
 }
 
+const names = () =>
+  screen
+    .getAllByRole('option')
+    .map((option) => option.querySelector('.ui-combobox__option-label')?.textContent);
+
+function Destinations() {
+  const [options, setOptions] = useState<ComboboxOption[]>([{ id: 'paris', label: 'Paris' }]);
+  const [chosen, setChosen] = useState<Key | null>(null);
+  return (
+    <>
+      <Combobox
+        aria-label="Destination"
+        items={options}
+        value={chosen}
+        onChange={setChosen}
+        onCreateOption={(text) => {
+          setOptions((current) => [...current, { id: text.toLowerCase(), label: text }]);
+          setChosen(text.toLowerCase());
+        }}
+      />
+      <output>{String(chosen)}</output>
+    </>
+  );
+}
+
+const cities = (length: number): ComboboxOption[] =>
+  Array.from({ length }, (_, index) => ({ id: index, label: `City ${index}` }));
+
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
     const user = userEvent.setup();
@@ -99,10 +127,6 @@ describe('Combobox suggestions', () => {
     await user.click(input());
     await user.keyboard('AN');
     await screen.findByRole('listbox');
-    const names = () =>
-      screen
-        .getAllByRole('option')
-        .map((option) => option.querySelector('.ui-combobox__option-label')?.textContent);
     expect(names()).toEqual(['Banana', 'Orange']);
     await user.clear(input());
     await user.keyboard('le');
@@ -261,25 +285,6 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-3.2 shows the created option once the caller adds and selects it', async () => {
     const user = userEvent.setup();
-    function Destinations() {
-      const [options, setOptions] = useState<ComboboxOption[]>([{ id: 'paris', label: 'Paris' }]);
-      const [chosen, setChosen] = useState<Key | null>(null);
-      return (
-        <>
-          <Combobox
-            aria-label="Destination"
-            items={options}
-            value={chosen}
-            onChange={setChosen}
-            onCreateOption={(text) => {
-              setOptions((current) => [...current, { id: text.toLowerCase(), label: text }]);
-              setChosen(text.toLowerCase());
-            }}
-          />
-          <output>{String(chosen)}</output>
-        </>
-      );
-    }
     render(<Destinations />);
     await user.type(input(), 'Kyoto');
     await user.keyboard('{ArrowUp}{Enter}');
@@ -323,8 +328,6 @@ describe('Combobox suggestions', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
     const user = userEvent.setup();
-    const cities = (length: number): ComboboxOption[] =>
-      Array.from({ length }, (_, index) => ({ id: index, label: `City ${index}` }));
     const cases = [
       { items: cities(100), virtualized: undefined, isVirtual: false },
       { items: cities(150), virtualized: undefined, isVirtual: true },

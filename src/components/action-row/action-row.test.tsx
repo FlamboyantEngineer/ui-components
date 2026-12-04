@@ -28,6 +28,30 @@ function buttons(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLButtonElement>('.ui-action-row__action'));
 }
 
+function Example() {
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(true);
+  return (
+    <>
+      <button ref={targetRef} type="button">
+        Collection
+      </button>
+      {visible ? (
+        <ActionRow
+          finalFocus={targetRef}
+          actions={[{ id: 'clear', label: 'Clear', onPress: () => setVisible(false) }]}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const tree = (shown: ActionRowAction[]) => (
+  <ShadowHost name="page">
+    <ActionRow overflow="menu" actions={shown} />
+  </ShadowHost>
+);
+
 describe('ActionRow', () => {
   it('UIC-ACTION-ROW-1.1 UIC-ACTION-ROW-1.3 renders caller labels and icons in the given order', () => {
     const { container } = render(
@@ -46,23 +70,6 @@ describe('ActionRow', () => {
   });
   it('UIC-ACTION-ROW-3.1 returns focus when the host unmounts a focused row', async () => {
     const user = userEvent.setup();
-    function Example() {
-      const targetRef = useRef<HTMLButtonElement>(null);
-      const [visible, setVisible] = useState(true);
-      return (
-        <>
-          <button ref={targetRef} type="button">
-            Collection
-          </button>
-          {visible ? (
-            <ActionRow
-              finalFocus={targetRef}
-              actions={[{ id: 'clear', label: 'Clear', onPress: () => setVisible(false) }]}
-            />
-          ) : null}
-        </>
-      );
-    }
     render(<Example />);
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Collection' })).toHaveFocus());
@@ -272,11 +279,6 @@ describe('ActionRow', () => {
       { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
       { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
     ];
-    const tree = (shown: ActionRowAction[]) => (
-      <ShadowHost name="page">
-        <ActionRow overflow="menu" actions={shown} />
-      </ShadowHost>
-    );
     try {
       const { rerender } = render(tree(actions));
       inShadow('page').getByRole('button', { name: 'Delete' }).focus();

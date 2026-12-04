@@ -25,6 +25,9 @@ function itemOf(label: string): HTMLElement {
   return item;
 }
 
+const statuses = () =>
+  screen.getAllByRole('listitem').map((row) => row.getAttribute('data-status'));
+
 describe('Steps', () => {
   it('UIC-STEPS-1.1 renders an ordered list with a marker, text and connector per step', () => {
     const { container } = render(<Steps items={items} currentKey="prepare" />);
@@ -47,8 +50,6 @@ describe('Steps', () => {
 
   it('UIC-STEPS-1.2 reads each status from the current step unless the step sets its own', () => {
     const { rerender } = render(<Steps items={items} currentKey="review" />);
-    const statuses = () =>
-      screen.getAllByRole('listitem').map((row) => row.getAttribute('data-status'));
     expect(statuses()).toEqual(['complete', 'complete', 'current', 'upcoming']);
     rerender(
       <Steps

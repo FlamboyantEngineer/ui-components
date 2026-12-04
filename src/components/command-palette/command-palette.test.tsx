@@ -92,6 +92,13 @@ function Opener(props: Omit<CommandPaletteProps, 'isOpen' | 'onOpenChange'>) {
   );
 }
 
+const startsWith = (text: string, input: string) =>
+  text.toLowerCase().startsWith(input.toLowerCase());
+
+function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: boolean }) {
+  return <CommandPalette items={entries} isOpen={isOpen} defaultPath={[]} />;
+}
+
 describe('CommandPalette', () => {
   it('UIC-COMMAND-PALETTE-1.1 renders nothing while closed and the dialog parts while open', () => {
     const { rerender } = render(<CommandPalette items={commands} />);
@@ -321,8 +328,6 @@ describe('CommandPalette', () => {
 
   it('UIC-COMMAND-PALETTE-2.2 takes a custom filter, or none', async () => {
     const user = userEvent.setup();
-    const startsWith = (text: string, input: string) =>
-      text.toLowerCase().startsWith(input.toLowerCase());
     const { unmount } = render(<CommandPalette items={commands} defaultOpen filter={startsWith} />);
     await user.keyboard('l');
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Lock file', 'Lima']);
@@ -650,9 +655,6 @@ describe('CommandPalette', () => {
 
     it('UIC-COMMAND-PALETTE-2.8 leaves composing keys alone, follows a removed page and starts each opening afresh', async () => {
       const user = userEvent.setup();
-      function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: boolean }) {
-        return <CommandPalette items={entries} isOpen={isOpen} defaultPath={[]} />;
-      }
       const { rerender } = render(<Palette entries={settings} isOpen />);
       await user.keyboard('disp{Enter}');
       const search = screen.getByRole('searchbox');

@@ -14,6 +14,9 @@ import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Tooltip } from '../tooltip/tooltip.js';
 import { Button, type ButtonProps } from './button.js';
 
+const glyph = (name: RegExp) =>
+  screen.getByRole('link', { name }).querySelector('.ui-button__end-icon [data-glyph]');
+
 describe('Button', () => {
   it('UIC-HOOKS-2.3 keeps inactive hooks clear when caller attributes conflict', () => {
     const { rerender } = render(
@@ -682,8 +685,6 @@ describe('Button', () => {
         <Button href="/share" isExternal icon={PlusGlyph} label="Share" />
       </>,
     );
-    const glyph = (name: RegExp) =>
-      screen.getByRole('link', { name }).querySelector('.ui-button__end-icon [data-glyph]');
     const reports = screen.getByRole('link', { name: 'Reports' });
     expect(reports.querySelector('.ui-button__end-icon')).toBeNull();
     const help = screen.getByRole('link', { name: 'Help (opens in a new tab)' });

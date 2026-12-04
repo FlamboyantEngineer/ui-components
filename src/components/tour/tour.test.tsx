@@ -36,6 +36,55 @@ function dialog() {
   return screen.getByRole('dialog');
 }
 
+function Helped() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Help
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
+    </>
+  );
+}
+
+function Controlled() {
+  const [step, setStep] = useState(2);
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Start tour
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} step={step} onStepChange={setStep} />
+    </>
+  );
+}
+
+function Restartable() {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Restart
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} defaultStep={1} />
+    </>
+  );
+}
+
+function HostClosed() {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((value) => !value)}>
+        Toggle tour
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
+    </>
+  );
+}
+
 describe('Tour', () => {
   it('UIC-TOUR-1.1 shows the first step against its target with a spotlight', async () => {
     render(<Page />);
@@ -247,17 +296,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.5 moves focus to each step, keeps it inside, and returns it on close', async () => {
     const user = userEvent.setup();
-    function Helped() {
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Help
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
-        </>
-      );
-    }
     render(<Helped />);
     await user.click(screen.getByRole('button', { name: 'Help' }));
     const first = await screen.findByRole('dialog', { name: 'Search' });
@@ -275,18 +313,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.3 follows a controlled step and open state', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [step, setStep] = useState(2);
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Start tour
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} step={step} onStepChange={setStep} />
-        </>
-      );
-    }
     render(<Controlled />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start tour' }));
@@ -300,17 +326,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.4 starts again at the default step after closing', async () => {
     const user = userEvent.setup();
-    function Restartable() {
-      const [isOpen, setOpen] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Restart
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} defaultStep={1} />
-        </>
-      );
-    }
     render(<Restartable />);
     expect(await screen.findByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -321,17 +336,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.4 starts again at the default step after the host closes it', async () => {
     const user = userEvent.setup();
-    function HostClosed() {
-      const [isOpen, setOpen] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen((value) => !value)}>
-            Toggle tour
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
-        </>
-      );
-    }
     render(<HostClosed />);
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));

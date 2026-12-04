@@ -35,6 +35,23 @@ const document: RichTextDocument = {
   ],
 };
 
+const marked = (title: string): RichTextDocument => ({
+  type: 'doc',
+  content: [
+    {
+      type: 'paragraph',
+      content: [
+        {
+          type: 'text',
+          text: 'market',
+          marks: [{ type: 'link', attrs: { href: '/m', title } }],
+        },
+        { type: 'text', text: ' after' },
+      ],
+    },
+  ],
+});
+
 describe('rich-text export', () => {
   it('UIC-RICH-TEXT-EDITOR-10.1 renders HTML without a browser, escaping text and attributes', () => {
     expect(typeof globalThis.document).toBe('undefined');
@@ -47,22 +64,6 @@ describe('rich-text export', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-10.1 keeps a mark element whole whatever characters its attributes hold', () => {
-    const marked = (title: string): RichTextDocument => ({
-      type: 'doc',
-      content: [
-        {
-          type: 'paragraph',
-          content: [
-            {
-              type: 'text',
-              text: 'market',
-              marks: [{ type: 'link', attrs: { href: '/m', title } }],
-            },
-            { type: 'text', text: ' after' },
-          ],
-        },
-      ],
-    });
     expect(serializeRichTextHtml(marked('A\u0000B'))).toBe(
       '<p><a href="/m" title="A\u0000B">market</a> after</p>',
     );

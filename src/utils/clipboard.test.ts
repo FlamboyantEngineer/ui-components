@@ -179,15 +179,15 @@ describe('copyRichText', () => {
   });
 });
 
-describe('the owner window', () => {
-  /** A same-origin frame: a second window and document, as a popup rendered through a portal. */
-  function openFrame() {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const view = frame.contentWindow as Window & typeof globalThis;
-    const button = view.document.body.appendChild(view.document.createElement('button'));
-    return { view, button };
-  }
+/** A same-origin frame: a second window and document, as a popup rendered through a portal. */
+function openFrame() {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const view = frame.contentWindow as Window & typeof globalThis;
+  const button = view.document.body.appendChild(view.document.createElement('button'));
+  return { view, button };
+}
 
+describe('the owner window', () => {
   it('UIC-CLIPBOARD-1.5 writes through the owner window clipboard', async () => {
     const own: string[] = [];
     const theirs: string[] = [];

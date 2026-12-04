@@ -23,6 +23,8 @@ function Empty(props: Parameters<typeof usePickerEmptyContent>[0] & { fallback?:
   return <p>{render()}</p>;
 }
 
+const paged = async () => ({ items: ['two'], cursor: 'next' });
+
 describe('picker vocabulary', () => {
   it('UIC-FIELD-11.1 reads options and sections in display order', () => {
     const items: PickerItem[] = [
@@ -107,7 +109,6 @@ describe('picker vocabulary', () => {
     };
     expect(await loadRemotePage(list, { query: 'o', signal })).toEqual({ items: ['one'] });
     expect(calls[0]).toHaveLength(2);
-    const paged = async () => ({ items: ['two'], cursor: 'next' });
     expect(await loadRemotePage(paged, { query: 'o', signal, cursor: 'c' })).toEqual({
       items: ['two'],
       cursor: 'next',

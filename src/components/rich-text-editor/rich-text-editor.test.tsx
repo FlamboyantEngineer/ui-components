@@ -79,6 +79,45 @@ function blockTypes(document: RichTextDocument | undefined) {
   return document?.content?.map((block) => block.type);
 }
 
+const task = (checked: boolean, text: string) => ({
+  type: 'taskItem',
+  attrs: { checked },
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
+const boxes = () => screen.getAllByRole('checkbox', { name: 'Done' });
+
+const link = (text: string, href: string) => ({
+  type: 'text',
+  text,
+  marks: [{ type: 'link', attrs: { href, title: null } }],
+});
+
+const before = () => screen.getByRole('button', { name: 'Before' });
+
+const after = () => screen.getByRole('button', { name: 'After' });
+
+const guide = () => screen.getByRole('link', { name: 'Guide' });
+
+const notes = () => screen.getByRole('link', { name: 'Notes' });
+
+const blank = (content: RichTextDocument['content']): RichTextDocument => ({
+  type: 'doc',
+  content,
+});
+
+const validation = () => getContent().closest('.ui-field')?.getAttribute('data-validation');
+
+const filling = () => getContent().closest('.ui-field')?.getAttribute('data-filled');
+
+const field = () => getContent().closest('.ui-field');
+
+const revision = (number: number, text: string): RichTextDocument => ({
+  type: 'doc',
+  attrs: { revision: number },
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
 describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-11.2 is a field whose control is a labelled multi-line document', () => {
     const { container } = render(
@@ -352,11 +391,6 @@ describe('RichTextEditor', () => {
 
   it("UIC-RICH-TEXT-EDITOR-2.3 UIC-RICH-TEXT-EDITOR-4.1 takes a disabled editor's task checkboxes out of the tab sequence", async () => {
     const user = userEvent.setup();
-    const task = (checked: boolean, text: string) => ({
-      type: 'taskItem',
-      attrs: { checked },
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-    });
     const tasks: RichTextDocument = {
       type: 'doc',
       content: [{ type: 'taskList', content: [task(true, 'Wash'), task(false, 'Peel')] }],
@@ -376,7 +410,6 @@ describe('RichTextEditor', () => {
       </form>
     );
     const { rerender } = render(page(false));
-    const boxes = () => screen.getAllByRole('checkbox', { name: 'Done' });
     await user.click(htmlElement(boxes()[1]));
     expect(changes.at(-1)?.content?.[0]?.content?.[1]?.attrs).toEqual({ checked: true });
     expect(boxes()[1]).toHaveFocus();
@@ -399,11 +432,6 @@ describe('RichTextEditor', () => {
 
   it("UIC-RICH-TEXT-EDITOR-4.1 takes a disabled editor's links out of the tab sequence", async () => {
     const user = userEvent.setup();
-    const link = (text: string, href: string) => ({
-      type: 'text',
-      text,
-      marks: [{ type: 'link', attrs: { href, title: null } }],
-    });
     const linked: RichTextDocument = {
       type: 'doc',
       content: [
@@ -424,10 +452,6 @@ describe('RichTextEditor', () => {
         <button type="button">After</button>
       </>
     );
-    const before = () => screen.getByRole('button', { name: 'Before' });
-    const after = () => screen.getByRole('button', { name: 'After' });
-    const guide = () => screen.getByRole('link', { name: 'Guide' });
-    const notes = () => screen.getByRole('link', { name: 'Notes' });
     const { rerender } = render(page({ isDisabled: true }));
     expect(guide()).toHaveAttribute('href', 'https://example.com/guide');
     await user.click(before());
@@ -652,10 +676,6 @@ describe('RichTextEditor', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.1 counts a document of blank structure as empty, but not one with a divider or an atom', () => {
-    const blank = (content: RichTextDocument['content']): RichTextDocument => ({
-      type: 'doc',
-      content,
-    });
     const empty = { type: 'paragraph' };
     const spaces = { type: 'paragraph', content: [{ type: 'text', text: '  ' }] };
     const blanks = [
@@ -673,8 +693,6 @@ describe('RichTextEditor', () => {
       [blank([{ type: 'paragraph', content: [{ type: 'pin' }] }]), schema],
       [blank([empty, { type: 'paragraph', content: [{ type: 'text', text: ' a' }] }]), undefined],
     ];
-    const validation = () => getContent().closest('.ui-field')?.getAttribute('data-validation');
-    const filling = () => getContent().closest('.ui-field')?.getAttribute('data-filled');
     const { rerender } = render(<RichTextEditor label="Notes" isRequired />);
     expect(filling()).toBeNull();
     for (const [index, document] of blanks.entries()) {
@@ -709,7 +727,6 @@ describe('RichTextEditor', () => {
       </Form>
     );
     const { rerender } = render(page(true));
-    const field = () => getContent().closest('.ui-field');
     await user.click(getContent());
     await user.keyboard('{Enter}{Enter}');
     expect(getContent().querySelectorAll('p')).toHaveLength(3);
@@ -852,11 +869,6 @@ describe('RichTextEditor', () => {
     const user = userEvent.setup();
     const schema = createRichTextSchema({
       nodes: { doc: { content: 'block+', attrs: { revision: { default: 1 } } } },
-    });
-    const revision = (number: number, text: string): RichTextDocument => ({
-      type: 'doc',
-      attrs: { revision: number },
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
     });
     const committed = revision(1, 'abc');
     const changes: RichTextDocument[] = [];

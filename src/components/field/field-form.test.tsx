@@ -76,6 +76,14 @@ function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-field');
 }
 
+const settle = () =>
+  act(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      }),
+  );
+
 describe('Field in a form', () => {
   it('UIC-FIELD-1.9 publishes focus, touched and filled states on its root', async () => {
     const user = userEvent.setup();
@@ -188,13 +196,6 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 restores a custom value by the field’s own value equality', async () => {
     const user = userEvent.setup();
-    const settle = () =>
-      act(
-        () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, 10);
-          }),
-      );
     render(
       <form aria-label="Custom">
         <SetField />
@@ -266,13 +267,6 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 resets with the form its control belongs to now', async () => {
     const user = userEvent.setup();
-    const settle = () =>
-      act(
-        () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, 10);
-          }),
-      );
     const view = (form: string) => (
       <>
         <form id="first" aria-label="First" />
@@ -300,13 +294,6 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 keeps a control whose form names no form out of the form around the field', async () => {
     const user = userEvent.setup();
-    const settle = () =>
-      act(
-        () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, 10);
-          }),
-      );
     const view = (hasOwner: boolean) => (
       <>
         <form id="nearby" aria-label="Nearby form">
@@ -343,13 +330,6 @@ describe('Field in a form', () => {
     fireEvent.change(input, { target: { value: 'Pear' } });
     expect(input).toHaveValue('Pear');
     const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
-    const settle = () =>
-      act(
-        () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, 10);
-          }),
-      );
     act(() => form.reset());
     await settle();
     expect(input).toHaveValue('Pear');

@@ -12,6 +12,9 @@ function sort(files: File[], rules: FileRules, held = 0): FilePartition {
   return result;
 }
 
+const unique = (candidate: File, accepted: readonly File[]) =>
+  accepted.some(({ name }) => name === candidate.name) ? 'Already chosen.' : null;
+
 describe('partitionFiles', () => {
   it('UIC-FILE-UPLOAD-2.1 accepts files by extension, exact type or type family, ignoring case', () => {
     const report = file('Report.PDF', 'application/pdf');
@@ -70,8 +73,6 @@ describe('partitionFiles', () => {
 
   it('UIC-FILE-UPLOAD-2.7 refuses files the caller check rejects, given the files accepted before', () => {
     const [a, b, again] = ['a.txt', 'b.txt', 'a.txt'].map((name) => file(name, 'text/plain'));
-    const unique = (candidate: File, accepted: readonly File[]) =>
-      accepted.some(({ name }) => name === candidate.name) ? 'Already chosen.' : null;
     const result = sort([a, b, again] as File[], { validate: unique, maxFiles: 2 });
     expect(result.accepted).toEqual([a, b]);
     expect(result.rejections).toEqual([

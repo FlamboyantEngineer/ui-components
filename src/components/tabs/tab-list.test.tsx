@@ -61,6 +61,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const wheel = (init: WheelEventInit) => {
+  const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    screen.getByRole('tab', { name: 'Banana' }).dispatchEvent(event);
+  });
+  return event.defaultPrevented;
+};
+
+function Editable() {
+  const [names, setNames] = useState(['Apple', 'Banana', 'Cherry']);
+  return (
+    <Tabs>
+      <TabsList
+        aria-label="Fruit"
+        onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+        onAdd={() => setNames((current) => [...current, `Fruit ${current.length + 1}`])}
+      >
+        {names.map((name) => (
+          <TabsTrigger key={name} id={name}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
 describe('TabsList', () => {
   it('UIC-TABS-2.6 UIC-OVERFLOW-LIST-1.7 collapses the tabs that do not fit into a menu after the list', async () => {
     stubBar(160);
@@ -194,13 +221,6 @@ describe('TabsList', () => {
         scrollWidth: { configurable: true, value: scrollWidth },
         scrollLeft: { configurable: true, value: scrollLeft, writable: true },
       });
-    const wheel = (init: WheelEventInit) => {
-      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
-      act(() => {
-        screen.getByRole('tab', { name: 'Banana' }).dispatchEvent(event);
-      });
-      return event.defaultPrevented;
-    };
     stub(500);
     expect(wheel({ deltaY: 120 })).toBe(true);
     expect(list.scrollLeft).toBe(120);
@@ -422,24 +442,6 @@ describe('TabsList', () => {
   );
 
   it('UIC-TABS-2.8 removes tabs a caller drops from its list', async () => {
-    function Editable() {
-      const [names, setNames] = useState(['Apple', 'Banana', 'Cherry']);
-      return (
-        <Tabs>
-          <TabsList
-            aria-label="Fruit"
-            onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
-            onAdd={() => setNames((current) => [...current, `Fruit ${current.length + 1}`])}
-          >
-            {names.map((name) => (
-              <TabsTrigger key={name} id={name}>
-                {name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      );
-    }
     render(<Editable />);
     await userEvent.click(screen.getByRole('button', { name: 'Add tab' }));
     expect(shownTabs()).toEqual(['Apple', 'Banana', 'Cherry', 'Fruit 4']);

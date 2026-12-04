@@ -102,7 +102,7 @@ function LiveTime({
       placeholder,
       capitalize,
       className,
-      ref: ref as Ref<HTMLSpanElement> | undefined,
+      ref,
     };
     return <EmptyTime {...empty} />;
   }
@@ -148,7 +148,7 @@ function StableTime({
       placeholder,
       capitalize,
       className,
-      ref: ref as Ref<HTMLSpanElement> | undefined,
+      ref,
     };
     return <EmptyTime {...empty} />;
   }

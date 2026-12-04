@@ -300,12 +300,26 @@ describe('Composed disclosures', () => {
   });
 });
 
+const button = (name: string) => screen.getByRole('button', { name });
+
+function Controlled() {
+  const [keys, setKeys] = useState<Set<Key>>(new Set(['apples', 'plums']));
+  return (
+    <>
+      <FruitGroup allowsMultipleExpanded expandedKeys={keys} onExpandedChange={setKeys} />
+      <output>{[...keys].join(' ')}</output>
+      <button type="button" onClick={() => setKeys(new Set())}>
+        Collapse all
+      </button>
+    </>
+  );
+}
+
 describe('Accordion', () => {
   it('UIC-DISCLOSURE-3.1 opens one disclosure at a time unless multiple are allowed', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<FruitGroup />);
     expect(container.firstElementChild).toHaveClass('ui-disclosure-group');
-    const button = (name: string) => screen.getByRole('button', { name });
     await user.click(button('Apples'));
     await user.click(button('Pears'));
     expect(button('Apples')).toHaveAttribute('aria-expanded', 'false');
@@ -328,19 +342,6 @@ describe('Accordion', () => {
     await user.click(screen.getByRole('button', { name: 'Plums' }));
     expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['plums']));
     unmount();
-
-    function Controlled() {
-      const [keys, setKeys] = useState<Set<Key>>(new Set(['apples', 'plums']));
-      return (
-        <>
-          <FruitGroup allowsMultipleExpanded expandedKeys={keys} onExpandedChange={setKeys} />
-          <output>{[...keys].join(' ')}</output>
-          <button type="button" onClick={() => setKeys(new Set())}>
-            Collapse all
-          </button>
-        </>
-      );
-    }
     render(<Controlled />);
     expect(screen.getByRole('button', { name: 'Plums' })).toHaveAttribute('aria-expanded', 'true');
     await user.click(screen.getByRole('button', { name: 'Pears' }));
@@ -454,7 +455,6 @@ describe('Disclosure accessibility', () => {
         <Disclosure id="four" title="Four" />
       </Accordion>,
     );
-    const button = (name: string) => screen.getByRole('button', { name });
     button('One').focus();
     await user.keyboard('{ArrowDown}');
     expect(button('Three')).toHaveFocus();

@@ -4,6 +4,9 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { ColorSwatch } from './color-swatch.js';
 
+const fill = (name: string) =>
+  screen.getByRole('img', { name }).style.getPropertyValue('--ui-color-swatch-color');
+
 describe('ColorSwatch', () => {
   it('UIC-COLOR-SWATCH-1.1 fills itself with the color and is named by it', () => {
     const { container } = render(
@@ -34,8 +37,6 @@ describe('ColorSwatch', () => {
         <ColorSwatch />
       </>,
     );
-    const fill = (name: string) =>
-      screen.getByRole('img', { name }).style.getPropertyValue('--ui-color-swatch-color');
     // The exact alpha byte: 0x80 / 255.
     expect(fill('Half')).toBe('rgba(51, 102, 153, 0.5019607843137255)');
     expect(fill('Quarter')).toMatch(/^hsla\(210, .*, 0\.25\)$|^rgba\(.*, 0\.25\)$/);

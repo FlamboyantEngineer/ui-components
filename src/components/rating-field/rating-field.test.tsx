@@ -28,6 +28,11 @@ function Quality(props: Partial<RatingFieldProps>) {
   return <RatingField label="Quality" {...props} />;
 }
 
+function Saved() {
+  const [value, setValue] = useState<number | null>(3);
+  return <Quality showRestoreButton value={value} onChange={setValue} committedValue={3} />;
+}
+
 describe('RatingField', () => {
   it('UIC-RATING-FIELD-1.1 is a field around a radio group of five ratings, none picked', async () => {
     const user = userEvent.setup();
@@ -219,10 +224,6 @@ describe('RatingField', () => {
 
   it('UIC-RATING-FIELD-3.1 validates a required rating, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    function Saved() {
-      const [value, setValue] = useState<number | null>(3);
-      return <Quality showRestoreButton value={value} onChange={setValue} committedValue={3} />;
-    }
     const { container } = render(<Saved />);
     await user.click(radio('5 out of 5'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');

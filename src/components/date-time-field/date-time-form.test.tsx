@@ -35,14 +35,14 @@ describe('DateTimeField forms', () => {
   });
 });
 
+function Ranged({ value }: { value: DateRangeValue }) {
+  return (
+    <DateTimeField label="Stay" mode="date-range" startName="start" endName="end" value={value} />
+  );
+}
+
 describe('DateTimeField range errors from a form', () => {
   const range = { start: '2026-04-20', end: '2026-04-22' };
-
-  function Ranged({ value }: { value: DateRangeValue }) {
-    return (
-      <DateTimeField label="Stay" mode="date-range" startName="start" endName="end" value={value} />
-    );
-  }
 
   it('UIC-DATE-TIME-FIELD-4.4 UIC-FIELD-3.9 shows an endpoint error and blocks the submission', async () => {
     const user = userEvent.setup();
@@ -82,31 +82,31 @@ describe('DateTimeField range errors from a form', () => {
   });
 });
 
+function segmentTexts(container: HTMLElement) {
+  return [...container.querySelectorAll('.ui-date-time-field__segment')]
+    .filter((segment) => segment.getAttribute('data-type') !== 'literal')
+    .map((segment) => segment.textContent);
+}
+
+function Pantry({ children }: { children: React.ReactNode }) {
+  const [keepsEdits, setKeepsEdits] = useState(true);
+  return (
+    <form
+      aria-label="Pantry"
+      onReset={(event) => {
+        if (keepsEdits) event.preventDefault();
+      }}
+    >
+      {children}
+      <button type="button" onClick={() => setKeepsEdits(false)}>
+        Allow reset
+      </button>
+      <button type="reset">Reset</button>
+    </form>
+  );
+}
+
 describe('DateTimeField native reset', () => {
-  function segmentTexts(container: HTMLElement) {
-    return [...container.querySelectorAll('.ui-date-time-field__segment')]
-      .filter((segment) => segment.getAttribute('data-type') !== 'literal')
-      .map((segment) => segment.textContent);
-  }
-
-  function Pantry({ children }: { children: React.ReactNode }) {
-    const [keepsEdits, setKeepsEdits] = useState(true);
-    return (
-      <form
-        aria-label="Pantry"
-        onReset={(event) => {
-          if (keepsEdits) event.preventDefault();
-        }}
-      >
-        {children}
-        <button type="button" onClick={() => setKeepsEdits(false)}>
-          Allow reset
-        </button>
-        <button type="reset">Reset</button>
-      </form>
-    );
-  }
-
   it('UIC-DATE-TIME-FIELD-4.5 UIC-FIELD-2.6 keeps segments typed in part through a cancelled reset', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

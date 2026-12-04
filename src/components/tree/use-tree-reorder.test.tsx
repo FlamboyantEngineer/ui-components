@@ -222,6 +222,17 @@ function orderAfter(items: Shelf[], move: TreeMove | undefined, parent: string):
   return (find(applyTreeMove(items, move))?.children ?? []).map((item) => item.id);
 }
 
+function Owner() {
+  const [items, setItems] = useState([shelf('apple'), shelf('pear'), shelf('plum')]);
+  return (
+    <ShelfTree
+      items={items}
+      expandedKeys={[]}
+      reorder={{ onMove: (move) => setItems((current) => [...applyTreeMove(current, move)]) }}
+    />
+  );
+}
+
 // Simulated drags re-render the whole tree many times; allow for a loaded test machine.
 describe('Tree reordering', { timeout: 20_000 }, () => {
   it('UIC-TREE-REORDER-1.2 UIC-TREE-REORDER-1.4 reports original typed keys for a drag of numeric and textual siblings', async () => {
@@ -612,16 +623,6 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
 
   it('UIC-TREE-REORDER-1.3 keeps focus on the moved row across the owner re-render', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [items, setItems] = useState([shelf('apple'), shelf('pear'), shelf('plum')]);
-      return (
-        <ShelfTree
-          items={items}
-          expandedKeys={[]}
-          reorder={{ onMove: (move) => setItems((current) => [...applyTreeMove(current, move)]) }}
-        />
-      );
-    }
     render(<Owner />);
     await user.tab();
     expect(row('Apple')).toHaveFocus();

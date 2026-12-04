@@ -68,6 +68,23 @@ async function openHarness(props: HarnessProps = {}) {
 
 const overlay = () => document.querySelector<HTMLElement>('.ui-dialog');
 
+const shortcut = () =>
+  new KeyboardEvent('keydown', {
+    key: 'Enter',
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+
+const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) => (
+  <input
+    aria-label="Name"
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) runPrimaryAction();
+    }}
+  />
+);
+
 describe('Dialog', () => {
   describe('overlay', () => {
     it('UIC-DIALOG-1.1 renders nothing while closed and the overlay, panel and dialog while open', async () => {
@@ -810,13 +827,6 @@ describe('Dialog', () => {
       render(<Dialog title="Save" isOpen primaryAction={{ label: 'Save', onPress }} />);
       const save = screen.getByRole('button', { name: 'Save' });
       const dialog = screen.getByRole('dialog');
-      const shortcut = () =>
-        new KeyboardEvent('keydown', {
-          key: 'Enter',
-          ctrlKey: true,
-          bubbles: true,
-          cancelable: true,
-        });
       // All three requests land in one turn, before React renders the pending state, which user-event
       // cannot do: it awaits between events.
       act(() => {
@@ -1103,14 +1113,6 @@ describe('Dialog', () => {
       const user = userEvent.setup();
       const save = deferred();
       const onPress = vi.fn(() => save.promise);
-      const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) => (
-        <input
-          aria-label="Name"
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) runPrimaryAction();
-          }}
-        />
-      );
       const { rerender } = render(
         <Dialog title="Name" isOpen primaryAction={{ label: 'Create', onPress }}>
           {runFromField}

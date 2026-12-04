@@ -287,7 +287,7 @@ export function useMatrixMenu(
     isDisabled,
     accepts: (node) => findTarget(node, options) !== null,
     own: {
-      ref: grid.ownRef as (node: HTMLElement | null) => void,
+      ref: grid.ownRef,
       onContextMenu: (event) => {
         const next = findTarget(event.target, options);
         if (!next) return;

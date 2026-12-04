@@ -33,6 +33,12 @@ function SavedField(props: Omit<TagsInputProps, 'label'>) {
   );
 }
 
+function EditableField(props: Partial<TagsInputProps>) {
+  return (
+    <TagsInput label="Fruit" defaultValue={['Apple', 'Fig', 'Kiwi']} allowsEditing {...props} />
+  );
+}
+
 describe('TagsInput', () => {
   it('UIC-TAGS-INPUT-1.1 is a field around tags and an input that starts empty', async () => {
     const user = userEvent.setup();
@@ -598,12 +604,6 @@ describe('TagsInput', () => {
   });
 
   describe('editing a tag', () => {
-    function EditableField(props: Partial<TagsInputProps>) {
-      return (
-        <TagsInput label="Fruit" defaultValue={['Apple', 'Fig', 'Kiwi']} allowsEditing {...props} />
-      );
-    }
-
     it('UIC-TAGS-INPUT-4.5 opens a named editor on Enter and F2 and keeps the tag in place', async () => {
       const user = userEvent.setup();
       const onCommit = vi.fn();

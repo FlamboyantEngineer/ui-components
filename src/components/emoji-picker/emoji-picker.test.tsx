@@ -53,6 +53,26 @@ beforeAll(() => {
   }
 });
 
+const failing = () => Promise.reject(new Error('offline'));
+
+const throwing = (): Promise<readonly NativeEmoji[]> => {
+  throw new Error('offline');
+};
+
+const filterEmoji = (emoji: NativeEmoji) => !emoji.keywords.includes('fruit');
+
+function Active() {
+  const active = useActiveEmoji();
+  if (!active) return <output>none</output>;
+  return (
+    <output>
+      {active.kind === 'native'
+        ? `${active.unicode} ${active.emoji.label}`
+        : active.emoji.shortcode}
+    </output>
+  );
+}
+
 // The bundled sets are large modules, so loading them is slow on a busy machine.
 describe('EmojiPicker', { timeout: 15_000 }, () => {
   // The grids are virtualized by default: a tall picker draws every emoji of a test's small sets.
@@ -73,8 +93,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(root).not.toHaveAttribute('data-loading');
     expect(screen.getByRole('grid')).toBeInTheDocument();
     unmount();
-
-    const failing = () => Promise.reject(new Error('offline'));
     const view = render(<EmojiPicker loadEmoji={failing} />);
     expect(await screen.findByText('Emoji could not be loaded.')).toHaveClass(
       'ui-emoji-picker__message',
@@ -83,9 +101,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.1 shows the failure for a loader that throws before it answers', async () => {
-    const throwing = (): Promise<readonly NativeEmoji[]> => {
-      throw new Error('offline');
-    };
     render(<EmojiPicker loadEmoji={throwing} />);
     expect(await screen.findByText('Emoji could not be loaded.')).toHaveClass(
       'ui-emoji-picker__message',
@@ -716,7 +731,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-5.4 leaves filtered emoji out of the categories, search and recent emoji', async () => {
-    const filterEmoji = (emoji: NativeEmoji) => !emoji.keywords.includes('fruit');
     await renderPicker({ filterEmoji, recentEmoji: ['🍎', '😀'], customEmoji: [parrot] });
     expect(cells(screen.getByRole('grid', { name: 'Recently used' }))).toEqual(['grinning face']);
     expect(screen.queryByRole('tab', { name: 'Food & Drink' })).not.toBeInTheDocument();
@@ -774,17 +788,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-6.2 reports the active emoji to a part of the caller', async () => {
-    function Active() {
-      const active = useActiveEmoji();
-      if (!active) return <output>none</output>;
-      return (
-        <output>
-          {active.kind === 'native'
-            ? `${active.unicode} ${active.emoji.label}`
-            : active.emoji.shortcode}
-        </output>
-      );
-    }
     render(
       <EmojiPicker loadEmoji={loadFixture} recentEmoji={['👋']} skinTone="dark">
         <EmojiPickerBody />

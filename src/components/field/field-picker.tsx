@@ -73,7 +73,7 @@ export function usePickerEmptyContent(
 export function usePickerPopoverStyle(): CSSProperties {
   const zIndex = useLayerZIndex('dropdown');
   const context = useSlottedContext(PopoverContext);
-  const contextStyle = typeof context?.style === 'object' ? (context.style as CSSProperties) : {};
+  const contextStyle = typeof context?.style === 'object' ? context.style : {};
   return { ...contextStyle, ...triggerWidthProperty, zIndex };
 }
 

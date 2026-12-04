@@ -8,6 +8,8 @@ import { collectTranscriptItems, diffTranscriptKeys } from './transcript-items.j
 const keysOf = (children: Parameters<typeof collectTranscriptItems>[0]) =>
   collectTranscriptItems(children).map((item) => item.key);
 
+const isPart = (key: string) => key === 'day' || key === 'typing';
+
 describe('transcript items', () => {
   it('UIC-CHAT-TRANSCRIPT-3.7 keys each child by its id, else its React key, else its position', () => {
     expect(
@@ -43,7 +45,6 @@ describe('transcript items', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-3.6 places nothing by a part that survived', () => {
-    const isPart = (key: string) => key === 'day' || key === 'typing';
     // Older history loads under the separator of a day both lists share.
     expect(diffTranscriptKeys(['day', 'c', 'd'], ['day', 'a', 'b', 'c', 'd', 'e'], isPart)).toEqual(
       {

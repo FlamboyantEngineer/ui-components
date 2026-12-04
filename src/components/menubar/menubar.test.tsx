@@ -61,6 +61,29 @@ async function focusBar(user: ReturnType<typeof userEvent.setup>) {
   await user.tab();
 }
 
+function Controlled() {
+  const [modes, setModes] = useState<Selection>(new Set(['light']));
+  return (
+    <>
+      <Menubar aria-label="Editor">
+        <MenubarMenu label="View" items={viewEntries} />
+        <MenubarMenu label="Theme">
+          <MenuSection
+            title="Theme"
+            selectionMode="single"
+            selectedKeys={modes}
+            onSelectionChange={setModes}
+          >
+            <MenuItem id="light">Light</MenuItem>
+            <MenuItem id="dark">Dark</MenuItem>
+          </MenuSection>
+        </MenubarMenu>
+      </Menubar>
+      <output>{[...modes].join(',')}</output>
+    </>
+  );
+}
+
 describe('Menubar', () => {
   it('UIC-MENUBAR-1.1 draws a named menubar of menu items that open menus', async () => {
     const user = userEvent.setup();
@@ -440,28 +463,6 @@ describe('Menubar', () => {
 
   it('UIC-MENUBAR-2.5 draws menu content with selection, controlled or not, and keeps the page reachable', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [modes, setModes] = useState<Selection>(new Set(['light']));
-      return (
-        <>
-          <Menubar aria-label="Editor">
-            <MenubarMenu label="View" items={viewEntries} />
-            <MenubarMenu label="Theme">
-              <MenuSection
-                title="Theme"
-                selectionMode="single"
-                selectedKeys={modes}
-                onSelectionChange={setModes}
-              >
-                <MenuItem id="light">Light</MenuItem>
-                <MenuItem id="dark">Dark</MenuItem>
-              </MenuSection>
-            </MenubarMenu>
-          </Menubar>
-          <output>{[...modes].join(',')}</output>
-        </>
-      );
-    }
     render(<Controlled />);
     await user.click(top('View'));
     expect(screen.getByRole('group', { name: 'Panels' })).toBeInTheDocument();

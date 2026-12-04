@@ -45,6 +45,14 @@ const dataNames = () =>
     (cell) => cell.textContent,
   );
 
+const wraps = (selector: string) =>
+  [...document.querySelectorAll(`${selector}[data-column="note"]`)].map((cell) =>
+    cell.getAttribute('data-wrap'),
+  );
+
+const groups = () =>
+  [...document.querySelectorAll('.ui-table__group-label')].map((label) => label.textContent);
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table row groups', { timeout: 20_000 }, () => {
   it('UIC-TABLE-13.2 names a group row by its label and count whichever column is the row header', () => {
@@ -65,10 +73,6 @@ describe('Table row groups', { timeout: 20_000 }, () => {
         column.id === 'note' ? { ...column, cellWrap: 'anywhere' } : column,
       ),
     });
-    const wraps = (selector: string) =>
-      [...document.querySelectorAll(`${selector}[data-column="note"]`)].map((cell) =>
-        cell.getAttribute('data-wrap'),
-      );
     expect(wraps('.ui-table__aggregate-cell')).toEqual(['anywhere', 'anywhere', 'anywhere']);
     expect(wraps('.ui-table__cell')).toEqual(['anywhere', 'anywhere', 'anywhere', 'anywhere']);
     const city = document.querySelector('.ui-table__aggregate-cell[data-column="city"]');
@@ -136,8 +140,6 @@ describe('Table row groups', { timeout: 20_000 }, () => {
         { column: 'name', direction: 'descending' },
       ],
     });
-    const groups = () =>
-      [...document.querySelectorAll('.ui-table__group-label')].map((label) => label.textContent);
     expect(groups()).toEqual(['Kind: Herb', 'Kind: Fruit', 'Kind: Empty']);
     expect(dataNames()).toEqual(['Mint', 'Pear', 'Apple', 'Kale']);
     await user.click(screen.getByRole('columnheader', { name: /^Weight/ }));

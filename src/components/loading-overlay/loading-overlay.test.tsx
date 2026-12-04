@@ -161,6 +161,15 @@ describe('LoadingOverlay', () => {
   });
 });
 
+const regionWith = (isLoading: boolean) => (
+  <>
+    <LoadingRegion label="Saving" isLoading={isLoading}>
+      <button type="button">Apply</button>
+    </LoadingRegion>
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('LoadingRegion', () => {
   it('UIC-LOADING-OVERLAY-3.1 marks itself busy, makes content inert and shows the overlay while loading', async () => {
     const onPress = vi.fn();
@@ -216,14 +225,6 @@ describe('LoadingRegion', () => {
 
   it('UIC-LOADING-OVERLAY-3.1 keeps keyboard focus on the region while blocking and returns it after', async () => {
     const user = userEvent.setup();
-    const regionWith = (isLoading: boolean) => (
-      <>
-        <LoadingRegion label="Saving" isLoading={isLoading}>
-          <button type="button">Apply</button>
-        </LoadingRegion>
-        <button type="button">Elsewhere</button>
-      </>
-    );
     const { container, rerender } = render(regionWith(false));
     const region = container.querySelector<HTMLElement>('.ui-loading-region');
     const apply = screen.getByRole('button', { name: 'Apply' });
@@ -297,6 +298,18 @@ describe('Loading overlay hooks', () => {
   });
 });
 
+function Saving() {
+  const [isSaving, setSaving] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setSaving(true)}>
+        Save
+      </button>
+      {isSaving ? <LoadingOverlay fullscreen label="Saving" /> : null}
+    </>
+  );
+}
+
 describe('LoadingOverlay presence', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -315,17 +328,6 @@ describe('LoadingOverlay presence', () => {
   });
 
   it('UIC-LOADING-OVERLAY-2.3 announces a full-screen cover shown over an open modal', async () => {
-    function Saving() {
-      const [isSaving, setSaving] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setSaving(true)}>
-            Save
-          </button>
-          {isSaving ? <LoadingOverlay fullscreen label="Saving" /> : null}
-        </>
-      );
-    }
     render(
       <Dialog title="Edit" defaultOpen>
         <Saving />

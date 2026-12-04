@@ -12,6 +12,14 @@ import { Banner } from './banner.js';
 
 const tones: Tone[] = ['neutral', 'info', 'success', 'warning', 'danger'];
 
+function Notice({ isOpen }: { isOpen: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
+  return isMounted ? (
+    <Banner ref={ref} description="Saved" isEntering={isEntering} isExiting={isExiting} />
+  ) : null;
+}
+
 describe('Banner', () => {
   it('UIC-BANNER-1.1 renders title, rich description and actions in order', () => {
     const { container } = render(
@@ -210,13 +218,6 @@ describe('Banner', () => {
         return this.hasAttribute('data-exiting') ? [{ finished: fade }] : [];
       },
     });
-    function Notice({ isOpen }: { isOpen: boolean }) {
-      const ref = useRef<HTMLElement>(null);
-      const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
-      return isMounted ? (
-        <Banner ref={ref} description="Saved" isEntering={isEntering} isExiting={isExiting} />
-      ) : null;
-    }
     try {
       rerender(<Notice isOpen />);
       const root = screen.getByRole('status').closest('.ui-banner');

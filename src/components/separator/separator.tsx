@@ -88,9 +88,7 @@ function createDraw({ element, parts, render, decorative, orientation }: DrawOpt
       delete finished['aria-labelledby'];
     }
     if (parts !== null) finished.children = parts;
-    return render
-      ? render(finished as JSX.IntrinsicElements['div'], { orientation })
-      : createElement(element, finished);
+    return render ? render(finished, { orientation }) : createElement(element, finished);
   };
 }
 

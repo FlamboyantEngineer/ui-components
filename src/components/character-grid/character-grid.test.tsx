@@ -49,6 +49,14 @@ function headings(container: HTMLElement) {
   );
 }
 
+const recentCells = (container: HTMLElement) => {
+  const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
+  return within(recent)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.textContent);
+};
+
 describe('CharacterGrid', () => {
   it('UIC-CHARACTER-GRID-1.1 keeps category identities distinct when their IDs differ only by whitespace', async () => {
     const user = userEvent.setup();
@@ -388,13 +396,6 @@ describe('CharacterGrid', () => {
       getItem: (key) => values[key] ?? null,
       setItem: () => {},
       removeItem: () => {},
-    };
-    const recentCells = (container: HTMLElement) => {
-      const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
-      return within(recent)
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => row.textContent);
     };
     const grid = (persistKey: string, offered = wide) => (
       <UiProvider storage={storage}>

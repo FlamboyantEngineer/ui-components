@@ -120,7 +120,7 @@ mountLab(
         }}
         render={({ text, query, accents }) => (
           <TextMatchProvider query={query} ignoreAccents={accents === 'ignored'}>
-            <TextMatch>{compositions[text as keyof typeof compositions]}</TextMatch>
+            <TextMatch>{compositions[text]}</TextMatch>
           </TextMatchProvider>
         )}
       />

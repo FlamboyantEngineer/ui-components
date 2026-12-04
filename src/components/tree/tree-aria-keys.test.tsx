@@ -23,6 +23,14 @@ const row = (name: string) => screen.getByRole('row', { name });
 
 afterEach(() => vi.unstubAllGlobals());
 
+function* selected() {
+  yield 1;
+}
+
+function* disabled() {
+  yield '1';
+}
+
 describe('Tree primitive keys', () => {
   it('UIC-TREE-3.2 preserves the range anchor across controlled typed-key selection changes', async () => {
     const user = userEvent.setup();
@@ -106,12 +114,6 @@ describe('Tree primitive keys', () => {
   });
 
   it('UIC-TREE-3.2 consumes initial and disabled key generators once across selection and row rendering', () => {
-    function* selected() {
-      yield 1;
-    }
-    function* disabled() {
-      yield '1';
-    }
     render(
       <Tree
         aria-label="Keys"

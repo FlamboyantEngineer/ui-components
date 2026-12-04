@@ -267,7 +267,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   const { state, field } = useFieldControl<RelativeDateFieldValue<K>, RelativeDateFieldProps<K>>(
     props,
     {
-      initialValue: null as RelativeDateFieldValue<K>,
+      initialValue: null,
       emptyValue: null,
       check,
       errorSources: toEndpointErrorSources(props),
@@ -279,7 +279,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
     (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
   // Presets resolve against the clock read when one is picked; before then they are all enabled.
   const context = (at: Date): PresetContext => ({ now: at, timeZone, kind, locale });
-  const value = (state.value ?? null) as RelativeDateValue | null;
+  const value = state.value ?? null;
   const fallbackAfterDays = props.fallbackAfterDays ?? 7;
   const describe = { now, timeZone, locale, fallbackAfterDays, joinRange: strings.valueRange };
   const text = describeValue(value, describe);

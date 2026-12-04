@@ -34,6 +34,9 @@ const layout: FormLayoutValue<{ source: string }> = [
   { id: 's2', type: 'section', children: [{ id: 'note', type: 'text', isLocked: true }] },
 ];
 
+const can = (item: { type: string; id?: string }, parentId: string | null, index = 0) =>
+  canPlaceFormLayoutNode(layout, rules, { ...item, place: { parentId, index } });
+
 describe('form layout tree', () => {
   it('UIC-FORM-LAYOUT-1.2 recognizes only type keys supplied by the host', () => {
     const node = { id: 'method', type: 'toString' };
@@ -112,8 +115,6 @@ describe('form layout tree', () => {
   });
 
   it('UIC-FORM-LAYOUT-1.3 refuses places the rules, locks or the node itself forbid', () => {
-    const can = (item: { type: string; id?: string }, parentId: string | null, index = 0) =>
-      canPlaceFormLayoutNode(layout, rules, { ...item, place: { parentId, index } });
     expect(can({ type: 'text', id: 'name' }, 'r1')).toBe(true);
     expect(can({ type: 'section', id: 's1' }, 's2')).toBe(false);
     expect(can({ type: 'row', id: 'r1' }, 'r1')).toBe(false);

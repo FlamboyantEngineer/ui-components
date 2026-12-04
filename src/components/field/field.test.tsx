@@ -20,6 +20,44 @@ function parts(container: HTMLElement) {
   );
 }
 
+const sizesOf = (size?: ControlSize) => {
+  const { container, unmount } = render(
+    <TextField
+      showRestoreButton
+      size={size}
+      options={{ value: 'Pear', committedValue: 'Apple' }}
+      help="Tip"
+    />,
+  );
+  expectHooksMatchSpec(container, 'FIELD');
+  const sizes = [
+    root(container),
+    ...['.ui-field-restore-button', '.ui-field__help'].map((selector) =>
+      container.querySelector(selector),
+    ),
+  ].map((element) => element?.getAttribute('data-size'));
+  unmount();
+  return sizes;
+};
+
+function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
+  const state = useFieldState<string>({ defaultValue: 'Fig', committedValue: 'Fig' });
+  return (
+    <Field state={state} label="Fruit" showRestoreButton={showRestoreButton}>
+      {(control) => (
+        <>
+          <Input
+            {...control}
+            value={state.value}
+            onChange={(event) => state.setValue(event.target.value)}
+          />
+          <FieldPreviousValue onRestore={() => state.restore()}>Fig</FieldPreviousValue>
+        </>
+      )}
+    </Field>
+  );
+}
+
 describe('Field', () => {
   it('UIC-FIELD-1.1 labels the control it renders and focuses it from the label', async () => {
     const user = userEvent.setup();
@@ -183,25 +221,6 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-1.10 publishes its size and sizes its buttons one step below', () => {
-    const sizesOf = (size?: ControlSize) => {
-      const { container, unmount } = render(
-        <TextField
-          showRestoreButton
-          size={size}
-          options={{ value: 'Pear', committedValue: 'Apple' }}
-          help="Tip"
-        />,
-      );
-      expectHooksMatchSpec(container, 'FIELD');
-      const sizes = [
-        root(container),
-        ...['.ui-field-restore-button', '.ui-field__help'].map((selector) =>
-          container.querySelector(selector),
-        ),
-      ].map((element) => element?.getAttribute('data-size'));
-      unmount();
-      return sizes;
-    };
     expect(sizesOf()).toEqual(['md', 'sm', 'sm']);
     expect(sizesOf('xs')).toEqual(['xs', 'xs', 'xs']);
     expect(sizesOf('sm')).toEqual(['sm', 'xs', 'xs']);
@@ -370,23 +389,6 @@ describe('Field', () => {
 
   it('UIC-FIELD-4.1 UIC-FIELD-9.2 draws no restore button without showRestoreButton, and keeps Reset in the menu', async () => {
     const user = userEvent.setup();
-    function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
-      const state = useFieldState<string>({ defaultValue: 'Fig', committedValue: 'Fig' });
-      return (
-        <Field state={state} label="Fruit" showRestoreButton={showRestoreButton}>
-          {(control) => (
-            <>
-              <Input
-                {...control}
-                value={state.value}
-                onChange={(event) => state.setValue(event.target.value)}
-              />
-              <FieldPreviousValue onRestore={() => state.restore()}>Fig</FieldPreviousValue>
-            </>
-          )}
-        </Field>
-      );
-    }
     const { container, unmount } = render(<Marked />);
     const input = screen.getByRole('textbox');
     await user.type(input, 's');

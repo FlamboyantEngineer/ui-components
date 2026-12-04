@@ -36,6 +36,8 @@ const columns: TableColumn<Fruit>[] = [
 
 const english = getTextCollator('en-US');
 
+const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
+
 describe('table row helpers', () => {
   it('UIC-TABLE-2.2 reads a column value from getValue or the property named by its id', () => {
     const row = { id: 'x', name: 'Kiwi', weight: 5, tags: ['green'] };
@@ -193,7 +195,6 @@ describe('table row helpers', () => {
   });
 
   it('UIC-TABLE-5.4 places moved rows before or after the target in a copy', () => {
-    const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
     expect(
       ids(applyTableMove(fruit, { keys: ['cherry'], targetKey: 'banana', position: 'before' })),
     ).toEqual(['cherry', 'banana', 'apple']);

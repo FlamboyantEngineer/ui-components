@@ -67,6 +67,34 @@ function ListingOwner(props: Omit<FileUploadProps, 'onSelect' | 'files' | 'label
   );
 }
 
+function Owner() {
+  const [listed, setListed] = useState(items.slice(0, 3));
+  return (
+    <FileUpload
+      label="Attach"
+      files={listed}
+      onSelect={() => {}}
+      onRemove={(id) => setListed((current) => current.filter((item) => item.id !== id))}
+    />
+  );
+}
+
+const fileItem = (entry: File): DroppedFile => ({
+  kind: 'file',
+  type: entry.type,
+  name: entry.name,
+  getFile: async () => entry,
+});
+
+// jsdom builds form data without its event, so the browser's event is played here.
+const submitted = (name: string) => {
+  const form = screen.getByRole('form', { name }) as HTMLFormElement;
+  const formData = new FormData(form);
+  const event = Object.assign(new Event('formdata'), { formData });
+  form.dispatchEvent(event);
+  return formData.getAll('docs');
+};
+
 describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-3.1 preserves distinct numeric and text file rows when reordered', () => {
     const files = [
@@ -500,17 +528,6 @@ describe('FileUpload', () => {
   });
 
   it('UIC-FILE-UPLOAD-3.4 keeps keyboard focus in the upload inside a shadow root', async () => {
-    function Owner() {
-      const [listed, setListed] = useState(items.slice(0, 3));
-      return (
-        <FileUpload
-          label="Attach"
-          files={listed}
-          onSelect={() => {}}
-          onRemove={(id) => setListed((current) => current.filter((item) => item.id !== id))}
-        />
-      );
-    }
     render(
       <ShadowHost name="upload">
         <Owner />
@@ -576,12 +593,6 @@ describe('FileUpload', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const c = file('c.txt', 'text/plain');
-    const fileItem = (entry: File): DroppedFile => ({
-      kind: 'file',
-      type: entry.type,
-      name: entry.name,
-      getFile: async () => entry,
-    });
     async function* inner(): AsyncGenerator<DroppedFile | DroppedDirectory> {
       yield fileItem(c);
     }
@@ -1199,14 +1210,6 @@ describe('FileUpload', () => {
         <form id="second-owner" aria-label="Second" />
       </>,
     );
-    // jsdom builds form data without its event, so the browser's event is played here.
-    const submitted = (name: string) => {
-      const form = screen.getByRole('form', { name }) as HTMLFormElement;
-      const formData = new FormData(form);
-      const event = Object.assign(new Event('formdata'), { formData });
-      form.dispatchEvent(event);
-      return formData.getAll('docs');
-    };
     expect(submitted('First')).toHaveLength(1);
     document.querySelector('input[name="docs"]')?.setAttribute('form', 'second-owner');
     expect(submitted('First')).toEqual([]);

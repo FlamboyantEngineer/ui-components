@@ -56,6 +56,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function shownCards(container: HTMLElement) {
+  return [...container.querySelectorAll('.ui-carousel__slide:not([hidden])')].map(
+    (slide) => slide.textContent,
+  );
+}
+
 describe('Carousel', () => {
   it('UIC-CAROUSEL-1.1 shows one slide at a time, naming each by its position', () => {
     const { container } = render(<Carousel aria-label="Cities">{slides()}</Carousel>);
@@ -525,11 +531,6 @@ describe('Carousel', () => {
     const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
     function letterSlides() {
       return letters.map((letter) => <p key={letter}>Card {letter}</p>);
-    }
-    function shownCards(container: HTMLElement) {
-      return [...container.querySelectorAll('.ui-carousel__slide:not([hidden])')].map(
-        (slide) => slide.textContent,
-      );
     }
 
     it('UIC-CAROUSEL-1.5 shows three slides a page and moves two, ending on a full page', async () => {

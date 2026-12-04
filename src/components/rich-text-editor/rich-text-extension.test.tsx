@@ -36,6 +36,8 @@ function plugin(name: string, priority: number, when?: (context: string) => bool
   return { name, priority, when, build: () => [new Plugin({})] };
 }
 
+const View = () => null;
+
 describe('createRichTextKit', () => {
   it('UIC-RICH-TEXT-EDITOR-13.1 UIC-RICH-TEXT-EDITOR-13.2 orders types by order and plugins by priority', () => {
     const marks: RichTextExtension<string> = {
@@ -70,7 +72,6 @@ describe('createRichTextKit', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-13.2 merges the views of every extension', () => {
-    const View = () => null;
     const kit = createRichTextKit([
       top,
       { ...paragraphs(50), nodeViews: { paragraph: View } },
@@ -159,16 +160,17 @@ describe('createRichTextSchema extensions', () => {
   });
 });
 
+function CalloutView({ children, nodeProps, ref, ...props }: NodeViewComponentProps) {
+  const { contentDOMRef } = nodeProps;
+  return (
+    <aside {...props} ref={ref} aria-label="Callout">
+      <div ref={contentDOMRef}>{children}</div>
+    </aside>
+  );
+}
+
 describe('RichTextEditor with extensions', () => {
   it('UIC-RICH-TEXT-EDITOR-13.5 renders extension views and runs extension plugins', async () => {
-    function CalloutView({ children, nodeProps, ref, ...props }: NodeViewComponentProps) {
-      const { contentDOMRef } = nodeProps;
-      return (
-        <aside {...props} ref={ref} aria-label="Callout">
-          <div ref={contentDOMRef}>{children}</div>
-        </aside>
-      );
-    }
     const marker = new Plugin({ props: { attributes: { 'data-extended': 'true' } } });
     const schema = createRichTextSchema({
       extensions: [

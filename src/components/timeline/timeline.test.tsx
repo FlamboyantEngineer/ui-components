@@ -124,6 +124,19 @@ function OwnedTimeline({ onItemChange }: { onItemChange: TimelineProps['onItemCh
   );
 }
 
+const later = (shown: TimelineRow[]) => (
+  <UiProvider locale="en-US">
+    <Timeline
+      aria-label="Kitchen plan"
+      rows={shown}
+      items={items}
+      range={march}
+      scale="day"
+      today="2026-03-11"
+    />
+  </UiProvider>
+);
+
 describe('Timeline', () => {
   it('UIC-TIMELINE-2.4 UIC-COMPOSITION-4.1 keeps a controlled selection iterator and reads updated expansion', () => {
     const selectedKeys = ['measure'].values();
@@ -230,7 +243,7 @@ describe('Timeline', () => {
       ref,
       'data-view': 'caller',
       'aria-describedby': 'note',
-    } as Partial<TimelineProps>);
+    });
     const root = screen.getByRole('group', { name: 'Kitchen plan' });
     expect(root).toHaveClass('ui-timeline', 'caller');
     expect(root).toHaveAttribute('id', 'plan');
@@ -316,18 +329,6 @@ describe('Timeline', () => {
   it('UIC-TIMELINE-1.4 expands groups that arrive after mounting', async () => {
     const user = userEvent.setup();
     const { rerender } = renderTimeline({ rows: [] });
-    const later = (shown: TimelineRow[]) => (
-      <UiProvider locale="en-US">
-        <Timeline
-          aria-label="Kitchen plan"
-          rows={shown}
-          items={items}
-          range={march}
-          scale="day"
-          today="2026-03-11"
-        />
-      </UiProvider>
-    );
     rerender(later(rows));
     expect(screen.getByRole('button', { name: 'Planning' })).toHaveAttribute(
       'aria-expanded',

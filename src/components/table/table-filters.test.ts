@@ -30,6 +30,12 @@ const columns: TableColumn<Fruit>[] = [
 ];
 const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
 
+const inYear = (year: number) => {
+  const date = new Date(2024, 4, 1, 23, 30);
+  date.setFullYear(year);
+  return date;
+};
+
 describe('table filter helpers', () => {
   it('UIC-TABLE-2.9 keeps cells containing a text value, ignoring case', () => {
     expect(ids(filterTableRows(fruit, columns, { columns: { name: 'AN' } }))).toEqual(['banana']);
@@ -68,11 +74,6 @@ describe('table filter helpers', () => {
   });
 
   it('UIC-TABLE-2.9 reads dates as four-digit local days and gives other years none', () => {
-    const inYear = (year: number) => {
-      const date = new Date(2024, 4, 1, 23, 30);
-      date.setFullYear(year);
-      return date;
-    };
     const dated: Fruit[] = [999, 0, 10_000, 2024].map((year) => ({
       id: String(year),
       name: 'Plum',

@@ -13,6 +13,9 @@ function renderInLocale(element: ReactElement) {
   return render(<UiProvider locale="en-US">{element}</UiProvider>);
 }
 
+const fieldValidation = (label: string) =>
+  screen.getByRole('button', { name: new RegExp(`${label}$`) }).closest('.ui-relative-date-field');
+
 describe('RelativeDateField calendar', () => {
   it('UIC-RELATIVE-DATE-FIELD-2.1 picks any day from a calendar beside the presets', async () => {
     const user = userEvent.setup();
@@ -83,10 +86,6 @@ describe('RelativeDateField calendar', () => {
   it('UIC-RELATIVE-DATE-FIELD-2.4 reads bounds and the selected day in the field zone', async () => {
     const user = userEvent.setup();
     const late = '2026-04-20T23:30:00Z';
-    const fieldValidation = (label: string) =>
-      screen
-        .getByRole('button', { name: new RegExp(`${label}$`) })
-        .closest('.ui-relative-date-field');
     const { rerender } = render(
       <UiProvider locale="en-US" timeZone="Asia/Tokyo">
         <RelativeDateField

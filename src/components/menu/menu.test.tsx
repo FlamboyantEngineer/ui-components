@@ -53,6 +53,15 @@ function ChoiceGroup(props: MenuSectionProps) {
   return <MenuSection {...props} />;
 }
 
+function Fruit(props: Partial<MenuProps>) {
+  return (
+    <Menu aria-label="Fruit" selectionMode="multiple" {...props}>
+      <MenuItem id="apple">Apple</MenuItem>
+      <MenuItem id="banana">Banana</MenuItem>
+    </Menu>
+  );
+}
+
 describe('Menu', () => {
   it('UIC-MENU-1.1 UIC-MENU-3.3 keeps typed and whitespace IDs distinct in selections and actions', async () => {
     const user = userEvent.setup();
@@ -639,15 +648,6 @@ describe('Menu', () => {
       { virtualized: true },
       { 'aria-label': 'Fruit to buy' },
     ] as const;
-
-    function Fruit(props: Partial<MenuProps>) {
-      return (
-        <Menu aria-label="Fruit" selectionMode="multiple" {...props}>
-          <MenuItem id="apple">Apple</MenuItem>
-          <MenuItem id="banana">Banana</MenuItem>
-        </Menu>
-      );
-    }
 
     it.each(presentations)(
       'UIC-MENU-3.3 keeps an uncontrolled selection when %o turns on and off',

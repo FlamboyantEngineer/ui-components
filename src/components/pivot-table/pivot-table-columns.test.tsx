@@ -43,6 +43,8 @@ function view(rows: readonly PivotRecord[], layout: PivotLayout) {
   return <PivotTable aria-label="Totals" records={rows} fields={fields} layout={layout} />;
 }
 
+const custom = () => 1;
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('PivotTable column identity', { timeout: 20_000 }, () => {
   it('UIC-PIVOT-TABLE-2.6 keeps a sort on its column key when key groups arrive or leave before it', async () => {
@@ -83,7 +85,6 @@ describe('PivotTable column identity', { timeout: 20_000 }, () => {
   });
 
   it('UIC-PIVOT-TABLE-2.6 names values by id, else field, aggregation and label, then by place', () => {
-    const custom = () => 1;
     expect(
       getValueIds([
         { field: 'amount' },

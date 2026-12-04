@@ -48,6 +48,8 @@ function pasteText(text: string) {
   } as unknown as DataTransfer;
 }
 
+const notice = () => document.querySelector('.ui-completion-list__empty');
+
 describe('CommentComposer mentions', () => {
   it('UIC-COMMENT-COMPOSER-2.1 opens a suggestion list on @ that filters as the reader types', async () => {
     const { container, user, box, search } = renderComposer();
@@ -141,7 +143,6 @@ describe('CommentComposer mentions', () => {
     );
     await user.click(box);
     await user.keyboard('@');
-    const notice = () => document.querySelector('.ui-completion-list__empty');
     await waitFor(() => expect(notice()).toHaveTextContent('Loading'));
     await user.keyboard('x');
     expect(signals[0]?.aborted).toBe(true);

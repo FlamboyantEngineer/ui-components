@@ -47,6 +47,8 @@ async function press(from: HTMLElement, key: string): Promise<string | null> {
   return document.activeElement?.textContent ?? null;
 }
 
+const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+
 describe('Breadcrumb', () => {
   it('UIC-BREADCRUMB-1.1 renders a navigation landmark around an ordered list of crumbs', () => {
     const { container } = render(<Breadcrumb items={trail} />);
@@ -295,7 +297,6 @@ describe('Breadcrumb', () => {
       setBox(home, { cut: false });
       setBox(seasonal, { cut: true });
       setBox(last, { cut: true });
-      const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
       await rest(user, home);
       expect(tooltip()).toBeNull();

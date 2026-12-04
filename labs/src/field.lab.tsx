@@ -5,7 +5,6 @@ import {
   Field,
   type FieldIssue,
   type FieldIssues,
-  type FieldLabelLayout,
   type FieldMenuEntry,
   type FieldProps,
   FieldRestoreButton,
@@ -519,7 +518,7 @@ mountLab(
         render={({ state, layout }) => (
           <SampleField
             label="Fruit"
-            labelLayout={layout as FieldLabelLayout}
+            labelLayout={layout}
             options={stateOptions[state]}
             start={state === 'dirty' ? 'Apples' : undefined}
           />

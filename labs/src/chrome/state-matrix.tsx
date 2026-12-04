@@ -31,7 +31,7 @@ function formatCellId(cell: Record<string, string>): string {
  * A plain table keeps the grid readable even with no stylesheet.
  */
 export function StateMatrix<const A extends Axes>({ axes, render, caption }: StateMatrixProps<A>) {
-  const entries = Object.entries(axes) as Array<[string, readonly string[]]>;
+  const entries = Object.entries(axes);
   const columnAxis = entries.at(-1);
   if (!columnAxis) return null;
   const [columnName, columnValues] = columnAxis;
