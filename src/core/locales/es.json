@@ -497,6 +497,7 @@
   "rangeUnderflow": "Introduce {minimum} o más.",
   "quantityUnreadable": "Introduce un número en {units}.",
   "decimalUnreadable": "Introduce un número decimal.",
+  "numberUnreadable": "Introduce un número.",
   "maskIncomplete": "Introduce el valor completo.",
   "maskTooLong": "Demasiado largo para este formato. No se ha pegado nada.",
   "numberIncrease": "Aumentar",
