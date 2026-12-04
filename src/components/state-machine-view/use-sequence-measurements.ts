@@ -23,7 +23,7 @@ function equalSizes(a: Sizes, b: Sizes): boolean {
 
 const readPixels = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
 
-function readStatePadding(element: HTMLElement): { width: number; height: number } {
+function readStatePadding(element: HTMLElement) {
   const button = element.querySelector(`.${hooks.slotClass('state')}`);
   const style = button ? element.ownerDocument.defaultView?.getComputedStyle(button) : null;
   return {

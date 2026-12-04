@@ -75,7 +75,7 @@ export function useScrollEdges(
   viewportRef: RefObject<HTMLDivElement | null>,
   observer: SharedViewportObserver,
   { enabled, stickToBottom, onTopReached, onBottomReached }: ScrollEdgesOptions,
-): { edges: ScrollEdges; onScroll: () => void } {
+) {
   const [edges, setEdges] = useState(noEdges);
   const previous = useRef(noEdges);
   const isPinned = useRef(true);

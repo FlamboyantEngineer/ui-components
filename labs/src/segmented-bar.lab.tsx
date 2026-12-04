@@ -24,7 +24,7 @@ const storage: SegmentedBarSegment[] = [
 ];
 
 /** A hundred equal small parts and one majority of 900, with or without a remainder. */
-function manyParts(remainder: number): { segments: SegmentedBarSegment[]; total: number } {
+function manyParts(remainder: number) {
   const small = Array.from({ length: 100 }, (_, index) => ({
     id: `small-${index}`,
     label: `Part ${index + 1}`,

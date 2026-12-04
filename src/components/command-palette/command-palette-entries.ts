@@ -145,10 +145,7 @@ function findCommand(entries: readonly CommandPaletteEntry[], id: Key): CommandP
  * The page a path of branch command ids leads to: its entries and the pages on the way, following
  * the path as far as its commands still exist and still open pages.
  */
-export function resolveCommandPage(
-  entries: readonly CommandPaletteEntry[],
-  path: readonly Key[],
-): { entries: readonly CommandPaletteEntry[]; pages: CommandPage[] } {
+export function resolveCommandPage(entries: readonly CommandPaletteEntry[], path: readonly Key[]) {
   let current = entries;
   const pages: CommandPage[] = [];
   for (const id of path) {

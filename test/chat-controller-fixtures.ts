@@ -19,10 +19,7 @@ export interface TestStream {
   end: () => void;
 }
 
-function createTestStream(
-  messages: readonly ChatMessageData[],
-  context: ChatSendContext,
-): { stream: TestStream; events: AsyncIterable<ChatStreamEvent> } {
+function createTestStream(messages: readonly ChatMessageData[], context: ChatSendContext) {
   const pending: ChatStreamEvent[] = [];
   let isDone = false;
   let wake = () => {};

@@ -141,7 +141,7 @@ type PlacedValue = Omit<LinePoint, 'key' | 'index'> & { repeat: number };
 function placeSeries(
   { series, points }: LineGeometrySeries,
   scales: { xAxis: LineXAxis; y: (value: number) => number; connectsMissing: boolean },
-): { runs: PlacedValue[][]; values: number[] } {
+) {
   // Each x is read once before the sort, not again in the comparator; points already in x order,
   // as dense series usually are, skip the sort.
   const read = points
@@ -194,7 +194,7 @@ function layOutSeries(
     downsample: boolean | undefined;
     plotWidth: number;
   },
-): { runs: LinePoint[][]; points: LinePoint[]; values: number[] } {
+) {
   const { runs, values } = placeSeries(entry, scales);
   // Unset, only a run with more points than twice the plot's width is sampled.
   const { downsample, plotWidth } = scales;

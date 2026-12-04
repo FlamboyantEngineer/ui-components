@@ -10,10 +10,7 @@ import { useState } from 'react';
  * with. `hasHooks` turns true with them: the caller keys its collection on it, so the collection
  * mounts afresh once, when reordering first turns on.
  */
-export function useCollectionDragAndDrop<O extends object>(
-  options: O,
-  isEnabled: boolean,
-): { options: Partial<O> & { isDisabled?: boolean }; hasHooks: boolean } {
+export function useCollectionDragAndDrop<O extends object>(options: O, isEnabled: boolean) {
   const [hadHooks, setHadHooks] = useState(isEnabled);
   // Adjusting state while rendering, so the render that turns reordering on has the hooks already.
   if (isEnabled && !hadHooks) setHadHooks(true);

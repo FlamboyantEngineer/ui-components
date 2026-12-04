@@ -91,7 +91,7 @@ function isSequence(chord: ShortcutChord | ShortcutSequence): chord is ShortcutS
   return Array.isArray(chord);
 }
 
-function parseChord(chord: ShortcutChord): { key: string; modifiers: readonly ShortcutModifier[] } {
+function parseChord(chord: ShortcutChord) {
   if (typeof chord !== 'string') return { key: chord.key, modifiers: chord.modifiers ?? [] };
   const modifiers: ShortcutModifier[] = [];
   let key = chord.trim();

@@ -18,7 +18,7 @@ function contentOf(line: string): string {
 }
 
 /** The fence still open after the lines, and where the last run of lines after a blank line starts. */
-function scanLines(lines: readonly string[]): { fence: string | null; lastBlock: number } {
+function scanLines(lines: readonly string[]) {
   let fence: string | null = null;
   let lastBlock = 0;
   lines.forEach((line, index) => {

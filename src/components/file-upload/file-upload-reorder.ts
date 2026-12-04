@@ -78,10 +78,7 @@ function resolveFileStep(
  * removed or replaced during a drag is never moved, and every move is announced with the file's
  * new position.
  */
-export function useFileReorder(source: FileReorderSource): {
-  reorder: FileReorder;
-  announcement: string;
-} {
+export function useFileReorder(source: FileReorderSource) {
   const strings = useUiStrings();
   const latest = useLatest({ ...source, strings });
   const dragType = useDragType('file');

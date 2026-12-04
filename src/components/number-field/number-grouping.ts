@@ -7,7 +7,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
 const space = /\s/u;
 
 /** The grouping and decimal signs a locale writes numbers with. */
-function readSigns(locale: string): { group: string; decimal: string } {
+function readSigns(locale: string) {
   const parts = getNumberFormat(locale, {}).formatToParts(11_111.5);
   return {
     group: parts.find((part) => part.type === 'group')?.value ?? ',',

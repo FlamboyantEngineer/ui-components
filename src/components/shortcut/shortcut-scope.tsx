@@ -120,7 +120,7 @@ export function useShortcut(
   shortcut: ShortcutChord | ShortcutSequence | null,
   onPress: (event: KeyboardEvent) => void,
   options: ShortcutOptions = {},
-): { ariaKeyShortcuts: string | undefined } {
+) {
   const scope = use(ScopeContext);
   const container = usePortalContainer();
   const steps = shortcut === null ? [] : toShortcutSteps(shortcut);
