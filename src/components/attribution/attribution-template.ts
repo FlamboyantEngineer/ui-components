@@ -17,7 +17,7 @@ export function parseAttributionTemplate(template: string): AttributionSegment[]
     if (match.index > last) {
       segments.push({ kind: 'text', text: template.slice(last, match.index), offset: last });
     }
-    segments.push({ kind: match[1] as 'time' | 'person', offset: match.index });
+    segments.push({ kind: match[1] === 'time' ? 'time' : 'person', offset: match.index });
     last = match.index + match[0].length;
   }
   if (last < template.length) {

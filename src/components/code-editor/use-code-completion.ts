@@ -3,6 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { isFocused } from '../../utils/focus-target.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   type Completion,
   type CompletionRange,
@@ -11,7 +12,6 @@ import {
   useCompletions,
 } from '../completion-list/completion-list.js';
 import { type CodeEdit, indentationAt, normalizeCodeSource } from './code-editing.js';
-import type { CodeRange } from './code-ranges.js';
 import { findCompletionQuery, indentInsertion, parseSnippet } from './completion-match.js';
 import type { CodeSnippetSession } from './use-code-snippet.js';
 
@@ -149,7 +149,7 @@ function insertCompletion(
   const stops = [...parsed.fields, { start: parsed.text.length, end: parsed.text.length }].map(
     (stop) => ({ start: range.start + stop.start, end: range.start + stop.end }),
   );
-  applyEdit({ start: range.start, end, text: parsed.text, selection: stops[0] as CodeRange });
+  applyEdit({ start: range.start, end, text: parsed.text, selection: requireDefined(stops[0]) });
   snippet.start(stops, text);
 }
 

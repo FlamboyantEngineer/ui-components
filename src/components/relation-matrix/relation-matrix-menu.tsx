@@ -14,6 +14,7 @@ import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import {
   ContextMenu,
@@ -64,6 +65,14 @@ export interface RelationMatrixAxisAction {
    */
   action: 'move-before' | 'move-after' | 'insert-before' | 'insert-after' | 'remove';
 }
+
+const axisActions: ReadonlyArray<RelationMatrixAxisAction['action']> = [
+  'move-before',
+  'move-after',
+  'insert-before',
+  'insert-after',
+  'remove',
+];
 
 /**
  * The built-in actions of the matrix's menus: a header's moves, inserts and removal, and a cell's
@@ -194,12 +203,10 @@ function axisMenu(
   const entries = groups.flatMap((group, at) =>
     at === 0 ? group : [separator(`separator-${at}`), ...group],
   );
-  const onAction = (key: Key) =>
-    options.onAxisAction?.({
-      axis: target.axis,
-      item: target.item.id,
-      action: key as RelationMatrixAxisAction['action'],
-    });
+  const onAction = (key: Key) => {
+    if (!isOneOf(axisActions, key)) return;
+    options.onAxisAction?.({ axis: target.axis, item: target.item.id, action: key });
+  };
   return { label: strings.relationItemActions(target.item.label), entries, onAction };
 }
 

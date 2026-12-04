@@ -86,6 +86,7 @@ export function useItemDrag<K extends Key, Move extends ItemMove>(
     dragProps: mergeProps(dragProps, dropProps),
     sourceProps: dragProps,
     targetProps: dropProps,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the library's PressEvent is the public part of React Aria's, and callers pass the event React Aria gave them.
     startDrag: (event) => dragButtonProps.onPress?.(event as never),
     describedBy: dragButtonProps['aria-describedby'],
     isDragging,

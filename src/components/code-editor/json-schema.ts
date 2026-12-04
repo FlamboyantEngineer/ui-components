@@ -54,7 +54,8 @@ interface Check {
 function typeOf(node: JsonNode): JsonSchemaType {
   if (node.kind !== 'scalar') return node.kind;
   if (node.value === null) return 'null';
-  return typeof node.value as 'string' | 'number' | 'boolean';
+  if (typeof node.value === 'string') return 'string';
+  return typeof node.value === 'number' ? 'number' : 'boolean';
 }
 
 function hasType(node: JsonNode, type: JsonSchemaType): boolean {

@@ -297,6 +297,7 @@ export function toAriaButtonProps(
   const nativeDisabled = isDisabled && !focusableWhenDisabled;
   return {
     ...rest,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLButtonElement> | undefined,
     type: focusableDisabled ? 'button' : type,
     isDisabled: nativeDisabled,
@@ -402,6 +403,7 @@ export function toAriaLinkProps(
     ...rest,
     target,
     rel: mergeSafeRel(target, rel),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLAnchorElement> | undefined,
     // The building block draws a `<span>` without `href`; its props fit an anchor's.
     render: (element) => renderLinkElement({ ...(element as AnchorDomProps), ...extra }),

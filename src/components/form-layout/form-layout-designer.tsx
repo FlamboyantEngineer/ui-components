@@ -79,6 +79,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
     hintId,
   };
   return (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the context holds node data as unknown; the designer's nodes read it back with this designer's data type.
     <FormLayoutDesignerContext value={context as never}>
       <div
         ref={ref}

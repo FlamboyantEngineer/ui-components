@@ -78,7 +78,11 @@ const hooks = createHooks('steps', [
   'connector',
 ]);
 
-const statusGlyphs = { complete: CheckGlyph, error: ErrorGlyph, skipped: MinusGlyph } as const;
+const statusGlyphs: Partial<Record<StepsStatus, typeof CheckGlyph>> = {
+  complete: CheckGlyph,
+  error: ErrorGlyph,
+  skipped: MinusGlyph,
+};
 
 /** The status of the step at `index`: its own, else read from where it sits against the current one. */
 function resolveStepStatus(item: StepsItem, index: number, currentIndex: number): StepsStatus {
@@ -98,7 +102,7 @@ function StepMarker({
   icon: IconSource;
 }) {
   const format = useNumberFormatter();
-  const glyph = status in statusGlyphs ? statusGlyphs[status as keyof typeof statusGlyphs] : null;
+  const glyph = statusGlyphs[status] ?? null;
   const content = glyph ? (
     <Icon icon={glyph} size="sm" />
   ) : icon ? (

@@ -1,8 +1,9 @@
 'use client';
 
-import { Children, type CSSProperties, type KeyboardEvent, type ReactNode, useId } from 'react';
+import { Children, type KeyboardEvent, type ReactNode, useId } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
+import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
@@ -174,7 +175,7 @@ export function Carousel({
         className,
         data: { pagination, rotating: rotation.isRotating, swipeable: swipe.isEnabled },
       })}
-      style={{ '--ui-carousel-per-page': paging.perPage } as CSSProperties}
+      style={measuredProperty('carousel-per-page', String(paging.perPage))}
       aria-roledescription={strings.carousel}
       {...rotation.pauseHandlers}
       onKeyDown={(event) => {

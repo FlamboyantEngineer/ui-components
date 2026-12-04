@@ -37,8 +37,10 @@ function readText(value: unknown): string | undefined {
 /** Reads a stored choice, keeping only its text values, so anything else falls back to the defaults. */
 const storedChoiceCodec = createJsonCodec((value): StoredChoice => {
   if (typeof value !== 'object' || value === null) throw new TypeError('Not a stored choice');
-  const { model, effort } = value as Record<string, unknown>;
-  return { model: readText(model), effort: readText(effort) };
+  return {
+    model: readText('model' in value ? value.model : undefined),
+    effort: readText('effort' in value ? value.effort : undefined),
+  };
 });
 
 /** The first candidate that names one of the options. */

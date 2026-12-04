@@ -1,5 +1,6 @@
 import type { Key } from '../../core/props.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { type LinkedChartCursorSample, readCursorSample } from './cursor-sampling.js';
 import {
@@ -68,7 +69,7 @@ function prepareAxes(channels: readonly LinkedChartChannel[], options: AxisOptio
     groups.set(key, [...(groups.get(key) ?? []), channel]);
   }
   return [...groups.entries()].map(([key, members]) => {
-    const [first] = members as [LinkedChartChannel, ...LinkedChartChannel[]];
+    const first = requireDefined(members[0]);
     const kind = first.yScale ?? 'linear';
     const domains = members.map(resolveDomain);
     const home: ScaleInterval = [

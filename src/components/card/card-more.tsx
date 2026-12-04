@@ -56,7 +56,17 @@ function MoreButton({
 }
 
 /** The header regions a presentation may move behind More. */
-export type MovableRegion = 'leading' | 'description' | 'meta' | 'actions' | 'toggle' | 'heading';
+export type MovableRegion = (typeof movableRegions)[number];
+
+/** Every header region a presentation may move behind More, in header order. */
+export const movableRegions = [
+  'leading',
+  'description',
+  'meta',
+  'actions',
+  'toggle',
+  'heading',
+] as const;
 
 /**
  * The regions a presentation moves behind More: they stay where they are, hidden until opened. The

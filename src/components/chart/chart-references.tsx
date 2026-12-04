@@ -65,7 +65,11 @@ export interface PlacedReference {
 const labelGap = 4;
 
 /** The span a reference covers along its axis, cut to the plot, or `null` when none of it shows. */
-function placeSpan<V>(reference: ChartReference<V>, axis: ReferenceAxis<V>, ends: ScaleInterval) {
+function placeSpan<V>(
+  reference: ChartReference<V>,
+  axis: ReferenceAxis<V>,
+  ends: ScaleInterval,
+): ScaleInterval | null {
   const low = Math.min(...ends);
   const high = Math.max(...ends);
   if (reference.type === 'band') {
@@ -96,7 +100,8 @@ export function placeReferences<V>(
   return references.flatMap((reference) => {
     const span = placeSpan(reference, axis, ends);
     if (!span) return [];
-    const [start, end] = span.map(roundCoordinate) as [number, number];
+    const start = roundCoordinate(span[0]);
+    const end = roundCoordinate(span[1]);
     const box = isHorizontal
       ? { x1: plot.left, y1: start, x2: plot.right, y2: end }
       : { x1: start, y1: plot.top, x2: end, y2: plot.bottom };

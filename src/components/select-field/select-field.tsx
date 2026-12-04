@@ -99,6 +99,7 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
   ...props
 }: SelectListFieldProps<M>) {
   const isMultiple = props.selectionMode === 'multiple';
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectFieldValue<M> is a key array when M is 'multiple' and a key or null otherwise, as isMultiple says.
   const empty = (isMultiple ? [] : null) as SelectFieldValue<M>;
   const search = useSelectSearch({ loadItems, minSearchLength, searchDelay });
   const options = useMemo(() => flattenPickerItems(props.options), [props.options]);

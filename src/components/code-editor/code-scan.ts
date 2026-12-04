@@ -85,7 +85,8 @@ function replaceRange<T>(
   const length = list.length;
   const grown = items.length - count;
   // Grown by pushing, not by its length, which would leave holes and slow every later read.
-  for (let index = 0; index < grown; index++) list.push(items[0] as T);
+  const filler = items.slice(0, 1);
+  for (let index = 0; index < grown; index++) list.push(...filler);
   list.copyWithin(at + items.length, at + count, length);
   if (grown < 0) list.length = length + grown;
   items.forEach((item, index) => {

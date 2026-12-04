@@ -24,6 +24,7 @@ const noOffsets: TablePinOffsets = {};
 
 function sumWidths(columns: readonly PinnedColumnWidth[], pin: TableColumnPin) {
   // No prototype: a column key such as `__proto__` is a key like any other.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const offsets = Object.create(null) as Record<string, number>;
   let offset = 0;
   for (const column of columns) {

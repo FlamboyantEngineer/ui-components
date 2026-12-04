@@ -9,6 +9,7 @@ import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { nodeOf } from '../../utils/is-element.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -27,7 +28,9 @@ export interface StepListEditorColumn {
 }
 
 /** A step menu's actions. */
-export type StepAction = 'insert-above' | 'insert-below' | 'duplicate' | 'up' | 'down' | 'delete';
+export type StepAction = (typeof stepActions)[number];
+
+const stepActions = ['insert-above', 'insert-below', 'duplicate', 'up', 'down', 'delete'] as const;
 
 interface StepRowProps {
   step: StepListEditorStep;
@@ -99,7 +102,9 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
         { id: 'delete', label: strings.delete },
       ]}
       disabledKeys={disabledKeys}
-      onAction={(key) => onAction(key as StepAction, id)}
+      onAction={(key) => {
+        if (isOneOf(stepActions, key)) onAction(key, id);
+      }}
     />
   );
 }

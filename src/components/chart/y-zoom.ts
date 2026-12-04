@@ -23,8 +23,10 @@ export function zoomAxisDomain(options: {
   const toAxis = kind === 'log' ? Math.log10 : identity;
   const fromAxis = kind === 'log' ? (value: number) => 10 ** value : identity;
   const bounds: ScaleInterval = [Math.min(home[0], domain[0]), Math.max(home[1], domain[1])];
-  const [floor, ceiling] = bounds.map(toAxis) as [number, number];
-  const [low, high] = domain.map(toAxis) as [number, number];
+  const floor = toAxis(bounds[0]);
+  const ceiling = toAxis(bounds[1]);
+  const low = toAxis(domain[0]);
+  const high = toAxis(domain[1]);
   const span = (high - low) * factor;
   if (span >= ceiling - floor) return bounds;
   if (!(span > (ceiling - floor) * deepest)) return domain;

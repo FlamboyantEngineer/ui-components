@@ -1,10 +1,12 @@
 // The field chooser's model: one card per field in each zone of a pivot layout, and the layout
 // after a card moves between or within zones, or a value's aggregation changes.
 
+import { isOneOf } from '../../utils/is-one-of.js';
 import type { PivotAggregateName, PivotLayout, PivotValue } from '../../utils/pivot.js';
 
 /** A zone of the field chooser: unused fields, row fields, column fields or values. */
-type PivotZone = 'fields' | 'rows' | 'columns' | 'values';
+const pivotZones = ['fields', 'rows', 'columns', 'values'] as const;
+type PivotZone = (typeof pivotZones)[number];
 
 /** A field the pivot offers, by its id in the records. */
 interface PivotFieldInfo {
@@ -104,7 +106,8 @@ export function applyFieldMove(
 ): PivotLayout {
   const cards = createFieldCards(fields, layout);
   const card = cards.find((entry) => entry.id === move.key);
-  const zone = move.column as PivotZone;
+  // A column that is no zone moves the field out of the layout, as the field list does.
+  const zone = isOneOf(pivotZones, move.column) ? move.column : 'fields';
   if (!card) return layout;
   const peers = cards.filter((entry) => entry.zone === zone && entry !== card);
   const target = peers.findIndex((entry) => entry.id === move.targetKey);

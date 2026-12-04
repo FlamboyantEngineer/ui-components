@@ -58,7 +58,8 @@ export function createBoundedScale(
   options: Omit<LinearScaleOptions, 'nice'>,
   bounds: AxisBounds,
 ): LinearScale {
-  const [low, high] = [...options.domain].sort((a, b) => a - b) as [number, number];
+  const [first, second] = options.domain;
+  const [low, high] = second < first ? [second, first] : [first, second];
   const fixed = new Set([bounds.low, bounds.high].filter((bound) => bound !== undefined));
   const ordered = { ...options, domain: [low, high] as const };
   if (fixed.size === 0) return createLinearScale({ ...ordered, nice: true });

@@ -8,7 +8,8 @@ import { nodeOf } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { isSameRadioGroup, listTabStops, type TabDirection } from '../../utils/tabbable.js';
 
-type GuardKind = 'before' | 'after' | 'start' | 'end';
+const guardKinds = ['before', 'after', 'start', 'end'] as const;
+type GuardKind = (typeof guardKinds)[number];
 
 interface TabOrderNodes {
   wrapper: HTMLElement | null;
@@ -157,7 +158,7 @@ function resolveGuardTarget(kind: GuardKind, nodes: TabOrderNodes, cameFrom: Nod
 
 function findGuard(element: Element | undefined) {
   for (const nodes of portals) {
-    for (const kind of Object.keys(nodes.guards) as GuardKind[]) {
+    for (const kind of guardKinds) {
       if (nodes.guards[kind] === element) return { nodes, kind };
     }
   }
