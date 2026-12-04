@@ -65,8 +65,9 @@ test.describe('Context Menu lab', () => {
     await expect(popover).toHaveAttribute('data-layer', 'context-menu');
     await expect(popover).toHaveCSS('z-index', '140');
     const box = await popover.boundingBox();
-    expect(Math.abs((box?.x ?? 0) - x)).toBeLessThan(1);
-    expect(Math.abs((box?.y ?? 0) - (y + 2))).toBeLessThan(1);
+    // After the pointer, its top edge on the pointer (UIC-CONTEXT-MENU-1.9).
+    expect(Math.abs((box?.x ?? 0) - (x + 2))).toBeLessThan(1);
+    expect(Math.abs((box?.y ?? 0) - y)).toBeLessThan(1);
     await expect(item(page, /^Open/)).toBeFocused();
     await expect(page.getByRole('menu', { name: 'Context menu' })).toBeVisible();
     await lab.expectAccessible('.ui-menu-popover');
@@ -89,10 +90,11 @@ test.describe('Context Menu lab', () => {
     await page.mouse.click(x, y, { button: 'right' });
     const menu = await popovers(page).boundingBox();
     if (!menu) throw new Error('menu not rendered');
+    // It slides up beside the pointer and flips to the pointer's start side (UIC-CONTEXT-MENU-1.9).
     expect(menu.y + menu.height).toBeLessThanOrEqual(500);
-    expect(menu.x + menu.width).toBeLessThanOrEqual(700);
-    expect(menu.y + menu.height).toBeLessThanOrEqual(y);
-    await expect(popovers(page)).toHaveAttribute('data-placement', 'top');
+    expect(menu.x + menu.width).toBeLessThanOrEqual(x);
+    expect(menu.y).toBeLessThan(y);
+    await expect(popovers(page)).toHaveAttribute('data-placement', 'left');
   });
 
   test('UIC-CONTEXT-MENU-1.2 opens below the focused target from the keyboard', async ({
@@ -125,7 +127,7 @@ test.describe('Context Menu lab', () => {
     await target.dispatchEvent('pointerdown', touch);
     await expect(popovers(page)).toHaveCount(1, { timeout: 2000 });
     const box = await popovers(page).boundingBox();
-    expect(Math.abs((box?.x ?? 0) - x)).toBeLessThan(1);
+    expect(Math.abs((box?.x ?? 0) - (x + 2))).toBeLessThan(1);
     await target.dispatchEvent('pointerup', touch);
     await expect(popovers(page)).toHaveCount(1);
   });
@@ -200,7 +202,7 @@ test.describe('Context Menu lab', () => {
     const { box } = await centre(canvas);
     await page.mouse.click(box.x + 30, box.y + 20);
     const menu = await popovers(page).boundingBox();
-    expect(Math.abs((menu?.x ?? 0) - (box.x + 30))).toBeLessThan(1);
+    expect(Math.abs((menu?.x ?? 0) - (box.x + 32))).toBeLessThan(1);
     await expect(popovers(page)).toHaveAttribute('data-lab-controlled', '');
     await item(page, 'Pear').click();
     await expect(popovers(page)).toHaveCount(0);
@@ -227,8 +229,8 @@ test.describe('Context Menu lab', () => {
     await expect(item(page, 'Pear')).toBeFocused();
     await expect
       .poll(async () => (await popovers(page).boundingBox())?.x, { timeout: 3000 })
-      .toBeCloseTo(240, 0);
-    expect((await popovers(page).boundingBox())?.y).toBeCloseTo(362, 0);
+      .toBeCloseTo(242, 0);
+    expect((await popovers(page).boundingBox())?.y).toBeCloseTo(360, 0);
     await expect(menu).toHaveAttribute('data-lab-mark', 'first');
     await expect(item(page, 'Pear')).toBeFocused();
   });
@@ -296,5 +298,64 @@ test.describe('Context Menu lab', () => {
     await row.focus();
     await page.keyboard.press('Shift+F10');
     await expect(page.getByRole('menu', { name: 'Row' })).toBeVisible();
+  });
+
+  test('UIC-CONTEXT-MENU-1.9 slides a menu that fits the window up beside the pointer, uncut', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await lab.open('context-menu');
+    const target = page.locator('[data-lab-long="20"]');
+    // Low in the window: the menu is taller than the room below or above the pointer.
+    await target.evaluate((node) => node.scrollIntoView({ block: 'end' }));
+    const { box } = await centre(target);
+    const pointer = { x: box.x + 20, y: box.y + box.height - 4 };
+    expect(pointer.y).toBeGreaterThan(600);
+    await page.mouse.click(pointer.x, pointer.y, { button: 'right' });
+    await expect(item(page, /^Entry 1$/)).toBeFocused();
+    const shape = await popovers(page).evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        left: rect.left,
+        cut: node.scrollHeight > node.clientHeight + 1,
+      };
+    });
+    expect(shape.cut).toBe(false);
+    expect(shape.bottom).toBeLessThanOrEqual(900 - 8 + 0.5);
+    expect(shape.top).toBeLessThan(pointer.y);
+    expect(Math.abs(shape.left - (pointer.x + 2))).toBeLessThan(1);
+    await expect(item(page, 'Entry 20')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+
+    await target.focus();
+    await page.keyboard.press('Shift+F10');
+    await expect(item(page, /^Entry 1$/)).toBeFocused();
+    expect(await popovers(page).evaluate((node) => node.scrollHeight > node.clientHeight + 1)).toBe(
+      false,
+    );
+    await expect(item(page, 'Entry 20')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('UIC-CONTEXT-MENU-1.9 caps only a menu taller than the window, which scrolls', async ({
+    page,
+    lab,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await lab.open('context-menu');
+    const target = page.locator('[data-lab-long="40"]');
+    await target.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+    const { x, y } = await centre(target);
+    await page.mouse.click(x, y, { button: 'right' });
+    await expect(item(page, /^Entry 1$/)).toBeFocused();
+    const shape = await popovers(page).evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, scrolls: node.scrollHeight > node.clientHeight };
+    });
+    expect(shape.scrolls).toBe(true);
+    expect(shape.top).toBeCloseTo(8, 0);
+    expect(shape.bottom).toBeCloseTo(900 - 8, 0);
   });
 });

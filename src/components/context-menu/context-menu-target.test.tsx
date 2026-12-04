@@ -83,9 +83,10 @@ describe('ContextMenuTrigger', () => {
     expect(prevented).toBe(true);
     expect(outer).not.toHaveBeenCalled();
     expect(screen.getByRole('menu', { name: 'Context menu' })).toBeInTheDocument();
-    expect(popover()).toHaveAttribute('data-placement', 'bottom');
-    expect(popover()?.style.left).toBe('50px');
-    expect(popover()?.style.top).toBe('62px');
+    // After the point with its top on it, so it can slide up to fit (UIC-CONTEXT-MENU-1.9).
+    expect(popover()).toHaveAttribute('data-placement', 'right');
+    expect(popover()?.style.left).toBe('52px');
+    expect(popover()?.style.top).toBe('60px');
     expectHooksMatchSpec(document.body, 'MENU', { slots: ['label', 'submenu-indicator'] });
   });
 
@@ -104,7 +105,8 @@ describe('ContextMenuTrigger', () => {
     act(() => target.focus());
     await user.keyboard('{Shift>}{F10}{/Shift}');
     expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
-    expect(popover()).toHaveAttribute('data-placement', 'bottom');
+    // At the target's bottom start corner, after it, so it can slide up to fit.
+    expect(popover()).toHaveAttribute('data-placement', 'right');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(target).toHaveFocus());
     expect(await isPrevented('keydown', () => user.keyboard('{ContextMenu}'))).toBe(true);
@@ -201,9 +203,9 @@ describe('ContextMenuTrigger', () => {
       vi.advanceTimersByTime(1);
     });
     expect(screen.getByRole('menu')).toBeInTheDocument();
-    expect(popover()?.style.left).toBe('40px');
+    expect(popover()?.style.left).toBe('42px');
     expect(fireEvent.contextMenu(target, { clientX: 200, clientY: 200 })).toBe(false);
-    expect(popover()?.style.left).toBe('40px');
+    expect(popover()?.style.left).toBe('42px');
   });
 
   it('UIC-CONTEXT-MENU-1.3 opens at a long touch on a button or a list row inside the target', async () => {
@@ -229,7 +231,7 @@ describe('ContextMenuTrigger', () => {
         vi.advanceTimersByTime(500);
       });
       expect(screen.getByRole('menu')).toBeInTheDocument();
-      expect(popover()?.style.left).toBe('30px');
+      expect(popover()?.style.left).toBe('32px');
       await user.keyboard('{Escape}');
       await user.pointer({ keys: '[/TouchA]', target });
       act(() => {

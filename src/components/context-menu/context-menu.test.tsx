@@ -81,7 +81,7 @@ describe('ContextMenu', () => {
     );
     expect(screen.getByRole('menu', { name: 'Context menu' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Apple' })).toHaveFocus();
-    expect(popover()?.style.top).toBe('122px');
+    expect(popover()?.style.top).toBe('120px');
     await user.click(screen.getByRole('menuitem', { name: 'Apple' }));
     expect(onApple).toHaveBeenCalledTimes(1);
     expect(controller.isOpen()).toBe(false);
@@ -152,13 +152,13 @@ describe('ContextMenu', () => {
     const cherry = screen.getByRole('menuitem', { name: 'Cherry' });
     expect(cherry).toHaveFocus();
     act(() => controller.move({ x: 200, y: 300 }));
-    expect(popover()?.style.left).toBe('200px');
-    expect(popover()?.style.top).toBe('302px');
+    expect(popover()?.style.left).toBe('202px');
+    expect(popover()?.style.top).toBe('300px');
     expect(screen.getAllByRole('menu')[0]).toBe(menu);
     expect(cherry).toHaveFocus();
     act(() => controller.move({ x: 60, y: 70 }));
-    expect(popover()?.style.left).toBe('60px');
-    expect(popover()?.style.top).toBe('72px');
+    expect(popover()?.style.left).toBe('62px');
+    expect(popover()?.style.top).toBe('70px');
   });
 
   it('UIC-CONTEXT-MENU-2.4 stacks on the context-menu layer, above dropdown menus', async () => {
