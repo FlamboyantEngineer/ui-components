@@ -172,7 +172,7 @@ export function CodeArea({ model, props, locks, onChange, ...area }: CodeAreaPro
   return (
     <div {...hooks.slot('code')}>
       <CodeHighlight
-        segments={model.segments}
+        highlight={model.highlight}
         caretRef={caretRef}
         highlightRef={model.layers.highlight}
       />

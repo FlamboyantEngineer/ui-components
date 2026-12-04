@@ -2,7 +2,8 @@ import { Fragment, memo, type ReactNode, type Ref } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { FieldSeverity } from '../field/field.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
-import type { CodeSegment } from './code-segments.js';
+import { type CodeLine, type CodeLineDecorations, noLineDecorations } from './code-lines.js';
+import { type CodeSegment, splitSegments } from './code-segments.js';
 
 /** A run of source text. `type` names its kind (`keyword`, `string`, …) for the stylesheet. */
 export interface CodeToken {
@@ -26,11 +27,24 @@ export interface CodeDiagnostic {
   severity?: FieldSeverity | undefined;
 }
 
+/** What the highlighted copy draws: the source's lines and the decorations of those that have some. */
+export interface CodeHighlightModel {
+  lines: readonly CodeLine[];
+  /** By line key, at offsets from the line's start. */
+  decorations: ReadonlyMap<number, CodeLineDecorations>;
+}
+
 interface CodeHighlightProps {
-  /** The tokens cut at the decorations, with the caret marker (`null`) that anchors popovers. */
-  segments: ReadonlyArray<CodeSegment | null>;
+  highlight: CodeHighlightModel;
+  /** The caret marker that anchors the completion list, drawn in the caret's line. */
   caretRef: Ref<HTMLSpanElement>;
   highlightRef: Ref<HTMLPreElement>;
+}
+
+interface CodeLineProps {
+  tokens: CodeLine['tokens'];
+  decorations: CodeLineDecorations;
+  caretRef: Ref<HTMLSpanElement>;
 }
 
 interface CodeGutterProps {
@@ -67,19 +81,44 @@ function formatLocation({ line, column }: CodeDiagnostic): string {
 }
 
 /**
- * The highlighted copy of the source behind the input. A final line break keeps its last line as
- * tall as the input's, so the two scroll to the same extent. It renders again only when its
- * segments change, not for every render of the editor, such as a hover tip moving.
+ * One line of the highlighted copy: its tokens cut at its decorations. It renders again only when
+ * its tokens or its decorations change, so a key draws the lines it edited and a caret move the
+ * lines whose bracket marks or caret marker moved.
+ */
+const CodeHighlightLine = memo(function CodeHighlightLine({
+  tokens,
+  decorations,
+  caretRef,
+}: CodeLineProps) {
+  return splitSegments(tokens, decorations).map((segment, index) =>
+    renderSegment(segment, index, caretRef),
+  );
+});
+
+/**
+ * The highlighted copy of the source behind the input, a line at a time. A final line break keeps
+ * its last line as tall as the input's, so the two scroll to the same extent. It renders again
+ * only when its lines or their decorations change, not for every render of the editor, such as a
+ * hover tip moving.
  */
 export const CodeHighlight = memo(function CodeHighlight({
-  segments,
+  highlight,
   caretRef,
   highlightRef,
 }: CodeHighlightProps) {
+  const { lines, decorations } = highlight;
   return (
     <pre {...hooks.slot('highlight')} ref={highlightRef} aria-hidden="true">
-      {segments.map((segment, index) => renderSegment(segment, index, caretRef))}
-      {'\n'}
+      {lines.map((line) => (
+        <div key={line.key}>
+          <CodeHighlightLine
+            tokens={line.tokens}
+            decorations={decorations.get(line.key) ?? noLineDecorations}
+            caretRef={caretRef}
+          />
+          {'\n'}
+        </div>
+      ))}
     </pre>
   );
 });

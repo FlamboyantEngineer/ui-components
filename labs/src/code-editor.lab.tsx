@@ -14,6 +14,7 @@ import type {
 } from '../../src/components/completion-list/completion-list.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CodeEditorCoverageSections } from './code-editor-coverage-cases.js';
+import { CodeEditorLargeSection } from './code-editor-large.js';
 import { jsonExamples } from './code-json.js';
 import { languageExamples } from './code-languages.js';
 import { CompletingCell } from './table-control-cases.js';
@@ -570,6 +571,7 @@ mountLab(
           lineNumbers
         />
       </LabSection>
+      <CodeEditorLargeSection />
       <LabSection
         title="Resizing sideways"
         description="With resize set to both, drag the grip at the surface's bottom corner sideways as well as down: the frame, toolbar and problem list follow the surface, which grows only into the dashed box's width and shrinks to 200 pixels. The text, caret and selection stay put and soft-wrapped lines rewrap. The default resizes the height only; a single-line editor never resizes."
