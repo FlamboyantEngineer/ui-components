@@ -85,7 +85,7 @@ const attributeNames = new Map<string, `data-${string}`>();
 function toAttributeName(key: string): `data-${string}` {
   let name = attributeNames.get(key);
   if (name === undefined) {
-    name = key.startsWith('data-') ? (key as `data-${string}`) : `data-${toKebabCase(key)}`;
+    name = hasDataPrefix(key) ? key : `data-${toKebabCase(key)}`;
     attributeNames.set(key, name);
   }
   return name;
@@ -112,15 +112,19 @@ function writeDataAttributes(attributes: DataAttributes, values: DataValues, cle
   }
 }
 
+function hasDataPrefix(key: string): key is `data-${string}` {
+  return key.startsWith('data-');
+}
+
 /** Whether `key` is a valid `data-*` prop name; the cheap prefix test runs first. */
-function isDataAttributeName(key: string): boolean {
-  return key.startsWith('data-') && dataAttributeName.test(key);
+function isDataAttributeName(key: string): key is `data-${string}` {
+  return hasDataPrefix(key) && dataAttributeName.test(key);
 }
 
 /** Writes one caller `data-*` value as React renders it, skipping `null` and `undefined`. */
-function writeDataAttribute(attributes: DataAttributes, key: string, value: unknown) {
+function writeDataAttribute(attributes: DataAttributes, key: `data-${string}`, value: unknown) {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    attributes[key as `data-${string}`] = String(value);
+    attributes[key] = String(value);
   }
 }
 
@@ -136,6 +140,7 @@ export function mergeClassNames(...classNames: Array<string | false | null | und
  */
 export function pickDataAttributes(props: object): DataAttributes {
   const attributes: DataAttributes = {};
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- props are a string-keyed object; its values are read as unknown and checked before use.
   const values = props as Record<string, unknown>;
   for (const key in values) {
     if (isDataAttributeName(key) && Object.hasOwn(values, key)) {
@@ -151,12 +156,14 @@ export function splitDataAttributes<P extends object>(
 ): [DataAttributes, Omit<P, `data-${string}`>] {
   const attributes: DataAttributes = {};
   const rest: Record<string, unknown> = {};
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- props are a string-keyed object; its values are read as unknown and only copied.
   const values = props as Record<string, unknown>;
   for (const key in values) {
     if (!Object.hasOwn(values, key)) continue;
     if (isDataAttributeName(key)) writeDataAttribute(attributes, key, values[key]);
     else rest[key] = values[key];
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- rest holds every own key of props except the data-* ones.
   return [attributes, rest as Omit<P, `data-${string}`>];
 }
 

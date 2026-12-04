@@ -107,6 +107,14 @@ const logicalSides: readonly LogicalBoxSide[] = [
 const noAxes: readonly string[] = [];
 const physicalAxes: readonly BoxAxis[] = ['vertical', 'horizontal'];
 const logicalAxes: readonly LogicalBoxAxis[] = ['block', 'inline'];
+const logicalSideSet: ReadonlySet<AnySide> = new Set(logicalSides);
+
+type AnySide = BoxSide | LogicalBoxSide;
+type AnyAxis = BoxAxis | LogicalBoxAxis;
+
+function isLogicalSide(side: AnySide): side is LogicalBoxSide {
+  return logicalSideSet.has(side);
+}
 
 const hooks = createHooks('four-side-property-strip', [
   'side',
@@ -119,16 +127,16 @@ const hooks = createHooks('four-side-property-strip', [
 /** Sides one toggle links, drawn as a bracket below their cells: all four, or an opposite pair. */
 interface LinkGroup {
   /** `all`, or the pair's axis. */
-  key: string;
-  sides: readonly string[];
+  key: 'all' | AnyAxis;
+  sides: readonly AnySide[];
   /** The pairs the group links. */
-  axes: readonly string[];
+  axes: readonly AnyAxis[];
 }
 
 /** The groups `link` offers: sides come in opposite pairs, in order, one pair per axis. */
 function linkGroups(
-  sides: readonly string[],
-  axes: readonly string[],
+  sides: readonly AnySide[],
+  axes: readonly AnyAxis[],
   link: FourSidePropertyStripLink,
 ): LinkGroup[] {
   if (link === 'all') return [{ key: 'all', sides, axes }];
@@ -147,7 +155,7 @@ function isGroupLinked(group: LinkGroup, linked: readonly string[]): boolean {
 /** The values after `side` takes `value`, with the sides of its linked group. */
 function setSide<T>(
   values: FourSideValues<string, T>,
-  { side, value }: { side: string; value: T },
+  { side, value }: { side: AnySide; value: T },
   groups: readonly LinkGroup[],
 ): FourSideValues<string, T> {
   const group = groups.find((each) => each.sides.includes(side));
@@ -229,7 +237,7 @@ function LinkBrackets({
 }) {
   const strings = useUiStrings();
   const toggle = (group: LinkGroup, isLinked: boolean) => {
-    const rest = linked.filter((axis) => !group.axes.includes(axis));
+    const rest = linked.filter((axis) => !group.axes.some((each) => each === axis));
     const next = isLinked ? [...rest, ...group.axes] : rest;
     onLinkedChange(axes.filter((axis) => next.includes(axis)));
   };
@@ -244,7 +252,7 @@ function LinkBrackets({
           className={hooks.slotClass('link')}
           icon={LinkGlyph}
           size="sm"
-          label={strings.linkSides(group.key as 'all' | BoxAxis | LogicalBoxAxis)}
+          label={strings.linkSides(group.key)}
           isSelected={isLinked}
           onChange={(next) => toggle(group, next)}
         />
@@ -282,14 +290,12 @@ export function FourSidePropertyStrip<T = string>(props: FourSidePropertyStripPr
     defaultLinked ?? noAxes,
     onLinkedChange as ((next: readonly string[]) => void) | undefined,
   );
-  const sides: readonly string[] = mode === 'logical' ? logicalSides : physicalSides;
-  const axes: readonly string[] = mode === 'logical' ? logicalAxes : physicalAxes;
+  const sides: readonly AnySide[] = mode === 'logical' ? logicalSides : physicalSides;
+  const axes: readonly AnyAxis[] = mode === 'logical' ? logicalAxes : physicalAxes;
   const groups = link ? linkGroups(sides, axes, link) : [];
   const linkedGroups = groups.filter((group) => isGroupLinked(group, linked));
-  const nameOf = (side: string) =>
-    mode === 'logical'
-      ? strings.logicalBoxSide(side as LogicalBoxSide)
-      : strings.boxSide(side as BoxSide);
+  const nameOf = (side: AnySide) =>
+    isLogicalSide(side) ? strings.logicalBoxSide(side) : strings.boxSide(side);
   const edit = useBatchedEdits(values, setValues);
   const draw = renderSide as (side: string, field: FourSideField<T>) => ReactNode;
   const errorId = `${useId()}-error`;

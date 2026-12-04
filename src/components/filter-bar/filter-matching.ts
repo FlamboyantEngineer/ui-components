@@ -16,6 +16,7 @@ import {
   isDateRange,
   isFilterConditionComplete,
   isNumberRange,
+  readList,
 } from './filter-model.js';
 
 /** A record's value for one field: a scalar, a date, a list of values or nothing. */
@@ -38,9 +39,13 @@ function isEmptyRecordValue(value: FilterRecordValue): boolean {
   return Array.isArray(value) && value.length === 0;
 }
 
+function isList(value: FilterRecordValue): value is readonly (string | number)[] {
+  return Array.isArray(value);
+}
+
 function toScalars(value: FilterRecordValue): readonly Scalar[] {
   if (value === null || value === undefined) return [];
-  return Array.isArray(value) ? value : [value as Scalar];
+  return isList(value) ? value : [value];
 }
 
 /** A calendar date as `YYYY-MM-DD` in years 1 to 9999 (AD), else no day. */
@@ -103,7 +108,8 @@ function testNumber(condition: FilterCondition, scalar: Scalar): boolean {
   if (value === null) return false;
   const wanted = condition.value;
   if (isNumberRange(wanted)) return value >= (wanted.min ?? 0) && value <= (wanted.max ?? 0);
-  const bound = wanted as number;
+  if (typeof wanted !== 'number') return false;
+  const bound = wanted;
   switch (condition.operator) {
     case 'less-than':
       return value < bound;
@@ -138,11 +144,12 @@ function testDate({ condition, timeZone }: ConditionTest, value: Scalar): boolea
 /** Whether one of the record's values passes the condition, before negation. */
 function testValue(test: ConditionTest, value: Scalar): boolean {
   const { condition, kind } = test;
-  if (kind === 'list') return (condition.value as readonly string[]).includes(String(value));
+  if (kind === 'list') return readList(condition.value).includes(String(value));
   if (kind === 'boolean') return value === condition.value;
   if (kind === 'number' || kind === 'number-range') return testNumber(condition, value);
   if (kind === 'date' || kind === 'date-range') return testDate(test, value);
-  return testText(condition.operator, condition.value as string, value);
+  const wanted = typeof condition.value === 'string' ? condition.value : '';
+  return testText(condition.operator, wanted, value);
 }
 
 const negated = new Set<FilterCondition['operator']>(['not-contains', 'not-equals', 'none-of']);

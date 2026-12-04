@@ -1,7 +1,7 @@
 // Merging props for an element several parties configure: a component's own props, hook props and
 // the props a caller adds to a part it renders itself (specs/COMPOSITION.md).
 
-import type { CSSProperties, Ref, RefCallback } from 'react';
+import type { Ref, RefCallback } from 'react';
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
   value: infer I,
@@ -28,6 +28,19 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | und
   };
 }
 
+function isHandler(value: unknown): value is AnyHandler {
+  return typeof value === 'function';
+}
+
+/** A callback ref, a ref object (anything with a `current` slot) or no ref (`null`). */
+function isRef(value: unknown): value is Ref<unknown> {
+  return (
+    value === null ||
+    typeof value === 'function' ||
+    (typeof value === 'object' && 'current' in value)
+  );
+}
+
 function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
   return (...args) => {
     first(...args);
@@ -38,16 +51,16 @@ function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
 function mergeValue(key: string, current: unknown, next: unknown): unknown {
   if (next === undefined) return current;
   if (current === undefined) return next;
-  if (typeof current === 'function' && typeof next === 'function' && handlerName.test(key)) {
-    return chainHandlers(current as AnyHandler, next as AnyHandler);
+  if (isHandler(current) && isHandler(next) && handlerName.test(key)) {
+    return chainHandlers(current, next);
   }
   if (key === 'className' && typeof current === 'string' && typeof next === 'string') {
     return [current, next].filter(Boolean).join(' ');
   }
   if (key === 'style' && typeof current === 'object' && typeof next === 'object') {
-    return { ...(current as CSSProperties), ...(next as CSSProperties) };
+    return { ...current, ...next };
   }
-  if (key === 'ref') return mergeRefs(current as Ref<unknown>, next as Ref<unknown>);
+  if (key === 'ref' && isRef(current) && isRef(next)) return mergeRefs(current, next);
   return next;
 }
 
@@ -80,5 +93,6 @@ export function mergeProps<T extends readonly object[]>(...props: T): MergedProp
       merged[key] = mergeValue(key, merged[key], value);
     }
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- MergedProps<T> describes exactly what the loop above builds from the sources' own keys.
   return merged as MergedProps<T>;
 }

@@ -2,7 +2,6 @@
 
 import { useCallback } from 'react';
 import { useUiStrings } from '../../core/provider.js';
-import type { FilterOperator } from '../../core/strings/query.js';
 import { BooleanField } from '../boolean-field/boolean-field.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { NumberField } from '../number-field/number-field.js';
@@ -24,6 +23,7 @@ import {
   isDateRange,
   isNumberRange,
   readFilterValue,
+  readList,
 } from './filter-model.js';
 
 /** Whether the editor's controls draw their labels or are only named by them. */
@@ -71,7 +71,7 @@ function usePeopleLoader({ options }: FilterField): PeoplePickerLoader {
 function PersonValue({ field, condition, labelLayout, slotClass, setValue }: ValueControlProps) {
   const strings = useUiStrings();
   const loadItems = usePeopleLoader(field);
-  const value = condition.value as readonly string[];
+  const value = readList(condition.value);
   const name = labelLayout === 'control-only' ? { 'aria-label': strings.filterValue } : {};
   // The chosen people are known from the field's options, so they show by name before a search.
   const chosen = toPeople(field.options).filter((person) => value.includes(String(person.id)));
@@ -125,7 +125,7 @@ function ValueControl(props: ValueControlProps) {
       return (
         <NumberField
           {...shared}
-          value={value as number | null}
+          value={typeof value === 'number' ? value : null}
           tracksChanges={false}
           onChange={setValue}
         />
@@ -136,7 +136,7 @@ function ValueControl(props: ValueControlProps) {
       return (
         <DateTimeField
           {...shared}
-          value={value as string | null}
+          value={typeof value === 'string' ? value : null}
           tracksChanges={false}
           onChange={setValue}
         />
@@ -160,14 +160,19 @@ function ValueControl(props: ValueControlProps) {
         <BooleanField
           {...shared}
           variant="segmented"
-          value={value as boolean | null}
+          value={typeof value === 'boolean' ? value : null}
           tracksChanges={false}
           onChange={(next) => setValue(next ?? true)}
         />
       );
     case 'text':
       return (
-        <TextField {...shared} value={value as string} tracksChanges={false} onChange={setValue} />
+        <TextField
+          {...shared}
+          value={typeof value === 'string' ? value : ''}
+          tracksChanges={false}
+          onChange={setValue}
+        />
       );
   }
 }
@@ -179,7 +184,7 @@ function ChoiceValue({ field, condition, labelLayout, slotClass, setValue }: Val
     label: option.label,
     description: option.description,
   }));
-  const value = [...(condition.value as readonly string[])];
+  const value = [...readList(condition.value)];
   return (
     <SelectField
       label={strings.filterValue}
@@ -217,11 +222,10 @@ export function FilterConditionFields(props: FilterConditionFieldsProps) {
           }))}
           value={condition.operator}
           tracksChanges={false}
-          onChange={(operator) =>
-            operator === null
-              ? undefined
-              : onChange(changeFilterOperator(condition, field, operator as FilterOperator))
-          }
+          onChange={(operator) => {
+            const chosen = operators.find((candidate) => candidate === operator);
+            if (chosen) onChange(changeFilterOperator(condition, field, chosen));
+          }}
         />
       ) : null}
       <ValueControl

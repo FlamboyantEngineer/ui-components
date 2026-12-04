@@ -30,6 +30,17 @@ export interface ChoiceSelection {
   reset: () => void;
 }
 
+/**
+ * A value read as the value of mode `M`. Callers pass the shape of their mode: an array for a
+ * multiple choice, one value or `null` for a single one.
+ */
+function asModeValue<M extends SegmentedChoiceSelectionMode>(
+  value: string | string[] | null,
+): SegmentedChoiceValue<M> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectionValue<string, M> is string[] for 'multiple' and string | null otherwise; each caller passes its mode's shape.
+  return value as SegmentedChoiceValue<M>;
+}
+
 /** What picking the selected segment of a single choice again commits, if anything. */
 function resolveRepick(
   current: string | null,
@@ -55,28 +66,29 @@ export function useChoiceSelection<M extends SegmentedChoiceSelectionMode>({
   isReadOnly,
 }: ChoiceSelectionOptions<M>): ChoiceSelection {
   const isMultiple = selectionMode === 'multiple';
-  const empty = (isMultiple ? [] : null) as SegmentedChoiceValue<M>;
+  const empty = asModeValue<M>(isMultiple ? [] : null);
   const {
     value: current,
     isPending,
     change: commit,
     reset,
   } = usePendingChange(value, defaultValue ?? empty, onChange);
+  const shown: string | string[] | null = current;
 
   if (isMultiple) {
     return {
       selectionMode: 'multiple',
       isPending,
       reset,
-      selectedKeys: [...(current as string[])],
+      selectedKeys: typeof shown === 'string' || shown === null ? [] : [...shown],
       onSelectionChange: (keys) => {
         if (isReadOnly) return;
         const picked = options.map((option) => option.value).filter((key) => keys.has(key));
-        commit(picked as SegmentedChoiceValue<M>);
+        commit(asModeValue<M>(picked));
       },
     };
   }
-  const single = current as string | null;
+  const single = typeof shown === 'string' ? shown : null;
   return {
     selectionMode: 'single',
     isPending,
@@ -88,7 +100,7 @@ export function useChoiceSelection<M extends SegmentedChoiceSelectionMode>({
       const [picked] = keys;
       const next =
         picked === undefined ? resolveRepick(single, { isInherited, isClearable }) : String(picked);
-      if (next !== undefined) commit(next as SegmentedChoiceValue<M>);
+      if (next !== undefined) commit(asModeValue<M>(next));
     },
   };
 }

@@ -63,6 +63,11 @@ export const tokenTriggers: Readonly<Record<MessageComposerTokenKind, string>> =
 
 const tokenKinds: ReadonlySet<unknown> = new Set(Object.keys(tokenTriggers));
 
+/** Whether a value names a kind of pill. */
+export function isTokenKind(value: unknown): value is MessageComposerTokenKind {
+  return tokenKinds.has(value);
+}
+
 export const emptyMessage: MessageComposerMessage = { text: '', tokens: [] };
 
 function isToken(value: unknown): value is MessageComposerToken {
@@ -70,7 +75,7 @@ function isToken(value: unknown): value is MessageComposerToken {
   return (
     typeof token?.start === 'number' &&
     typeof token.end === 'number' &&
-    tokenKinds.has(token.kind) &&
+    isTokenKind(token.kind) &&
     typeof token.id === 'string' &&
     typeof token.label === 'string' &&
     (token.recordType === undefined || typeof token.recordType === 'string') &&

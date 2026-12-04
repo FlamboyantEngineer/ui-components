@@ -12,7 +12,7 @@ import {
 import { useUiStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement } from '../../utils/is-element.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { FieldIssue } from '../field/field.js';
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
@@ -173,7 +173,7 @@ export function useTagEditorControl(options: {
     return () => view.cancelAnimationFrame(frame);
   });
   const open = (row: Element | null) =>
-    row !== null && editing !== null && editing.open(readRows().indexOf(row as HTMLElement));
+    row !== null && editing !== null && isHTMLElement(row) && editing.open(readRows().indexOf(row));
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target;
     if (!isElement(target)) return;

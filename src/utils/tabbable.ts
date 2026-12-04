@@ -1,5 +1,6 @@
 // Which elements Tab reaches, for components that move focus or manage tab stops by hand.
 
+import { isHTMLElement, isShadowRoot } from './is-element.js';
 import { getOwnerWindow } from './owner-window.js';
 
 const editingSelector =
@@ -24,11 +25,7 @@ export const tabbableSelector = [
 /** Rendering follows assigned slots and crosses shadow roots to their hosts. */
 function getRenderedParent(element: Element): Element | null {
   const root = element.getRootNode();
-  return (
-    element.assignedSlot ??
-    element.parentElement ??
-    (root.nodeType === 11 ? (root as ShadowRoot).host : null)
-  );
+  return element.assignedSlot ?? element.parentElement ?? (isShadowRoot(root) ? root.host : null);
 }
 
 /** Rendered visibility for engines without checkVisibility; no layout-size assumptions. */
@@ -84,8 +81,9 @@ export type TabDirection = 'forward' | 'backward';
 
 /** A named radio button, which shares one tab stop with its group. */
 function asGroupedRadio(element: Element): HTMLInputElement | null {
-  const input = element as HTMLInputElement;
-  return element.tagName === 'INPUT' && input.type === 'radio' && input.name ? input : null;
+  return isHTMLElement(element, 'input') && element.type === 'radio' && element.name
+    ? element
+    : null;
 }
 
 /** Whether `a` and `b` are radio buttons of one group: one name in one form, or in no form. */

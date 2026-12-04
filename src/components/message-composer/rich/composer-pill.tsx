@@ -15,7 +15,7 @@ import { mergeRefs } from '../../../utils/merge-props.js';
 import { Icon, toIconProps } from '../../icon/icon.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
 import { MessageReference, type MessageReferenceResolver } from '../message-reference.js';
-import { getPillText, type PillAttributes } from './composer-schema.js';
+import { getPillText, type PillAttributes, readPillAttributes } from './composer-schema.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
 
 /** What the editor's pills draw with. */
@@ -55,7 +55,7 @@ function TriggerToken({ pill }: { pill: PillAttributes }) {
 
 /** What a pill shows: a reference's chip, a host token's label, or a mention's or command's text. */
 function PillContent({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>) {
-  const pill = nodeProps.node.attrs as PillAttributes;
+  const pill = readPillAttributes(nodeProps.node);
   if (pill.kind === 'reference') return <ReferenceChip nodeProps={nodeProps} />;
   if (pill.kind === 'trigger') return <TriggerToken pill={pill} />;
   return getPillText(nodeProps.node);
@@ -64,7 +64,7 @@ function PillContent({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>) {
 /** A reference's chip, with a remove button while the composer is editable. */
 function ReferenceChip({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>) {
   const { getReference, isEditable } = useContext(ComposerPillContext);
-  const { id, label, recordType } = nodeProps.node.attrs as PillAttributes;
+  const { id, label, recordType } = readPillAttributes(nodeProps.node);
   const remove = useEditorEventCallback((view) => {
     const from = nodeProps.getPos();
     view.dispatch(view.state.tr.delete(from, from + nodeProps.node.nodeSize));
@@ -82,7 +82,7 @@ function ReferenceChip({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>)
 
 /** A pill drawn by the editor: atomic, its text or its chip. */
 function ComposerPill({ nodeProps, ref, className, ...props }: NodeViewComponentProps) {
-  const { kind } = nodeProps.node.attrs as PillAttributes;
+  const { kind } = readPillAttributes(nodeProps.node);
   const element = useRef<HTMLSpanElement | null>(null);
   // The editor leaves events in a chip to it, so its link and remove button take presses and keys.
   useStopEvent(
@@ -90,7 +90,7 @@ function ComposerPill({ nodeProps, ref, className, ...props }: NodeViewComponent
       kind === 'reference' && (element.current?.contains(nodeOf(event.target)) ?? false),
   );
   const refs = useMemo(() => mergeRefs(element, ref), [ref]);
-  const { trigger } = nodeProps.node.attrs as PillAttributes;
+  const { trigger } = readPillAttributes(nodeProps.node);
   const hookProps = hooks.slot('pill', { kind, trigger });
   return (
     <span

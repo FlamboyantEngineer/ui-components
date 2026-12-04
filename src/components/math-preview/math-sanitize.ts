@@ -1,3 +1,4 @@
+import { isElement } from '../../utils/is-element.js';
 // The MathML allow-list, without React: MathML Core elements and their presentation attributes
 // are kept; everything else, links, styles, scripts and event handlers included, is dropped with its
 // content. Text stays text (specs/MATH-PREVIEW.md, UIC-MATH-PREVIEW-1.4 and 3.1).
@@ -109,8 +110,8 @@ export function parseMathElements(markup: string, ownerDocument?: Document): Ele
 
 function copyAllowed(node: Node, ownerDocument: Document): Node | null {
   if (node.nodeType === 3) return ownerDocument.createTextNode(node.textContent ?? '');
-  if (node.nodeType !== 1) return null;
-  const source = node as Element;
+  if (!isElement(node)) return null;
+  const source = node;
   if (!elements.has(source.localName)) return null;
   const copy = ownerDocument.createElementNS(mathNamespace, source.localName);
   for (const [name, value] of Object.entries(readMathAttributes(source))) {

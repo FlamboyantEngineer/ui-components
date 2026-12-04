@@ -16,6 +16,7 @@ import {
   type KeyboardEvent,
   useFocusManager,
 } from '../../primitives/index.js';
+import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
@@ -103,7 +104,10 @@ function useGroupNavigation() {
       event.continuePropagation();
       return;
     }
-    const ownGroup = (event.target as Element).closest(`.${disclosureGroupHooks.className}`);
+    const target = event.target;
+    const ownGroup = isElement(target)
+      ? target.closest(`.${disclosureGroupHooks.className}`)
+      : null;
     event.preventDefault();
     focusManager[move]({
       wrap: true,

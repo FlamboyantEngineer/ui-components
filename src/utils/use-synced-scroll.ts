@@ -147,7 +147,8 @@ export function useSyncedScroll(
     observers: null,
   });
   const onScroll = useCallback((event: Event) => {
-    syncScroll(event.currentTarget as HTMLElement, state.current);
+    const source = event.currentTarget;
+    if (isHTMLElement(source)) syncScroll(source, state.current);
   }, []);
 
   useLayoutEffect(() => {
