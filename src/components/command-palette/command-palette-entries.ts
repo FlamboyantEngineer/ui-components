@@ -44,11 +44,11 @@ function isCommandItem(entry: CommandPaletteEntry): entry is CommandPaletteItem 
 }
 
 /**
- * How well a command matches, lower first, or `null` when it does not: its whole label, the start
- * of its label, the start of a word of it, anywhere in it, then the same for each keyword after
- * every label match. Keywords never mark the label (only the label's own text is highlighted).
+ * How well a command matches one text, lower first, or `null` when it does not: its whole label,
+ * the start of its label, the start of a word of it, anywhere in it, then the same for each keyword
+ * after every label match.
  */
-function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMatcher) {
+function scoreText(item: CommandPaletteItem, query: string, match: CommandMatcher) {
   const texts = [item.label, ...(item.keywords ?? [])];
   for (const [position, text] of texts.entries()) {
     const base = position === 0 ? 0 : 4;
@@ -57,6 +57,29 @@ function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMat
     if (match.contains(text, query)) return base + 3;
   }
   return null;
+}
+
+/** Ranks a command whose every typed word matches, but not the typed text as one phrase. */
+const wordsBase = 8;
+
+/**
+ * How well a command matches the typed text, lower first, or `null` when it does not: as one phrase
+ * first, then, when every word of the text (split at spaces) matches its label or a keyword in any
+ * order, after every phrase match, by its best word. Keywords never mark the label (only the label's
+ * own text is highlighted).
+ */
+function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMatcher) {
+  const phrase = scoreText(item, query, match);
+  if (phrase !== null) return phrase;
+  const words = query.split(/\s+/u);
+  if (words.length < 2) return null;
+  let best = Infinity;
+  for (const word of words) {
+    const score = scoreText(item, word, match);
+    if (score === null) return null;
+    best = Math.min(best, score);
+  }
+  return wordsBase + best;
 }
 
 /** A command's score under the caller's filter, which only keeps or drops, or the ranking. */

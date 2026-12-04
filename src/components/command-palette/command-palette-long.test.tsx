@@ -31,10 +31,10 @@ describe('CommandPalette long lists', () => {
     expect(dialog).toHaveAttribute('data-virtualized', 'true');
     const menu = list();
     await user.keyboard('Command 12');
-    // The same list narrows: Command 12 and Command 120 to 129.
+    // The same list narrows: Command 12 and 120 to 129 as a phrase, then Command 112 by its words.
     expect(dialog).toHaveAttribute('data-virtualized', 'true');
     expect(list()).toBe(menu);
-    expect(within(menu).getAllByRole('menuitem')).toHaveLength(11);
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(12);
   });
 
   it('UIC-COMMAND-PALETTE-2.9 renders every command at 100 or with virtualized={false}', () => {

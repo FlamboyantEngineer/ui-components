@@ -383,9 +383,9 @@ test.describe('Command Palette lab', () => {
       palette(page).getByRole('menuitem', { name: 'Close item 1', exact: true }),
     ).toHaveAttribute('data-focused', 'true');
     await page.keyboard.type('item 99');
-    // item 99 and item 990 to 999: the same list, every match in view.
+    // The whole phrase ranks first, and the list stays the same virtualized menu.
     await expect(dialog).toHaveAttribute('data-virtualized', 'true');
-    await expect(menu.getByRole('menuitem')).toHaveCount(11);
+    await expect(menu.getByRole('menuitem').first()).toHaveAccessibleName('Copy item 99');
     await page.keyboard.press('Enter');
     await expect(output(page, 'Long command')).toHaveText('long-99');
   });

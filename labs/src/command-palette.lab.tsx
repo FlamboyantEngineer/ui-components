@@ -361,7 +361,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Custom shortcut and filter"
-      description="Its own chord, and a filter that matches typed words in any order."
+      description="Its own chord, and a filter that replaces the ranking: it keeps the commands whose label holds every typed word, in their given order."
     >
       <WordPalette />
     </LabSection>
