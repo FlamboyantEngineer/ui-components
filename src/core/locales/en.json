@@ -497,6 +497,7 @@
   "rangeUnderflow": "Enter {minimum} or more.",
   "quantityUnreadable": "Enter a number in {units}.",
   "decimalUnreadable": "Enter a decimal number.",
+  "numberUnreadable": "Enter a number.",
   "maskIncomplete": "Enter the complete value.",
   "numberIncrease": "Increase",
   "numberDecrease": "Decrease",

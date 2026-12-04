@@ -275,7 +275,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Formats and locales"
-      description="Currency, percent, a German unit and a French decimal comma that also takes a typed dot."
+      description="Currency, percent, a German unit that refuses 1.5 (no locale groups digits that way) and a French decimal comma that also takes a typed dot."
     >
       <Formats />
     </LabSection>

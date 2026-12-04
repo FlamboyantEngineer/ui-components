@@ -3,6 +3,7 @@
 import { bidiMarks } from '../../utils/bidi-marks.js';
 import { getNumberFormat, normalizeIntlSpaces } from '../../utils/intl-format.js';
 import { toCanonicalDecimal } from './decimal.js';
+import { hasMalformedGrouping } from './number-grouping.js';
 
 /** How a decimal field writes its value. */
 export interface DecimalFormatOptions {
@@ -45,9 +46,11 @@ const minusSigns = /[\u2212\u2012\u2013\ufe63\uff0d]/g;
  * The canonical decimal a locale text spells: `{ value: null }` for empty text, `{ value }` for a
  * decimal, `null` for text that spells none. Group separators, spaces and bidi marks are skipped, the locale's
  * digits and minus signs read as their ASCII forms, and the decimal separator is the locale's (a
- * `.` reads as one too where the locale groups with something else).
+ * `.` reads as one too where the locale groups with something else). Grouping no locale writes (`1.5` in German) spells
+ * none (`hasMalformedGrouping`).
  */
 export function parseLocaleDecimal(text: string, locale: string): { value: string | null } | null {
+  if (hasMalformedGrouping(text, locale)) return null;
   const { decimal, group, digits } = getSymbols(locale);
   let plain = '';
   for (const character of text.replace(minusSigns, '-')) {
