@@ -689,3 +689,29 @@ describe('Board', () => {
     await user.pointer({ keys: '[/MouseLeft]' });
   });
 });
+
+describe('Board memoization (UIC-BOARD-1.11)', () => {
+  it('renders no card again when its parent renders with the same props', () => {
+    const renderCard = vi.fn((task: Task) => task.title);
+    const getColumn = (task: Task) => task.column;
+    const getTextValue = (task: Task) => task.title;
+    const element = (items: Task[]) => (
+      <Board
+        aria-label="Kitchen"
+        columns={columns}
+        items={items}
+        getColumn={getColumn}
+        getTextValue={getTextValue}
+        renderCard={renderCard}
+      />
+    );
+    const { rerender } = render(element(tasks));
+    expect(renderCard).toHaveBeenCalled();
+    renderCard.mockClear();
+    rerender(element(tasks));
+    expect(renderCard).not.toHaveBeenCalled();
+    rerender(element(tasks.slice(1)));
+    expect(renderCard).toHaveBeenCalled();
+    expect(screen.queryByRole('row', { name: 'Make soup' })).not.toBeInTheDocument();
+  });
+});

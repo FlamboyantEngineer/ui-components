@@ -194,6 +194,13 @@ Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.t
 Implementation: `src/components/list-row/list-view.tsx`, `labs/reference/list-row.css`
 Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.ts`
 
+### UIC-LIST-ROW-3.7 - Unchanged props render nothing
+
+`ListView` shall be memoized: when its parent renders again with props that are each the same value as before (`items`, the row render function and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Rows passed as child elements are new elements on every parent render, so only a list built from `items` and a stable render function skips the render.
+
+Implementation: `src/components/list-row/list-view.tsx`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/list-row/list-view-memo.test.tsx`
+
 ## UIC-LIST-ROW-4 - Row controls
 
 ### UIC-LIST-ROW-4.1 - Leading row controls

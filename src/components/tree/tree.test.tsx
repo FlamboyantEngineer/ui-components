@@ -690,3 +690,20 @@ describe('Tree', () => {
     }
   });
 });
+
+describe('Tree memoization (UIC-TREE-4.7)', () => {
+  it('renders no row again when its parent renders with the same props', () => {
+    const renderLabel = vi.fn((item: Food) => item.name);
+    const element = (items: Food[]) => (
+      <Tree aria-label="Food" items={items} getTextValue={name} renderLabel={renderLabel} />
+    );
+    const { rerender } = render(element(FOOD));
+    expect(renderLabel).toHaveBeenCalled();
+    renderLabel.mockClear();
+    rerender(element(FOOD));
+    expect(renderLabel).not.toHaveBeenCalled();
+    rerender(element(FOOD.slice(1)));
+    expect(renderLabel).toHaveBeenCalled();
+    expect(screen.queryByRole('row', { name: 'Fruit' })).not.toBeInTheDocument();
+  });
+});
