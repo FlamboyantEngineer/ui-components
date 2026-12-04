@@ -19,7 +19,7 @@ interface OrderedHeights {
   /** The estimated height of the children from `start` up to `end`, without gaps. */
   heightBetween(start: number, end: number): number;
   /** The longest prefix satisfying a condition that stops holding as the height grows, or zero. */
-  findPrefix(accept: (end: number, height: number) => boolean): number;
+  findPrefix: (accept: (end: number, height: number) => boolean) => number;
 }
 
 interface HeightIndex extends OrderedHeights {

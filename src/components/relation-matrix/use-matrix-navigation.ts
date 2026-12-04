@@ -142,7 +142,10 @@ export function useMatrixNavigation({
     if (event.defaultPrevented || event.altKey || isComposingKey(event.nativeEvent)) return;
     const from = readPosition(event.target);
     if (from === null) return;
-    const pageSize = measurePage(event.currentTarget, event.target as Element);
+    const pageSize = measurePage(
+      event.currentTarget,
+      isElement(event.target) ? event.target : null,
+    );
     if (actionKeys.has(event.key) && from.row >= 0 && from.column >= 0) {
       event.preventDefault();
       onCellAction(from);

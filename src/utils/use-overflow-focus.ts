@@ -5,7 +5,7 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { getComposedActiveElement, isFocusLost } from './focus-target.js';
-import { isNode } from './is-element.js';
+import { isElement, isHTMLElement, isNode } from './is-element.js';
 import { requireDefined } from './require-defined.js';
 
 interface OverflowFocusSelectors {
@@ -49,7 +49,7 @@ function findFocusedItem(
 /** An item itself when it takes focus, else its first control that does. */
 function toFocusable(item: Element | null | undefined): HTMLElement | null {
   if (!item) return null;
-  if (item.matches(focusableSelector)) return item as HTMLElement;
+  if (isHTMLElement(item) && item.matches(focusableSelector)) return item;
   return item.querySelector<HTMLElement>(focusableSelector);
 }
 
@@ -102,7 +102,7 @@ export function useOverflowFocus(selectors: OverflowFocusSelectors) {
     const onFocusIn = (event: FocusEvent) => {
       focused.current = findFocusedItem(
         element,
-        event.target as Element | null,
+        isElement(event.target) ? event.target : null,
         selectorsRef.current,
       );
     };

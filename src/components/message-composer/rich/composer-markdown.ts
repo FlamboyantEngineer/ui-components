@@ -11,6 +11,7 @@ import {
   composerSchema as schema,
   getPillText,
   type PillAttributes,
+  readPillAttributes,
   toPillText,
 } from './composer-schema.js';
 
@@ -71,7 +72,7 @@ function writeParagraph(writer: Writer, block: Node) {
       return;
     }
     const pillText = getPillText(child);
-    const token = toPillToken(child.attrs as PillAttributes);
+    const token = toPillToken(readPillAttributes(child));
     placed.push({ ...token, start: text.length, end: text.length + pillText.length });
     text += pillText;
   });

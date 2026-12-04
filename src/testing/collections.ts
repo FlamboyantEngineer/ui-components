@@ -1,4 +1,5 @@
 import { within } from '@testing-library/dom';
+import { htmlElementOf } from './dom-checks.js';
 import type { NameMatch, TestUser } from './test-user.js';
 
 const cellSelector =
@@ -10,7 +11,7 @@ function cellsOf(row: Element): Element[] {
 
 /** Presses the expand button of the tree row named `name`, expanding or collapsing it. */
 export async function toggleTreeItem(user: TestUser, tree: Element, name: NameMatch) {
-  const row = within(tree as HTMLElement).getByRole('row', { name });
+  const row = within(htmlElementOf(tree)).getByRole('row', { name });
   const button = row.querySelector('.ui-tree__expand');
   if (!button) throw new Error(`The tree row ${String(name)} has no children to expand.`);
   await user.click(button);
@@ -35,7 +36,7 @@ export function getTableCell(
   rowName: NameMatch,
   columnName: NameMatch,
 ): HTMLElement {
-  const queries = within(table as HTMLElement);
+  const queries = within(htmlElementOf(table));
   const header = queries.getByRole('columnheader', { name: tableName(table, columnName) });
   const headerRow = header.closest('tr, [role="row"]');
   const owner = { name: tableName(table, rowName) };
@@ -50,5 +51,5 @@ export function getTableCell(
     cells.find((candidate) => candidate.getAttribute('aria-colindex') === column) ??
     (positional?.hasAttribute('aria-colindex') ? undefined : positional);
   if (!cell) throw new Error(`No cell in row ${String(rowName)} under ${String(columnName)}.`);
-  return cell as HTMLElement;
+  return htmlElementOf(cell);
 }

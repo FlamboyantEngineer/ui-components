@@ -153,7 +153,7 @@ function useConversationSelection(
   const selected = selectedKey === undefined ? ownSelection : selectedKey;
   return {
     selectedKeys: selected === null ? [] : [selected],
-    select(keys: Selection) {
+    select: (keys: Selection) => {
       const [key] = keys === 'all' ? [] : [...keys];
       if (key === undefined) return;
       setOwnSelection(String(key));

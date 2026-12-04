@@ -19,6 +19,7 @@ import {
   Link as AriaLink,
   useLocale,
 } from '../../primitives/index.js';
+import { isHTMLElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -131,7 +132,8 @@ function moveFocus(event: KeyboardEvent<HTMLElement>, rtl: boolean) {
   const crumbs = Array.from(
     event.currentTarget.querySelectorAll<HTMLElement>(`.${hooks.slotClass('link')}`),
   ).filter((crumb) => !crumb.hasAttribute('data-current') && !crumb.hasAttribute('data-disabled'));
-  const index = crumbs.indexOf(event.target as HTMLElement);
+  const target = event.target;
+  const index = isHTMLElement(target) ? crumbs.indexOf(target) : -1;
   if (index === -1) return;
   const next = resolveFocusTarget(event.key, { index, count: crumbs.length, rtl });
   if (next === undefined) return;

@@ -3,6 +3,7 @@
 import { type RefCallback, useCallback, useMemo, useState } from 'react';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
 import { toLocalPoint } from '../../utils/element-scale.js';
+import { isHTMLElement, isShadowRoot } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
 import { type DiagramLinks, indexDiagramLinks } from './diagram-links.js';
@@ -102,7 +103,8 @@ function createTargetRegistry() {
       },
     focusNode: (id: Key) => {
       for (const [element, target] of targets) {
-        if (target.node === id && target.port === undefined) (element as HTMLElement).focus();
+        if (target.node === id && target.port === undefined && isHTMLElement(element))
+          element.focus();
       }
     },
     findTarget: (clientX: number, clientY: number) => {
@@ -110,7 +112,7 @@ function createTargetRegistry() {
       // own element, where the script's document would answer with the host or the frame.
       const [first] = targets.keys();
       const root = first?.getRootNode();
-      const scope = root?.nodeType === 11 ? (root as ShadowRoot) : getOwnerDocument(first);
+      const scope = root && isShadowRoot(root) ? root : getOwnerDocument(first);
       const hit = scope.elementFromPoint(clientX, clientY);
       const element = hit?.closest(`.${hooks.slotClass('port')}, .${hooks.slotClass('node')}`);
       return (element && targets.get(element)) ?? null;

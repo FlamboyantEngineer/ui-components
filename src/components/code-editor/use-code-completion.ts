@@ -103,7 +103,7 @@ function useInputCompletionCommit(options: CodeCompletionOptions) {
   );
   return {
     trackRef,
-    capture() {
+    capture: () => {
       const input = options.inputRef.current;
       if (!input) return;
       const previous = completed.current;
@@ -123,7 +123,7 @@ function useInputCompletionCommit(options: CodeCompletionOptions) {
         source: options.completions,
       };
     },
-    cancel() {
+    cancel: () => {
       pending.current = null;
       completed.current = null;
     },

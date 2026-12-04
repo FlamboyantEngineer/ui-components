@@ -41,7 +41,7 @@ interface PageRender {
   /** The bitmap's drawing failed, until the page draws again. */
   failure: Error | null;
   /** Draws the page again. */
-  retry(): void;
+  retry: () => void;
 }
 
 interface PageDrawing<V extends PdfViewport, C extends PdfTextContent> extends PageBitmap<V, C> {

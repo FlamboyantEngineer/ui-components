@@ -8,6 +8,7 @@ import {
   getComposedActiveElement,
   isFocusLost,
 } from '../../utils/focus-target.js';
+import { isHTMLElement } from '../../utils/is-element.js';
 
 interface BlockedFocusOptions {
   /** The region's root, which holds focus while the content is blocked. */
@@ -80,7 +81,8 @@ export function useBlockedFocus({
     const root = rootRef.current;
     const content = contentRef.current;
     if (!root || !content) return;
-    const active = getComposedActiveElement(root) as HTMLElement | null;
+    const focused = getComposedActiveElement(root);
+    const active = isHTMLElement(focused) ? focused : null;
     if (isBlocked) {
       blockedContents.set(root, content);
       if (active && containsComposed(content, active)) {

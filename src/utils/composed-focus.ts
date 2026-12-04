@@ -1,3 +1,5 @@
+import { isDocument, isHTMLElement, isShadowRoot } from './is-element.js';
+
 // Where focus is, read through same-origin frames and open shadow roots: inside a shadow root a
 // document's `activeElement` names the host, not the element that holds focus.
 
@@ -10,9 +12,7 @@ export function getDeepActiveElement(owner: Document = document): Element | null
   for (;;) {
     const inner =
       active?.shadowRoot?.activeElement ??
-      (active?.tagName === 'IFRAME'
-        ? (active as HTMLIFrameElement).contentDocument?.activeElement
-        : null);
+      (isHTMLElement(active, 'iframe') ? active.contentDocument?.activeElement : null);
     if (!inner) return active;
     active = inner;
   }
@@ -24,8 +24,8 @@ export function getDeepActiveElement(owner: Document = document): Element | null
  * inside it.
  */
 export function getComposedActiveElement(node: Node): Element | null {
-  const root = node.getRootNode() as Partial<DocumentOrShadowRoot>;
-  let active = root.activeElement ?? null;
+  const root = node.getRootNode();
+  let active = isDocument(root) || isShadowRoot(root) ? root.activeElement : null;
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
   return active;
 }
@@ -46,7 +46,7 @@ export function containsComposed(container: Node, node: Node | null): boolean {
   let current = node;
   while (current) {
     if (current === container) return true;
-    current = current.parentNode ?? (current as Partial<ShadowRoot>).host ?? null;
+    current = current.parentNode ?? (isShadowRoot(current) ? current.host : null);
   }
   return false;
 }
@@ -61,7 +61,8 @@ export function containsFocus(container: Node | null | undefined): boolean {
  * does. An element that leaves a shadow root with focus leaves the page's focus on the body too.
  */
 export function isFocusLost(node: Node): boolean {
-  const owner = node.ownerDocument ?? (node as Document);
+  const owner = isDocument(node) ? node : node.ownerDocument;
+  if (!owner) return true;
   const active = owner.activeElement;
   return !active || active === owner.body;
 }

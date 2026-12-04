@@ -1,3 +1,4 @@
+import { isShadowRoot } from './is-element.js';
 // The document and window a node belongs to. A component rendered into a same-origin frame or a
 // popup window (through a portal host) listens, looks up and measures there, not in the script's
 // own window.
@@ -28,13 +29,13 @@ export function getOwnerWindow(node: Node | null | undefined): Window & typeof g
  */
 export function getTreeRoot(node: Node): Document | ShadowRoot {
   const root = node.getRootNode();
-  return root.nodeType === 11 ? (root as ShadowRoot) : getOwnerDocument(node);
+  return isShadowRoot(root) ? root : getOwnerDocument(node);
 }
 
 /** The element with `id` in the tree `node` is in: its shadow root, else its document. */
 export function getElementByIdFrom(node: Node | null | undefined, id: string): HTMLElement | null {
   const root = node?.getRootNode();
-  if (root?.nodeType === 11) return (root as ShadowRoot).getElementById(id);
+  if (root && isShadowRoot(root)) return root.getElementById(id);
   return getOwnerDocument(node).getElementById(id);
 }
 

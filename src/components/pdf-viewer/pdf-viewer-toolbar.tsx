@@ -43,7 +43,7 @@ interface PdfViewerToolbarProps {
   sidebar: { isOpen: boolean; setOpen(isOpen: boolean): void };
   commands: PdfCommands;
   /** The viewer's keyboard shortcuts. */
-  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   actions?: ReactNode;
   leadingActions?: ReactNode;
   /** Draws the find controls in place of the viewer's own. */

@@ -104,22 +104,22 @@ export interface EmojiPickerState {
   tabs: EmojiTab[];
   /** The selected category tab. */
   tab: EmojiTab | undefined;
-  setTabId(id: string): void;
+  setTabId: (id: string) => void;
   /** The options every grid shares. */
   grid: EmojiGridOptions;
   /** The grid shown, which Down in the search field moves to. */
   gridRef: RefObject<HTMLDivElement | null>;
   /** Moves focus to the first emoji of the grid shown, mounted or not; nothing without a grid. */
-  enterGrid(): void;
+  enterGrid: () => void;
   tone: SkinTone;
-  setTone(tone: SkinTone): void;
+  setTone: (tone: SkinTone) => void;
   /**
    * The emoji last hovered or focused, in a store of its own, so a hover re-renders only the parts
    * that show it.
    */
   activeEmoji: ValueStore<EmojiEntry | null>;
   /** Chooses the first emoji shown, for Enter in the search field; nothing while none is shown. */
-  chooseFirst(): void;
+  chooseFirst: () => void;
   autoFocus: boolean | undefined;
 }
 

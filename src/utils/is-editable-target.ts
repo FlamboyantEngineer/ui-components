@@ -1,4 +1,4 @@
-import { isElement } from './is-element.js';
+import { isElement, isHTMLElement } from './is-element.js';
 
 /** Fields and editable content, which use the arrow and character keys themselves. */
 const editableSelector =
@@ -35,6 +35,6 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   if (!isElement(target)) return false;
   const editable = target.closest(editableSelector);
   if (!editable) return false;
-  if (editable.localName !== 'input') return true;
-  return !nonTextInputTypes.has((editable as HTMLInputElement).type);
+  if (!isHTMLElement(editable, 'input')) return editable.localName !== 'input';
+  return !nonTextInputTypes.has(editable.type);
 }

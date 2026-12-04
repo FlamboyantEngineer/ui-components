@@ -33,6 +33,16 @@ export function isHTMLElement(value: unknown, tag?: string): boolean {
   );
 }
 
+/** Whether a node is a text node, from any window. */
+export function isText(node: Node): node is Text {
+  return node.nodeType === 3;
+}
+
+/** Whether a node is a document, from any window. */
+export function isDocument(node: Node): node is Document {
+  return node.nodeType === 9;
+}
+
 /** Whether a node is a shadow root, from any window. */
 export function isShadowRoot(node: Node): node is ShadowRoot {
   return node.nodeType === 11 && 'host' in node;

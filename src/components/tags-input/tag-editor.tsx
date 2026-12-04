@@ -12,7 +12,7 @@ import {
 import { useUiStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isElement } from '../../utils/is-element.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { FieldIssue } from '../field/field.js';
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
@@ -42,9 +42,9 @@ export interface TagEditing {
 
 interface TagEditorProps {
   edit: TagEdit;
-  onDraftChange(draft: string): void;
+  onDraftChange: (draft: string) => void;
   /** Ends the edit, `byKey` for Enter and Escape; `true` once it has ended. */
-  onFinish(options: { accept: boolean; byKey: boolean }): boolean;
+  onFinish: (options: { accept: boolean; byKey: boolean }) => boolean;
   isInvalid: boolean;
   /** The field's description and message ids, which describe the editor too. */
   describedBy: string | undefined;
@@ -173,7 +173,7 @@ export function useTagEditorControl(options: {
     return () => view.cancelAnimationFrame(frame);
   });
   const open = (row: Element | null) =>
-    row !== null && editing !== null && editing.open(readRows().indexOf(row as HTMLElement));
+    row !== null && editing !== null && isHTMLElement(row) && editing.open(readRows().indexOf(row));
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target;
     if (!isElement(target)) return;

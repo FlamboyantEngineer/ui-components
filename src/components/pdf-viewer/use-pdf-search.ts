@@ -47,7 +47,7 @@ export interface PdfSearchControls {
   setQuery: (query: string) => void;
   /** The find options in effect, each one set. */
   options: Required<PdfSearchOptions>;
-  setOptions(options: PdfSearchOptions): void;
+  setOptions: (options: PdfSearchOptions) => void;
   /** A query is waiting for the document or its text. */
   isPending: boolean;
   /** Text extraction state; errors never masquerade as a successful empty search. */
@@ -55,7 +55,7 @@ export interface PdfSearchControls {
   /** Ordered results, shared with the viewer's highlighting pass. */
   results: readonly PdfSearchResult[];
   /** Activates an index in the complete result set, wrapping it. */
-  selectResult(index: number): void;
+  selectResult: (index: number) => void;
   total: number;
   /** The current match, zero-based. */
   current: number;

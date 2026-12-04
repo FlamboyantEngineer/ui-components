@@ -184,11 +184,11 @@ export function useSelectActions(
     filterText,
     changeFilter,
     commitKeys,
-    changeOpen(next: boolean) {
+    changeOpen: (next: boolean) => {
       if (!next) changeFilter('');
       setOpen(next);
     },
-    seedFilter(event: KeyboardEvent<HTMLElement>) {
+    seedFilter: (event: KeyboardEvent<HTMLElement>) => {
       const isEditable = !state.isReadOnly && !state.isDisabled;
       if (!isFilterable || isOpen || !isEditable || !isSeedKey(event)) return;
       event.preventDefault();

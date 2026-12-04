@@ -100,7 +100,7 @@ function createActiveRowStore() {
   };
   return {
     getActiveId: () => activeId,
-    subscribe(id: string, listener: () => void) {
+    subscribe: (id: string, listener: () => void) => {
       const set = listeners.get(id) ?? new Set<() => void>();
       listeners.set(id, set);
       set.add(listener);

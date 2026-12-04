@@ -7,7 +7,7 @@ import type { MenuAnchor } from './menu-controller.js';
 
 /** Whether an anchor is an element rather than a point. */
 export function isElementAnchor(anchor: MenuAnchor): anchor is Element {
-  return typeof (anchor as Element).getBoundingClientRect === 'function';
+  return 'getBoundingClientRect' in anchor;
 }
 
 interface MenuAnchorOptions {

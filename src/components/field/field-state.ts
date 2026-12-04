@@ -147,7 +147,7 @@ export interface FieldState<T> {
   /** Changes the value while editing. */
   setValue(value: T): void;
   /** Finishes an edit: the current value becomes the committed value and `onCommit` runs. */
-  commit(): void;
+  commit: () => void;
   /** Puts the committed value back. */
   restore: () => void;
   clear: () => void;
@@ -163,7 +163,7 @@ export interface FieldState<T> {
    * unreadable text, while the value stays the last one accepted; `null` once the shown text is the
    * value again. It comes first in the field's validation and blocks its form like any error.
    */
-  setDraftIssue(issue: FieldIssue | null): void;
+  setDraftIssue: (issue: FieldIssue | null) => void;
 }
 
 /**
