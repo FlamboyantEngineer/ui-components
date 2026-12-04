@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useUiStrings } from '../../core/provider.js';
 import { type Color, ColorPicker, DialogTrigger } from '../../primitives/index.js';
@@ -174,6 +174,19 @@ function useShowsAlpha(allowsTransparency: boolean, color: string | null, isOpen
 }
 
 /**
+ * The issue of text typed into the picker's hex input that is no color, shown as the field's issue:
+ * by the field's own text input when it has one (`allowsTyping`), which reports its own text first.
+ */
+function useHexIssue(state: FieldState<string | null>, allowsTyping: boolean) {
+  const [issue, setIssue] = useState<FieldIssue | null>(null);
+  const { setDraftIssue } = state;
+  useLayoutEffect(() => {
+    if (!allowsTyping) setDraftIssue(issue);
+  }, [allowsTyping, issue, setDraftIssue]);
+  return [issue, setIssue] as const;
+}
+
+/**
  * Whether the picker is open: it opens only while the field is editable, closes when the field is
  * locked, and commits the picked color as it closes.
  */
@@ -229,6 +242,7 @@ export function ColorField({
     allowsTransparency,
   });
   const display = getColorDisplay(color, shownFormat, { allowsTransparency, alphaScale });
+  const [hexIssue, setHexIssue] = useHexIssue(state, allowsTyping);
   const trigger = { ...display, text: display.text || shownPlaceholder };
   return (
     <Field
@@ -250,6 +264,7 @@ export function ColorField({
                 allowsTransparency={allowsTransparency}
                 placeholder={shownPlaceholder}
                 textInput={{ autoComplete, inputMode, spellCheck, enterKeyHint }}
+                pickerIssue={hexIssue}
               />
             ) : (
               <ColorTrigger {...trigger} control={control} state={state} />
@@ -265,6 +280,7 @@ export function ColorField({
               swatches={swatches}
               allowsEyeDropper={allowsEyeDropper}
               hueControl={hueControl}
+              onHexIssue={setHexIssue}
             />
           </DialogTrigger>
           <FieldFormValue name={props.name} value={state.value} isDisabled={state.isDisabled} />

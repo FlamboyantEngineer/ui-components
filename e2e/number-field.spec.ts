@@ -116,6 +116,30 @@ test.describe('Number Field lab', () => {
     await expect(german).toHaveValue('2.000,5 km');
   });
 
+  test('UIC-NUMBER-FIELD-1.2 reads a dot typed in French as the decimal comma', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('number-field');
+    const french = field(page, 'french').getByRole('textbox', { name: 'Hauteur' });
+    await expect(french).toHaveValue('1,5');
+    await french.selectText();
+    await page.keyboard.type('0.25');
+    await expect(french).toHaveValue('0,25');
+    await page.keyboard.press('Enter');
+    await expect(french).toHaveValue('0,25');
+    // A dot typed between digits keeps the caret after it.
+    await french.selectText();
+    await page.keyboard.type('125');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('.');
+    await page.keyboard.type('3');
+    await expect(french).toHaveValue('1,325');
+    await page.keyboard.press('Tab');
+    await expect(french).toHaveValue('1,325');
+  });
+
   test('UIC-NUMBER-FIELD-2.3 restores, undoes and clears from the field menu', async ({
     page,
     lab,

@@ -275,4 +275,71 @@ describe('ColorField formats and channels', () => {
     await user.keyboard('{Escape}');
     expect(onCommit).toHaveBeenLastCalledWith('rgb(255, 0, 0)');
   });
+
+  describe('hex input text', () => {
+    const messageText = () => document.querySelector('.ui-field__message')?.textContent ?? '';
+
+    async function typeHex(text: string, props: { allowsTyping?: boolean } = {}) {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<ColorField label="Accent" defaultValue="#336699" onChange={onChange} {...props} />);
+      const dialog = await openPicker(user);
+      const hex = within(dialog).getByRole('textbox', { name: 'Hex color' });
+      await user.clear(hex);
+      if (text) await user.type(hex, text);
+      await user.keyboard('{Enter}');
+      return { user, hex, onChange, dialog };
+    }
+
+    for (const [text, stored] of [
+      ['rgb(1, 2, 3)', '#010203'],
+      ['rgb(1 2 3)', '#010203'],
+      ['hsl(120deg 50% 50%)', '#40bf40'],
+      ['red', '#ff0000'],
+      ['#abc', '#aabbcc'],
+      ['ABC', '#aabbcc'],
+    ] as const) {
+      it(`UIC-COLOR-FIELD-3.2 sets the color ${text} spells`, async () => {
+        const { hex, onChange } = await typeHex(text);
+        expect(onChange).toHaveBeenLastCalledWith(stored);
+        expect(hex).toHaveValue(stored.toUpperCase());
+      });
+    }
+
+    for (const allowsTyping of [false, true]) {
+      it(`UIC-COLOR-FIELD-3.2 keeps the color and reports text that is no color (typing ${allowsTyping})`, async () => {
+        const { user, hex, onChange, dialog } = await typeHex('b123x', { allowsTyping });
+        expect(onChange).not.toHaveBeenCalled();
+        expect(hex).toHaveValue('b123x');
+        expect(hex).toHaveAttribute('aria-invalid', 'true');
+        expect(messageText()).toBe('Enter a color, such as #3366ff.');
+        await user.clear(hex);
+        await user.type(hex, 'rgb(1, 2, 3){Enter}');
+        expect(onChange).toHaveBeenLastCalledWith('#010203');
+        expect(messageText()).toBe('');
+        expect(dialog).toBeInTheDocument();
+      });
+    }
+
+    it('UIC-COLOR-FIELD-3.2 drops the report when the picker closes on text that is no color', async () => {
+      const { user } = await typeHex('nope');
+      expect(messageText()).not.toBe('');
+      await user.keyboard('{Escape}');
+      expect(messageText()).toBe('');
+      expect(trigger()).toHaveAccessibleName('Accent #336699');
+    });
+
+    it('UIC-COLOR-FIELD-3.1 drops an alpha typed into the hex input without a word', async () => {
+      const { hex, onChange } = await typeHex('#12345678');
+      expect(onChange).toHaveBeenLastCalledWith('#123456');
+      expect(hex).toHaveValue('#123456');
+      expect(messageText()).toBe('');
+    });
+
+    it('UIC-COLOR-FIELD-3.2 puts the color back for empty text', async () => {
+      const { hex, onChange } = await typeHex('');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(hex).toHaveValue('#336699');
+    });
+  });
 });

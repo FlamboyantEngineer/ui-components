@@ -14,7 +14,7 @@ import { isFocusLost } from '../../utils/composed-focus.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { Button } from '../button/button.js';
 import { ColorSwatchPicker, ColorSwatchPickerItem } from '../color-swatch/color-swatch.js';
-import type { FieldState } from '../field/field.js';
+import type { FieldIssue, FieldState } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { AlphaSlider, type ColorFieldAlphaScale } from './color-field-alpha.js';
 import { ColorChannelInputs, ColorFormatChoice } from './color-field-channels.js';
@@ -37,6 +37,8 @@ interface ColorFieldPanelProps {
   allowsEyeDropper: boolean;
   /** How the picker edits the hue: a slider or a wheel. */
   hueControl: ColorFieldHueControl;
+  /** Reports the hex input's issue with its text, or `null` without one. */
+  onHexIssue: (issue: FieldIssue | null) => void;
 }
 
 /** How a color field's picker edits the hue: a straight slider or a ring around a centre. */
@@ -101,6 +103,7 @@ export function ColorFieldPanel({
   swatches,
   allowsEyeDropper,
   hueControl,
+  onHexIssue,
 }: ColorFieldPanelProps) {
   const strings = useUiStrings();
   return (
@@ -134,7 +137,12 @@ export function ColorFieldPanel({
                   <ChannelSlider channel="alpha" />
                 )
               ) : null}
-              <ColorChannelInputs format={format} showsAlpha={showsAlpha} alphaScale={alphaScale} />
+              <ColorChannelInputs
+                format={format}
+                showsAlpha={showsAlpha}
+                alphaScale={alphaScale}
+                onHexIssue={onHexIssue}
+              />
               {swatches.length > 0 ? (
                 <ColorSwatchPicker className={hooks.slotClass('swatches')} size="sm">
                   {swatches.map((swatch, index) => (
