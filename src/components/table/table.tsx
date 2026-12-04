@@ -9,12 +9,15 @@ import type {
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
+import { Table as AriaTable } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Pagination } from '../pagination/pagination.js';
 import type { TableColumnWidths } from './column-sizing.js';
 import { TableBody } from './table-body.js';
@@ -220,15 +223,17 @@ function TableGridElement<T extends TableRow>({
 }) {
   const { ariaProps, view, reordering, onRowAction, body, structure } = grid;
   const header = createHeaderModel(grid, options, contentWidths);
-  // React Aria keeps the hooks a table mounts with, so they stay and are disabled while it does
-  // not reorder: turning reordering or grouping on and off keeps the rows mounted.
-  const dragAndDropHooks = useOrderedDropKeys(
-    useDragAndDrop<T>({ ...grid.dragAndDrop, isDisabled: reordering === null }).dragAndDropHooks,
-  );
-  const gridRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
+  const drag = useCollectionDragAndDrop<T>(grid.dragAndDrop, reordering !== null);
+  const dragAndDropHooks = useOrderedDropKeys(drag.dragAndDropHooks);
+  // Focus stays on its row while the table mounts afresh as reordering first turns on.
+  const carriedRef = useCarriedFocus<HTMLTableElement>(String(drag.hasHooks));
+  const keptRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
+  const gridRef = useMergedRefs(carriedRef, keptRef);
   return (
     <AriaTable
       {...ariaProps}
+      // The table mounts afresh once, when reordering first turns on and brings drag hooks.
+      key={String(drag.hasHooks)}
       ref={gridRef}
       {...hooks.slot('grid')}
       // A static table is a CSS grid of these tracks (UIC-TABLE-4.6); a virtualized one places its

@@ -14,11 +14,11 @@ import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import {
+  type DragAndDropOptions,
   GridList,
   GridListItem,
   ListLayout,
   Rect,
-  useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
@@ -30,6 +30,7 @@ import { measureInScroller } from '../../utils/scroll-geometry.js';
 import { isTextControlKey } from '../../utils/text-control-keys.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
@@ -110,8 +111,6 @@ function createCardLayout(): ListLayout<unknown, CardLayoutOptions> {
   return layout;
 }
 
-type DragAndDropOptions = Parameters<typeof useDragAndDrop>[0];
-
 const renderDropIndicator = createDropIndicator(hooks.slotClass('drop-indicator'));
 
 /**
@@ -158,15 +157,15 @@ function useCardReveal<T extends { id: Key }>(
 
 /**
  * A cell's grid list drag and drop hooks: its cards drag with the board's media type, and it takes
- * drops of the board's cards wherever `resolveDrop` lets them land. React Aria keeps the hooks a
- * list mounts with, so they stay, disabled, while the board has no `drag`.
+ * drops of the board's cards wherever `resolveDrop` lets them land. A board that has not taken
+ * moves hands React Aria no hooks (`useCollectionDragAndDrop`).
  */
 function useCellDragAndDrop(
   drag: BoardCardDrag | null,
   { column, lane }: BoardCellAddress,
   keys: ReadonlyMap<string, Key>,
 ) {
-  const options = useMemo<DragAndDropOptions>(() => {
+  const options = useMemo<DragAndDropOptions<object>>(() => {
     const address = { column, lane };
     const decodeTarget = (target: CollectionDropTarget): CollectionDropTarget | null => {
       if (target.type === 'root') return target;
@@ -195,10 +194,9 @@ function useCellDragAndDrop(
         if (decoded) drag?.drop(address, decoded);
       },
       renderDropIndicator,
-      isDisabled: drag === null,
     };
   }, [drag, column, lane, keys]);
-  return useDragAndDrop(options).dragAndDropHooks;
+  return useCollectionDragAndDrop(options, drag !== null);
 }
 
 /** Whether a keydown's target is in a nested collection's row, such as a board drawn in the card. */
@@ -260,7 +258,7 @@ function BoardCards<T extends { id: Key }>({
   const strings = useUiStrings();
   const { renderCard, getTextValue, onAction, keyShortcuts, virtualized, drag } = options;
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
-  const dragAndDropHooks = useCellDragAndDrop(drag, address, keys);
+  const dragAndDrop = useCellDragAndDrop(drag, address, keys);
   const grid = useCardReveal(virtualized ? options.reveals : null, items);
   const [layout] = useState(createCardLayout);
   const renderEmptyState = useCallback(
@@ -275,6 +273,8 @@ function BoardCards<T extends { id: Key }>({
   const listRef = useMergedRefs(grid, setListElement);
   const list = (
     <GridList
+      // The cell mounts afresh once, when the board first takes moves and brings drag hooks.
+      key={String(dragAndDrop.hasHooks)}
       ref={listRef}
       aria-labelledby={labelledBy}
       items={items}
@@ -286,7 +286,7 @@ function BoardCards<T extends { id: Key }>({
           if (original !== undefined) onAction(original);
         })
       }
-      dragAndDropHooks={dragAndDropHooks}
+      dragAndDropHooks={dragAndDrop.dragAndDropHooks}
       onPointerDownCapture={options.isHandleDrag ? armHandleDrag : undefined}
       renderEmptyState={isCollapsed ? undefined : renderEmptyState}
       {...hooks.slot('cards', { virtualized, reordering: drag !== null })}

@@ -23,7 +23,6 @@ import {
   GridListLoadMoreItem,
   GridListSection,
   ListLayout,
-  useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
@@ -36,6 +35,7 @@ import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -174,9 +174,7 @@ function useListDragAndDrop(
     getTextValue: getKeyText,
     renderDropIndicator,
   });
-  // React Aria keeps the hooks a list mounts with, so they stay and are disabled without reorder.
-  const { dragAndDropHooks } = useDragAndDrop({ ...options, isDisabled: !reorder });
-  return dragAndDropHooks;
+  return useCollectionDragAndDrop(options, reorder !== undefined);
 }
 
 /** The rows: children, or the rows drawn from `items`, and the loading row when loading more. */
@@ -230,9 +228,12 @@ function ListViewElement<T extends object>({
 }: ListViewProps<T>) {
   // Read once per new iterable, which may be one-shot, and shared by the selection and drops.
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
-  const dragAndDropHooks = useListDragAndDrop(reorder, disabled);
+  const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  const carriedRef = useCarriedFocus<HTMLDivElement>(String(virtualized));
+  // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh.
+  const carriedRef = useCarriedFocus<HTMLDivElement>(
+    `${String(virtualized)} ${String(drag.hasHooks)}`,
+  );
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
   const listRef = useMergedRefs(carriedRef, keptRef, ref);
   const emptyState = useMemo(
@@ -241,11 +242,12 @@ function ListViewElement<T extends object>({
   );
   const list = (
     <GridList
+      key={String(drag.hasHooks)}
       {...rest}
       {...toCollectionSelectionProps({ ...selection, disabledKeys: disabled })}
       ref={listRef}
       onAction={onAction && ((key) => onAction(fromCollectionKey(key)))}
-      dragAndDropHooks={dragAndDropHooks}
+      dragAndDropHooks={drag.dragAndDropHooks}
       // With handle drags only a press on a row's handle makes that row draggable.
       onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : undefined}
       renderEmptyState={emptyState}
