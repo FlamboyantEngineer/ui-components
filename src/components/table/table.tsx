@@ -35,6 +35,7 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
+import { resolveVirtualized } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -141,7 +142,10 @@ export interface TableProps<T extends TableRow>
   size?: TableSize | undefined;
   /** Keeps the header in view while the table scrolls. */
   stickyHeader?: boolean | undefined;
-  /** Renders only the rows in view; the stylesheet must bound the scroll area's height. */
+  /**
+   * Renders only the rows in view. Unset, a table with more than 100 rows at once does so unless it
+   * pins a column or rows or wraps cells in fixed-height rows; `false` always draws every row.
+   */
   virtualized?: boolean | undefined;
   /**
    * Row height in pixels for a virtualized table, or `auto` to measure each row's natural height.
@@ -295,12 +299,12 @@ function TableElement<T extends TableRow>({
   ...rest
 }: TableProps<T>) {
   const strings = useUiStrings();
+  const isVirtualized = resolveVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
-  const grid = useTableGrid({ ...gridProps, filterable, stickyHeader });
+  const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, filterable, stickyHeader });
   const { view } = grid;
-  const isVirtualized = rest.virtualized === true;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
-  const reveal = useTableHandle(handleRef, { ...rest, grid, ref });
+  const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
   const { ref: rootRef, widths: contentWidths } = useContentWidths(rest.columns, reveal.ref);
   const element = (
     <TableGridElement

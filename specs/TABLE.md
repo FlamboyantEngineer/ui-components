@@ -334,8 +334,10 @@ Verification: `src/components/table/table.test.tsx`, `src/components/scroll-regi
 
 `virtualized` shall render the grid through React Aria's `Virtualizer` with its table layout and publish `data-virtualized` on the root: only the rows in view of the scroll area, plus a small buffer and the summary row ([UIC-TABLE-12.1](#uic-table-121---summary-row)), are in the document, at `rowHeight` pixels each (40 by default, 32 at size `sm`) or at their measured heights ([UIC-TABLE-7.5](#uic-table-75---measured-rows)), and scrolling reaches the last row. The stylesheet bounds the scroll area's height. Its cells are not table cells, so the reference stylesheet centres their content in the row and places it by the column's `align`, controls included.
 
-Implementation: `src/components/table/table.tsx`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-table-grid.ts`
-Verification: `src/components/table/table.test.tsx`, `e2e/table.spec.ts`
+Without `virtualized`, a table shall virtualize by itself when it draws more than 100 rows (the rows of one page under [pagination](#uic-table-101---pages)) and virtualizing changes nothing a reader sees: no column has a `pin`, `pinnedRows` pins no row, and no cell wraps (`cellWrap` and every column's `cellWrap` are unset or `nowrap`) unless `rowHeight` is `"auto"`. A table that pins or wraps keeps drawing every row, since a virtualized table pins nothing and clips wrapped text at a fixed row height. `virtualized={false}` keeps every row drawn and `virtualized` forces virtualizing. A virtualized table in a container without a bounded height grows to its rows and follows the page's scroll, drawing the rows as they come into view. Crossing the threshold mounts React Aria's table afresh and keeps focus and selection. A 1,000-row table of six columns mounts in about a sixteenth of the time it takes to draw every row.
+
+Implementation: `src/components/table/table.tsx`, `src/components/table/table-virtualization.ts`, `src/components/table/table-virtualizer.tsx`, `src/components/table/use-table-grid.ts`
+Verification: `src/components/table/table.test.tsx`, `src/components/table/table-virtualization.test.ts`, `e2e/table.spec.ts`, `e2e/table-virtualized.spec.ts`
 
 ### UIC-TABLE-7.4 - A layout on React Aria's public API
 

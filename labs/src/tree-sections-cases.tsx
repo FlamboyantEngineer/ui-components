@@ -100,13 +100,15 @@ const getManySection = (entry: Shelf): TreeSectionData => {
 /** A virtualized sectioned tree: heading rows take the row height. */
 export function VirtualSectionsTree() {
   return (
-    <Tree
-      aria-label="Grouped entries"
-      items={MANY}
-      getTextValue={name}
-      getSection={getManySection}
-      virtualized
-      data-lab-tree="virtualized-sections"
-    />
+    <div style={{ height: 240 }}>
+      <Tree
+        aria-label="Grouped entries"
+        items={MANY}
+        getTextValue={name}
+        getSection={getManySection}
+        virtualized
+        data-lab-tree="virtualized-sections"
+      />
+    </div>
   );
 }

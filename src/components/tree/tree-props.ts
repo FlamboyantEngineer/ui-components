@@ -131,7 +131,10 @@ export interface TreeProps<T extends TreeItemData>
   wrap?: boolean | undefined;
   /** Opt-in reordering by drag and drop and Alt+Arrow keys. Turning it on or off keeps the rows mounted. */
   reorder?: TreeReorderOptions<T> | undefined;
-  /** Renders only the rows in view; the stylesheet must bound the tree's height. */
+  /**
+   * Renders only the rows in view. Unset, a tree with more than 100 items does so unless its labels
+   * wrap or it renames in place; `false` always draws every row.
+   */
   virtualized?: boolean | undefined;
   /** Row height in pixels for a virtualized tree. Defaults to 28, 32 or 40 by size. */
   rowHeight?: number | undefined;

@@ -42,8 +42,11 @@ export type {
 export type { TreeLoads } from './use-tree-loads.js';
 export { useTreeLoads } from './use-tree-loads.js';
 
-/** A virtualized tree's row height, which its section heading rows take too. */
-const toLayoutOptions = (rowHeight: number) => ({ rowHeight, headingHeight: rowHeight });
+/** A virtualized tree's row height, which its section heading rows take too, fixed or estimated. */
+const toLayoutOptions = (rowHeight: number, { measuredRows }: { measuredRows: boolean }) =>
+  measuredRows
+    ? { estimatedRowHeight: rowHeight, estimatedHeadingHeight: rowHeight }
+    : { rowHeight, headingHeight: rowHeight };
 
 /** The layout a virtualized tree draws with, handed to the tree's handle, which places rows by it. */
 function useRevealLayout(layoutRef: Ref<RevealLayout>) {
@@ -131,7 +134,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   );
   if (root.rowHeight === null) return matched;
   return (
-    <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight)}>
+    <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight, root.data)}>
       {matched}
     </Virtualizer>
   );

@@ -27,7 +27,12 @@ import {
   PrimitiveTree,
 } from './tree-cases.js';
 import { ModalTree } from './tree-modal-case.js';
-import { CallerFilterTree, RequiredSelectionTree, TallRowsTree } from './tree-option-cases.js';
+import {
+  AutomaticVirtualizingTree,
+  CallerFilterTree,
+  RequiredSelectionTree,
+  TallRowsTree,
+} from './tree-option-cases.js';
 import { AsyncRenameTree, LockedRenameTree } from './tree-rename-lock.js';
 import { RevealTreeRows } from './tree-reveal-cases.js';
 import { SectionsTree, VirtualSectionsTree } from './tree-sections-cases.js';
@@ -518,18 +523,20 @@ mountLab(
       title="Virtualized"
       description="Two thousand rows in twenty folders: only the rows in view are in the document."
     >
-      <Tree
-        aria-label="Many folders"
-        items={manyFolders}
-        getTextValue={name}
-        getIcon={icon}
-        defaultExpandedKeys={manyFolders.map((entry) => entry.id)}
-        currentKey="crate-1-2"
-        isItemNew={(entry) => entry.id === 'crate-1-3'}
-        marks={{ current: 'dot', new: 'dot' }}
-        virtualized
-        data-lab-tree="virtualized"
-      />
+      <div style={{ height: 240 }}>
+        <Tree
+          aria-label="Many folders"
+          items={manyFolders}
+          getTextValue={name}
+          getIcon={icon}
+          defaultExpandedKeys={manyFolders.map((entry) => entry.id)}
+          currentKey="crate-1-2"
+          isItemNew={(entry) => entry.id === 'crate-1-3'}
+          marks={{ current: 'dot', new: 'dot' }}
+          virtualized
+          data-lab-tree="virtualized"
+        />
+      </div>
     </LabSection>
     <LabSection
       title="Revealing rows by id"
@@ -542,6 +549,12 @@ mountLab(
       description="rowHeight sets a virtualized tree's row height, 44 pixels here, past the 40 of the lg size; arrows and Page Down move focus through rows mounted as they scroll into view."
     >
       <TallRowsTree />
+    </LabSection>
+    <LabSection
+      title="Virtualizing by itself"
+      description="132 rows and no virtualized prop: above 100 rows the tree draws only the rows near the view and follows the page's scroll. Wrap the labels and every row is drawn again, since a virtualized row keeps its height."
+    >
+      <AutomaticVirtualizingTree />
     </LabSection>
     <LabSection
       title="Changing presentation"
