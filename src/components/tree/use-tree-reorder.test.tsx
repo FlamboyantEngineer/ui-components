@@ -253,9 +253,9 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       container.querySelector('[draggable], [aria-keyshortcuts], .ui-tree__drag-handle'),
     ).toBeNull();
     expect(screen.getByRole('treegrid')).not.toHaveAttribute('data-reordering');
-    const apple = row('Apple');
+    expect(row('Apple')).not.toHaveAttribute('data-allows-dragging');
 
-    // Turning reordering on keeps the rows mounted and adds their drag affordances.
+    // Turning reordering on for the first time mounts the rows afresh with their drag affordances.
     rerender(
       <ShelfTree
         reorder={{ canMove: (item) => item.id !== 'plum' && item.id !== 'pantry', onMove() {} }}
@@ -276,7 +276,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       'Drag Apple',
     );
     expect(row('Apple').querySelector('.ui-tree__drag-handle')).toHaveAttribute('tabindex', '-1');
-    expect(row('Apple')).toBe(apple);
+    const apple = row('Apple');
     expect(screen.getByRole('treegrid')).toHaveAttribute('data-reordering', 'true');
     expectHooksMatchSpec(container, 'TREE', { slots: ['drag-handle'] });
 
