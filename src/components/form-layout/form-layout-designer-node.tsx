@@ -95,12 +95,12 @@ export function FormLayoutChildren({
   );
 }
 
-const focusKeys: Readonly<Record<string, 'previous' | 'next' | 'first' | 'last'>> = {
-  ArrowUp: 'previous',
-  ArrowDown: 'next',
-  Home: 'first',
-  End: 'last',
-};
+const focusKeys = new Map<string, 'previous' | 'next' | 'first' | 'last'>([
+  ['ArrowUp', 'previous'],
+  ['ArrowDown', 'next'],
+  ['Home', 'first'],
+  ['End', 'last'],
+]);
 
 /** The node's own keys, never those of a field in its preview or of an input method. */
 function createNodeKeyHandler(
@@ -109,7 +109,7 @@ function createNodeKeyHandler(
 ) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || isComposingKey(event.nativeEvent)) return;
-    const along = focusKeys[event.key];
+    const along = focusKeys.get(event.key);
     if (along && isMoveChord(event) && (along === 'previous' || along === 'next')) {
       event.preventDefault();
       model.step(node.id, along);

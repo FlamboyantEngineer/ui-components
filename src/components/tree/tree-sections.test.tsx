@@ -12,12 +12,12 @@ interface Entry {
   children?: Entry[];
 }
 
-const GROUPS: Record<string, TreeSectionData> = {
-  plans: { id: 'plans', label: 'Plans' },
-  notes: { id: 'notes', label: 'Notes' },
+const GROUPS = new Map<string, TreeSectionData>([
+  ['plans', { id: 'plans', label: 'Plans' }],
+  ['notes', { id: 'notes', label: 'Notes' }],
   // Another section with the same label as `notes`.
-  archive: { id: 'archive', label: 'Notes' },
-};
+  ['archive', { id: 'archive', label: 'Notes' }],
+]);
 
 const ENTRIES: Entry[] = [
   {
@@ -31,7 +31,7 @@ const ENTRIES: Entry[] = [
   { id: 'drafts', name: 'Drafts', group: 'archive' },
 ];
 
-const getSection = (entry: Entry) => (entry.group ? GROUPS[entry.group] : undefined);
+const getSection = (entry: Entry) => (entry.group ? GROUPS.get(entry.group) : undefined);
 
 function SectionTree(props: Partial<TreeProps<Entry>>) {
   return (

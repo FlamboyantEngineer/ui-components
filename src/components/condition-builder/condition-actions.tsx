@@ -23,11 +23,14 @@ interface ConditionActionsProps {
   count: number;
 }
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 /** The move Alt+Arrow Up or Alt+Arrow Down asks for, if `event` is one. */
 function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
-  return event.altKey ? moveKeys[event.key] : undefined;
+  return event.altKey ? moveKeys.get(event.key) : undefined;
 }
 
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */

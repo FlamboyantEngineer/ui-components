@@ -68,12 +68,12 @@ const datasets = {
 
 type Dataset = keyof typeof datasets;
 
-const statusGlyphs: Record<string, string> = {
-  complete: '✓',
-  blocked: '!',
-  error: '×',
-  pending: '○',
-};
+const statusGlyphs = new Map<string, string>([
+  ['complete', '✓'],
+  ['blocked', '!'],
+  ['error', '×'],
+  ['pending', '○'],
+]);
 
 const describe = (key: Key | null) => (key === null ? 'none' : `${typeof key}:${String(key)}`);
 
@@ -140,7 +140,7 @@ export function SequenceHostExamples() {
           openMenu(`transition ${describe(key)}`, event)
         }
         onBackgroundContextMenu={(event) => openMenu('background', event)}
-        renderStateAdornment={(state): ReactNode => statusGlyphs[state.status ?? ''] ?? null}
+        renderStateAdornment={(state): ReactNode => statusGlyphs.get(state.status ?? '') ?? null}
         getStateTooltip={(state) => `${state.label}: ${state.status ?? 'no status'}`}
         stateTooltipPlacement={placement}
         getTransitionTooltip={(transition) =>

@@ -274,7 +274,13 @@ function Reordering() {
   );
 }
 
-const stock: Record<string, number> = { apple: 12, banana: 0, cherry: 40, date: 3, fig: 7 };
+const stock = new Map<string, number>([
+  ['apple', 12],
+  ['banana', 0],
+  ['cherry', 40],
+  ['date', 3],
+  ['fig', 7],
+]);
 
 function RowMarks() {
   const [rows, setRows] = useState(fruit.slice(0, 4));
@@ -293,10 +299,10 @@ function RowMarks() {
         rows={rows}
         columns={[
           ...columns.slice(0, 2),
-          { id: 'stock', header: 'Stock', align: 'end', getValue: (row) => stock[row.id] ?? 0 },
+          { id: 'stock', header: 'Stock', align: 'end', getValue: (row) => stock.get(row.id) ?? 0 },
         ]}
         getRowAttributes={(row) => {
-          const count = stock[row.id] ?? 0;
+          const count = stock.get(row.id) ?? 0;
           return {
             'data-change': added.includes(row.id) ? 'added' : undefined,
             'data-status': count === 0 ? 'empty' : count < 5 ? 'low' : undefined,

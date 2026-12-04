@@ -23,7 +23,11 @@ const escapeOrEntity = /\\([!-/:-@[-`{-~])|&(?:#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]
 const uriAutolink = /^<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>/;
 const emailAutolink =
   /^<([A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>/;
-const titleClosers: Readonly<Record<string, string>> = { '"': '"', "'": "'", '(': ')' };
+const titleClosers = new Map<string, string>([
+  ['"', '"'],
+  ["'", "'"],
+  ['(', ')'],
+]);
 
 export function isEscapable(char: string | undefined): boolean {
   return char !== undefined && escapable.test(char);
@@ -159,7 +163,7 @@ function readDestination(text: string, at: number): { href: string; end: number 
 }
 
 function readTitle(text: string, at: number): { title: string; end: number } | null {
-  const closer = titleClosers[text[at] ?? ''];
+  const closer = titleClosers.get(text[at] ?? '');
   if (!closer) return null;
   const close = findUnescaped(text, at + 1, { char: closer, stop: closer === ')' ? '(' : '' });
   return close === -1 ? null : { title: text.slice(at + 1, close), end: close + 1 };

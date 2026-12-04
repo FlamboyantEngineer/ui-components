@@ -44,7 +44,10 @@ interface FileReorderSource {
   isDisabled: boolean;
 }
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 /** A drop on another file takes its place: after it when dragged down, before it when dragged up. */
 function resolveFileDrop(
@@ -169,7 +172,7 @@ export function useFileRowDrag({
   // The row turns draggable only while its handle is pressed (`armFile`).
   const { draggable: _draggable, ...rowDragProps } = dragProps;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
-    const delta = moveKeys[event.key];
+    const delta = moveKeys.get(event.key);
     const isOwn = event.currentTarget.contains(nodeOf(event.target));
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A text control in the row's actions keeps the chord for its caret.

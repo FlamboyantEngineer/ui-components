@@ -81,12 +81,12 @@ interface ThumbDrag {
   scale: number;
 }
 
-const arrowKeys: Readonly<Record<string, { orientation: Orientation; step: number }>> = {
-  ArrowUp: { orientation: 'vertical', step: -THUMB_ARROW_STEP },
-  ArrowDown: { orientation: 'vertical', step: THUMB_ARROW_STEP },
-  ArrowLeft: { orientation: 'horizontal', step: -THUMB_ARROW_STEP },
-  ArrowRight: { orientation: 'horizontal', step: THUMB_ARROW_STEP },
-};
+const arrowKeys = new Map<string, { orientation: Orientation; step: number }>([
+  ['ArrowUp', { orientation: 'vertical', step: -THUMB_ARROW_STEP }],
+  ['ArrowDown', { orientation: 'vertical', step: THUMB_ARROW_STEP }],
+  ['ArrowLeft', { orientation: 'horizontal', step: -THUMB_ARROW_STEP }],
+  ['ArrowRight', { orientation: 'horizontal', step: THUMB_ARROW_STEP }],
+]);
 
 /**
  * The scroll position, counted from the left, a key moves to from `current`, or null for a key the
@@ -99,7 +99,7 @@ function resolveThumbKey(key: string, current: number, thumb: ThumbProps): numbe
   if (key === 'End') return isMirrored ? 0 : thumb.max;
   if (key === 'PageUp') return current - thumb.page;
   if (key === 'PageDown') return current + thumb.page;
-  const arrow = arrowKeys[key];
+  const arrow = arrowKeys.get(key);
   return arrow?.orientation === thumb.orientation ? current + arrow.step : null;
 }
 

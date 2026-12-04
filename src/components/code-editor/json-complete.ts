@@ -12,15 +12,15 @@ import { findJsonContext, type JsonCaretContext } from './json-tree.js';
 import { stringifyJsonValue } from './json-value.js';
 
 /** What a value of each type starts as when its key is inserted; `${…}` is the field to fill. */
-const valueTemplates: Readonly<Record<string, string>> = {
-  string: '"${}"',
-  number: '${0}',
-  integer: '${0}',
-  boolean: '${false}',
-  null: 'null',
-  object: '{${}}',
-  array: '[${}]',
-};
+const valueTemplates = new Map<string, string>([
+  ['string', '"${}"'],
+  ['number', '${0}'],
+  ['integer', '${0}'],
+  ['boolean', '${false}'],
+  ['null', 'null'],
+  ['object', '{${}}'],
+  ['array', '[${}]'],
+]);
 
 function readKey(text: string): string {
   try {
@@ -43,7 +43,7 @@ function templateOf(schema: JsonSchema): string {
   if (values?.length) return `\${${escapeSnippet(stringifyJsonValue(values[0]))}}`;
   if (schema.default !== undefined)
     return `\${${escapeSnippet(stringifyJsonValue(schema.default))}}`;
-  return valueTemplates[listSchemaTypes(schema)[0] ?? ''] ?? '${}';
+  return valueTemplates.get(listSchemaTypes(schema)[0] ?? '') ?? '${}';
 }
 
 function keyOptions(schema: JsonSchema, context: JsonCaretContext, rest: string): Completion[] {

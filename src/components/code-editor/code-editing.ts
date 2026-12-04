@@ -17,7 +17,11 @@ export interface CodeEdit {
   selection: CodeSelection;
 }
 
-const openers: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
+const openers = new Map<string, string>([
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+]);
 
 const quotes = new Set(['"', "'", '`']);
 
@@ -115,9 +119,9 @@ export function breakLine(value: string, selection: CodeSelection, size: number)
   const indentation = leadingSpace(value.slice(lineStart, selection.start));
   const before = value.slice(lineStart, selection.start).trimEnd().at(-1) ?? '';
   const after = value.slice(selection.end, lineEndAt(value, selection.end)).trimStart();
-  const opens = before in openers;
+  const opens = openers.has(before);
   const inner = opens ? indentation + ' '.repeat(size) : indentation;
-  const closes = opens && after.startsWith(openers[before] ?? '');
+  const closes = opens && after.startsWith(openers.get(before) ?? '');
   const text = `\n${inner}${closes ? `\n${indentation}` : ''}`;
   const caret = selection.start + 1 + inner.length;
   return { ...selection, text, selection: { start: caret, end: caret } };
@@ -140,7 +144,7 @@ export function insertPair(
   selection: CodeSelection,
   character: string,
 ): CodeEdit | null {
-  const partner = openers[character] ?? (quotes.has(character) ? character : undefined);
+  const partner = openers.get(character) ?? (quotes.has(character) ? character : undefined);
   if (partner === undefined) return null;
   const selected = value.slice(selection.start, selection.end);
   if (!selected && !canPair(value, selection, character)) return null;
@@ -170,7 +174,7 @@ export function skipCloser(
 export function deletePair(value: string, selection: CodeSelection): CodeEdit | null {
   if (selection.start !== selection.end || selection.start === 0) return null;
   const before = value[selection.start - 1] ?? '';
-  const partner = openers[before] ?? (quotes.has(before) ? before : undefined);
+  const partner = openers.get(before) ?? (quotes.has(before) ? before : undefined);
   if (partner === undefined || value[selection.start] !== partner) return null;
   const caret = selection.start - 1;
   return {

@@ -51,7 +51,10 @@ interface NumberEntryOptions {
   presets: readonly number[] | undefined;
 }
 
-const presetArrows: Readonly<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 };
+const presetArrows = new Map<string, 1 | -1>([
+  ['ArrowUp', 1],
+  ['ArrowDown', -1],
+]);
 
 function hasModifierKey(event: KeyboardEvent): boolean {
   return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
@@ -95,7 +98,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   const toInputProps = (input: NumberInputState) => ({
     // Plain Arrow Up and Arrow Down move through the presets, before React Aria steps by `step`.
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
-      const direction = presetArrows[event.key];
+      const direction = presetArrows.get(event.key);
       if (!presets || !direction || hasModifierKey(event)) return;
       if (isComposingKey(event.nativeEvent)) return;
       event.preventDefault();

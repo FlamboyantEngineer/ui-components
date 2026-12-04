@@ -47,7 +47,10 @@ interface BoardColumnHeaderProps {
   actions: ReactNode;
 }
 
-const steps: Readonly<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowRight: 1 };
+const steps = new Map<string, -1 | 1>([
+  ['ArrowLeft', -1],
+  ['ArrowRight', 1],
+]);
 
 const columnShortcuts = 'Alt+ArrowLeft Alt+ArrowRight';
 
@@ -137,7 +140,7 @@ export function BoardColumnHeader(props: BoardColumnHeaderProps) {
   const columnDrag = useColumnHeaderDrag({ columnKey, title, drag });
   const { ref, isDragging, dropPosition, describedBy, startDrag } = columnDrag;
   const onHandleKeyDown = (event: KeyboardEvent) => {
-    const step = steps[event.key];
+    const step = steps.get(event.key);
     if (!step || !isMoveChord(event)) return;
     event.preventDefault();
     event.stopPropagation();

@@ -45,13 +45,13 @@ const sequences = {
 } as const;
 
 /** French names for the keys the lab's samples use; the rest read as written. */
-const frenchKeys: Readonly<Record<string, string>> = {
-  Control: 'Contrôle',
-  Shift: 'Maj',
-  '↑': 'Flèche haut',
-  Enter: 'Entrée',
-};
-const frenchKeyName = (key: string) => frenchKeys[key] ?? key;
+const frenchKeys = new Map<string, string>([
+  ['Control', 'Contrôle'],
+  ['Shift', 'Maj'],
+  ['↑', 'Flèche haut'],
+  ['Enter', 'Entrée'],
+]);
+const frenchKeyName = (key: string) => frenchKeys.get(key) ?? key;
 const ariaSamples = [
   ['Ctrl+S', 'mac'],
   ['Ctrl+S', 'windows'],

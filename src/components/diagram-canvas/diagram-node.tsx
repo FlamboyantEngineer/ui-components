@@ -68,12 +68,12 @@ interface PointerStart {
 }
 
 const dragThreshold = 3;
-const arrowDirections: Record<string, DiagramDirection> = {
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-};
+const arrowDirections = new Map<string, DiagramDirection>([
+  ['ArrowUp', 'up'],
+  ['ArrowDown', 'down'],
+  ['ArrowLeft', 'left'],
+  ['ArrowRight', 'right'],
+]);
 
 function isToggleEvent(event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) {
   return event.shiftKey || event.metaKey || event.ctrlKey;
@@ -166,7 +166,7 @@ function useNodeKeys(node: DiagramNode, controller: RefObject<DiagramController>
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget) return;
     const { selection, moves, connect, isEditing } = controller.current;
-    const direction = arrowDirections[event.key];
+    const direction = arrowDirections.get(event.key);
     let isHandled = true;
     if (direction && (!isEditing || event.altKey)) navigate(direction);
     else if (direction) moves.step(node.id, { direction, large: event.shiftKey });

@@ -387,13 +387,13 @@ describe('CharacterGrid', () => {
       },
     ];
     // A store that loses every write, as a full browser store does, still renders what it holds.
-    const values: Record<string, string> = {
-      repeated: '["€","€","£"]',
-      unknownFirst: '["☃","☃","¥","☃","€"]',
-      oversized: JSON.stringify(many),
-    };
+    const values = new Map<string, string>([
+      ['repeated', '["€","€","£"]'],
+      ['unknownFirst', '["☃","☃","¥","☃","€"]'],
+      ['oversized', JSON.stringify(many)],
+    ]);
     const storage: UiStorage = {
-      getItem: (key) => values[key] ?? null,
+      getItem: (key) => values.get(key) ?? null,
       setItem: () => {},
       removeItem: () => {},
     };

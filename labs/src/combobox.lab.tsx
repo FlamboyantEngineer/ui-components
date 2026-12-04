@@ -209,20 +209,20 @@ function Paged() {
   );
 }
 
-const regions: Record<string, string> = {
-  paris: 'europe',
-  lima: 'americas',
-  oslo: 'europe',
-  cairo: 'africa',
-  quito: 'americas',
-  hanoi: 'asia',
-  dakar: 'africa',
-  perth: 'oceania',
-  turin: 'europe',
-  lisbon: 'europe',
-  ottawa: 'americas',
-  nairobi: 'africa',
-};
+const regions = new Map<string, string>([
+  ['paris', 'europe'],
+  ['lima', 'americas'],
+  ['oslo', 'europe'],
+  ['cairo', 'africa'],
+  ['quito', 'americas'],
+  ['hanoi', 'asia'],
+  ['dakar', 'africa'],
+  ['perth', 'oceania'],
+  ['turin', 'europe'],
+  ['lisbon', 'europe'],
+  ['ottawa', 'americas'],
+  ['nairobi', 'africa'],
+]);
 
 const regionChoices = [
   { value: 'europe', label: 'Europe' },
@@ -255,7 +255,7 @@ function RemoteSearch() {
       await delay(400, signal);
       if (query === 'offline') throw new Error('The server is unreachable.');
       return findCities(query).filter(
-        (city) => filters.length === 0 || filters.includes(regions[String(city.id)] ?? ''),
+        (city) => filters.length === 0 || filters.includes(regions.get(String(city.id)) ?? ''),
       );
     },
     [filters],
@@ -410,13 +410,13 @@ const fileTypes: ComboboxOption[] = [
   { id: 'folders', label: 'Folders', icon: FolderGlyph },
 ];
 
-const countries: Record<string, string> = {
-  paris: 'France',
-  lima: 'Peru',
-  oslo: 'Norway',
-  cairo: 'Egypt',
-  quito: 'Ecuador',
-};
+const countries = new Map<string, string>([
+  ['paris', 'France'],
+  ['lima', 'Peru'],
+  ['oslo', 'Norway'],
+  ['cairo', 'Egypt'],
+  ['quito', 'Ecuador'],
+]);
 
 function RememberedChips() {
   const [icon, setIcon] = useState<'file' | 'folder'>('file');
@@ -536,12 +536,12 @@ function RequiredPick() {
 }
 
 /** The cities each chips case starts with: none, one, or enough to wrap in a narrow column. */
-const chipValues: Record<string, string[]> = {
-  none: [],
-  one: ['paris'],
-  many: ['paris', 'lima', 'oslo', 'cairo'],
-  'right to left': ['paris', 'lima', 'oslo', 'cairo'],
-};
+const chipValues = new Map<string, string[]>([
+  ['none', []],
+  ['one', ['paris']],
+  ['many', ['paris', 'lima', 'oslo', 'cairo']],
+  ['right to left', ['paris', 'lima', 'oslo', 'cairo']],
+]);
 
 mountLab(
   <>
@@ -614,7 +614,7 @@ mountLab(
               size={size}
               selectionMode="multiple"
               defaultItems={cities}
-              defaultValue={chipValues[chips]}
+              defaultValue={chipValues.get(chips)}
             />
           </div>
         )}
@@ -676,7 +676,7 @@ mountLab(
         defaultItems={cities.slice(0, 5)}
         renderOption={(option, { isFocused }) => (
           <span data-lab-option="">
-            <strong>{option.label}</strong> · {countries[String(option.id)]}
+            <strong>{option.label}</strong> · {countries.get(String(option.id))}
             {isFocused ? ' ←' : ''}
           </span>
         )}

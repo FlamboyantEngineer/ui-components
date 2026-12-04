@@ -60,7 +60,10 @@ export interface NumberSteps {
 /** How far a scrub travels, in pixels, for each step. */
 const pixelsPerStep = 4;
 
-const arrowDirections: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 };
+const arrowDirections = new Map<string, number>([
+  ['ArrowUp', 1],
+  ['ArrowDown', -1],
+]);
 
 /**
  * The value `delta` away from `value`, kept in the range and rounded to the precision of both, so
@@ -94,7 +97,7 @@ function isLocked(state: FieldState<number | null>): boolean {
  */
 export function createModifierStepHandler(state: FieldState<number | null>, steps: NumberSteps) {
   return (event: KeyboardEvent<HTMLInputElement>, draft: number | null) => {
-    const direction = arrowDirections[event.key];
+    const direction = arrowDirections.get(event.key);
     const size = modifierStep(event, steps);
     if (!direction || size === undefined || isLocked(state)) return;
     // An input method composing in the input owns its arrows.

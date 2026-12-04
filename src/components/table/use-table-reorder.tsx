@@ -98,7 +98,10 @@ function indexRows<T extends TableRow>(rows: readonly T[]): RowIndex<T> {
   };
 }
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 /**
  * The key of the body or footer row of this table that holds `target`, or null. A text control in
@@ -213,7 +216,7 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
   );
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const step = moveKeys[event.key];
+    const step = moveKeys.get(event.key);
     const key = step && isMoveChord(event) ? findRowKey(event.target, event.currentTarget) : null;
     const row = key === null ? undefined : findMovableRow(indexed, key);
     if (!reorder || !row || !step) return;

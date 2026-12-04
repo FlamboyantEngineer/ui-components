@@ -65,7 +65,10 @@ export const stepListEditorHooks = createHooks('step-list-editor', [
 
 const hooks = stepListEditorHooks;
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 type StepMenuProps = Pick<StepRowProps, 'index' | 'count' | 'number' | 'onAction'> & { id: string };
 
@@ -120,7 +123,7 @@ export function StepRow(props: StepRowProps) {
   const row = useStepRowDrag({ id: step.id, label, drag: isReadOnly ? null : drag });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
-    const delta = moveKeys[event.key];
+    const delta = moveKeys.get(event.key);
     // Keys from an open menu reach the step through its portal; only the step's own keys move it,
     // and never while an input method in a field owns them.
     const isOwn = event.currentTarget.contains(nodeOf(event.target));

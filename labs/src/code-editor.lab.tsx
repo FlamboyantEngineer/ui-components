@@ -103,16 +103,16 @@ const completeSample: CompletionSource = ({ value, caret, query, isExplicit }) =
   return (query || isExplicit) && !query.includes('.') ? statements : [];
 };
 
-const hoverNotes: Record<string, string> = {
-  basket: 'basket: the chosen basket, a text.',
-  pick: 'pick(test, yes, no): yes when the test holds, else no.',
-};
+const hoverNotes = new Map<string, string>([
+  ['basket', 'basket: the chosen basket, a text.'],
+  ['pick', 'pick(test, yes, no): yes when the test holds, else no.'],
+]);
 
 /** The note on the word under an offset, for the hover tip. */
 function describeWordAt(source: string, offset: number) {
   const start = source.slice(0, offset + 1).search(/\w+$/);
   const word = start === -1 ? '' : (/^\w+/.exec(source.slice(start))?.[0] ?? '');
-  return hoverNotes[word] ?? null;
+  return hoverNotes.get(word) ?? null;
 }
 
 /** An unknown name on the second line, and a warning on the first line's text. */

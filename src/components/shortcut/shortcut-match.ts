@@ -11,7 +11,10 @@ type ChordKeyEvent = Pick<
   Partial<Pick<KeyboardEvent, 'getModifierState'>>;
 
 /** Keys `aria-keyshortcuts` names differently from a keyboard event's `key`. */
-const eventKeyNames: Readonly<Record<string, string>> = { ' ': 'Space', '+': 'Plus' };
+const eventKeyNames = new Map<string, string>([
+  [' ', 'Space'],
+  ['+', 'Plus'],
+]);
 const latinLetterOrDigit = /^[a-z0-9]$/i;
 const letterOrDigitCode = /^(?:Key([A-Z])|Digit([0-9]))$/;
 
@@ -23,7 +26,7 @@ const letterOrDigitCode = /^(?:Key([A-Z])|Digit([0-9]))$/;
  */
 function readKeys(event: Pick<KeyboardEvent, 'key' | 'code'>): string[] {
   const typed =
-    eventKeyNames[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
+    eventKeyNames.get(event.key) ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
   if (latinLetterOrDigit.test(event.key)) return [typed];
   const physical = letterOrDigitCode.exec(event.code ?? '');
   const placed = physical ? (physical[1] ?? physical[2]) : undefined;

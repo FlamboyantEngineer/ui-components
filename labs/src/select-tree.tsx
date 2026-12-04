@@ -211,13 +211,16 @@ const lazyRoots: Place[] = [
   { id: 'oceania', name: 'Oceania', isLazy: true },
 ];
 
-const lazyChildren: Record<string, Place[]> = {
-  asia: [
-    { id: 'nepal', name: 'Nepal' },
-    { id: 'vietnam', name: 'Vietnam' },
+const lazyChildren = new Map<string, Place[]>([
+  [
+    'asia',
+    [
+      { id: 'nepal', name: 'Nepal' },
+      { id: 'vietnam', name: 'Vietnam' },
+    ],
   ],
-  oceania: [{ id: 'fiji', name: 'Fiji' }],
-};
+  ['oceania', [{ id: 'fiji', name: 'Fiji' }]],
+]);
 
 function LazyBranches() {
   const [items, setItems] = useState(lazyRoots);
@@ -228,7 +231,7 @@ function LazyBranches() {
         setItems((current) =>
           current.map((root) =>
             root.id === place.id
-              ? { ...root, isLazy: false, children: lazyChildren[root.id] }
+              ? { ...root, isLazy: false, children: lazyChildren.get(root.id) }
               : root,
           ),
         );

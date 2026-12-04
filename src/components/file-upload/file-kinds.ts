@@ -3,20 +3,20 @@
 import type { UiStrings } from '../../core/strings.js';
 
 /** MIME types whose subtype does not read as the short name readers know. */
-const knownTypes: Readonly<Record<string, string>> = {
-  'application/msword': 'DOC',
-  'application/vnd.ms-excel': 'XLS',
-  'application/vnd.ms-powerpoint': 'PPT',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PPTX',
-  'application/vnd.oasis.opendocument.text': 'ODT',
-  'application/vnd.oasis.opendocument.spreadsheet': 'ODS',
-  'application/x-zip-compressed': 'ZIP',
-  'image/svg+xml': 'SVG',
-  'text/plain': 'TXT',
-  'text/markdown': 'MD',
-};
+const knownTypes = new Map<string, string>([
+  ['application/msword', 'DOC'],
+  ['application/vnd.ms-excel', 'XLS'],
+  ['application/vnd.ms-powerpoint', 'PPT'],
+  ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'DOCX'],
+  ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'XLSX'],
+  ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'PPTX'],
+  ['application/vnd.oasis.opendocument.text', 'ODT'],
+  ['application/vnd.oasis.opendocument.spreadsheet', 'ODS'],
+  ['application/x-zip-compressed', 'ZIP'],
+  ['image/svg+xml', 'SVG'],
+  ['text/plain', 'TXT'],
+  ['text/markdown', 'MD'],
+]);
 
 /** A subtype short and plain enough to read as a name: `csv`, `pdf`, `x-tar`. */
 const plainSubtype = /^(?:x-)?([a-z0-9]{2,5})$/;
@@ -27,7 +27,7 @@ function nameFileKind(entry: string, strings: UiStrings): string {
   if (type.startsWith('.')) return type.slice(1).toUpperCase();
   const [family = '', subtype = ''] = type.split('/');
   if (subtype === '*') return strings.fileKindFamily(family);
-  const known = knownTypes[type] ?? plainSubtype.exec(subtype)?.[1]?.toUpperCase();
+  const known = knownTypes.get(type) ?? plainSubtype.exec(subtype)?.[1]?.toUpperCase();
   return known ?? entry.trim();
 }
 
