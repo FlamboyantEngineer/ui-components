@@ -68,13 +68,18 @@ test('UIC-CODE-EDITOR-12.3 remeasures wrapped diagnostic lines and excerpt posit
   await expect(horizontalTrack).toHaveCount(1);
   await field.getByRole('button', { name: 'Wrap diagnostics' }).click();
   await expect(horizontalTrack).toHaveCount(0);
+  // Filling leaves the caret, and the view, at the end; the gutter draws the rows near the view.
+  await input.evaluate((element) => {
+    element.scrollTop = 0;
+    element.dispatchEvent(new Event('scroll'));
+  });
   await expect(field.locator('.ui-code-editor__line-number').first()).toHaveText('50');
   await page.setViewportSize({ width: 400, height: 900 });
   await expect(async () => {
     const geometry = await field.evaluate((root) => {
       const input = root.querySelector('textarea');
       const gutter = root.querySelector<HTMLElement>('.ui-code-editor__gutter');
-      const line = gutter?.children[11];
+      const line = gutter?.querySelectorAll('.ui-code-editor__line')[11];
       const mark = root.querySelector<HTMLElement>('.ui-code-editor__scroll-marker');
       const track = mark?.parentElement;
       if (!input || !gutter || !line || !mark || !track) throw new Error('The editor is missing.');

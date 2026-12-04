@@ -18,6 +18,11 @@ import { findCompletionQuery } from './completion-match.js';
 
 const words = /(\s+|[a-z]+|\d+|.)/g;
 
+/** The lines of a chunk of the highlighted copy, by its line breaks. */
+function linesIn(chunk: Element): number {
+  return (chunk.textContent?.match(/\n/g) ?? []).length;
+}
+
 /** A small sample language: words are keywords, digits are numbers, the rest is plain. */
 function tokenize(source: string): CodeToken[] {
   return (source.match(words) ?? []).map((text) => ({
@@ -324,7 +329,7 @@ describe('CodeEditor', () => {
     vi.unstubAllGlobals();
   });
 
-  it('UIC-CODE-EDITOR-12.3 watches each line once and keeps its watch while typing within a line', async () => {
+  it('UIC-CODE-EDITOR-12.3 watches each chunk of lines once and keeps its watch while typing within a line', async () => {
     const user = userEvent.setup();
     const observed: Element[] = [];
     class CountingObserver {
@@ -350,15 +355,57 @@ describe('CodeEditor', () => {
       );
     }
     const { container } = render(<Editor />);
-    const gutter = container.querySelector('.ui-code-editor__gutter');
-    expect(observed).toContain(gutter);
-    expect(observed.filter((element) => element.matches('.ui-code-editor__line'))).toHaveLength(
-      200,
-    );
+    const chunks = [...(container.querySelector('.ui-code-editor__highlight')?.children ?? [])];
+    expect(chunks).toHaveLength(4);
+    expect(observed).toContain(screen.getByRole('textbox', { name: 'Source' }));
+    expect(
+      observed.filter((element) => element.parentElement?.matches('.ui-code-editor__highlight')),
+    ).toEqual(chunks);
     const before = observed.length;
     await user.type(screen.getByRole('textbox', { name: 'Source' }), 'x');
     expect(observed.slice(before)).toEqual([]);
     vi.unstubAllGlobals();
+  });
+
+  it('UIC-CODE-EDITOR-1.10 draws line by line only the chunks within a viewport of the visible part, and moves them on scroll', () => {
+    // A laid out editor: a 100 px viewport, 10 px lines, each chunk as tall as its lines.
+    const lineHeight = 10;
+    let scroll = 0;
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    const scrolled = vi
+      .spyOn(Element.prototype, 'scrollTop', 'get')
+      .mockImplementation(() => scroll);
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const parent = this.parentElement;
+      if (!parent?.matches('.ui-code-editor__highlight')) return new DOMRect(0, 0, 0, 0);
+      const before = [...parent.children].slice(0, [...parent.children].indexOf(this));
+      const top = before.reduce((sum, chunk) => sum + linesIn(chunk) * lineHeight, 0);
+      return new DOMRect(0, top - scroll, 100, linesIn(this) * lineHeight);
+    });
+    const value = Array.from({ length: 640 }, (_, index) => `line ${index}`).join('\n');
+    const { container } = render(
+      <CodeEditor variant="surface" aria-label="Source" value={value} lineNumbers />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Source' });
+    const drawn = () =>
+      [...(container.querySelector('.ui-code-editor__highlight')?.children ?? [])].map(
+        (chunk) => chunk.children.length > 0,
+      );
+    expect(drawn()).toEqual([true, false, false, false, false, false, false, false, false, false]);
+    expect(container.querySelectorAll('.ui-code-editor__line')).toHaveLength(64);
+    scroll = 3200;
+    fireEvent.scroll(input);
+    expect(drawn()).toEqual([false, false, false, false, true, true, false, false, false, false]);
+    expect(
+      screen.getByText('line 300', { selector: '.ui-code-editor__line-text' }),
+    ).toBeInTheDocument();
+    // Every chunk keeps its text, drawn or not, so the copy's text stays the source.
+    expect(container.querySelector('.ui-code-editor__highlight')?.textContent).toBe(`${value}\n`);
+    height.mockRestore();
+    scrolled.mockRestore();
+    rect.mockRestore();
   });
 
   it('UIC-CODE-EDITOR-3.1 lists diagnostics with their place and describes the input with them', () => {

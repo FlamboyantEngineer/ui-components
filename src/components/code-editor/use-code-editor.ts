@@ -24,6 +24,7 @@ import { useCodeEdits } from './use-code-edits.js';
 import { useCodeKeys } from './use-code-keys.js';
 import { type CodeSearchModel, useCodeSearch } from './use-code-search.js';
 import { type CodeSnippetSession, useCodeSnippet } from './use-code-snippet.js';
+import { type CodeWindow, useCodeWindow } from './use-code-window.js';
 
 interface CodeLayers {
   input: RefObject<HTMLTextAreaElement | null>;
@@ -53,6 +54,8 @@ export interface CodeEditorModel {
   layers: CodeLayers;
   /** The lines the highlighted copy draws and their decorations. */
   highlight: CodeHighlightModel;
+  /** Which chunks of lines are drawn, and the heights the gutter keeps for the others. */
+  window: CodeWindow;
   completion: CodeCompletionsModel;
   search: CodeSearchModel;
   hover: CodeHoverModel;
@@ -134,7 +137,8 @@ function useCodeLines(value: string, tokenize: CodeTokenizer | undefined) {
     const timer = setTimeout(cache.check, verifyDelay);
     return () => clearTimeout(timer);
   }, [cache, value, tokenize]);
-  return { cache, lines };
+  const chunks = useMemo(() => cache.chunk(lines), [cache, lines]);
+  return { cache, lines, chunks };
 }
 
 /**
@@ -142,17 +146,19 @@ function useCodeLines(value: string, tokenize: CodeTokenizer | undefined) {
  * render for anything else (the hover tip, a caret move without a bracket) draws no line again.
  */
 function useHighlight(
-  { cache, lines }: ReturnType<typeof useCodeLines>,
+  { cache, lines, chunks }: ReturnType<typeof useCodeLines>,
   {
     marked,
     search,
     bracket,
     completion,
+    drawn,
   }: {
     marked: readonly MarkedDiagnostic[];
     search: CodeSearchModel;
     bracket: BracketMatch | null;
     completion: CompletionsModel;
+    drawn: ReadonlySet<number>;
   },
 ): CodeHighlightModel {
   const { matches, current } = search;
@@ -161,7 +167,23 @@ function useHighlight(
     () => cache.decorate(lines, toDecorations({ marked, matches, current, bracket, caret })),
     [cache, lines, marked, matches, current, bracket, caret],
   );
-  return useMemo(() => ({ lines, decorations }), [lines, decorations]);
+  return useMemo(
+    () => ({ lines, chunks, drawn, decorations }),
+    [lines, chunks, drawn, decorations],
+  );
+}
+
+/** The line the completion caret is on while the list is open. */
+function caretLineOf(value: string, completion: CompletionsModel): number | null {
+  if (!completion.isOpen || completion.caret === null) return null;
+  let line = 0;
+  for (
+    let at = value.indexOf('\n');
+    at !== -1 && at < completion.caret;
+    at = value.indexOf('\n', at + 1)
+  )
+    line += 1;
+  return line;
 }
 
 /** Moves the highlighted layer and the gutter to the input's scroll offset. */
@@ -232,7 +254,16 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   const [announcement, setAnnouncement] = useState('');
   const codeLines = useCodeLines(value, options.tokenize);
   const { marked, bracket } = useDecoratedText(options, caret, codeLines);
-  const highlight = useHighlight(codeLines, { marked, search, bracket, completion });
+  const codeWindow = useCodeWindow({
+    input: layers.input,
+    highlight: layers.highlight,
+    chunks: codeLines.chunks,
+    caretLine: caretLineOf(value, completion),
+  });
+  const highlight = useHighlight(codeLines, {
+    ...{ marked, search, bracket, completion },
+    drawn: codeWindow.drawn,
+  });
   const hover = useCodeHover({
     inputRef: layers.input,
     highlightRef: layers.highlight,
@@ -274,6 +305,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   return {
     layers,
     highlight,
+    window: codeWindow,
     completion,
     search,
     hover,

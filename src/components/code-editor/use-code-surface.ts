@@ -9,7 +9,7 @@ import type { CodeTextAreaProps } from './code-area.js';
 import type { CodeDiagnostic } from './code-layers.js';
 import { toTextLines } from './code-ranges.js';
 import type { CodeSurfaceProps } from './code-surface.js';
-import { alignLayers, useCodeEditor } from './use-code-editor.js';
+import { alignLayers, type CodeEditorModel, useCodeEditor } from './use-code-editor.js';
 type ProblemOptions = Pick<CodeSurfaceProps, 'diagnostics' | 'listDiagnostics' | 'isInvalid'>;
 
 /** The problems' state: the reported ones, whether one is an error, and what describes the input. */
@@ -58,6 +58,20 @@ function describeSurface(
     readonly: props.isReadOnly ?? false,
     disabled: props.isDisabled ?? false,
   };
+}
+
+/**
+ * Aligns the copy with the input and moves the drawn chunks to the viewport after each change of
+ * the text or of the box the text wraps in.
+ */
+function useAlignedLayers(
+  { layers, highlight, window: { measure } }: CodeEditorModel,
+  { wrap, lineNumbers, textWidth }: { wrap: string; lineNumbers: boolean; textWidth: unknown },
+) {
+  useLayoutEffect(() => {
+    alignLayers(layers);
+    measure();
+  }, [layers, measure, highlight, wrap, lineNumbers, textWidth]);
 }
 
 export function useCodeSurface(configuration: CodeSurfaceProps) {
@@ -116,7 +130,7 @@ export function useCodeSurface(configuration: CodeSurfaceProps) {
   })?.width;
   const listId = completions ? `${baseId}-completions` : undefined;
 
-  useLayoutEffect(() => alignLayers(layers), [layers, value, wrap, lineNumbers, textWidth]);
+  useAlignedLayers(model, { wrap, lineNumbers, textWidth });
 
   const locks = { isReadOnly, isDisabled, isRequired };
   const data = describeSurface(configuration, { wrap, isInvalid });
