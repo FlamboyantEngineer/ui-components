@@ -1,8 +1,11 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { type RefObject, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import type { TabListModel } from './tab-actions.js';
+import type { TabListState } from '../../primitives/index.js';
+import { isFocusLost } from '../../utils/composed-focus.js';
+import { type TabListModel, type TabsShared, TabsSharedContext } from './tab-actions.js';
+import { tabsHooks as hooks } from './tab-hooks.js';
 
 /**
  * The tab to select in place of `removed`, from the list's order before it went: the first
@@ -27,12 +30,13 @@ function isSameOrder(left: readonly Key[], right: readonly Key[]) {
 /**
  * Selects another tab when the selected one leaves the list: the one that followed it, else the
  * one before it, as focus moves; a selected key the list never held selects its first enabled tab.
- * It selects through the list's state, so `onSelectionChange` reports it whether the selection is
- * controlled or not, after the commit's effects: an uncontrolled list's React Aria state picks its
- * first tab in its own effect, which this choice then replaces. It acts once for each change of
+ * It selects through the list's state, after the commit's effects: an uncontrolled list's React
+ * Aria state picks its first tab in its own effect, which this choice then replaces. Only the
+ * successor of a tab that left is reported (`reportsSelection`). It acts once for each change of
  * the tabs, so a host that keeps a removed key selected is not asked again.
  */
 export function useRemovedTabSuccessor(state: TabListModel) {
+  const { successorKey } = useContext(TabsSharedContext);
   const previous = useRef<Key[]>([]);
   useLayoutEffect(() => {
     const order = Array.from(state.collection, (node) => node.key);
@@ -44,8 +48,81 @@ export function useRemovedTabSuccessor(state: TabListModel) {
     }
     const isSelectable = (key: Key) =>
       state.collection.getItem(key) !== null && !state.selectionManager.isDisabled(key);
-    const next = findTabSuccessor(before, selected, isSelectable) ?? order.find(isSelectable);
-    if (next === undefined || next === null) return;
-    queueMicrotask(() => state.setSelectedKey(next));
+    const successor = findTabSuccessor(before, selected, isSelectable);
+    const next = successor ?? order.find(isSelectable);
+    if (next === undefined) return;
+    queueMicrotask(() => {
+      // The state reports synchronously; only a successor of a tab that left is the host's news.
+      successorKey.current = successor;
+      state.setSelectedKey(next);
+      successorKey.current = null;
+    });
   });
+}
+
+/**
+ * Whether a selection of `key` is news for the host: a change from a tab the list holds to
+ * another, or the successor of a selected tab that left. React Aria's own pick while no tab of the
+ * list is selected (on mount, or once the selected tab left) and a repeat of the selected tab are
+ * not.
+ */
+export function reportsSelection(shared: TabsShared, key: Key): boolean {
+  if (shared.successorKey.current === key) return true;
+  const state = shared.stateRef.current;
+  if (!state) return true;
+  const current = state.selectedKey;
+  return current !== null && current !== key && state.collection.getItem(current) !== null;
+}
+
+/**
+ * Keeps focus in the list's place when its last tab closes and focus went with it: on the list's
+ * add button when it has one, else on the list itself.
+ */
+export function useLastTabFocus(state: TabListModel, listRef: RefObject<HTMLElement | null>) {
+  const hadTabs = useRef(false);
+  useLayoutEffect(() => {
+    const hasTabs = !state.collection[Symbol.iterator]().next().done;
+    const emptied = hadTabs.current && !hasTabs;
+    hadTabs.current = hasTabs;
+    const list = listRef.current;
+    if (!emptied || !list || !isFocusLost(list)) return;
+    const add = list
+      .closest(`.${hooks.slotClass('bar')}`)
+      ?.querySelector<HTMLElement>(`.${hooks.slotClass('add')}`);
+    if (add) {
+      add.focus();
+      return;
+    }
+    // An empty list takes focus for as long as it holds it, then leaves the tab order as it was.
+    if (!list.hasAttribute('tabindex')) {
+      list.tabIndex = -1;
+      list.addEventListener('blur', () => list.removeAttribute('tabindex'), { once: true });
+    }
+    list.focus();
+  });
+}
+
+/**
+ * The list's state as its drawn tabs read it: the same object until something a tab shows
+ * changes. React Aria makes a new state object on every render of the `Tabs`, and every tab reads
+ * it from context, so without this a parent's render with equal props draws every tab again. A
+ * change of the selection, of focus or the focused tab, of the tabs or of the disabled ones gives
+ * the new object; an earlier object's selection manager reads focus through refs, so it stays live.
+ */
+export function useSteadyTabListState(state: TabListState<object> | null) {
+  const manager = state?.selectionManager;
+  return useMemo(
+    () => state,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The fields tabs draw from decide, not the object React Aria makes on every render.
+    [
+      state?.collection,
+      state?.selectedKey,
+      state?.disabledKeys,
+      state?.isDisabled,
+      manager?.focusedKey,
+      manager?.isFocused,
+      manager?.childFocusStrategy,
+      manager?.selectionBehavior,
+    ],
+  );
 }

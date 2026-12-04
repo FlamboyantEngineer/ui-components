@@ -357,6 +357,39 @@ describe('TabsList', () => {
     },
   );
 
+  it.each([true, false])(
+    'UIC-TABS-2.8 keeps focus in place when the last tab closes (add button %s)',
+    async (hasAdd) => {
+      const user = userEvent.setup();
+      function Closing() {
+        const [names, setNames] = useState(['Apple', 'Banana']);
+        return (
+          <Tabs>
+            <TabsList
+              aria-label="Fruit"
+              onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+              onAdd={hasAdd ? () => {} : undefined}
+            >
+              {names.map((name) => (
+                <TabsTrigger key={name} id={name}>
+                  {name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        );
+      }
+      render(<Closing />);
+      await user.click(screen.getByRole('tab', { name: 'Apple' }));
+      await user.keyboard('{Delete}');
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Banana' })).toHaveFocus());
+      await user.keyboard('{Delete}');
+      expect(screen.queryAllByRole('tab')).toHaveLength(0);
+      if (hasAdd) expect(screen.getByRole('button', { name: 'Add tab' })).toHaveFocus();
+      else expect(screen.getByRole('tablist', { name: 'Fruit' })).toHaveFocus();
+    },
+  );
+
   it('UIC-TABS-2.8 removes tabs a caller drops from its list', async () => {
     function Editable() {
       const [names, setNames] = useState(['Apple', 'Banana', 'Cherry']);
@@ -429,7 +462,8 @@ describe('TabsList', () => {
         expect(screen.getByRole('tab', { name: 'Delta' })).toHaveAttribute('aria-selected', 'true'),
       );
       expect(screen.getByRole('tabpanel')).toHaveTextContent('About Delta');
-      expect(onSelectionChange).toHaveBeenLastCalledWith('Delta');
+      // The first tab, which React Aria picks while the removed key is gone, is not reported.
+      expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('Delta');
       // The close mark of the last tab, now selected, selects the one before it.
       await user.click(
         screen.getByRole('tab', { name: 'Delta' }).querySelector('.ui-tabs__remove') as HTMLElement,
@@ -438,6 +472,7 @@ describe('TabsList', () => {
         expect(screen.getByRole('tab', { name: 'Bravo' })).toHaveAttribute('aria-selected', 'true'),
       );
       expect(screen.getByRole('tabpanel')).toHaveTextContent('About Bravo');
+      expect(onSelectionChange.mock.calls).toEqual([['Delta'], ['Bravo']]);
     },
   );
 
