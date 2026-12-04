@@ -99,7 +99,7 @@ export function toTextLines(
 }
 
 /** Whether each offset is code: not inside a string, key or comment token. */
-function createCodeMask(tokens: readonly CodeToken[]): (offset: number) => boolean {
+export function createCodeMask(tokens: readonly CodeToken[]): (offset: number) => boolean {
   const skipped: CodeRange[] = [];
   let offset = 0;
   for (const { text, type } of tokens) {
@@ -135,15 +135,15 @@ function scanForPartner(value: string, from: number, isCode: (offset: number) =>
 }
 
 /**
- * Finds a bracket touching the caret and its partner. The token mask is needed only at a bracket
- * and can be reused until the source or its tokens change.
+ * Finds a bracket touching the caret and its partner. The mask of what is code (`createCodeMask`)
+ * is read only at a bracket and reused until the source or its tokens change.
  */
 export function createBracketMatcher(
   value: string,
-  tokens: readonly CodeToken[],
+  readMask: () => (offset: number) => boolean,
 ): (caret: number) => BracketMatch | null {
   let mask: ((offset: number) => boolean) | undefined;
-  const isCode = (offset: number) => (mask ??= createCodeMask(tokens))(offset);
+  const isCode = (offset: number) => (mask ??= readMask())(offset);
   return (caret) => {
     const at = [caret - 1, caret].find(
       (offset) => offset >= 0 && (value[offset] ?? '') in pairs && isCode(offset),
