@@ -116,7 +116,7 @@ Verification: `src/components/tooltip/truncation-tooltip.test.tsx`, `e2e/tooltip
 
 ### UIC-TOOLTIP-3.2 - Only when cut
 
-When a mouse or pen rests on the text for `delay` milliseconds (500 by default), the component shall show the tooltip only if the text overflows its box, horizontally or vertically. Text that fits shows nothing, a pending opening is cancelled when the pointer leaves, and touch never opens it.
+When a mouse or pen rests on the text for `delay` milliseconds (500 by default), the component shall show the tooltip only if the text overflows its box, horizontally or vertically. Text that fits shows nothing, a pending opening is cancelled when the pointer leaves, and touch never opens it. Whether the text is cut is read when the tooltip could open; text that is not `expandable` ([UIC-TOOLTIP-4.1](#uic-tooltip-41---show-more-and-show-less)) is not measured before, so mounting it forces no layout and holds no observers.
 
 Implementation: `src/components/tooltip/truncation-tooltip.tsx`
 Verification: `src/components/tooltip/truncation-tooltip.test.tsx`, `e2e/tooltip-truncation-tooltip.spec.ts`

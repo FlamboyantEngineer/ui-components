@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { flattenPickerItems, isPickerSection } from '../field/field.js';
 import {
   diffSelectKeys,
+  indexSelectOptions,
   mergeSelectOptions,
   orderSelectKeys,
   resolveSelectOptions,
@@ -47,7 +48,7 @@ describe('select options', () => {
   });
 
   it('UIC-SELECT-FIELD-1.2 resolves chosen keys, standing in for unknown ones with the key', () => {
-    expect(resolveSelectOptions(['pear', 7], fruit)).toEqual([
+    expect(resolveSelectOptions(['pear', 7], indexSelectOptions(fruit))).toEqual([
       { id: 'pear', label: 'Pear', isMissing: false },
       { id: 7, label: '7', isMissing: true },
     ]);
