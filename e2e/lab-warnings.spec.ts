@@ -14,8 +14,9 @@ import { formatLabUrl, waitForLab } from './fixtures.js';
  */
 const knownMessages: readonly { lab?: string; message: RegExp; until: string }[] = [
   {
-    message: /Draggable items in a (GridList|Table|Tree) must contain a <Button slot="drag">/,
-    until: 'GRID-3: draggable rows without a drag button',
+    lab: 'table',
+    message: /Draggable items in a Table must contain a <Button slot="drag">/,
+    until: 'the grouped reorder table: its group header rows and a fixed row with a hidden handle',
   },
   {
     lab: 'chart',

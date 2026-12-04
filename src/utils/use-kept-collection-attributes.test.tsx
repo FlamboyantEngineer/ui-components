@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   type KeptCollectionAttributes,
@@ -22,5 +22,13 @@ describe('useKeptCollectionAttributes', () => {
     rerender(<Collection id="rows" />);
     expect(grid).not.toHaveAttribute('aria-describedby');
     expect(grid).toHaveAttribute('id', 'rows');
+  });
+
+  it('UIC-LIST-ROW-3.5 keeps the caller description first when React Aria sets its own later', async () => {
+    render(<Collection aria-describedby="count" />);
+    const grid = screen.getByRole('grid');
+    // Stands for React Aria's long-press hint, set in a render of its own.
+    grid.setAttribute('aria-describedby', 'hint');
+    await waitFor(() => expect(grid).toHaveAttribute('aria-describedby', 'count hint'));
   });
 });
