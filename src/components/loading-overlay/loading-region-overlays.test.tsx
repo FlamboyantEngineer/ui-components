@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Key } from '../../core/props.js';
 import { Button } from '../button/button.js';
 import { CommandPalette } from '../command-palette/command-palette.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -13,7 +14,7 @@ import { LoadingRegion } from './loading-overlay.js';
 
 type Boundary = 'region' | 'skeleton';
 
-function Actions({ onAction }: { onAction?: (key: unknown) => void }) {
+function Actions({ onAction }: { onAction?: (key: Key) => void }) {
   return (
     <MenuTrigger>
       <Button>Actions</Button>

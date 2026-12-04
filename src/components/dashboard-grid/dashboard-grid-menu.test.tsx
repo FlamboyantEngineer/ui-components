@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { DeleteGlyph, MoveGlyph } from '../../core/glyphs.js';
+import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   DashboardGrid,
@@ -36,8 +37,8 @@ function Board({
 }: {
   tileMenuIcons?: DashboardTileMenuIcons;
   isEditing?: boolean;
-  onTileAction?: (key: unknown, item: DashboardGridItem) => void;
-  onSpaceAction?: (key: unknown, cell: { x: number; y: number }) => void;
+  onTileAction?: (key: Key, item: DashboardGridItem) => void;
+  onSpaceAction?: (key: Key, cell: { x: number; y: number }) => void;
   onLayoutChange?: (next: DashboardGridItem[]) => void;
 }) {
   const [current, setCurrent] = useState(layout);

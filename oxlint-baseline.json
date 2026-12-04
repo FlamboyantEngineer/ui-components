@@ -847,9 +847,6 @@
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 1
   },
-  "src/components/board/board-collapsed.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1
-  },
   "src/components/board/board-column-header.tsx": {
     "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-type-assertion": 1
@@ -1419,7 +1416,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/context-menu/context-menu-target.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "typescript/no-unsafe-return": 1
   },
   "src/components/context-menu/context-menu.test.tsx": {
@@ -1427,9 +1423,6 @@
   },
   "src/components/context-menu/context-menu.tsx": {
     "typescript/unbound-method": 1
-  },
-  "src/components/dashboard-grid/dashboard-grid-menu.test.tsx": {
-    "anti-slop/no-unknown-parameters": 2
   },
   "src/components/dashboard-grid/dashboard-grid.test.tsx": {
     "quality/no-known-value-widening": 1,
@@ -1814,7 +1807,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/loading-overlay/loading-region-overlays.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/loading-overlay/loading-region-shadow.test.tsx": {
@@ -1903,9 +1895,6 @@
   },
   "src/components/menubar/menubar-removal.test.tsx": {
     "quality/no-known-value-widening": 1
-  },
-  "src/components/menubar/menubar.test.tsx": {
-    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/merge-view/merge-blocks.test.ts": {
     "unicorn/consistent-function-scoping": 1
