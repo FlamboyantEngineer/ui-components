@@ -1,6 +1,6 @@
 # Enter and Exit
 
-`useEnterExit(ref, isOpen)` gives an element that the library or a host shows and hides the entering and exiting states React Aria overlays publish, so one stylesheet animates both the same way: `data-entering` while the element appears, and `data-exiting` while it leaves, kept mounted until its exit ends. The hook only times the phases; the component that renders the element publishes them as its `data-entering` and `data-exiting` states ([HOOK-CONTRACT.md](HOOK-CONTRACT.md#uic-hooks-22---states)), and the stylesheet draws the animation. [Banner](BANNER.md#uic-banner-32---entering-exiting-and-hidden) takes both states.
+`useEnterExit(ref, isOpen, options)` gives an element that the library or a host shows and hides the entering and exiting states React Aria overlays publish, so one stylesheet animates both the same way: `data-entering` while the element appears, and `data-exiting` while it leaves, kept mounted until its exit ends. The hook only times the phases; the component that renders the element publishes them as its `data-entering` and `data-exiting` states ([HOOK-CONTRACT.md](HOOK-CONTRACT.md#uic-hooks-22---states)), and the stylesheet draws the animation. [Banner](BANNER.md#uic-banner-32---entering-exiting-and-hidden) takes both states.
 
 ## UIC-ENTER-EXIT-1 - Phases
 
@@ -13,10 +13,10 @@ Verification: `src/utils/use-enter-exit.test.tsx`
 
 ### UIC-ENTER-EXIT-1.2 - Entering
 
-`isEntering` shall be true from the commit that shows the element (mounting it open, or opening it again after its exit ended) until every CSS animation and transition running on the element (`ref`'s element, not its descendants) at the end of that commit has finished.
+`isEntering` shall be true from the commit that shows the element (mounting it open, or opening it again after its exit ended) until every CSS animation and transition running on the element (`ref`'s element, not its descendants) at the end of that commit has finished. With the option `readsEnterLater`, the hook reads those animations a frame after that commit instead, once the browser has computed the element's style, so entering forces no style pass of its own; the element keeps `isEntering` for that frame even when nothing animates. [Save Status](SAVE-STATUS.md#uic-save-status-14---hiding-the-saved-label) uses it.
 
 Implementation: `src/utils/use-enter-exit.ts`
-Verification: `src/utils/use-enter-exit.test.tsx`, `e2e/banner.spec.ts`
+Verification: `src/utils/use-enter-exit.test.tsx`, `src/components/save-status/save-status.test.tsx`, `e2e/banner.spec.ts`
 
 ### UIC-ENTER-EXIT-1.3 - Exiting
 

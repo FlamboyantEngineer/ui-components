@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
@@ -82,8 +83,9 @@ export function getPaginationItems(page: number, pageCount: number): PaginationI
  * Page navigation: a `nav` landmark holding previous and next buttons around the page buttons, the
  * current one marked `aria-current="page"`, with gaps where pages are skipped. Previous and next stay
  * focusable at either end, so focus is never lost while paging with the keyboard.
+ * Memoized: a parent render with the same props renders nothing.
  */
-export function Pagination({
+export const Pagination = memo(function Pagination({
   ref,
   pageCount,
   page,
@@ -160,4 +162,4 @@ export function Pagination({
       </ul>
     </nav>
   );
-}
+});
