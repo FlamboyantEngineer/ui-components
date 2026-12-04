@@ -38,6 +38,11 @@
   outline: var(--ref-focus-ring-thin);
 }
 
+/* The whole code selected with Ctrl or Cmd and A. */
+.ui-pin-input__cell[data-selected] {
+  background: var(--ref-selected);
+}
+
 .ui-pin-input[data-dirty] .ui-pin-input__cell {
   border-color: var(--ref-dirty);
 }

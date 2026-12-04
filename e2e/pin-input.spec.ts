@@ -94,6 +94,31 @@ test.describe('Pin Input lab', () => {
     await expect(otp.locator('.ui-field__message')).toHaveText('');
   });
 
+  test('UIC-PIN-INPUT-2.5 UIC-PIN-INPUT-2.9 completes a finished code, on Enter, and clears the whole code', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input');
+    const otp = field(page, 'otp');
+    await cells(otp).first().click();
+    await page.keyboard.type('135790');
+    await expect(output(page, 'Completed')).toHaveText('135790');
+    // Retyping a cell of a full code commits it without completing it.
+    await cells(otp).nth(2).click();
+    await page.keyboard.type('6');
+    await expect(cells(otp).nth(2)).toHaveValue('6');
+    await expect(output(page, 'Completed')).toHaveText('135790');
+    await page.keyboard.press('Enter');
+    await expect(output(page, 'Completed')).toHaveText('135790, 136790');
+    await page.keyboard.press('ControlOrMeta+a');
+    for (const one of await cells(otp).all())
+      await expect(one).toHaveAttribute('data-selected', 'true');
+    await page.keyboard.press('Backspace');
+    for (const one of await cells(otp).all()) await expect(one).toHaveValue('');
+    await expect(cells(otp).first()).toBeFocused();
+    await expect(cells(otp).first()).not.toHaveAttribute('data-selected');
+  });
+
   test('UIC-FIELD-1.9 UIC-FIELD-1.11 UIC-PIN-INPUT-2.5 keeps an edited code until focus leaves the field', async ({
     page,
     lab,
