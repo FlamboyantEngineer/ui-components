@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MessageComposerAttachButton, MessageComposerEmojiButton } from './composer-tools.js';
 import { MessageComposer } from './message-composer.js';
@@ -157,6 +158,8 @@ describe('MessageComposer frame', () => {
     // The bundled emoji set loads on first open; slow on a busy machine.
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const user = userEvent.setup();
       const onChange = vi.fn();
       render(

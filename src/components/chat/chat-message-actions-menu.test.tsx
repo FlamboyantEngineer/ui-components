@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { StarGlyph } from '../../core/glyphs.js';
@@ -198,6 +199,8 @@ describe('ChatMessageActionsMenu', () => {
   });
 
   it('UIC-CHAT-21.2 reacts and deletes from the menu', async () => {
+    // The picker's grids are virtualized: a tall picker draws every emoji.
+    stubElementSize(304, 4000);
     const user = userEvent.setup();
     const onReact = vi.fn();
     const onDelete = vi.fn();

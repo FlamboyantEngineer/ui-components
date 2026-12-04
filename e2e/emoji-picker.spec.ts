@@ -54,6 +54,10 @@ test.describe('Emoji Picker lab', () => {
     await page.keyboard.press('ArrowDown');
     await expect(grid.locator('[role="row"]:focus')).toHaveAttribute('aria-rowindex', '1');
     await lab.expectAccessible('[data-lab-demo="virtualized"]');
+    const everyCell = page.locator('[data-lab-demo="every-cell"]');
+    const plain = everyCell.getByRole('grid', { name: 'Smileys & Emotion' });
+    await expect(plain).not.toHaveAttribute('data-virtualized');
+    await expect(plain.getByRole('row')).toHaveCount(count);
   });
 
   test('UIC-EMOJI-PICKER-1.1 UIC-EMOJI-PICKER-2.4 shows the loading, failed and loaded states', async ({
@@ -173,6 +177,8 @@ test.describe('Emoji Picker lab', () => {
     const image = custom.locator('.ui-emoji-picker__image').first();
     expect((await image.boundingBox())?.width).toBe(22);
     await picker.getByRole('tab', { name: 'Flags' }).click();
+    // The grids are virtualized: a search brings a flag far down the tab into the document.
+    await picker.getByRole('searchbox').fill('japan');
     await expect(picker.getByRole('row', { name: 'flag: Japan' })).toHaveText('JP');
     await picker.getByRole('searchbox').fill(':plus_one:');
     await expect(picker.getByRole('grid', { name: 'Search results' })).toBeVisible();
@@ -269,7 +275,10 @@ test.describe('Emoji Picker lab', () => {
     await picker.getByRole('tab', { name: 'Flags' }).click();
     const flags = picker.getByRole('grid', { name: 'Flags' });
     await expect(flags.getByRole('row', { name: 'chequered flag' })).toBeVisible();
-    await expect(flags.getByRole('row', { name: 'flag: Japan' })).toHaveCount(0);
+    // The grids are virtualized: the search finds a flag wherever it would sit in the tab.
+    await picker.getByRole('searchbox').fill('japan');
+    await expect(picker.getByRole('grid', { name: 'Search results' })).toBeVisible();
+    await expect(picker.getByRole('row', { name: 'flag: Japan' })).toHaveCount(0);
     await picker.getByRole('searchbox').fill('melting');
     await expect(picker.getByRole('status')).toHaveText('No results');
     await page.keyboard.press('Escape');
@@ -277,13 +286,13 @@ test.describe('Emoji Picker lab', () => {
     await expect(picker).toHaveCount(0);
 
     const drawn = page.locator('[data-lab-picker="custom"]');
-    await drawn.getByRole('tab', { name: 'Flags' }).click();
+    await drawn.getByRole('searchbox').fill('japan');
     await expect(drawn.getByRole('row', { name: 'flag: Japan' })).toHaveText('JP');
   });
 
   test('UIC-EMOJI-PICKER-5.1 keeps the emoji a color emoji font draws', async ({ page, lab }) => {
     const picker = await openPopover(page, lab);
-    await picker.getByRole('tab', { name: 'Flags' }).click();
+    await picker.getByRole('searchbox').fill('japan');
     await expect(picker.getByRole('row', { name: 'flag: Japan' })).toBeVisible();
     await picker.getByRole('searchbox').fill('melting');
     await expect(picker.getByRole('row', { name: 'melting face' })).toBeVisible();

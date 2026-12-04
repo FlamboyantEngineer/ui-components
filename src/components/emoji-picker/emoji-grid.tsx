@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  createContext,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
+  useContext,
   useId,
   useLayoutEffect,
   useMemo,
@@ -37,7 +39,7 @@ interface EmojiGridProps extends BaseProps, RefProps<HTMLDivElement> {
   onActiveChange: (entry: EmojiEntry) => void;
   renderEmoji?: ((unicode: string) => ReactNode) | undefined;
   gridRef: RefObject<HTMLDivElement | null>;
-  /** Renders only the cells in view of the grid, which scrolls itself. */
+  /** Renders only the cells in view of the grid, which scrolls itself. Defaults to `true`. */
   virtualized?: boolean | undefined;
   /**
    * `first` focuses the grid's first emoji now, through React Aria's collection, so a virtualized
@@ -99,6 +101,46 @@ export function EmojiContent({
   return renderEmoji ? renderEmoji(unicode) : unicode;
 }
 
+/** What every cell draws its emoji with, read by the cells rather than passed to them. */
+const EmojiCellContext = createContext<Pick<EmojiGridProps, 'skinTone' | 'renderEmoji'>>({
+  skinTone: 'default',
+});
+
+/**
+ * A cell's emoji in the grid's skin tone. The cells read the tone from context, so the grid's
+ * collection keeps the same cell elements when the tone changes: React Aria does not rebuild it,
+ * and only the cells drawn now render again.
+ */
+function EmojiCellContent({ entry }: { entry: EmojiEntry }) {
+  const { skinTone, renderEmoji } = useContext(EmojiCellContext);
+  return <EmojiContent entry={entry} skinTone={skinTone} renderEmoji={renderEmoji} />;
+}
+
+/**
+ * The grid's cells, which depend on the entries alone, so a new skin tone or a parent render keeps
+ * them and React Aria keeps the grid's collection.
+ */
+function useEmojiCells(
+  entries: readonly EmojiEntry[],
+  onActiveChange: EmojiGridProps['onActiveChange'],
+) {
+  return useMemo(
+    () =>
+      entries.map((entry) => (
+        <GridListItem
+          key={getEmojiKey(entry)}
+          id={getEmojiKey(entry)}
+          className={hooks.slotClass('cell')}
+          textValue={getEmojiLabel(entry)}
+          onHoverStart={() => onActiveChange(entry)}
+        >
+          <EmojiCellContent entry={entry} />
+        </GridListItem>
+      )),
+    [entries, onActiveChange],
+  );
+}
+
 /** One labelled grid of emoji; arrow keys move through it in two dimensions. */
 export function EmojiGrid({
   label,
@@ -108,7 +150,7 @@ export function EmojiGrid({
   onActiveChange,
   renderEmoji,
   gridRef,
-  virtualized = false,
+  virtualized = true,
   focusOnEntry,
   onEntered,
   className,
@@ -129,6 +171,8 @@ export function EmojiGrid({
     const entry = byKey.get(String(key));
     if (entry) onSelect(entry);
   };
+  const cells = useEmojiCells(entries, onActiveChange);
+  const cellContext = useMemo(() => ({ skinTone, renderEmoji }), [skinTone, renderEmoji]);
   const grid = (
     <GridList
       ref={gridRef}
@@ -138,17 +182,7 @@ export function EmojiGrid({
       onAction={choose}
       UNSTABLE_focusOnEntry={focusOnEntry}
     >
-      {entries.map((entry) => (
-        <GridListItem
-          key={getEmojiKey(entry)}
-          id={getEmojiKey(entry)}
-          className={hooks.slotClass('cell')}
-          textValue={getEmojiLabel(entry)}
-          onHoverStart={() => onActiveChange(entry)}
-        >
-          <EmojiContent entry={entry} skinTone={skinTone} renderEmoji={renderEmoji} />
-        </GridListItem>
-      ))}
+      {cells}
     </GridList>
   );
   return (
@@ -164,13 +198,15 @@ export function EmojiGrid({
       <div {...hooks.slot('label')} id={labelId}>
         {label}
       </div>
-      {virtualized ? (
-        <Virtualizer layout={GridLayout} layoutOptions={virtualLayout}>
-          {grid}
-        </Virtualizer>
-      ) : (
-        grid
-      )}
+      <EmojiCellContext value={cellContext}>
+        {virtualized ? (
+          <Virtualizer layout={GridLayout} layoutOptions={virtualLayout}>
+            {grid}
+          </Virtualizer>
+        ) : (
+          grid
+        )}
+      </EmojiCellContext>
     </div>
   );
 }

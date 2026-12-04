@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { Button } from '../button/button.js';
 import { parseEmojiData } from './emoji-catalog.js';
 import { EmojiPickerTrigger } from './emoji-picker.js';
@@ -23,6 +24,9 @@ function Trigger({ isDisabled, onSelect }: { isDisabled: boolean; onSelect: () =
 }
 
 describe('EmojiPickerTrigger locking', { timeout: 15_000 }, () => {
+  // The grids are virtualized by default: a tall picker draws every emoji of the small sets.
+  beforeEach(() => stubElementSize(304, 4000));
+
   it.each(['pointer', 'keyboard'] as const)(
     'UIC-EMOJI-PICKER-3.1 closes an open picker for good when it turns disabled (%s)',
     async (opening) => {
