@@ -76,7 +76,7 @@ Verification: `src/components/field/field.test.tsx`
 
 ### UIC-FIELD-1.11 - Leaving the field
 
-With `commitOnBlur`, a field whose control commits on blur shall commit its value once focus leaves the field (UIC-FIELD-1.9), not when focus moves from the control to the field's own buttons, so Tab from an edited control reaches the restore button (given `showRestoreButton`) and the field stays dirty until focus leaves it. A focused part that unmounts (a restore button once the value is clean) moves focus to the control, so keyboard focus never falls to the page. `commitOnBlur` is the control's choice: it is not one of the props a control takes from its caller (`FieldLayoutProps`). The library's text field, number field, pin input, JSON editor, rich text editor, signature pad (typed name) and color field (typed color) commit this way.
+With `commitOnBlur`, a field whose control commits on blur shall commit its value once focus leaves the field (UIC-FIELD-1.9), not when focus moves from the control to the field's own buttons, so Tab from an edited control reaches the restore button (given `showRestoreButton`) and the field stays dirty until focus leaves it. A focused part that unmounts (a restore button once the value is clean) moves focus to the control, so keyboard focus never falls to the page. `commitOnBlur` is the control's choice: it is not one of the props a control takes from its caller (`FieldLayoutProps`). The library's text field, number field, pin input, JSON editor, rich text editor, signature pad (typed name) and color field (typed color) commit this way; the date-time field commits typed dates on leaving too (UIC-DATE-TIME-FIELD-1.3).
 
 Implementation: `src/components/field/field.tsx`, `src/components/field/field-focus.ts`, `src/components/field/field-control.ts`
 Verification: `src/components/field/field-focus.test.tsx`, `src/components/code-editor/code-json.test.tsx`, `src/components/rich-text-editor/rich-text-editor.test.tsx`, `src/components/signature-pad/signature-pad.test.tsx`, `src/components/color-field/color-field-entry.test.tsx`, `e2e/text-field.spec.ts`, `e2e/pin-input.spec.ts`, `e2e/number-field.spec.ts`, `e2e/code-json.spec.ts`, `e2e/rich-text-editor.spec.ts`, `e2e/signature-pad.spec.ts`, `e2e/color-field.spec.ts`
@@ -113,7 +113,7 @@ Verification: `src/components/field/field-state.test.tsx`
 
 ### UIC-FIELD-2.3 - Dirty state
 
-A field shall be dirty while its value differs from its committed value by structure (key order and object identity do not count; dates, including those made in another same-origin window, compare by their instant, and all invalid dates are equal; big integers compare by value; null, NaN, positive infinity and negative infinity are distinct values; any other object that is not an array or a plain object, such as a class instance, a `Map`, a `Set` or a `File`, is equal only to itself) and publish `data-dirty` on its root. A read-only or disabled field is never dirty.
+A field shall be dirty while its value differs from its committed value by structure (key order and object identity do not count; dates, including those made in another same-origin window, compare by their instant, and all invalid dates are equal; big integers compare by value; null, NaN, positive infinity and negative infinity are distinct values; any other object that is not an array or a plain object, such as a class instance, a `Map`, a `Set` or a `File`, and any function, whatever its source text, is equal only to itself; a value that holds itself is compared up to the point it comes back to, without recursing forever) and publish `data-dirty` on its root. A read-only or disabled field is never dirty.
 
 Values are compared as immutable data: an object or array value is read once, however often it is compared, so a large value costs one walk per change; a value changed in place is not seen as changed. A control may give its own comparison (`useFieldState`'s second argument, a `FieldValueContract`, or `isEqual` in `useFieldControl`'s options), which the field then uses for dirty state, history, actions, commits, external errors and the asynchronous check, so a control with large values, such as a document, compares them by the parts they share instead of walking them whole.
 
@@ -275,7 +275,7 @@ Verification: `src/components/field/field-undo.test.tsx`, `e2e/field.spec.ts`
 
 ### UIC-FIELD-5.3 - Undo registry
 
-Each mounted field shall register its undo on its root element. `getFieldUndo(element)` returns the undo of the nearest field at or above `element` (`canUndo`, `canRedo`, `undo()`, `redo()`), or `null` outside any field, so a host's shortcut handler passes the focused element and changes only that field. No event reaches the other fields.
+Each mounted field shall register its undo on its root element. `getFieldUndo(element)` returns the undo of the nearest field at or above `element` (`canUndo`, `canRedo`, `undo()`, `redo()`), or `null` outside any field, so a host's shortcut handler passes the focused element and changes only that field. No event reaches the other fields. A field registers once for its life: `getFieldUndo` returns the same object across its renders, which always reads its latest history.
 
 Implementation: `src/components/field/field-undo.ts`, `src/components/field/field-root.ts`, `src/components/field/field.tsx`
 Verification: `src/components/field/field-undo.test.tsx`, `e2e/field.spec.ts`
@@ -305,7 +305,7 @@ Verification: `src/components/field/field-menu.test.tsx`
 
 ### UIC-FIELD-6.3 - Opening
 
-The field menu shall open as the field's context menu: a secondary click, long touch, Shift+F10 or the Context Menu key anywhere in the field: its label, the space around its parts, its adornments and buttons, and its control, the text of a text input, text area or editable content included (the field's target sets `opensInsideText`). Opening it from the control's text keeps the caret and selection, does not commit an unfinished draft, and returns focus to the control on close. A field inside another field's target opens only its own menu. It is named by the provider string `fieldActions` from the label (`<label> actions`).
+The field menu shall open as the field's context menu: a secondary click, long touch, Shift+F10 or the Context Menu key anywhere in the field: its label, the space around its parts, its adornments and buttons, and its control, the text of a text input, text area or editable content included (the field's target sets `opensInsideText`). Opening it from the control's text keeps the caret and selection, does not commit an unfinished draft, and returns focus to the control on close. A field inside another field's target opens only its own menu. It is named by the provider string `fieldActions` from the label (`<label> actions`). A field mounts its menu only once the menu first opens, so a field that is never asked for it renders no menu.
 
 Implementation: `src/components/field/field-menu.tsx`, `src/components/field/field.tsx`, `src/core/strings.ts`
 Verification: `src/components/field/field-menu.test.tsx`, `e2e/field.spec.ts`

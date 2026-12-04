@@ -1,10 +1,12 @@
 'use client';
 
+import { useCallback, useRef } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   Field,
   type FieldInputProps,
@@ -17,7 +19,7 @@ import type {
   DateTimeFieldCalendarPaging,
   DateTimeFieldVisibleMonths,
 } from './calendar-grid.js';
-import { createDateUnavailableCheck } from './date-states.js';
+import { createDateUnavailableCheck, useUnavailableValueCheck } from './date-states.js';
 import type { DateTimeFieldPreset } from './date-time-calendar.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 import { DateFormInputs, toEndpointErrorSources } from './date-time-form.js';
@@ -37,7 +39,6 @@ import {
   findBoundIssue,
   formatDateValue,
   isReadableValue,
-  isUnavailableValue,
   normalizeDateValue,
   toSingleMode,
 } from './date-values.js';
@@ -129,6 +130,7 @@ function useDateCheck(
 ) {
   const strings = useUiStrings();
   const { locale } = useLocale();
+  const isUnavailable = useUnavailableValueCheck(props, mode, options);
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
       return { severity: 'error', message: strings.dateUnreadable };
@@ -144,13 +146,36 @@ function useDateCheck(
         issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
       return { severity: 'error', message };
     }
-    const isDateUnavailable = createDateUnavailableCheck(props);
-    const { rangeAvailability } = props;
-    if (isUnavailableValue(value, mode, { ...options, isDateUnavailable, rangeAvailability })) {
+    if (isUnavailable(value)) {
       return { severity: 'error', message: strings.dateUnavailable };
     }
     return null;
   };
+}
+
+/**
+ * Commits the value when the field would take it: not while a segment group is typed in part (its
+ * draft issue), nor while the value is unreadable, out of bounds or on an unavailable date. A typed
+ * value waits for this until Enter or leaving the field. `state` is the field's state as the pickers
+ * take it, noting the draft they report.
+ */
+function useTypedCommit<T>(state: FieldState<T>, check: (value: T) => FieldIssue | null) {
+  const hasDraft = useRef(false);
+  const { setDraftIssue } = state;
+  const reportDraft = useCallback(
+    (issue: FieldIssue | null) => {
+      hasDraft.current = issue !== null;
+      setDraftIssue(issue);
+    },
+    [setDraftIssue],
+  );
+  const latest = useLatest({ state, check });
+  const finish = useCallback(() => {
+    const current = latest.current;
+    if (hasDraft.current || current.check(current.state.value)) return;
+    current.state.commit();
+  }, [latest]);
+  return { state: { ...state, setDraftIssue: reportDraft }, finish };
 }
 
 function toSettings(
@@ -217,6 +242,8 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
       : null;
   const Control = controls[mode];
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
+  const entry = useTypedCommit(state, check);
+  const type = (typed: DateFieldValue) => state.setValue(normalize(typed) as DateTimeFieldValue<M>);
   const pick = (picked: DateFieldValue) => {
     const value = normalize(picked);
     state.setValue(value as DateTimeFieldValue<M>);
@@ -227,6 +254,10 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
       {...field}
       {...hooks.root({ className: field.className, props: field, data: { mode } })}
       state={state}
+      onLeave={() => {
+        entry.finish();
+        props.onLeave?.();
+      }}
     >
       {(control) => (
         <>
@@ -235,7 +266,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             defaultOpen={props.defaultOpen}
             onOpenChange={props.onOpenChange}
             control={control}
-            state={state}
+            state={entry.state}
             mode={mode}
             bounds={props}
             settings={toSettings(
@@ -245,6 +276,8 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             )}
             previous={previous}
             onPick={pick}
+            onType={type}
+            onFinish={entry.finish}
           />
           <DateFormInputs value={state.value} names={props} isDisabled={state.isDisabled} />
         </>

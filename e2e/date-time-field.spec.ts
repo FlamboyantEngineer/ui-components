@@ -182,6 +182,32 @@ test.describe('Date Time Field lab', () => {
     );
   });
 
+  test('UIC-DATE-TIME-FIELD-1.3 commits a typed date once, on Enter or when focus leaves the field', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('date-time-field');
+    const bounded = field(page, 'bounded');
+    const commits = page.locator('[data-lab-output="Commits"]');
+    const day = bounded.getByRole('spinbutton', { name: /^day/ });
+    await day.focus();
+    await page.keyboard.type('20');
+    await expect(day).toHaveText('20');
+    await expect(bounded).toHaveAttribute('data-dirty', 'true');
+    await expect(committed(page)).toHaveText('"2026-04-13"');
+    await page.keyboard.press('Enter');
+    await expect(committed(page)).toHaveText('"2026-04-20"');
+    await expect(commits).toHaveText('1');
+    await day.focus();
+    await page.keyboard.type('2');
+    await page.keyboard.type('1');
+    await expect(day).toHaveText('21');
+    await expect(commits).toHaveText('1');
+    await page.mouse.click(5, 5);
+    await expect(committed(page)).toHaveText('"2026-04-21"');
+    await expect(commits).toHaveText('2');
+  });
+
   test('UIC-FIELD-4.1 UIC-DATE-TIME-FIELD-1.4 reaches the restore button of an uncommitted value by Tab', async ({
     page,
     lab,

@@ -155,6 +155,10 @@ describe('DateTimeField field', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
     await user.keyboard('2026');
+    expect(onChange).toHaveBeenLastCalledWith('2026-05-14');
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.keyboard('{Enter}');
+    expect(onCommit).toHaveBeenCalledTimes(1);
     expect(onCommit).toHaveBeenLastCalledWith('2026-05-14');
     unmount();
     const time = vi.fn();
@@ -162,7 +166,7 @@ describe('DateTimeField field', () => {
       <DateTimeField label="At" mode="time" defaultValue="09:00" onCommit={time} />,
     );
     act(() => segment(/^hour/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(time).toHaveBeenLastCalledWith('10:00');
     unmountSecond();
     const instant = vi.fn();
@@ -175,8 +179,76 @@ describe('DateTimeField field', () => {
       />,
     );
     act(() => segment(/^minute/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(instant).toHaveBeenLastCalledWith('2026-04-13T13:46');
+  });
+
+  it('UIC-DATE-TIME-FIELD-1.3 commits a typed date once, when focus leaves the field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const onLeave = vi.fn();
+    renderInLocale(
+      <>
+        <DateTimeField
+          label="Due"
+          defaultValue="2026-03-04"
+          onChange={onChange}
+          onCommit={onCommit}
+          onLeave={onLeave}
+        />
+        <button type="button">Next</button>
+      </>,
+    );
+    act(() => segment(/^month/).focus());
+    await user.keyboard('02151999');
+    expect(onChange.mock.calls.map(([value]: unknown[]) => value)).toEqual([
+      '2026-02-04',
+      '2026-02-01',
+      '2026-02-15',
+      '0001-02-15',
+      '0019-02-15',
+      '0199-02-15',
+      '1999-02-15',
+    ]);
+    expect(onCommit).not.toHaveBeenCalled();
+    // Tab moves between the field's own parts first: that is not leaving it.
+    await user.tab();
+    expect(onCommit).not.toHaveBeenCalled();
+    act(() => screen.getByRole('button', { name: 'Next' }).focus());
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith('1999-02-15');
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-DATE-TIME-FIELD-1.3 commits nothing on leave while a segment group is typed in part', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    renderInLocale(
+      <>
+        <DateTimeField label="Due" onCommit={onCommit} />
+        <button type="button">Next</button>
+      </>,
+    );
+    act(() => segment(/^month/).focus());
+    await user.keyboard('0215');
+    await user.keyboard('{Enter}');
+    act(() => screen.getByRole('button', { name: 'Next' }).focus());
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(screen.getByText('Finish entering the date.')).toBeInTheDocument();
+  });
+
+  it('UIC-DATE-TIME-FIELD-1.3 commits a calendar pick at once, without waiting for focus to leave', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    renderInLocale(<DateTimeField label="Due" defaultValue="2026-04-13" onCommit={onCommit} />);
+    act(() => segment(/^day/).focus());
+    await user.keyboard('{ArrowUp}');
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Calendar/ }));
+    await user.click(screen.getByRole('button', { name: /April 20/ }));
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith('2026-04-20');
   });
 
   it('UIC-DATE-TIME-FIELD-1.2 keeps a four-digit year through a segment edit of an early date-time', async () => {
@@ -193,7 +265,7 @@ describe('DateTimeField field', () => {
       />,
     );
     act(() => segment(/^minute/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('0099-04-20T12:31');
     expect(onCommit).toHaveBeenLastCalledWith('0099-04-20T12:31');
     expect(segment(/^minute/)).toHaveAttribute('aria-valuenow', '31');
@@ -212,7 +284,7 @@ describe('DateTimeField field', () => {
       />,
     );
     act(() => segment(/^day/).focus());
-    await user.keyboard('{ArrowUp}{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}{ArrowUp}{Enter}');
     expect(segment(/^day/)).toHaveTextContent('30');
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(onCommit).toHaveBeenCalledWith('2026-04-29');
@@ -388,7 +460,7 @@ describe('DateTimeField field', () => {
       />,
     );
     act(() => segment(/^day/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-14');
     await user.keyboard('{Control>}z{/Control}');
     expect(segment(/^day/)).toHaveTextContent('13');
