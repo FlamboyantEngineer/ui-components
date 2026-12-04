@@ -13,6 +13,8 @@ import { segmentedChoiceHooks as hooks } from './segmented-choice-hooks.js';
 
 interface SegmentProps {
   option: SegmentedChoiceOption;
+  /** Leaves Tab to the picked segment of a single choice; arrow keys still reach this one. */
+  isOutOfTabOrder: boolean;
   size: ControlSize;
   iconOnly: boolean;
   countMax: number;
@@ -32,6 +34,7 @@ function resolveSegmentCount(
 
 export function Segment({
   option,
+  isOutOfTabOrder,
   size,
   iconOnly,
   countMax,
@@ -52,6 +55,7 @@ export function Segment({
     <ToggleButton
       id={option.value}
       isDisabled={option.isDisabled}
+      excludeFromTabOrder={isOutOfTabOrder}
       aria-label={showsIconOnly ? name : undefined}
       {...hooks.slot('segment', { value: option.value })}
     >

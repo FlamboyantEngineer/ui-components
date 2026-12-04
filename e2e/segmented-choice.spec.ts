@@ -32,7 +32,7 @@ test.describe('Segmented Choice lab', () => {
     expect((await day.boundingBox())?.width).toBe(before);
   });
 
-  test('UIC-SEGMENTED-CHOICE-2.1 UIC-SEGMENTED-CHOICE-3.4 moves focus with arrows and picks with Space', async ({
+  test('UIC-SEGMENTED-CHOICE-2.1 UIC-SEGMENTED-CHOICE-3.4 picks with the arrows, as a radio group', async ({
     page,
     lab,
   }) => {
@@ -45,12 +45,13 @@ test.describe('Segmented Choice lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(week).toBeFocused();
     await expect(week).toHaveAttribute('data-focus-visible', 'true');
+    await expect(week).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('ArrowRight');
     await expect(month).toBeFocused();
-    await expect(month).toHaveAttribute('aria-checked', 'false');
-    await page.keyboard.press('Space');
     await expect(month).toHaveAttribute('aria-checked', 'true');
     await expect(week).toHaveAttribute('aria-checked', 'false');
+    await page.keyboard.press('Space');
+    await expect(month).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Tab');
     expect(await group.evaluate((node) => node.contains(document.activeElement))).toBe(false);
     await month.hover();
