@@ -33,6 +33,7 @@ async function width(locator: Locator): Promise<number> {
   return rect.width;
 }
 
+const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
 test.describe('Select Field lab', () => {
   test('UIC-SELECT-FIELD-1.2 UIC-SELECT-FIELD-1.3 accepts a remote empty-text ID as a required choice', async ({
     page,
@@ -165,13 +166,11 @@ test.describe('Select Field lab', () => {
     await demo.getByRole('button', { name: 'Retain original memberships' }).click();
     await expect(preview).toHaveText(original);
   });
-
   test('UIC-SELECT-FIELD-2.3 UIC-FIELD-1.13 places the saved value inline or stacked without overlap', async ({
     page,
     lab,
   }) => {
     await lab.open('select-field');
-    const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
     const changeCell = (edit: string, change: string) =>
       page.locator(`${familySelector('list')} ${cellSelector(`edit=${edit} change=${change}`)}`);
     for (const edit of ['changed', 'emptied', 'long']) {

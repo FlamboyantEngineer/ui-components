@@ -530,10 +530,10 @@ describe('Outline', () => {
     expect(toggle('Terms')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  const outline = (expandedKeys: string[]) => (
+    <Outline headings={headings} expandedKeys={expandedKeys} />
+  );
   it('UIC-OUTLINE-4.1 moves focus to the shown ancestor when the host collapses it', () => {
-    const outline = (expandedKeys: string[]) => (
-      <Outline headings={headings} expandedKeys={expandedKeys} />
-    );
     const { rerender } = render(outline(['intro', 'terms', 'design']));
     act(() => screen.getByRole('link', { name: 'Abbreviations' }).focus());
     rerender(outline(['terms', 'design']));

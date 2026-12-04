@@ -180,28 +180,27 @@ describe('Tree loading children', () => {
 /** Lets the hook's requests start, a microtask after `load`. */
 const settled = () => act(() => Promise.resolve());
 
+function setup() {
+  const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
+  const onLoad = vi.fn(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        requests.push({ resolve, reject });
+      }),
+  );
+  const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
+  const view = renderHook(({ isListed }) => useTreeLoads(onLoad, isListed), {
+    initialProps: { isListed: listedWith(['branch']) },
+  });
+  const list = (keys: Key[]) => view.rerender({ isListed: listedWith(keys) });
+  const request = (index: number) => {
+    const entry = requests[index];
+    if (!entry) throw new Error(`no request ${String(index)}`);
+    return entry;
+  };
+  return { view, onLoad, list, request };
+}
 describe('Tree loads of branches that leave the items', () => {
-  function setup() {
-    const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
-    const onLoad = vi.fn(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          requests.push({ resolve, reject });
-        }),
-    );
-    const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
-    const view = renderHook(({ isListed }) => useTreeLoads(onLoad, isListed), {
-      initialProps: { isListed: listedWith(['branch']) },
-    });
-    const list = (keys: Key[]) => view.rerender({ isListed: listedWith(keys) });
-    const request = (index: number) => {
-      const entry = requests[index];
-      if (!entry) throw new Error(`no request ${String(index)}`);
-      return entry;
-    };
-    return { view, onLoad, list, request };
-  }
-
   it.each(['resolve', 'reject'] as const)(
     'UIC-TREE-2.4 ignores a request that settles (%s) while its branch is gone',
     async (outcome) => {

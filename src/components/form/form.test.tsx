@@ -35,6 +35,19 @@ function OrderForm(props: Omit<FormProps, 'children'>) {
 
 const prevent = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
 
+/** A page form whose one required field stays empty, around `children`. */
+function PageForm({
+  children,
+  ...props
+}: Omit<FormProps, 'children'> & { children: React.ReactNode }) {
+  return (
+    <Form aria-label="Page" validationBehavior="aria" {...props}>
+      <TextField label="Title" isRequired />
+      {children}
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
 describe('Form', () => {
   it('UIC-FORM-1.1 renders a form with its hooks and props', () => {
     const { container } = render(
@@ -301,22 +314,7 @@ describe('Form', () => {
     expect(screen.getByRole('status')).toHaveTextContent(`${count} errors`);
     expect(compare.mock.calls.length).toBeLessThan(bound);
   });
-
   describe('UIC-FORM-1.8 where its fields end', () => {
-    /** A page form whose one required field stays empty, around `children`. */
-    function PageForm({
-      children,
-      ...props
-    }: Omit<FormProps, 'children'> & { children: React.ReactNode }) {
-      return (
-        <Form aria-label="Page" validationBehavior="aria" {...props}>
-          <TextField label="Title" isRequired />
-          {children}
-          <button type="submit">Save</button>
-        </Form>
-      );
-    }
-
     it('ignores the submit of a form in a dialog it opened', async () => {
       const user = userEvent.setup();
       const onSubmit = vi.fn(prevent);

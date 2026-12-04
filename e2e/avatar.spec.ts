@@ -1,5 +1,16 @@
 import { expect, familySelector, matrix, matrixCell, test } from './fixtures.js';
 
+const offCentre = (cell: ReturnType<typeof matrixCell>) =>
+  cell.locator('.ui-avatar__surface').evaluate((surface) => {
+    const glyph = surface.querySelector('.ui-avatar__glyph');
+    if (!glyph) return Number.POSITIVE_INFINITY;
+    const outer = surface.getBoundingClientRect();
+    const inner = glyph.getBoundingClientRect();
+    return Math.max(
+      Math.abs(inner.left + inner.width / 2 - (outer.left + outer.width / 2)),
+      Math.abs(inner.top + inner.height / 2 - (outer.top + outer.height / 2)),
+    );
+  });
 test.describe('Avatar lab', () => {
   test('UIC-AVATAR-1.1 UIC-AVATAR-2.1 draws pictures, initials and group glyphs at every size', async ({
     page,
@@ -152,23 +163,11 @@ test.describe('Avatar lab', () => {
       }).locator('.ui-avatar'),
     ).toHaveAttribute('data-shape', 'square');
   });
-
   test('UIC-AVATAR-1.1 centres the group glyph in every size, shape, variant and card trigger', async ({
     page,
     lab,
   }) => {
     await lab.open('avatar');
-    const offCentre = (cell: ReturnType<typeof matrixCell>) =>
-      cell.locator('.ui-avatar__surface').evaluate((surface) => {
-        const glyph = surface.querySelector('.ui-avatar__glyph');
-        if (!glyph) return Number.POSITIVE_INFINITY;
-        const outer = surface.getBoundingClientRect();
-        const inner = glyph.getBoundingClientRect();
-        return Math.max(
-          Math.abs(inner.left + inner.width / 2 - (outer.left + outer.width / 2)),
-          Math.abs(inner.top + inner.height / 2 - (outer.top + outer.height / 2)),
-        );
-      });
     const cells = [
       ...['xs', 'sm', 'md', 'lg', 'fill'].flatMap((size) =>
         ['filled', 'outlined'].map((variant) => `content=group variant=${variant} size=${size}`),

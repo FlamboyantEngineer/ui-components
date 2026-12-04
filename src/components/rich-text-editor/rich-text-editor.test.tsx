@@ -596,21 +596,21 @@ describe('RichTextEditor', () => {
     expect(value()?.content?.[0]?.content?.[0]?.text).toBe('Pick pears now');
   });
 
+  function Controlled() {
+    const [value, setValue] = useState(note);
+    return (
+      <>
+        <RichTextEditor label="Notes" value={value} onChange={setValue}>
+          <ViewProbe />
+        </RichTextEditor>
+        <button type="button" onClick={() => setValue(sampleDocument)}>
+          Load
+        </button>
+      </>
+    );
+  }
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-FIELD-5.3 keeps one history for edits, outside changes and the field undo', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState(note);
-      return (
-        <>
-          <RichTextEditor label="Notes" value={value} onChange={setValue}>
-            <ViewProbe />
-          </RichTextEditor>
-          <button type="button" onClick={() => setValue(sampleDocument)}>
-            Load
-          </button>
-        </>
-      );
-    }
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
@@ -866,6 +866,10 @@ describe('RichTextEditor', () => {
     expect(seen.current?.run(bold)).toBe(false);
   });
 
+  const submitted = () =>
+    JSON.parse(
+      String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
+    ) as RichTextDocument;
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the root attributes with the document, as one undo step', async () => {
     const user = userEvent.setup();
     const schema = createRichTextSchema({
@@ -897,10 +901,6 @@ describe('RichTextEditor', () => {
         </form>
       );
     }
-    const submitted = () =>
-      JSON.parse(
-        String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
-      ) as RichTextDocument;
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(submitted()).toEqual(revision(2, 'abc'));

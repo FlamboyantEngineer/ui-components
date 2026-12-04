@@ -291,12 +291,12 @@ test('UIC-MEASUREMENT-2.2 switching from the client to the border box rereads th
   expect(latest()).toEqual({ width: 104, height: 24 });
 });
 
+function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  sizes.push(useElementSize(element));
+  return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
+}
 test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts and reset when replaced', async () => {
-  function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
-    const [element, setElement] = useState<HTMLDivElement | null>(null);
-    sizes.push(useElementSize(element));
-    return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
-  }
   const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>

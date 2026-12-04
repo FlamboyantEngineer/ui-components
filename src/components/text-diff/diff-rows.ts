@@ -199,13 +199,13 @@ export function countChanges(blocks: readonly DiffBlock[]) {
 
 /** The rows of a unified diff: removed lines before added ones, unchanged runs folded. */
 export function createUnifiedRows(blocks: readonly DiffBlock[], options: FoldOptions) {
+  const line = (change: number | null) => (entry: DiffLine) => ({
+    kind: 'line' as const,
+    key: entry.id,
+    line: entry,
+    change,
+  });
   return blocks.flatMap((block): UnifiedRow[] => {
-    const line = (change: number | null) => (entry: DiffLine) => ({
-      kind: 'line' as const,
-      key: entry.id,
-      line: entry,
-      change,
-    });
     if (block.kind === 'change') return [...block.removed, ...block.added].map(line(block.change));
     const { head, hidden, tail } = foldLines(block, blocks, options);
     return [...head.map(line(null)), ...toFoldRow(block.index, hidden), ...tail.map(line(null))];
@@ -214,6 +214,13 @@ export function createUnifiedRows(blocks: readonly DiffBlock[], options: FoldOpt
 
 /** The rows of a split diff: each change's lines side by side, unchanged runs folded. */
 export function createSplitRows(blocks: readonly DiffBlock[], options: FoldOptions) {
+  const line = (entry: DiffLine): SplitLineRow => ({
+    kind: 'line',
+    key: entry.id,
+    old: entry,
+    new: entry,
+    change: null,
+  });
   return blocks.flatMap((block): SplitRow[] => {
     if (block.kind === 'change') {
       const length = Math.max(block.removed.length, block.added.length);
@@ -229,13 +236,6 @@ export function createSplitRows(blocks: readonly DiffBlock[], options: FoldOptio
         };
       });
     }
-    const line = (entry: DiffLine): SplitLineRow => ({
-      kind: 'line',
-      key: entry.id,
-      old: entry,
-      new: entry,
-      change: null,
-    });
     const { head, hidden, tail } = foldLines(block, blocks, options);
     return [...head.map(line), ...toFoldRow(block.index, hidden), ...tail.map(line)];
   });
