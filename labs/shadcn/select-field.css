@@ -19,8 +19,10 @@
 }
 
 .ui-select-field__trigger {
+  /* The reference sheet counts this padding in the trigger's width, so the widest name fits. */
+  --ref-select-field-trigger-start: 10px;
   padding-block: 0;
-  padding-inline: 10px 8px;
+  padding-inline: var(--ref-select-field-trigger-start) 8px;
 }
 
 .ui-select-field__native {
