@@ -52,6 +52,20 @@ export function TableExpandButton({
   );
 }
 
+/**
+ * Whether a column's cells can hold a control that takes focus: drawn content or an editor. Its
+ * other cells are text and skip the cell element that hands focus from a control to the grid. A
+ * column that sets `allowsEditing`, even to false, keeps the element, so turning editing off keeps
+ * the cells mounted.
+ */
+function canHoldControls(column: TableColumn<never>): boolean {
+  return (
+    column.renderCell !== undefined ||
+    column.renderEditor !== undefined ||
+    column.allowsEditing !== undefined
+  );
+}
+
 /** One data cell: its drag handle, expand button, value or editor, and range marks. */
 export function TableDataCell<T extends TableRow>(props: {
   row: T;
@@ -70,10 +84,20 @@ export function TableDataCell<T extends TableRow>(props: {
         ...measuredProperty('table-level', String(level)),
       })
     : pinStyle;
+  const hasHandle =
+    model.isReorderable && isFirst && (!model.hideFixedHandles || model.isMovable(row));
+  // Plain content is one element made here, so React skips it when React Aria draws the cell again.
+  const content = isEditing ? (
+    <TableCellEditorView row={row} column={column} editing={model.editing} />
+  ) : (
+    <TableCellContent row={row} column={column as TableColumn<TableRow>} />
+  );
   return (
     <Cell
       style={style}
-      render={renderCellElement(model.structure.isVirtualized)}
+      render={
+        canHoldControls(column) ? renderCellElement(model.structure.isVirtualized) : undefined
+      }
       {...hooks.slot('cell', {
         kind: 'data',
         align: column.align ?? 'start',
@@ -83,22 +107,20 @@ export function TableDataCell<T extends TableRow>(props: {
         editing: isEditing,
       })}
     >
-      {(values) => (
-        <>
-          {model.isReorderable && isFirst && (!model.hideFixedHandles || model.isMovable(row)) ? (
-            <DragHandle
-              className={hooks.slotClass('drag-handle')}
-              isDisabled={!model.isMovable(row)}
-            />
-          ) : null}
-          {isTree ? <TableExpandButton {...values} /> : null}
-          {isEditing ? (
-            <TableCellEditorView row={row} column={column} editing={model.editing} />
-          ) : (
-            <TableCellContent row={row} column={column as TableColumn<TableRow>} />
-          )}
-        </>
-      )}
+      {hasHandle || isTree
+        ? (values) => (
+            <>
+              {hasHandle ? (
+                <DragHandle
+                  className={hooks.slotClass('drag-handle')}
+                  isDisabled={!model.isMovable(row)}
+                />
+              ) : null}
+              {isTree ? <TableExpandButton {...values} /> : null}
+              {content}
+            </>
+          )
+        : content}
     </Cell>
   );
 }
