@@ -71,19 +71,20 @@ function Probes() {
   );
 }
 
-function setup(initial: UiProviderProps) {
-  const tree = (props: UiProviderProps) => (
-    <UiProvider renderLink={countingAnchor}>
-      <UiProvider {...props}>
-        <Probes />
-      </UiProvider>
+const providerTree = (props: UiProviderProps) => (
+  <UiProvider renderLink={countingAnchor}>
+    <UiProvider {...props}>
+      <Probes />
     </UiProvider>
-  );
-  const view = render(tree(initial));
+  </UiProvider>
+);
+
+function setup(initial: UiProviderProps) {
+  const view = render(providerTree(initial));
   /** Renders the inner provider with `props`, returning which probes rendered again. */
   const change = (props: UiProviderProps): Service[] => {
     for (const probe of Object.values(renders)) probe.mockClear();
-    view.rerender(tree(props));
+    view.rerender(providerTree(props));
     return (Object.keys(renders) as Service[]).filter((key) => renders[key].mock.calls.length > 0);
   };
   return { change };

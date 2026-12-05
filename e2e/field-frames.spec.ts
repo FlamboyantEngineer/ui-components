@@ -54,12 +54,16 @@ for (const { lab: name, frame, focus } of frames) {
         };
         tokens.remove();
 
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const isDisabled = (element: Element) => element.closest('[data-disabled]') !== null;
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const isReadOnly = (element: Element) => element.closest('[data-readonly]') !== null;
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const isMarked = (element: Element) =>
           element.closest(
             "[data-validation='invalid'], [data-validation='warning'], [data-invalid], [data-dirty], [data-pending]",
           ) !== null;
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const style = (element: Element | undefined): FrameStyle | null => {
           if (!element) return null;
           const computed = getComputedStyle(element);

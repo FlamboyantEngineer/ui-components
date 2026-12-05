@@ -54,6 +54,19 @@ function handle() {
 // Each paragraph 20px tall with a 10px gap, from the viewport's top.
 const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
 
+const notesEditor = (isReadOnly: boolean) => (
+  <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
+    <ViewProbe />
+    <BlockHandle />
+  </RichTextEditor>
+);
+
+const bodyEditor = (controls?: { grip: boolean; menu: boolean }) => (
+  <RichTextEditor label="Body" defaultValue={blocks}>
+    {controls ? <BlockHandle {...controls} /> : null}
+  </RichTextEditor>
+);
+
 describe('BlockHandle', () => {
   it('UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-11.2 sits beside the block holding the selection while the document has focus', () => {
     const { container } = renderHandle();
@@ -232,41 +245,30 @@ describe('BlockHandle', () => {
     expect(value()?.content?.map((block) => block.type)).toEqual(['heading', 'heading', 'heading']);
   });
 
-  const editor = (isReadOnly: boolean) => (
-    <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
-      <ViewProbe />
-      <BlockHandle />
-    </RichTextEditor>
-  );
   it('UIC-RICH-TEXT-EDITOR-4.1 UIC-RICH-TEXT-EDITOR-9.3 dismisses an open block menu when the editor locks', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(editor(false));
+    const { rerender } = render(notesEditor(false));
     selectRange(2);
     await user.click(screen.getByRole('button', { name: 'Block actions' }));
     expect(await screen.findByRole('menu')).toBeInTheDocument();
-    rerender(editor(true));
+    rerender(notesEditor(true));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    rerender(editor(false));
+    rerender(notesEditor(false));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.4 sizes the gutter for the configured controls and releases it', () => {
-    const editor = (controls?: { grip: boolean; menu: boolean }) => (
-      <RichTextEditor label="Body" defaultValue={blocks}>
-        {controls ? <BlockHandle {...controls} /> : null}
-      </RichTextEditor>
-    );
-    const { rerender } = render(editor({ grip: true, menu: true }));
+    const { rerender } = render(bodyEditor({ grip: true, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'both');
-    rerender(editor({ grip: true, menu: false }));
+    rerender(bodyEditor({ grip: true, menu: false }));
     expect(surface()).toHaveAttribute('data-gutter', 'grip');
-    rerender(editor({ grip: false, menu: true }));
+    rerender(bodyEditor({ grip: false, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'menu');
-    rerender(editor({ grip: false, menu: false }));
+    rerender(bodyEditor({ grip: false, menu: false }));
     expect(surface()).not.toHaveAttribute('data-gutter');
-    rerender(editor({ grip: true, menu: true }));
+    rerender(bodyEditor({ grip: true, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'both');
-    rerender(editor());
+    rerender(bodyEditor());
     expect(surface()).not.toHaveAttribute('data-gutter');
   });
 

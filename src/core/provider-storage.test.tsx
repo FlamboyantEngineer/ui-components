@@ -84,6 +84,7 @@ describe('persistent state ownership', () => {
         </button>
       );
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Counter, a component local to this test (a JSX use the rule does not count)
     function Example() {
       const [key, setKey] = useState('first');
       return (

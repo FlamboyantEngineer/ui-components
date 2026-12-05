@@ -30,12 +30,13 @@ function pendingLoader(name: string, pending: Map<string, (page: Page) => void>)
   );
 }
 
+const wordsField = (load: SelectFieldLoader | undefined) => (
+  <SelectField label="Words" options={[]} loadItems={load} minSearchLength={0} searchDelay={0} />
+);
+
 function renderField(loadItems: SelectFieldLoader | undefined) {
-  const field = (load: SelectFieldLoader | undefined) => (
-    <SelectField label="Words" options={[]} loadItems={load} minSearchLength={0} searchDelay={0} />
-  );
-  const view = render(field(loadItems));
-  return { replace: (next: SelectFieldLoader | undefined) => view.rerender(field(next)) };
+  const view = render(wordsField(loadItems));
+  return { replace: (next: SelectFieldLoader | undefined) => view.rerender(wordsField(next)) };
 }
 
 async function open() {

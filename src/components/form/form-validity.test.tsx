@@ -37,6 +37,8 @@ function SaveBar({ onSave }: { onSave: () => void }) {
   );
 }
 
+const verdictStatus = () => screen.getByRole('status', { name: 'Verdict' });
+
 function renderForm(fields: ReactNode, onSave = vi.fn(), onSubmit = vi.fn()) {
   const view = render(
     <UiProvider locale="en-US">
@@ -46,8 +48,7 @@ function renderForm(fields: ReactNode, onSave = vi.fn(), onSubmit = vi.fn()) {
       </Form>
     </UiProvider>,
   );
-  const verdict = () => screen.getByRole('status', { name: 'Verdict' });
-  return { ...view, verdict, onSave, onSubmit };
+  return { ...view, verdict: verdictStatus, onSave, onSubmit };
 }
 
 const segment = (name: RegExp) => screen.getAllByRole('spinbutton', { name })[0];

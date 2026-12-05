@@ -39,12 +39,18 @@ function search(text: string) {
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: text } });
 }
 
+const loadUnassigned: SelectFieldLoader = async (query) =>
+  'unassigned'.includes(query) ? [{ id: '', label: 'Unassigned' }] : [];
+
+const loadFreshLabels: SelectFieldLoader = async () => [
+  { id: 'a', label: 'Fresh label' },
+  { id: 'b', label: 'Blue', isDisabled: true },
+];
+
 describe('SelectField search', () => {
   it('UIC-SELECT-FIELD-1.2 UIC-SELECT-FIELD-1.3 UIC-SELECT-FIELD-5.3 distinguishes a remote empty-text id from the empty choice', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
-    const loadItems: SelectFieldLoader = async (query) =>
-      'unassigned'.includes(query) ? [{ id: '', label: 'Unassigned' }] : [];
     render(
       <Form aria-label="Choose a category" onSubmit={onSubmit}>
         <SelectField
@@ -53,7 +59,7 @@ describe('SelectField search', () => {
           name="category"
           emptyLabel="No selection"
           options={[]}
-          loadItems={loadItems}
+          loadItems={loadUnassigned}
           minSearchLength={0}
           searchDelay={0}
         />
@@ -107,10 +113,6 @@ describe('SelectField search', () => {
 
   it('UIC-SELECT-FIELD-5.3 draws the latest loaded version of an option in its row, trigger and chip', async () => {
     const user = userEvent.setup();
-    const loadItems: SelectFieldLoader = async () => [
-      { id: 'a', label: 'Fresh label' },
-      { id: 'b', label: 'Blue', isDisabled: true },
-    ];
     render(
       <SelectField
         label="Files"
@@ -120,7 +122,7 @@ describe('SelectField search', () => {
           { id: 'b', label: 'Blue' },
         ]}
         defaultValue={['b']}
-        loadItems={loadItems}
+        loadItems={loadFreshLabels}
         searchDelay={0}
       />,
     );

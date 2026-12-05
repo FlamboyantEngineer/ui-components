@@ -47,6 +47,8 @@ function advanceFrames(count: number) {
   }
 }
 
+const rowNamed = (name: string) => screen.getByRole('row', { name });
+
 function renderLists() {
   render(
     <div>
@@ -64,8 +66,7 @@ function renderLists() {
       </div>
     </div>,
   );
-  const row = (name: string) => screen.getByRole('row', { name });
-  return { row, arrived: row('Arrived') };
+  return { row: rowNamed, arrived: rowNamed('Arrived') };
 }
 describe('useFocusRequest', () => {
   it('UIC-STEP-LIST-EDITOR-4.2 focuses the requested element after the render that draws it', () => {

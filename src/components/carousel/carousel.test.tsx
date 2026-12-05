@@ -626,6 +626,7 @@ describe('Carousel', () => {
           </button>
         );
       }
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Counted, which records this test's mounts (a JSX use the rule does not count)
       const deck = (names: string[]) => (
         <Carousel aria-label="Deck" mountSlides="visited">
           {names.map((name) => (

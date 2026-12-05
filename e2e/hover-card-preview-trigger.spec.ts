@@ -56,6 +56,7 @@ test.describe('Preview Trigger lab', () => {
       const sentence = matrix(page, 'preview-trigger').locator(`[data-lab-sentence="${size}"]`);
       await expect(sentence.locator('[data-lab-inline-name]')).toHaveCount(3);
       const shifts = await sentence.evaluate((paragraph) => {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const charRects = (node: Text) =>
           Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];

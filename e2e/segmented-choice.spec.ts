@@ -336,6 +336,7 @@ test('UIC-SEGMENTED-CHOICE-1.3 keeps descenders and accents whole in labels and 
     // Inside the frame, away from its rounded corners, the drawing is the same with nothing clipped.
     const changed = await page.evaluate(
       async ({ first, second }) => {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const read = async (data: string) => {
           const image = new Image();
           image.src = `data:image/png;base64,${data}`;

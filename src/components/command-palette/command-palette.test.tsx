@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
@@ -64,14 +65,11 @@ function pressShortcut(init: KeyboardEventInit = { key: 'k', ctrlKey: true }) {
  * animation would, so a closed palette stays mounted while it leaves.
  */
 function stubExitAnimation() {
-  let end = () => {};
-  const finished = new Promise<void>((resolve) => {
-    end = resolve;
-  });
+  const exit = deferred();
   vi.stubGlobal('CSSTransition', class {});
-  Element.prototype.getAnimations = () => [new AnimationStub({ finished })];
+  Element.prototype.getAnimations = () => [new AnimationStub({ finished: exit.promise })];
   return {
-    end: () => end(),
+    end: () => exit.resolve(),
     restore: () => {
       Reflect.deleteProperty(Element.prototype, 'getAnimations');
       vi.unstubAllGlobals();

@@ -20,6 +20,7 @@ test('UIC-IMAGE-HOTSPOTS-1.2 keeps the canvas and hotspot steady when classic sc
   await expect(zoom).toHaveText('125%');
 
   const sizes = await canvas.evaluate(async (element) => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
     const frame = () =>
       new Promise((resolve) => {
         requestAnimationFrame(resolve);

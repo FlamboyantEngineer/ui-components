@@ -1,6 +1,7 @@
 import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
@@ -53,21 +54,12 @@ function png(name = 'signature.png', size = 64) {
   return new File([new Uint8Array(size)], name, { type: 'image/png' });
 }
 
-/** A promise and the function that settles it, for work that finishes when a test says so. */
-function deferred<T>() {
-  let settle: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((resolve) => {
-    settle = resolve;
-  });
-  return { promise, settle };
-}
-
 /** A clipboard whose reads each wait until the test hands them their image; set up after the user. */
 function stubClipboard() {
   const reads: Array<(file: Blob) => void> = [];
   const read = vi.fn(() => {
     const pending = deferred<Blob>();
-    reads.push(pending.settle);
+    reads.push(pending.resolve);
     return pending.promise.then((file) => [
       { types: ['image/png'], getType: () => Promise.resolve(file) },
     ]);
@@ -307,7 +299,7 @@ describe('SignaturePad image mode', () => {
     rerender(
       <SignaturePad label="Signature" modes={['image']} value={image} onCommit={onCommit} />,
     );
-    decoding.settle(undefined);
+    decoding.resolve(undefined);
     await settle();
     expect(onCommit).not.toHaveBeenCalled();
     const locking = deferred<undefined>();
@@ -324,7 +316,7 @@ describe('SignaturePad image mode', () => {
         onCommit={onCommit}
       />,
     );
-    locking.settle(undefined);
+    locking.resolve(undefined);
     await settle();
     expect(onCommit).not.toHaveBeenCalled();
   });

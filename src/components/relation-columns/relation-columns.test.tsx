@@ -56,12 +56,38 @@ function Recentring({ onPathChange }: { onPathChange: (path: RelationColumnsPath
 }
 
 const column = (name: string) => screen.getByRole('grid', { name });
+
+type Typed = { id: Key; title: string };
 const rowNames = (name: string) =>
   within(column(name))
     .queryAllByRole('row')
     .map((row) => row.querySelector('.ui-list-row-content__title')?.textContent ?? row.textContent);
 const crumbs = () =>
   [...document.querySelectorAll('.ui-relation-columns__path li')].map((crumb) => crumb.textContent);
+
+const walkTo = (downstream: string[]) => <Walk path={{ upstream: [], downstream }} />;
+
+const walkBesideButton = (downstream: string[]) => (
+  <>
+    <Walk path={{ upstream: [], downstream }} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
+const typedEntry = (id: Key): Typed => ({ id, title: `Item ${String(id)}` });
+
+const relatedTyped = (entry: Typed, direction: RelationDirection) =>
+  direction === 'downstream' && entry.id === 1 ? [typedEntry(2)] : [];
+
+const walkTyped = (id: Key) => (
+  <RelationColumns<Typed>
+    aria-label="Typed"
+    item={typedEntry(id)}
+    getRelated={relatedTyped}
+    getTextValue={(entry) => entry.title}
+    defaultPath={{ upstream: [], downstream: [2] }}
+  />
+);
 
 describe('RelationColumns', () => {
   it('UIC-RELATION-COLUMNS-1.4 names the trail by the caller labelling elements, or by its own name alone', () => {
@@ -201,23 +227,10 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-1.3 tells numeric and text item keys apart', () => {
-    type Typed = { id: Key; title: string };
-    const typed = (id: Key): Typed => ({ id, title: `Item ${String(id)}` });
-    const typedRelated = (entry: Typed, direction: RelationDirection) =>
-      direction === 'downstream' && entry.id === 1 ? [typed(2)] : [];
-    const walk = (id: Key) => (
-      <RelationColumns<Typed>
-        aria-label="Typed"
-        item={typed(id)}
-        getRelated={typedRelated}
-        getTextValue={(entry) => entry.title}
-        defaultPath={{ upstream: [], downstream: [2] }}
-      />
-    );
-    const { rerender } = render(walk(1));
+    const { rerender } = render(walkTyped(1));
     expect(crumbs()).toEqual(['Item 1', 'Item 2']);
-    rerender(walk('1'));
-    rerender(walk(1));
+    rerender(walkTyped('1'));
+    rerender(walkTyped(1));
     expect(crumbs()).toEqual(['Item 1']);
   });
 
@@ -295,14 +308,13 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-2.1 moves focus to the deepest column left when the path shortens', () => {
-    const walk = (downstream: string[]) => <Walk path={{ upstream: [], downstream }} />;
-    const { rerender } = render(walk(['spec']));
+    const { rerender } = render(walkTo(['spec']));
     act(() =>
       within(column('Downstream of Design 4'))
         .getByRole('row', { name: /Test 7/ })
         .focus(),
     );
-    rerender(walk([]));
+    rerender(walkTo([]));
     expect(screen.queryByRole('grid', { name: 'Downstream of Design 4' })).not.toBeInTheDocument();
     expect(
       within(column('Downstream of Requirement 12')).getByRole('row', { name: /Design 4/ }),
@@ -310,20 +322,14 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-2.1 leaves focus elsewhere when the path shortens', async () => {
-    const walk = (downstream: string[]) => (
-      <>
-        <Walk path={{ upstream: [], downstream }} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const { rerender } = render(walk(['spec']));
+    const { rerender } = render(walkBesideButton(['spec']));
     act(() =>
       within(column('Downstream of Design 4'))
         .getByRole('row', { name: /Test 7/ })
         .focus(),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
-    rerender(walk([]));
+    rerender(walkBesideButton([]));
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 

@@ -1,6 +1,7 @@
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
+import { deferred } from '../../../../test/deferred.js';
 import { appendElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { MessageComposerMessage } from '../composer-message.js';
@@ -32,14 +33,11 @@ function createEditor() {
 /** Pastes `abc` with an answer that waits, then types `X` inside the pasted text. */
 function pasteThenEdit() {
   const editor = createEditor();
-  let settle: (fragment: MessageComposerMessage | null | undefined) => void = () => undefined;
-  let fail: () => void = () => undefined;
+  const answer = deferred<MessageComposerMessage | null | undefined>();
+  const settle = answer.resolve;
+  const fail = () => answer.reject(new Error('lost'));
   pasteThroughHost(editor.view, 'abc', {
-    onPaste: () =>
-      new Promise((resolve, reject) => {
-        settle = resolve;
-        fail = () => reject(new Error('lost'));
-      }),
+    onPaste: () => answer.promise,
     isCurrent: () => true,
   });
   expect(editor.pending()).toBe(1);

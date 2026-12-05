@@ -45,6 +45,33 @@ beforeAll(() => {
   }
 });
 
+function ToggledReactions() {
+  const [entries, setEntries] = useState([
+    { emoji: '👍', count: 2 },
+    { emoji: '🎉', count: 1, isReacted: true },
+    { emoji: '🍐', count: 1, isReacted: true },
+  ]);
+  return (
+    <ReactionBar
+      reactions={entries}
+      onToggle={(emoji, isReacted) =>
+        setEntries((current) =>
+          current.map((entry) =>
+            entry.emoji === emoji
+              ? { ...entry, isReacted, count: entry.count + (isReacted ? 1 : -1) }
+              : entry,
+          ),
+        )
+      }
+    />
+  );
+}
+
+function LastReaction() {
+  const [entries, setEntries] = useState([{ emoji: '🎉', count: 1, isReacted: true }]);
+  return <ReactionBar reactions={entries} onToggle={() => setEntries([])} />;
+}
+
 describe('ReactionBar', () => {
   it('UIC-REACTION-BAR-1.1 draws a chip per emoji with a count, skipping those counting nobody', () => {
     const { container } = render(
@@ -151,28 +178,7 @@ describe('ReactionBar', () => {
 
   it('UIC-REACTION-BAR-1.3 keeps focus in the bar when the reader removes the last reaction of a chip', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [entries, setEntries] = useState([
-        { emoji: '👍', count: 2 },
-        { emoji: '🎉', count: 1, isReacted: true },
-        { emoji: '🍐', count: 1, isReacted: true },
-      ]);
-      return (
-        <ReactionBar
-          reactions={entries}
-          onToggle={(emoji, isReacted) =>
-            setEntries((current) =>
-              current.map((entry) =>
-                entry.emoji === emoji
-                  ? { ...entry, isReacted, count: entry.count + (isReacted ? 1 : -1) }
-                  : entry,
-              ),
-            )
-          }
-        />
-      );
-    }
-    render(<Host />);
+    render(<ToggledReactions />);
     screen.getByRole('button', { name: /^🎉/ }).focus();
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('button', { name: /^🎉/ })).not.toBeInTheDocument();
@@ -185,11 +191,7 @@ describe('ReactionBar', () => {
 
   it('UIC-REACTION-BAR-1.3 moves focus to the add button when the last chip leaves', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [entries, setEntries] = useState([{ emoji: '🎉', count: 1, isReacted: true }]);
-      return <ReactionBar reactions={entries} onToggle={() => setEntries([])} />;
-    }
-    render(<Host />);
+    render(<LastReaction />);
     screen.getByRole('button', { name: /^🎉/ }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Add reaction' })).toHaveFocus();

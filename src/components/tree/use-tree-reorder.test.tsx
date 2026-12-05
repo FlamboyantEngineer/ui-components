@@ -115,24 +115,25 @@ type Transfer = ReturnType<typeof createTransfer>;
 
 const ROW_HEIGHT = 20;
 
+const fixedRect = (top: number, height: number) => () =>
+  ({
+    x: 0,
+    y: top,
+    top,
+    left: 0,
+    width: 200,
+    height,
+    right: 200,
+    bottom: top + height,
+  }) as DOMRect;
+
 /** jsdom has no layout: give the tree and each row a 20px box in document order. */
 function layout() {
   const tree = screen.getByRole('treegrid');
   const rows = [...tree.querySelectorAll<HTMLElement>('[role="row"][data-key]')];
-  const box = (top: number, height: number) => () =>
-    ({
-      x: 0,
-      y: top,
-      top,
-      left: 0,
-      width: 200,
-      height,
-      right: 200,
-      bottom: top + height,
-    }) as DOMRect;
-  tree.getBoundingClientRect = box(0, rows.length * ROW_HEIGHT);
+  tree.getBoundingClientRect = fixedRect(0, rows.length * ROW_HEIGHT);
   rows.forEach((element, index) => {
-    element.getBoundingClientRect = box(index * ROW_HEIGHT, ROW_HEIGHT);
+    element.getBoundingClientRect = fixedRect(index * ROW_HEIGHT, ROW_HEIGHT);
   });
   return { tree, rows };
 }

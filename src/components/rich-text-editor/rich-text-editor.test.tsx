@@ -69,6 +69,7 @@ function createTaskDocument(text = 'Wash'): RichTextDocument {
 function controllerProbe() {
   const seen: { current: RichTextController | null } = { current: null };
   function Probe() {
+    // eslint-disable-next-line react-hooks/immutability -- hands the test the controller this render reads
     seen.current = useRichTextController();
     return null;
   }
@@ -119,6 +120,31 @@ const revision = (number: number, text: string): RichTextDocument => ({
 });
 
 const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+
+function LoadableNotes() {
+  const [value, setValue] = useState(note);
+  return (
+    <>
+      <RichTextEditor label="Notes" value={value} onChange={setValue}>
+        <ViewProbe />
+      </RichTextEditor>
+      <button type="button" onClick={() => setValue(sampleDocument)}>
+        Load
+      </button>
+    </>
+  );
+}
+
+const submittedNotes = () =>
+  JSON.parse(
+    String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
+  ) as RichTextDocument;
+
+function submittedEntry(name: string) {
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
+  const entry = new FormData(form).get(name);
+  return typeof entry === 'string' ? (JSON.parse(entry) as RichTextDocument) : entry;
+}
 
 describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-1.1 UIC-RICH-TEXT-EDITOR-11.2 is a field whose control is a labelled multi-line document', () => {
@@ -596,22 +622,9 @@ describe('RichTextEditor', () => {
     expect(value()?.content?.[0]?.content?.[0]?.text).toBe('Pick pears now');
   });
 
-  function Controlled() {
-    const [value, setValue] = useState(note);
-    return (
-      <>
-        <RichTextEditor label="Notes" value={value} onChange={setValue}>
-          <ViewProbe />
-        </RichTextEditor>
-        <button type="button" onClick={() => setValue(sampleDocument)}>
-          Load
-        </button>
-      </>
-    );
-  }
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-FIELD-5.3 keeps one history for edits, outside changes and the field undo', async () => {
     const user = userEvent.setup();
-    render(<Controlled />);
+    render(<LoadableNotes />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
     await user.click(getContent());
@@ -748,6 +761,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {
     const user = userEvent.setup();
     const { seen, Probe } = controllerProbe();
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe from this test's controllerProbe (a JSX use the rule does not count)
     function Controlled() {
       const [value, setValue] = useState(note);
       return (
@@ -866,10 +880,6 @@ describe('RichTextEditor', () => {
     expect(seen.current?.run(bold)).toBe(false);
   });
 
-  const submitted = () =>
-    JSON.parse(
-      String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
-    ) as RichTextDocument;
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the root attributes with the document, as one undo step', async () => {
     const user = userEvent.setup();
     const schema = createRichTextSchema({
@@ -903,11 +913,11 @@ describe('RichTextEditor', () => {
     }
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
-    expect(submitted()).toEqual(revision(2, 'abc'));
+    expect(submittedNotes()).toEqual(revision(2, 'abc'));
     selectRange(4);
     await user.keyboard('!');
     expect(changes.at(-1)).toEqual(revision(2, 'abc!'));
-    expect(submitted()).toEqual(revision(2, 'abc!'));
+    expect(submittedNotes()).toEqual(revision(2, 'abc!'));
     await user.keyboard('{Control>}z{/Control}');
     expect(changes.at(-1)).toEqual(revision(2, 'abc'));
     await user.keyboard('{Control>}z{/Control}');
@@ -915,7 +925,7 @@ describe('RichTextEditor', () => {
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(changes.at(-1)).toEqual(revision(2, 'abc'));
     await user.click(screen.getByRole('button', { name: 'Restore Notes' }));
-    expect(submitted()).toEqual(revision(1, 'abc'));
+    expect(submittedNotes()).toEqual(revision(1, 'abc'));
     selectRange(4);
     await user.keyboard('?');
     expect(changes.at(-1)).toEqual(revision(1, 'abc?'));
@@ -949,12 +959,6 @@ describe('RichTextEditor', () => {
     );
   });
   describe('UIC-RICH-TEXT-EDITOR-4.3 form value', () => {
-    function submitted(name: string) {
-      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
-      const entry = new FormData(form).get(name);
-      return typeof entry === 'string' ? (JSON.parse(entry) as RichTextDocument) : entry;
-    }
-
     it('submits the document as JSON under its name, following edits, undo, restore and reset', async () => {
       const user = userEvent.setup();
       render(
@@ -971,22 +975,22 @@ describe('RichTextEditor', () => {
           <button type="reset">Reset</button>
         </form>,
       );
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       selectRange(11);
       await user.keyboard(' now');
-      expect(submitted('notes')).toEqual({
+      expect(submittedEntry('notes')).toEqual({
         type: 'doc',
         content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears now' }] }],
       });
       await user.keyboard('{Control>}z{/Control}');
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
       await user.click(screen.getByRole('button', { name: 'Restore Notes' }));
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       selectRange(11);
       await user.keyboard('!');
       await user.click(screen.getByRole('button', { name: 'Reset' }));
-      await waitFor(() => expect(submitted('notes')).toEqual(note));
+      await waitFor(() => expect(submittedEntry('notes')).toEqual(note));
     });
 
     it('keeps the structure of every block and mark', () => {
@@ -995,7 +999,7 @@ describe('RichTextEditor', () => {
           <RichTextEditor label="Notes" name="notes" defaultValue={sampleDocument} />
         </form>,
       );
-      expect(submitted('notes')).toEqual(sampleDocument);
+      expect(submittedEntry('notes')).toEqual(sampleDocument);
     });
 
     it('follows a value set from outside', async () => {
@@ -1019,7 +1023,7 @@ describe('RichTextEditor', () => {
       }
       render(<Controlled />);
       await user.click(screen.getByRole('button', { name: 'Replace' }));
-      expect(submitted('notes')).toEqual(other);
+      expect(submittedEntry('notes')).toEqual(other);
     });
 
     it('submits a read-only editor and leaves out a disabled or unnamed one', () => {

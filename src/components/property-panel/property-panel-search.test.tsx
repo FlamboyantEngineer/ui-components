@@ -175,6 +175,7 @@ it('UIC-PROPERTY-PANEL-5.4 keeps its rows mounted while search comes and goes', 
     useState(() => onMount());
     return <input aria-label="Note" />;
   }
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Draft, a component local to this test (a JSX use the rule does not count)
   function Toggle() {
     const [searchable, setSearchable] = useState(false);
     return (

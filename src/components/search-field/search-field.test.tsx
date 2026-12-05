@@ -10,6 +10,11 @@ import { SearchField } from './search-field.js';
 
 const validate = (value: string): FieldIssues =>
   value === 'xx' ? { severity: 'error', message: 'No such city.' } : null;
+const validateCity = (value: string): FieldIssues => {
+  if (value.length > 0 && value.length < 3) return { severity: 'error', message: 'Too short.' };
+  return value === 'paris' ? { severity: 'warning', message: 'Did you mean Paris?' } : null;
+};
+
 describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.1 draws a glyph and a search input named by its label', async () => {
     const user = userEvent.setup();
@@ -224,16 +229,12 @@ describe('SearchField', () => {
 
   it('UIC-SEARCH-FIELD-2.2 checks the query with field issues and shows the message below the box', async () => {
     const user = userEvent.setup();
-    const validate = (value: string): FieldIssues => {
-      if (value.length > 0 && value.length < 3) return { severity: 'error', message: 'Too short.' };
-      return value === 'paris' ? { severity: 'warning', message: 'Did you mean Paris?' } : null;
-    };
     const { container } = render(
       <SearchField
         label="Find a city"
         labelLayout="label-control"
         description="Type at least three letters."
-        validate={validate}
+        validate={validateCity}
       />,
     );
     const root = container.querySelector('.ui-search-field');

@@ -8,6 +8,7 @@ const labNames = readdirSync('labs')
 
 /** Hook elements (and their pseudo-elements) that would still animate or transition over time. */
 function movingHooks(): string[] {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
   const moving = (durations: string) => durations.split(',').some((part) => part.trim() !== '0s');
   return [...document.body.querySelectorAll('[class^="ui-"], [class*=" ui-"]')].flatMap((element) =>
     [null, '::before', '::after'].flatMap((pseudo) => {

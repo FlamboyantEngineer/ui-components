@@ -88,6 +88,7 @@ test.describe('Icon lab', () => {
       );
       const inks = await page.locator('[data-lab-dots] svg').evaluateAll(async (glyphs) => {
         /** The alpha channel of `glyph` drawn at its device size, with its path data `d`. */
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const draw = async (glyph: Element, d: string, width: number) => {
           const clone = glyph.cloneNode(true) as Element;
           clone.setAttribute('width', String(width));

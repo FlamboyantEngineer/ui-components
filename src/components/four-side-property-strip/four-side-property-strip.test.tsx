@@ -40,6 +40,16 @@ const shown = (side: string) => screen.getByRole('status', { name: `Margin ${sid
 
 const input = (side: string) => screen.getByRole('textbox', { name: `Margin ${side}` });
 
+const renderInsetSide = (side: string) => <input aria-label={`Inset ${side}`} />;
+
+const renderMarginSide = (side: string, field: FourSideField<string>) => (
+  <input
+    aria-label={`Margin ${side}`}
+    aria-invalid={field.isInvalid || undefined}
+    aria-describedby={field.errorId}
+  />
+);
+
 describe('FourSidePropertyStrip', () => {
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 draws top, bottom, left and right cells in that order with decorative letters', () => {
     const { container } = render(
@@ -349,9 +359,13 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 brackets each linked group below the cells with one toggle', () => {
-    const renderSide = (side: string) => <input aria-label={`Inset ${side}`} />;
     const { container, rerender } = render(
-      <FourSidePropertyStrip label="Inset" sides="logical" link="pairs" renderSide={renderSide} />,
+      <FourSidePropertyStrip
+        label="Inset"
+        sides="logical"
+        link="pairs"
+        renderSide={renderInsetSide}
+      />,
     );
     const row = container.querySelector('.ui-four-side-property-strip');
     expect(row).toHaveAttribute('data-link', 'pairs');
@@ -370,11 +384,11 @@ describe('FourSidePropertyStrip', () => {
     expect(lastCell?.compareDocumentPosition(requireDefined(first))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    rerender(<FourSidePropertyStrip label="Inset" link="all" renderSide={renderSide} />);
+    rerender(<FourSidePropertyStrip label="Inset" link="all" renderSide={renderInsetSide} />);
     expect(row).toHaveAttribute('data-link', 'all');
     expect(brackets()).toEqual(['top bottom left right']);
     expect(screen.getByRole('button', { name: 'Link all sides' })).toBeInTheDocument();
-    rerender(<FourSidePropertyStrip label="Inset" renderSide={renderSide} />);
+    rerender(<FourSidePropertyStrip label="Inset" renderSide={renderInsetSide} />);
     expect(row).not.toHaveAttribute('data-link');
     expect(brackets()).toEqual([]);
   });
@@ -409,15 +423,8 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it("UIC-FOUR-SIDE-PROPERTY-STRIP-1.8 shows the sides' messages once across the strip and describes the wrong controls", () => {
-    const renderSide = (side: string, field: FourSideField<string>) => (
-      <input
-        aria-label={`Margin ${side}`}
-        aria-invalid={field.isInvalid || undefined}
-        aria-describedby={field.errorId}
-      />
-    );
     const { container, rerender } = render(
-      <FourSidePropertyStrip label="Margin" link="pairs" renderSide={renderSide} />,
+      <FourSidePropertyStrip label="Margin" link="pairs" renderSide={renderMarginSide} />,
     );
     const row = container.querySelector('.ui-four-side-property-strip');
     const region = container.querySelector('.ui-four-side-property-strip__error');
@@ -442,7 +449,7 @@ describe('FourSidePropertyStrip', () => {
           left: 'Too large.',
           bottom: '',
         }}
-        renderSide={renderSide}
+        renderSide={renderMarginSide}
       />,
     );
     expect(row).toHaveAttribute('data-invalid', 'true');

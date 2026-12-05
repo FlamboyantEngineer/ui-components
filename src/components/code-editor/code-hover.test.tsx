@@ -85,6 +85,10 @@ function tooltip() {
 const tokenize = (text: string) =>
   text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
 
+const describeBasket = (offset: number) => (offset === 12 ? 'basket: the chosen basket' : null);
+
+const describeOffset = (offset: number) => `Offset ${offset}`;
+
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = layOutCopy;
@@ -165,8 +169,7 @@ describe('CodeEditor problems and hover tips', () => {
     // it; Testing Library settles each user-event call on a zero timer it advances through `jest`.
     vi.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const renderHover = (offset: number) => (offset === 12 ? 'basket: the chosen basket' : null);
-    const { baseElement } = render(<Editor diagnostics={problems} renderHover={renderHover} />);
+    const { baseElement } = render(<Editor diagnostics={problems} renderHover={describeBasket} />);
     await user.pointer({ target: input(), coords: { clientX: 75, clientY: 25 } });
     const tip = tooltip();
     expect(tip).not.toBeNull();
@@ -212,9 +215,8 @@ describe('CodeEditor problems and hover tips', () => {
   it('UIC-CODE-EDITOR-3.6 reads the copy once per decoration change while the tip follows the pointer', async () => {
     const user = userEvent.setup();
     const source = Array.from({ length: 40 }, (_, line) => `let row${line} = ${line}`).join('\n');
-    const renderHover = (offset: number) => `Offset ${offset}`;
     const { container, rerender } = render(
-      <Editor initialValue={source} tokenize={tokenize} renderHover={renderHover} />,
+      <Editor initialValue={source} tokenize={tokenize} renderHover={describeOffset} />,
     );
     const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     const firstToken = highlight.querySelector('.ui-code-editor__token');
@@ -235,7 +237,7 @@ describe('CodeEditor problems and hover tips', () => {
       <Editor
         initialValue={source}
         tokenize={tokenize}
-        renderHover={renderHover}
+        renderHover={describeOffset}
         diagnostics={[{ message: 'Unused row.', line: 2, column: 5, endColumn: 9 }]}
       />,
     );

@@ -14,9 +14,10 @@ const events: CalendarViewProps['events'] = [
 
 let restore = () => {};
 
+const withPlainSpaces = (text: string) => text.replaceAll(/[\u2009\u202f]/g, ' ');
+
 /** Writes formatted dates as a browser that sets plain spaces where the server set thin ones. */
 function spaceLikeAnotherRuntime() {
-  const plain = (text: string) => text.replaceAll(/[\u2009\u202f]/g, ' ');
   const proto = Intl.DateTimeFormat.prototype;
   const { formatRange } = proto;
   // `format` is a getter that hands out a function bound to the formatter.
@@ -25,7 +26,7 @@ function spaceLikeAnotherRuntime() {
     configurable: true,
     get(this: Intl.DateTimeFormat) {
       const bound = formatGetter?.get?.call(this) as Intl.DateTimeFormat['format'];
-      return (date?: Date | number) => plain(bound(date));
+      return (date?: Date | number) => withPlainSpaces(bound(date));
     },
   });
   restore = () => {
@@ -36,7 +37,7 @@ function spaceLikeAnotherRuntime() {
     start,
     end,
   ) {
-    return plain(formatRange.call(this, start, end));
+    return withPlainSpaces(formatRange.call(this, start, end));
   });
 }
 
