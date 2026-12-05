@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';

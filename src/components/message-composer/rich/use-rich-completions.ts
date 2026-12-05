@@ -109,7 +109,7 @@ function isExhausted(answer: Answer | null, range: TriggerRange | null): boolean
  * answer is dropped. A synchronous answer shows at once; a later one shows only while its request is
  * still the current one, and a rejection or a throw shows as a failure, never as an unhandled error.
  */
-function useAnswer(range: TriggerRange | null, owner: object, isWanted: boolean): Answer | null {
+function useAnswer(range: TriggerRange | null, owner: WeakKey, isWanted: boolean): Answer | null {
   const key = toQueryKey(range);
   const vocabulary = range?.vocabulary;
   const [answer, setAnswer] = useState<Answer | null>(null);

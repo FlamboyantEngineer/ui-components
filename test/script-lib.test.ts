@@ -87,6 +87,7 @@ describe('script helpers', () => {
     ).rules['component-imports'];
     const visitor = rule?.create({
       filename: String.raw`C:\repo\src\components\probe\probe.tsx`,
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       report: (report: unknown) => reports.push(report),
     });
     visitor?.ImportDeclaration?.({ source: { value: '../table/table-rows.js' } });

@@ -4,6 +4,7 @@ import { entriesOf } from '../../../test/records.js';
 import enJson from './en.json' with { type: 'json' };
 import esJson from './es.json' with { type: 'json' };
 import frJson from './fr.json' with { type: 'json' };
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as locales from './index.js';
 import jaJson from './ja.json' with { type: 'json' };
 

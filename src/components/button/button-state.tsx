@@ -183,6 +183,7 @@ export function toKeyShortcuts(
   return shortcut ? formatAriaKeyShortcuts(shortcut, platform) || undefined : undefined;
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- counts the entries of any object
 function hasEntries(value: object): boolean {
   return Object.keys(value).length > 0;
 }

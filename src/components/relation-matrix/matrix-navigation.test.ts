@@ -8,8 +8,12 @@ import {
 
 describe('matrix navigation', () => {
   const grid = { rowCount: 5, columnCount: 4, pageSize: 2, isRightToLeft: false };
-  const move = (key: string, row: number, column: number, more: object = {}) =>
-    moveMatrixFocus({ row, column }, { ...grid, key, isPrimaryModifier: false, ...more });
+  const move = (
+    key: string,
+    row: number,
+    column: number,
+    more: Partial<Parameters<typeof moveMatrixFocus>[1]> = {},
+  ) => moveMatrixFocus({ row, column }, { ...grid, key, isPrimaryModifier: false, ...more });
 
   it('UIC-RELATION-MATRIX-2.1 moves one cell with arrow keys, into the headers and no further', () => {
     expect(move('ArrowDown', 0, 0)).toEqual({ row: 1, column: 0 });

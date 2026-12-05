@@ -8,6 +8,7 @@ function Probe({
   onOwn,
 }: {
   forwarded?: Ref<HTMLDivElement>;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
   onOwn: (node: unknown) => void;
 }) {
   const [own, setRef] = useForwardedRef(forwarded);

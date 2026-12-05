@@ -31,6 +31,7 @@ function track(stream: TestStream, id: string) {
   const outcome: TrackedResponse = {};
   waitForReader(id).then(
     (value) => (outcome.value = value),
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
     (error: unknown) => (outcome.error = error),
   );
   return outcome;

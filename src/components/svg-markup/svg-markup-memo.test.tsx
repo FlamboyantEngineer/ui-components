@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SvgMarkup } from './svg-markup.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as SvgReferencesModule from './svg-references.js';
 import { createSvgReferenceScope } from './svg-references.js';
 

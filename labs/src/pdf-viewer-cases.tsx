@@ -1,6 +1,7 @@
 // Cases of the PDF viewer lab in which the caller adds to the viewer: content over the pages, menu
 // entries, navigation, find and toolbar placement. Lab-only presentation is inline.
 
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';

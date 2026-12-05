@@ -19,7 +19,7 @@ function childAt(node: RichTextNode, ...path: number[]): RichTextNode {
 }
 
 /** Renders a document's JSON with the schema's renderers. */
-function render(json: unknown, schema: RichTextSchema = createRichTextSchema()) {
+function render(json: RichTextNode, schema: RichTextSchema = createRichTextSchema()) {
   const engine = getEngineSchema(schema);
   const container = document.createElement('div');
   const fragment = DOMSerializer.fromSchema(engine).serializeFragment(

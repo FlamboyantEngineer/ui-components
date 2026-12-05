@@ -5,6 +5,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import type { ChatPart, ChatSourcesPart, ChatTextToken } from './chat-part.js';
 import { ChatParts } from './chat-parts.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as SourcesModule from './chat-sources.js';
 
 const citations = vi.hoisted(() => ({ created: 0, texts: [] as string[] }));

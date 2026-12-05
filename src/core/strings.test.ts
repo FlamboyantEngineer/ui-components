@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Locales from './locales/index.js';
 import { en } from './locales/index.js';
 import { compileStrings } from './strings.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as modules from './strings/index.js';
 
 describe('default strings (UIC-PROVIDER-3.1)', () => {

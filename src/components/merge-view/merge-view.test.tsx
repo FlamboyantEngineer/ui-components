@@ -6,6 +6,7 @@ import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { en } from '../../core/locales/index.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as messageFormat from '../../core/message-format.js';
 import { formatMessage } from '../../core/message-format.js';
 import { requireDefined } from '../../utils/require-defined.js';

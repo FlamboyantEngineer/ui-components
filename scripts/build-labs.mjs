@@ -9,7 +9,7 @@
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import * as esbuild from 'esbuild';
+import { build as runBuild, context as createContext } from 'esbuild';
 import { flag, option } from '../tooling/lib/script.mjs';
 import { createFontBundle, FONT_DIRECTORY } from './lib/fonts.mjs';
 import { labsDir, labSourceDir, listLabSources } from './lib/labs.mjs';
@@ -104,11 +104,11 @@ const bootOptions = {
 const builds = referenceOnly ? [options] : [options, bootOptions];
 
 if (watch) {
-  const contexts = await Promise.all(builds.map((build) => esbuild.context(build)));
+  const contexts = await Promise.all(builds.map((build) => createContext(build)));
   await Promise.all(contexts.map((context) => context.watch()));
   console.log(`Watching ${labNames.length} labs.`);
 } else {
-  await Promise.all(builds.map((build) => esbuild.build(build)));
+  await Promise.all(builds.map((build) => runBuild(build)));
   console.log(
     referenceOnly
       ? 'Built labs/build/reference.css, shadcn.css and fonts.css.'

@@ -30,6 +30,7 @@ export interface RichTextDocument extends RichTextNode {
 }
 
 /** Own entries whose value is set: an `undefined` attribute or list counts as absent. */
+// oxlint-disable-next-line quality/no-object-parameters -- compares the own entries of any attribute or node object
 function setEntries(value: object): Map<string, unknown> {
   return new Map(Object.entries(value).filter(([, entry]) => entry !== undefined));
 }

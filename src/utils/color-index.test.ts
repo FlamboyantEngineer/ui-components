@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import * as core from '../core/index.js';
+import {
+  getColorIndex as coreGetColorIndex,
+  placeColorIndexes as corePlaceColorIndexes,
+} from '../core/index.js';
 import { getColorIndex, placeColorIndexes } from './color-index.js';
 
 function unsignedHash(key: string): number {
@@ -67,7 +70,7 @@ describe('placeColorIndexes', () => {
 
 describe('color index entry', () => {
   it('UIC-COLOR-INDEX-1.4 is exported from the core entry', () => {
-    expect(core.getColorIndex).toBe(getColorIndex);
-    expect(core.placeColorIndexes).toBe(placeColorIndexes);
+    expect(coreGetColorIndex).toBe(getColorIndex);
+    expect(corePlaceColorIndexes).toBe(placeColorIndexes);
   });
 });

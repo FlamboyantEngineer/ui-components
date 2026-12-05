@@ -20,6 +20,7 @@ function recordCallbacks() {
   return {
     calls,
     props: {
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       onChange: (value: unknown, { reason }: { reason: string }) =>
         calls.push(`change ${JSON.stringify(value)} ${reason}`),
       onInputChange: (text: string, { reason }: { reason: string }) =>

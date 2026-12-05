@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameRealm } from '../../test/frame-realm.js';
-import * as core from '../core/index.js';
+import {
+  copyImage as coreCopyImage,
+  copyRichText as coreCopyRichText,
+  copyText as coreCopyText,
+} from '../core/index.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
 import { requireDefined } from './require-defined.js';
 
@@ -226,8 +230,8 @@ describe('the owner window', () => {
 
 describe('clipboard entry', () => {
   it('UIC-CLIPBOARD-1.6 is exported from the core entry', () => {
-    expect(core.copyText).toBe(copyText);
-    expect(core.copyRichText).toBe(copyRichText);
+    expect(coreCopyText).toBe(copyText);
+    expect(coreCopyRichText).toBe(copyRichText);
   });
 });
 
@@ -262,7 +266,7 @@ describe('copyImage', () => {
     await expect((await formats['text/html'])?.text()).resolves.toBe(
       '<img src="data:image/png;base64,cG5n" width="24" height="32" alt="a &quot;b&quot; &lt;c>">',
     );
-    expect(core.copyImage).toBe(copyImage);
+    expect(coreCopyImage).toBe(copyImage);
   });
 
   it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {

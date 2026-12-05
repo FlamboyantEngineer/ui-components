@@ -44,7 +44,7 @@ function installPainting(decodes = true): Painted {
           painted.calls.push(`fill ${value}`);
         },
         fillRect: () => painted.calls.push('fillRect'),
-        drawImage: (_: unknown, x: number, y: number, w: number, h: number) =>
+        drawImage: (_image: CanvasImageSource, x: number, y: number, w: number, h: number) =>
           painted.calls.push(`draw ${String([x, y, w, h])}`),
       }),
       toBlob: (done: (blob: Blob) => void) => done(new Blob(['png'], { type: 'image/png' })),

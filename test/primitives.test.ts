@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as primitives from '../src/primitives/index.js';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { walk } from '../tooling/lib/script.mjs';

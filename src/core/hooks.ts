@@ -139,6 +139,7 @@ export function mergeClassNames(...classNames: Array<string | false | null | und
  * renders a `data-*` prop: strings, numbers and booleans as text (`false` as `"false"`), while
  * `null` and `undefined` omit the attribute.
  */
+// oxlint-disable-next-line quality/no-object-parameters -- a component's props of any shape; only its `data-*` entries are read
 export function pickDataAttributes(props: object): DataAttributes {
   const attributes: DataAttributes = {};
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- props are a string-keyed object; its values are read as unknown and checked before use.

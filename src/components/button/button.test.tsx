@@ -8,6 +8,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog, DialogTrigger, Popover } from '../../primitives/index.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as primitives from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';

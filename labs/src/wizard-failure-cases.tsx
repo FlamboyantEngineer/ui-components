@@ -33,6 +33,7 @@ function FailingDelivery() {
             note('check passed');
             return true;
           },
+          // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
           (error: unknown) => {
             note('check failed');
             throw error;
@@ -61,6 +62,7 @@ function FailingDelivery() {
         onFinish={() =>
           settleLater(failsFinish, 'The order could not be placed.').then(
             () => note('finished'),
+            // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
             (error: unknown) => {
               note('finish failed');
               throw error;

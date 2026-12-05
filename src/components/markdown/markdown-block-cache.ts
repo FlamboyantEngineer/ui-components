@@ -21,6 +21,7 @@ const closing = Symbol('closing');
  * A string that differs whenever the node or any node below it differs, built without recursive
  * calls so a deeply nested block cannot overflow the stack.
  */
+// oxlint-disable-next-line quality/no-object-parameters -- signs any markdown node by walking its own entries
 export function signMarkdownNode(node: object): string {
   const parts: string[] = [];
   const pending: unknown[] = [node];

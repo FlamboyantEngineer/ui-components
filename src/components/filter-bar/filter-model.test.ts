@@ -22,6 +22,7 @@ const boolean: FilterField = { id: 'available', label: 'Available', type: 'boole
 const read = (field: FilterField) =>
   getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the test hands in values the type forbids, as a host could at runtime
 const complete = (field: FilterField, operator: string, value: unknown) =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
   isFilterConditionComplete({ field: field.id, operator, value } as never, field);

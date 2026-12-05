@@ -271,6 +271,7 @@ describe('NumberField slider display', () => {
 
   it('UIC-NUMBER-FIELD-5.2 validates and submits the value it shows, snapped, clamped and in order', () => {
     const seen: unknown[] = [];
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
     const validate = (value: unknown) => {
       seen.push(value);
       return null;

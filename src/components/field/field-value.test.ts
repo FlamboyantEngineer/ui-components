@@ -62,7 +62,7 @@ describe('field values', () => {
     expect(isFieldValueEqual(value, { content: [{ text: 'one' }], type: 'doc' })).toBe(true);
     expect(isFieldValueEqual(value, { type: 'doc', content: [] })).toBe(false);
     expect(toFieldValueKey(value)).toBe(key);
-    const walks = (target: object) => entries.mock.calls.filter(([arg]) => arg === target).length;
+    const walks = (target: WeakKey) => entries.mock.calls.filter(([arg]) => arg === target).length;
     expect(walks(value)).toBe(1);
     expect(walks(nested)).toBe(1);
   });

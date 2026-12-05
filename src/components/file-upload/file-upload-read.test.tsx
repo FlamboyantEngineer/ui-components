@@ -10,6 +10,7 @@ function chooser(container: HTMLElement) {
 }
 
 /** A native directory whose entries fail before any file can be obtained. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
 function unreadableDirectory(error: unknown) {
   return {
     types: ['Files'],
@@ -73,6 +74,7 @@ describe('FileUpload asynchronous intake', () => {
       const user = userEvent.setup();
       const report = vi.fn<(result: readonly File[] | string) => void>();
       let finishRead!: (entries: object[]) => void;
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
       let failRead!: (error: unknown) => void;
       let hasRead = false;
       const first = new File(['first'], 'First.txt');
@@ -87,6 +89,7 @@ describe('FileUpload asynchronous intake', () => {
           createReader: () => ({
             readEntries: (
               resolve: (entries: object[]) => void,
+              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
               reject: (error: unknown) => void,
             ) => {
               if (hasRead) return resolve([]);
@@ -202,6 +205,7 @@ describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 abandons a folder read when the upload locks, even after it unlocks', async () => {
     const onSelect = vi.fn();
     const onError = vi.fn();
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
     let rejectRead!: (error: unknown) => void;
     const transfer = unreadableDirectory(null);
     transfer.items[0] = {
@@ -211,6 +215,7 @@ describe('FileUpload asynchronous intake', () => {
         isDirectory: true,
         name: 'Documents',
         createReader: () => ({
+          // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
           readEntries: (_resolve: unknown, reject: (error: unknown) => void) => {
             rejectRead = reject;
           },

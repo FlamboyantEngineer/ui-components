@@ -8,6 +8,7 @@ import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { Button } from './button.js';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
 type Press = (event: unknown) => void;
 
 function InMenu(props: { button: ReactNode; onOpenChange: (isOpen: boolean) => void }) {

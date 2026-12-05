@@ -80,7 +80,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     if (result.rejections.length > 0) callbacks.current.onReject?.(result.rejections);
     if (result.accepted.length > 0) callbacks.current.onSelect(result.accepted);
   };
-  const judge = (offered: readonly File[], owner: object): Promise<void> | undefined => {
+  const judge = (offered: readonly File[], owner: WeakKey): Promise<void> | undefined => {
     if (owner !== lifetimeRef.current) return undefined;
     if (rejectsMultiple && offered.length > 1) {
       report({ accepted: [], rejections: offered.map((file) => ({ file, reason: 'count' })) });

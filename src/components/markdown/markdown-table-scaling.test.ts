@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- spies on one of the module's exports, which needs the module object
 import * as lines from './markdown-lines.js';
 import { parseMarkdown } from './parse-markdown.js';
 

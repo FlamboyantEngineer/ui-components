@@ -105,6 +105,7 @@ type TableVirtualLayout = Pick<
   keyof Layout | 'getDropTargetFromPoint' | 'getDropTargetLayoutInfo' | 'useLayoutOptions'
 >;
 
+// oxlint-disable-next-line quality/no-object-parameters -- React Aria hands the layout options untyped; the reader picks the known fields
 function readOptions(options: object | undefined) {
   const { groupRowHeight, rowHeight, estimatedRowHeight }: Partial<TableLayoutOptions> =
     options ?? {};
