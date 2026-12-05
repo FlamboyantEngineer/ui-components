@@ -92,6 +92,7 @@ function renderWithProps(render: TabRender | undefined, extra: object): TabRende
   return (props, state) => {
     const merged = mergeProps(props, extra);
     if (render) return render(merged, state);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- merged props with href are link props for the anchor
     return 'href' in merged ? <a {...(merged as NativeProps<'a'>)} /> : <div {...merged} />;
   };
 }
@@ -105,6 +106,7 @@ function readTabText(textValue: string | undefined, children: ReactNode): string
 function toTabRender(render: TabRender | undefined) {
   return render
     ? (props: TabElementProps, state: SelectableState) =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands tab props for the div a custom render draws
         render(props as JSX.IntrinsicElements['div'], state)
     : undefined;
 }

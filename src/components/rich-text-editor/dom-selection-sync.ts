@@ -5,6 +5,7 @@ import type { EditorView } from 'prosemirror-view';
 
 /** The text positions of the browser's selection in the view, or `null` when it is elsewhere. */
 function readDomSelection(view: EditorView): { anchor: number; head: number } | null {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the view's root is a document or a shadow root, and both read the selection
   const selection = (view.root as Document).getSelection();
   const { anchorNode, focusNode } = selection ?? {};
   if (!selection || !anchorNode || !focusNode) return null;

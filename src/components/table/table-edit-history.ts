@@ -61,6 +61,7 @@ const channelKey = Symbol('table edit history');
 
 /** The table's side of a history from `useTableEditHistory`, or null for any other object. */
 export function readHistoryChannel(history: TableEditHistory): HistoryChannel | null {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this module stores a channel under channelKey
   return (history as Partial<Record<typeof channelKey, HistoryChannel>>)[channelKey] ?? null;
 }
 

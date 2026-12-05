@@ -80,6 +80,7 @@ function formatNumber(
   value: number | DescriptionRange<number>,
   { locale, formatOptions, joinRange }: DescriptionFormatInput,
 ) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- number values take number format options (DescriptionFormatInput docs)
   const format = getNumberFormat(locale, formatOptions as Intl.NumberFormatOptions | undefined);
   if (typeof value === 'number') return format.format(value);
   const { start, end } = value;
@@ -104,6 +105,7 @@ export function formatDescriptionValue(
   if (isRange(value)) {
     return isNumberRange(value) ? formatNumber(value, input) : formatDate(value, input);
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- list values take list format options (DescriptionFormatInput docs)
   const options = input.formatOptions as Intl.ListFormatOptions | undefined;
   return getListFormat(input.locale, options ?? { type: 'conjunction' }).format(value);
 }

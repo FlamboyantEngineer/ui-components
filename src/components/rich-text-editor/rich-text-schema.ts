@@ -134,6 +134,7 @@ const EDITING_PLUGIN_PRIORITY = 500;
 
 /** The default node and mark types, with the caller's changes, as the built-in `base` extension. */
 function createBaseExtension(options: RichTextSchemaOptions): RichTextExtension {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- toEngineSpec returns the engine's node spec for a node spec
   const nodes = mergeSpecs(defaultNodes, options.nodes, (spec) => toEngineSpec(spec) as NodeSpec);
   const marks = mergeSpecs(defaultMarks, options.marks, (spec) => toEngineSpec(spec) as MarkSpec);
   return {

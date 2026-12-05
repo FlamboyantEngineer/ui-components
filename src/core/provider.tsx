@@ -233,6 +233,7 @@ const noOption = {};
 
 /** An optional options object, or the one an earlier render passed while its entries are the same. */
 function useShallowStableOption<T extends object>(option: T | undefined): T | undefined {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stable value is the option itself, or an earlier option with the same entries
   const stable = useShallowStable<object>(option ?? noOption) as T;
   return option && stable;
 }
@@ -399,6 +400,7 @@ export function usePersistentState<T>(
   // stored text read comes along, so a later read can tell whether the store changed since.
   const read = (): { value: T; raw: string | null } => {
     const fallback = () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
       typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
     if (key === undefined || storage === undefined) return { value: fallback(), raw: null };
     const raw = readStoredItem(storage, key);
@@ -431,6 +433,7 @@ export function usePersistentState<T>(
   const setValue = useCallback<Dispatch<SetStateAction<T>>>(
     (action) => {
       const { key, storage, codec, value, writeDelay } = latestRef.current;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
       const next = typeof action === 'function' ? (action as (previous: T) => T)(value) : action;
       latestRef.current.value = next;
       if (key !== undefined && storage !== undefined) {

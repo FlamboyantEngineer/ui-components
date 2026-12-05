@@ -36,6 +36,7 @@ const detailRowPrefix = 'ui-table-detail:';
 /** A row element without React Aria's `draggable`, so only its handle starts a pointer drag. */
 function createHandleRow(isVirtualized: boolean) {
   return ({ draggable: _draggable, ...props }: JSX.IntrinsicElements['tr' | 'div']) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
     isVirtualized ? <div {...props} /> : <tr {...(props as JSX.IntrinsicElements['tr'])} />;
 }
 

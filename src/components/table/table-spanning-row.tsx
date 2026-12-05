@@ -37,6 +37,7 @@ function TableCellElement({
   return isVirtualized ? (
     <div {...keyed} onFocus={onFocus} />
   ) : (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands cell props for the td this branch renders
     <td {...(keyed as JSX.IntrinsicElements['td'])} onFocus={onFocus} />
   );
 }
@@ -57,6 +58,7 @@ export function renderLabelledRow(isVirtualized: boolean, labelId: string) {
     isVirtualized ? (
       <div {...props} aria-labelledby={labelId} />
     ) : (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
       <tr {...(props as JSX.IntrinsicElements['tr'])} aria-labelledby={labelId} />
     );
 }
@@ -70,6 +72,7 @@ export function renderNamedRow(isVirtualized: boolean, name: string) {
     isVirtualized ? (
       <div {...props} aria-label={name} />
     ) : (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
       <tr {...(props as JSX.IntrinsicElements['tr'])} aria-label={name} />
     );
 }

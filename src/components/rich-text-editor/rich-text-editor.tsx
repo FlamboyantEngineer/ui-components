@@ -66,6 +66,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
     value: fieldControl.state.value,
     onChange: fieldControl.state.setValue,
     parse: (value) => createEditorState(engine, value, plugins),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the engine's documents serialize to the rich text document shape
     serialize: (doc) => toRichTextJson(doc) as RichTextDocument,
     replace: replaceDocument,
   });

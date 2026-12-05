@@ -108,7 +108,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           {...keepTreePrimaryKeys(domProps, isBoundary)}
           // An empty pending tree holds the loading status, which a busy ancestor would hold back.
           aria-busy={
-            (isPending && !(domProps as { 'data-empty'?: boolean })['data-empty']) || undefined
+            (isPending && !('data-empty' in domProps && domProps['data-empty'])) || undefined
           }
           onKeyDownCapture={(event) => {
             keys.onKeyDownCapture(event);

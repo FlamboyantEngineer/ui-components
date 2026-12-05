@@ -35,11 +35,13 @@ export function useRetainedState<T>(
   const store = use(RetainedStateContext);
   const [local, setLocal] = useState(initial);
   const read = (): T =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the store holds under this key the value this hook wrote, a T
     key !== undefined && store?.get().has(key) ? (store.get().get(key) as T) : local;
   const subscribe = (listener: () => void) => store?.subscribe(listener) ?? (() => undefined);
   const value = useSyncExternalStore(subscribe, read, read);
   const setValue = (next: SetStateAction<T>) => {
     if (!store || key === undefined) return setLocal(next);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
     const updated = typeof next === 'function' ? (next as (value: T) => T)(read()) : next;
     store.set(new Map(store.get()).set(key, updated));
   };

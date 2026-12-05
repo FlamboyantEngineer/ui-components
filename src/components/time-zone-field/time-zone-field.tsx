@@ -141,6 +141,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   const strings = useUiStrings();
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit
   const select = rest as SelectListProps;
   return (
     <SelectField

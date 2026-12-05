@@ -49,10 +49,11 @@ export function RichTextFormValue({
         event.target !== input.form ||
         input.value !== marker ||
         input.matches(':disabled') ||
-        !('formData' in event)
+        !('formData' in event) ||
+        !(event.formData instanceof getOwnerWindow(input).FormData)
       )
         return;
-      writeDocument((event as FormDataEvent).formData, input, valueRef.current);
+      writeDocument(event.formData, input, valueRef.current);
     };
     root.addEventListener('formdata', read, true);
     return () => root.removeEventListener('formdata', read, true);

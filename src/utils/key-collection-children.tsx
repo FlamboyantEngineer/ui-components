@@ -40,8 +40,8 @@ function CollectionItemSlot({ element, itemId, value }: CollectionItemSlotProps)
   return cloneElement(element, value === undefined ? { id: itemId } : { id: itemId, value });
 }
 
-function keyElement(element: ReactElement): ReactElement {
-  const node = element as ReactElement<CollectionElementProps>;
+function keyElement(node: ReactElement): ReactElement {
+  if (!isValidElement<CollectionElementProps>(node)) return node;
   if (node.type === Fragment) {
     return cloneElement(node, { children: keyCollectionChildren(node.props.children) });
   }
@@ -50,8 +50,8 @@ function keyElement(element: ReactElement): ReactElement {
 }
 
 /** Wraps an element drawn from `items` so React Aria keys it by its encoded collection key. */
-function keyItemElement(element: ReactElement, item: object): ReactElement {
-  const node = element as ReactElement<CollectionElementProps>;
+function keyItemElement(node: ReactElement, item: object): ReactElement {
+  if (!isValidElement<CollectionElementProps>(node)) return node;
   const itemId = node.props.id ?? getItemKey(item);
   if (itemId === undefined) return node;
   return <CollectionItemSlot id={toCollectionKey(itemId)} element={node} itemId={itemId} />;

@@ -228,6 +228,7 @@ export function createCodeTokenizer(
 ): CodeTokenizer {
   return tokenizerFromStep(createScanStep(syntax, options));
 }
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the presets table is keyed by CodeLanguage, so the built table has the same keys
 const tokenizers = Object.fromEntries(
   Object.entries(presets).map(([language, syntax]) => [
     language,

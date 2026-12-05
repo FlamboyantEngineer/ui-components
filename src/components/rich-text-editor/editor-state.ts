@@ -19,6 +19,7 @@ import type { RichTextKit } from './rich-text-extension.js';
 
 /** The document of a new editor: the top node holding one empty default block. */
 export function createEmptyDocument(schema: Schema): RichTextDocument {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema's top node serializes to the document JSON shape
   return requireDefined(schema.topNodeType.createAndFill()).toJSON() as RichTextDocument;
 }
 
@@ -58,6 +59,7 @@ export function toRichTextJson(node: Node): RichTextNode {
   let json = nodeJson.get(node);
   if (json) return json;
   if (node.childCount === 0) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a node serializes to the node JSON shape
     json = node.toJSON() as RichTextNode;
   } else {
     const content: RichTextNode[] = [];
@@ -67,7 +69,8 @@ export function toRichTextJson(node: Node): RichTextNode {
       ...(Object.keys(node.attrs).length > 0 ? { attrs: node.attrs } : {}),
       content,
       ...(node.marks.length > 0
-        ? { marks: node.marks.map((mark) => mark.toJSON() as RichTextMark) }
+        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark serializes to the mark JSON shape
+          { marks: node.marks.map((mark) => mark.toJSON() as RichTextMark) }
         : {}),
     };
   }
