@@ -92,7 +92,7 @@ function createLaunch(state: DockPanelState, open: DockPanelOpenState, focus: Do
 }
 
 /** A key that changes each time the panel stops showing its pane, abandoning a drag then. */
-function useCollapseKey(isShown: boolean, owner: object) {
+function useCollapseKey(isShown: boolean, owner: WeakKey) {
   const [collapses, setCollapses] = useState({ count: 0, wasShown: isShown });
   if (collapses.wasShown !== isShown) {
     setCollapses({ count: collapses.count + (isShown ? 0 : 1), wasShown: isShown });

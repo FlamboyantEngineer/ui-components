@@ -2,9 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as outlinePaths from './glyph-paths.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphStrokes from './glyph-strokes.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as core from './index.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
 const byText = (a = '', b = '') => a.localeCompare(b);

@@ -8,10 +8,13 @@ const units = { unit: 'mm', conversions: { cm: 10 } };
 
 /** The three number field variants that read typed text: plain, exact decimal and with units. */
 const variants = {
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- each variant commits its own value type; the test records them alike
   plain: (onCommit: (value: unknown) => void) => <NumberField label="Amount" onCommit={onCommit} />,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- each variant commits its own value type; the test records them alike
   decimal: (onCommit: (value: unknown) => void) => (
     <NumberField label="Amount" valueType="decimal" onCommit={onCommit} />
   ),
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- each variant commits its own value type; the test records them alike
   units: (onCommit: (value: unknown) => void) => (
     <NumberField label="Amount" units={units} onCommit={onCommit} />
   ),

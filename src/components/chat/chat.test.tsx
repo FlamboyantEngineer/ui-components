@@ -241,6 +241,7 @@ describe('Chat', () => {
   it('UIC-CHAT-1.5 awaits answers through onAnswerQuestion and keeps cards to their conversation', async () => {
     const accepted = new Promise<void>(() => {});
     const onAnswerQuestion = vi
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       .fn<(id: string, answers: unknown) => Promise<void>>()
       .mockRejectedValueOnce(new Error('The helper is offline.'))
       .mockReturnValueOnce(accepted)

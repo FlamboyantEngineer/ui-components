@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LoadingCard } from '../loading-overlay/loading-overlay.js';
 import { Meter, ProgressBar, type ProgressBarProps } from './progress-bar.js';
@@ -41,7 +42,7 @@ describe('ProgressBar value label', () => {
   );
 
   it('UIC-PROGRESS-BAR-1.4 hands a render callback the value text as a string', () => {
-    const renderRoot = vi.fn((props: object) => <div {...props} />);
+    const renderRoot = vi.fn((props: ComponentProps<'div'>) => <div {...props} />);
     render(<ProgressBar aria-label="Upload" value={40} valueLabel="Almost" render={renderRoot} />);
     expect(renderRoot).toHaveBeenCalledWith(
       expect.anything(),

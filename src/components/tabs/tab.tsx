@@ -88,6 +88,7 @@ function useIsTabDisabled(key: Key | undefined, isDisabled: boolean | undefined)
 }
 
 /** Merges the props a list adds into the tab's element, handing the result to the caller's `render`. */
+// oxlint-disable-next-line quality/no-object-parameters -- the props a React Aria list adds, merged without reading them
 function renderWithProps(render: TabRender | undefined, extra: object): TabRender {
   return (props, state) => {
     const merged = mergeProps(props, extra);

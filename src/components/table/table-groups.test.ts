@@ -12,7 +12,7 @@ import {
   resolveGroupings,
   type TableBodyNode,
 } from './table-groups.js';
-import type { TableColumn } from './table-rows.js';
+import type { TableCellValue, TableColumn } from './table-rows.js';
 import { buildTableNodes } from './table-tree.js';
 
 interface Item {
@@ -200,7 +200,7 @@ describe('table grouping helpers', () => {
       id: 'kind',
       label: 'Kind',
       getValue: (row: Item) => row.kind,
-      compareValues: (left: unknown, right: unknown) =>
+      compareValues: (left: TableCellValue, right: TableCellValue) =>
         order.indexOf(String(left)) - order.indexOf(String(right)),
     };
     const tree = groupTableNodes(nodes, resolveGroupings([grouping], columns, []), {

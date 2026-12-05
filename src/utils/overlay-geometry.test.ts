@@ -13,7 +13,11 @@ function rect({ left, top, width, height }: Omit<OverlayRect, 'right' | 'bottom'
 
 const cleanups: Array<() => void> = [];
 
-function defineValue(target: object, property: string, value: unknown) {
+function defineValue<T extends object, K extends keyof T & string>(
+  target: T,
+  property: K,
+  value: T[K],
+) {
   Object.defineProperty(target, property, { configurable: true, value });
   cleanups.push(() => Reflect.deleteProperty(target, property));
 }

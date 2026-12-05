@@ -5,6 +5,7 @@ import { type ComponentType, memo, type ReactNode, useLayoutEffect } from 'react
 /** What each array or Set prop held when a props object last rendered or was compared. */
 const contentsByProps = new WeakMap<object, ReadonlyMap<string, readonly unknown[]>>();
 
+// oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared
 function readContents(props: object): ReadonlyMap<string, readonly unknown[]> {
   const contents = new Map<string, readonly unknown[]>();
   for (const [name, value] of Object.entries(props)) {
@@ -22,6 +23,7 @@ function isSameList(before: readonly unknown[] | undefined, now: readonly unknow
   );
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared
 function hasSameValues(before: object, now: object): boolean {
   const entries = Object.entries(now);
   const previous = new Map(Object.entries(before));
@@ -35,6 +37,7 @@ function hasSameValues(before: object, now: object): boolean {
  * Props are equal when each is the same value and each array or Set still holds what it held at
  * the last render, so a key array the caller changed in place renders again (UIC-COMPOSITION-4.1).
  */
+// oxlint-disable-next-line quality/no-object-parameters -- the props of any collection component; their entries are compared
 function arePropsEqual(before: object, now: object): boolean {
   if (!hasSameValues(before, now)) return false;
   const recorded = contentsByProps.get(before);
@@ -53,7 +56,7 @@ export function memoizeCollection<C extends (props: never) => ReactNode>(compone
   // A generic component's own type is kept for callers; inside, only its props object matters.
   // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- the collection component takes object props
   const Component = component as unknown as ComponentType<object>;
-  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders the wrapped Component (a JSX use the rule does not count)
+  // oxlint-disable-next-line unicorn/consistent-function-scoping, quality/no-object-parameters -- renders the wrapped Component (a JSX use the rule does not count); the props of any collection component, passed through
   function RecordedCollection(props: object) {
     useLayoutEffect(() => {
       contentsByProps.set(props, readContents(props));

@@ -7,6 +7,7 @@ import {
   bundleConsumer as bundle,
   installPackedConsumer,
 } from '../scripts/lib/consumer-bundle.mjs';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphPaths from '../src/core/glyph-paths.js';
 
 const root = process.cwd();

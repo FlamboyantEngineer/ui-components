@@ -41,6 +41,7 @@ export function isJsonValueEqual(node: JsonNode, value: unknown): boolean {
   return true;
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- walks any JSON object or array by its entries
 function createValueFrame(value: object): ValueFrame {
   const isArray = Array.isArray(value);
   const entries = isArray

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Profiler, useState } from 'react';
+import { type ComponentProps, Profiler, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -152,7 +152,7 @@ describe('Tabs', () => {
     const user = userEvent.setup();
     const drawn: string[] = [];
     const draw = (name: string) =>
-      function Drawn(props: object) {
+      function Drawn(props: ComponentProps<'div'>) {
         drawn.push(name);
         return <div {...props} />;
       };

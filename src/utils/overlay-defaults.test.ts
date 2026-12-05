@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as defaults from './overlay-defaults.js';
 
 const componentsDir = join(import.meta.dirname, '..', 'components');

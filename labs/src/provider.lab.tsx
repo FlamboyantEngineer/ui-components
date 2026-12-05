@@ -1,4 +1,5 @@
 import type { GlyphComponentProps } from '../../src/core/glyphs.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
 import { Glyph, UiProvider, useUiStrings } from '../../src/core/provider.js';
 import type { UiStrings } from '../../src/core/strings.js';

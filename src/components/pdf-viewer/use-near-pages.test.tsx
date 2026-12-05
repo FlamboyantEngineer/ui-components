@@ -38,7 +38,7 @@ function createObserver() {
   return { Observer, instances };
 }
 
-function createScroller(Observer: unknown) {
+function createScroller(Observer: typeof IntersectionObserver | undefined) {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   const owner = requireDefined(frame.contentDocument);

@@ -10,10 +10,10 @@ import { isPlainRecord } from '../../utils/is-plain-record.js';
 const objectKeys = new WeakMap<object, string>();
 
 /** Numbers for objects compared by identity, as their entries say nothing of their content. */
-const identities = new WeakMap<object, number>();
+const identities = new WeakMap<WeakKey, number>();
 let identityCount = 0;
 
-function toIdentityKey(value: object): string {
+function toIdentityKey(value: WeakKey): string {
   let identity = identities.get(value);
   if (identity === undefined) {
     identityCount += 1;
@@ -23,6 +23,7 @@ function toIdentityKey(value: object): string {
   return `ref:${identity}`;
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- keys any object a field holds by its entries or identity
 function toObjectKey(value: object): string {
   if (Array.isArray(value)) return `[${value.map(toFieldValueKey).join(',')}]`;
   if (isDate(value)) {

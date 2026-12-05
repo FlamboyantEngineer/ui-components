@@ -33,11 +33,11 @@ interface OverlayPresenceStore extends OverlayPresence {
    * Counts the overlay `token` names as open until the returned function is called; calling it
    * again does nothing. Registrations that share a token count once, until the last is released.
    */
-  register(token: object): () => void;
+  register(token: WeakKey): () => void;
 }
 
 export function createOverlayPresenceStore(): OverlayPresenceStore {
-  const open = new Map<object, number>();
+  const open = new Map<WeakKey, number>();
   const listeners = new Set<() => void>();
   let notified = 0;
   let isScheduled = false;
@@ -94,7 +94,7 @@ export function OverlayPresenceScope({ children }: { children?: ReactNode }) {
  * Counts the overlay `token` names (such as its open state) as open while `isOpen` and mounted.
  * Copies of one overlay, such as React Aria renders to build a collection, share the token.
  */
-export function useOverlayRegistration(isOpen: boolean, token: object): void {
+export function useOverlayRegistration(isOpen: boolean, token: WeakKey): void {
   const store = useContext(OverlayPresenceContext);
   useLayoutEffect(() => (isOpen ? store.register(token) : undefined), [isOpen, store, token]);
 }

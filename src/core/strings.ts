@@ -6,6 +6,7 @@ import {
   type MessageValues,
   type StringModule,
 } from './message-format.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as modules from './strings/index.js';
 
 type TextOf<M> = M extends StringModule<infer S> ? S : never;

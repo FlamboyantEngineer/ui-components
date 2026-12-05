@@ -10,6 +10,7 @@ const source = { html: '<p>Total: <output>0</output></p>' };
 interface FramePort {
   port: MessagePort;
   replies: unknown[];
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
   send: (message: unknown) => void;
 }
 
@@ -51,6 +52,7 @@ function connect(
   openPorts.push(port, channel.port2);
   const replies: unknown[] = [];
   port.onmessage = (event) => replies.push(event.data);
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
   return { port, replies, send: (message: unknown) => port.postMessage(message) };
 }
 
@@ -155,7 +157,9 @@ describe('MiniApp', () => {
   });
 
   it('UIC-MINI-APP-2.2 answers calls with the named capability’s result', async () => {
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
     const double = vi.fn((args: unknown) => Number(args) * 2);
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
     const later = vi.fn(async (args: unknown) => `rate for ${String(args)}`);
     renderMiniApp({ capabilities: { double, later } });
     const { send, replies } = connect(frameOf());

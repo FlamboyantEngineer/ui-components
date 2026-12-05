@@ -8,6 +8,7 @@ vi.mock('./diff.js', async (importOriginal) => {
   return { ...original, diffWords: vi.fn(original.diffWords) };
 });
 
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as DiffModule from './diff.js';
 
 const vocabulary = [

@@ -3,6 +3,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DiagramPalette } from './diagram-palette.js';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
 type DropOptions = { onDrop: (event: unknown) => void };
 const drops: DropOptions[] = [];
 

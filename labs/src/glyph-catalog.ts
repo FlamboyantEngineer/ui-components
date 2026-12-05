@@ -1,4 +1,5 @@
 import type { GlyphComponent, GlyphName } from '../../src/core/index.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as core from '../../src/core/index.js';
 import { namesOf } from './chrome/index.js';
 
