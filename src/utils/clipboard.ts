@@ -37,6 +37,7 @@ export interface CopyOptions {
 
 export interface RichCopyOptions extends CopyOptions {
   /** The `ClipboardItem` constructor. Defaults to the owner window's. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the item is handed to the clipboard unread; tests pass a fake constructor
   ClipboardItem?: (new (items: Record<string, Blob>) => unknown) | undefined;
   /** Copy the plain text when the rich write is refused, instead of reporting the refusal. */
   fallbackOnRichFailure?: boolean | undefined;
@@ -179,6 +180,7 @@ export async function copyRichText(
 
 export interface ImageCopyOptions extends CopyOptions {
   /** The `ClipboardItem` constructor. Defaults to the owner window's. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the item is handed to the clipboard unread; tests pass a fake constructor
   ClipboardItem?: (new (items: Record<string, Blob | Promise<Blob>>) => unknown) | undefined;
   /**
    * The size to show the image at, in CSS pixels. With it, an HTML `<img>` of that size holding the

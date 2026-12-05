@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { type AttachmentData, AttachmentList } from '../attachment/attachment.js';
 import {
@@ -69,19 +70,14 @@ export interface ChatComposerOptions
    * returned promise holds the message, its tokens and the quote until it settles: they clear once
    * it resolves, and stay for another try when it rejects.
    */
-  onSend?:
-    ((text: string, tokens?: readonly ChatTextToken[]) => void | Promise<unknown>) | undefined;
+  onSend?: ((text: string, tokens?: readonly ChatTextToken[]) => CallbackResult) | undefined;
   /**
    * Sends the reader's message at once while a reply runs (the composer's `sendNow` chord, Ctrl+Enter
    * by default), with its active quoted message ID as `replyTo`, for a host that stops the reply and sends the message ahead of its queue. It
    * settles as `onSend` does. Without it, that chord queues the message.
    */
   onSendNow?:
-    | ((
-        text: string,
-        tokens?: readonly ChatTextToken[],
-        replyTo?: string,
-      ) => void | Promise<unknown>)
+    | ((text: string, tokens?: readonly ChatTextToken[], replyTo?: string) => CallbackResult)
     | undefined;
   /**
    * Called when `onSend`, `onSendNow`, `onReply`, `onEdit`, `onQueueChange` or `onSteer` throws or
@@ -105,13 +101,13 @@ export interface ChatComposerOptions
    * Replaces the queue when the reader edits or removes a queued message; lets them send while a
    * reply runs. A returned promise holds the edit, or shows the removal under way, until it settles.
    */
-  onQueueChange?: ((queue: readonly ChatQueuedMessage[]) => void | Promise<unknown>) | undefined;
+  onQueueChange?: ((queue: readonly ChatQueuedMessage[]) => CallbackResult) | undefined;
   /**
    * Sends the queued message `id` into the conversation now, for a host that stops the running
    * reply and sends it ahead of the rest of the queue; offers Steer on each queued message. A
    * returned promise shows the steer under way until it settles.
    */
-  onSteer?: ((id: string) => void | Promise<unknown>) | undefined;
+  onSteer?: ((id: string) => CallbackResult) | undefined;
   /**
    * Called with the queued message the reader starts to edit, and with `undefined` when the edit
    * ends, so the host holds that message back meanwhile, from the queue and from Steer.

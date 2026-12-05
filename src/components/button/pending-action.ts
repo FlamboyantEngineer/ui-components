@@ -1,3 +1,4 @@
+// oxlint-disable-next-line quality/no-unknown-returns -- a press action may return anything; a returned promise is awaited for the pending state and its value unread
 export type PendingAction = (() => unknown) | undefined;
 
 /**

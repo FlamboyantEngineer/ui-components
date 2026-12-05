@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { isThenable } from '../../utils/is-thenable.js';
 
 interface ResolvedStateOptions {
   isResolved: boolean | undefined;
   defaultResolved: boolean;
-  onResolvedChange: ((isResolved: boolean) => void | Promise<unknown>) | undefined;
+  onResolvedChange: ((isResolved: boolean) => CallbackResult) | undefined;
 }
 
 /**

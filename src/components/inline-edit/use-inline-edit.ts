@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { CallbackResult } from '../../core/props.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -26,7 +27,7 @@ import { type DeferredSave, useDeferredSave } from './use-deferred-save.js';
 
 interface InlineEditStateOptions<T> {
   value: T;
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   isEditing: boolean | undefined;
   defaultEditing: boolean;
   onEditingChange: ((isEditing: boolean) => void) | undefined;
@@ -138,7 +139,7 @@ interface SaveQueueOptions<T> {
   /** The saved value and the value being edited. */
   value: T;
   edited: T;
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   failureMessage: string;
   /** No save starts, and a queued one waits for a new commit once enabled. */
   isDisabled: boolean;

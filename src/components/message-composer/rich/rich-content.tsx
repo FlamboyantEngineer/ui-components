@@ -79,6 +79,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
     insertPillAtCaret(view, pill),
   );
   const focus = useEditorEventCallback((view) => view.focus());
+  // oxlint-disable-next-line quality/no-unknown-returns -- withView hands back whatever the host's callback returns, as RichEditorHandle names it
   const withView = useEditorEventCallback((view, run: (view: EditorView) => unknown) => run(view));
   useLayoutEffect(() => {
     handleRef.current = {

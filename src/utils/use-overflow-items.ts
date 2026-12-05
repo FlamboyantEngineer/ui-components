@@ -36,6 +36,7 @@ export interface OverflowItemsOptions<T> {
    * An item's identity, for a caller that builds its items afresh on each render. An item that keeps
    * its key keeps its place in the measurement; give a new key to an item whose size changes.
    */
+  // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
   getKey?: ((item: T) => unknown) | undefined;
   /** Which end hidden items leave from. Defaults to `end`. */
   collapseFrom?: OverflowCollapseFrom | undefined;
@@ -93,6 +94,7 @@ const noItems: readonly never[] = Object.freeze([]);
 function isSameList<T>(
   left: readonly T[] | null,
   right: readonly T[],
+  // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
   getKey: ((item: T) => unknown) | undefined,
 ): boolean {
   if (left === right) return true;
@@ -109,6 +111,7 @@ function isStaleState<T>(
   state: OverflowState<T>,
   current: Omit<OverflowState<T>, 'order' | 'visibleCount'> & {
     items: readonly T[];
+    // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
     getKey: ((item: T) => unknown) | undefined;
     orderKey: string;
   },

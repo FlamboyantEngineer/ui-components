@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { containsFocus, isFocusLost } from '../../utils/focus-target.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -37,9 +37,9 @@ export interface ChatQuestionProps extends RefProps<HTMLDivElement>, BaseProps, 
    * locks the card until it settles; a rejection keeps the answers and shows why. Without it a
    * pending card is read-only.
    */
-  onSubmit?: ((answers: ChatQuestionAnswer[]) => void | Promise<unknown>) | undefined;
+  onSubmit?: ((answers: ChatQuestionAnswer[]) => CallbackResult) | undefined;
   /** Draws a Dismiss button that calls this; a returned promise is awaited like `onSubmit`'s. */
-  onDismiss?: (() => void | Promise<unknown>) | undefined;
+  onDismiss?: (() => CallbackResult) | undefined;
   /**
    * How the tab of an answered question shows it: `icon` (the default) draws a check before its
    * label; `style` draws nothing, leaving the tab's `data-answered` to the stylesheet.

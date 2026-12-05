@@ -2,7 +2,7 @@
 
 import { type FocusEvent, type KeyboardEvent, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { usePersistentState, useUiStrings } from '../../core/provider.js';
 import { containsFocus, getComposedActiveElement } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -28,7 +28,7 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
    * keeps the composer pending until it settles; once it resolves, the draft clears only if it is
    * still the one submitted, and a rejection keeps it.
    */
-  onSubmit: (text: string) => void | Promise<unknown>;
+  onSubmit: (text: string) => CallbackResult;
   /** Called when the reader cancels, after the draft clears. Shows Cancel even while the draft is empty. */
   onCancel?: (() => void) | undefined;
   /** Names the text box. Defaults to the provider's `addComment` string. */

@@ -148,6 +148,7 @@ describe('Outline', () => {
       { id: 'd', label: 'D', level: 2 },
       { id: 'e', label: 'E', level: 3 },
     ]);
+    // oxlint-disable-next-line quality/no-unknown-returns -- a nested description compared with toEqual
     const describe = (entries: typeof tree): unknown =>
       entries.map((entry) => [entry.heading.id, entry.path.join('.'), describe(entry.children)]);
     expect(describe(tree)).toEqual([

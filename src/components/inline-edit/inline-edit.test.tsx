@@ -6,6 +6,7 @@ import { pressComposingKeys } from '../../../test/composition.js';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import type { CallbackResult } from '../../core/props.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { NumberField } from '../number-field/number-field.js';
 import { InlineEdit, type InlineEditProps } from './inline-edit.js';
@@ -35,7 +36,7 @@ function ChoiceEditor({
   onSave,
   value = 'start',
 }: {
-  onSave: (next: string | null) => Promise<unknown> | undefined;
+  onSave: (next: string | null) => CallbackResult;
   value?: string | null;
 }) {
   return (

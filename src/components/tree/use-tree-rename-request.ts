@@ -8,6 +8,7 @@ interface TreeRenameRequest {
   pending: boolean;
   error: string | null;
   reset: () => void;
+  // oxlint-disable-next-line quality/no-unknown-returns -- the host's rename runs here; a returned promise is awaited and its value unread
   run: (action: () => unknown, onSuccess: () => void) => void;
 }
 
@@ -32,6 +33,7 @@ export function useTreeRenameRequest(): TreeRenameRequest {
         setPending(false);
         setErrorMessage(null);
       },
+      // oxlint-disable-next-line quality/no-unknown-returns -- the host's rename runs here; a returned promise is awaited and its value unread
       run(action: () => unknown, onSuccess: () => void) {
         if (token.current !== null) return;
         const request = Symbol();

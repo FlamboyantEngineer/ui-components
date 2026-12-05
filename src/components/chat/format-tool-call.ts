@@ -32,7 +32,7 @@ function formatJsonText(text: string): string {
   return formatJson(trimmed, 2) ?? text;
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- JSON data is any value; this walks it by its runtime type.
 function replaceBigInt(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? value.toString() : value;
 }

@@ -7,6 +7,7 @@ import {
   MoreGlyph,
   SendGlyph,
 } from '../../core/glyphs.js';
+import type { CallbackResult } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { armElementDrag } from '../../utils/pointer-drag.js';
 import { AttachmentList } from '../attachment/attachment.js';
@@ -24,9 +25,9 @@ interface ChatQueueItemProps {
   isSteering: boolean;
   isSteerDisabled: boolean;
   reorder: ChatQueueReorder;
-  onSteer: (() => void | Promise<unknown>) | undefined;
+  onSteer: (() => CallbackResult) | undefined;
   onEdit: (() => void) | undefined;
-  onRemove: (() => void | Promise<unknown>) | undefined;
+  onRemove: (() => CallbackResult) | undefined;
   onError: ((cause: unknown) => void) | undefined;
   registerRemove: (button: HTMLButtonElement | null) => void;
 }

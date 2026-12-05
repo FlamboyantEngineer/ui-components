@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, useId } from 'react';
 import { CheckGlyph, CloseGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
@@ -43,7 +43,7 @@ export interface InlineEditProps<T = string> extends RefProps<HTMLDivElement>, B
    * Saves a changed value. A returned promise keeps the editor open and pending until it settles;
    * a rejection keeps it open with the rejection's message.
    */
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   /** Names the value: the read view reads as "Edit" and the label, and it names the editor. */
   label: string;
   /** Draws the value in the read view. Defaults to the value as text. */

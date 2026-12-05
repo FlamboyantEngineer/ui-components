@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
 import { MessageComposerMenuButton } from '../composer-menu.js';
@@ -42,7 +43,7 @@ const chips = () => [
 
 /** A rich composer whose menu inserts the trip and the note as references. */
 function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
-  const onSubmit = vi.fn<(message: MessageComposerMessage) => void | Promise<unknown>>();
+  const onSubmit = vi.fn<(message: MessageComposerMessage) => CallbackResult>();
   const user = userEvent.setup();
   const view = render(
     <RichMessageComposer
