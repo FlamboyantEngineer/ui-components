@@ -288,6 +288,7 @@ export function FourSidePropertyStrip<T = string>(props: FourSidePropertyStripPr
   const [linked, setLinked] = useControllableState<readonly string[]>(
     linkedProp,
     defaultLinked ?? noAxes,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- linked axes come from the strip's own axis list, which is A
     onLinkedChange as ((next: readonly string[]) => void) | undefined,
   );
   const sides: readonly AnySide[] = mode === 'logical' ? logicalSides : physicalSides;
@@ -297,6 +298,7 @@ export function FourSidePropertyStrip<T = string>(props: FourSidePropertyStripPr
   const nameOf = (side: AnySide) =>
     isLogicalSide(side) ? strings.logicalBoxSide(side) : strings.boxSide(side);
   const edit = useBatchedEdits(values, setValues);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- sides come from the strip's own `sides` list, which is S
   const draw = renderSide as (side: string, field: FourSideField<T>) => ReactNode;
   const errorId = `${useId()}-error`;
   const lines = errorLines(sides, (errors ?? {}) as FourSideValues<string, ReactNode>);

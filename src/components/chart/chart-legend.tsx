@@ -62,7 +62,7 @@ export function useHiddenKeys({
   return useControllableState<ReadonlySet<Key>>(
     controlled,
     new Set(defaultHiddenKeys ?? []),
-    onHiddenKeysChange as ((keys: ReadonlySet<Key>) => void) | undefined,
+    onHiddenKeysChange && ((keys) => onHiddenKeysChange(new Set(keys))),
   );
 }
 

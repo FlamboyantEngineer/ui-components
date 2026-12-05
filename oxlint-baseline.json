@@ -408,9 +408,6 @@
   "src/components/chart/bar-chart.test.tsx": {
     "typescript/no-unsafe-return": 2
   },
-  "src/components/chart/chart-legend.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/chart/heatmap-geometry.ts": {
     "quality/no-known-value-widening": 3
   },
@@ -544,9 +541,6 @@
   "src/components/chat/use-message-context.ts": {
     "quality/no-unsafe-dictionary-type": 2
   },
-  "src/components/choice-group/choice-group.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/code-block/code-block-languages.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -621,12 +615,6 @@
     "typescript/no-unsafe-return": 1,
     "typescript/no-unsafe-type-assertion": 2
   },
-  "src/components/combobox/combobox.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/command-palette/command-palette-pages.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/command-palette/command-palette.test.tsx": {
     "unicorn/consistent-function-scoping": 1
   },
@@ -680,27 +668,16 @@
     "oxc/no-accumulating-spread": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/components/date-time-field/date-time-field.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/date-time-field/date-time-form.tsx": {
-    "quality/no-unsafe-dictionary-type": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/description-list/format-description-value.ts": {
     "typescript/no-unnecessary-type-assertion": 1,
-    "typescript/no-unsafe-type-assertion": 4
+    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/diagram-canvas/diagram-canvas.tsx": {
-    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/no-useless-spread": 2
   },
   "src/components/diagram-canvas/diagram-node.test.tsx": {
     "typescript/no-unsafe-call": 1,
     "typescript/no-unsafe-return": 1
-  },
-  "src/components/diagram-canvas/diagram-node.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/diagram-canvas/diagram-palette.test.tsx": {
     "anti-slop/no-unknown-parameters": 1,
@@ -791,8 +768,7 @@
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/field/field-validation.ts": {
-    "quality/no-unknown-returns": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-unknown-returns": 1
   },
   "src/components/field/field-value.test.ts": {
     "quality/no-object-parameters": 1
@@ -862,8 +838,7 @@
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/four-side-property-strip/four-side-property-strip.tsx": {
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "quality/no-known-value-widening": 1
   },
   "src/components/grid-size-picker/grid-size-picker.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -884,8 +859,7 @@
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/inline-edit/inline-edit.tsx": {
-    "quality/no-unknown-returns": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-unknown-returns": 1
   },
   "src/components/inline-edit/use-inline-edit.ts": {
     "quality/no-unknown-returns": 2,
@@ -1042,9 +1016,6 @@
   "src/components/number-field/dot-decimal.ts": {
     "typescript/unbound-method": 1
   },
-  "src/components/number-field/number-endpoints.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/number-field/number-field-locales.test.tsx": {
     "anti-slop/no-unknown-parameters": 3
   },
@@ -1058,7 +1029,7 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/number-field/slider-values.ts": {
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/outline/outline.test.tsx": {
     "quality/no-chained-type-assertions": 1,
@@ -1197,9 +1168,7 @@
     "typescript/no-unsafe-type-assertion": 3
   },
   "src/components/rich-text-editor/rich-text-document.ts": {
-    "quality/no-object-parameters": 1,
-    "quality/no-unsafe-dictionary-type": 3,
-    "typescript/no-unsafe-type-assertion": 3
+    "quality/no-object-parameters": 1
   },
   "src/components/rich-text-editor/rich-text-editor.test.tsx": {
     "quality/no-known-value-widening": 1,
@@ -1364,9 +1333,7 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/table/table-columns.ts": {
-    "quality/no-unknown-returns": 1,
-    "quality/no-unsafe-dictionary-type": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-unknown-returns": 1
   },
   "src/components/table/table-data-cell.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -1436,9 +1403,6 @@
   },
   "src/components/table/use-table-sort.ts": {
     "@nkzw/require-use-effect-arguments": 1
-  },
-  "src/components/tabs/tab-action-room.ts": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/tabs/tab-list-overflow.ts": {
     "@nkzw/require-use-effect-arguments": 1
@@ -1717,8 +1681,7 @@
   "src/utils/memoize-collection.tsx": {
     "quality/no-chained-type-assertions": 2,
     "quality/no-object-parameters": 6,
-    "quality/no-unsafe-dictionary-type": 2,
-    "typescript/no-unsafe-type-assertion": 4,
+    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/consistent-function-scoping": 1
   },
   "src/utils/merge-props.test.ts": {

@@ -76,6 +76,7 @@ export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
 ) {
   const {
     children,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the default applies only when the caller passes no mode, and M then defaults to 'single'
     selectionMode = 'single' as M,
     size = 'md',
     ...props

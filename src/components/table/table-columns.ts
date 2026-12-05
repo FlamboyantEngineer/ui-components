@@ -121,7 +121,8 @@ export function readColumnLayout(
 ): TableColumnLayout {
   if (typeof source !== 'object' || source === null) return {};
   const known = new Set(columns.map((column) => column.id));
-  const { order, hidden } = source as Record<string, unknown>;
+  const order = 'order' in source ? source.order : undefined;
+  const hidden = 'hidden' in source ? source.hidden : undefined;
   return { order: readIds(order, known), hidden: readIds(hidden, known) };
 }
 

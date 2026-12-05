@@ -260,4 +260,5 @@ function DiagramNodeElement<T>({
 }
 
 /** A node, rendered again only when its own props change. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
 export const DiagramNodeView = memo(DiagramNodeElement) as typeof DiagramNodeElement;

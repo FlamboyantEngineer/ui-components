@@ -23,17 +23,11 @@ function isSameList(before: readonly unknown[] | undefined, now: readonly unknow
 }
 
 function hasSameValues(before: object, now: object): boolean {
-  const names = Object.keys(now);
+  const entries = Object.entries(now);
+  const previous = new Map(Object.entries(before));
   return (
-    Object.keys(before).length === names.length &&
-    names.every(
-      (name) =>
-        Object.hasOwn(before, name) &&
-        Object.is(
-          (before as Record<string, unknown>)[name],
-          (now as Record<string, unknown>)[name],
-        ),
-    )
+    previous.size === entries.length &&
+    entries.every(([name, value]) => previous.has(name) && Object.is(previous.get(name), value))
   );
 }
 

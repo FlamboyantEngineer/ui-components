@@ -24,6 +24,7 @@ export function normalizeSliderValue<T extends number | [number, number]>(
   value: T,
   grid: SliderGrid,
 ): T {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a single number in gives a single number out, which is T in that branch
   if (!Array.isArray(value)) return snapToStep(value, grid) as T;
   const start = snapToStep(value[0], grid);
   const end = snapToStep(value[1], grid);
