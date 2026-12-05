@@ -36,6 +36,7 @@ function lint() {
     console.error('Oxlint printed no findings report.');
     process.exit(1);
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Oxlint's JSON reporter prints this report shape
   return /** @type {{ diagnostics: Diagnostic[] }} */ (JSON.parse(result.stdout.slice(start)))
     .diagnostics;
 }

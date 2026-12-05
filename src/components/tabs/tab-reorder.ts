@@ -138,7 +138,7 @@ export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOpti
     if (!step || !isMoveChord(event) || !isTab || key === null) return;
     event.preventDefault();
     event.stopPropagation();
-    const towardEnd = orientation === 'horizontal' && isRtl ? (-step as -1 | 1) : step;
+    const towardEnd = orientation === 'horizontal' && isRtl ? (step === 1 ? -1 : 1) : step;
     const move = state.selectionManager.isDisabled(key)
       ? null
       : stepTabMove(reorder.listKeys(), key, towardEnd);

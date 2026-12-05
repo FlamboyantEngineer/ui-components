@@ -42,7 +42,7 @@ export function useCommandPages(options: CommandPagesOptions) {
   const [requested, setPath] = useControllableState<readonly Key[]>(
     options.path,
     options.defaultPath ?? [],
-    options.onPathChange as ((path: readonly Key[]) => void) | undefined,
+    options.onPathChange && ((path) => options.onPathChange?.([...path])),
   );
   const [savedQueries, setSavedQueries] = useState<readonly string[]>([]);
   const { startsWith, contains } = useFilter({ sensitivity: 'base' });

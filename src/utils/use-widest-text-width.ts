@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
+import { isOneOf } from './is-one-of.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
 import { useStableArray } from './use-stable-array.js';
 
@@ -20,14 +21,14 @@ const stretchKeywords: ReadonlyArray<readonly [number, CanvasFontStretch]> = [
 ];
 
 /** The `font-variant-caps` values a canvas takes besides `normal`. */
-const variantCaps = new Set<string>([
+const variantCaps: readonly CanvasFontVariantCaps[] = [
   'small-caps',
   'all-small-caps',
   'petite-caps',
   'all-petite-caps',
   'unicase',
   'titling-caps',
-]);
+];
 
 /** The canvas keyword nearest to a computed `font-stretch`, which browsers give as a percentage. */
 function toStretchKeyword(stretch: string): CanvasFontStretch {
@@ -58,7 +59,7 @@ function toKerning(kerning: string): CanvasFontKerning {
 }
 
 function toVariantCaps(caps: string): CanvasFontVariantCaps {
-  return variantCaps.has(caps) ? (caps as CanvasFontVariantCaps) : 'normal';
+  return isOneOf(variantCaps, caps) ? caps : 'normal';
 }
 
 /** The text as `text-transform` draws it: upper case, lower case or each word capitalized. */

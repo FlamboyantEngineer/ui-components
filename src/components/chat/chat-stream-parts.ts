@@ -46,6 +46,7 @@ export function updatePart<T extends ChatPart['type']>(
   update: (part: PartOf<T>) => PartOf<T>,
 ): readonly ChatPart[] {
   return parts.map((part) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the part matched target.type, so it is the PartOf<T> that `update` takes
     part.type === target.type && part.id === target.id ? update(part as PartOf<T>) : part,
   );
 }
@@ -65,6 +66,7 @@ export function addPart(
       : parts.findIndex((entry) => entry.type === part.type && entry.id === part.id);
   const existing = parts[index];
   if (!existing) return [...closeOpenParts(parts, context), part];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry matched the part's type and id, so the merge keeps that part's kind
   const merged = { ...existing, ...part } as ChatPart;
   if ('status' in existing) Object.assign(merged, { status: existing.status });
   return parts.map((entry, position) => (position === index ? merged : entry));

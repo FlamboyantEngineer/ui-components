@@ -257,6 +257,7 @@ function useComboboxData<M extends ComboboxSelectionMode>({
   const reset = useHeldChange(reasons.probeRef, (next) => {
     const value = decodeComboboxValue(next);
     remember(value);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value decodes from the selection React Aria keeps in mode M, so it has M's shape
     onChange?.(value as ComboboxValue<M>, { reason: reasons.readChange(next, !isMultiple) });
   });
   const collection = useComboboxCollection(model, modelOptions.knownOptions, picked);

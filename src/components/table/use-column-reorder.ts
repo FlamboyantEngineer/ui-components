@@ -83,7 +83,7 @@ export function useColumnReorder<T>({
     const step = stepKeys.get(event.key);
     const id = findColumnId(event.target, event.currentTarget);
     if (!step || !isMoveChord(event) || id === undefined || !isReorderable(id)) return;
-    const move = stepColumnMove(columns, id, isRtl ? (-step as -1 | 1) : step);
+    const move = stepColumnMove(columns, id, isRtl ? (step === 1 ? -1 : 1) : step);
     if (move) {
       refocus.current = { id, root: event.currentTarget };
       moveColumn(move);

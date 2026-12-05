@@ -122,7 +122,9 @@ export function createDialogController(): DialogController {
       ...entries,
       {
         id,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores options for any result; the host reads them back as unknown
         options: initial as DialogOpenOptions<never>,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores a handle for any result; the host settles it with the dialog's own result
         handle: handle as DialogHandle<never>,
       },
     ];

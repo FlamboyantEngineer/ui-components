@@ -72,7 +72,11 @@ function run(reason, args) {
   try {
     runNpm(args, { cwd: root, stdio: 'inherit' });
   } catch (error) {
-    process.exit(/** @type {{ status?: number }} */ (error).status ?? 1);
+    process.exit(
+      error instanceof Error && 'status' in error && typeof error.status === 'number'
+        ? error.status
+        : 1,
+    );
   }
 }
 

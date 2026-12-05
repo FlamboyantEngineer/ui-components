@@ -95,6 +95,7 @@ function TextEditor<T>(props: InlineEditEditorProps<T>) {
       value={text}
       // The draft is the field's value; the editor tracks changes, not the field.
       tracksChanges={false}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the default editor stands in for text values (renderEditor docs); other value types draw their own editor
       onChange={(next) => onChange(next as T)}
       isPending={isPending}
       renderMessage={(validation) =>

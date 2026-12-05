@@ -219,6 +219,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
   const pick = (picked: DateFieldValue) => {
     const value = normalize(picked);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- normalizing for `mode` returns the value shape that mode M gives
     state.setValue(value as DateTimeFieldValue<M>);
     if (!check(value)) state.commit();
   };

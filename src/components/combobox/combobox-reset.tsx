@@ -50,6 +50,7 @@ interface ComboboxResetProps {
 export function ComboboxReset({ input, probeRef, isControlled, report }: ComboboxResetProps) {
   const state = useContext(ComboBoxStateContext);
   const runMarked = useMarkedAction();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's combo box state holds the value this field gave it
   const read = () => (state?.value ?? null) as ComboboxStateValue;
   const [initial] = useState(read);
   const snapshot = useRef<{ value: ComboboxStateValue; text: string } | null>(null);

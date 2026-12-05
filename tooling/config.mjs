@@ -62,6 +62,7 @@ export const CONFIG_FILE = 'tooling.config.mjs';
 export async function loadConfig(dir) {
   const file = join(dir, CONFIG_FILE);
   if (!existsSync(file)) throw new Error(`${CONFIG_FILE} is missing at the repository root ${dir}`);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the config file default-exports a ToolingConfig (defineConfig types it)
   const module = /** @type {{ default: ToolingConfig }} */ (await import(pathToFileURL(file).href));
   return module.default;
 }

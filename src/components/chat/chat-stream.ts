@@ -236,6 +236,7 @@ export function reduceChatStream(
   event: ChatStreamEvent,
   context: ChatStreamContext = {},
 ): ChatMessageData {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler is stored under the event type it handles, so it takes this event
   const handler = handlers[event.type] as Handler<ChatStreamEventType>;
   return handler(message, event, context);
 }

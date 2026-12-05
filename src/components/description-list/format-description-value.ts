@@ -41,6 +41,12 @@ const defaultDateOptions: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
 type DateValue = string | DescriptionRange<string>;
 
+function isNumberRange(
+  range: DescriptionRange<number> | DescriptionRange<string>,
+): range is DescriptionRange<number> {
+  return typeof range.start === 'number';
+}
+
 function isRange(
   value: DescriptionValue,
 ): value is DescriptionRange<number> | DescriptionRange<string> {
@@ -96,9 +102,7 @@ export function formatDescriptionValue(
   if (typeof value === 'number') return formatNumber(value, input);
   if (typeof value === 'string') return formatDate(value, input);
   if (isRange(value)) {
-    return typeof value.start === 'number'
-      ? formatNumber(value as DescriptionRange<number>, input)
-      : formatDate(value as DescriptionRange<string>, input);
+    return isNumberRange(value) ? formatNumber(value, input) : formatDate(value, input);
   }
   const options = input.formatOptions as Intl.ListFormatOptions | undefined;
   return getListFormat(input.locale, options ?? { type: 'conjunction' }).format(value);

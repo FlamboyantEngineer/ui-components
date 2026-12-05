@@ -142,6 +142,7 @@ function DiagramNodes<T>({
   return controller.nodes.map((node) => (
     <DiagramNodeView
       key={toKeyIdentity(node.id)}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the controller's nodes are the DiagramNode<T> list the caller passed in
       node={node as DiagramNode<T>}
       controller={latest}
       registerTarget={controller.registerTarget}
@@ -298,6 +299,7 @@ export function DiagramCanvas<T = unknown>({
       onConnect,
     },
     isCanvasShown: view === 'canvas',
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the controller hands back the nodes it was given, which are DiagramNode<T>
     onNodesChange: onNodesChange as ((nodes: DiagramNode[]) => void) | undefined,
   });
   const palette = useCanvasPalette({ controller, gridSize, onNodeAdd });

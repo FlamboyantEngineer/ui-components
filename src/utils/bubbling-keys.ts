@@ -1,8 +1,3 @@
-/** A key event React Aria's keyboard hook hands a handler, which can let the key go on. */
-interface PropagationControl {
-  continuePropagation?: () => void;
-}
-
 type KeyHandler<E> = ((event: E) => void) | undefined;
 
 /**
@@ -17,10 +12,20 @@ export function toBubblingKeyHandlers<E>(props: {
   return { onKeyDown: bubble(props.onKeyDown), onKeyUp: bubble(props.onKeyUp) };
 }
 
+/** Whether `event` is one React Aria's keyboard hook hands a handler, which can let the key go on. */
+function canContinuePropagation(event: unknown): event is { continuePropagation: () => void } {
+  return (
+    typeof event === 'object' &&
+    event !== null &&
+    'continuePropagation' in event &&
+    typeof event.continuePropagation === 'function'
+  );
+}
+
 function bubble<E>(handler: KeyHandler<E>): KeyHandler<E> {
   if (!handler) return undefined;
   return (event) => {
-    (event as PropagationControl).continuePropagation?.();
+    if (canContinuePropagation(event)) event.continuePropagation();
     handler(event);
   };
 }

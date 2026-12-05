@@ -51,10 +51,14 @@ export interface FieldReveal {
 
 const valid: FieldValidationResult = { validation: { status: 'valid' }, issues: [] };
 
+function isIssueList(issues: FieldIssue | readonly FieldIssue[]): issues is readonly FieldIssue[] {
+  return Array.isArray(issues);
+}
+
 /** The issues of a check's result as a list. */
 export function toIssueList(issues: FieldIssues): FieldIssue[] {
   if (!issues) return [];
-  return Array.isArray(issues) ? [...(issues as readonly FieldIssue[])] : [issues as FieldIssue];
+  return isIssueList(issues) ? [...issues] : [issues];
 }
 
 /**

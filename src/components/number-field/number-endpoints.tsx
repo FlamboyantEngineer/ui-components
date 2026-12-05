@@ -57,6 +57,7 @@ export function NumberEndpoints<T extends EndpointValue>({
   const change = (index: number, typed: number) => {
     if (isLocked || Number.isNaN(typed)) return;
     const next = values.map((value, at) => (at === index ? typed : value));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value keeps the shape of the current one: a pair while state.value is a pair, else one number
     const given = (Array.isArray(state.value) ? next : next[0]) as T;
     state.setValue(normalize(given, state.value));
     state.commit();

@@ -154,10 +154,14 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
 
 const noOptions: readonly ComboboxOption[] = [];
 
+function isKeyList(value: Key | readonly Key[]): value is readonly Key[] {
+  return Array.isArray(value);
+}
+
 /** The ids of a value React Aria or the caller holds: none, one, or a list. */
 function valueIds(value: Key | readonly Key[] | null): readonly Key[] {
   if (value === null) return [];
-  return Array.isArray(value) ? value : [value as Key];
+  return isKeyList(value) ? value : [value];
 }
 
 /**
@@ -199,6 +203,7 @@ export function useComboboxCollection(
   const { isOpen, suggestions: given } = model;
   const suggestions = useMemo(() => encodeComboboxItems(given), [given]);
   const known = useMemo(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- known options are options, and withKnownOptions keeps their kind
     () => withKnownOptions(Array.from(knownOptions ?? []), picked) as ComboboxOption[],
     [knownOptions, picked],
   );
