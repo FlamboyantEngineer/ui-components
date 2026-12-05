@@ -123,6 +123,7 @@ export type {
   RichTextExtensionMark,
   RichTextExtensionNode,
   RichTextPluginContribution,
+  RichTextViews,
 } from './rich-text-extension.js';
 export { createRichTextKit } from './rich-text-extension.js';
 export type {

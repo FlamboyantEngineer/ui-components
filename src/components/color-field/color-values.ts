@@ -84,7 +84,7 @@ function toChannelText(text: string, isAlpha: boolean): string {
  */
 function toReadableColor(text: string): string {
   const lower = text.toLowerCase();
-  const named = cssColorNames[lower];
+  const named = cssColorNames.get(lower);
   if (named) return `#${named}`;
   const call = colorFunction.exec(lower.replaceAll(/\s+/g, ' '));
   if (!call) return text;

@@ -126,16 +126,16 @@ function bucketOf(key: string): 'state' | 'field' | 'rest' {
 // The form name is the field's (for external errors) and the control's (to submit its value).
 // oxlint-disable-next-line quality/no-object-parameters -- sorts the entries of a field's props, whatever its family adds
 function splitFieldProps(props: object) {
-  const buckets: Record<'state' | 'field' | 'rest', Record<string, unknown>> = {
-    state: {},
-    field: {},
-    rest: {},
+  const entries = Object.entries(props);
+  const inBucket = (bucket: 'state' | 'field' | 'rest') =>
+    Object.fromEntries(entries.filter(([key]) => bucketOf(key) === bucket));
+  return {
+    state: Object.fromEntries(
+      entries.filter(([key]) => key === 'name' || bucketOf(key) === 'state'),
+    ),
+    field: inBucket('field'),
+    rest: inBucket('rest'),
   };
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'name') buckets.state[key] = value;
-    buckets[bucketOf(key)][key] = value;
-  }
-  return buckets;
 }
 
 /** The control's own props: everything the field does not take, and the form name, which both use. */

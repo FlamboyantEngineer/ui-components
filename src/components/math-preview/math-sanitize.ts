@@ -1,4 +1,5 @@
 import { isElement } from '../../utils/is-element.js';
+import type { MarkupAttributes } from '../../utils/markup.js';
 // The MathML allow-list, without React: MathML Core elements and their presentation attributes
 // are kept; everything else, links, styles, scripts and event handlers included, is dropped with its
 // content. Text stays text (specs/MATH-PREVIEW.md, UIC-MATH-PREVIEW-1.4 and 3.1).
@@ -82,8 +83,8 @@ const attributes = new Set([
 const colorValue = /^(#[\da-f]{3,8}|[a-z]+)$/i;
 
 /** The allowed presentation attributes of a MathML element, by lower-case name. */
-export function readMathAttributes(element: Element): Record<string, string> {
-  const props: Record<string, string> = {};
+export function readMathAttributes(element: Element): MarkupAttributes {
+  const props: MarkupAttributes = {};
   for (const { name, value } of element.attributes) {
     const lower = name.toLowerCase();
     if (!attributes.has(lower)) continue;

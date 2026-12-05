@@ -140,7 +140,7 @@ export function getCellValue<T extends TableRow>(
   column: TableValueColumn<T>,
 ): TableCellValue {
   if (column.getValue) return column.getValue(row);
-  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- value columns name row fields; isCellValue checks what is read
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion, quality/no-unsafe-dictionary-type -- value columns name row fields; isCellValue checks what is read
   const value = (row as unknown as Record<string, unknown>)[column.id];
   return isCellValue(value) ? value : undefined;
 }

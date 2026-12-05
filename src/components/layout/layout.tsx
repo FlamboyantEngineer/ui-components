@@ -1,5 +1,5 @@
 import { type ComponentPropsWithRef, createElement, type ReactElement } from 'react';
-import { createHooks } from '../../core/hooks.js';
+import { createHooks, type HookProps } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, Size } from '../../core/props.js';
 import { interleaveDividers } from './dividers.js';
 
@@ -154,7 +154,7 @@ const statusBarHooks = createHooks('status-bar');
 
 function renderAs(
   element: LayoutElement,
-  props: Record<string, unknown>,
+  props: HookProps,
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
   children: unknown,
 ): ReactElement {

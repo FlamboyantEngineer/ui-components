@@ -59,6 +59,7 @@ function mergeValue(key: string, current: unknown, next: unknown): unknown {
     return [current, next].filter(Boolean).join(' ');
   }
   if (key === 'style' && typeof current === 'object' && typeof next === 'object') {
+    // oxlint-disable-next-line quality/no-known-value-widening -- two style objects merge into one; like every merged prop value it passes on unread
     return { ...current, ...next };
   }
   if (key === 'ref' && isRef(current) && isRef(next)) return mergeRefs(current, next);
@@ -88,12 +89,12 @@ export function mergeRefs<T>(...refs: ReadonlyArray<Ref<T> | undefined>): RefCal
  * merges its own ref with a caller's merges them once, with `useForwardedRef`, and passes one ref.
  */
 export function mergeProps<T extends readonly object[]>(...props: T): MergedProps<T> {
-  const merged: Record<string, unknown> = {};
+  const merged = new Map<string, unknown>();
   for (const source of props) {
     for (const [key, value] of Object.entries(source)) {
-      merged[key] = mergeValue(key, merged[key], value);
+      merged.set(key, mergeValue(key, merged.get(key), value));
     }
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- MergedProps<T> describes exactly what the loop above builds from the sources' own keys.
-  return merged as MergedProps<T>;
+  return Object.fromEntries(merged) as MergedProps<T>;
 }

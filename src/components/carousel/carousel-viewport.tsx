@@ -3,6 +3,7 @@
 import {
   type Children,
   type CSSProperties,
+  type HTMLAttributes,
   isValidElement,
   type Key,
   type ReactNode,
@@ -28,7 +29,7 @@ interface CarouselViewportProps {
   isRotating: boolean;
   mountSlides: CarouselMountSlides;
   /** Pointer handlers for swiping, and the drag's measured offset while one is under way. */
-  swipe: { handlers: Record<string, unknown>; offset: number | null; isEnabled: boolean };
+  swipe: { handlers: HTMLAttributes<Element>; offset: number | null; isEnabled: boolean };
 }
 
 /** A slide's key: the child's own key, else its position. */

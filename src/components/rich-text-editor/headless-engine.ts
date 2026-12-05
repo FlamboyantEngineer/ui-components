@@ -161,8 +161,10 @@ function createView(engine: () => Engine): EditorView {
     focus: () => undefined,
     endOfTextblock: (direction: HeadlessDirection, state?: EditorState) =>
       isAtTextblockEnd(state ?? engine().state, direction),
-    someProp: (name: string, select?: (value: never) => unknown) =>
-      findProp({ props: engine().props, plugins: engine().state.plugins }, name, select),
+    someProp: <P extends keyof EditorProps, T>(
+      name: P,
+      select?: (value: NonNullable<EditorProps[P]>) => T,
+    ) => findProp({ props: engine().props, plugins: engine().state.plugins }, name, select),
     updateState: (state: EditorState) => commit(engine(), state, false),
     setProps: ({ state, ...props }: Partial<DirectEditorProps>) => {
       engine().props = { ...engine().props, ...props };

@@ -1,7 +1,7 @@
 // The default node and mark types, named as most ProseMirror-based editors name them so their JSON
 // documents load as they are.
 
-import type { MarkSpec, NodeSpec } from 'prosemirror-model';
+import type { Attrs, MarkSpec, NodeSpec } from 'prosemirror-model';
 import { clamp } from '../../utils/clamp.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 
@@ -19,7 +19,7 @@ function toListStart(value: string | null) {
 }
 
 /** A default link's anchor attributes: its `href` when it is safe, and its `title`. */
-export function toLinkAttributes(attrs: Readonly<Record<string, unknown>>) {
+export function toLinkAttributes(attrs: Attrs) {
   const href = String(attrs.href);
   return {
     ...(isSafeUrl(href) ? { href } : {}),
@@ -27,8 +27,13 @@ export function toLinkAttributes(attrs: Readonly<Record<string, unknown>>) {
   };
 }
 
+/** Node or mark specs by type name, in the order the schema tries them. */
+export interface SpecsByName<S> {
+  [name: string]: S;
+}
+
 /** The default block and inline node types, in the order the schema tries them. */
-export const defaultNodes: Record<string, NodeSpec> = {
+export const defaultNodes: SpecsByName<NodeSpec> = {
   doc: { content: 'block+' },
   paragraph: {
     group: 'block',
@@ -140,7 +145,7 @@ export const defaultNodes: Record<string, NodeSpec> = {
 };
 
 /** The default marks, in the order they nest: a link wraps bold text, which wraps italic text. */
-export const defaultMarks: Record<string, MarkSpec> = {
+export const defaultMarks: SpecsByName<MarkSpec> = {
   link: {
     attrs: { href: {}, title: { default: null } },
     inclusive: false,

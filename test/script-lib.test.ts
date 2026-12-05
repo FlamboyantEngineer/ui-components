@@ -23,6 +23,14 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+/** The local plugin's rules as this file drives them: one visitor, a minimal fake context and node. */
+interface LocalRules {
+  rules: Record<string, { create: LocalRuleCreate }>;
+}
+
+// oxlint-disable-next-line quality/no-object-parameters -- the fake context and node carry only what the rule reads
+type LocalRuleCreate = (context: object) => Record<string, (node: object) => void>;
+
 describe('script helpers', () => {
   it('UIC-LABS-1.2 writes and reads gzipped tar archives without a tar binary', () => {
     const dir = tempDir();
@@ -77,14 +85,8 @@ describe('script helpers', () => {
 
   it('applies the component import rule to Windows paths', () => {
     const reports: unknown[] = [];
-    const rule = (
-      local as {
-        rules: Record<
-          string,
-          { create: (context: object) => Record<string, (node: object) => void> }
-        >;
-      }
-    ).rules['component-imports'];
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the plugin is plain JavaScript; the test drives one rule's visitor with a minimal fake context and node
+    const rule = (local as LocalRules).rules['component-imports'];
     const visitor = rule?.create({
       filename: String.raw`C:\repo\src\components\probe\probe.tsx`,
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it

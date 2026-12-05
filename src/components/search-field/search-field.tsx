@@ -223,7 +223,7 @@ function useQueryValidation(
  * it changes: a description that arrives with a label layout change then still describes the input.
  * The building block takes it at runtime though its types leave it out.
  */
-function toDescriptionSlot(description: ReactNode): object {
+function toDescriptionSlot(description: ReactNode) {
   return { description: isEmptyNode(description) ? undefined : true };
 }
 

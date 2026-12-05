@@ -12,8 +12,15 @@ import { LabOutput } from './lab-output.js';
 const noBlockers: FormValidity['getBlockers'] = () => [];
 const ignore = () => () => undefined;
 
+/** The event the form saves. */
+interface EventValues {
+  title: string;
+  day: string | null;
+  color: string | null;
+}
+
 /** The save bar: Save stores the values only while nothing blocks; Check shows what blocks. */
-function SaveBar({ values }: { values: Record<string, unknown> }) {
+function SaveBar({ values }: { values: EventValues }) {
   const validity = useFormValidity();
   const blockers = useSyncExternalStore(
     validity?.subscribe ?? ignore,

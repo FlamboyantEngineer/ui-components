@@ -7,8 +7,8 @@ import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
 import { ToolbarRow } from '../components/toolbar-row/toolbar-row.js';
 
-const toolbars: Record<string, (children: ReactNode) => ReactNode> = {
-  ToolbarRow: (children) => <ToolbarRow aria-label="Tools">{children}</ToolbarRow>,
+const toolbars = {
+  ToolbarRow: (children: ReactNode) => <ToolbarRow aria-label="Tools">{children}</ToolbarRow>,
 };
 
 describe('text controls inside toolbars', () => {

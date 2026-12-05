@@ -28,8 +28,9 @@ function isFiniteNumber(value: unknown): value is number {
 /** Whether stored data is a layout item: a key `id` and finite `x`, `y`, `w` and `h`. */
 function isDashboardGridItem(value: unknown): value is DashboardGridItem {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, x, y, w, h } = value as Partial<Record<keyof DashboardGridItem, unknown>>;
-  return isKey(id) && [x, y, w, h].every(isFiniteNumber);
+  if (!('id' in value && 'x' in value && 'y' in value && 'w' in value && 'h' in value))
+    return false;
+  return isKey(value.id) && [value.x, value.y, value.w, value.h].every(isFiniteNumber);
 }
 
 /** A stored layout; one entry that is not a layout item refuses the whole layout. */

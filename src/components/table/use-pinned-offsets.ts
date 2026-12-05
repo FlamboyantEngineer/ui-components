@@ -5,7 +5,9 @@ import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import type { TableColumnPin } from './table-rows.js';
 
 /** How far each pinned column sits from its edge, in pixels, by column key. */
-export type TablePinOffsets = Readonly<Record<string, number>>;
+export interface TablePinOffsets {
+  readonly [key: string]: number;
+}
 
 /** A drawn column's key, width in pixels and pin, in display order. */
 interface PinnedColumnWidth {

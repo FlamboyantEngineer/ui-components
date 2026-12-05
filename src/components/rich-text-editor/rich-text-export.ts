@@ -23,15 +23,30 @@ function escapeAttribute(value: string): string {
   return escapeText(value).replaceAll('"', '&quot;');
 }
 
-function renderAttributes(attributes: Record<string, unknown>): string {
+/** An attribute value as a rendering spec gives it; `null` and `undefined` omit the attribute. */
+type AttributeValue = string | number | boolean | null | undefined;
+
+type SpecAttributes = Readonly<Record<string, AttributeValue>>;
+
+function renderAttributes(attributes: SpecAttributes): string {
   return Object.entries(attributes)
     .filter(([name, value]) => attributeName.test(name) && value !== null && value !== undefined)
     .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
     .join('');
 }
 
-function isAttributes(value: unknown): value is Record<string, unknown> {
+/** Whether a spec item is an object rather than a child spec or the content hole. */
+function isSpecObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isAttributeValue(value: unknown): value is AttributeValue {
+  return value === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof value);
+}
+
+/** Whether a spec's attributes object holds only values an attribute can take. */
+function isAttributes(value: unknown): value is SpecAttributes {
+  return isSpecObject(value) && Object.values(value).every(isAttributeValue);
 }
 
 /** Writes a rendering spec as HTML, with `content` in its hole. */
@@ -41,13 +56,12 @@ function renderSpec(spec: DOMOutputSpec, content: string): string {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an array output spec starts with its tag name
   const [name, ...rest] = spec as readonly [string, ...unknown[]];
   if (!tagName.test(name)) return content;
-  const attributes = isAttributes(rest[0]) ? rest.shift() : {};
+  const attributes = isSpecObject(rest[0]) ? rest.shift() : undefined;
   const children = rest
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a spec's children are output specs or the content hole 0
     .map((child) => (child === 0 ? content : renderSpec(child as DOMOutputSpec, content)))
     .join('');
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isAttributes checked the attributes object when it was taken
-  const open = `<${name}${renderAttributes(attributes as Record<string, unknown>)}>`;
+  const open = `<${name}${isAttributes(attributes) ? renderAttributes(attributes) : ''}>`;
   return voidElements.has(name) ? open : `${open}${children}</${name}>`;
 }
 

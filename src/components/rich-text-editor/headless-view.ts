@@ -87,27 +87,23 @@ export function isAtTextblockEnd(state: EditorState, direction: HeadlessDirectio
   return $head.parentOffset === $head.parent.content.size;
 }
 
-type PropHolder = Readonly<Record<string, unknown>> | undefined;
-
 /**
  * The first value of a view prop, as a rendered view's `someProp` finds it: the view's own props
  * first, then each plugin's. With `select`, the first truthy result of it instead.
  */
-export function findProp(
+export function findProp<P extends keyof EditorProps, T = NonNullable<EditorProps[P]>>(
   sources: { props: Readonly<EditorProps>; plugins: readonly Plugin[] },
-  name: string,
-  select?: (value: never) => unknown,
-): unknown {
-  const holders: PropHolder[] = [
-    sources.props as PropHolder,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plugin props hold the prop functions this view reads
-    ...sources.plugins.map((plugin) => plugin.props as PropHolder),
+  name: P,
+  select?: (value: NonNullable<EditorProps[P]>) => T,
+): T | NonNullable<EditorProps[P]> | undefined {
+  const holders: readonly Readonly<EditorProps>[] = [
+    sources.props,
+    ...sources.plugins.map((plugin) => plugin.props),
   ];
   for (const holder of holders) {
-    const value = holder?.[name];
+    const value = holder[name];
     if (value === null || value === undefined) continue;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the selector was registered for this prop's value
-    const result = select ? select(value as never) : value;
+    const result = select ? select(value) : value;
     if (result) return result;
   }
   return undefined;
