@@ -20,6 +20,7 @@ describe('PdfViewer rotation', () => {
       scale,
       rotation,
     }));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a partial fake: rotation reads only the rotation, the pages' viewports and the sizes
     const loaded = {
       rotation: 0,
       pages: [{ rotate: 90, getViewport }],

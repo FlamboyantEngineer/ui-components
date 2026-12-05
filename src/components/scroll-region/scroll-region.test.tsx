@@ -151,16 +151,20 @@ function table(): ReactNode {
   );
 }
 
-const element = (scrollLeft: number, direction: string) =>
-  ({
-    scrollTop: 0,
-    scrollLeft,
-    scrollWidth: 300,
-    clientWidth: 100,
-    scrollHeight: 50,
-    clientHeight: 50,
-    ownerDocument: { defaultView: { getComputedStyle: () => ({ direction }) } },
-  }) as unknown as HTMLElement;
+/** A viewport with these scroll metrics, laid out in `direction`. */
+function element(scrollLeft: number, direction: string) {
+  const node = document.createElement('div');
+  node.style.direction = direction;
+  Object.defineProperties(node, {
+    scrollTop: { value: 0 },
+    scrollLeft: { value: scrollLeft },
+    scrollWidth: { value: 300 },
+    clientWidth: { value: 100 },
+    scrollHeight: { value: 50 },
+    clientHeight: { value: 50 },
+  });
+  return node;
+}
 
 const region = () => (
   <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />

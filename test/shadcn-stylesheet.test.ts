@@ -5,11 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { shadcnStylesheetProblems } from '../scripts/lib/reference-stylesheet.mjs';
 
 const script = join(process.cwd(), 'scripts', 'check-shadcn-stylesheet.mjs');
 const dirs: string[] = [];
 
 const load = async <T>(path: string) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the lab script library has no declarations (it exports more than these tests read); each caller names the exports it uses
   (await import(pathToFileURL(join(process.cwd(), path)).href)) as T;
 
 function check(parts: Record<string, string>) {
@@ -131,9 +133,6 @@ describe('shipped shadcn/ui stylesheet', () => {
   ].join('');
 
   it('UIC-LABS-1.11 rejects rules outside its layers, a lost layer order and lab rules', async () => {
-    const { shadcnStylesheetProblems } = await load<{
-      shadcnStylesheetProblems: (css: string) => string[];
-    }>('scripts/lib/reference-stylesheet.mjs');
     expect(shadcnStylesheetProblems(required)).toEqual([]);
     expect(shadcnStylesheetProblems(`${required}.ui-button{color:red}`)).toEqual([
       'labs/build/shadcn.css has a rule outside its layers (.ui-button)',

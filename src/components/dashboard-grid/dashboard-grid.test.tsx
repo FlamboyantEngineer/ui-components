@@ -141,7 +141,7 @@ describe('DashboardGrid', () => {
   );
   it('UIC-DASHBOARD-GRID-1.2 UIC-DASHBOARD-GRID-2.6 keeps numeric and text tile content and handles through reordering', async () => {
     const user = userEvent.setup();
-    const onLayoutChange = vi.fn();
+    const onLayoutChange = vi.fn<(layout: DashboardGridItem[]) => void>();
     const typedLayout = [
       { id: 1, x: 0, y: 0, w: 6, h: 1 },
       { id: '1', x: 6, y: 0, w: 6, h: 1 },
@@ -167,9 +167,7 @@ describe('DashboardGrid', () => {
     screen.getByRole('button', { name: 'Move Numeric tile' }).focus();
     await user.keyboard('{ArrowDown}');
     expect(onLayoutChange).toHaveBeenCalledOnce();
-    expect(
-      onLayoutChange.mock.calls[0]?.[0].find((entry: DashboardGridItem) => entry.id === 1)?.y,
-    ).toBe(1);
+    expect(onLayoutChange.mock.calls[0]?.[0].find((entry) => entry.id === 1)?.y).toBe(1);
     expect(screen.getByRole('button', { name: 'Move Numeric tile' })).toHaveFocus();
   });
   it('UIC-DASHBOARD-GRID-1.1 UIC-DASHBOARD-GRID-4.1 places named tiles on its tracks in reading order', () => {

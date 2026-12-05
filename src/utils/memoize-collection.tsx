@@ -51,8 +51,7 @@ function arePropsEqual(before: object, now: object): boolean {
  */
 export function memoizeCollection<C extends (props: never) => ReactNode>(component: C): C {
   // A generic component's own type is kept for callers; inside, only its props object matters.
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- the collection component takes object props
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the collection component takes object props
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- the collection component takes object props
   const Component = component as unknown as ComponentType<object>;
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders the wrapped Component (a JSX use the rule does not count)
   function RecordedCollection(props: object) {
@@ -61,7 +60,6 @@ export function memoizeCollection<C extends (props: never) => ReactNode>(compone
     });
     return <Component {...props} />;
   }
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- memo keeps the component's props and generic signature
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo keeps the component's props and generic signature
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- memo keeps the component's props and generic signature
   return memo(RecordedCollection, arePropsEqual) as unknown as C;
 }

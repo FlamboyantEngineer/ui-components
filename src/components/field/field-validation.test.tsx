@@ -167,6 +167,7 @@ describe('field validation', () => {
   });
 
   it('UIC-FIELD-3.9 shows own entries named like inherited members', () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse is the one way to make an own `__proto__` entry; the literal is the record type
     const errors = JSON.parse(
       '{"constructor":"Reserved.","toString":["Taken."],"__proto__":"Odd."}',
     ) as Record<string, string | string[]>;

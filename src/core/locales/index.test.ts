@@ -1,5 +1,6 @@
 import { IntlMessageFormat } from 'intl-messageformat';
 import { describe, expect, it } from 'vitest';
+import { entriesOf } from '../../../test/records.js';
 import enJson from './en.json' with { type: 'json' };
 import esJson from './es.json' with { type: 'json' };
 import frJson from './fr.json' with { type: 'json' };
@@ -25,7 +26,7 @@ function readArguments(message: string, locale: string): string[] {
 }
 
 describe('shipped language files', () => {
-  const english = Object.entries(locales.en);
+  const english = entriesOf(locales.en);
 
   it('UIC-PROVIDER-3.5 ships modules that match their JSON files', () => {
     expect({ ...locales }).toEqual({ en: enJson, es: esJson, fr: frJson, ja: jaJson });
@@ -36,7 +37,7 @@ describe('shipped language files', () => {
     (language, messages) => {
       expect(Object.keys(messages)).toEqual(english.map(([key]) => key));
       for (const [key, message] of english) {
-        const translated = messages[key as keyof typeof messages];
+        const translated = messages[key];
         const allowed = readArguments(message, 'en');
         const used = readArguments(translated, language);
         expect(

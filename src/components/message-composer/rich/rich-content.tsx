@@ -155,8 +155,7 @@ const deleteSides = new Map<string, -1 | 1>([
 ]);
 
 function renderMention(item: CompletionListItem) {
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- mention completions are built from MessageComposerMention sources
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mention completions are built from MessageComposerMention sources
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- mention completions are built from MessageComposerMention sources
   const mention = (item as RichCompletionItem).source as MessageComposerMention;
   return (
     <UserIdentity

@@ -1,27 +1,21 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  BROWSER_FLOOR,
+  referenceStylesheetProblems,
+} from '../scripts/lib/reference-stylesheet.mjs';
 import { readManifest } from './manifest.js';
 import { collectPackages } from './module-imports.js';
 
 const manifest = readManifest();
-
-const loadReference = async () => {
-  const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/reference-stylesheet.mjs'));
-  return (await import(moduleUrl.href)) as {
-    referenceStylesheetProblems: (css: string) => string[];
-    BROWSER_FLOOR: Record<string, number>;
-  };
-};
 
 describe('shipped reference stylesheet', () => {
   const required =
     '@layer ui-reference{.ui-field[data-density=compact]{} .ui-card[data-density=compact]{} .ui-button{}}';
 
   it('UIC-LABS-1.6 UIC-LABS-3.1 rejects the lab page rules and rules outside its layer', async () => {
-    const { referenceStylesheetProblems } = await loadReference();
     expect(referenceStylesheetProblems(required)).toEqual([]);
     const quoted = required + '@layer ui-reference{.a::before{content:"/*"}}';
     expect(referenceStylesheetProblems(quoted + '.ui-button{} /* end */')).toContain(
@@ -46,14 +40,12 @@ describe('shipped reference stylesheet', () => {
   });
 
   it('UIC-LABS-1.6 states the build target as the browserslist hosts read', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     expect(manifest.browserslist).toEqual(
       Object.entries(BROWSER_FLOOR).map(([browser, version]) => `${browser} >= ${version}`),
     );
   });
 
   it('UIC-SCROLL-REGION-3.3 supports the color-mix the layered scroll overview emits', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     // The first release of each engine with CSS color-mix().
     const colorMix = new Map<string, number>([
       ['chrome', 111],
@@ -68,7 +60,6 @@ describe('shipped reference stylesheet', () => {
   });
 
   it('UIC-LABS-1.6 uses only the selectors and values every floor browser supports', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     const partials = join(process.cwd(), 'labs/reference');
     const css = readdirSync(partials)
       .map((file) => readFileSync(join(partials, file), 'utf8'))

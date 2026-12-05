@@ -85,7 +85,8 @@ describe('table row helpers', () => {
     expect(sorted.size).toBe(1);
     const [first] = sorted;
     // Empty values (NaN, an invalid date, null) first, then text, then numbers by value.
-    expect(JSON.parse(first ?? '[]').slice(3)).toEqual(['-7', 'pear', -10, -5, 3]);
+    const order: unknown = JSON.parse(first ?? '[]');
+    expect(Array.isArray(order) && order.slice(3)).toEqual(['-7', 'pear', -10, -5, 3]);
     expect(compareCellValues(Number.NaN, null, english)).toBe(0);
   });
 

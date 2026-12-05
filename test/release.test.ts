@@ -127,7 +127,8 @@ it('UIC-LABS-1.4 refuses to release with untracked files, which the build would 
       stdio: ['pipe', 'pipe', 'pipe'],
     });
   } catch (error) {
-    message = String((error as { stderr?: unknown }).stderr);
+    message =
+      typeof error === 'object' && error !== null && 'stderr' in error ? String(error.stderr) : '';
   }
   expect(message).toContain('src/extra.ts');
   expect(git(['tag', '--list', 'v0.1.0']).trim()).toBe('');

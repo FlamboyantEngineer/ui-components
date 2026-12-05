@@ -346,15 +346,9 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     );
     const drop = (keys: string[]) =>
       result.current.dragAndDrop.onMove?.({
-        type: 'move',
         target: { type: 'item', key: toCollectionKey('fold'), dropPosition: 'after' },
         keys: new Set(keys.map(toCollectionKey)),
-        dropOperation: 'move',
-        x: 0,
-        y: 0,
-        isInternal: true,
-        items: [],
-      } as never);
+      });
     void drop(['wash', 'pinned', 'dry', 'gone']);
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenLastCalledWith({

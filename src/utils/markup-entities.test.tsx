@@ -9,14 +9,16 @@ import { decodeEntities } from './markup.js';
 const sample = 'Caf&eacute; &ouml; &alpha; &le; &NotNestedGreaterGreater; &fjlig; &constructor;';
 const decoded = 'Café ö α ≤ ⪢̸ fj &constructor;';
 
+/** A parsed node as far as its text goes: its own text, or its children's. */
+interface TextTree {
+  type: string;
+  text?: string;
+  children?: readonly TextTree[];
+}
+
 /** The text of a node list, depth first. */
-function textOf(nodes: readonly unknown[]): string {
-  return nodes
-    .map((node) => {
-      const value = node as { text?: string; children?: readonly unknown[] };
-      return value.text ?? textOf(value.children ?? []);
-    })
-    .join('');
+function textOf(nodes: readonly TextTree[]): string {
+  return nodes.map((node) => node.text ?? textOf(node.children ?? [])).join('');
 }
 
 describe('Named character references', () => {

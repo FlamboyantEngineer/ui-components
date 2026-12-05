@@ -150,13 +150,14 @@ export function Tabs({
         // hydration, which reads the store for the first time.
         key={persistKey === undefined ? undefined : `${String(isClient)}:${persistKey}`}
         {...rest}
-        children={<SteadyTabListState>{rest.children}</SteadyTabListState>}
         selectedKey={toCollectionItemKey(selection.selectedKey)}
         defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}
         onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
         disabledKeys={disabledKeys}
         {...hooks.root({ className, props: rest, data: { size } })}
-      />
+      >
+        <SteadyTabListState>{rest.children}</SteadyTabListState>
+      </AriaTabs>
     </TabsSharedContext>
   );
 }

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { applyTreeMove, type TreeMove } from '../../utils/tree-reorder.js';
 import { Tree } from './tree.js';
@@ -116,16 +117,7 @@ type Transfer = ReturnType<typeof createTransfer>;
 const ROW_HEIGHT = 20;
 
 const fixedRect = (top: number, height: number) => () =>
-  ({
-    x: 0,
-    y: top,
-    top,
-    left: 0,
-    width: 200,
-    height,
-    right: 200,
-    bottom: top + height,
-  }) as DOMRect;
+  boxRect({ top, left: 0, width: 200, height });
 
 /** jsdom has no layout: give the tree and each row a 20px box in document order. */
 function layout() {

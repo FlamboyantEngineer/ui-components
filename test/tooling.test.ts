@@ -8,7 +8,6 @@ import { pathToFileURL } from 'node:url';
 import { ESLint, type Linter } from 'eslint';
 import { resolveConfig } from 'prettier';
 import { afterEach, describe, expect, it } from 'vitest';
-// @ts-expect-error The tooling is plain JavaScript modules without declarations.
 import { createBaseConfig } from '../tooling/eslint.mjs';
 import { readManifest } from './manifest.js';
 
@@ -283,7 +282,7 @@ describe('shared tooling', () => {
 
   it('UIC-TOOLING-3.1 gives every repository the shared rules and lets it allow components', async () => {
     const eslint = new ESLint({ cwd: repository });
-    const source = (await eslint.calculateConfigForFile('src/core/props.ts')) as Linter.Config;
+    const source: Linter.Config = await eslint.calculateConfigForFile('src/core/props.ts');
     expect(source.rules?.['max-lines-per-function']).toEqual([
       2,
       { max: 80, skipBlankLines: true, skipComments: true },
@@ -292,7 +291,7 @@ describe('shared tooling', () => {
       2,
       { groups: [[String.raw`^\u0000`, '^node:', String.raw`^@?\w`, '^']] },
     ]);
-    const script = (await eslint.calculateConfigForFile('tooling/bin.mjs')) as Linter.Config;
+    const script: Linter.Config = await eslint.calculateConfigForFile('tooling/bin.mjs');
     expect(script.languageOptions?.globals).toHaveProperty('process');
 
     const naming = (components: boolean) => {
@@ -303,16 +302,23 @@ describe('shared tooling', () => {
         sourceFiles: ['src/**/*.ts'],
         nodeFiles: ['scripts/**/*.mjs'],
         components,
-      }) as Linter.Config[];
+      });
       const rule = configs.find((config) => config.name === 'sample/source')?.rules?.[
         '@typescript-eslint/naming-convention'
-      ] as unknown[];
-      return rule.find((option) => (option as { selector?: string }).selector === 'function') as {
-        format: string[];
-      };
+      ];
+      const options: unknown[] = Array.isArray(rule) ? rule : [];
+      return options.find(
+        (option): option is { selector: 'function'; format: string[] } =>
+          typeof option === 'object' &&
+          option !== null &&
+          'selector' in option &&
+          option.selector === 'function' &&
+          'format' in option &&
+          Array.isArray(option.format),
+      );
     };
-    expect(naming(false).format).toEqual(['camelCase']);
-    expect(naming(true).format).toEqual(['camelCase', 'PascalCase']);
+    expect(naming(false)?.format).toEqual(['camelCase']);
+    expect(naming(true)?.format).toEqual(['camelCase', 'PascalCase']);
   });
 
   it('UIC-TOOLING-3.2 resolves the shared Prettier options through the repository file', async () => {

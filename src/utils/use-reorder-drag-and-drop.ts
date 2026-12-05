@@ -47,7 +47,9 @@ interface ReorderDragAndDropOptions<Move> {
 }
 
 /** Whether a keydown holds Alt and no other modifier, as a collection's keyboard moves do. */
-export function isMoveChord(event: KeyboardEvent): boolean {
+export function isMoveChord(
+  event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
+): boolean {
   return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
 
