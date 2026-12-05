@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { measuredProperty,type MeasuredStyle } from '../../core/hooks.js';
+import { measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
