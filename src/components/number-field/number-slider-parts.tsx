@@ -105,6 +105,7 @@ export function useSliderField<T extends SliderValue, P extends SliderFieldProps
   // The value the owner or the field holds, before it is snapped.
   const held = props.value ?? control.state.value;
   const settled = normalizeSliderValue(held, grid);
+  // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
   const { setValue } = control.state;
   useLayoutEffect(() => {
     if (!isFieldValueEqual(settled, held)) setValue(settled);

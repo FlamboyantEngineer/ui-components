@@ -194,7 +194,7 @@ export function ContextMenu({
           layer={layer}
           isNonModal={isNonModal}
           isOpen={isOpen}
-          onOpenChange={state.setOpen}
+          onOpenChange={(open) => state.setOpen(open)}
           onContextMenu={(event) => event.preventDefault()}
         >
           <DataSlotNames names={contextMenuSlotNames}>

@@ -74,9 +74,9 @@ interface CodeHoverTooltipProps {
 const leaveDelay = 200;
 
 function diagnosticsAt(marked: readonly MarkedDiagnostic[], offset: number) {
-  return marked
-    .filter(({ range }) => offset >= range.start && offset < range.end)
-    .map(({ diagnostic }) => diagnostic);
+  return marked.flatMap(({ range, diagnostic }) =>
+    offset >= range.start && offset < range.end ? [diagnostic] : [],
+  );
 }
 
 /**

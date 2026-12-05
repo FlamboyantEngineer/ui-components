@@ -2,6 +2,7 @@
 
 import { createValueStore } from '../../utils/value-store.js';
 import {
+  type ChatControllerState,
   type ChatEngineConfig,
   type ChatEngineContext,
   type ChatQueuedMessage,
@@ -231,7 +232,7 @@ export function createChatEngine(
   initialMessages: readonly ChatMessageData[],
 ) {
   const engine: ChatEngineContext = {
-    store: createValueStore({
+    store: createValueStore<ChatControllerState>({
       messages: initialMessages,
       isPending: false,
       queue: [],

@@ -295,7 +295,11 @@ describe('copyImage', () => {
       copyImage(image, { clipboard: { write }, ClipboardItem: Item, signal: controller.signal }),
     ).resolves.toBe(false);
     expect(write).not.toHaveBeenCalled();
-    const refused = { write: vi.fn(async () => Promise.reject(new Error('denied'))) };
+    const refused = {
+      write: vi.fn(async () => {
+        throw new Error('denied');
+      }),
+    };
     await expect(copyImage(image, { clipboard: refused, ClipboardItem: Item })).resolves.toBe(
       false,
     );

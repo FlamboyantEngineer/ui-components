@@ -30,16 +30,17 @@ export type UiMessages = Record<keyof UiStrings, string>;
 
 type ToMessageValues = (...args: never[]) => MessageValues;
 
-const messageArguments: Readonly<Record<string, ToMessageValues>> = Object.assign(
-  {},
-  ...Object.values(modules).map((module: StringModule<unknown>) => module.arguments),
+const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
+  Object.values(modules).flatMap((module: StringModule<unknown>) =>
+    Object.entries<ToMessageValues>(module.arguments),
+  ),
 );
 
 /** Compiles a language file into the text components draw for `locale`. */
 export function compileStrings(messages: UiMessages, locale: string): UiStrings {
   const strings: Record<string, unknown> = { ...messages };
   const byKey = new Map(Object.entries(messages));
-  for (const [key, toValues] of Object.entries(messageArguments)) {
+  for (const [key, toValues] of messageArguments) {
     const message = requireDefined(byKey.get(key));
     strings[key] = (...args: never[]) => formatMessage(message, toValues(...args), locale);
   }

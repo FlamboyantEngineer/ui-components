@@ -699,12 +699,10 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
           ) ?? []),
         ].filter((part) => part.getBoundingClientRect().width > 0);
         // A 2px focus ring around each control stays inside the card too.
-        const outside = parts
-          .filter((part) => {
-            const rect = part.getBoundingClientRect();
-            return rect.left - 2 < box.left || rect.right + 2 > box.right;
-          })
-          .map((part) => part.className);
+        const outside = parts.flatMap((part) => {
+          const rect = part.getBoundingClientRect();
+          return rect.left - 2 < box.left || rect.right + 2 > box.right ? [part.className] : [];
+        });
         const more = header?.querySelector(':scope > .ui-card__more')?.getBoundingClientRect();
         const toggle = header?.querySelector(':scope > .ui-card__toggle')?.getBoundingClientRect();
         const isAtEnd =

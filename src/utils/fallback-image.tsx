@@ -34,7 +34,7 @@ function SettledImage({
     },
     [fail],
   );
-  return <img ref={settleEarly} {...props} src={src} onError={fail} />;
+  return <img ref={settleEarly} alt={props.alt} {...props} src={src} onError={fail} />;
 }
 
 /**

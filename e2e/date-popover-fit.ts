@@ -11,14 +11,13 @@ export async function expectPopoverFits(popover: Locator): Promise<void> {
   const outside = await popover.evaluate((element) => {
     const width = element.ownerDocument.documentElement.clientWidth;
     const parts = [element, ...element.querySelectorAll('button, [role="gridcell"], select')];
-    return parts
-      .filter((part) => !part.closest('[aria-hidden="true"]'))
-      .map((part) => part.getBoundingClientRect())
-      .flatMap((box) =>
-        box.width > 0 && (box.left < 0 || box.right > width + 0.5)
-          ? [`${Math.round(box.left)}..${Math.round(box.right)} of ${width}`]
-          : [],
-      );
+    return parts.flatMap((part) => {
+      if (part.closest('[aria-hidden="true"]')) return [];
+      const box = part.getBoundingClientRect();
+      return box.width > 0 && (box.left < 0 || box.right > width + 0.5)
+        ? [`${Math.round(box.left)}..${Math.round(box.right)} of ${width}`]
+        : [];
+    });
   });
   expect(outside).toEqual([]);
   // Nothing is hidden past the popover's own edge either.

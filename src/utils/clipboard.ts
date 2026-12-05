@@ -247,7 +247,7 @@ export async function copyImage(
     );
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Item is the clipboard's own window's ClipboardItem constructor, so the item is the ClipboardItem that window's clipboard.write takes.
     await clipboard.write([new Item(formats) as never]);
-    return readable;
+    return await readable;
   } catch {
     return false;
   }

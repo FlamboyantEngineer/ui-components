@@ -18,6 +18,12 @@ function emptyRect(): DOMRect {
   return new DOMRect(0, 0, 0, 0);
 }
 
+/** Gives `target` the method `name` when jsdom leaves it out, as a writable property. */
+function fillIn<T extends object, K extends keyof T & string>(target: T, name: K, value: T[K]) {
+  if (Reflect.has(target, name)) return;
+  Object.defineProperty(target, name, { value, writable: true, configurable: true });
+}
+
 /**
  * Fills in the layout and input APIs the editor engine calls and jsdom does not implement: input
  * events' target ranges, hit testing and range geometry (every rect is empty).
@@ -26,11 +32,11 @@ export function installEditorDom(): void {
   beforeAll(() => {
     const input = InputEvent.prototype as InputEvent & { getTargetRanges?: () => StaticRange[] };
     input.getTargetRanges ??= () => [];
-    document.elementFromPoint ??= () => document.body;
-    Document.prototype.elementFromPoint ??= () => document.body;
-    Range.prototype.getClientRects ??= () =>
-      Object.assign([emptyRect()], { item: () => emptyRect() });
-    Range.prototype.getBoundingClientRect ??= emptyRect;
+    fillIn(Document.prototype, 'elementFromPoint', () => document.body);
+    fillIn(Range.prototype, 'getClientRects', () =>
+      Object.assign([emptyRect()], { item: () => emptyRect() }),
+    );
+    fillIn(Range.prototype, 'getBoundingClientRect', emptyRect);
   });
 }
 

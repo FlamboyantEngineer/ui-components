@@ -33,11 +33,10 @@ describe('readLineBox (UIC-RICH-TEXT-EDITOR-1.2)', () => {
     expect(readLineBox(styled({ fontSize: '10px' }))?.lineHeight).toBe(12);
     expect(readLineBox(styled({}))?.lineHeight).toBe(19.2);
     const unreadable = styled({});
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      ...getComputedStyle(unreadable),
-      lineHeight: 'normal',
-      fontSize: '',
-    });
+    // A declaration that holds no font size and a `normal` line height, as an unstyled frame reports.
+    const unread = document.createElement('div').style;
+    unread.lineHeight = 'normal';
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue(unread);
     expect(readLineBox(unreadable)?.lineHeight).toBe(16);
   });
 

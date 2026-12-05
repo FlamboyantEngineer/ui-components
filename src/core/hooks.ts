@@ -190,7 +190,7 @@ export function createHooks<const Slot extends string = never>(
   for (const slot of slots) {
     if (!kebabName.test(slot)) throw new Error(`Invalid slot hook name "${name}__${slot}"`);
   }
-  for (const [part, slotName] of Object.entries(dataSlots)) {
+  for (const [part, slotName] of Object.entries<string | undefined>(dataSlots)) {
     if (slotName !== undefined && !kebabName.test(slotName)) {
       throw new Error(`Invalid data-slot name "${slotName}" for ${name} ${part}`);
     }

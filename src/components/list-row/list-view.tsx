@@ -159,7 +159,10 @@ function resolveListMove(
   disabled: ReadonlySet<Key>,
 ): ListViewMove | null {
   if (target.type !== 'item' || target.dropPosition === 'on' || keys.has(target.key)) return null;
-  const moved = [...keys].map(fromCollectionKey).filter((key) => !disabled.has(key));
+  const moved = [...keys].flatMap((collectionKey) => {
+    const key = fromCollectionKey(collectionKey);
+    return disabled.has(key) ? [] : [key];
+  });
   if (moved.length === 0) return null;
   return { keys: moved, targetKey: fromCollectionKey(target.key), position: target.dropPosition };
 }

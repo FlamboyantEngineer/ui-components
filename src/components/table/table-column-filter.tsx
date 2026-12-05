@@ -45,6 +45,11 @@ function isRange(
   return typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Whether a filter value is the ticked values of a `set` filter. */
+function isTextList(value: TableColumnFilterValue | undefined): value is readonly string[] {
+  return Array.isArray(value);
+}
+
 function toRange(value: TableColumnFilterValue | undefined): TableNumberRange {
   return isRange(value) && !('start' in value) ? value : {};
 }
@@ -98,7 +103,7 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
       );
     }
     case 'set': {
-      const ticked = Array.isArray(value) ? [...value] : [];
+      const ticked = isTextList(value) ? [...value] : [];
       const options = listFilterOptions(
         walkTree(props.rows, (row) => props.getChildRows?.(row) ?? undefined),
         column,

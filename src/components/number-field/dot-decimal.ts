@@ -33,6 +33,7 @@ export function useDotDecimal(input: RefObject<HTMLInputElement | null>, locale:
     const element = input.current;
     // The value setter of input elements themselves: React tracks values set through the
     // element's own property, so text written with this one still reads to React as typed.
+    // oxlint-disable-next-line typescript/unbound-method -- the prototype's own setter, called below with the input as `this`.
     const setInputText = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     if (!element || sign === null || !setInputText) return;
     const onBeforeInput = (event: Event) => {

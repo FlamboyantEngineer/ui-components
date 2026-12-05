@@ -101,7 +101,11 @@ function useActivationGuard(
         props.onClick?.(event);
       },
     };
-    return render ? render(guarded, state) : <button {...guarded} />;
+    return render ? (
+      render(guarded, state)
+    ) : (
+      <button {...guarded} type={type === 'reset' ? 'reset' : 'submit'} />
+    );
   };
 }
 

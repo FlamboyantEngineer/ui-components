@@ -155,7 +155,12 @@ export function useSyncedScroll(
     const current = state.current;
     if (current.options.getAnchors !== options.getAnchors) current.anchors.clear();
     current.options = options;
-    const wanted = new Set(targets.map(resolveElement).filter((element) => element !== null));
+    const wanted = new Set(
+      targets.flatMap((target) => {
+        const element = resolveElement(target);
+        return element ? [element] : [];
+      }),
+    );
     if (options.enabled === false || wanted.size < 2) wanted.clear();
     for (const container of current.containers) {
       if (wanted.has(container)) continue;

@@ -210,7 +210,7 @@ describe('filter matching', () => {
       fields: Object.values(fields),
       getValue: (book: (typeof books)[number], id) => book[id as keyof typeof book],
     });
-    expect(books.filter(matches).map((book) => book.title)).toEqual(['The Salt Road']);
+    expect(books.flatMap((book) => (matches(book) ? [book.title] : []))).toEqual(['The Salt Road']);
     const all = createFilterMatcher({ conditions: [], fields: [], getValue: () => null });
     expect(books.every(all)).toBe(true);
   });

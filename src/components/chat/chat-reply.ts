@@ -122,10 +122,10 @@ export function listPrompts(
   messages: readonly ChatMessageData[],
   currentUserId: string,
 ): readonly string[] {
-  return messages
-    .filter((message) => message.authorId === currentUserId && !message.isDeleted)
-    .map((message) =>
-      message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n'),
-    )
-    .filter(Boolean);
+  return messages.flatMap((message) => {
+    if (message.authorId !== currentUserId || message.isDeleted) return [];
+    const texts = message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : []));
+    const text = texts.join('\n\n');
+    return text ? [text] : [];
+  });
 }
