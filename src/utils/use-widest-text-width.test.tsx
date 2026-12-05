@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useWidestTextWidth } from './use-widest-text-width.js';
+import { stubOffscreenCanvas } from '../../test/canvas.js';
 
 function Probe({ texts, fontKey }: { texts: readonly string[]; fontKey?: string }) {
   const ref = useRef<HTMLSpanElement | null>(null);
@@ -44,12 +45,7 @@ function stubCanvas() {
       fonts.push(value);
     },
   };
-  vi.stubGlobal(
-    'OffscreenCanvas',
-    vi.fn(function () {
-      return { getContext: () => context };
-    }),
-  );
+  stubOffscreenCanvas(context);
   return { measureText, fonts };
 }
 
@@ -192,12 +188,7 @@ describe('useWidestTextWidth', () => {
         },
       },
     );
-    vi.stubGlobal(
-      'OffscreenCanvas',
-      vi.fn(function () {
-        return { getContext: () => context };
-      }),
-    );
+    stubOffscreenCanvas(context);
     render(createElement(StyledProbe, { texts: ['fig tree', 'plum'] }));
     await waitFor(() => expect(probe()).toHaveTextContent('52'));
     expect(measured).toContain('FIG TREE');

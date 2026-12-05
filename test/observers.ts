@@ -7,12 +7,17 @@ import { boxRect } from './rects.js';
 
 /** An IntersectionObserver that observes nothing until a test extends it and reports entries. */
 export class IntersectionObserverStub implements IntersectionObserver {
-  readonly root: Element | Document | null = null;
+  readonly root: Element | Document | null;
   readonly rootMargin = '0px';
   readonly scrollMargin = '0px';
   readonly thresholds: readonly number[] = [0];
 
-  constructor(readonly callback: IntersectionObserverCallback) {}
+  constructor(
+    readonly callback: IntersectionObserverCallback,
+    options?: IntersectionObserverInit,
+  ) {
+    this.root = options?.root ?? null;
+  }
 
   observe(_target: Element): void {}
 

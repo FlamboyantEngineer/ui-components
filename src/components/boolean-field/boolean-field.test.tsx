@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -539,12 +540,7 @@ describe('BooleanField', () => {
 
   it('UIC-BOOLEAN-FIELD-3.3 publishes the width of the widest name on the caption', async () => {
     const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
-    vi.stubGlobal(
-      'OffscreenCanvas',
-      vi.fn(function () {
-        return { getContext: () => ({ measureText, font: '' }) };
-      }),
-    );
+    stubOffscreenCanvas({ measureText, font: '' });
     const { container } = render(
       <BooleanField
         label="Ripe"

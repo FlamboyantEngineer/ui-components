@@ -56,12 +56,7 @@ class WideObserver extends ResizeObserverStub {
 
 /** Reports every observed element in view and its content 96 pixels wide. */
 function stubObservers() {
-  const intersection = vi.fn(function (
-    callback: IntersectionObserverCallback,
-    _options?: IntersectionObserverInit,
-  ) {
-    return new InViewObserver(callback);
-  });
+  const intersection = vi.fn(InViewObserver);
   vi.stubGlobal('IntersectionObserver', intersection);
   vi.stubGlobal('ResizeObserver', WideObserver);
   return intersection;

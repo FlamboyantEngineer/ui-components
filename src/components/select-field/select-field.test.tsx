@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -412,10 +413,7 @@ describe('SelectField trigger', () => {
 
   it('UIC-SELECT-FIELD-2.2 publishes the widest label width measured in the trigger font', async () => {
     const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
-    const canvas = vi.fn(function () {
-      return { getContext: () => ({ measureText, font: '' }) };
-    });
-    vi.stubGlobal('OffscreenCanvas', canvas);
+    stubOffscreenCanvas({ measureText, font: '' });
     const user = userEvent.setup();
     const { container, rerender } = render(
       <SelectField label="Fruit" options={fruit} placeholder="Pick" />,
@@ -445,12 +443,7 @@ describe('SelectField trigger', () => {
 
   it('UIC-SELECT-FIELD-2.2 UIC-MEASUREMENT-3.1 measures its labels again when a font loads later', async () => {
     const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
-    vi.stubGlobal(
-      'OffscreenCanvas',
-      vi.fn(function () {
-        return { getContext: () => ({ measureText, font: '' }) };
-      }),
-    );
+    stubOffscreenCanvas({ measureText, font: '' });
     const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     try {

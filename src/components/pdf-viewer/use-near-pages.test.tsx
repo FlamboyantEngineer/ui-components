@@ -27,11 +27,14 @@ class RecordingObserver implements IntersectionObserver {
 
 function createObserver() {
   const instances: RecordingObserver[] = [];
-  const Observer = vi.fn(function (callback: IntersectionObserverCallback) {
-    const instance = new RecordingObserver(callback);
-    instances.push(instance);
-    return instance;
-  });
+  const Observer = vi.fn(
+    class extends RecordingObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        super(callback);
+        instances.push(this);
+      }
+    },
+  );
   return { Observer, instances };
 }
 
@@ -86,10 +89,15 @@ describe('useNearPages', () => {
     const { Observer, instances } = createObserver();
     const scroller = createScroller(Observer);
     const resized = vi.fn();
-    const ResizeObserver = vi.fn(function (callback: ResizeObserverCallback) {
-      resized.mockImplementation(callback);
-      return { observe: vi.fn(), disconnect: vi.fn() };
-    });
+    const ResizeObserver = vi.fn(
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: ResizeObserverCallback) {
+          resized.mockImplementation(callback);
+        }
+      },
+    );
     Object.defineProperty(scroller.ownerDocument.defaultView, 'ResizeObserver', {
       configurable: true,
       value: ResizeObserver,
