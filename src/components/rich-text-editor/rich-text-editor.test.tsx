@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -67,7 +67,7 @@ function createTaskDocument(text = 'Wash'): RichTextDocument {
 
 /** Exposes the editor's controller to the test. */
 function controllerProbe() {
-  const seen: { current: RichTextController | null } = { current: null };
+  const seen = createRef<RichTextController>();
   function Probe() {
     // eslint-disable-next-line react-hooks/immutability -- hands the test the controller this render reads
     seen.current = useRichTextController();

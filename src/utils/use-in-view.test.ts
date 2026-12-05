@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { intersectionEntry, IntersectionObserverStub } from '../../test/observers.js';
 import { useInView } from './use-in-view.js';
@@ -84,7 +85,7 @@ describe('useInView', () => {
   });
 
   it('UIC-MEASUREMENT-4.2 follows a stable ref to an element that replaces the last', () => {
-    const ref: { current: Element | null } = { current: null };
+    const ref = createRef<Element>();
     const { result, rerender } = renderHook(() => useInView(ref));
     expect(FakeIntersectionObserver.instances).toHaveLength(0);
     const first = document.createElement('div');

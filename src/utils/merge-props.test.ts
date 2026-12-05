@@ -2,10 +2,15 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { mergeProps, mergeRefs } from './merge-props.js';
 
+/** Props with an optional click handler, as a host may pass with the handler left out. */
+interface ClickProps {
+  onClick?: (value: string) => number;
+}
+
 describe('mergeProps', () => {
   it('UIC-COMPOSITION-2.1 chains handlers in order and keeps the last return value', () => {
     const calls: string[] = [];
-    const unset: { onClick?: (value: string) => number } = { onClick: undefined };
+    const unset: ClickProps = { onClick: undefined };
     const merged = mergeProps(
       { onClick: (value: string) => calls.push(`first ${value}`) },
       { onClick: (value: string) => calls.push(`second ${value}`) },

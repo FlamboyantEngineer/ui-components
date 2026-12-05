@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useFrameFlag } from './use-frame-flag.js';
 
@@ -10,7 +11,7 @@ afterEach(() => {
 describe('useFrameFlag', () => {
   it('UIC-COMPLETION-LIST-1.2 opens when a caret anchor attaches after activation', () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
-    const owner: { current: Element | null } = { current: null };
+    const owner = createRef<Element>();
     const { result } = renderHook(() => useFrameFlag(true, owner));
     expect(result.current).toBe(false);
     owner.current = document.body;

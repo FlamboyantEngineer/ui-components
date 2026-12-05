@@ -199,12 +199,8 @@
   "src/components/chat/chat-reply.ts": {
     "quality/no-conditional-empty-object-spread": 2
   },
-  "src/components/chat/chat-response-fit.test.ts": {
-    "quality/no-known-value-widening": 1
-  },
   "src/components/chat/chat-responses.test.ts": {
-    "anti-slop/no-unknown-parameters": 1,
-    "quality/no-known-value-widening": 1
+    "anti-slop/no-unknown-parameters": 1
   },
   "src/components/chat/chat-submit.ts": {
     "quality/no-unknown-returns": 3
@@ -241,9 +237,6 @@
   "src/components/code-editor/json-complete.test.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/code-editor/json-schema.test.ts": {
-    "quality/no-known-value-widening": 2
-  },
   "src/components/code-editor/json-value.ts": {
     "quality/no-object-parameters": 1
   },
@@ -254,7 +247,6 @@
     "anti-slop/no-unknown-parameters": 1
   },
   "src/components/comment-composer/comment-composer.test.tsx": {
-    "quality/no-known-value-widening": 2,
     "typescript/no-unsafe-return": 2
   },
   "src/components/comment-composer/comment-composer.tsx": {
@@ -307,9 +299,6 @@
   },
   "src/components/disclosure/disclosure.test.tsx": {
     "typescript/no-unsafe-return": 1
-  },
-  "src/components/dock-panel/dock-panel-parts.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "src/components/dock-panel/dock-panel-size.test.tsx": {
     "typescript/no-unsafe-return": 1
@@ -533,7 +522,6 @@
     "quality/no-object-parameters": 1
   },
   "src/components/rich-text-editor/rich-text-editor.test.tsx": {
-    "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/rich-text-editor/rich-text-export.ts": {
@@ -717,9 +705,6 @@
   "src/core/overlay-presence.tsx": {
     "quality/no-object-parameters": 2
   },
-  "src/core/provider-delayed-write.test.tsx": {
-    "quality/no-known-value-widening": 2
-  },
   "src/core/strings.test.ts": {
     "import/no-namespace": 2,
     "typescript/no-unsafe-type-assertion": 1
@@ -774,9 +759,6 @@
     "quality/no-chained-type-assertions": 2,
     "quality/no-object-parameters": 6
   },
-  "src/utils/merge-props.test.ts": {
-    "quality/no-known-value-widening": 1
-  },
   "src/utils/merge-props.ts": {
     "quality/no-known-value-widening": 1,
     "quality/no-unknown-returns": 2,
@@ -814,12 +796,6 @@
   },
   "src/utils/use-forwarded-ref.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
-  },
-  "src/utils/use-frame-flag.test.ts": {
-    "quality/no-known-value-widening": 1
-  },
-  "src/utils/use-in-view.test.ts": {
-    "quality/no-known-value-widening": 1
   },
   "src/utils/use-overflow-items.ts": {
     "quality/no-unknown-returns": 3
@@ -879,7 +855,7 @@
   },
   "test/pdf-fixtures.tsx": {
     "quality/no-chained-type-assertions": 1,
-    "quality/no-known-value-widening": 2,
+    "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-type-assertion": 3
   },
   "test/primitives.test.ts": {
@@ -899,9 +875,6 @@
     "anti-slop/no-unknown-parameters": 1,
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 6
-  },
-  "test/rich-text-fixtures.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "test/scaling.ts": {
     "quality/no-unknown-returns": 1

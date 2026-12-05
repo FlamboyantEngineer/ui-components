@@ -150,6 +150,11 @@ function createLoadingTask<T>(open: () => Promise<T>, password: string | undefin
   return task;
 }
 
+/** The options the fake touch manager was last constructed with. */
+interface TouchRecord {
+  options: PdfTouchManagerOptions | null;
+}
+
 export function createEngine({
   lines = sampleLines,
   failure,
@@ -191,7 +196,7 @@ export function createEngine({
       destroy = vi.fn();
     },
   );
-  const touch: { options: PdfTouchManagerOptions | null } = { options: null };
+  const touch: TouchRecord = { options: null };
   const touchManagers: Array<{ destroy: () => void }> = [];
   const TouchManager = vi.fn(
     class {
