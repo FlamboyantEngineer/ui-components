@@ -349,8 +349,7 @@
     "unicorn/no-useless-spread": 5
   },
   "src/components/boolean-field/boolean-controls.tsx": {
-    "quality/no-unknown-returns": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-unknown-returns": 1
   },
   "src/components/boolean-field/boolean-field.test.tsx": {
     "prefer-arrow-callback": 1,
@@ -568,21 +567,11 @@
   "src/components/code-editor/use-code-surface.ts": {
     "unicorn/no-useless-spread": 2
   },
-  "src/components/color-field/color-field-eye-dropper.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/color-field/css-color-names.ts": {
     "quality/no-known-value-widening": 1
   },
-  "src/components/color-swatch/color-swatch-picker.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/combobox/combobox-effects.ts": {
     "@nkzw/require-use-effect-arguments": 2
-  },
-  "src/components/combobox/combobox-field.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/combobox/combobox-reasons.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
@@ -720,8 +709,7 @@
   },
   "src/components/field/field-control.ts": {
     "quality/no-object-parameters": 1,
-    "quality/no-unsafe-dictionary-type": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/field/field-form.test.tsx": {
     "unicorn/consistent-function-scoping": 3
@@ -729,14 +717,8 @@
   "src/components/field/field-form.ts": {
     "@nkzw/require-use-effect-arguments": 1
   },
-  "src/components/field/field-history.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/field/field-state.test.tsx": {
     "typescript/no-unnecessary-type-assertion": 1
-  },
-  "src/components/field/field-state.ts": {
-    "typescript/no-unsafe-type-assertion": 4
   },
   "src/components/field/field-validation.test.tsx": {
     "typescript/no-unsafe-type-assertion": 3
@@ -760,8 +742,7 @@
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/file-upload/file-upload-form-data.ts": {
-    "quality/no-reflect-get": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-reflect-get": 1
   },
   "src/components/file-upload/file-upload-intake.ts": {
     "quality/no-object-parameters": 1
@@ -792,9 +773,6 @@
   },
   "src/components/floating-toolbar/use-target-in-view.ts": {
     "@nkzw/require-use-effect-arguments": 1
-  },
-  "src/components/form-layout/form-layout-designer.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/form-layout/use-form-layout-drag.ts": {
     "quality/no-known-value-widening": 2
@@ -837,7 +815,6 @@
   },
   "src/components/inline-edit/use-inline-edit.ts": {
     "quality/no-unknown-returns": 2,
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/catch-error-name": 1
   },
   "src/components/inline-error/inline-error.tsx": {
@@ -875,9 +852,6 @@
   "src/components/markdown/markdown-table-scaling.test.ts": {
     "import/no-namespace": 1
   },
-  "src/components/masked-text-field/masked-text-field.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/math-preview/math-copy.test.ts": {
     "import/no-namespace": 1,
     "quality/no-chained-type-assertions": 1,
@@ -894,7 +868,6 @@
   },
   "src/components/math-preview/math-sanitize.ts": {
     "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/no-typeof-undefined": 1
   },
   "src/components/menu/menu-item.tsx": {
@@ -919,9 +892,6 @@
   "src/components/message-composer/composer-menu.test.tsx": {
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/message-composer/composer-message.ts": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/message-composer/message-composer.test.tsx": {
     "typescript/no-unsafe-return": 1

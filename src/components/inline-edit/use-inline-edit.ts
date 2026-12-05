@@ -370,7 +370,7 @@ export function useInlineEdit<T>(options: InlineEditStateOptions<T>) {
     open,
     cancel: () => cancel(),
     /** Saves the value being edited, or the value given, which may be `undefined` or `null`. */
-    commit: (...value: [] | [T]) => commit(value.length > 0 ? { value: value[0] as T } : null),
+    commit: (...value: [] | [T]) => commit(value.length === 0 ? null : { value: value[0] }),
     editorHandlers,
     editorRef: focus.editorRef,
     readRef: focus.readRef,

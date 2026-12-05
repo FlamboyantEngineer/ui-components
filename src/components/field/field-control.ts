@@ -163,7 +163,9 @@ export function useFieldControl<T, P extends FieldInputProps<T>>(
   );
   return {
     state,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field bucket holds exactly the field layout prop names it was split by
     field: buckets.field as FieldLayoutProps,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the rest bucket holds the props left after the field layout names, which is FieldControlRest
     rest: buckets.rest as FieldControlRest<T, P>,
   };
 }

@@ -186,6 +186,7 @@ export interface FieldResetContract<T> {
 }
 
 function firstDefined<T>(...values: Array<T | undefined>): T {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a field whose value and default are both left out holds undefined, which its T then includes
   return values.find((value) => value !== undefined) as T;
 }
 
@@ -196,7 +197,7 @@ function canApply<T>(
   value: T,
   target: T | undefined,
   { isLocked, isEqual }: { isLocked: boolean; isEqual: ValueEquality<T> },
-): boolean {
+): target is T {
   return !isLocked && target !== undefined && !isEqual(value, target);
 }
 
@@ -234,6 +235,7 @@ function useShownHistory<T>(
     createFieldHistory(firstDefined(controlled, committedValue, defaultValue)),
   );
   let history = recorded;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the index stays inside the entries, and each entry is a value the field showed
   if (!hasOwnHistory && !isEqual(history.entries[history.index] as T, value)) {
     history = recordFieldHistory(history, value, isEqual);
     setHistory(history);
@@ -343,7 +345,7 @@ export function useFieldState<T>(
   const lock = { isLocked, isEqual };
   const apply = (target: T | undefined) => {
     if (!canApply(latestRef.current.value, target, lock)) return;
-    setValue(target as T);
+    setValue(target);
     commit();
   };
   // A history entry is a value the field showed, `undefined` included.
@@ -351,6 +353,7 @@ export function useFieldState<T>(
     if (isLocked || !canStepFieldHistory(history, direction)) return;
     const next = stepFieldHistory(history, direction);
     setHistory(next);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the index stays inside the entries, and each entry is a value the field showed
     const target = next.entries[next.index] as T;
     if (isEqual(latestRef.current.value, target)) return;
     setValue(target);

@@ -19,6 +19,7 @@ export function recordFieldHistory<T>(
   value: T,
   isEqual: (left: T, right: T) => boolean = isFieldValueEqual,
 ): FieldHistory<T> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the index stays inside the entries, and each entry is a value the field showed
   if (isEqual(history.entries[history.index] as T, value)) return history;
   const entries = [...history.entries.slice(0, history.index + 1), value].slice(-historyLimit);
   return { entries, index: entries.length - 1 };

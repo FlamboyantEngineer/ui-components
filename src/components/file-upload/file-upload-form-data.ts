@@ -56,7 +56,8 @@ function findReplacements(
 function repairFormData(event: Event, inputs: FileInputs, root: Document | ShadowRoot) {
   if (!(event.target instanceof getOwnerWindow(root).HTMLFormElement)) return;
   if (!('formData' in event)) return;
-  const { formData } = event as FormDataEvent;
+  const { formData } = event;
+  if (!(formData instanceof getOwnerWindow(root).FormData)) return;
   const entries = Array.from(formData.entries());
   const replacements = findReplacements(event.target, entries, inputs);
   if (replacements.size === 0) return;
