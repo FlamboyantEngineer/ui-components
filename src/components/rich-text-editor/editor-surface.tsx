@@ -25,7 +25,6 @@ import {
 import type { RichTextDocument } from './rich-text-document.js';
 import type { RichTextEngineCommit } from './rich-text-engine.js';
 import { RichTextEngineHost, type RichTextStateUpdate } from './rich-text-engine-view.js';
-import type { RichTextMarkViews, RichTextNodeViews } from './rich-text-extension.js';
 import { SurfaceScrollbars } from './surface-scrollbars.js';
 import { TaskItemView } from './task-item-view.js';
 
@@ -56,9 +55,11 @@ type ContentAttributes = Readonly<Record<string, string | undefined>>;
 const defaultTaskViews = { taskItem: TaskItemView };
 const defaultLinkViews = { link: LinkMarkView };
 
+type ViewComponents = Record<string, never>;
+
 interface SchemaViews {
-  nodes: RichTextNodeViews;
-  marks: RichTextMarkViews;
+  nodes: ViewComponents;
+  marks: ViewComponents;
 }
 
 /** The views of each schema, built once so the engine keeps its views between renders. */

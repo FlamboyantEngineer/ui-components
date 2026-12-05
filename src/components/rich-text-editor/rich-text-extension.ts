@@ -4,14 +4,14 @@
 
 import { type MarkSpec, type NodeSpec, Schema } from 'prosemirror-model';
 import type { Plugin } from 'prosemirror-state';
-import type { ComponentType } from 'react';
-import type { RichTextMarkViewProps, RichTextNodeViewProps } from './rich-text-engine-view.js';
 
-/** React components the editor renders for nodes, by node type name. */
-export type RichTextNodeViews = Readonly<Record<string, ComponentType<RichTextNodeViewProps>>>;
-
-/** React components the editor renders around marks, by mark type name. */
-export type RichTextMarkViews = Readonly<Record<string, ComponentType<RichTextMarkViewProps>>>;
+/**
+ * Views by node or mark type name, in whatever form the editor's renderer takes (React components).
+ * The kit reads no renderer, so a server builds it without React; the editor types them where it
+ * renders them.
+ */
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the kit passes views through unread; only the renderer knows their type
+export type RichTextViews = Readonly<Record<string, unknown>>;
 
 /** A node type an extension contributes, placed by its `order` among every extension's types. */
 export interface RichTextExtensionNode {
@@ -56,9 +56,9 @@ export interface RichTextExtension<C = unknown> {
   marks?: readonly RichTextExtensionMark[] | undefined;
   plugins?: readonly RichTextPluginContribution<C>[] | undefined;
   /** Views by node type name. */
-  nodeViews?: RichTextNodeViews | undefined;
+  nodeViews?: RichTextViews | undefined;
   /** Views by mark type name. */
-  markViews?: RichTextMarkViews | undefined;
+  markViews?: RichTextViews | undefined;
   /**
    * Changes every node type's spec once all are placed, whichever extension contributed it, such
    * as an attribute every node carries. Runs in registration order, after earlier extensions'.
@@ -76,8 +76,8 @@ export interface RichTextKit<C = unknown> {
   readonly pluginOrder: readonly string[];
   /** The plugins for one editor, ordered by priority. */
   buildPlugins(context: C): Plugin[];
-  readonly nodeViews: RichTextNodeViews;
-  readonly markViews: RichTextMarkViews;
+  readonly nodeViews: RichTextViews;
+  readonly markViews: RichTextViews;
 }
 
 interface Placed<T> {

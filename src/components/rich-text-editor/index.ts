@@ -31,14 +31,13 @@ export type {
   RichTextKit,
   RichTextMark,
   RichTextMarkSpec,
-  RichTextMarkViews,
   RichTextNode,
   RichTextNodeSpec,
-  RichTextNodeViews,
   RichTextParseRule,
   RichTextPluginContribution,
   RichTextSchema,
   RichTextSchemaOptions,
+  RichTextViews,
 } from './rich-text-editor.js';
 export { RichTextEditor, useRichTextController } from './rich-text-editor.js';
 export type {
