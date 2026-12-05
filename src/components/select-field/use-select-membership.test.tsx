@@ -125,7 +125,7 @@ describe('useSelectMembership', () => {
 
   it('UIC-SELECT-FIELD-13.2 clears chosen options, keeps locked ones and resets to the baseline', async () => {
     const user = userEvent.setup();
-    const onEditsChange = vi.fn();
+    const onEditsChange = vi.fn<(edits: SelectMembershipEdits) => void>();
     render(<Membership onEditsChange={onEditsChange} />);
     const list = await open(user);
     await user.click(within(list).getByRole('option', { name: 'Fig' }));
@@ -136,7 +136,7 @@ describe('useSelectMembership', () => {
       removed: ['apple'],
       retained: ['pear', 'kiwi'],
     });
-    for (const [edits] of onEditsChange.mock.calls as [SelectMembershipEdits][]) {
+    for (const [edits] of onEditsChange.mock.calls) {
       expect([...edits.added, ...edits.removed]).not.toContain('plum');
       expect([...edits.added, ...edits.removed]).not.toContain('kiwi');
     }

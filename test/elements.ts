@@ -17,6 +17,8 @@ interface ElementKinds {
   HTMLFormElement: HTMLFormElement;
   HTMLImageElement: HTMLImageElement;
   HTMLInputElement: HTMLInputElement;
+  HTMLLabelElement: HTMLLabelElement;
+  HTMLLinkElement: HTMLLinkElement;
   HTMLTextAreaElement: HTMLTextAreaElement;
   SVGElement: SVGElement;
   SVGSVGElement: SVGSVGElement;

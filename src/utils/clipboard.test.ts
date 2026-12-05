@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameRealm } from '../../test/frame-realm.js';
 import * as core from '../core/index.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
+import { requireDefined } from './require-defined.js';
 
 interface CopyCapture {
   data: Record<string, string>;
@@ -140,8 +141,8 @@ describe('copyRichText', () => {
   it('UIC-CLIPBOARD-1.3 writes both formats, plain text without ClipboardItem, and reports refusal', async () => {
     const writes: Array<Record<string, Blob> | string> = [];
     const clipboard = {
-      write: vi.fn(async (items: never[]) => {
-        writes.push((items[0] as unknown as Item).values);
+      write: vi.fn(async (items: Item[]) => {
+        writes.push(requireDefined(items[0]).values);
       }),
       async writeText(text: string) {
         writes.push(text);
@@ -150,7 +151,8 @@ describe('copyRichText', () => {
     const content = { text: 'Lisbon', html: '<a href="https://example.com">Lisbon</a>' };
 
     await expect(copyRichText(content, { clipboard, ClipboardItem: Item })).resolves.toBe('rich');
-    const formats = writes[0] as Record<string, Blob>;
+    const formats = writes[0];
+    if (typeof formats !== 'object') throw new Error('Nothing rich was written.');
     await expect(formats['text/plain']?.text()).resolves.toBe('Lisbon');
     await expect(formats['text/html']?.text()).resolves.toBe(content.html);
 
@@ -237,8 +239,8 @@ describe('copyImage', () => {
   it('UIC-CLIPBOARD-1.7 writes a pending image at once, with a sized HTML image', async () => {
     const writes: Array<Record<string, Blob | Promise<Blob>>> = [];
     const clipboard = {
-      write: vi.fn(async (items: never[]) => {
-        writes.push((items[0] as unknown as Item).values);
+      write: vi.fn(async (items: Item[]) => {
+        writes.push(requireDefined(items[0]).values);
       }),
     };
     let finish!: (blob: Blob) => void;

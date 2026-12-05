@@ -10,7 +10,6 @@ import {
 import { requireDefined } from '../../utils/require-defined.js';
 import { ChatMessage, ChatTranscript } from '../chat-transcript/chat-transcript.js';
 import {
-  type ChatSendContext,
   type ChatSendFunction,
   type ChatStreamEvent,
   useChatController,
@@ -522,7 +521,7 @@ describe('useChatController props', () => {
     const { result } = renderController({ send });
     act(() => result.current.send('First'));
     act(() => result.current.send('Queued follow-up'));
-    const [[, context]] = send.mock.calls as unknown as [[unknown, ChatSendContext]];
+    const [, context] = requireDefined(send.mock.calls[0]);
     const conversation = [textMessage('b1', 'ana', 'Another conversation')];
     act(() => result.current.resetConversation(conversation));
     expect(context.signal.aborted).toBe(true);

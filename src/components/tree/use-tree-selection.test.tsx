@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { keysOf } from '../../../test/selection.js';
 import type { Selection } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Tree } from './tree.js';
@@ -65,7 +66,7 @@ describe('Tree selection', () => {
       }),
     );
     act(() => result.current.props.onSelectionChange?.(new Set(['19999'])));
-    const selected = requireDefined(onSelectionChange.mock.lastCall)[0] as Set<string>;
+    const selected = new Set(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]));
     expect(selected.size).toBe(20_000);
     expect(selected.has('0')).toBe(true);
     const clearedRoot = new Set(selected);
@@ -173,7 +174,7 @@ describe('Tree selection', () => {
 
     await userEvent.click(box('Kale'));
     expect(selectedRows()).toEqual(['Fruit', 'Apple', 'Pear', 'Vegetables', 'Kale']);
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort()).toEqual([
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]).sort()).toEqual([
       'apple',
       'fruit',
       'kale',
@@ -215,8 +216,8 @@ describe('Tree selection', () => {
     );
     expect(row('Fruit')).toHaveAttribute('data-indeterminate', 'true');
     await userEvent.click(box('Fruit'));
-    const next = onSelectionChange.mock.lastCall?.[0] as Set<string>;
-    expect([...next].sort()).toEqual(['apple', 'fruit']);
+    const next = keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]);
+    expect(next.sort()).toEqual(['apple', 'fruit']);
     expect(selectedRows()).toEqual(['Apple']);
 
     rerender(

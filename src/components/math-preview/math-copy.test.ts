@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readPngText } from '../../utils/png-text.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import * as entry from './index.js';
 import { copyMath, copyMathImage, mathMarkup, readMathImage } from './math-copy.js';
 import { sanitizeMathMarkup } from './math-sanitize.js';
@@ -19,8 +20,8 @@ class Item {
 function recorder() {
   const writes: Array<Record<string, Blob | Promise<Blob>>> = [];
   const clipboard = {
-    write: vi.fn(async (items: never[]) => {
-      writes.push((items[0] as unknown as Item).values);
+    write: vi.fn(async (items: Item[]) => {
+      writes.push(requireDefined(items[0]).values);
     }),
   };
   return { writes, clipboard };

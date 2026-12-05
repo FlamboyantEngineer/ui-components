@@ -58,7 +58,12 @@ describe('PdfViewer commands', () => {
   });
 
   it('UIC-PDF-VIEWER-9.4 saves the document bytes', async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const clicked: HTMLAnchorElement[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
     const engine = createEngine();
     await renderReady({ source: new Uint8Array([1, 2]) }, engine);
     // Fake timers that still follow real time, so the address's lifetime can be skipped.
@@ -66,7 +71,7 @@ describe('PdfViewer commands', () => {
     try {
       await chooseCommand('Download');
       await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-      const link = click.mock.contexts[0] as HTMLAnchorElement;
+      const link = requireDefined(clicked[0]);
       expect(link.download).toBe('Report.pdf');
       expect(link.href).toBe('blob:page-1');
       expect(engine.pdf.getData).toHaveBeenCalled();

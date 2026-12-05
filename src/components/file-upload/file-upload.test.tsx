@@ -1045,7 +1045,7 @@ describe('FileUpload', () => {
 
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
       const createObjectURL = vi.fn(() => 'blob:photo');
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const photo = file('photo.png', 'image/png');
       const listed: FileUploadItem[] = [
@@ -1123,8 +1123,10 @@ describe('FileUpload', () => {
       expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
       unmount();
       // Each address made after a commit is released by that effect's cleanup, none left behind.
-      const urls = createObjectURL.mock.results.map((result) => result.value as string);
-      expect(revokeObjectURL.mock.calls.map(([url]) => url as string).sort()).toEqual(urls.sort());
+      const urls = createObjectURL.mock.results.map((result) =>
+        result.type === 'return' ? result.value : 'threw',
+      );
+      expect(revokeObjectURL.mock.calls.map(([url]) => url).sort()).toEqual(urls.sort());
     });
   });
 

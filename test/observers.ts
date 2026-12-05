@@ -58,17 +58,27 @@ export function intersectionEntry(
   };
 }
 
-/** An entry reporting `target`'s new content size, the same in every box. */
+/** A box's width and height. */
+export interface BoxSize {
+  width?: number;
+  height?: number;
+}
+
+/**
+ * An entry reporting `target`'s new content size, the same in every box unless `border` gives the
+ * border box its own size.
+ */
 export function resizeEntry(
   target: Element,
-  { width = 0, height = 0 }: { width?: number; height?: number } = {},
+  { width = 0, height = 0 }: BoxSize = {},
+  border: BoxSize = { width, height },
 ): ResizeObserverEntry {
   const size = [{ inlineSize: width, blockSize: height }];
   return {
     target,
     contentRect: boxRect({ width, height }),
     contentBoxSize: size,
-    borderBoxSize: size,
+    borderBoxSize: [{ inlineSize: border.width ?? width, blockSize: border.height ?? height }],
     devicePixelContentBoxSize: size,
   };
 }

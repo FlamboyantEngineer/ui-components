@@ -472,10 +472,7 @@ describe('TagGroup', () => {
     expect(tag('Apple')).toHaveAttribute('aria-selected', 'true');
     expect(tag('Apple')).toHaveAttribute('data-selected', 'true');
     await user.click(tag('Pear'));
-    expect([...(onSelectionChange.mock.results.at(-1)?.value as Set<Key>)]).toEqual([
-      'apple',
-      'pear',
-    ]);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['apple', 'pear']);
     expect(tag('Pear')).toHaveAttribute('data-selection-mode', 'multiple');
     expectHooksMatchSpec(container, 'TAG-GROUP');
   });
