@@ -2,11 +2,11 @@ import { act, render, renderHook, screen, waitFor, within } from '@testing-libra
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tree } from './tree.js';
 import { useTreeLoads } from './use-tree-loads.js';
-import { deferred } from '../../../test/deferred.js';
 
 interface Place {
   id: string;

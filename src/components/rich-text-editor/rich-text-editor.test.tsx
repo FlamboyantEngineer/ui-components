@@ -69,6 +69,7 @@ function createTaskDocument(text = 'Wash'): RichTextDocument {
 function controllerProbe() {
   const seen: { current: RichTextController | null } = { current: null };
   function Probe() {
+    // eslint-disable-next-line react-hooks/immutability -- hands the test the controller this render reads
     seen.current = useRichTextController();
     return null;
   }

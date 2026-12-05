@@ -38,6 +38,7 @@ function renderEngine(first: EditorState, events: Events = {}) {
   let replace!: (state: EditorState) => void;
   function Harness() {
     const [state, setState] = useState(first);
+    // eslint-disable-next-line react-hooks/globals -- hands the test this harness's setter
     replace = setState;
     return (
       <RichTextEngineHost

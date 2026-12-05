@@ -1,12 +1,12 @@
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { afterEach, describe, expect, it } from 'vitest';
+import { deferred } from '../../../../test/deferred.js';
 import { appendElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import type { MessageComposerMessage } from '../composer-message.js';
 import { parseComposerMessage, serializeComposerDocument } from './composer-markdown.js';
 import { createPendingPastePlugin, pasteThroughHost } from './composer-paste.js';
-import { deferred } from '../../../../test/deferred.js';
 
 installEditorDom();
 

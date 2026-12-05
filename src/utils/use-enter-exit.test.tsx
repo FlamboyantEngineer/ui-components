@@ -2,8 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../test/animations.js';
-import { useEnterExit } from './use-enter-exit.js';
 import { deferred } from '../../test/deferred.js';
+import { useEnterExit } from './use-enter-exit.js';
 
 function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

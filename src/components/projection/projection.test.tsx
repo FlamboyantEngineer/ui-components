@@ -87,6 +87,7 @@ describe('Projection', () => {
     let publisherCalls = 0;
     function Counter() {
       const [count, setCount] = useState(0);
+      // eslint-disable-next-line react-hooks/globals -- counts the publisher's renders, which this test asserts
       publisherCalls += 1;
       return (
         <ProjectionContent slot="tools">
@@ -131,6 +132,7 @@ describe('Projection', () => {
     let setFirstLabel!: Dispatch<SetStateAction<string>>;
     function First() {
       const [label, setLabel] = useState('Paris');
+      // eslint-disable-next-line react-hooks/globals -- hands the test this component's setter
       setFirstLabel = setLabel;
       return <ProjectionContent slot="city">{label}</ProjectionContent>;
     }
@@ -233,6 +235,7 @@ describe('Projection', () => {
     let renders = 0;
     // Reads the title and publishes a new element of it as the heading on every render.
     function Heading() {
+      // eslint-disable-next-line react-hooks/globals -- counts the reader's renders, which this test asserts
       renders += 1;
       const title = useProjectedContent('title');
       return (

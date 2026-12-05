@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
@@ -15,7 +16,6 @@ import {
   type CommandPaletteEntry,
   type CommandPaletteProps,
 } from './command-palette.js';
-import { deferred } from '../../../test/deferred.js';
 
 // A group's title has no name in shadcn/ui's command (UIC-COMMAND-PALETTE-3.3).
 const listNames = { 'ui-menu-section__header': null };

@@ -284,6 +284,7 @@ describe('Portal', () => {
   it('UIC-PORTAL-2.2 lets providers replace layer z-indexes and reports them', () => {
     const seen: Record<string, number> = {};
     function Probe({ layer, name }: { layer: OverlayLayer; name: string }) {
+      // eslint-disable-next-line react-hooks/immutability -- records the z-index each render reads, which this test asserts
       seen[name] = useLayerZIndex(layer);
       return null;
     }
