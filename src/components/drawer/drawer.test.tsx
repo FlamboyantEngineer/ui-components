@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { PortalContainerProvider } from '../portal/portal.js';
@@ -222,7 +223,7 @@ describe('Drawer', () => {
     expect(modal?.style.zIndex).toBe('120');
     expect(overlay()?.style.zIndex).toBe('120');
     // Painted after the modal at the same z-index, so above it; a drawer inside it stays as high.
-    expect(modal?.compareDocumentPosition(overlay() as Node)).toBe(
+    expect(modal?.compareDocumentPosition(requireDefined(overlay()))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     await user.click(screen.getByRole('button', { name: 'More' }));

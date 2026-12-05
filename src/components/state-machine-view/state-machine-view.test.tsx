@@ -227,12 +227,12 @@ describe('StateMachineGraph', () => {
   });
 
   it('UIC-STATE-MACHINE-VIEW-3.2 moves and removes states and adds transitions in edit mode', async () => {
-    const onStatesChange = vi.fn();
+    const onStatesChange = vi.fn<(value: StateMachineState[]) => void>();
     const onTransitionAdd = vi.fn();
     render(<EditableMachine onStatesChange={onStatesChange} onTransitionAdd={onTransitionAdd} />);
     act(() => state('Paid').focus());
     await userEvent.keyboard('{ArrowDown}');
-    const moved = requireDefined(onStatesChange.mock.lastCall)[0] as StateMachineState[];
+    const moved = requireDefined(onStatesChange.mock.lastCall)[0];
     expect(moved.find((item) => item.id === 'paid')).toMatchObject({
       label: 'Paid',
       x: 260,
@@ -259,7 +259,7 @@ describe('StateMachineGraph', () => {
 
   it('UIC-STATE-MACHINE-VIEW-3.3 keeps a state and a transition that share an id apart', async () => {
     const user = userEvent.setup();
-    const onStatesChange = vi.fn();
+    const onStatesChange = vi.fn<(value: StateMachineState[]) => void>();
     const onTransitionsChange = vi.fn();
     const shared: StateMachineState[] = [
       { id: 'a', label: 'Alpha' },
@@ -284,7 +284,7 @@ describe('StateMachineGraph', () => {
     );
     act(() => state('Alpha').focus());
     await user.keyboard('{ArrowDown}');
-    const moved = requireDefined(onStatesChange.mock.lastCall)[0] as StateMachineState[];
+    const moved = requireDefined(onStatesChange.mock.lastCall)[0];
     expect(moved.map((item) => item.id)).toEqual(['a', 'b', 'c']);
     await user.keyboard('{Delete}');
     expect(

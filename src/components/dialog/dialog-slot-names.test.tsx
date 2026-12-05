@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { namesOf } from '../../../test/records.js';
 import {
   AlertDialog,
   Dialog,
@@ -71,18 +72,15 @@ describe('Dialog part names', () => {
     sheet: { draw: (props: DialogProps) => <Sheet {...props} />, prefix: 'sheet' },
   };
 
-  it.each(Object.keys(cases) as Array<keyof typeof cases>)(
-    'UIC-DIALOG-23.2 names the parts of a %s after it',
-    (name) => {
-      const { draw, prefix } = cases[name];
-      render(draw({ defaultOpen: true, children: <Parts title="Archive" /> }));
-      const role = prefix === 'alert-dialog' ? 'alertdialog' : 'dialog';
-      expect(partNames('Archive', role)).toEqual(prefixed(prefix));
-      expectHooksMatchSpec(document.body, 'DIALOG', {
-        slots: ['header', 'title', 'description', 'footer', 'close'],
-      });
-    },
-  );
+  it.each(namesOf(cases))('UIC-DIALOG-23.2 names the parts of a %s after it', (name) => {
+    const { draw, prefix } = cases[name];
+    render(draw({ defaultOpen: true, children: <Parts title="Archive" /> }));
+    const role = prefix === 'alert-dialog' ? 'alertdialog' : 'dialog';
+    expect(partNames('Archive', role)).toEqual(prefixed(prefix));
+    expectHooksMatchSpec(document.body, 'DIALOG', {
+      slots: ['header', 'title', 'description', 'footer', 'close'],
+    });
+  });
 
   it('UIC-DIALOG-23.2 names a dialog opened inside a sheet dialog-*', () => {
     render(

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { getToolCallTrigger } from '../../../test/chat-tool-call-fixtures.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { entriesOf } from '../../../test/records.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { ChatToolCall, type ChatToolCallStatus } from './chat-tool-call.js';
 
@@ -159,14 +160,14 @@ describe('ChatToolCall', () => {
       fetch: 'globe',
       other: 'letter',
     } as const;
-    for (const [kind, name] of Object.entries(kindGlyphs)) {
+    for (const [kind, name] of entriesOf(kindGlyphs)) {
       rerender(
         <ChatToolCall
           id="call"
           name="read_file"
           label="Read"
           target="notes.txt"
-          kind={kind as keyof typeof kindGlyphs}
+          kind={kind}
           status="succeeded"
         />,
       );
@@ -233,9 +234,9 @@ describe('ChatToolCall', () => {
   });
 
   it('UIC-CHAT-39.3 publishes each status with its text and glyph, busy while running', () => {
-    for (const [status, [text, glyph]] of Object.entries(statusTexts)) {
+    for (const [status, [text, glyph]] of entriesOf(statusTexts)) {
       const { container, unmount } = render(
-        <ChatToolCall id="call" name="run_tests" status={status as ChatToolCallStatus} />,
+        <ChatToolCall id="call" name="run_tests" status={status} />,
       );
       const root = htmlElement(container.firstElementChild);
       expect(root).toHaveAttribute('data-status', status);

@@ -88,7 +88,8 @@ describe('FileUpload form data', () => {
       second[0]?.file,
       'last',
     ]);
-    const submitted = data.getAll('docs')[1] as File;
+    const submitted = data.getAll('docs')[1];
+    if (!(submitted instanceof File)) throw new Error('Expected the second entry to be a file.');
     expect(submitted).toMatchObject({ type: 'text/plain', lastModified: 1234 });
     const contents = await new Promise((resolve, reject) => {
       const reader = new FileReader();

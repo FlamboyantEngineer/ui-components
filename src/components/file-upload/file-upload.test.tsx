@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
+import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -1232,7 +1233,7 @@ describe('FileUpload', () => {
     const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-    expect((formData.get('attachment') as File).name).toBe('sample.txt');
+    expect(fileEntries(formData, 'attachment').map((file) => file.name)).toEqual(['sample.txt']);
     vi.unstubAllGlobals();
   });
 

@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import type { Key } from '../../core/props.js';
+import type { ScaleInterval } from '../../utils/linear-scale.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { LinkedLineChart, type LinkedLineChartProps } from './linked-line-chart.js';
 
@@ -63,7 +66,7 @@ function gutterOf(index: number, y: number) {
 }
 
 it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value', () => {
-  const ranges = vi.fn();
+  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
   const visible = vi.fn();
   const [plot] = renderChart({ onYRangesChange: ranges, onVisibleRangeChange: visible });
   if (!plot) throw new Error('no plot');
@@ -71,7 +74,7 @@ it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value
   expect(wheel(plot, gutterOf(0, 24))).toBe(false);
   expect(visible).not.toHaveBeenCalled();
   expect(ranges).toHaveBeenCalledTimes(1);
-  const next = ranges.mock.lastCall?.[0] as ReadonlyMap<string, readonly [number, number]>;
+  const next = requireDefined(ranges.mock.lastCall)[0];
   expect([...next.keys()]).toEqual(['volts']);
   const [low, high] = next.get('volts') ?? [0, 0];
   expect(high).toBe(10);
@@ -81,14 +84,14 @@ it('UIC-CHART-15.7 zooms only the shared axis under the pointer around its value
 });
 
 it('UIC-CHART-15.7 gives each overlay axis its own gutter and keeps the others', () => {
-  const ranges = vi.fn();
+  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
   const [plot] = renderChart({
     defaultYRanges: new Map([['volts', [2, 4]]]),
     onYRangesChange: ranges,
   });
   if (!plot) throw new Error('no plot');
   wheel(plot, gutterOf(1, 180));
-  const next = ranges.mock.lastCall?.[0] as ReadonlyMap<string, readonly [number, number]>;
+  const next = requireDefined(ranges.mock.lastCall)[0];
   expect(next.get('volts')).toEqual([2, 4]);
   expect(next.get('i')?.[1]).toBeLessThan(1);
   expect(next.get('i')?.[0]).toBeGreaterThan(0);
@@ -121,11 +124,11 @@ it('UIC-CHART-15.7 zooms x over the gutters unless the host allows y zoom', () =
 });
 
 it('UIC-CHART-15.7 zooms each stacked channel from its own gutter by channel id', () => {
-  const ranges = vi.fn();
+  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
   const [, second] = renderChart({ layout: 'stacked', onYRangesChange: ranges });
   if (!second) throw new Error('no plot');
   wheel(second, { x: 4, y: 60 });
-  const next = ranges.mock.lastCall?.[0] as ReadonlyMap<string, readonly [number, number]>;
+  const next = requireDefined(ranges.mock.lastCall)[0];
   expect([...next.keys()]).toEqual(['p']);
 });
 

@@ -361,9 +361,6 @@
   "src/components/badge/badge-collapse.ts": {
     "quality/no-known-value-widening": 1
   },
-  "src/components/banner/banner.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/board/board-column-header.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
@@ -461,14 +458,8 @@
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/chart/use-y-zoom.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 3
-  },
   "src/components/chat-transcript/chat-grouping.test.ts": {
     "import/no-namespace": 1
-  },
-  "src/components/chat-transcript/chat-message.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/chat-transcript/chat-message.tsx": {
     "unicorn/no-useless-spread": 6
@@ -569,9 +560,6 @@
   },
   "src/components/chat/chat-text-tokens.ts": {
     "unicorn/no-magic-array-flat-depth": 1
-  },
-  "src/components/chat/chat-tool-call.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/chat/chat.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
@@ -746,8 +734,7 @@
   },
   "src/components/diagram-canvas/diagram-node.test.tsx": {
     "typescript/no-unsafe-call": 1,
-    "typescript/no-unsafe-return": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-return": 1
   },
   "src/components/diagram-canvas/diagram-node.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -774,9 +761,6 @@
   "src/components/dialog/dialog-host.tsx": {
     "typescript/no-unsafe-type-assertion": 2,
     "typescript/unbound-method": 1
-  },
-  "src/components/dialog/dialog-slot-names.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/dialog/dialog.test.tsx": {
     "quality/no-known-value-widening": 1,
@@ -806,9 +790,6 @@
   },
   "src/components/drag-handle/handle-drag-collections.test.tsx": {
     "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/drawer/drawer.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/dropdown-menu/dropdown-menu.test.tsx": {
@@ -857,23 +838,16 @@
     "quality/no-object-parameters": 2
   },
   "src/components/field/field.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/field/field.tsx": {
     "unicorn/no-useless-spread": 2
-  },
-  "src/components/file-field/file-field.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/file-upload/file-rules.test.ts": {
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/file-upload/file-upload-form-data.ts": {
     "quality/no-reflect-get": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/file-upload/file-upload-form.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/file-upload/file-upload-intake.ts": {
@@ -884,11 +858,8 @@
     "typescript/no-unsafe-return": 4,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/file-upload/file-upload-reorder.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/file-upload/file-upload.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 4,
+    "typescript/no-unsafe-type-assertion": 3,
     "unicorn/consistent-function-scoping": 3
   },
   "src/components/filter-bar/filter-chip.tsx": {
@@ -925,7 +896,6 @@
     "@nkzw/require-use-effect-arguments": 1
   },
   "src/components/four-side-property-strip/four-side-property-strip.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/four-side-property-strip/four-side-property-strip.tsx": {
@@ -1196,7 +1166,6 @@
     "typescript/no-unnecessary-type-assertion": 1
   },
   "src/components/portal/portal.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 4
   },
   "src/components/progress-bar/progress-segments.test.tsx": {
@@ -1412,10 +1381,6 @@
   },
   "src/components/state-machine-view/sequence-states.tsx": {
     "unicorn/prefer-array-index-of": 1
-  },
-  "src/components/state-machine-view/state-machine-view.test.tsx": {
-    "typescript/no-unsafe-call": 2,
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/svg-markup/parse-svg-markup.ts": {
     "typescript/no-unsafe-type-assertion": 1

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { entriesOf } from '../../../test/records.js';
 import { ChatMessage, type ChatMessageDelivery } from './chat-message.js';
 
 const getNow = () => new Date('2026-04-20T10:30:00');
@@ -353,9 +354,9 @@ describe('ChatMessage status, delivery and errors', () => {
       read: ['Read', 'eye'],
       failed: ['Not sent', 'error'],
     };
-    for (const [delivery, [label, glyph]] of Object.entries(labels)) {
+    for (const [delivery, [label, glyph]] of entriesOf(labels)) {
       const { container, unmount } = render(
-        <ChatMessage origin="sent" delivery={delivery as ChatMessageDelivery}>
+        <ChatMessage origin="sent" delivery={delivery}>
           On my way.
         </ChatMessage>,
       );

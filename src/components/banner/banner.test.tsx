@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { namesOf } from '../../../test/records.js';
 import { RestoreGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -56,9 +57,15 @@ describe('Banner', () => {
     const { container, rerender } = render(<Banner description="Note" />);
     expect(container.firstElementChild).toHaveAttribute('data-tone', 'neutral');
     expect(container.querySelector('.ui-banner__icon')).toBeNull();
-    const expected = { info: 'info', success: 'success', warning: 'warning', danger: 'error' };
-    for (const [tone, glyph] of Object.entries(expected)) {
-      rerender(<Banner tone={tone as Tone} description="Note" />);
+    const expected: Partial<Record<Tone, string>> = {
+      info: 'info',
+      success: 'success',
+      warning: 'warning',
+      danger: 'error',
+    };
+    for (const tone of namesOf(expected)) {
+      const glyph = expected[tone];
+      rerender(<Banner tone={tone} description="Note" />);
       const icon = container.querySelector('.ui-banner__icon');
       expect(container.firstElementChild).toHaveAttribute('data-tone', tone);
       expect(icon).toHaveClass('ui-icon');
