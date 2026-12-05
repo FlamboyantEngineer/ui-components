@@ -26,7 +26,7 @@ import { composedDataSlot, mergeClassNames } from './hooks.js';
 import { en } from './locales/index.js';
 import { DEFAULT_LOCALE, formatMessage, type MessageValues } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
-import { createMemoryStorage, type UiStorage } from './storage.js';
+import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
 import { compileStrings, getDefaultStrings, type UiMessages, type UiStrings } from './strings.js';
 
 /** Props a link renderer receives. It must render an element that navigates to `href`. */
@@ -377,12 +377,6 @@ export function Glyph({ icon: Component, className }: GlyphProps) {
       focusable="false"
     />
   );
-}
-
-/** A persisted value as read, with the stored text it came from (`null` when nothing was stored). */
-interface StoredRead<T> {
-  value: T;
-  raw: string | null;
 }
 
 /**
