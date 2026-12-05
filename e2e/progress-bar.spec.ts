@@ -244,10 +244,10 @@ test.describe('Progress Bar lab', () => {
     const color = page.locator('section[data-lab-section="Spinner color"]');
     for (const context of ['body text', 'primary', 'destructive']) {
       const spinner = matrixCell(color, `context=${context}`).locator('.ui-spinner');
-      const [stroke, text] = await spinner.evaluate((node) => [
-        getComputedStyle(node.querySelector('circle') as Element).stroke,
-        getComputedStyle(node).color,
-      ]);
+      const stroke = await spinner
+        .locator('circle')
+        .evaluate((circle) => getComputedStyle(circle).stroke);
+      const text = await spinner.evaluate((node) => getComputedStyle(node).color);
       expect(stroke).toBe(text);
     }
     await lab.expectAccessible();

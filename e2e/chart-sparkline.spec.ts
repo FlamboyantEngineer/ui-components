@@ -108,17 +108,16 @@ test.describe('Sparkline lab', () => {
       matrixCell(matrix(page, 'sparkline'), `shape=${shape} variant=${variant}`).getByRole('img');
     /** Each visible dot's centre, in the drawing's own coordinates. */
     const dotCentres = (image: ReturnType<typeof cell>) =>
-      image.locator('.ui-sparkline__dot').evaluateAll((dots) =>
+      image.locator('.ui-sparkline__dot').evaluateAll((dots: SVGGraphicsElement[]) =>
         dots.map((dot) => {
-          const box = (dot as SVGGraphicsElement).getBBox();
+          const box = dot.getBBox();
           return box.width > 0 && box.height > 0
             ? [box.x + box.width / 2, box.y + box.height / 2]
             : null;
         }),
       );
     const bounds = (image: ReturnType<typeof cell>, part: string) =>
-      image.locator(`.ui-sparkline__${part}`).evaluate((node) => {
-        const path = node as SVGPathElement;
+      image.locator(`.ui-sparkline__${part}`).evaluate((path: SVGPathElement) => {
         const { y, height } = path.getBBox();
         return { top: y, bottom: y + height, length: path.getTotalLength() };
       });

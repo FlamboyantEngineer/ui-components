@@ -65,7 +65,8 @@ test.describe('Chat empty conversation', () => {
   test('UIC-CHAT-1.7 wraps the welcome in a narrow panel', async ({ page }) => {
     const scope = await openCell(page, 'several');
     await scope.locator('.ui-chat').evaluate((root) => {
-      (root.parentElement as HTMLElement).style.width = '240px';
+      if (!root.parentElement) throw new Error('The chat has no panel around it.');
+      root.parentElement.style.width = '240px';
     });
     const empty = scope.locator('.ui-chat-transcript__empty');
     await expect(welcome(scope)).toBeVisible();

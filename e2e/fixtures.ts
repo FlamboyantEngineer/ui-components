@@ -105,7 +105,7 @@ export const test = base.extend<{ lab: LabFixture }>({
           .analyze();
         const violations = await withoutRovingScrollers(page, results.violations);
         expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
-        const accepted = acceptedIncomplete[labName(page)] ?? {};
+        const accepted = acceptedIncomplete.get(labName(page)) ?? {};
         const undecided = results.incomplete
           .filter((result) => !ungatedIncompleteRules.has(result.id) && !(result.id in accepted))
           .flatMap((result) =>

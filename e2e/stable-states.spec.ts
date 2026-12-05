@@ -6,35 +6,38 @@ import { expect, familySelector, test } from './fixtures.js';
  * the matrices whose axes vary the content. The editor field matrix is scoped to its JSON family;
  * its embedded surface examples vary diagnostic content and were not part of this field contract.
  */
-const labs: Record<
+const labs = new Map<
   string,
   { contentStates?: string[]; contentAxes?: string[]; matrixSelector?: string }
-> = {
-  button: {},
-  'boolean-field': {},
-  'color-field': {},
-  'date-time-field': { matrixSelector: `${familySelector('stable')} table[data-lab-matrix]` },
-  field: {},
-  'inline-edit': {},
-  'code-editor': {
-    contentStates: ['read-only'],
-    matrixSelector: `${familySelector('json')} table[data-lab-matrix]`,
-  },
-  link: { contentStates: ['new tab'] },
-  'load-more': {},
-  'number-field': {},
-  'pin-input': {},
-  'choice-group': {},
-  'relative-date-field': {},
-  'select-field': { contentAxes: ['mode'] },
-  'text-field': {},
-  tooltip: {},
-};
+>([
+  ['button', {}],
+  ['boolean-field', {}],
+  ['color-field', {}],
+  ['date-time-field', { matrixSelector: `${familySelector('stable')} table[data-lab-matrix]` }],
+  ['field', {}],
+  ['inline-edit', {}],
+  [
+    'code-editor',
+    {
+      contentStates: ['read-only'],
+      matrixSelector: `${familySelector('json')} table[data-lab-matrix]`,
+    },
+  ],
+  ['link', { contentStates: ['new tab'] }],
+  ['load-more', {}],
+  ['number-field', {}],
+  ['pin-input', {}],
+  ['choice-group', {}],
+  ['relative-date-field', {}],
+  ['select-field', { contentAxes: ['mode'] }],
+  ['text-field', {}],
+  ['tooltip', {}],
+]);
 
 for (const [
   name,
   { contentStates = [], contentAxes = [], matrixSelector = 'table[data-lab-matrix]' },
-] of Object.entries(labs)) {
+] of labs) {
   test(`UIC-LABS-3.6 ${name} keeps its size through its states`, async ({ page, lab }) => {
     await lab.open(name);
     const shifts = await page.locator(matrixSelector).evaluateAll(

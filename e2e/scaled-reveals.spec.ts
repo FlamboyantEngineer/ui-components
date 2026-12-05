@@ -131,7 +131,8 @@ test.describe('Reveals under a scaled ancestor', () => {
     const place = (below: number) =>
       viewport.evaluate((element: HTMLElement, below) => {
         const view = element;
-        const heading = view.querySelector('#guide-air') as HTMLElement;
+        const heading = view.querySelector<HTMLElement>('#guide-air');
+        if (!heading) throw new Error('The guide has no air heading.');
         const scale = view.getBoundingClientRect().height / view.offsetHeight;
         const top =
           (heading.getBoundingClientRect().top - view.getBoundingClientRect().top) / scale +

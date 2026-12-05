@@ -72,11 +72,12 @@ test.describe('Section Header lab', () => {
       await lab.open('section-header', { theme });
       const metrics = (frame: string) =>
         page.locator(`[data-lab-frame="${frame}"]`).evaluate((root) => {
-          const title = root.querySelector('h3') as HTMLElement;
-          const description = title.nextElementSibling as HTMLElement;
-          const actions = title.closest('header')?.lastElementChild as HTMLElement;
+          const title = root.querySelector('h3');
+          const description = title?.nextElementSibling;
+          const actions = title?.closest('header')?.lastElementChild;
+          if (!title || !description || !actions) throw new Error('The frame holds no header.');
           // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
-          const style = (node: HTMLElement) => {
+          const style = (node: Element) => {
             const { fontSize, fontWeight, lineHeight, color } = getComputedStyle(node);
             return { fontSize, fontWeight, lineHeight, color };
           };

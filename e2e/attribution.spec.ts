@@ -103,12 +103,11 @@ test.describe('Attribution lab', () => {
         const words: DOMRect[] = [];
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.parentElement?.closest('.ui-attribution__person'))
-            words.push(...charBottoms(node as Text));
+          if (node instanceof Text && !node.parentElement?.closest('.ui-attribution__person'))
+            words.push(...charBottoms(node));
         }
-        const first = nameNode?.firstChild
-          ? charBottoms(nameNode.firstChild as Text)[0]
-          : undefined;
+        const first =
+          nameNode?.firstChild instanceof Text ? charBottoms(nameNode.firstChild)[0] : undefined;
         const sameLine = first
           ? words.filter(
               (word) =>

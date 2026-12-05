@@ -176,7 +176,7 @@ test.describe('Markdown lab', () => {
     await expect(spans.locator('code')).toHaveCount(8);
     await expect(spans.getByRole('link')).toHaveCount(0);
     await unsafe.getByText(/Raw HTML/).click();
-    expect(await page.evaluate(() => (window as { unsafe?: boolean }).unsafe)).toBeUndefined();
+    expect(await page.evaluate(() => window.unsafe)).toBeUndefined();
     await lab.expectAccessible();
   });
 
@@ -204,8 +204,7 @@ test.describe('Markdown lab', () => {
       expect(await stream.innerText()).not.toMatch(/\*\*|\]\(|```|\|\s*---|^\s*[-#>]\s*$/m);
       if (step === 40) {
         await page.evaluate(() => {
-          (window as { firstHeading?: Element | null }).firstHeading =
-            document.querySelector('[data-lab-stream] h2');
+          window.firstHeading = document.querySelector('[data-lab-stream] h2');
         });
       }
       if (await stream.locator('blockquote').count()) {
@@ -217,9 +216,7 @@ test.describe('Markdown lab', () => {
     // A finished block keeps its element while the rest of the answer streams in.
     expect(
       await page.evaluate(
-        () =>
-          (window as { firstHeading?: Element | null }).firstHeading ===
-          document.querySelector('[data-lab-stream] h2'),
+        () => window.firstHeading === document.querySelector('[data-lab-stream] h2'),
       ),
     ).toBe(true);
     expect(late.length).toBeGreaterThan(3);

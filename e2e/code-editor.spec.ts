@@ -974,9 +974,7 @@ test('UIC-CODE-EDITOR-1.10 types into thousands of lines within the typing budge
     await page.waitForTimeout(50);
   }
   await page.waitForTimeout(100);
-  const times = await page.evaluate(() =>
-    (window as unknown as { labKeyTimes: number[] }).labKeyTimes.toSorted((a, b) => a - b),
-  );
+  const times = await page.evaluate(() => (window.labKeyTimes ?? []).toSorted((a, b) => a - b));
   expect(times).toHaveLength(15);
   // About three times the median measured locally, so a slower runner still passes.
   expect(times[Math.floor(times.length / 2)]).toBeLessThan(75);

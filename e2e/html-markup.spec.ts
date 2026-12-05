@@ -37,7 +37,7 @@ test.describe('HTML Markup lab', () => {
     await expect(first).not.toHaveAttribute('style');
     await expect(first).not.toHaveAttribute('onclick');
     await first.click();
-    expect(await page.evaluate(() => (window as { unsafe?: boolean }).unsafe)).toBeUndefined();
+    expect(await page.evaluate(() => window.unsafe)).toBeUndefined();
     await expect(unsafe.getByText('A script link')).not.toHaveAttribute('href');
     const newTab = unsafe.getByRole('link', { name: 'a new tab' });
     await expect(newTab).toHaveAttribute('rel', 'noopener noreferrer');

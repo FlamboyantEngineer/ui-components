@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 
-const measuredHeights = (page: Page) =>
-  page.evaluate(() => (window as unknown as { measuredHeights: number[] }).measuredHeights);
+const measuredHeights = (page: Page) => page.evaluate(() => window.measuredHeights ?? []);
 const composer = (page: Page) =>
   page.getByRole('textbox', { name: 'Message beside the conversation' });
 const column = (page: Page) => page.locator('[data-lab-column]');
@@ -21,6 +20,7 @@ const recordMeasuredHeights = (page: Page) =>
       configurable: true,
       get(this: HTMLTextAreaElement) {
         heights.push(view.clientHeight);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter of this property, called on its own kind of object, returns its documented type
         return read.call(this) as number;
       },
     });

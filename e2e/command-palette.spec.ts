@@ -115,7 +115,7 @@ test.describe('Command Palette lab', () => {
       // One fade of a quarter second, running now.
       const fade = await overlay.evaluate((node) =>
         node.getAnimations().map((animation) => ({
-          name: (animation as CSSAnimation).animationName,
+          name: animation instanceof CSSAnimation ? animation.animationName : null,
           duration: animation.effect?.getTiming().duration,
           state: animation.playState,
         })),

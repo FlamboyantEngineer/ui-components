@@ -8,15 +8,15 @@ async function topmost(page: Page, level: string) {
   const box = await panel.boundingBox();
   if (!box) throw new Error('not rendered');
   return page.evaluate(
-    ([x, y]) => {
-      const element = document.elementFromPoint(x as number, y as number);
+    ({ x, y }) => {
+      const element = document.elementFromPoint(x, y);
       return element?.closest('[data-lab-host-panel]')
         ? 'host panel'
         : element?.closest('[data-lab-tooltip-card]')
           ? 'tooltip portal'
           : 'other';
     },
-    [box.x + box.width - 4, box.y + box.height - 2],
+    { x: box.x + box.width - 4, y: box.y + box.height - 2 },
   );
 }
 

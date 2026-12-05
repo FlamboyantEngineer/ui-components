@@ -17,7 +17,7 @@ async function isolate(page: Page, id: string) {
       kept.some((element) => element === node || element.contains(node) || node.contains(element));
     for (const element of document.body.querySelectorAll('*')) {
       if (!keep(element) && element.parentElement && keep(element.parentElement)) {
-        (element as HTMLElement).inert = true;
+        if (element instanceof HTMLElement) element.inert = true;
       }
     }
   }, id);
@@ -49,12 +49,12 @@ async function topCardAt(page: Page, order: string, { x, y }: { x: number; y: nu
   const stage = await matrixCell(page, `order=${order}`).locator(`[data-lab-stage]`).boundingBox();
   if (!stage) throw new Error('stage not rendered');
   return page.evaluate(
-    ([px, py]) =>
+    ({ px, py }) =>
       document
-        .elementFromPoint(px as number, py as number)
+        .elementFromPoint(px, py)
         ?.closest('[data-lab-card]')
         ?.getAttribute('data-lab-card') ?? null,
-    [stage.x + x, stage.y + y],
+    { px: stage.x + x, py: stage.y + y },
   );
 }
 
