@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useWidestTextWidth } from './use-widest-text-width.js';
 import { stubOffscreenCanvas } from '../../test/canvas.js';
+import { useWidestTextWidth } from './use-widest-text-width.js';
 
 function Probe({ texts, fontKey }: { texts: readonly string[]; fontKey?: string }) {
   const ref = useRef<HTMLSpanElement | null>(null);

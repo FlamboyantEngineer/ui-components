@@ -58,6 +58,7 @@ export function useComboboxReasons(inputRef: RefObject<HTMLInputElement | null>)
   const marksRef = useRef<ComboboxMarks>({ change: null, input: null, isPicked: false });
   // Whether a native form reset is under way, as the combobox's reset part reports it.
   const probeRef = useRef(() => false);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- a pick mark lasts for one commit, so every commit clears it.
   useEffect(() => {
     marksRef.current.isPicked = false;
   });

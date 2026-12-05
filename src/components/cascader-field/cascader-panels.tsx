@@ -158,6 +158,7 @@ function readTarget(event: KeyboardEvent, panels: readonly CascaderPanelModel[])
  */
 function useRequestedFocus(focus: CascaderFocusRequest | null, onFocused: () => void) {
   const panelsRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the requested option may render a commit later, so every commit retries until it is focused.
   useEffect(() => {
     if (!focus) return;
     const panel = panelsRef.current?.querySelector(`[data-level="${String(focus.level)}"]`);

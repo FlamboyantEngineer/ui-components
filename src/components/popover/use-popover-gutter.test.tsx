@@ -41,11 +41,11 @@ describe('Popover gutter correction', () => {
     );
     const panel = document.createElement('div');
     vi.spyOn(panel, 'offsetParent', 'get').mockReturnValue(document.createElement('section'));
-    const { result, rerender } = renderHook(({ element }) => usePopoverGutter(element), {
-      initialProps: { element: panel as HTMLElement | null },
+    const { result, rerender } = renderHook<number, HTMLElement | null>(usePopoverGutter, {
+      initialProps: panel,
     });
     expect(result.current).toBe(0);
-    rerender({ element: null });
+    rerender(null);
     expect(result.current).toBe(0);
   });
 });

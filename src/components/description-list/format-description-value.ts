@@ -61,7 +61,7 @@ function formatDate(
   value: DateValue,
   { locale, timeZone, formatOptions, joinRange }: DescriptionFormatInput,
 ) {
-  const options = (formatOptions as Intl.DateTimeFormatOptions | undefined) ?? defaultDateOptions;
+  const options: Intl.DateTimeFormatOptions = formatOptions ?? defaultDateOptions;
   const format = getDateTimeFormat(locale, { ...options, timeZone: options.timeZone ?? timeZone });
   const zone = format.resolvedOptions().timeZone;
   const read = (date: string) => readTimeInstant(date, zone);

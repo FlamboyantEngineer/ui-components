@@ -101,7 +101,7 @@ function useValidity(
   const latest = useRef(onValidityChange);
   useEffect(() => {
     latest.current = onValidityChange;
-  });
+  }, [onValidityChange]);
   useEffect(() => validity.subscribe(() => latest.current?.(validity.getBlockers())), [validity]);
   return { validity, notifyValidity: useBatchedNotify(validity) };
 }

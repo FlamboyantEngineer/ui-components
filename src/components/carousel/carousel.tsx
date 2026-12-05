@@ -73,6 +73,18 @@ function resolveSlideKey(event: KeyboardEvent, direction: 'ltr' | 'rtl'): -1 | 1
   return event.key === forward ? 1 : event.key === backward ? -1 : 0;
 }
 
+/** Moves by a slide key with `step`, when the carousel can move. */
+function stepBySlideKey(
+  event: KeyboardEvent,
+  direction: 'ltr' | 'rtl',
+  step: ((delta: -1 | 1) => void) | null,
+) {
+  const delta = resolveSlideKey(event, direction);
+  if (delta === 0 || !step) return;
+  event.preventDefault();
+  step(delta);
+}
+
 /** The shown slides, kept within the pages, and the moves between pages. */
 function useCarouselIndex({
   index,
@@ -165,8 +177,17 @@ export function Carousel({
   const viewportId = useId();
   const slides = Children.toArray(children);
   const { paging, isNavigable, nav, swipe, rotation, starts, page } = useCarousel({
-    ...{ index, defaultIndex, onIndexChange, loop, autoplay, interval },
-    ...{ slidesPerPage, slidesPerMove, allowsSwiping, count: slides.length, direction },
+    index,
+    defaultIndex,
+    onIndexChange,
+    loop,
+    autoplay,
+    interval,
+    slidesPerPage,
+    slidesPerMove,
+    allowsSwiping,
+    count: slides.length,
+    direction,
   });
   return (
     <section
@@ -178,12 +199,7 @@ export function Carousel({
       style={measuredProperty('carousel-per-page', String(paging.perPage))}
       aria-roledescription={strings.carousel}
       {...rotation.pauseHandlers}
-      onKeyDown={(event) => {
-        const delta = resolveSlideKey(event, direction);
-        if (delta === 0 || !isNavigable) return;
-        event.preventDefault();
-        nav.step(delta);
-      }}
+      onKeyDown={(event) => stepBySlideKey(event, direction, isNavigable ? nav.step : null)}
     >
       {isNavigable ? (
         <CarouselControls

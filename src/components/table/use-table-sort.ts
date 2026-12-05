@@ -45,7 +45,7 @@ export interface TableSortState {
 function useStaleSortRemoval(isStale: boolean, discard: () => void) {
   useEffect(() => {
     if (isStale) discard();
-  });
+  }, [isStale, discard]);
 }
 
 /**

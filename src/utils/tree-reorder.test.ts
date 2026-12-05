@@ -258,6 +258,7 @@ function countReads<T>(rows: readonly T[]) {
   const proxy = new Proxy(rows, {
     get(target, property, receiver) {
       if (typeof property === 'string' && /^\d+$/.test(property)) reads.count += 1;
+      // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
       return Reflect.get(target, property, receiver) as unknown;
     },
   });

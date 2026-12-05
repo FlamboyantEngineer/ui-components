@@ -76,15 +76,15 @@ function useAlignedLayers(
 
 export function useCodeSurface(configuration: CodeSurfaceProps) {
   const {
-    value,
+    value: _value,
     language: _language,
-    onChange,
-    tokenize,
+    onChange: _onChange,
+    tokenize: _tokenize,
     diagnostics,
     listDiagnostics,
     completions,
     shouldFlipCompletions: _shouldFlipCompletions,
-    renderHover,
+    renderHover: _renderHover,
     size: _size,
     resize: _resize,
     wrap: wrapOption = 'soft',
@@ -92,10 +92,10 @@ export function useCodeSurface(configuration: CodeSurfaceProps) {
     lineNumbers = false,
     firstLineNumber = 1,
     toolbar,
-    indent,
-    indentWithTab,
-    autoCloseBrackets,
-    allowsSearch,
+    indent: _indent,
+    indentWithTab: _indentWithTab,
+    autoCloseBrackets: _autoCloseBrackets,
+    allowsSearch: _allowsSearch,
     isReadOnly = false,
     isDisabled = false,
     isInvalid: isMarkedInvalid,
@@ -117,10 +117,7 @@ export function useCodeSurface(configuration: CodeSurfaceProps) {
   const located = useLocatedDiagnostics(diagnostics, firstLineNumber);
   const isLocked = isReadOnly || isDisabled;
   const wrap = multiline ? wrapOption : 'off';
-  const model = useCodeEditor({
-    ...{ value, onChange, tokenize, completions, renderHover, indent, indentWithTab, multiline },
-    ...{ autoCloseBrackets, allowsSearch, isLocked, diagnostics: located },
-  });
+  const model = useCodeEditor({ ...configuration, multiline, isLocked, diagnostics: located });
   const { layers } = model;
   const inputRef = useMemo(() => mergeRefs(layers.input, ref), [layers.input, ref]);
   const caretRef = useRef<HTMLSpanElement>(null);

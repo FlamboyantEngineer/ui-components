@@ -19,6 +19,7 @@ interface AutoHighlightOptions {
  */
 export function useAutoHighlight({ autoHighlight, completion }: AutoHighlightOptions) {
   const state = useContext(ComboBoxStateContext);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the combobox state is mutable and outside React's deps, so every commit checks the highlight.
   useEffect(() => {
     if (!state?.isOpen || state.selectionManager.focusedKey !== null) return;
     const { selectionManager, collection } = state;
@@ -40,6 +41,7 @@ export function useAutoHighlight({ autoHighlight, completion }: AutoHighlightOpt
 export function useCreatedSelection(createdRef: RefObject<string | null>) {
   const state = useContext(ComboBoxStateContext);
   const runMarked = useMarkedAction();
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the combobox state is mutable and outside React's deps, so every commit checks the created item.
   useEffect(() => {
     if (!state || createdRef.current === null) return;
     if (state.isOpen) return;

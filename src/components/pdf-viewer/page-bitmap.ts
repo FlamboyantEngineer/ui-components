@@ -50,8 +50,9 @@ export function drawPage<V extends PdfViewport, C extends PdfTextContent>(
 ): () => void {
   const task = renderPageBitmap(bitmap, canvas);
   let isCancelled = false;
-  task.promise.catch((cause: unknown) => {
-    if (!isCancelled) onFailure(cause instanceof Error ? cause : new Error(String(cause)));
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into an Error here.
+  task.promise.catch((error: unknown) => {
+    if (!isCancelled) onFailure(error instanceof Error ? error : new Error(String(error)));
   });
   return () => {
     isCancelled = true;

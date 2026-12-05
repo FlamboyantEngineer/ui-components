@@ -77,6 +77,7 @@ function RenderCount() {
   const output = useRef<HTMLSpanElement>(null);
   const renders = useRef(0);
   // Counted as each render commits, and written straight to the element, so counting renders nothing.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- counts every commit, which is what the lab shows.
   useEffect(() => {
     renders.current += 1;
     if (output.current) output.current.textContent = `Rendered ${renders.current} times`;

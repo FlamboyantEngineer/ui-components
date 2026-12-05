@@ -4,11 +4,26 @@ import { useShallowStable } from './use-shallow-stable.js';
 
 const onPress = () => undefined;
 
+/** The options of a probe, whose fields come and go between renders. */
+interface ProbeOptions {
+  size?: string;
+  tone?: string;
+  other?: string;
+  onPress?: () => void;
+}
+
+interface ProbeProps {
+  value: ProbeOptions;
+}
+
 describe('useShallowStable', () => {
   it('keeps the first object while every field stays the same', () => {
-    const { result, rerender } = renderHook(({ value }) => useShallowStable(value), {
-      initialProps: { value: { size: 'md', onPress } as Record<string, unknown> },
-    });
+    const { result, rerender } = renderHook<ProbeOptions, ProbeProps>(
+      ({ value }) => useShallowStable(value),
+      {
+        initialProps: { value: { size: 'md', onPress } },
+      },
+    );
     const first = result.current;
     rerender({ value: { size: 'md', onPress } });
     expect(result.current).toBe(first);
@@ -18,9 +33,12 @@ describe('useShallowStable', () => {
   });
 
   it('returns a new object when a field is added or removed', () => {
-    const { result, rerender } = renderHook(({ value }) => useShallowStable(value), {
-      initialProps: { value: { size: 'md' } as Record<string, unknown> },
-    });
+    const { result, rerender } = renderHook<ProbeOptions, ProbeProps>(
+      ({ value }) => useShallowStable(value),
+      {
+        initialProps: { value: { size: 'md' } },
+      },
+    );
     const first = result.current;
     rerender({ value: { size: 'md', tone: undefined } });
     expect(result.current).not.toBe(first);

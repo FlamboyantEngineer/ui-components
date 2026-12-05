@@ -71,7 +71,7 @@ export function useImageLoading(
     if (reported.current === status) return;
     reported.current = status;
     onStatusChange?.(status);
-  });
+  }, [status, onStatusChange]);
   return {
     generation,
     status,

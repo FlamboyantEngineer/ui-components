@@ -188,8 +188,8 @@ function useSaveQueue<T>(options: SaveQueueOptions<T>) {
       // A save starting from the queue calls the current `onSave`, not the one of the render
       // that started the save before it.
       await latest.current.onSave(next);
-    } catch (failure) {
-      settle(attempt, toErrorMessage(failure, latest.current.failureMessage));
+    } catch (error) {
+      settle(attempt, toErrorMessage(error, latest.current.failureMessage));
       return;
     }
     if (!settle(attempt, null)) return;

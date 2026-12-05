@@ -206,7 +206,7 @@ function createLifecycle(
 function startPromiseToast<T>({
   queue,
   work,
-  contents: { pending, success, error },
+  contents: { pending, success, error: failure },
   options: { timeout, ...options } = {},
 }: {
   queue: Pick<ToastQueue, 'add' | 'update'>;
@@ -220,7 +220,7 @@ function startPromiseToast<T>({
   work.then(
     (value) => settle({ tone: 'success', ...resolveContent(success, value) }),
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
-    (reason: unknown) => settle({ tone: 'danger', ...resolveContent(error, reason) }),
+    (error: unknown) => settle({ tone: 'danger', ...resolveContent(failure, error) }),
   );
   return key;
 }

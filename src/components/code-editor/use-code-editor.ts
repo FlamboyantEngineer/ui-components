@@ -16,7 +16,12 @@ import { type CodeHoverModel, type MarkedDiagnostic, useCodeHover } from './code
 import type { CodeDiagnostic, CodeHighlightModel, CodeTokenizer } from './code-layers.js';
 import { createCodeLineCache } from './code-line-cache.js';
 import { createLineCodeMask } from './code-lines.js';
-import { type BracketMatch, createBracketMatcher, findDiagnosticRange } from './code-ranges.js';
+import {
+  type BracketMatch,
+  type CodeRange,
+  createBracketMatcher,
+  findDiagnosticRange,
+} from './code-ranges.js';
 import type { CodeDecorations } from './code-segments.js';
 import { findLineStarts } from './find-line-starts.js';
 import { type CodeCompletionsModel, useCodeCompletion } from './use-code-completion.js';
@@ -34,16 +39,16 @@ interface CodeLayers {
 
 interface CodeEditorOptions {
   value: string;
-  onChange: ((value: string) => void) | undefined;
-  tokenize: CodeTokenizer | undefined;
+  onChange?: ((value: string) => void) | undefined;
+  tokenize?: CodeTokenizer | undefined;
   diagnostics: readonly CodeDiagnostic[];
-  completions: Completions | undefined;
-  renderHover: ((offset: number) => ReactNode) | undefined;
+  completions?: Completions | undefined;
+  renderHover?: ((offset: number) => ReactNode) | undefined;
   /** Defaults to 2. */
-  indent: number | undefined;
-  indentWithTab: boolean | undefined;
-  autoCloseBrackets: boolean | undefined;
-  allowsSearch: boolean | undefined;
+  indent?: number | undefined;
+  indentWithTab?: boolean | undefined;
+  autoCloseBrackets?: boolean | undefined;
+  allowsSearch?: boolean | undefined;
   /** `false` leaves Enter to the caller instead of breaking the line. */
   multiline: boolean;
   isLocked: boolean;
@@ -232,6 +237,17 @@ function useDecoratedText(
   return { marked, bracket };
 }
 
+/** Scrolls the search's current match into view each time it moves. */
+function useCurrentMatchInView(layers: CodeLayers, currentMatch: CodeRange | undefined) {
+  useLayoutEffect(() => {
+    const input = layers.input.current;
+    const highlight = layers.highlight.current;
+    if (!currentMatch || !input || !highlight) return;
+    revealRange(input, highlight, currentMatch);
+    alignLayers(layers);
+  }, [layers, currentMatch]);
+}
+
 /**
  * The state of a code editor: its layers, the decorated source (diagnostics, brackets, search
  * matches and the completion caret), completion, search, the hover tip and the editing keys.
@@ -261,7 +277,10 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     caretLine: caretLineOf(value, completion),
   });
   const highlight = useHighlight(codeLines, {
-    ...{ marked, search, bracket, completion },
+    marked,
+    search,
+    bracket,
+    completion,
     drawn: codeWindow.drawn,
   });
   const hover = useCodeHover({
@@ -271,14 +290,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     renderHover: options.renderHover,
     highlight,
   });
-  const currentMatch = search.matches[search.current];
-  useLayoutEffect(() => {
-    const input = layers.input.current;
-    const highlight = layers.highlight.current;
-    if (!currentMatch || !input || !highlight) return;
-    revealRange(input, highlight, currentMatch);
-    alignLayers(layers);
-  }, [layers, currentMatch]);
+  useCurrentMatchInView(layers, search.matches[search.current]);
   const goToProblem = (delta: 1 | -1) => {
     const input = layers.input.current;
     const highlight = layers.highlight.current;

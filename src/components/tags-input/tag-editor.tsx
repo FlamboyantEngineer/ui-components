@@ -159,6 +159,7 @@ export function useTagEditorControl(options: {
     [control['aria-describedby'], control['aria-errormessage']].filter(Boolean).join(' ') ||
     undefined;
   const focusIndexRef = useRef<number | null>(null);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- an edited tag gets its new key a commit later, so every commit checks for a pending focus.
   useEffect(() => {
     const index = focusIndexRef.current;
     if (index === null) return;
