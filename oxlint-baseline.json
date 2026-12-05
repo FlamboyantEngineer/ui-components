@@ -200,9 +200,7 @@
     "quality/no-unknown-returns": 4
   },
   "src/components/chat/chat-controller.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "quality/no-known-value-widening": 1
   },
   "src/components/chat/chat-engine.ts": {
     "quality/no-conditional-empty-object-spread": 3
@@ -298,10 +296,6 @@
   "src/components/comment-composer/comment-composer.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/comment-composer/rich/comment-mention-field.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/comment-thread/comment-thread-reply-mutations.test.tsx": {
     "quality/no-unknown-returns": 1
   },
@@ -313,9 +307,6 @@
   },
   "src/components/comment-thread/use-resolved-state.ts": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/condition-builder/condition-tree.test.ts": {
-    "typescript/no-unsafe-type-assertion": 4
   },
   "src/components/context-menu/context-menu-target.test.tsx": {
     "typescript/no-unsafe-return": 1
@@ -406,7 +397,7 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/file-upload/file-upload.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 3
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/filter-bar/filter-matching.test.ts": {
     "quality/no-known-value-widening": 1,
@@ -424,9 +415,6 @@
   },
   "src/components/four-side-property-strip/four-side-property-strip.tsx": {
     "quality/no-known-value-widening": 1
-  },
-  "src/components/grid-size-picker/grid-size-picker.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/hover-card/preview-opening.ts": {
     "quality/no-unsafe-dictionary-type": 2
@@ -474,9 +462,7 @@
     "import/no-namespace": 1
   },
   "src/components/math-preview/math-copy.test.ts": {
-    "import/no-namespace": 1,
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "import/no-namespace": 1
   },
   "src/components/math-preview/math-copy.ts": {
     "quality/no-conditional-empty-object-spread": 2
@@ -490,15 +476,7 @@
   "src/components/merge-view/merge-view.test.tsx": {
     "import/no-namespace": 1
   },
-  "src/components/message-composer/composer-frame.test.tsx": {
-    "quality/no-chained-type-assertions": 5,
-    "typescript/no-unsafe-type-assertion": 5
-  },
   "src/components/message-composer/composer-insert-locking.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/message-composer/composer-menu.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/message-composer/message-composer.test.tsx": {
@@ -517,18 +495,13 @@
     "quality/no-conditional-empty-object-spread": 3
   },
   "src/components/message-composer/rich/composer-selection.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/message-composer/rich/composer-triggers.ts": {
     "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/message-composer/rich/rich-content.tsx": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/message-composer/rich/rich-message-composer.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/message-composer/rich/rich-message-composer.tsx": {
     "quality/no-unknown-returns": 2
@@ -568,9 +541,6 @@
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/pdf-viewer/page-geometry.test.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/pdf-viewer/pdf-commands.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/pdf-viewer/pdf-destination.test.ts": {
@@ -705,14 +675,14 @@
     "typescript/no-unsafe-return": 1
   },
   "src/components/select-field/use-select-membership.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/shortcut/shortcut-match.test.ts": {
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/signature-pad/signature-image.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/signature-pad/signature-pad-menu.test.tsx": {
     "typescript/no-unsafe-return": 1,
@@ -811,9 +781,6 @@
   "src/components/tabs/tabs.tsx": {
     "react/no-children-prop": 1
   },
-  "src/components/tag-group/tag-group.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/text-field/text-field-parts.tsx": {
     "quality/no-unsafe-dictionary-type": 2
   },
@@ -825,9 +792,6 @@
   },
   "src/components/text-field/use-text-field-input.test.tsx": {
     "typescript/no-unsafe-return": 1
-  },
-  "src/components/timeline/timeline.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/toast/toast-stack.ts": {
     "quality/no-known-value-widening": 2
@@ -842,9 +806,6 @@
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/transfer-list/transfer-list.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/tree/tree-item.tsx": {
     "quality/no-conditional-empty-object-spread": 1
   },
@@ -852,9 +813,6 @@
     "quality/no-unknown-returns": 2
   },
   "src/components/tree/tree-reveal.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/tree/tree-sections.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/tree/use-tree-loads.test.tsx": {
@@ -871,9 +829,6 @@
     "quality/no-conditional-empty-object-spread": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/tree/use-tree-selection.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 3
-  },
   "src/components/unsaved-changes-guard/unsaved-changes-store.ts": {
     "quality/no-unknown-returns": 2
   },
@@ -887,10 +842,7 @@
     "typescript/no-unsafe-return": 1
   },
   "src/core/glyphs.test.ts": {
-    "import/no-namespace": 4,
-    "quality/no-chained-type-assertions": 2,
-    "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 3
+    "import/no-namespace": 4
   },
   "src/core/hooks.test.ts": {
     "typescript/no-unsafe-type-assertion": 2
@@ -931,17 +883,11 @@
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/labs/lab-settings.test.ts": {
-    "quality/no-chained-type-assertions": 3,
-    "typescript/no-unsafe-type-assertion": 6
-  },
   "src/testing/pickers.ts": {
     "quality/no-known-value-widening": 1
   },
   "src/utils/clipboard.test.ts": {
-    "import/no-namespace": 1,
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unsafe-type-assertion": 3
+    "import/no-namespace": 1
   },
   "src/utils/clipboard.ts": {
     "quality/no-unknown-returns": 2
@@ -990,10 +936,6 @@
     "quality/no-unknown-returns": 2,
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/utils/observe-viewport.test.ts": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 5
-  },
   "src/utils/overlay-auto-update.test.ts": {
     "typescript/no-unsafe-type-assertion": 3
   },
@@ -1038,11 +980,6 @@
   "src/utils/use-draft-submission.ts": {
     "quality/no-unknown-returns": 1
   },
-  "src/utils/use-element-size.test.tsx": {
-    "quality/no-chained-type-assertions": 4,
-    "quality/no-unsafe-dictionary-type": 3,
-    "typescript/no-unsafe-type-assertion": 4
-  },
   "src/utils/use-forwarded-ref.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
   },
@@ -1072,9 +1009,7 @@
     "quality/no-conditional-empty-object-spread": 1
   },
   "src/utils/use-resize-observer.test.ts": {
-    "import/no-namespace": 1,
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
+    "import/no-namespace": 1
   },
   "src/utils/use-synced-scroll.test.ts": {
     "typescript/no-unsafe-type-assertion": 1
@@ -1088,14 +1023,6 @@
   },
   "test/client-boundaries.test.ts": {
     "typescript/no-unsafe-type-assertion": 2
-  },
-  "test/diagram-fixtures.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "test/dock-panel-fixtures.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
   },
   "test/field-families.test.ts": {
     "import/no-namespace": 1

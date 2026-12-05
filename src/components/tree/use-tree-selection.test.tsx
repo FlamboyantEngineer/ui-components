@@ -174,13 +174,9 @@ describe('Tree selection', () => {
 
     await userEvent.click(box('Kale'));
     expect(selectedRows()).toEqual(['Fruit', 'Apple', 'Pear', 'Vegetables', 'Kale']);
-    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]).sort()).toEqual([
-      'apple',
-      'fruit',
-      'kale',
-      'pear',
-      'vegetables',
-    ]);
+    expect(new Set(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]))).toEqual(
+      new Set(['apple', 'fruit', 'kale', 'pear', 'vegetables']),
+    );
 
     await userEvent.click(box('Fruit'));
     expect(selectedRows()).toEqual(['Vegetables', 'Kale']);
@@ -217,7 +213,7 @@ describe('Tree selection', () => {
     expect(row('Fruit')).toHaveAttribute('data-indeterminate', 'true');
     await userEvent.click(box('Fruit'));
     const next = keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]);
-    expect(next.sort()).toEqual(['apple', 'fruit']);
+    expect(new Set(next)).toEqual(new Set(['apple', 'fruit']));
     expect(selectedRows()).toEqual(['Apple']);
 
     rerender(

@@ -1108,7 +1108,7 @@ describe('FileUpload', () => {
         created += 1;
         return `blob:photo-${created}`;
       });
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const listed: FileUploadItem[] = [
         { id: 'photo', name: 'photo.png', file: file('photo.png', 'image/png') },
@@ -1123,10 +1123,9 @@ describe('FileUpload', () => {
       expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
       unmount();
       // Each address made after a commit is released by that effect's cleanup, none left behind.
-      const urls = createObjectURL.mock.results.map((result) =>
-        result.type === 'return' ? result.value : 'threw',
-      );
-      expect(revokeObjectURL.mock.calls.map(([url]) => url).sort()).toEqual(urls.sort());
+      const urls = Array.from({ length: created }, (_, index) => `blob:photo-${index + 1}`);
+      expect(new Set(revokeObjectURL.mock.calls.map(([url]) => url))).toEqual(new Set(urls));
+      expect(revokeObjectURL).toHaveBeenCalledTimes(created);
     });
   });
 
