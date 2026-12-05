@@ -1,4 +1,3 @@
-
 import { useMemo } from 'react';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MatrixPosition } from './matrix-navigation.js';
