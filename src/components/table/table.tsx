@@ -7,7 +7,7 @@ import type {
   ExpansionProps,
 } from '../../core/events.js';
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
+import type { BaseProps, CallbackResult, Key, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -121,7 +121,7 @@ export interface TableProps<T extends TableRow>
   /** Replaces the rows with an error notice; wins over loading. */
   errorMessage?: ReactNode;
   /** Adds a retry button to the error notice. */
-  onRetry?: (() => void | Promise<unknown>) | undefined;
+  onRetry?: (() => CallbackResult) | undefined;
   /** The notice when there are no rows. Defaults to the provider's `noResults` string. */
   emptyMessage?: ReactNode;
   /** Caller `data-*` attributes per row, such as a change or status mark; hook values win. */

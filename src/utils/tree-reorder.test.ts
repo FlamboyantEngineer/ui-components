@@ -435,6 +435,7 @@ describe('resolveTreeKeyboardMove', () => {
 
 describe('applyTreeMove', () => {
   it('UIC-TREE-REORDER-2.5 places the row before, after or inside its target', () => {
+    // oxlint-disable-next-line quality/no-unknown-returns -- a nested id list compared with toEqual
     const ids = (items: readonly Shelf[]): unknown =>
       items.map((item) => (item.children ? { [item.id]: ids(item.children) } : item.id));
     expect(

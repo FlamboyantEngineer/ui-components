@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
 import type { MessageComposerMessage } from '../composer-message.js';
@@ -23,7 +24,7 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   const user = userEvent.setup();
   const handle = createRef<MessageComposerHandle>();
   const onChange = vi.fn<(message: MessageComposerMessage) => void>();
-  const onSubmit = vi.fn<(message: MessageComposerMessage) => void | Promise<unknown>>();
+  const onSubmit = vi.fn<(message: MessageComposerMessage) => CallbackResult>();
   const view = render(
     <RichMessageComposer handleRef={handle} onChange={onChange} onSubmit={onSubmit} {...props} />,
   );

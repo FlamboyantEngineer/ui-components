@@ -87,6 +87,7 @@ interface KeyGroup {
 }
 
 /** A record's own value in a field; a member it inherits, such as `toString`, is no field. */
+// oxlint-disable-next-line quality/no-unknown-returns -- a caller's record field, read as a key or a number by the caller before use
 function readField(record: PivotRecord, field: string): unknown {
   return Object.hasOwn(record, field) ? record[field] : undefined;
 }

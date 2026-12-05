@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { CallbackResult } from '../../core/props.js';
 import { CommentThread } from './comment-thread.js';
 import { CommentThreadReply, type CommentThreadReplyProps } from './comment-thread-reply.js';
 
@@ -143,7 +144,7 @@ describe('CommentThreadReply mutations', () => {
     'UIC-COMMENT-THREAD-2.3 keeps the edited text and shows the failure when a save %s',
     async (_, failing) => {
       const user = userEvent.setup();
-      const onEdit = vi.fn<(text: string) => void | Promise<unknown>>(failing);
+      const onEdit = vi.fn<(text: string) => CallbackResult>(failing);
       const { container } = render(<Reply onEdit={onEdit} />);
       await startEdit(user);
       await user.click(screen.getByRole('button', { name: 'Save' }));

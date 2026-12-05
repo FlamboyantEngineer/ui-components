@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useId, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useId, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { ControlSize } from '../../core/props.js';
 import { type Key, ToggleButton } from '../../primitives/index.js';
@@ -52,7 +52,7 @@ const controls = {
   segmented: SegmentedControl,
   dropdown: DropdownControl,
   'toggle-button': ToggleButtonControl,
-} satisfies Record<BooleanFieldVariant, (props: BooleanControlProps) => unknown>;
+} satisfies Record<BooleanFieldVariant, (props: BooleanControlProps) => ReactNode>;
 
 function labelOf(value: boolean | null, labels: BooleanLabels): string {
   if (value === null) return labels.unset;

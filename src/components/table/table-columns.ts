@@ -111,6 +111,7 @@ export function stepColumnMove(
  * A stored layout or set of widths, read as any JSON: `readColumnLayout` and `pickColumnWidths`
  * keep its usable parts, so one stale column does not discard the rest.
  */
+// oxlint-disable-next-line quality/no-unknown-returns -- the stored value is read back through the column-state parser, which checks it
 export const storedColumnsCodec = createJsonCodec((value): unknown => value);
 
 /** The usable part of a stored layout: arrays of known column ids, each listed once. */

@@ -37,6 +37,7 @@ export interface SelectTreeFieldProps<
   /** Whether a node without loaded children has some, so expanding it loads them. */
   hasChildItems?: ((item: T) => boolean) | undefined;
   /** Loads the children of an expanded node that has some but none loaded (see `Tree`). */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the field awaits a returned promise for its loading state and reads nothing from it; any function the host has fits
   onLoadChildren?: ((item: T) => unknown) | undefined;
   /** `single` (the default) or `multiple`, which draws a checkbox in each row and chosen chips. */
   selectionMode?: M | undefined;

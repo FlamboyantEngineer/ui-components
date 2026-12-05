@@ -151,6 +151,7 @@ function toErrorList(entry: string | readonly string[] | undefined): FieldIssue[
  */
 export interface FieldErrorSource<T> {
   name: string | undefined;
+  // oxlint-disable-next-line quality/no-unknown-returns -- selects a value compared only by identity
   select: (value: T) => unknown;
 }
 

@@ -1,7 +1,8 @@
+import type { CallbackResult } from '../../core/props.js';
 // The registrations of one unsaved changes guard (specs/UNSAVED-CHANGES-GUARD.md).
 
 /** An action a registration runs when the reader saves or discards; a promise keeps it pending. */
-export type UnsavedChangesAction = () => void | Promise<unknown>;
+export type UnsavedChangesAction = () => CallbackResult;
 
 /** One registered source of changes, or a nested guard standing for its own sources. */
 export interface UnsavedChangesEntry {
@@ -82,7 +83,7 @@ function isSameSummary(a: UnsavedChangesSummary, b: UnsavedChangesSummary): bool
  */
 async function runInTurn(
   entries: ReadonlyMap<string, UnsavedChangesEntry>,
-  run: (entry: UnsavedChangesEntry) => void | Promise<unknown>,
+  run: (entry: UnsavedChangesEntry) => CallbackResult,
 ) {
   const done = new Set<string>();
   for (;;) {

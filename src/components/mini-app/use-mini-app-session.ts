@@ -25,7 +25,7 @@ export interface MiniAppError {
  * clone) and returns, or resolves to, a value the browser can clone back. A throw or rejection
  * rejects the mini-app's call with the error's message.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- the host's own value, passed through unread.
 export type MiniAppCapability = (args: unknown) => unknown;
 
 interface MiniAppSessionOptions {

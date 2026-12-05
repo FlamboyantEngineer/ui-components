@@ -53,6 +53,7 @@ export interface ButtonStateProps
     ButtonAriaAttributes,
     RefProps<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement> {
   /** Runs the command; a returned promise keeps the button pending until it settles. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- a press handler may return anything; a returned promise is awaited for the pending state and its value unread
   onPress?: ((event: PressEvent) => unknown) | undefined;
   /** The native button type. Defaults to `button`. */
   type?: 'button' | 'submit' | 'reset' | undefined;

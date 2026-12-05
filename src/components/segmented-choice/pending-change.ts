@@ -1,11 +1,12 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { isThenable } from '../../utils/is-thenable.js';
 
 /** Receives a new value; a returned promise holds the change pending until it settles. */
-export type PendingChangeHandler<T> = (value: T) => void | Promise<unknown>;
+export type PendingChangeHandler<T> = (value: T) => CallbackResult;
 
 interface PendingChange<T> {
   /** The value shown: the pending one while a change settles, else the value in effect. */

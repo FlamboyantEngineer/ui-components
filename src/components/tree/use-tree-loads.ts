@@ -47,6 +47,7 @@ function pruneLoads(
  * if it comes back, and the old request's result is ignored.
  */
 export function useTreeLoads(
+  // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its loading state and reads nothing from it
   onLoad: ((key: Key) => unknown) | undefined,
   isListed: (key: Key) => boolean,
 ): TreeLoads {

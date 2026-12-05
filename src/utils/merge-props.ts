@@ -12,6 +12,7 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
 /** The props `mergeProps` returns: every key of every argument. */
 export type MergedProps<T extends readonly object[]> = UnionToIntersection<T[number]>;
 
+// oxlint-disable-next-line quality/no-unknown-returns -- a handler of any signature; chained handlers return the last one's result unread
 type AnyHandler = (...args: never[]) => unknown;
 
 const handlerName = /^on[A-Z]/;
@@ -48,7 +49,7 @@ function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
   };
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- compares values of any type by identity or structure.
 function mergeValue(key: string, current: unknown, next: unknown): unknown {
   if (next === undefined) return current;
   if (current === undefined) return next;

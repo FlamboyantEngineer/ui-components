@@ -1,9 +1,13 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { CallbackResult } from '../../core/props.js';
 import { createDialogController, type DialogController, DialogHost } from './controller.js';
 
-type Close = (controller: DialogController, user: ReturnType<typeof userEvent.setup>) => unknown;
+type Close = (
+  controller: DialogController,
+  user: ReturnType<typeof userEvent.setup>,
+) => CallbackResult;
 
 function openNote(controller: DialogController, onExitComplete: () => void, title = 'Note') {
   let handle!: ReturnType<typeof controller.open<string>>;

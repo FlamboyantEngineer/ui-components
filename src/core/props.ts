@@ -142,3 +142,10 @@ export interface SortDescriptor {
   column: Key;
   direction: SortDirection;
 }
+
+/**
+ * What a host callback may return: nothing, or a promise the component awaits for its pending and
+ * error states. The component never reads the resolved value, so a host passes any async function.
+ */
+// oxlint-disable-next-line quality/no-unknown-returns -- the resolved value is awaited, never read; narrowing it would make hosts wrap their async functions
+export type CallbackResult = void | Promise<unknown>;
