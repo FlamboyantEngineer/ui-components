@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { deepActive, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { isShadowRoot } from '../../utils/is-element.js';
 import { LoadingRegion } from './loading-overlay.js';
 
 // Focus around a blocked region reaches into shadow roots (UIC-LOADING-OVERLAY-3.3).
@@ -35,7 +36,7 @@ function findRegion(node: Node): Element | null {
   while (current) {
     if (current instanceof Element && current.classList.contains('ui-loading-region'))
       return current;
-    current = current.parentNode ?? (current as Partial<ShadowRoot>).host ?? null;
+    current = current.parentNode ?? (isShadowRoot(current) ? current.host : null);
   }
   return null;
 }

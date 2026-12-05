@@ -198,7 +198,7 @@ describe('SvgMarkup', () => {
     expect(spaced).toHaveAttribute('fill', `url(#${paint})`);
     expect(spaced).toHaveAttribute('stroke', `url(#${paint})`);
     expect(spaced).toHaveAttribute('mask', `url(#${hole})`);
-    const style = (styled as SVGRectElement).style;
+    const { style } = elementOf(styled, 'SVGElement');
     expect(style.getPropertyValue('fill')).toBe(`url("#${paint}")`);
     expect(style.getPropertyValue('filter').replaceAll('"', '')).toBe(
       `url(#${soft}) url(#${paint})`,

@@ -169,7 +169,7 @@ describe('BooleanField', () => {
           onChange={onChange}
         />,
       );
-      const label = container.querySelector('label.ui-field__label') as HTMLLabelElement;
+      const label = elementOf(container.querySelector('label.ui-field__label'), 'HTMLLabelElement');
       const input = elementOf(container.querySelector('input'), 'HTMLInputElement');
       expect(label.htmlFor).toBe(input.id);
       expect(input).toHaveAccessibleDescription('Include archived rows.');

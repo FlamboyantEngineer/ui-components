@@ -129,9 +129,6 @@
   "src/components/boolean-field/boolean-controls.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/boolean-field/boolean-field.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/button/button-inherited-press.test.tsx": {
     "anti-slop/no-unknown-parameters": 1
   },
@@ -442,18 +439,12 @@
   "src/components/layout/layout.tsx": {
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/components/layout/wrappers.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/link/link.test.tsx": {
     "typescript/no-unsafe-call": 1,
     "typescript/no-unsafe-return": 1
   },
   "src/components/load-more/load-more.tsx": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/loading-overlay/loading-region-shadow.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/markdown/markdown-block-cache.ts": {
     "quality/no-object-parameters": 1
@@ -540,9 +531,6 @@
     "quality/no-unknown-returns": 1,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/pdf-viewer/page-geometry.test.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/pdf-viewer/pdf-destination.test.ts": {
     "quality/no-chained-type-assertions": 1,
     "typescript/no-unsafe-type-assertion": 1
@@ -618,7 +606,7 @@
   },
   "src/components/rich-text-editor/rich-text-editor.test.tsx": {
     "quality/no-known-value-widening": 1,
-    "typescript/no-unsafe-type-assertion": 3
+    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/rich-text-editor/rich-text-export.ts": {
     "quality/no-unsafe-dictionary-type": 3
@@ -636,9 +624,6 @@
   },
   "src/components/rich-text-editor/rich-text-schema.ts": {
     "quality/no-known-value-widening": 2
-  },
-  "src/components/scroll-region/scroll-overview.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/scroll-region/scroll-region.test.tsx": {
     "quality/no-chained-type-assertions": 1,
@@ -663,9 +648,6 @@
     "quality/no-unknown-returns": 1
   },
   "src/components/select-field/select-list.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/select-field/select-native-field.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/select-field/select-tree-field.tsx": {
@@ -698,7 +680,7 @@
     "import/no-namespace": 1
   },
   "src/components/svg-markup/svg-markup.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2
+    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/svg-markup/svg-markup.tsx": {
     "quality/no-known-value-widening": 2,
@@ -723,12 +705,6 @@
     "anti-slop/no-unknown-parameters": 2,
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/table/table-header.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/table/table-reveal.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/table/table-rows.test.ts": {
     "typescript/no-unsafe-call": 1
   },
@@ -747,9 +723,6 @@
   },
   "src/components/table/use-column-reorder.test.tsx": {
     "quality/no-object-parameters": 1
-  },
-  "src/components/table/use-focus-kept-in-view.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/table/use-ordered-drop-keys.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -811,9 +784,6 @@
   },
   "src/components/tree/tree-props.ts": {
     "quality/no-unknown-returns": 2
-  },
-  "src/components/tree/tree-reveal.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/tree/use-tree-loads.test.tsx": {
     "quality/no-chained-type-assertions": 1,
