@@ -3,7 +3,7 @@ import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 
 /** The box whose height each control of the control sizes lab takes from its size. */
-const boxes: Record<string, string> = {
+const boxes = {
   button: '.ui-button',
   'button-icon': '.ui-button[data-content="icon"]',
   'dropdown-menu': ':is(.ui-button, .ui-button[data-content="icon"])',
@@ -29,17 +29,19 @@ const boxes: Record<string, string> = {
 };
 
 /** Controls deliberately off the scale by a fixed step: a PIN cell holds one large character. */
-const offsets: Record<string, number> = { 'pin-input': 8 };
+const offsets = { 'pin-input': 8 };
 
 /** Each control cell's box height and the height its size's token gives now. */
 async function measureCells(page: Page) {
   return page.locator('td[data-lab-cell*="control="]').evaluateAll(
-    (tds, { selectors, offset }) =>
-      tds.map((td) => {
+    (tds, { selectors, offset }) => {
+      const selectorOf = new Map(selectors);
+      const offsetOf = new Map(offset);
+      return tds.map((td) => {
         const address = td.getAttribute('data-lab-cell') ?? '';
         const control = /control=(\S+)/.exec(address)?.[1] ?? '';
         const size = /size=(\S+)/.exec(address)?.[1] ?? '';
-        const box = td.querySelector(selectors[control] ?? ':not(*)');
+        const box = td.querySelector(selectorOf.get(control) ?? ':not(*)');
         const scale = getComputedStyle(document.documentElement);
         const token = scale.getPropertyValue(`--ref-control-height-${size}`).trim();
         return {
@@ -52,10 +54,11 @@ async function measureCells(page: Page) {
             (token.endsWith('px')
               ? Number.parseFloat(token)
               : Number.parseFloat(token) * Number.parseFloat(scale.fontSize)) +
-            (offset[control] ?? 0),
+            (offsetOf.get(control) ?? 0),
         };
-      }),
-    { selectors: boxes, offset: offsets },
+      });
+    },
+    { selectors: Object.entries(boxes), offset: Object.entries(offsets) },
   );
 }
 

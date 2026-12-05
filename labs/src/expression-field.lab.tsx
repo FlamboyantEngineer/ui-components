@@ -14,22 +14,28 @@ const column: CSSProperties = { width: 360 };
 
 const exact = '9007199254740993.0000000000000001';
 
-const cases: Readonly<Record<string, { source: string; result?: ExpressionFieldResult }>> = {
-  empty: { source: '' },
-  ready: { source: '2 * width', result: { status: 'ready', source: '2 * width', value: '25' } },
-  pending: { source: 'width / 3', result: { status: 'pending', source: 'width / 3' } },
-  invalid: {
-    source: 'width *',
-    result: { status: 'invalid', source: 'width *', message: 'The expression ends early.' },
-  },
-  unavailable: { source: 'depth + 1', result: { status: 'unavailable' } },
-  stale: { source: 'width + 2', result: { status: 'ready', source: 'width + 1', value: '13.5' } },
-};
+const cases = new Map<string, { source: string; result?: ExpressionFieldResult }>([
+  ['empty', { source: '' }],
+  ['ready', { source: '2 * width', result: { status: 'ready', source: '2 * width', value: '25' } }],
+  ['pending', { source: 'width / 3', result: { status: 'pending', source: 'width / 3' } }],
+  [
+    'invalid',
+    {
+      source: 'width *',
+      result: { status: 'invalid', source: 'width *', message: 'The expression ends early.' },
+    },
+  ],
+  ['unavailable', { source: 'depth + 1', result: { status: 'unavailable' } }],
+  [
+    'stale',
+    { source: 'width + 2', result: { status: 'ready', source: 'width + 1', value: '13.5' } },
+  ],
+]);
 
-const completions = Object.keys(constants).map((name) => ({
+const completions = [...constants].map(([name, value]) => ({
   label: name,
   kind: 'constant',
-  description: String(constants[name]),
+  description: String(value),
 }));
 
 /**
@@ -114,9 +120,9 @@ mountLab(
       description="The host passes each result with the source it was evaluated from; a result for other source shows as stale."
     >
       <StateMatrix
-        axes={{ state: [...Object.keys(cases), 'read-only', 'disabled'] }}
+        axes={{ state: [...cases.keys(), 'read-only', 'disabled'] }}
         render={({ state }) => {
-          const sample = cases[state] ?? cases.ready;
+          const sample = cases.get(state) ?? cases.get('ready');
           return (
             <div style={column}>
               <ExpressionField

@@ -106,12 +106,12 @@ const weightClass: TableGroupBy<Stock> = {
   getValue: (row) => (row.weight >= 100 ? 'Heavy' : 'Light'),
 };
 
-const groupings: Readonly<Record<string, readonly TableGroupBy<Stock>[]>> = {
-  Kind: ['kind'],
-  'Kind, then origin': ['kind', 'origin'],
-  'Weight class': [weightClass],
-  None: [],
-};
+const groupings = new Map<string, readonly TableGroupBy<Stock>[]>([
+  ['Kind', ['kind']],
+  ['Kind, then origin', ['kind', 'origin']],
+  ['Weight class', [weightClass]],
+  ['None', []],
+]);
 
 const price = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' });
 
@@ -177,7 +177,7 @@ export function Grouping() {
   const [collapsed, setCollapsed] = useState<Set<Key>>(new Set());
   return (
     <div data-lab="grouping">
-      {Object.keys(groupings).map((name) => (
+      {[...groupings.keys()].map((name) => (
         <Button
           key={name}
           size="sm"
@@ -191,7 +191,7 @@ export function Grouping() {
         aria-label="Stock, grouped"
         rows={stock}
         columns={groupedColumns}
-        groupBy={groupings[choice]}
+        groupBy={groupings.get(choice)}
         collapsedGroups={collapsed}
         onCollapsedGroupsChange={setCollapsed}
         selectionMode="multiple"

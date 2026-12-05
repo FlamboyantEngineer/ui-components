@@ -263,7 +263,7 @@ describe('ChatTranscript keyboard', () => {
   it('UIC-CHAT-TRANSCRIPT-3.7 keeps the ref a wrapper gives the message', () => {
     const ref = createRef<HTMLElement>();
     // A wrapper such as the actions menu clones the message with its own ref.
-    const message = cloneElement(<ChatMessage id="m1">Hello</ChatMessage>, { ref } as object);
+    const message = cloneElement(<ChatMessage id="m1">Hello</ChatMessage>, { ref });
     render(<ChatTranscript>{message}</ChatTranscript>);
     expect(ref.current).toBe(screen.getByRole('article'));
     expect(ref.current).toHaveAttribute('tabindex', '0');

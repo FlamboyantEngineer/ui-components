@@ -12,13 +12,13 @@ const toolbars: Record<string, (children: ReactNode) => ReactNode> = {
 };
 
 describe('text controls inside toolbars', () => {
-  it.each(Object.keys(toolbars))(
+  it.each(Object.entries(toolbars))(
     'UIC-TOOLBAR-ROW-1.1 keeps the caret keys of a text field in a %s until the caret reaches an end',
-    async (name) => {
+    async (_name, toolbar) => {
       const user = userEvent.setup();
       render(
         <>
-          {toolbars[name]?.(
+          {toolbar(
             <>
               <button type="button">Bold</button>
               <TextField label="Find" defaultValue="pear" />

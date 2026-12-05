@@ -15,13 +15,16 @@ interface Entry {
   title: string;
 }
 
-const entries: Record<string, Entry> = {
-  goal: { id: 'goal', title: 'Faster checkout' },
-  need: { id: 'need', title: 'Requirement 12' },
-  spec: { id: 'spec', title: 'Design 4' },
-  plan: { id: 'plan', title: 'Design 5' },
-  test: { id: 'test', title: 'Test 7' },
-};
+const entries = new Map<string, Entry>(
+  [
+    { id: 'goal', title: 'Faster checkout' },
+    { id: 'need', title: 'Requirement 12' },
+    { id: 'spec', title: 'Design 4' },
+    { id: 'plan', title: 'Design 5' },
+    { id: 'test', title: 'Test 7' },
+  ].map((item) => [item.id, item]),
+);
+const entryOf = (id: string) => requireDefined(entries.get(id));
 const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
   ['goal', { downstream: ['need'] }],
   ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
@@ -30,13 +33,13 @@ const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
   ['test', { upstream: ['spec'] }],
 ]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links.get(entry.id)?.[direction] ?? []).map((id) => requireDefined(entries[id]));
+  (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (
     <RelationColumns
       aria-label="Trace"
-      item={requireDefined(entries.need)}
+      item={entryOf('need')}
       getRelated={getRelated}
       getTextValue={(entry) => entry.title}
       {...props}
@@ -48,7 +51,7 @@ function Recentring({ onPathChange }: { onPathChange: (path: RelationColumnsPath
   const [key, setKey] = useState('need');
   return (
     <Walk
-      item={entries[key]}
+      item={entryOf(key)}
       onPathChange={onPathChange}
       onAction={(next: Key) => setKey(String(next))}
     />
@@ -209,10 +212,10 @@ describe('RelationColumns', () => {
     const deep = { upstream: [], downstream: ['spec', 'test'] };
     const { rerender } = render(<Walk defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12', 'Design 4', 'Test 7']);
-    const renamed = { ...requireDefined(entries.need), title: 'Requirement 12b' };
+    const renamed = { ...entryOf('need'), title: 'Requirement 12b' };
     rerender(<Walk item={renamed} defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12b', 'Design 4', 'Test 7']);
-    rerender(<Walk item={entries.goal} defaultPath={deep} onPathChange={onPathChange} />);
+    rerender(<Walk item={entryOf('goal')} defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Faster checkout']);
     rerender(<Walk defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12']);
@@ -221,7 +224,7 @@ describe('RelationColumns', () => {
       within(column('Downstream of Requirement 12')).getByRole('row', { name: /Design 5/ }),
     );
     expect(onPathChange).toHaveBeenLastCalledWith({ upstream: [], downstream: ['plan'] });
-    rerender(<Walk item={entries.goal} onPathChange={onPathChange} />);
+    rerender(<Walk item={entryOf('goal')} onPathChange={onPathChange} />);
     rerender(<Walk onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12']);
   });
@@ -259,7 +262,7 @@ describe('RelationColumns', () => {
   it('UIC-RELATION-COLUMNS-1.3 keeps a controlled path across a change of item', () => {
     const controlled = { upstream: [], downstream: ['plan'] };
     const { rerender } = render(<Walk path={controlled} />);
-    rerender(<Walk item={entries.goal} path={controlled} />);
+    rerender(<Walk item={entryOf('goal')} path={controlled} />);
     rerender(<Walk path={controlled} />);
     expect(crumbs()).toEqual(['Requirement 12', 'Design 5']);
   });

@@ -63,13 +63,13 @@ const layers = [
   { name: 'notes', markers: [{ top: 190, height: 60, color: '#8250df', priority: 0 }] },
 ];
 
-const gridOf: Record<string, Pick<ScrollRegionProps, 'columns' | 'minColumnWidth' | 'align'>> = {
-  plain: {},
-  'two columns': { columns: 2 },
-  'two columns, centred': { columns: 2, align: 'center' },
-  fit: { columns: 'fit' },
-  'fit, md minimum': { columns: 'fit', minColumnWidth: 'md' },
-};
+const gridOf = new Map<string, Pick<ScrollRegionProps, 'columns' | 'minColumnWidth' | 'align'>>([
+  ['plain', {}],
+  ['two columns', { columns: 2 }],
+  ['two columns, centred', { columns: 2, align: 'center' }],
+  ['fit', { columns: 'fit' }],
+  ['fit, md minimum', { columns: 'fit', minColumnWidth: 'md' }],
+]);
 
 function WideList({ count = 12 }: { count?: number }) {
   return (
@@ -374,12 +374,12 @@ mountLab(
       description="Contained and chained scrolling against plain and grid content (columns, alignment and fit minimum), in a 260 by 120 pixel host."
     >
       <StateMatrix
-        axes={{ layout: Object.keys(gridOf), overscroll: ['contain', 'auto'] }}
+        axes={{ layout: [...gridOf.keys()], overscroll: ['contain', 'auto'] }}
         render={({ layout, overscroll }) => (
           <div style={frame(260, 120)}>
             <ScrollRegion
               overscroll={overscroll}
-              {...gridOf[layout]}
+              {...gridOf.get(layout)}
               space="xs"
               role="region"
               aria-label={`Cities, ${layout}, ${overscroll}`}

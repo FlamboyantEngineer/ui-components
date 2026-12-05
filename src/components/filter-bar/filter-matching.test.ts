@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
-import { requireDefined } from '../../utils/require-defined.js';
 import {
   createConditionTest,
   createFilterMatcher,
@@ -8,25 +7,29 @@ import {
 } from './filter-matching.js';
 import type { FilterCondition, FilterField, FilterValue } from './filter-model.js';
 
-const fields: Record<string, FilterField> = {
+const fields = {
   title: { id: 'title', label: 'Title', type: 'text' },
   pages: { id: 'pages', label: 'Pages', type: 'number' },
   published: { id: 'published', label: 'Published', type: 'date' },
   genre: { id: 'genre', label: 'Genre', type: 'choice' },
   readers: { id: 'readers', label: 'Reader', type: 'person' },
   available: { id: 'available', label: 'Available', type: 'boolean' },
-};
+} satisfies Record<string, FilterField>;
 
-function test(field: string, operator: FilterCondition['operator'], value: FilterValue) {
+function test(
+  field: keyof typeof fields,
+  operator: FilterCondition['operator'],
+  value: FilterValue,
+) {
   const condition = { field, operator, value };
   return (recordValue: Parameters<typeof matchesFilterCondition>[0]) =>
-    matchesFilterCondition(recordValue, condition, requireDefined(fields[field]));
+    matchesFilterCondition(recordValue, condition, fields[field]);
 }
 
 /** A test of `published` being `day`, reading days in `timeZone`. */
 function onDay(day: string, timeZone: string) {
   const condition: FilterCondition = { field: 'published', operator: 'equals', value: day };
-  return createConditionTest(condition, requireDefined(fields.published), { timeZone });
+  return createConditionTest(condition, fields.published, { timeZone });
 }
 
 describe('filter matching', () => {
