@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { GridList, GridListItem, useDragAndDrop } from '../../primitives/index.js';
 import { armHandleDrag, DragHandle, keepHandleCellDraggable } from './drag-handle.js';
 
@@ -72,16 +73,9 @@ function cell(name: string) {
 
 function placeHandles() {
   for (const handle of document.querySelectorAll('.ui-drag-handle')) {
-    vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      right: 20,
-      top: 0,
-      bottom: 20,
-      width: 20,
-      height: 20,
-      x: 0,
-      y: 0,
-    } as DOMRect);
+    vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(
+      boxRect({ left: 0, top: 0, width: 20, height: 20 }),
+    );
   }
 }
 

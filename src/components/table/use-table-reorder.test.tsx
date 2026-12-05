@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
 import { applyTableMove, type TableMove } from './table-rows.js';
@@ -66,16 +67,9 @@ function release(user: UserEvent, button = 'MouseLeft') {
 
 function placeHandle(name: string) {
   const handle = screen.getByRole('button', { name: `Drag ${name}` });
-  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({
-    left: 0,
-    right: 20,
-    top: 0,
-    bottom: 20,
-    width: 20,
-    height: 20,
-    x: 0,
-    y: 0,
-  } as DOMRect);
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(
+    boxRect({ left: 0, top: 0, width: 20, height: 20 }),
+  );
 }
 
 const order = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
