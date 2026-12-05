@@ -8,6 +8,7 @@ import {
   type RichCopyOptions,
   type RichCopyResult,
 } from '../../utils/clipboard.js';
+import type { MarkupAttributes } from '../../utils/markup.js';
 import { readPngText } from '../../utils/png-text.js';
 import { drawSvgImage, type SvgImageOptions, svgImageSize } from '../../utils/svg-image.js';
 
@@ -82,15 +83,16 @@ export function copyMathImage(
 ): Promise<boolean> {
   const { width, height, scale, color = '#000000', background, source, display, ...copy } = options;
   const size = svgImageSize(drawing, { width, height });
-  const text = source
-    ? {
-        [MATH_IMAGE_SOURCE_KEY]: source,
-        ...(display ? { [MATH_IMAGE_DISPLAY_KEY]: 'display' } : {}),
-      }
-    : undefined;
-  const attributes = source
-    ? { 'data-latex': source, ...(display ? { 'data-math-display': 'display' } : {}) }
-    : undefined;
+  let text: MarkupAttributes | undefined;
+  let attributes: MarkupAttributes | undefined;
+  if (source) {
+    text = { [MATH_IMAGE_SOURCE_KEY]: source };
+    attributes = { 'data-latex': source };
+    if (display) {
+      text[MATH_IMAGE_DISPLAY_KEY] = 'display';
+      attributes['data-math-display'] = 'display';
+    }
+  }
   const image = drawSvgImage(drawing, { ...size, scale, color, background, text });
   return copyImage(image, { owner: drawing, size, alt: source, attributes, ...copy });
 }

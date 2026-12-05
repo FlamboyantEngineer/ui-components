@@ -258,10 +258,11 @@ mountLab(
             <DemoEditor
               label={`City (${content}, ${extra})`}
               items={items}
-              options={(count) => ({
-                ...extraOptions(extra, count),
-                ...(content === 'drawn' ? { renderItem: drawCity } : {}),
-              })}
+              options={(count) => {
+                const listOptions = extraOptions(extra, count);
+                if (content === 'drawn') listOptions.renderItem = drawCity;
+                return listOptions;
+              }}
               cell={cell}
             />
           );

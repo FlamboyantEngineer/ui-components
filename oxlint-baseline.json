@@ -1,64 +1,18 @@
 {
-  "labs/src/chart-measurement-data.ts": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/completion-list.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/control-sizes-more.tsx": {
-    "quality/no-conditional-empty-object-spread": 4
-  },
-  "labs/src/control-sizes.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/loading-overlay.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 3
-  },
-  "labs/src/menu.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/rich-text-editor-cases.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/select-field.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
-  "labs/src/toast.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 3
-  },
-  "labs/src/tree-cases.tsx": {
-    "quality/no-conditional-empty-object-spread": 3
-  },
-  "labs/src/tree-sections-cases.tsx": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
-  "labs/src/tree.lab.tsx": {
-    "quality/no-conditional-empty-object-spread": 4
-  },
   "src/components/boolean-field/boolean-controls.tsx": {
     "quality/no-unknown-returns": 1
   },
   "src/components/button/button-state.tsx": {
-    "quality/no-conditional-empty-object-spread": 2,
     "quality/no-unknown-returns": 1
   },
   "src/components/button/pending-action.ts": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/carousel/carousel-viewport.tsx": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
-  "src/components/chat/chat-commands.ts": {
-    "quality/no-conditional-empty-object-spread": 6
   },
   "src/components/chat/chat-composer-handle.ts": {
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/chat-composer.tsx": {
     "quality/no-unknown-returns": 4
-  },
-  "src/components/chat/chat-engine.ts": {
-    "quality/no-conditional-empty-object-spread": 3
   },
   "src/components/chat/chat-parts.tsx": {
     "quality/no-unknown-returns": 2
@@ -72,23 +26,13 @@
   "src/components/chat/chat-queue-item.tsx": {
     "quality/no-unknown-returns": 2
   },
-  "src/components/chat/chat-reactions.ts": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "src/components/chat/chat-reply.ts": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
   "src/components/chat/chat-submit.ts": {
     "quality/no-unknown-returns": 3
-  },
-  "src/components/chat/chat-text-part.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/chat/format-tool-call.ts": {
     "quality/no-unknown-returns": 1
   },
   "src/components/chat/message-commands.ts": {
-    "quality/no-conditional-empty-object-spread": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/comment-composer/comment-composer.tsx": {
@@ -133,23 +77,11 @@
   "src/components/load-more/load-more.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/math-preview/math-copy.ts": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
   "src/components/message-composer/message-composer.tsx": {
     "quality/no-unknown-returns": 2
   },
-  "src/components/message-composer/rich/composer-markdown.ts": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
   "src/components/message-composer/rich/composer-pill.test.tsx": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/message-composer/rich/composer-pill.tsx": {
-    "quality/no-conditional-empty-object-spread": 3
-  },
-  "src/components/message-composer/rich/composer-triggers.ts": {
-    "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/message-composer/rich/rich-content.tsx": {
     "quality/no-unknown-returns": 1
@@ -160,9 +92,6 @@
   "src/components/message-composer/rich/use-composer-handle.test.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/message-composer/use-message-composer.ts": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
   "src/components/message-composer/use-prompt-submission.ts": {
     "quality/no-unknown-returns": 1
   },
@@ -172,26 +101,8 @@
   "src/components/outline/outline.test.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/period-field/period-picker.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "src/components/relation-matrix/relation-matrix-menu.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "src/components/rich-text-editor/default-schema.ts": {
-    "quality/no-conditional-empty-object-spread": 3
-  },
-  "src/components/rich-text-editor/editor-state.ts": {
-    "quality/no-conditional-empty-object-spread": 2
-  },
-  "src/components/rich-text-editor/engine-commands.test.ts": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
   "src/components/rich-text-editor/headless-engine.test.ts": {
     "quality/no-unknown-returns": 2
-  },
-  "src/components/scroll-region/scroll-region.tsx": {
-    "quality/no-conditional-empty-object-spread": 7
   },
   "src/components/segmented-choice/pending-change.ts": {
     "quality/no-unknown-returns": 1
@@ -208,12 +119,6 @@
   "src/components/table/table.tsx": {
     "quality/no-unknown-returns": 1
   },
-  "src/components/tooltip/anchored-tooltip.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
-  "src/components/tree/tree-item.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
   "src/components/tree/tree-props.ts": {
     "quality/no-unknown-returns": 2
   },
@@ -223,9 +128,6 @@
   "src/components/tree/use-tree-rename-request.ts": {
     "quality/no-unknown-returns": 2
   },
-  "src/components/tree/use-tree-reorder.test.tsx": {
-    "quality/no-conditional-empty-object-spread": 1
-  },
   "src/components/unsaved-changes-guard/unsaved-changes-store.ts": {
     "quality/no-unknown-returns": 2
   },
@@ -234,9 +136,6 @@
   },
   "src/utils/clipboard.ts": {
     "quality/no-unknown-returns": 2
-  },
-  "src/utils/compare-trees.test.ts": {
-    "quality/no-conditional-empty-object-spread": 1
   },
   "src/utils/json-codec.ts": {
     "quality/no-unknown-returns": 1
@@ -255,9 +154,6 @@
   },
   "src/utils/use-overflow-items.ts": {
     "quality/no-unknown-returns": 3
-  },
-  "src/utils/use-reorder-drag-and-drop.ts": {
-    "quality/no-conditional-empty-object-spread": 1
   },
   "test/scaling.ts": {
     "quality/no-unknown-returns": 1

@@ -18,13 +18,26 @@ function toListStart(value: string | null) {
   return Number.isSafeInteger(start) ? start : 1;
 }
 
+/** The attributes a default link's anchor takes. */
+interface LinkAnchorAttributes {
+  href?: string;
+  title?: string;
+}
+
+/** The attributes of a task item's checkbox; `checked` only when the item is done. */
+interface TaskCheckboxAttributes {
+  type: 'checkbox';
+  disabled: '';
+  checked?: '';
+}
+
 /** A default link's anchor attributes: its `href` when it is safe, and its `title`. */
 export function toLinkAttributes(attrs: Attrs) {
   const href = String(attrs.href);
-  return {
-    ...(isSafeUrl(href) ? { href } : {}),
-    ...(attrs.title === null || attrs.title === undefined ? {} : { title: String(attrs.title) }),
-  };
+  const anchor: LinkAnchorAttributes = {};
+  if (isSafeUrl(href)) anchor.href = href;
+  if (attrs.title !== null && attrs.title !== undefined) anchor.title = String(attrs.title);
+  return anchor;
 }
 
 /** Node or mark specs by type name, in the order the schema tries them. */
@@ -116,22 +129,16 @@ export const defaultNodes: SpecsByName<NodeSpec> = {
         getAttrs: (element) => ({ checked: element.getAttribute('data-checked') === 'true' }),
       },
     ],
-    toDOM: (node) => [
-      'li',
-      { 'data-type': 'taskItem', 'data-checked': String(node.attrs.checked === true) },
-      [
-        'label',
-        [
-          'input',
-          {
-            type: 'checkbox',
-            disabled: '',
-            ...(node.attrs.checked === true ? { checked: '' } : {}),
-          },
-        ],
-      ],
-      ['div', 0],
-    ],
+    toDOM: (node) => {
+      const checkbox: TaskCheckboxAttributes = { type: 'checkbox', disabled: '' };
+      if (node.attrs.checked === true) checkbox.checked = '';
+      return [
+        'li',
+        { 'data-type': 'taskItem', 'data-checked': String(node.attrs.checked === true) },
+        ['label', ['input', checkbox]],
+        ['div', 0],
+      ];
+    },
   },
   text: { group: 'inline' },
   hardBreak: {

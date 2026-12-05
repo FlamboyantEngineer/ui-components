@@ -95,11 +95,12 @@ function stateMenu(state: string): MenuProps {
     isPending: state === 'pending',
     isSelected: state === 'check item' ? true : undefined,
   };
-  const selection: MenuProps = {
-    selectionMode: 'single',
-    selectedKeys: state === 'selected' ? ['item'] : [],
-  };
-  return { 'aria-label': `${state} item`, items: [item], ...(selectable ? selection : {}) };
+  const menu: MenuProps = { 'aria-label': `${state} item`, items: [item] };
+  if (selectable) {
+    menu.selectionMode = 'single';
+    menu.selectedKeys = state === 'selected' ? ['item'] : [];
+  }
+  return menu;
 }
 
 /** A `Button` that opens a `Menu` (lab helper). */

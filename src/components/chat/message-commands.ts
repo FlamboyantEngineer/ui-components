@@ -191,11 +191,9 @@ export function useMessageCommands(commands: ChatMessageCommandProps): MessageCo
       if (open?.overlay !== 'feedback' || !open.rating) return;
       const comment = details?.comment.trim();
       setOpen(null);
-      report({
-        rating: open.rating,
-        reasons: details?.reasons ?? [],
-        ...(comment ? { comment } : {}),
-      });
+      const feedback: ChatFeedback = { rating: open.rating, reasons: details?.reasons ?? [] };
+      if (comment) feedback.comment = comment;
+      report(feedback);
     },
     openOverlay: (overlay, anchor) => setOpen({ overlay, anchor }),
     closeOverlay: () => setOpen(null),

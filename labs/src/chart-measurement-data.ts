@@ -94,12 +94,15 @@ export const frequencies: LinkedChartChannel[] = [
   },
 ];
 export const frequencyReferences = [{ id: 'cutoff', label: 'Cutoff', value: cutoff }];
-export const events: EventChartItem[] = Array.from({ length: 36 }, (_, i) => ({
-  id: i,
-  label: 'Observation ' + (i + 1),
-  start: Math.floor(i / 2) * 1e-6,
-  ...(i % 3 === 0 ? { end: (Math.floor(i / 2) + 0.25) * 1e-6 } : {}),
-}));
+export const events: EventChartItem[] = Array.from({ length: 36 }, (_, i) => {
+  const event: EventChartItem = {
+    id: i,
+    label: 'Observation ' + (i + 1),
+    start: Math.floor(i / 2) * 1e-6,
+  };
+  if (i % 3 === 0) event.end = (Math.floor(i / 2) + 0.25) * 1e-6;
+  return event;
+});
 export const ns = (x: number) => (x * 1e9).toFixed(2) + ' ns';
 export const fixed = [{ id: 'origin', label: 'Trigger', value: 160e-9 }];
 

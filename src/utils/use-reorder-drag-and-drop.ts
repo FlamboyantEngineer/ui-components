@@ -67,8 +67,8 @@ export function useReorderDragAndDrop<Move>(
   const { renderDropIndicator } = options;
   // React Aria reads whether a preview exists once, so only its content follows later renders.
   const [hasPreview] = useState(options.renderDragPreview !== undefined);
-  return useMemo<CollectionDragAndDropOptions>(
-    () => ({
+  return useMemo(() => {
+    const options: CollectionDragAndDropOptions = {
       getItems: (keys) =>
         [...keys].map((key) => ({ 'text/plain': latest.current.getTextValue(key) })),
       getAllowedDropOperations: () => ['move'],
@@ -85,14 +85,12 @@ export function useReorderDragAndDrop<Move>(
         if (move) latest.current.onMove(move);
       },
       renderDropIndicator,
-      ...(hasPreview
-        ? {
-            // React Aria starts the drag, which records its keys, before it draws the preview.
-            renderDragPreview: () =>
-              latest.current.renderDragPreview?.(dragging.current) ?? createElement('span'),
-          }
-        : {}),
-    }),
-    [renderDropIndicator, hasPreview, latest],
-  );
+    };
+    if (hasPreview) {
+      // React Aria starts the drag, which records its keys, before it draws the preview.
+      options.renderDragPreview = () =>
+        latest.current.renderDragPreview?.(dragging.current) ?? createElement('span');
+    }
+    return options;
+  }, [renderDropIndicator, hasPreview, latest]);
 }

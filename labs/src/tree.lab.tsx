@@ -49,11 +49,11 @@ const folder = (id: string, name: string, children: Entry[] = []): Entry => ({
   name,
   children,
 });
-const file = (id: string, name: string, href?: string): Entry => ({
-  id,
-  name,
-  ...(href ? { href } : {}),
-});
+function file(id: string, name: string, href?: string): Entry {
+  const entry: Entry = { id, name };
+  if (href) entry.href = href;
+  return entry;
+}
 
 const LIBRARY: Entry[] = [
   folder('recipes', 'Recipes', [
@@ -201,10 +201,9 @@ function PresentationTree() {
 function LazyTree() {
   const [loaded, setLoaded] = useState<Entry[] | null>(null);
   const [pending, setPending] = useState(false);
-  const items: Entry[] = [
-    { id: 'remote', name: 'Shared drive', ...(loaded ? { children: loaded } : {}) },
-    file('local', 'Local notes.txt'),
-  ];
+  const remote: Entry = { id: 'remote', name: 'Shared drive' };
+  if (loaded) remote.children = loaded;
+  const items: Entry[] = [remote, file('local', 'Local notes.txt')];
   return (
     <Tree
       aria-label="Drives"
@@ -227,11 +226,12 @@ function LazyTree() {
 }
 
 function renameEntry(entries: readonly Entry[], id: string, newName: string): Entry[] {
-  return entries.map((entry) => ({
-    ...entry,
-    ...(entry.id === id ? { name: newName } : {}),
-    ...(entry.children ? { children: renameEntry(entry.children, id, newName) } : {}),
-  }));
+  return entries.map((entry) => {
+    const renamed: Entry = { ...entry };
+    if (entry.id === id) renamed.name = newName;
+    if (entry.children) renamed.children = renameEntry(entry.children, id, newName);
+    return renamed;
+  });
 }
 
 function RenameTree() {

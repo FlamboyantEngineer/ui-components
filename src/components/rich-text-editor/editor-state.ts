@@ -64,15 +64,14 @@ export function toRichTextJson(node: Node): RichTextNode {
   } else {
     const content: RichTextNode[] = [];
     node.forEach((child) => content.push(toRichTextJson(child)));
-    json = {
-      type: node.type.name,
-      ...(Object.keys(node.attrs).length > 0 ? { attrs: node.attrs } : {}),
-      content,
-      ...(node.marks.length > 0
-        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark serializes to the mark JSON shape
-          { marks: node.marks.map((mark) => mark.toJSON() as RichTextMark) }
-        : {}),
-    };
+    const built: RichTextNode = { type: node.type.name };
+    if (Object.keys(node.attrs).length > 0) built.attrs = node.attrs;
+    built.content = content;
+    if (node.marks.length > 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark serializes to the mark JSON shape
+      built.marks = node.marks.map((mark) => mark.toJSON() as RichTextMark);
+    }
+    json = built;
   }
   nodeJson.set(node, json);
   return json;

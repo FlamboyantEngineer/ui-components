@@ -24,12 +24,12 @@ const SECTIONS = new Map<string, TreeSectionData>([
   ['shared-old', { id: 'shared-old', label: 'Shared' }],
 ]);
 
-const shelf = (id: string, name: string, section?: string, children?: Shelf[]): Shelf => ({
-  id,
-  name,
-  ...(section ? { section } : {}),
-  ...(children ? { children } : {}),
-});
+function shelf(id: string, name: string, section?: string, children?: Shelf[]): Shelf {
+  const made: Shelf = { id, name };
+  if (section) made.section = section;
+  if (children) made.children = children;
+  return made;
+}
 
 const SHELVES: Shelf[] = [
   shelf('start', 'Start here'),

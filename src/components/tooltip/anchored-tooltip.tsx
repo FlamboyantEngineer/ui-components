@@ -195,12 +195,12 @@ function arrowStyle(
 ): CSSProperties {
   const isVertical = placement === 'top' || placement === 'bottom';
   const side = placement === 'center' ? undefined : placement;
-  return {
+  const style: CSSProperties = {
     position: 'absolute',
     transform: isVertical ? 'translateX(-50%)' : 'translateY(-50%)',
-    ...(side ? { [side]: '100%' } : {}),
-    ...measured,
   };
+  if (side) style[side] = '100%';
+  return { ...style, ...measured };
 }
 
 /**

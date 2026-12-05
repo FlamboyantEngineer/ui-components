@@ -15,11 +15,11 @@ interface Shelf {
   children?: Shelf[];
 }
 
-const shelf = (id: string, children?: Shelf[]): Shelf => ({
-  id,
-  name: id[0]?.toUpperCase() + id.slice(1),
-  ...(children ? { children } : {}),
-});
+function shelf(id: string, children?: Shelf[]): Shelf {
+  const made: Shelf = { id, name: id[0]?.toUpperCase() + id.slice(1) };
+  if (children) made.children = children;
+  return made;
+}
 
 /** `plum` is fixed, `fig` disabled, `berries` an open branch; `garden` sits beside `pantry`. */
 const PANTRY: Shelf[] = [

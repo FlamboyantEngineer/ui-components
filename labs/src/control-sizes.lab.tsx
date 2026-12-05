@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { BooleanField } from '../../src/components/boolean-field/boolean-field.js';
 import { Button } from '../../src/components/button/button.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
@@ -31,6 +31,13 @@ import { PeoplePickerSizes, PinCellGeometry, ScopedControlDensity } from './cont
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[];
 const contents = ['short', 'long', 'large type'] as const;
+
+/** A sample row of one control, in larger type around it for `large type`. */
+function controlSampleStyle(content: (typeof contents)[number]): CSSProperties {
+  const style: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8 };
+  if (content === 'large type') Object.assign(style, { fontSize: 24, lineHeight: 2 });
+  return style;
+}
 const controls = [
   'button',
   'button-icon',
@@ -256,15 +263,7 @@ mountLab(
         render={({ control, content, size }) => {
           const Cell = cells[control];
           return (
-            <div
-              data-lab-control-sample={content}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                ...(content === 'large type' ? { fontSize: 24, lineHeight: 2 } : {}),
-              }}
-            >
+            <div data-lab-control-sample={content} style={controlSampleStyle(content)}>
               <span aria-hidden="true">Aa</span>
               <Cell size={size} isLong={content === 'long'} />
             </div>
