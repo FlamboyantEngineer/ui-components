@@ -261,8 +261,5 @@
   },
   "test/scaling.ts": {
     "quality/no-unknown-returns": 1
-  },
-  "test/script-lib.test.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   }
 }
