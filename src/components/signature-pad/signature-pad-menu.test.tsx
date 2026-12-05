@@ -35,6 +35,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', {
     configurable: true,
     get(this: HTMLImageElement) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter, called on its own kind of object, returns its documented type
       return srcDescriptor.get?.call(this) as string;
     },
     set(this: HTMLImageElement, value: string) {

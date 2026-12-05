@@ -32,6 +32,7 @@ function mockTransitions() {
   }));
   const opacity = { transitionProperty: 'opacity', cancel: vi.fn() };
   const animation = { cancel: vi.fn() };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- fake animations with only the fields the spotlight reads (transitionProperty, cancel)
   vi.spyOn(Element.prototype, 'getAnimations').mockReturnValue([
     ...position,
     opacity,

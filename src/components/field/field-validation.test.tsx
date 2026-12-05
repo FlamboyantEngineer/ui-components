@@ -155,7 +155,9 @@ describe('field validation', () => {
 
   it.each([
     ['an empty map', {}],
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
     ['a null-prototype map', Object.create(null) as Record<string, string>],
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
     ['a parsed map', JSON.parse('{"other":"Elsewhere."}') as Record<string, string>],
   ])('UIC-FIELD-3.9 reads only own error entries from %s', (_, errors) => {
     for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {

@@ -1256,6 +1256,7 @@ describe('FileUpload', () => {
     vi.spyOn(HTMLInputElement.prototype, 'files', 'get').mockImplementation(function (
       this: HTMLInputElement,
     ) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stand-in list holds the files the input was given, read by index and length as a FileList
       return (assigned.get(this) ?? []) as FileList;
     });
     vi.spyOn(HTMLInputElement.prototype, 'files', 'set').mockImplementation(function (

@@ -32,11 +32,11 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   );
   /** Calls the handle as a host's own control does, inside React's batching. */
   const call = <T,>(run: (current: MessageComposerHandle) => T): T => {
-    let result: T | undefined;
+    let result: { value: T } | undefined;
     act(() => {
-      result = run(requireDefined(handle.current));
+      result = { value: run(requireDefined(handle.current)) };
     });
-    return result as T;
+    return requireDefined(result).value;
   };
   return { ...view, user, handle, onChange, call };
 }

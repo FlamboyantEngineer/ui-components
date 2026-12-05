@@ -197,6 +197,7 @@ describe('pivot', () => {
     expect(seen).toContainEqual([undefined, undefined]);
     expect(seen.flat().filter((value) => value !== undefined)).toEqual([]);
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
     const bare = Object.assign(Object.create(null) as Record<string, unknown>, {
       constructor: 'Bare',
       valueOf: 2,

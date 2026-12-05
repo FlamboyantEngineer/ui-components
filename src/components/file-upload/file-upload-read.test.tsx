@@ -129,6 +129,7 @@ describe('FileUpload asynchronous intake', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
     try {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin frame's window is a full window realm
       const owner = requireDefined(frame.contentWindow) as Window & typeof globalThis;
       const result = owner.Promise.resolve(null);
       expect(result).not.toBeInstanceOf(Promise);

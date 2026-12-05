@@ -99,6 +99,7 @@ describe('table grouping helpers', () => {
       [{ id: 'on', label: 'On', getValue: (row) => row.on, direction: 'ascending' }],
       { locale: 'en-US' },
     );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
     expect(describe2(grouped as never)).toEqual([
       { 'ui-table-group:on=2024-05-01:date': ['late', 'morning'], count: 2 },
       { 'ui-table-group:on=': ['broken', 'none'], count: 2 },

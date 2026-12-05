@@ -25,6 +25,7 @@ function spaceLikeAnotherRuntime() {
   Object.defineProperty(proto, 'format', {
     configurable: true,
     get(this: Intl.DateTimeFormat) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter, called on its own kind of object, returns its documented type
       const bound = formatGetter?.get?.call(this) as Intl.DateTimeFormat['format'];
       return (date?: Date | number) => withPlainSpaces(bound(date));
     },

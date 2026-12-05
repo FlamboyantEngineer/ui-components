@@ -218,6 +218,7 @@ describe('useInView', () => {
     const old = latestObserver();
     expect(old.init?.rootMargin).toBe('0px 400px 200px 400px');
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 300 });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hook ignores the observer argument of a resize callback
     act(() => resize([], {} as ResizeObserver));
     expect(latestObserver().init?.rootMargin).toBe('0px 400px 300px 400px');
     act(() => old.report(element, true));

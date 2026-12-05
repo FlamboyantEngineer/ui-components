@@ -22,6 +22,7 @@ function renderFence(language: string, tokenizers?: Record<string, CodeTokenizer
   return { ...view, onApply };
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
 const nullPrototype = Object.assign(Object.create(null) as Record<string, CodeTokenizer>, {
   javascript: keywords,
 });

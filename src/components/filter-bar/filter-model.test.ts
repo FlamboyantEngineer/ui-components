@@ -23,6 +23,7 @@ const read = (field: FilterField) =>
   getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
 
 const complete = (field: FilterField, operator: string, value: unknown) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
   isFilterConditionComplete({ field: field.id, operator, value } as never, field);
 
 describe('filter model', () => {
@@ -120,6 +121,7 @@ describe('filter model', () => {
       [],
     );
     expect(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
       readFilterValue({ field: 'reader', operator: 'any-of', value: ['jon', 3] as never }, person),
     ).toEqual(['jon']);
     expect(readFilterValue({ field: 'pages', operator: 'equals', value: 'x' }, number)).toBeNull();

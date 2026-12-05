@@ -175,7 +175,7 @@ function applyStylesheet(stylesheet: LabStylesheet, urls: LabStylesheetUrls, doc
 }
 
 /** Where a color scheme is read: a window, or a stand-in with its `matchMedia`. */
-export interface ColorSchemeSource {
+interface ColorSchemeSource {
   matchMedia?(query: string): { readonly matches: boolean };
 }
 

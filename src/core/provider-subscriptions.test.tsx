@@ -26,7 +26,6 @@ const renders = {
   storage: vi.fn(),
   clock: vi.fn(),
 };
-type Service = keyof typeof renders;
 
 const GlyphProbe = memo(function GlyphProbe() {
   renders.glyph();
@@ -82,10 +81,12 @@ const providerTree = (props: UiProviderProps) => (
 function setup(initial: UiProviderProps) {
   const view = render(providerTree(initial));
   /** Renders the inner provider with `props`, returning which probes rendered again. */
-  const change = (props: UiProviderProps): Service[] => {
+  const change = (props: UiProviderProps): string[] => {
     for (const probe of Object.values(renders)) probe.mockClear();
     view.rerender(providerTree(props));
-    return (Object.keys(renders) as Service[]).filter((key) => renders[key].mock.calls.length > 0);
+    return Object.entries(renders).flatMap(([key, probe]) =>
+      probe.mock.calls.length > 0 ? [key] : [],
+    );
   };
   return { change };
 }

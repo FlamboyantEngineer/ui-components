@@ -36,6 +36,7 @@ function installPainting(decodes = true): Painted {
       return image;
     }
     if (tag !== 'canvas') return create(tag);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the painted canvas stands in for a canvas element; the code reads only what Painted gives it
     const canvas = painted.canvas as unknown as HTMLCanvasElement & Painted['canvas'];
     Object.assign(canvas, {
       getContext: () => ({

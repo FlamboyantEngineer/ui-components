@@ -508,6 +508,7 @@ describe('ScrollRegion', () => {
     flushFrames();
     const viewport = requireDefined(document.getElementById('region'));
     trackScrollTop(viewport);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake takes the options form, the only one the code calls
     viewport.scrollBy = vi.fn(({ top = 0 }: ScrollToOptions) => {
       viewport.scrollTop += top;
     }) as typeof viewport.scrollBy;
