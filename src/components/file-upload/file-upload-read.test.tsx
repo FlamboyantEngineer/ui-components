@@ -36,7 +36,7 @@ function unreadableDirectory(error: unknown) {
 describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 handles a queued read rejection while an earlier validator waits', async () => {
     const user = userEvent.setup();
-    const report = vi.fn();
+    const report = vi.fn<(result: readonly File[] | string) => void>();
     let finishValidation!: (value: null) => void;
     const validate = () =>
       new Promise<null>((resolve) => {
@@ -71,7 +71,7 @@ describe('FileUpload asynchronous intake', () => {
     'UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 processes a chooser offer after a pending directory read %s',
     async (outcome) => {
       const user = userEvent.setup();
-      const report = vi.fn();
+      const report = vi.fn<(result: readonly File[] | string) => void>();
       let finishRead!: (entries: object[]) => void;
       let failRead!: (error: unknown) => void;
       let hasRead = false;

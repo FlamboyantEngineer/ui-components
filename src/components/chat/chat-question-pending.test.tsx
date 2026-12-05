@@ -151,7 +151,7 @@ describe('ChatQuestion answering', () => {
 
   it('UIC-CHAT-32.5 shows the Other field’s message once focus leaves it, with no restore button', async () => {
     const user = userEvent.setup();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onKeyDown(event.key)}>
         <ChatQuestion id="ask" questions={[databaseQuestion]} status="pending" onSubmit={vi.fn()} />

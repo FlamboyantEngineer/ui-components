@@ -6,10 +6,7 @@ import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
 import * as primitives from '../src/primitives/index.js';
 import { requireDefined } from '../src/utils/require-defined.js';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
-import { walk as walkFiles } from '../tooling/lib/script.mjs';
-
-const walk = walkFiles as (dir: string) => string[];
+import { walk } from '../tooling/lib/script.mjs';
 const root = process.cwd();
 const primitivesDir = join(root, 'src', 'primitives');
 const ARIA_SOURCE =

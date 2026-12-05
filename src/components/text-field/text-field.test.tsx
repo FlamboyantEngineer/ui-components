@@ -152,7 +152,7 @@ describe('TextField', () => {
 
   it('UIC-TEXT-FIELD-2.2 reverts an edit on Escape without letting the key out', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <TextField label="Fruit" defaultValue="Fig" />

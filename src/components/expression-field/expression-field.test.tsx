@@ -134,7 +134,7 @@ describe('ExpressionField', () => {
   it('UIC-EXPRESSION-FIELD-1.3 commits on Enter and blur and restores on Escape', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       // A dialog-like container that would close on an Escape reaching it.
       <div role="group" aria-label="Panel" onKeyDown={(event) => onKeyDown(event.key)}>

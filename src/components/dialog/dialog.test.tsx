@@ -1083,7 +1083,7 @@ describe('Dialog', () => {
       const user = userEvent.setup();
 
       const onPress = vi.fn();
-      const onKeyDown = vi.fn();
+      const onKeyDown = vi.fn<(event: { key: string }) => void>();
       render(
         <Dialog
           title="Name"

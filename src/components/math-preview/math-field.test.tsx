@@ -46,7 +46,7 @@ describe('MathField', () => {
   it('UIC-MATH-PREVIEW-2.2 commits on blur, restores on Escape and announces errors', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     const { container } = render(
       <div role="group" aria-label="Dialog" onKeyDown={(event) => onKeyDown(event.key)}>
         <MathField label="Formula" defaultValue="x" onCommit={onCommit} />
@@ -92,7 +92,7 @@ describe('MathField', () => {
     const onSubmit = vi.fn();
     const onCommit = vi.fn();
     const onCancel = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     const controlRef = createRef<FieldControlHandle>();
     render(
       <div role="group" aria-label="Document" onKeyDown={(event) => onKeyDown(event.key)}>

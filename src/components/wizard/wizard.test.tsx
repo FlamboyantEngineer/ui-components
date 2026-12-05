@@ -624,7 +624,7 @@ describe('Wizard', () => {
       new Promise<boolean>((settle, fail) => {
         checks.push({ settle, fail, signal });
       });
-    const onFinish = vi.fn();
+    const onFinish = vi.fn<(id: string) => void>();
     const record = (id: string) => (
       <Wizard
         key={id}

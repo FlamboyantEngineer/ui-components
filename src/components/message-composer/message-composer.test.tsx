@@ -74,7 +74,7 @@ describe('MessageComposer', () => {
   it('UIC-MESSAGE-COMPOSER-1.2 leaves Shift+Enter to the draft and keeps send from its host', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const onHostEnter = vi.fn();
+    const onHostEnter = vi.fn<(shiftKey: boolean) => void>();
     render(
       <div onKeyDown={(event) => event.key === 'Enter' && onHostEnter(event.shiftKey)}>
         <MessageComposer completions={people} onSubmit={onSubmit} />

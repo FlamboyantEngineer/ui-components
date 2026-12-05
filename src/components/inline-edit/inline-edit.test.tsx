@@ -480,7 +480,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.5 cancels on Escape without saving and stops the key', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <InlineEdit label="Title" value="Rye loaf" onSave={onSave} />

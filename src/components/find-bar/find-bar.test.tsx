@@ -52,7 +52,7 @@ function Replacing() {
 describe('FindBar', () => {
   it('UIC-FIND-BAR-1.1 draws a find box named by its label that reports the query', async () => {
     const user = userEvent.setup();
-    const onQueryChange = vi.fn();
+    const onQueryChange = vi.fn<(query: string) => void>();
     const inputRef = createRef<HTMLInputElement>();
     const { container } = render(
       <FindBar placeholder="Find a fruit" onQueryChange={onQueryChange} inputRef={inputRef} />,

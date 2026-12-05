@@ -513,7 +513,7 @@ describe('Table', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onRowAction = vi.fn();
     const onSelectionChange = vi.fn();
-    const onEdit = vi.fn();
+    const onEdit = vi.fn<(id: string) => void>();
     render(
       <Table
         aria-label="Fruit"

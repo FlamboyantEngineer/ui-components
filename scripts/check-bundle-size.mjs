@@ -94,6 +94,7 @@ for (const built of ['dist/index.js', REFERENCE_STYLESHEET]) {
 
 const budgets = JSON.parse(readFileSync(BUDGETS, 'utf8'));
 const problems = [];
+/** @type {Record<string, import('./lib/bundle-budgets.mjs').BundleSizes>} */
 const measured = {};
 const report = {};
 const workDir = mkdtempSync(join(tmpdir(), 'ui-bundle-size-'));

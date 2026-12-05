@@ -7,7 +7,6 @@ import {
   LAB_LOCALES,
   LIBRARY_LOCALES,
   optimizeLocalesForEsbuild,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/react-aria-locales.mjs';
 
 const require = createRequire(import.meta.url);

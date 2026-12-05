@@ -265,7 +265,7 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.4 focuses the first item and returns focus to the target', async () => {
     const user = userEvent.setup();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     render(
       <>
         <button type="button">Before</button>

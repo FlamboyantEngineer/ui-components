@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type * as Pdfjs from 'pdfjs-dist';
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
+import { readManifest } from '../../../test/manifest.js';
 import {
   isTextItem,
   type PdfEngine,
@@ -32,10 +33,7 @@ describe('PDF engine contract', () => {
         .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line));
       expect(code.join('\n')).not.toMatch(/['"]pdfjs-dist/);
     }
-    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
-      peerDependenciesMeta: Record<string, { optional: boolean }>;
-    };
-    expect(manifest.peerDependenciesMeta['pdfjs-dist']?.optional).toBe(true);
+    expect(readManifest().peerDependenciesMeta?.['pdfjs-dist']?.optional).toBe(true);
   });
 
   it('UIC-PDF-VIEWER-1.1 opens a URL unchanged and bytes from a copy of their own', () => {

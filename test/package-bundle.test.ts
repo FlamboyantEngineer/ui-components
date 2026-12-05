@@ -6,7 +6,6 @@ import { expect, it } from 'vitest';
 import {
   bundleConsumer as bundle,
   installPackedConsumer,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/consumer-bundle.mjs';
 import * as glyphPaths from '../src/core/glyph-paths.js';
 
@@ -14,7 +13,7 @@ const root = process.cwd();
 const cssImport = "import '@flamboyantengineer/ui-components/reference.css';";
 
 async function bundleConsumer(consumer: string, contents: string): Promise<string> {
-  const { code } = (await bundle(consumer, contents)) as { code: string };
+  const { code } = await bundle(consumer, contents);
   return code;
 }
 
@@ -27,7 +26,7 @@ it('UIC-LABS-1.6 UIC-HOOKS-3.1 retains the exported CSS in production while remo
   }
   const consumer = mkdtempSync(join(tmpdir(), 'ui-package-bundle-'));
   try {
-    const installed = installPackedConsumer(consumer) as string;
+    const installed = installPackedConsumer(consumer);
 
     const cssOnly = await bundleConsumer(consumer, cssImport);
     expect(cssOnly).toContain('.ui-button');
@@ -64,18 +63,16 @@ it('UIC-LABS-1.9 emits self-hosted fonts only when fonts.css is explicitly impor
   const consumer = mkdtempSync(join(tmpdir(), 'ui-font-consumer-'));
   try {
     installPackedConsumer(consumer);
-    const without = (await bundle(consumer, cssImport, { name: 'without-fonts' })) as {
-      code: string;
-    };
+    const without = await bundle(consumer, cssImport, { name: 'without-fonts' });
     expect(without.code).not.toContain('@font-face');
     expect(
       readdirSync(join(consumer, 'output/without-fonts')).filter((file) => file.endsWith('.woff2')),
     ).toEqual([]);
-    const withFonts = (await bundle(
+    const withFonts = await bundle(
       consumer,
       `${cssImport}\nimport '@flamboyantengineer/ui-components/fonts.css';`,
       { name: 'with-fonts' },
-    )) as { code: string };
+    );
     expect(withFonts.code).toContain('@font-face');
     expect(withFonts.code).toContain('Geist Mono');
     expect(withFonts.code).toContain('.ui-button');

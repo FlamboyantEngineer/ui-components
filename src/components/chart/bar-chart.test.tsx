@@ -159,7 +159,7 @@ describe('BarChart', () => {
 
   it('UIC-CHART-4.4 closes a hovered tooltip on Escape wherever focus is', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <button type="button">Elsewhere</button>
@@ -178,7 +178,7 @@ describe('BarChart', () => {
 
   it('UIC-CHART-4.4 leaves a composing Escape to the input method in a field elsewhere', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <input aria-label="Notes" />

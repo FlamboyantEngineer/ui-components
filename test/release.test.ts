@@ -4,8 +4,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { extractTarGz } from '../tooling/lib/tar.mjs';
+import { parseManifest } from './manifest.js';
 
 const fixtures: string[] = [];
 
@@ -98,9 +98,7 @@ it('UIC-LABS-1.4 packs the tagged manifest and build output while preserving the
   extractTarGz(join(fixture, 'release-fixture-0.1.0.tgz'), extracted);
   const packedManifest = readFileSync(join(extracted, 'package/package.json'), 'utf8');
   expect(packedManifest).toBe(git(['show', 'v0.1.0:package.json']));
-  expect(JSON.parse(packedManifest) as { scripts: Record<string, string> }).not.toHaveProperty(
-    'scripts.prepare',
-  );
+  expect(parseManifest(packedManifest).scripts).not.toHaveProperty('prepare');
   expect(readFileSync(join(extracted, 'package/dist/index.js'), 'utf8')).toBe(
     git(['show', 'v0.1.0:dist/index.js']),
   );

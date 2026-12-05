@@ -122,7 +122,7 @@ describe('DropdownMenu', () => {
 
   it('UIC-DROPDOWN-MENU-1.4 passes menu props, children and the derived size to the menu', async () => {
     const user = userEvent.setup();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const { unmount } = render(
       <DropdownMenu

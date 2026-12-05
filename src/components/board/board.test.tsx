@@ -627,7 +627,7 @@ describe('Board', () => {
 
   it('UIC-BOARD-1.9 reaches actions by keyboard without collapsing the column or activating a card', async () => {
     const user = userEvent.setup();
-    const onSort = vi.fn();
+    const onSort = vi.fn<(columnId: string | number) => void>();
     const onAction = vi.fn();
     const onCollapsedColumnsChange = vi.fn();
     const { container } = render(

@@ -480,7 +480,7 @@ describe('Disclosure accessibility', () => {
 
   it('UIC-DISCLOSURE-4.2 ignores arrow keys outside a group and lets other keys through', async () => {
     const user = userEvent.setup();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onKeyDown(event.key)}>
         <Disclosure title="Alone" />

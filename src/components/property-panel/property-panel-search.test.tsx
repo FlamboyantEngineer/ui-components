@@ -170,7 +170,7 @@ it('UIC-PROPERTY-PANEL-5.4 supports a host-owned query without drawing a built-i
 
 it('UIC-PROPERTY-PANEL-5.4 keeps its rows mounted while search comes and goes', async () => {
   const user = userEvent.setup();
-  const onMount = vi.fn();
+  const onMount = vi.fn<() => void>();
   function Draft() {
     useState(() => onMount());
     return <input aria-label="Note" />;
