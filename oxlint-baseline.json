@@ -11,9 +11,6 @@
   "labs/src/chat-activity-cases.tsx": {
     "quality/no-known-value-widening": 1
   },
-  "labs/src/chat-assistant-host.ts": {
-    "quality/no-known-value-widening": 1
-  },
   "labs/src/chat-reference-cases.tsx": {
     "quality/no-known-value-widening": 1
   },
@@ -112,9 +109,6 @@
   "src/components/annotation-layer/annotation-layer.test.tsx": {
     "quality/no-known-value-widening": 2
   },
-  "src/components/badge/badge-collapse.ts": {
-    "quality/no-known-value-widening": 1
-  },
   "src/components/board/board.test.tsx": {
     "typescript/no-unsafe-return": 1
   },
@@ -149,9 +143,6 @@
   },
   "src/components/chart/bar-chart.test.tsx": {
     "typescript/no-unsafe-return": 2
-  },
-  "src/components/chart/heatmap-geometry.ts": {
-    "quality/no-known-value-widening": 3
   },
   "src/components/chart/line-chart-model.ts": {
     "quality/no-unsafe-dictionary-type": 2
@@ -301,9 +292,6 @@
     "anti-slop/no-unknown-parameters": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/components/diagram-canvas/diagram-palette.tsx": {
-    "quality/no-known-value-widening": 1
-  },
   "src/components/dialog/dialog-confirm.tsx": {
     "quality/no-unknown-returns": 3
   },
@@ -372,9 +360,6 @@
   },
   "src/components/find-bar/find-bar.test.tsx": {
     "typescript/no-unsafe-return": 1
-  },
-  "src/components/form-layout/use-form-layout-drag.ts": {
-    "quality/no-known-value-widening": 2
   },
   "src/components/four-side-property-strip/four-side-property-strip.tsx": {
     "quality/no-known-value-widening": 1
@@ -686,9 +671,6 @@
   "src/components/text-field/use-text-field-input.test.tsx": {
     "typescript/no-unsafe-return": 1
   },
-  "src/components/toast/toast-stack.ts": {
-    "quality/no-known-value-widening": 2
-  },
   "src/components/tooltip/anchored-tooltip.tsx": {
     "quality/no-conditional-empty-object-spread": 1
   },
@@ -737,9 +719,6 @@
   },
   "src/core/provider-delayed-write.test.tsx": {
     "quality/no-known-value-widening": 2
-  },
-  "src/core/provider.tsx": {
-    "quality/no-known-value-widening": 4
   },
   "src/core/strings.test.ts": {
     "import/no-namespace": 2,
@@ -803,9 +782,6 @@
     "quality/no-unknown-returns": 2,
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/utils/overlay-axis.ts": {
-    "quality/no-known-value-widening": 2
-  },
   "src/utils/overlay-defaults.test.ts": {
     "import/no-namespace": 1
   },
@@ -820,9 +796,6 @@
   "src/utils/pivot.ts": {
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 1
-  },
-  "src/utils/resolve-amount-shares.ts": {
-    "quality/no-known-value-widening": 1
   },
   "src/utils/svg-image.test.ts": {
     "anti-slop/no-unknown-parameters": 1

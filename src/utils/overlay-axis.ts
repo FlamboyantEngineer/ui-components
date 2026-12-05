@@ -50,11 +50,17 @@ export function clampFinite(value: number, min: number, max: number): number {
   return clamp(value, low, Number.isFinite(max) ? max : low);
 }
 
+/** Where the cross axis puts an overlay: the side it aligned to and its position. */
+interface CrossAxisPlacement {
+  align: AxisAlign;
+  position: number;
+}
+
 /**
  * Lines the overlay up with the anchor's start or end edge (flipping to the other edge when only
  * that one fits) or centres it on the anchor, then shifts and clamps it.
  */
-export function alignCrossAxis(input: CrossAxisInput): { align: AxisAlign; position: number } {
+export function alignCrossAxis(input: CrossAxisInput): CrossAxisPlacement {
   const { anchorLow, anchorHigh, size, boundLow, boundHigh, startIsLow } = input;
   const place = (position: number) =>
     input.clamps

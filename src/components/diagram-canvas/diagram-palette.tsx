@@ -74,6 +74,12 @@ export function useCanvasPalette({
   }, [isEditing, onNodeAdd, viewport, size, gridSize]);
 }
 
+/** The canvas's drop target for palette items: the props for its element and whether one is over it. */
+export interface PaletteDrop {
+  dropProps: HTMLAttributes<HTMLElement>;
+  isDropTarget: boolean;
+}
+
 /** Makes the viewport element accept palette items dropped on it. */
 export function usePaletteDrop({
   ref,
@@ -81,7 +87,7 @@ export function usePaletteDrop({
 }: {
   ref: RefObject<HTMLElement | null>;
   palette: DiagramPalette;
-}): { dropProps: HTMLAttributes<HTMLElement>; isDropTarget: boolean } {
+}): PaletteDrop {
   // Each drop reads its item's text before it adds; a drop still reading when new nodes stop being
   // allowed, or the canvas goes, belongs to a session that has ended and adds nothing.
   const session = useRef(0);

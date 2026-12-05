@@ -9,12 +9,18 @@ function toAmount(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+/** Each item's share and the total the shares add up to. */
+interface AmountShares<T> {
+  amounts: Array<AmountShare<T>>;
+  total: number;
+}
+
 /** Positive amounts and their shares, retaining proportions when their sum overflows. */
 export function resolveAmountShares<T>(
   items: readonly T[],
   getValue: (item: T) => number,
   total?: number,
-): { amounts: Array<AmountShare<T>>; total: number } {
+): AmountShares<T> {
   let sum = 0;
   let largest = 0;
   const amounts = items.map((item) => {

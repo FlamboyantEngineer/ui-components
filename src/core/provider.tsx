@@ -379,6 +379,12 @@ export function Glyph({ icon: Component, className }: GlyphProps) {
   );
 }
 
+/** A persisted value as read, with the stored text it came from (`null` when nothing was stored). */
+interface StoredRead<T> {
+  value: T;
+  raw: string | null;
+}
+
 /**
  * State persisted through the provider storage adapter under `key`. Without a key it is plain state.
  * Changing the key or adapter reads the new store. Unreadable values fall back to `initialValue`.
@@ -398,7 +404,7 @@ export function usePersistentState<T>(
   const storage = key === undefined || !isClient ? undefined : adapter;
   // Plain state does not belong to an adapter; persisted state belongs to both adapter and key. The
   // stored text read comes along, so a later read can tell whether the store changed since.
-  const read = (): { value: T; raw: string | null } => {
+  const read = (): StoredRead<T> => {
     const fallback = () =>
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
       typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
