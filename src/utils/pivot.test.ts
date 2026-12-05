@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pivot, type PivotLayout, type PivotRow } from './pivot.js';
+import { pivot, type PivotLayout, type PivotRecord, type PivotRow } from './pivot.js';
 import { requireDefined } from './require-defined.js';
 
 const sales = [
@@ -198,14 +198,14 @@ describe('pivot', () => {
     expect(seen.flat().filter((value) => value !== undefined)).toEqual([]);
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
-    const bare = Object.assign(Object.create(null) as Record<string, unknown>, {
+    const bare = Object.assign(Object.create(null) as PivotRecord, {
       constructor: 'Bare',
       valueOf: 2,
     });
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse is the one way to make an own `__proto__` entry; the literal is the record type
     const own = JSON.parse(
       '{"constructor":"Real","__proto__":"Own","toString":10,"valueOf":3,"hasOwnProperty":1}',
-    ) as Record<string, unknown>;
+    ) as PivotRecord;
     const present = pivot([own, bare], layout, 'en-US');
     expect(present.rows.map((row) => row.value)).toEqual(['Bare', 'Real']);
     expect(present.columns.map((column) => column.path)).toEqual([['Own'], [null]]);

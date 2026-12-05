@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { boxRect } from '../../../test/rects.js';
@@ -40,8 +39,8 @@ function placeHandle(row: HTMLElement) {
   );
 }
 
-const surfaces: Record<string, (handle: boolean) => ReactNode> = {
-  Board: (handle) => (
+const surfaces = {
+  Board: (handle: boolean) => (
     <Board
       aria-label="Chores"
       columns={[{ id: 'open', title: 'Open' }]}
@@ -53,7 +52,7 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
       dragTrigger={handle ? 'handle' : undefined}
     />
   ),
-  ListView: (handle) => (
+  ListView: (handle: boolean) => (
     <ListView
       aria-label="Chores"
       items={notes}
@@ -62,7 +61,7 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
       {(note) => <ListViewItem id={note.id} title={note.title} trailing={noteField(note)} />}
     </ListView>
   ),
-  Tree: (handle) => (
+  Tree: (handle: boolean) => (
     <Tree<Note>
       aria-label="Chores"
       items={notes}

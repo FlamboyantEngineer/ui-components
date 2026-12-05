@@ -122,6 +122,8 @@ export type {
   RichTextExtension,
   RichTextExtensionMark,
   RichTextExtensionNode,
+  RichTextMarkViews,
+  RichTextNodeViews,
   RichTextPluginContribution,
 } from './rich-text-extension.js';
 export { createRichTextKit } from './rich-text-extension.js';

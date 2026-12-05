@@ -123,8 +123,8 @@ describe('createRichTextKit', () => {
     expect(() =>
       createRichTextKit([
         top,
-        { ...paragraphs(50), nodeViews: { paragraph: 1 } },
-        { name: 'other', nodeViews: { paragraph: 2 } },
+        { ...paragraphs(50), nodeViews: { paragraph: View } },
+        { name: 'other', nodeViews: { paragraph: View } },
       ]),
     ).toThrow('The node view "paragraph" is contributed by both "paragraphs" and "other".');
   });

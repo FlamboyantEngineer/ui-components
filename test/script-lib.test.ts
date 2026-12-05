@@ -77,14 +77,17 @@ describe('script helpers', () => {
 
   it('applies the component import rule to Windows paths', () => {
     const reports: unknown[] = [];
-    const rule = (
-      local as {
-        rules: Record<
-          string,
-          { create: (context: object) => Record<string, (node: object) => void> }
-        >;
-      }
-    ).rules['component-imports'];
+    const rule =
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the plugin is plain JavaScript; the test drives one rule's visitor with a minimal fake context and node
+      (
+        local as {
+          rules: Record<
+            string,
+            // oxlint-disable-next-line quality/no-object-parameters -- the fake context and node carry only what the rule reads
+            { create: (context: object) => Record<string, (node: object) => void> }
+          >;
+        }
+      ).rules['component-imports'];
     const visitor = rule?.create({
       filename: String.raw`C:\repo\src\components\probe\probe.tsx`,
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it

@@ -31,6 +31,8 @@ export type UiMessages = Record<keyof UiStrings, string>;
 
 type ToMessageValues = (...args: never[]) => MessageValues;
 
+type Formatter = (...args: never[]) => string;
+
 const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
   Object.values(modules).flatMap((module: StringModule<unknown>) =>
     Object.entries<ToMessageValues>(module.arguments),
@@ -39,14 +41,15 @@ const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
 
 /** Compiles a language file into the text components draw for `locale`. */
 export function compileStrings(messages: UiMessages, locale: string): UiStrings {
-  const strings: Record<string, unknown> = { ...messages };
   const byKey = new Map(Object.entries(messages));
-  for (const [key, toValues] of messageArguments) {
+  const formatters = [...messageArguments].map(([key, toValues]) => {
     const message = requireDefined(byKey.get(key));
-    strings[key] = (...args: never[]) => formatMessage(message, toValues(...args), locale);
-  }
+    const format: Formatter = (...args) => formatMessage(message, toValues(...args), locale);
+    return [key, format] as const;
+  });
+  const compiled = Object.fromEntries<string | Formatter>([...byKey, ...formatters]);
   // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- every message key is a string or a formatter after compiling, matching UiStrings
-  return strings as unknown as UiStrings;
+  return compiled as unknown as UiStrings;
 }
 
 let defaultStrings: UiStrings | undefined;

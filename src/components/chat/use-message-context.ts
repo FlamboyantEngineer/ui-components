@@ -81,13 +81,14 @@ function isSameNode(left: unknown, right: unknown): boolean {
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length === right.length && left.every((node, at) => isSameNode(node, right[at]));
   }
-  if (!isValidElement<Record<string, unknown>>(left)) return false;
-  if (!isValidElement<Record<string, unknown>>(right)) return false;
+  if (!isValidElement<object>(left)) return false;
+  if (!isValidElement<object>(right)) return false;
   if (left.type !== right.type || left.key !== right.key) return false;
-  const keys = Object.keys(left.props);
-  if (keys.length !== Object.keys(right.props).length) return false;
-  return keys.every(
-    (key) => Object.hasOwn(right.props, key) && isSameNode(left.props[key], right.props[key]),
+  const leftProps = Object.entries(left.props);
+  const rightProps = new Map(Object.entries(right.props));
+  if (leftProps.length !== rightProps.size) return false;
+  return leftProps.every(
+    ([key, value]) => rightProps.has(key) && isSameNode(value, rightProps.get(key)),
   );
 }
 

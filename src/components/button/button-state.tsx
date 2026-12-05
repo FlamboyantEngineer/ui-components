@@ -13,6 +13,7 @@ import type {
 import type { InteractionState, NativeProps, RefProps } from '../../core/props.js';
 import { ButtonContext, useSlottedContext } from '../../primitives/index.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
+import { omitUndefined } from '../../utils/omit-undefined.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { renderLinkElement } from '../link/link.js';
 import {
@@ -216,9 +217,10 @@ function renderPassThrough({
   render,
 }: PassThrough): Pick<ButtonElementProps, 'render'> {
   const isBlocked = focusableDisabled || Boolean(isBusy);
-  const extra: Record<string, unknown> = Object.fromEntries(
-    Object.entries(attributes).filter(([, value]) => value !== undefined),
-  );
+  const extra: PassThroughAttributes & {
+    'data-disabled'?: string;
+    'aria-describedby'?: string | undefined;
+  } = omitUndefined(attributes);
   if (focusableDisabled) extra['data-disabled'] = 'true';
   if (describedBy) extra['aria-describedby'] = describedBy.value;
   if (!hasEntries(extra) && !isBlocked) return render ? { render } : {};
@@ -396,7 +398,7 @@ export function toAriaLinkProps(
   { isTooltipName = false, platform }: ButtonStateOptions = {},
 ): ButtonLinkElementProps {
   const { shortcut, ref, target, rel, ...rest } = omitButtonOnlyProps(props);
-  const extra: Record<string, unknown> = {
+  const extra: Pick<AnchorDomProps, 'aria-keyshortcuts' | 'aria-describedby'> = {
     'aria-keyshortcuts': toKeyShortcuts(shortcut, platform),
   };
   if (isTooltipName) extra['aria-describedby'] = rest['aria-describedby'];

@@ -8,8 +8,6 @@ const isGlyph = (value: unknown): value is Required<GlyphComponent> =>
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the core barrel exports one glyph component per glyph name; the glyph tests check that set
 export const glyphCatalog = Object.fromEntries(
-  Object.values(core as Record<string, unknown>).flatMap((value) =>
-    isGlyph(value) ? [[value.glyphName, value]] : [],
-  ),
+  Object.values(core).flatMap((value) => (isGlyph(value) ? [[value.glyphName, value]] : [])),
 ) as Record<GlyphName, GlyphComponent>;
 export const glyphNames = namesOf(glyphCatalog);

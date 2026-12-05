@@ -885,6 +885,7 @@ describe('Dialog', () => {
       expect(attempts).toBe(2);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
+      // oxlint-disable-next-line quality/no-known-value-widening -- the action rejects with a value that is not an Error on purpose
       const offline: unknown = 'offline';
       rerender(
         <UiProvider messages={{ actionFailed: 'Something went wrong.' }}>

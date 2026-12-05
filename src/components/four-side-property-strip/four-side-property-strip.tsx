@@ -157,11 +157,10 @@ function setSide<T>(
   values: FourSideValues<string, T>,
   { side, value }: { side: AnySide; value: T },
   groups: readonly LinkGroup[],
-): FourSideValues<string, T> {
+) {
   const group = groups.find((each) => each.sides.includes(side));
-  const next = { ...values } satisfies Partial<Record<string, T>>;
-  for (const each of group?.sides ?? [side]) next[each] = value;
-  return next;
+  const linked = (group?.sides ?? [side]).map((each) => [each, value] as const);
+  return { ...values, ...Object.fromEntries(linked) };
 }
 
 /**

@@ -78,13 +78,13 @@ export function handleCellKey(event: KeyboardEvent<HTMLInputElement>, cell: Cell
   const { index, value } = cell;
   // Enter keeps its default, so a form around the field still submits.
   if (event.key === 'Enter') return cell.complete();
-  const moves: Partial<Record<string, number>> = {
-    ArrowLeft: index - 1,
-    ArrowRight: index + 1,
-    Home: 0,
-    End: cell.active,
-  };
-  const target = moves[event.key];
+  const moves = new Map([
+    ['ArrowLeft', index - 1],
+    ['ArrowRight', index + 1],
+    ['Home', 0],
+    ['End', cell.active],
+  ]);
+  const target = moves.get(event.key);
   const isRetyped = event.key === value[index] && !event.ctrlKey && !event.metaKey && !event.altKey;
   if (target === undefined && event.key !== 'Backspace' && !isRetyped) return;
   event.preventDefault();

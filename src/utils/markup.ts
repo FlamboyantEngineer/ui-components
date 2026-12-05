@@ -15,6 +15,11 @@ interface MarkupTextToken {
   readonly text: string;
 }
 
+/** Attribute values by attribute name. */
+export interface MarkupAttributes {
+  [name: string]: string;
+}
+
 export interface MarkupOpenToken {
   readonly type: 'open';
   /** The tag name as written. */
@@ -95,8 +100,8 @@ const htmlDecoders: ReferenceDecoders = {
   attribute: (value) => (value.includes('&') ? decodeHTMLAttribute(value) : value),
 };
 
-function parseAttributes(source: string, decode: ReferenceDecoders): Record<string, string> {
-  const attributes: Record<string, string> = {};
+function parseAttributes(source: string, decode: ReferenceDecoders): MarkupAttributes {
+  const attributes: MarkupAttributes = {};
   for (const match of source.matchAll(attributePattern)) {
     const name = match[1];
     if (!name || Object.hasOwn(attributes, name)) continue;

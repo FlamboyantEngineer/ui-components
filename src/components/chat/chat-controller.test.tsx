@@ -19,6 +19,7 @@ import { ChatToolCall } from './chat-tool-call.js';
 afterEach(() => vi.useRealTimers());
 
 const silent: ChatSendFunction = () => {
+  // oxlint-disable-next-line quality/no-known-value-widening -- the sender throws a value that is not an Error on purpose
   const thrown: unknown = 'nope';
   throw thrown;
 };

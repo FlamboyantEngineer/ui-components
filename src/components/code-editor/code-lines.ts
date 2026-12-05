@@ -108,8 +108,8 @@ function sameRanges(a: readonly Ranged[], b: readonly Ranged[]): boolean {
   return (
     a.length === b.length &&
     a.every((range, index) => {
-      const other = b[index] as Record<string, unknown> | undefined;
-      return Object.entries(range).every(([name, value]) => other?.[name] === value);
+      const other = new Map(Object.entries(b[index] ?? {}));
+      return Object.entries(range).every(([name, value]) => other.get(name) === value);
     })
   );
 }

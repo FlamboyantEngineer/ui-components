@@ -174,7 +174,7 @@ function TabItem({
   return (
     <AriaTab
       {...rest}
-      {...(text as object)}
+      {...text}
       {...dataAttributes({
         dragging: drag?.isDragging,
         dropPosition: drag?.dropPosition,

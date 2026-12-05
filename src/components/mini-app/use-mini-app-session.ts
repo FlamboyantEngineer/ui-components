@@ -46,13 +46,25 @@ type FrameMessage =
 
 const invalidStateMessage = 'The mini-app saved a state that is not a JSON value; it was dropped.';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** The fields of a posted message the bridge reads, each checked before use. */
+interface PostedFields {
+  type?: unknown;
+  height?: unknown;
+  value?: unknown;
+  message?: unknown;
+  visible?: unknown;
+  id?: unknown;
+  name?: unknown;
+  args?: unknown;
+}
+
+const isPosted = (value: unknown): value is PostedFields =>
   typeof value === 'object' && value !== null;
 
 /** The message a frame posted, or `undefined` when it is not one the bridge sends. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readFrameMessage(data: unknown): FrameMessage | undefined {
-  if (!isRecord(data)) return undefined;
+  if (!isPosted(data)) return undefined;
   switch (data.type) {
     case 'ready':
       return { type: 'ready' };
@@ -195,7 +207,7 @@ function useBridgePort({ frameRef, portRef, onPortMessage }: BridgePortOptions) 
     const onMessage = (event: MessageEvent) => {
       if (portRef.current || event.source !== frame.contentWindow) return;
       const port = event.ports[0];
-      if (!port || !isRecord(event.data) || event.data.type !== 'ui-mini-app:connect') return;
+      if (!port || !isPosted(event.data) || event.data.type !== 'ui-mini-app:connect') return;
       port.onmessage = (message) => onPortMessage.current(port, message.data);
       portRef.current = port;
     };

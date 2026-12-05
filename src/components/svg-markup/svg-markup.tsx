@@ -44,8 +44,18 @@ function toPropName(attribute: string): string {
 }
 
 /** A CSS declaration list as a React style object. */
-function parseStyle(css: string): Record<string, string> {
-  const style: Record<string, string> = {};
+/** Style declarations by camelCase property name, as React takes an inline style. */
+interface StyleDeclarations {
+  [property: string]: string;
+}
+
+/** React props for an SVG element: attribute text, or the declarations of its `style`. */
+interface SvgElementProps {
+  [prop: string]: string | StyleDeclarations;
+}
+
+function parseStyle(css: string): StyleDeclarations {
+  const style: StyleDeclarations = {};
   for (const declaration of css.split(';')) {
     const colon = declaration.indexOf(':');
     if (colon === -1) continue;
@@ -66,8 +76,8 @@ function parseStyle(css: string): Record<string, string> {
 function toElementProps(
   attributes: Readonly<Record<string, string>>,
   keep: (name: string) => boolean = () => true,
-): Record<string, unknown> {
-  const props: Record<string, unknown> = {};
+): SvgElementProps {
+  const props: SvgElementProps = {};
   for (const [name, value] of Object.entries(attributes)) {
     if (!keep(name)) continue;
     props[toPropName(name)] = name === 'style' ? parseStyle(value) : value;
@@ -90,7 +100,7 @@ function renderChildren(node: SvgElementNode, scope: SvgReferenceScope): ReactNo
 
 interface SvgDrawing {
   /** The markup's root attributes, scoped, without the ones the component and caller own. */
-  rootProps: Record<string, unknown>;
+  rootProps: SvgElementProps;
   children: ReactNode[];
 }
 

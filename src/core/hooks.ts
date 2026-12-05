@@ -7,7 +7,9 @@
 export type DataValue = string | number | boolean | null | undefined;
 
 /** Data attributes keyed by their full attribute name. */
-export type DataAttributes = { [attribute: `data-${string}`]: string | undefined };
+export interface DataAttributes {
+  [attribute: `data-${string}`]: string | undefined;
+}
 
 /** Hook values keyed in camelCase (`variant`, `focusVisible`) or kebab-case. */
 export type DataValues = Readonly<Record<string, DataValue>>;
@@ -142,29 +144,22 @@ export function mergeClassNames(...classNames: Array<string | false | null | und
 // oxlint-disable-next-line quality/no-object-parameters -- a component's props of any shape; only its `data-*` entries are read
 export function pickDataAttributes(props: object): DataAttributes {
   const attributes: DataAttributes = {};
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- props are a string-keyed object; its values are read as unknown and checked before use.
-  const values = props as Record<string, unknown>;
-  for (const key in values) {
-    if (isDataAttributeName(key) && Object.hasOwn(values, key)) {
-      writeDataAttribute(attributes, key, values[key]);
-    }
+  for (const [key, value] of Object.entries(props)) {
+    if (isDataAttributeName(key)) writeDataAttribute(attributes, key, value);
   }
   return attributes;
 }
 
-/** Splits a props object into its `data-*` attributes and the rest, in one pass. */
+/** Splits a props object into its `data-*` attributes and the rest. */
 export function splitDataAttributes<P extends object>(
   props: P,
 ): [DataAttributes, Omit<P, `data-${string}`>] {
   const attributes: DataAttributes = {};
-  const rest: Record<string, unknown> = {};
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- props are a string-keyed object; its values are read as unknown and only copied.
-  const values = props as Record<string, unknown>;
-  for (const key in values) {
-    if (!Object.hasOwn(values, key)) continue;
-    if (isDataAttributeName(key)) writeDataAttribute(attributes, key, values[key]);
-    else rest[key] = values[key];
+  const entries = Object.entries(props);
+  for (const [key, value] of entries) {
+    if (isDataAttributeName(key)) writeDataAttribute(attributes, key, value);
   }
+  const rest = Object.fromEntries(entries.filter(([key]) => !isDataAttributeName(key)));
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- rest holds every own key of props except the data-* ones.
   return [attributes, rest as Omit<P, `data-${string}`>];
 }
@@ -266,8 +261,13 @@ function buildHooks<Slot extends string>(
   };
 }
 
+/** Inline style that sets documented measured custom properties (`--ui-<name>`). */
+export interface MeasuredStyle {
+  [property: `--ui-${string}`]: string;
+}
+
 /** A documented measured custom property (`--ui-<name>`), set inline by the component. */
-export function measuredProperty(name: string, value: number | string): Record<string, string> {
+export function measuredProperty(name: string, value: number | string): MeasuredStyle {
   if (!kebabName.test(name)) throw new Error(`Invalid measured property name "--ui-${name}"`);
   return { [`--ui-${name}`]: typeof value === 'number' ? `${value}px` : value };
 }

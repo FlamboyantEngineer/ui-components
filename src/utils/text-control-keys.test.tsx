@@ -29,7 +29,7 @@ function noteFor(item: Fruit): ReactNode {
   ) : null;
 }
 
-const surfaces: Record<string, () => ReactNode> = {
+const surfaces = {
   ListView: () => (
     <ListView aria-label="Fruit" items={fruit}>
       {(item) => <ListViewItem id={item.id} title={item.name} trailing={noteFor(item)} />}

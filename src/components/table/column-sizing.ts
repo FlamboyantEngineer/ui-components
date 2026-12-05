@@ -29,14 +29,11 @@ interface TableColumnBounds {
 const relativeSize = /^\d+(?:\.\d+)?(?:%|fr)$/;
 const defaultWidth: TableColumnSize = '1fr';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function listEntries(source: unknown): Iterable<[unknown, unknown]> {
   if (source instanceof Map) return source.entries();
-  return isRecord(source) ? Object.entries(source) : [];
+  const isRecord = typeof source === 'object' && source !== null && !Array.isArray(source);
+  return isRecord ? Object.entries(source) : [];
 }
 
 /** Whether `value` is a usable width: a positive pixel count, percentage or share. */
