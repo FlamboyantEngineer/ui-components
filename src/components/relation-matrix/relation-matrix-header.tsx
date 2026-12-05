@@ -22,7 +22,8 @@ interface RelationMatrixHeaderProps {
   indices: readonly number[];
   tracks: MatrixColumnTracks;
   index: RelationMatrixIndex;
-  rowsLabel: string;
+  /** Names the row headers' column; defaults to the `relationItems` string. */
+  rowsLabel: string | undefined;
   focus: MatrixPosition;
   /** Whether focus is in the grid, which marks the focused cell's column header current. */
   isFocusWithin: boolean;
@@ -62,6 +63,7 @@ export function RelationMatrixHeader({
   focus,
   isFocusWithin,
 }: RelationMatrixHeaderProps) {
+  const strings = useUiStrings();
   return (
     <div
       ref={headerRef}
@@ -84,7 +86,7 @@ export function RelationMatrixHeader({
         {...hooks.slot('corner')}
         style={{ position: 'sticky', insetInlineStart: 0, zIndex: 1, gridColumn: 1 }}
       >
-        {rowsLabel}
+        {rowsLabel ?? strings.relationItems}
       </div>
       {indices.map((columnIndex) => {
         const column = requireDefined(columns[columnIndex]);

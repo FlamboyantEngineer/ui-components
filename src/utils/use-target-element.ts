@@ -23,6 +23,7 @@ export function useTargetElement<T extends Element>(target: ElementTarget<T>): T
   // Read before paint, and again once every ref of the commit is attached: an element later in the
   // tree than the caller gets its ref after the caller's layout effects.
   useLayoutEffect(read);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- refs attach in any order within a commit, so every commit reads the target again.
   useEffect(read);
   if (ref) return element;
   return target && !('current' in target) ? target : null;

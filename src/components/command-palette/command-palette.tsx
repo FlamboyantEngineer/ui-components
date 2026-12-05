@@ -118,6 +118,21 @@ const commandSlotNames = prefixMenuDataSlots({
 });
 
 /**
+ * Returns the dialog's ref. Closing while the content the palette was opened from loads, focus
+ * waits on that content's boundary.
+ */
+function useOpenerFocusHold() {
+  const dialogRef = useRef<HTMLElement>(null);
+  const container = usePortalContainer();
+  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
+  useHoldFocusOnLeave(
+    () => dialogRef.current,
+    () => (isHTMLElement(opener) ? opener : null),
+  );
+  return dialogRef;
+}
+
+/**
  * The dialog: a search field over a menu of commands (React Aria `Autocomplete`). Focus stays in
  * the field while the arrow keys move through the commands; each opening starts from
  * `defaultInputValue`.
@@ -150,18 +165,18 @@ function CommandPaletteDialog({
     onInputChange,
   );
   const pages = useCommandPages({
-    ...{ items, path, defaultPath, onPathChange, query, setQuery, filter, onAction },
+    items,
+    path,
+    defaultPath,
+    onPathChange,
+    query,
+    setQuery,
+    filter,
+    onAction,
   });
   const hint = placeholder ?? strings.searchCommands;
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useOpenerFocusHold();
   const inputRef = usePageFocus(pages.pages.length);
-  const container = usePortalContainer();
-  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
-  // Closing while the content it was opened from loads, focus waits on that content's boundary.
-  useHoldFocusOnLeave(
-    () => dialogRef.current,
-    () => (isHTMLElement(opener) ? opener : null),
-  );
   const menuContext = useMemo(() => ({ onClose: close }), [close]);
   const onKeyDownCapture = createDialogKeys({ isOpen, shortcut, close, pages });
   // Decided by the page, not the matches: a list that switched while the reader types would mount

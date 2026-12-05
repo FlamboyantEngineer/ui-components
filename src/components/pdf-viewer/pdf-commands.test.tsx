@@ -83,7 +83,7 @@ describe('PdfViewer commands', () => {
 
   it('UIC-PDF-VIEWER-9.3 prints every page as an image in a hidden frame and removes it after', async () => {
     const blobs: Array<() => void> = [];
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback) {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
       blobs.push(() => callback(new Blob(['png'])));
     });
     const engine = createEngine();

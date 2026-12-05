@@ -16,15 +16,13 @@ export function inTimeZone<T>(timeZone: string, read: () => T): T {
   const previous = process.env.TZ;
   process.env.TZ = timeZone;
   setLocalTimeZone(timeZone);
-  const format = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (
-    locales?: Intl.LocalesArgument,
-    options?: Intl.DateTimeFormatOptions,
-  ) {
-    return new NativeDateTimeFormat(locales, {
-      ...options,
-      timeZone: options?.timeZone ?? timeZone,
-    });
-  });
+  const format = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+    class extends NativeDateTimeFormat {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locales, { ...options, timeZone: options?.timeZone ?? timeZone });
+      }
+    },
+  );
   try {
     return read();
   } finally {

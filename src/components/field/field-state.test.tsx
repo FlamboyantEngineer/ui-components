@@ -384,9 +384,9 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 takes what empty is from the control', () => {
-    const { result, rerender } = renderHook(
-      (value: string | null) => useFieldState({ value, isRequired: true }, { isEmpty }),
-      { initialProps: '' as string | null },
+    const { result, rerender } = renderHook<ReturnType<typeof useFieldState>, string | null>(
+      (value) => useFieldState({ value, isRequired: true }, { isEmpty }),
+      { initialProps: '' },
     );
     expect([result.current.validation.status, result.current.isEmpty]).toEqual(['valid', false]);
     rerender(null);

@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const styles: SelectFieldOption[] = [
@@ -17,12 +18,7 @@ function stubCanvas() {
       return { width: text.length * (context.font.includes('700') ? 9 : 7) };
     },
   };
-  vi.stubGlobal(
-    'OffscreenCanvas',
-    vi.fn(function () {
-      return { getContext: () => context };
-    }),
-  );
+  stubOffscreenCanvas(context);
   return context;
 }
 

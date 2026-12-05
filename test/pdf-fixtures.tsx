@@ -33,19 +33,26 @@ export function createTextContent(lines: readonly string[]): PdfTextContent {
   return { items: lines.map((str) => ({ str, hasEOL: true })) };
 }
 
-function createTextLayer({ textContentSource, container }: PdfTextLayerOptions): PdfTextLayer {
-  const texts = textContentSource.items.filter(isTextItem).map((item) => item.str);
-  const runs = texts.map((text) => {
-    const run = document.createElement('span');
-    run.setAttribute('role', 'presentation');
-    run.textContent = text;
-    return run;
-  });
-  return {
-    textDivs: runs,
-    textContentItemsStr: texts,
-    render: async () => container.append(...runs),
-    cancel: vi.fn(),
+/** A text layer that lays one span per text run into its container when rendered. */
+class FakeTextLayer implements PdfTextLayer {
+  readonly textDivs: HTMLElement[];
+  readonly textContentItemsStr: string[];
+  readonly cancel = vi.fn();
+  readonly #container: HTMLElement;
+
+  constructor({ textContentSource, container }: PdfTextLayerOptions) {
+    this.textContentItemsStr = textContentSource.items.filter(isTextItem).map((item) => item.str);
+    this.textDivs = this.textContentItemsStr.map((text) => {
+      const run = document.createElement('span');
+      run.setAttribute('role', 'presentation');
+      run.textContent = text;
+      return run;
+    });
+    this.#container = container;
+  }
+
+  render = async () => {
+    this.#container.append(...this.textDivs);
   };
 }
 
@@ -177,20 +184,24 @@ export function createEngine({
     task.destroy = destroy;
     return task;
   });
-  const TextLayer = vi.fn(function (options: PdfTextLayerOptions) {
-    return createTextLayer(options);
-  });
-  const AnnotationLayer = vi.fn(function () {
-    return { render: renderLinks, destroy: vi.fn() };
-  });
+  const TextLayer = vi.fn(FakeTextLayer);
+  const AnnotationLayer = vi.fn(
+    class {
+      render = renderLinks;
+      destroy = vi.fn();
+    },
+  );
   const touch: { options: PdfTouchManagerOptions | null } = { options: null };
   const touchManagers: Array<{ destroy: () => void }> = [];
-  const TouchManager = vi.fn(function (options: PdfTouchManagerOptions) {
-    touch.options = options;
-    const manager = { destroy: vi.fn() };
-    touchManagers.push(manager);
-    return manager;
-  });
+  const TouchManager = vi.fn(
+    class {
+      destroy = vi.fn();
+      constructor(options: PdfTouchManagerOptions) {
+        touch.options = options;
+        touchManagers.push(this);
+      }
+    },
+  );
   const engine: PdfEngine = {
     getDocument,
     GlobalWorkerOptions: { workerSrc: '' },
@@ -301,14 +312,16 @@ export function stubIntersectionObserver() {
   const observed: Element[] = [];
   vi.stubGlobal(
     'IntersectionObserver',
-    vi.fn(function (callback: ObserverCallback) {
-      observers.push(callback);
-      return {
-        observe: (element: Element) => observed.push(element),
-        unobserve: vi.fn(),
-        disconnect: vi.fn(),
-      };
-    }),
+    vi.fn(
+      class {
+        observe = (element: Element) => observed.push(element);
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: ObserverCallback) {
+          observers.push(callback);
+        }
+      },
+    ),
   );
   return {
     observed,

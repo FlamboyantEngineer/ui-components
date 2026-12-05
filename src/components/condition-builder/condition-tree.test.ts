@@ -120,6 +120,7 @@ describe('condition tree', () => {
       {
         get(target, property, receiver) {
           reads(property);
+          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
           return Reflect.get(target, property, receiver) as unknown;
         },
       },

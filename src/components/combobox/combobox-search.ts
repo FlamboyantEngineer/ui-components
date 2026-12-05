@@ -57,6 +57,7 @@ export function useComboboxSearch({
     [],
   );
   // Searching reaches outside React, so it follows the rendered text, open state and loader.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the effect compares the last searched query and loader itself, so it runs after every commit.
   useEffect(() => {
     const previous = last.current;
     last.current = query === null ? null : { query, loadItems };

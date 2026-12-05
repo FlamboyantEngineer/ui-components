@@ -18,7 +18,7 @@ import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import type { BoardCardKeyDown, BoardCardReveal } from './board-cell.js';
 import { BoardColumnHeader } from './board-column-header.js';
 import { boardHooks as hooks } from './board-hooks.js';
-import { BoardCells, BoardLaneGroup } from './board-lane.js';
+import { BoardLanes } from './board-lane.js';
 import {
   type BoardCellAddress,
   type BoardColumnMove,
@@ -222,6 +222,16 @@ function BoardColumnHeaders<T>({
   );
 }
 
+/** The text a drag announces for the card `key`, or the key itself for a card no longer held. */
+function textOfCard<T>(
+  itemsByKey: ReadonlyMap<Key, T>,
+  key: Key,
+  getTextValue: (item: T) => string,
+) {
+  const item = itemsByKey.get(key);
+  return item ? getTextValue(item) : String(key);
+}
+
 /** The Board itself, which `Board` memoizes. */
 function BoardElement<T extends { id: Key }>({
   columns,
@@ -253,24 +263,36 @@ function BoardElement<T extends { id: Key }>({
   const [reveals] = useState(() => new Set<BoardCardReveal>());
   const focus = useMoveFocus(root, reveals);
   const model = useBoardModel({
-    ...{ columns, lanes, items, getColumn, getLane, persistKey },
-    ...{ collapsedColumns, defaultCollapsedColumns, onCollapsedColumnsChange },
-    ...{ collapsedLanes, defaultCollapsedLanes, onCollapsedLanesChange },
+    columns,
+    lanes,
+    items,
+    getColumn,
+    getLane,
+    persistKey,
+    collapsedColumns,
+    defaultCollapsedColumns,
+    onCollapsedColumnsChange,
+    collapsedLanes,
+    defaultCollapsedLanes,
+    onCollapsedLanesChange,
   });
-  const { itemsByKey, layout } = model;
   const drag = useBoardCardDrag({
-    layout,
+    layout: model.layout,
     onMove,
-    getTextValue: (key) => {
-      const item = itemsByKey.get(key);
-      return item ? getTextValue(item) : String(key);
-    },
+    getTextValue: (key) => textOfCard(model.itemsByKey, key, getTextValue),
   });
-  const onCardKeyDown = useCardKeys({ layout, onMove, focus });
-  const keyShortcuts = onMove ? cardShortcuts : undefined;
+  const onCardKeyDown = useCardKeys({ layout: model.layout, onMove, focus });
   const options = {
-    ...{ onCardKeyDown, renderCard, getTextValue, onAction, onAddCard, keyShortcuts },
-    ...{ virtualized, drag, isHandleDrag: dragTrigger === 'handle', reveals },
+    onCardKeyDown,
+    renderCard,
+    getTextValue,
+    onAction,
+    onAddCard,
+    keyShortcuts: onMove ? cardShortcuts : undefined,
+    virtualized,
+    drag,
+    isHandleDrag: dragTrigger === 'handle',
+    reveals,
   };
   return (
     <div
@@ -286,19 +308,7 @@ function BoardElement<T extends { id: Key }>({
         className={hooks.slotClass('viewport')}
       >
         <BoardColumnHeaders {...{ model, onColumnMove, renderColumnActions, focus }} />
-        {lanes ? (
-          lanes.map((lane, index) => (
-            <BoardLaneGroup
-              key={toKeyIdentity(lane.id)}
-              model={model}
-              lane={lane}
-              index={index}
-              options={options}
-            />
-          ))
-        ) : (
-          <BoardCells model={model} lane={null} options={options} />
-        )}
+        <BoardLanes model={model} lanes={lanes} options={options} />
       </ScrollRegion>
     </div>
   );

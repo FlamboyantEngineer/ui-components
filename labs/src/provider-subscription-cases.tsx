@@ -9,6 +9,7 @@ import { createMemoryStorage } from '../../src/core/storage.js';
 function useCommitCount() {
   const output = useRef<HTMLOutputElement>(null);
   const count = useRef(0);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- counts every commit, which is what the lab shows.
   useEffect(() => {
     count.current += 1;
     if (output.current) output.current.textContent = String(count.current);

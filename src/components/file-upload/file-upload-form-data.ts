@@ -39,6 +39,7 @@ function findReplacements(
   const replacements = new Map<number, readonly File[]>();
   // Named controls can shadow form.elements; invoke the native getter with the form as receiver.
   const prototype = getOwnerWindow(form).HTMLFormElement.prototype;
+  // oxlint-disable-next-line quality/no-reflect-get -- reads the native getter with the form as receiver.
   const controls = Reflect.get(prototype, 'elements', form);
   // Include unmanaged file inputs: even an empty one contributes a native File placeholder.
   for (const input of Array.from(controls).filter(isSuccessfulFileInput)) {

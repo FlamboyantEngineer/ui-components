@@ -250,6 +250,17 @@ function DiagramViewportArea<T>({
   );
 }
 
+/** The caller's palette of nodes to add, in a named group, when there is one. */
+function DiagramPaletteArea({ content }: { content: ReactNode }) {
+  const strings = useUiStrings();
+  if (!content) return null;
+  return (
+    <div {...hooks.slot('palette')} role="group" aria-label={strings.diagramPalette}>
+      {content}
+    </div>
+  );
+}
+
 /**
  * A pannable, zoomable diagram of nodes the caller renders, joined by edges drawn as SVG paths
  * between their ports. Nodes are named, focusable groups: the reader selects them by click,
@@ -289,15 +300,19 @@ export function DiagramCanvas<T = unknown>({
   const strings = useUiStrings();
   const [view, setView] = useControllableState(viewProp, defaultView, onViewChange);
   const controller = useDiagramController({
-    ...{ nodes, edges, isEditing, gridSize, selectionMode, selectedKeys, defaultSelectedKeys },
-    ...{
-      onSelectionChange,
-      viewport: viewportProp,
-      defaultViewport,
-      onViewportChange,
-      onEdgesChange,
-      onConnect,
-    },
+    nodes,
+    edges,
+    isEditing,
+    gridSize,
+    selectionMode,
+    selectedKeys,
+    defaultSelectedKeys,
+    onSelectionChange,
+    viewport: viewportProp,
+    defaultViewport,
+    onViewportChange,
+    onEdgesChange,
+    onConnect,
     isCanvasShown: view === 'canvas',
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the controller hands back the nodes it was given, which are DiagramNode<T>
     onNodesChange: onNodesChange as ((nodes: DiagramNode[]) => void) | undefined,
@@ -322,11 +337,7 @@ export function DiagramCanvas<T = unknown>({
     >
       <DiagramPaletteContext value={palette}>
         <DiagramToolbar {...{ controller, view, showZoomReset }} onViewChange={setView} />
-        {paletteContent ? (
-          <div {...hooks.slot('palette')} role="group" aria-label={strings.diagramPalette}>
-            {paletteContent}
-          </div>
-        ) : null}
+        <DiagramPaletteArea content={paletteContent} />
         {view === 'canvas' ? (
           <DiagramViewportArea {...area} controller={controller} palette={palette} />
         ) : (

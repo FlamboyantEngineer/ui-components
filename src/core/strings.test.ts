@@ -14,6 +14,7 @@ describe('default strings (UIC-PROVIDER-3.1)', () => {
       const en = new Proxy(actual.en, {
         get(target, key, receiver) {
           reads += 1;
+          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
           return Reflect.get(target, key, receiver) as unknown;
         },
         ownKeys(target) {

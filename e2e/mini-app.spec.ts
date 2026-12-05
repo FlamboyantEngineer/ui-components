@@ -41,13 +41,14 @@ test.describe('Mini App lab', () => {
           return 'blocked';
         }
       };
+      const bridge: unknown = 'miniApp' in window ? window.miniApp : undefined;
       return {
         origin: window.origin,
         parentDocument: attempt(() => window.parent.document.title),
         storage: attempt(() => window.localStorage.length),
         cookie: attempt(() => document.cookie),
-        bridge: Object.keys(Reflect.get(window, 'miniApp') as object).join(' '),
-        frozen: Object.isFrozen(Reflect.get(window, 'miniApp')),
+        bridge: Object.keys(Object(bridge)).join(' '),
+        frozen: Object.isFrozen(bridge),
       };
     });
     expect(reach).toEqual({

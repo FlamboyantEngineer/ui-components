@@ -27,7 +27,7 @@ export function useTargetInView({
   const readTarget = useRef(getTargetRect);
   useEffect(() => {
     readTarget.current = getTargetRect;
-  });
+  }, [getTargetRect]);
   useEffect(() => {
     const trigger = triggerRef.current;
     if (!isOpen || !trigger) return undefined;
