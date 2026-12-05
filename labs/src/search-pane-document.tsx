@@ -9,6 +9,7 @@ import {
 } from '../../src/components/search-pane/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import type { Key } from '../../src/core/props.js';
+import { readChoice } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 /** A section of the sample document; a locked one may be searched but not changed. */
@@ -174,7 +175,7 @@ export function SearchDocument({
             { value: 'shown', label: 'Replace shown' },
           ]}
           value={mode}
-          onChange={(value) => setMode((value as SearchPaneReplaceMode | null) ?? mode)}
+          onChange={(value) => setMode(readChoice(['none', 'hidable', 'shown'], value, mode))}
         />
         <Checkbox isSelected={hidesArrows} onChange={setHidesArrows}>
           Hide arrows without results

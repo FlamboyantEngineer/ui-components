@@ -9,7 +9,7 @@ import {
 import { Outline } from '../../src/components/outline/outline.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LargeInputDemo } from './large-input-demo.js';
 import { MarkdownOverrideSections } from './markdown-override-cases.js';
 import { StreamingDemo } from './markdown-streaming-demo.js';
@@ -226,10 +226,10 @@ mountLab(
       description="Each kind of block and inline at body size and at a small size: headings, emphasis, lists, code, a table, quotes, a break and links. A code block names its language only in data-language; the Streaming section highlights code through createCodeBlockOverride."
     >
       <StateMatrix
-        axes={{ content: Object.keys(samples), text: ['body', 'small'] }}
+        axes={{ content: namesOf(samples), text: ['body', 'small'] }}
         render={({ content, text }) => (
           <div style={text === 'small' ? { fontSize: 12, maxWidth: 360 } : { maxWidth: 420 }}>
-            <Markdown source={samples[content as keyof typeof samples]} />
+            <Markdown source={samples[content]} />
           </div>
         )}
       />

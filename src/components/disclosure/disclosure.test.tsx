@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import type { Key } from '../../core/props.js';
+import { keysOf } from '../../../test/selection.js';
+import type { Key, Selection } from '../../core/props.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Outline } from '../outline/outline.js';
 import { HeadingLevelContext } from '../section-header/section-header.js';
 import {
@@ -334,7 +336,7 @@ describe('Accordion', () => {
 
   it('UIC-DISCLOSURE-3.2 follows default and controlled expanded keys', async () => {
     const user = userEvent.setup();
-    const onExpandedChange = vi.fn();
+    const onExpandedChange = vi.fn<(keys: Selection) => void>();
     const { unmount } = render(
       <FruitGroup defaultExpandedKeys={['pears']} onExpandedChange={onExpandedChange} />,
     );
@@ -354,7 +356,7 @@ describe('Accordion', () => {
 
   it('UIC-DISCLOSURE-3.2 addresses disclosures whose id is 0 or empty', async () => {
     const user = userEvent.setup();
-    const onExpandedChange = vi.fn();
+    const onExpandedChange = vi.fn<(keys: Selection) => void>();
     render(
       <Accordion
         allowsMultipleExpanded
@@ -378,9 +380,9 @@ describe('Accordion', () => {
       'false',
     );
     await user.click(screen.getByRole('button', { name: 'Blank' }));
-    expect([...(onExpandedChange.mock.lastCall?.[0] as Set<Key>)]).toEqual([0, '']);
+    expect(keysOf(requireDefined(onExpandedChange.mock.lastCall)[0])).toEqual([0, '']);
     await user.click(screen.getByRole('button', { name: 'Zero' }));
-    expect([...(onExpandedChange.mock.lastCall?.[0] as Set<Key>)]).toEqual(['']);
+    expect(keysOf(requireDefined(onExpandedChange.mock.lastCall)[0])).toEqual(['']);
   });
 
   it('UIC-DISCLOSURE-3.2 lets the group keys win over a disclosure state', () => {

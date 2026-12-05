@@ -5,9 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   ListView,
   ListViewItem,
@@ -325,7 +327,7 @@ describe('ListView', () => {
 
   it('UIC-COMPOSITION-4.2 UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.3 keys rows a host component draws from items by the item ids', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <ListView
         aria-label="Fruit"
@@ -444,7 +446,7 @@ describe('ListView', () => {
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['checkbox'] });
 
     await userEvent.click(htmlElement(checkboxes[2]));
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort()).toEqual([
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]).map(String).sort()).toEqual([
       'banana',
       'cherry',
     ]);

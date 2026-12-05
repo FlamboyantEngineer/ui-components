@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
+import type { Selection } from '../../core/props.js';
 import { type UiLinkProps, UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { Portal } from '../portal/portal.js';
@@ -744,7 +747,7 @@ describe('CardGrid', () => {
   });
 
   it('UIC-CARD-5.3 UIC-CARD-6.3 draws the selection checkbox at the start of the card header row', async () => {
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <CardGrid aria-label="Cities" selectionMode="multiple" onSelectionChange={onSelectionChange}>
         <CardGridItem id="oslo" textValue="Oslo">
@@ -773,13 +776,13 @@ describe('CardGrid', () => {
     expect(plain.closest('.ui-card-grid-item__checkbox')).not.toBeNull();
 
     await userEvent.click(checkbox);
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)]).toEqual(['oslo']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['oslo']);
     await userEvent.click(screen.getByRole('button', { name: 'Details Oslo' }));
     expect(onSelectionChange).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-CARD-5.3 selects cards with toggles and hands the state to each card', async () => {
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const { container, rerender } = render(
       <CardGrid
         aria-label="Cities"
@@ -807,7 +810,8 @@ describe('CardGrid', () => {
     expect(rows[1]?.querySelector('.ui-card')).toHaveAttribute('data-selected', 'true');
     expectHooksMatchSpec(container, 'CARD', { slots: ['checkbox'] });
 
-    const selected = () => [...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort();
+    const selected = () =>
+      keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]).map(String).sort();
     await userEvent.click(htmlElement(checkboxes[0]));
     expect(selected()).toEqual(['lisbon', 'oslo']);
     expect(rows[0]?.querySelector('.ui-card')).toHaveAttribute('data-selected', 'true');

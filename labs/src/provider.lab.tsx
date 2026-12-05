@@ -2,7 +2,7 @@ import type { GlyphComponentProps } from '../../src/core/glyphs.js';
 import * as languages from '../../src/core/locales/index.js';
 import { Glyph, UiProvider, useUiStrings } from '../../src/core/provider.js';
 import type { UiStrings } from '../../src/core/strings.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { glyphCatalog, glyphNames } from './glyph-catalog.js';
 import { ProviderClock } from './provider-clock-cases.js';
 import { PersistenceLifecycle, RoutedLinks } from './provider-host-cases.js';
@@ -19,7 +19,7 @@ const replacedGlyphs = Object.fromEntries(glyphNames.map((name) => [name, Square
 
 const languageLocales = { en: 'en-US', fr: 'fr-FR', es: 'es-ES', ja: 'ja-JP' } as const;
 
-const languageNames = Object.keys(languageLocales) as Array<keyof typeof languageLocales>;
+const languageNames = namesOf(languageLocales);
 
 // Arguments for strings that are functions; anything not listed is shown for a count of 3.
 const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
@@ -153,7 +153,7 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   removedFromMessage: ['Ana Lopez'],
 };
 
-const stringNames = Object.keys(languages.en) as Array<keyof UiStrings>;
+const stringNames = namesOf(languages.en);
 
 function SquareGlyph(props: GlyphComponentProps) {
   return (
@@ -166,6 +166,7 @@ function SquareGlyph(props: GlyphComponentProps) {
 function sampleString(strings: UiStrings, name: keyof UiStrings): string {
   const value = strings[name];
   if (typeof value !== 'function') return value;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every function string takes its sample arguments, which sampleArguments holds by string name
   return (value as (...values: readonly unknown[]) => string)(...(sampleArguments[name] ?? [3]));
 }
 

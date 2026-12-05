@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createFrameRealm } from '../../test/frame-realm.js';
 import * as core from '../core/index.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
 
@@ -181,9 +182,7 @@ describe('copyRichText', () => {
 
 /** A same-origin frame: a second window and document, as a popup rendered through a portal. */
 function openFrame() {
-  const frame = document.createElement('iframe');
-  document.body.append(frame);
-  const view = frame.contentWindow as Window & typeof globalThis;
+  const view = createFrameRealm();
   const button = view.document.createElement('button');
   view.document.body.append(button);
   return { view, button };
@@ -265,19 +264,13 @@ describe('copyImage', () => {
   });
 
   it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
-    try {
-      const view = frame.contentWindow as Window & typeof globalThis;
-      const image = new view.Blob(['image'], { type: 'image/webp' });
-      const write = vi.fn(async () => undefined);
-      await expect(copyImage(image, { clipboard: { write }, ClipboardItem: Item })).resolves.toBe(
-        true,
-      );
-      expect(write).toHaveBeenCalledWith([new Item({ 'image/webp': expect.any(Promise) })]);
-    } finally {
-      frame.remove();
-    }
+    const view = createFrameRealm();
+    const image = new view.Blob(['image'], { type: 'image/webp' });
+    const write = vi.fn(async () => undefined);
+    await expect(copyImage(image, { clipboard: { write }, ClipboardItem: Item })).resolves.toBe(
+      true,
+    );
+    expect(write).toHaveBeenCalledWith([new Item({ 'image/webp': expect.any(Promise) })]);
   });
 
   it('UIC-CLIPBOARD-1.7 resolves false if the image for a sized copy fails', async () => {

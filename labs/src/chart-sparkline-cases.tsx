@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Sparkline } from '../../src/components/chart/index.js';
 import { createLinearScale } from '../../src/utils/linear-scale.js';
 import { createTimeScale } from '../../src/utils/time-scale.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { RandomTrace } from './random-trace.js';
 
 const series = {
@@ -28,7 +28,7 @@ const edgeDomains = {
 function ScaleEdges() {
   return (
     <StateMatrix
-      axes={{ domain: Object.keys(edgeDomains) as Array<keyof typeof edgeDomains> }}
+      axes={{ domain: namesOf(edgeDomains) }}
       render={({ domain }) => {
         const scale = createLinearScale({
           domain: edgeDomains[domain],
@@ -196,7 +196,7 @@ export function ChartSparklineCases() {
         <StateMatrix
           axes={{
             variant: ['line', 'area'],
-            markers: Object.keys(markerSets) as Array<keyof typeof markerSets>,
+            markers: namesOf(markerSets),
           }}
           render={({ variant, markers }) => (
             <Sparkline
@@ -214,7 +214,7 @@ export function ChartSparklineCases() {
       >
         <StateMatrix
           axes={{
-            shape: [...(Object.keys(series) as Array<keyof typeof series>), 'gaps', 'empty'],
+            shape: [...namesOf(series), 'gaps', 'empty'],
           }}
           render={({ shape }) => (
             <Sparkline
@@ -232,7 +232,7 @@ export function ChartSparklineCases() {
       >
         <StateMatrix
           axes={{
-            shape: Object.keys(sparse) as Array<keyof typeof sparse>,
+            shape: namesOf(sparse),
             variant: ['line', 'area'],
           }}
           render={({ shape, variant }) => (

@@ -180,6 +180,7 @@ function frameUrl(): URL {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin frame's window is a full window realm
     const view = frame.contentWindow as Window & typeof globalThis;
     return new view.URL(sampleUrl, document.baseURI);
   } finally {

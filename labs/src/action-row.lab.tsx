@@ -21,7 +21,7 @@ import {
   SortAscendingGlyph,
   UploadGlyph,
 } from '../../src/core/glyphs.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 const states = ['default', 'selected', 'disabled', 'pending', 'with lead'] as const;
@@ -372,7 +372,7 @@ function EmptyRow() {
             label: choice.label,
           }))}
           value={lead}
-          onChange={(value) => setLead((value as LeadChoice | null) ?? 'title')}
+          onChange={(value) => setLead(readChoice(namesOf(leadChoices), value, 'title'))}
         />
       </div>
       <div data-lab-case="empty-row-target">

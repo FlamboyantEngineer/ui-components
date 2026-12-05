@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -481,7 +482,7 @@ describe('TagGroup', () => {
 
   it('UIC-TAG-GROUP-2.4 controls the selection and can keep one tag selected', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <TagGroup
         aria-label="Basket"
@@ -499,7 +500,7 @@ describe('TagGroup', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
     expect(tag('Pear')).toHaveAttribute('aria-selected', 'true');
     await user.click(tag('Apple'));
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<Key>)]).toEqual(['apple']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['apple']);
     expect(tag('Pear')).toHaveAttribute('aria-selected', 'true');
   });
 });

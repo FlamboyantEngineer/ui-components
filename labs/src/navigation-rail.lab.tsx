@@ -11,7 +11,7 @@ import { NavigationRail } from '../../src/components/navigation-rail/navigation-
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { FolderGlyph, UsersGlyph } from '../../src/core/glyphs.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import {
   type KitchenPage,
   kitchenPages,
@@ -84,8 +84,9 @@ function CollapsedMidDrag() {
       style={{ display: 'flex', height: 360 }}
       data-lab-demo="collapsed-mid-drag"
       onPointerDownCapture={(event) => {
-        const target = event.target as HTMLElement;
-        if (target.closest('[role="separator"]')) window.setTimeout(() => setCollapsed(true), 1000);
+        const { target } = event;
+        if (target instanceof Element && target.closest('[role="separator"]'))
+          window.setTimeout(() => setCollapsed(true), 1000);
       }}
     >
       <KitchenRail
@@ -131,7 +132,7 @@ function BoundedRail() {
           ]}
           value={range}
           onChange={(value) => {
-            setRange((value as Bounds | null) ?? 'narrow');
+            setRange(readChoice(namesOf(bounds), value, 'narrow'));
             setWidth(null);
           }}
         />

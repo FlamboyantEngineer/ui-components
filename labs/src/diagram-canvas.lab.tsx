@@ -12,7 +12,7 @@ import {
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { ControlledSelection, GridAndViewport, RouteHelper } from './diagram-canvas-cases.js';
 
 interface Part {
@@ -233,7 +233,7 @@ function Plant() {
         aria-label="Routing"
         options={routings.map((value) => ({ value, label: value }))}
         value={routing}
-        onChange={(value) => setRouting((value as DiagramEdgeRouting | null) ?? 'bezier')}
+        onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"
       />
       <label>
@@ -519,7 +519,7 @@ function StateMachine() {
         aria-label="State routing"
         options={routings.map((value) => ({ value, label: value }))}
         value={routing}
-        onChange={(value) => setRouting((value as DiagramEdgeRouting | null) ?? 'bezier')}
+        onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"
       />
       <DiagramCanvas

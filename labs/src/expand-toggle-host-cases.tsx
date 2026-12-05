@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useState } from 'react';
 import { ExpandToggle } from '../../src/components/expand-toggle/expand-toggle.js';
 import { FolderGlyph } from '../../src/core/glyphs.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const glyphs = {
   chevron: undefined,
@@ -106,7 +106,7 @@ export function ExpandToggleHostCases() {
       >
         <StateMatrix
           axes={{
-            icon: Object.keys(glyphs) as (keyof typeof glyphs)[],
+            icon: namesOf(glyphs),
             state: ['collapsed', 'expanded'],
           }}
           render={({ icon, state }) => (

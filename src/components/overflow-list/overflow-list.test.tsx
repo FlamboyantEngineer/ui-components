@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import { stubTextLayout } from '../../../test/overflow-fixtures.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { resolveOverflowCount } from '../../utils/overflow-measure.js';
@@ -18,7 +19,7 @@ class FakeObserver implements ResizeObserver {
   unobserve(): void {}
   disconnect(): void {}
   report(target: Element): void {
-    this.callback([{ target } as ResizeObserverEntry], this);
+    this.callback([resizeEntry(target)], this);
   }
 }
 

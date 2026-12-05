@@ -60,9 +60,11 @@ export function StateMatrix<const A extends Axes>({ axes, render, caption }: Sta
               <th scope="row">{Object.values(row).join(' · ') || '—'}</th>
               {columnValues.map((value) => {
                 const cell = { ...row, [columnName]: value };
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cell holds one value from every axis, as the row product and the column value build it
+                const content = render(cell as MatrixCell<A>);
                 return (
                   <td key={value} data-lab-cell={formatCellId(cell)}>
-                    <Fragment>{render(cell as MatrixCell<A>)}</Fragment>
+                    <Fragment>{content}</Fragment>
                   </td>
                 );
               })}

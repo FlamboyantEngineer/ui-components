@@ -25,7 +25,7 @@ import {
   LockGlyph,
 } from '../../src/core/glyphs.js';
 import { describeModelChoice, labEfforts, labModels } from './chat-model-samples.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 import { createLabComposerMenu } from './message-composer-menu-cases.js';
 
 export const labApprovalModes: MessageComposerSelectOption[] = [
@@ -132,7 +132,7 @@ function ControlRows() {
   const [sent, setSent] = useState('nothing');
   return (
     <>
-      {(Object.keys(widths) as Array<keyof typeof widths>).map((width) => (
+      {namesOf(widths).map((width) => (
         <div
           key={width}
           data-lab-row={width}

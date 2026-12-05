@@ -72,6 +72,7 @@ const agUiMappers: AgUiMappers = {
 export async function* fromAgUi(events: AsyncIterable<AgUiEvent>): AsyncGenerator<ChatStreamEvent> {
   const state: AgUiState = { calls: new Map(), thinking: 0 };
   for await (const event of events) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each mapper is keyed by the event type it reads, so the looked-up mapper accepts this event
     const map = agUiMappers[event.type] as
       ((event: AgUiEvent, state: AgUiState) => ChatStreamEvent | undefined) | undefined;
     const mapped = map?.(event, state);

@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { ScrollRegion } from '../../src/components/scroll-region/scroll-region.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 
 const fruit = [
   'Apples',
@@ -62,7 +62,7 @@ function HideDelayDemo() {
           options={Object.keys(delays).map((value) => ({ value, label: value }))}
           value={delay}
           onChange={(value) => {
-            setDelay((value as Delay | null) ?? '600 ms');
+            setDelay(readChoice(namesOf(delays), value, '600 ms'));
             setLog([]);
           }}
         />

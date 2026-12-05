@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { MergeView, type MergeViewResult } from '../../src/components/merge-view/merge-view.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const base = [
@@ -73,7 +73,7 @@ const contents = {
   clean: ['one\ntwo\nthree', 'one\nTWO\nthree', 'one\ntwo\nthree\nfour'],
   identical: ['one\ntwo', 'one\ntwo', 'one\ntwo'],
 } as const;
-const contentNames = Object.keys(contents) as Array<keyof typeof contents>;
+const contentNames = namesOf(contents);
 const insertedSection = Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n');
 
 function Output({ name, value }: { name: string; value: string }) {

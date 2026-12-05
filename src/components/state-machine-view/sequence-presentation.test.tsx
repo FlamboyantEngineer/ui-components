@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { ResizeObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   StateMachineSequence,
@@ -348,7 +349,7 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
       height: 70,
       toJSON: () => ({}),
     });
-    act(() => observers.forEach(({ callback }) => callback([], {} as ResizeObserver)));
+    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
     expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
     const content = requireDefined(
       container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
@@ -357,7 +358,7 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
     unmount();
     expect(observers.length).toBeGreaterThan(0);
     expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
-    act(() => observers.forEach(({ callback }) => callback([], {} as ResizeObserver)));
+    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
   } finally {
     vi.unstubAllGlobals();
   }

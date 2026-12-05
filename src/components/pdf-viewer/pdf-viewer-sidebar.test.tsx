@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import {
   createEngine,
   holdDestinations,
@@ -52,11 +53,7 @@ function stubObservers() {
     'ResizeObserver',
     vi.fn(function (callback: ResizeObserverCallback) {
       return {
-        observe: (target: Element) =>
-          callback(
-            [{ target, contentRect: { width: 96, height: 0 } } as unknown as ResizeObserverEntry],
-            {} as never,
-          ),
+        observe: (target: Element) => callback([resizeEntry(target, { width: 96 })], {} as never),
         unobserve: vi.fn(),
         disconnect: vi.fn(),
       };

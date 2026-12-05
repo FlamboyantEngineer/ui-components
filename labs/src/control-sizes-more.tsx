@@ -68,9 +68,7 @@ export function PinCellGeometry() {
           <div
             data-lab-pin-sample={setting}
             style={{
-              ...(setting === 'md at 40 pixels'
-                ? ({ '--ref-control-height-md': '40px' } as CSSProperties)
-                : {}),
+              ...(setting === 'md at 40 pixels' ? { '--ref-control-height-md': '40px' } : {}),
               ...(setting === 'large type' ? { fontSize: 24, lineHeight: 2 } : {}),
               ...(setting === 'narrow column' ? { width: 90 } : {}),
             }}

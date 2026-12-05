@@ -22,8 +22,9 @@ import {
 } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { ControlledCollapse, DefaultCollapsedLanes } from './board-collapse-cases.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { TypedBoard } from './collection-identity-cases.js';
+import { requireDefined } from './require-defined.js';
 import { RowMenu } from './row-menu.js';
 
 interface Task {
@@ -98,7 +99,7 @@ const states = {
   'collapsed long title': {
     items: tasks,
     columns: [
-      columns[0] as BoardColumn,
+      requireDefined(columns[0]),
       { id: 'doing', title: 'Waiting for parts from the hardware store', limit: 2 },
     ],
   },
@@ -115,7 +116,7 @@ function applyColumnAction(items: readonly Task[], column: BoardColumn, action: 
   const sorted = items
     .filter((task) => task.column === column.id)
     .sort((a, b) => a.title.localeCompare(b.title));
-  return items.map((task) => (task.column === column.id ? (sorted.shift() as Task) : task));
+  return items.map((task) => (task.column === column.id ? requireDefined(sorted.shift()) : task));
 }
 
 function ColumnActions({
@@ -247,7 +248,7 @@ function LongBoard() {
       </Button>
       <Board
         aria-label="Inventory"
-        columns={[columns[0] as BoardColumn, columns[3] as BoardColumn]}
+        columns={[requireDefined(columns[0]), requireDefined(columns[3])]}
         items={items}
         getColumn={getColumn}
         getTextValue={getTextValue}
@@ -390,7 +391,7 @@ mountLab(
       description="Columns with cards and drag handles, each card as wide as its column header, scrolling sideways under an overlay thumb when the page is narrow, empty cells, a column over its limit, and collapsed columns: one compressed to its icon, and one without an icon that keeps its chevron. A collapsed toggle shows its column's title and count in a tooltip."
     >
       <StateMatrix
-        axes={{ state: Object.keys(states) as Array<keyof typeof states> }}
+        axes={{ state: namesOf(states) }}
         render={({ state }) => (
           <div style={frame}>
             <Board

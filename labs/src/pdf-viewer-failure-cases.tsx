@@ -26,6 +26,7 @@ function failFirstDrawing(document: PdfjsDocument) {
         promise: Promise.reject(new Error('The page cannot be drawn.')),
         cancel() {},
       };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the viewer reads only the task's promise and cancel, which this failing task supplies
       return failed as unknown as ReturnType<typeof render>;
     };
     return page;

@@ -3,11 +3,13 @@ import { Badge } from '../../src/components/badge/badge.js';
 import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { useOverflowItems } from '../../src/utils/index.js';
+import { namesOf, readChoice } from './chrome/index.js';
 
 const labels = ['Inbox', 'Drafts', 'Sent', 'Archive', 'Spam', 'Trash'];
 const widths = { wide: 560, medium: 300, narrow: 150 } as const;
 type Width = keyof typeof widths;
-type Layout = 'direct' | 'placed' | 'nested';
+const layouts = ['direct', 'placed', 'nested'] as const;
+type Layout = (typeof layouts)[number];
 
 interface RowOptions {
   pinned: string;
@@ -130,7 +132,7 @@ export function OverflowItemsHost() {
           sizing="content"
           options={Object.keys(widths).map((value) => ({ value, label: value }))}
           value={width}
-          onChange={(value) => setWidth((value as Width | null) ?? 'medium')}
+          onChange={(value) => setWidth(readChoice(namesOf(widths), value, 'medium'))}
         />
         <SegmentedChoice
           aria-label="Layout"
@@ -141,7 +143,7 @@ export function OverflowItemsHost() {
             { value: 'nested', label: 'Nested list' },
           ]}
           value={layout}
-          onChange={(value) => setLayout((value as Layout | null) ?? 'direct')}
+          onChange={(value) => setLayout(readChoice(layouts, value, 'direct'))}
         />
         <SegmentedChoice
           aria-label="Pinned item"

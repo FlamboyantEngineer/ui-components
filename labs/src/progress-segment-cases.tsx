@@ -42,6 +42,7 @@ function edgeUnits(option: string): ProgressSegment[] {
   if (option !== 'invalid') return partial;
   return partial.map((unit, index) => {
     if (index === 3) return { ...unit, state: 'current' };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the case shows how the meter treats a state a host sends that the type does not list
     if (index === 4) return { ...unit, state: 'unknown' as ProgressSegmentState };
     return unit;
   });

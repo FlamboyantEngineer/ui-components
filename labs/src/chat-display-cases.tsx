@@ -13,7 +13,7 @@ import { Choice, ChoiceGroup } from '../../src/components/choice-group/choice-gr
 import { Cluster, Stack } from '../../src/components/layout/layout.js';
 import { agents } from './chat-agent.js';
 import { assistantPeople, plannerId, readerId, textMessage } from './chat-samples.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf, readChoice } from './chrome/index.js';
 
 const cafeSource: ChatSource = {
   id: 'cafes',
@@ -114,7 +114,7 @@ function TimePlacementChoice({
       label={label}
       orientation="horizontal"
       value={value}
-      onChange={(next) => onChange((next ?? value) as ChatMessageTimePlacement)}
+      onChange={(next) => onChange(readChoice(namesOf(timePlacements), next, value))}
     >
       {Object.entries(timePlacements).map(([placement, placementLabel]) => (
         <Choice key={placement} value={placement}>

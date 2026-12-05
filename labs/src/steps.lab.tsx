@@ -9,7 +9,7 @@ import {
   UsersGlyph,
 } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
 const importSteps: StepsItem[] = [
@@ -134,7 +134,7 @@ mountLab(
         axes={{
           steps: ['4', '6', '8'],
           density: ['default', 'compact'],
-          width: Object.keys(narrowWidths) as Array<keyof typeof narrowWidths>,
+          width: namesOf(narrowWidths),
         }}
         render={({ steps, density, width }) => (
           <div style={{ width: narrowWidths[width] }} data-lab-width={width}>

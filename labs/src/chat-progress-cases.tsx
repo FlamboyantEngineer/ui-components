@@ -12,7 +12,7 @@ import { Choice, ChoiceGroup } from '../../src/components/choice-group/choice-gr
 import { Stack } from '../../src/components/layout/layout.js';
 import { agentTiming, sleep, streamText } from './chat-agent-stream.js';
 import { assistantPeople, plannerId, readerId } from './chat-samples.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 
 /** Thinks, then answers slowly, so there is time to queue and steer. */
 const slowAnswer: ChatSendFunction = async function* (messages, { signal }) {
@@ -74,7 +74,8 @@ function Options<T extends string>(props: {
       orientation="horizontal"
       value={props.value}
       onChange={(value) => {
-        if (value !== null) props.onChange(value as T);
+        const choice = namesOf(props.choices).find((name) => name === value);
+        if (choice !== undefined) props.onChange(choice);
       }}
     >
       {Object.entries<ReactNode>(props.choices).map(([value, label]) => (

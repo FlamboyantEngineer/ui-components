@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { parseSvgMarkup, SvgMarkup, type SvgNode } from '../../src/components/svg-markup/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 
 const sources = {
   drawing:
@@ -14,7 +14,6 @@ const sources = {
     '<svg viewBox="0 0 48 48" onload="steal()"><script>steal()</script><a href="https://example.com"><rect width="48" height="48" fill="#f4a261"/></a><image href="https://example.com/track.png"/></svg>',
   'not svg': '<p>No drawing here</p>',
 } as const;
-type SourceName = keyof typeof sources;
 
 /** One line per node: the tag with its attributes, or the text, indented by depth. */
 function describeNodes(nodes: readonly SvgNode[], depth = 0): string[] {
@@ -36,7 +35,7 @@ function ParseInspector() {
   return (
     <div data-lab-demo="parse">
       <div role="group" aria-label="Sample sources">
-        {(Object.keys(sources) as SourceName[]).map((name) => (
+        {namesOf(sources).map((name) => (
           <Button
             key={name}
             size="sm"

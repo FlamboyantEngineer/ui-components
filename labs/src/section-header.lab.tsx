@@ -5,8 +5,10 @@ import {
   Section,
   SectionHeader,
 } from '../../src/components/section-header/section-header.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { SectionHeaderHostCases } from './section-header-host-cases.js';
+
+const headingLevels = { '3': 3, '4': 4, '5': 5, '6': 6 } as const;
 
 /** A section that becomes collapsible on request, as after measuring space or loading preferences. */
 function CollapsibleOnDemand() {
@@ -102,13 +104,13 @@ mountLab(
       description="The same header at each heading level; the presentation does not change."
     >
       <StateMatrix
-        axes={{ headingLevel: ['3', '4', '5', '6'], column: ['320px'] }}
+        axes={{ headingLevel: namesOf(headingLevels), column: ['320px'] }}
         render={({ headingLevel }) => (
           <div style={column(320)}>
             <SectionHeader
               title={`Level ${headingLevel}`}
               description="Supporting text"
-              headingLevel={Number(headingLevel) as 3 | 4 | 5 | 6}
+              headingLevel={headingLevels[headingLevel]}
             />
           </div>
         )}
