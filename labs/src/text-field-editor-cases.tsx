@@ -141,9 +141,11 @@ export function MultilineEditorBridge() {
         textAreaRef={textAreaRef}
         controlProps={{
           onBeforeInput: (event) => {
+            // React passes Chromium's textInput event here, not an InputEvent: read its text.
             const { nativeEvent } = event;
-            const data = nativeEvent instanceof InputEvent ? nativeEvent.data : null;
-            log(`beforeinput ${data ?? ''}`.trim());
+            const data =
+              'data' in nativeEvent && typeof nativeEvent.data === 'string' ? nativeEvent.data : '';
+            log(`beforeinput ${data}`.trim());
           },
           onCompositionStart: () => log('compositionstart'),
           onCompositionUpdate: (event) => log(`compositionupdate ${event.data}`),
