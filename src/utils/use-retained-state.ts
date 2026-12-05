@@ -47,13 +47,19 @@ export function useRetainedState<T>(
 }
 
 /** Discards settled interaction state without discarding state on a virtual unmount. */
+/** The keys a reset signature lists, read back from its JSON. */
+function keysOf(signature: string): string[] {
+  const parsed: unknown = JSON.parse(signature);
+  return Array.isArray(parsed) ? parsed.filter((key) => typeof key === 'string') : [];
+}
+
 export function useRetainedStateReset(keys: readonly string[], resets: boolean): void {
   const store = use(RetainedStateContext);
   const signature = JSON.stringify(keys);
   useEffect(() => {
     if (!resets || !store) return;
     const next = new Map(store.get());
-    for (const key of JSON.parse(signature) as string[]) next.delete(key);
+    for (const key of keysOf(signature)) next.delete(key);
     store.set(next);
   }, [store, signature, resets]);
 }

@@ -253,8 +253,10 @@ function write(path, text) {
 function freePort() {
   return new Promise((done) => {
     const probe = createServer().listen(0, () => {
-      const { port } = /** @type {import('node:net').AddressInfo} */ (probe.address());
-      probe.close(() => done(port));
+      const address = probe.address();
+      if (address === null || typeof address === 'string')
+        throw new Error('The probe took no port.');
+      probe.close(() => done(address.port));
     });
   });
 }

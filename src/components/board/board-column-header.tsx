@@ -144,7 +144,7 @@ export function BoardColumnHeader(props: BoardColumnHeaderProps) {
     if (!step || !isMoveChord(event)) return;
     event.preventDefault();
     event.stopPropagation();
-    onStep(columnKey, direction === 'rtl' ? (-step as -1 | 1) : step);
+    onStep(columnKey, direction === 'rtl' ? (step === 1 ? -1 : 1) : step);
   };
   const data = {
     keyIdentity: toKeyIdentity(columnKey),

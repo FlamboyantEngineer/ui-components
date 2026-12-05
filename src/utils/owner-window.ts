@@ -1,4 +1,4 @@
-import { isShadowRoot } from './is-element.js';
+import { isDocument, isShadowRoot } from './is-element.js';
 // The document and window a node belongs to. A component rendered into a same-origin frame or a
 // popup window (through a portal host) listens, looks up and measures there, not in the script's
 // own window.
@@ -6,7 +6,7 @@ import { isShadowRoot } from './is-element.js';
 /** The document `node` belongs to, or the script's own document without a node. */
 export function getOwnerDocument(node: Node | null | undefined): Document {
   if (!node) return document;
-  return node.nodeType === 9 ? (node as Document) : (node.ownerDocument ?? document);
+  return isDocument(node) ? node : (node.ownerDocument ?? document);
 }
 
 /**

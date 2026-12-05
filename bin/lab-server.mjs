@@ -119,10 +119,13 @@ export async function listenLabServer({
     try {
       server.listen(candidate, host);
       await once(server, 'listening');
-      const { port: bound } = /** @type {import('node:net').AddressInfo} */ (server.address());
+      const address = server.address();
+      if (address === null || typeof address === 'string')
+        throw new Error('The server took no port.');
+      const bound = address.port;
       return { server, url: `http://${isIPv6(host) ? `[${host}]` : host}:${bound}/` };
     } catch (error) {
-      const busy = /** @type {NodeJS.ErrnoException} */ (error).code === 'EADDRINUSE';
+      const busy = error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
       if (!busy || candidate >= last) throw error;
     }
   }
