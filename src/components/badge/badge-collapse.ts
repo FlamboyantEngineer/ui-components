@@ -138,6 +138,12 @@ function CollapseWatch({
   return null;
 }
 
+/** Whether the badge shows collapsed, and the element that watches its label while it can. */
+interface BadgeCollapseState {
+  isCollapsed: boolean;
+  watch: ReactElement | null;
+}
+
 /**
  * Whether a label badge has collapsed to a dot, and the element that measures it: nothing while
  * its label fits (UIC-BADGE-1.10), `CollapseWatch` once it is cut. The badge renders the element.
@@ -145,7 +151,7 @@ function CollapseWatch({
 export function useBadgeCollapse(
   labelRef: RefObject<HTMLElement | null>,
   collapse: BadgeCollapse,
-): { isCollapsed: boolean; watch: ReactElement | null } {
+): BadgeCollapseState {
   const isCut = useIsLabelCut(labelRef, collapse);
   const [isCollapsed, setCollapsed] = useState(false);
   return {

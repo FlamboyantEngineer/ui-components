@@ -26,7 +26,7 @@ import { composedDataSlot, mergeClassNames } from './hooks.js';
 import { en } from './locales/index.js';
 import { DEFAULT_LOCALE, formatMessage, type MessageValues } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
-import { createMemoryStorage, type UiStorage } from './storage.js';
+import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
 import { compileStrings, getDefaultStrings, type UiMessages, type UiStrings } from './strings.js';
 
 /** Props a link renderer receives. It must render an element that navigates to `href`. */
@@ -398,7 +398,7 @@ export function usePersistentState<T>(
   const storage = key === undefined || !isClient ? undefined : adapter;
   // Plain state does not belong to an adapter; persisted state belongs to both adapter and key. The
   // stored text read comes along, so a later read can tell whether the store changed since.
-  const read = (): { value: T; raw: string | null } => {
+  const read = (): StoredRead<T> => {
     const fallback = () =>
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
       typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;

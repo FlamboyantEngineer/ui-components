@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -81,16 +82,11 @@ describe('CommentComposer', () => {
 
   it('UIC-COMMENT-COMPOSER-1.3 stays pending while a submit settles and keeps the draft on failure', async () => {
     const user = userEvent.setup();
-    let settle: { resolve: () => void; reject: () => void } = {
-      resolve: () => {},
-      reject: () => {},
-    };
-    const onSubmit = vi.fn(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          settle = { resolve, reject: () => reject(new Error('offline')) };
-        }),
-    );
+    let settle = deferred();
+    const onSubmit = vi.fn(() => {
+      settle = deferred();
+      return settle.promise;
+    });
     const { container } = render(<CommentComposer onSubmit={onSubmit} />);
     const box = screen.getByRole('textbox');
     await user.type(box, 'Figs');
@@ -100,7 +96,7 @@ describe('CommentComposer', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    await act(async () => settle.reject());
+    await act(async () => settle.reject(new Error('offline')));
     expect(root).not.toHaveAttribute('data-pending');
     expect(box).toHaveValue('Figs');
     await user.click(screen.getByRole('button', { name: 'Comment' }));

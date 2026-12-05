@@ -6,7 +6,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { beforeAll } from 'vitest';
 import {
   type RichTextDocument,
@@ -94,7 +94,7 @@ export function renderEditor(props: Partial<RichTextEditorProps> = {}) {
 }
 
 /** The editor's view, as `ViewProbe` (rendered among the editor's children) last saw it. */
-export const editorView: { current: EditorView | null } = { current: null };
+export const editorView = createRef<EditorView>();
 
 /** Records the editor's view in `editorView`, so a test can set the selection. */
 export function ViewProbe() {

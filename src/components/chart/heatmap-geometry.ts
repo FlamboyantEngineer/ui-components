@@ -139,11 +139,14 @@ export function resolveHeatmapScale(
   return { axis, levels };
 }
 
+/** A value's color level and, past the scale's ends, which end it is beyond. */
+interface HeatmapLevel {
+  level: number;
+  outlier: 'low' | 'high' | undefined;
+}
+
 /** A value's level, and whether it lies beyond the bounds. */
-export function toLevel(
-  value: number,
-  scale: HeatmapScale,
-): { level: number; outlier: 'low' | 'high' | undefined } {
+export function toLevel(value: number, scale: HeatmapScale): HeatmapLevel {
   const [low, high] = scale.axis.domain;
   const outlier = value < low ? 'low' : value > high ? 'high' : undefined;
   if (value <= low) return { level: 0, outlier };

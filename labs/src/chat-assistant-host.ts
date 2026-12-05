@@ -14,11 +14,17 @@ export function useCallbackLog() {
   return [log, (line: string) => setLog((lines) => [...lines.slice(-5), line])] as const;
 }
 
+/** The model picker's props and the choice it shows, as the composer sends it. */
+interface LabModelChoice {
+  modelPicker: ChatModelPickerProps;
+  choice: string;
+}
+
 /**
  * The model picker's choice, controlled, and its words for the reply to name: the host reads the
  * picker's current choice when the reader sends.
  */
-export function useLabModelChoice(): { modelPicker: ChatModelPickerProps; choice: string } {
+export function useLabModelChoice(): LabModelChoice {
   const [model, setModel] = useState('balanced');
   const [effort, setEffort] = useState('medium');
   return {
