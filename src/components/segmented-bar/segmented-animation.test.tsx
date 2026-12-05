@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -41,7 +42,7 @@ function pendingAnimation() {
   });
   const read = vi
     .spyOn(Element.prototype, 'getAnimations')
-    .mockReturnValue([{ finished } as unknown as Animation]);
+    .mockReturnValue([new AnimationStub({ finished })]);
   return { finish, cancel, read };
 }
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../test/animations.js';
 import { listAnimations } from './list-animations.js';
 
 describe('listAnimations', () => {
@@ -16,7 +17,7 @@ describe('listAnimations', () => {
 
   it('UIC-ENTER-EXIT-1.3 lists the running animations where the API exists', () => {
     const element = document.createElement('div');
-    const running = [{ playState: 'running' }] as unknown as Animation[];
+    const running = [new AnimationStub()];
     Object.defineProperty(element, 'getAnimations', { value: () => running });
     expect(listAnimations(element)).toBe(running);
   });
