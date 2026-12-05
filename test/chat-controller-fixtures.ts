@@ -22,7 +22,7 @@ export interface TestStream {
 function createTestStream(messages: readonly ChatMessageData[], context: ChatSendContext) {
   const pending: ChatStreamEvent[] = [];
   let isDone = false;
-  let wake = () => {};
+  let wake: (() => void) | undefined;
   async function* iterate() {
     for (;;) {
       const next = pending.shift();
@@ -39,11 +39,11 @@ function createTestStream(messages: readonly ChatMessageData[], context: ChatSen
     context,
     push: (...events) => {
       pending.push(...events);
-      wake();
+      wake?.();
     },
     end: () => {
       isDone = true;
-      wake();
+      wake?.();
     },
   };
   context.signal.addEventListener('abort', stream.end);

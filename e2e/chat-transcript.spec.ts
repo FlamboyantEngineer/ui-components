@@ -642,9 +642,10 @@ const frameOf = (target: Locator) =>
       padding: getComputedStyle(viewport).paddingTop,
     };
   });
-test.describe('Chat Transcript lab: embedded in a panel', () => {
-  const transcript = (page: Page, name: string) => page.locator(`[data-lab-transcript="${name}"]`);
+const transcriptNamed = (page: Page, name: string) =>
+  page.locator(`[data-lab-transcript="${name}"]`);
 
+test.describe('Chat Transcript lab: embedded in a panel', () => {
   test('UIC-CHAT-TRANSCRIPT-1.7 drops the frame when embedded and keeps the transcript behaviour', async ({
     page,
     lab,
@@ -652,8 +653,8 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
     for (const theme of ['light', 'dark']) {
       await lab.open('chat-transcript', { theme });
       for (const width of ['narrow', 'wide']) {
-        const framed = transcript(page, `framed-${width}`);
-        const embedded = transcript(page, `embedded-${width}`);
+        const framed = transcriptNamed(page, `framed-${width}`);
+        const embedded = transcriptNamed(page, `embedded-${width}`);
         await expect(framed).toHaveAttribute('data-presentation', 'framed');
         await expect(embedded).toHaveAttribute('data-presentation', 'embedded');
         const framedStyle = await frameOf(framed);
@@ -680,7 +681,7 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
       }
       await lab.expectAccessible('[data-lab-section="Embedded in a panel"]');
     }
-    const embedded = transcript(page, 'embedded-wide');
+    const embedded = transcriptNamed(page, 'embedded-wide');
     const viewport = embedded.locator('.ui-scroll-region__viewport');
     const distanceToBottom = () =>
       viewport.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);

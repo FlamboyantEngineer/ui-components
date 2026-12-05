@@ -95,6 +95,14 @@ function readScrollTop(element: Element): number {
   return scrollTops.get(element) ?? 0;
 }
 
+/** Where the fake layout puts an element, relative to the viewport. */
+function fakeBoundingRect(this: Element) {
+  if (isViewport(this)) return rect(0, current().viewportHeight);
+  const position = contentTop(this);
+  if (!position) return rect(0, 0);
+  return rect(position.top - htmlElement(position.viewport).scrollTop, heightOf(this));
+}
+
 /** Installs the fake layout on the element prototypes; undo it with `uninstallTranscriptLayout`. */
 export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): TranscriptLayout {
   layout = {
@@ -132,12 +140,7 @@ export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): 
       scrollTops.set(this, Math.min(Math.max(0, Math.round(value)), range));
     },
   });
-  Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element) {
-    if (isViewport(this)) return rect(0, current().viewportHeight);
-    const position = contentTop(this);
-    if (!position) return rect(0, 0);
-    return rect(position.top - htmlElement(position.viewport).scrollTop, heightOf(this));
-  };
+  Element.prototype.getBoundingClientRect = fakeBoundingRect;
   // Observers notice size changes only when a test says the layout changed (`resizeContent`).
   Object.assign(window, {
     ResizeObserver: class {

@@ -48,6 +48,26 @@ function PageForm({
     </Form>
   );
 }
+function ServerErrorsForm() {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  return (
+    <Form
+      aria-label="Sign up"
+      validationBehavior="aria"
+      validationErrors={errors}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setErrors({ email: 'This address is taken.', newsletter: 'Not available here.' });
+      }}
+    >
+      <TextField label="Email" name="email" defaultValue="ada@example.com" />
+      <TextField label="City" name="city" defaultValue="Oslo" />
+      <BooleanField label="Newsletter" name="newsletter" variant="switch" defaultValue={false} />
+      <button type="submit">Send</button>
+    </Form>
+  );
+}
+
 describe('Form', () => {
   it('UIC-FORM-1.1 renders a form with its hooks and props', () => {
     const { container } = render(
@@ -124,31 +144,7 @@ describe('Form', () => {
 
   it('UIC-FORM-1.3 shows external errors on the fields they name until the value changes', async () => {
     const user = userEvent.setup();
-    function ServerForm() {
-      const [errors, setErrors] = useState<Record<string, string>>({});
-      return (
-        <Form
-          aria-label="Sign up"
-          validationBehavior="aria"
-          validationErrors={errors}
-          onSubmit={(event) => {
-            event.preventDefault();
-            setErrors({ email: 'This address is taken.', newsletter: 'Not available here.' });
-          }}
-        >
-          <TextField label="Email" name="email" defaultValue="ada@example.com" />
-          <TextField label="City" name="city" defaultValue="Oslo" />
-          <BooleanField
-            label="Newsletter"
-            name="newsletter"
-            variant="switch"
-            defaultValue={false}
-          />
-          <button type="submit">Send</button>
-        </Form>
-      );
-    }
-    render(<ServerForm />);
+    render(<ServerErrorsForm />);
     await user.click(screen.getByRole('button', { name: 'Send' }));
     const email = screen.getByRole('textbox', { name: 'Email' });
     expect(email).toHaveAttribute('aria-invalid', 'true');
@@ -249,6 +245,7 @@ describe('Form', () => {
       );
       return <input ref={input} aria-label={`Item ${index}`} required />;
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe, which registers with this test's form (a JSX use the rule does not count)
     function Probes({ count }: { count: number }) {
       return (
         <Form aria-label="Items">

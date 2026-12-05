@@ -34,6 +34,7 @@ test.describe('Mini App lab', () => {
     const frame = await handle?.contentFrame();
     if (!frame) throw new Error('No mini-app frame.');
     const reach = await frame.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const attempt = (read: () => unknown) => {
         try {
           return String(read());

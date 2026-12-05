@@ -5,6 +5,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedBar, type SegmentedBarShape } from './segmented-bar.js';
+import { deferred } from '../../../test/deferred.js';
 
 class VisibilityObserver extends IntersectionObserverStub {
   static instances: VisibilityObserver[] = [];
@@ -34,16 +35,15 @@ function latestObserver() {
 }
 
 function pendingAnimation() {
-  let finish = () => {};
-  let cancel = () => {};
-  const finished = new Promise<void>((resolve, reject) => {
-    finish = resolve;
-    cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
-  });
+  const run = deferred();
   const read = vi
     .spyOn(Element.prototype, 'getAnimations')
-    .mockReturnValue([new AnimationStub({ finished })]);
-  return { finish, cancel, read };
+    .mockReturnValue([new AnimationStub({ finished: run.promise })]);
+  return {
+    finish: () => run.resolve(),
+    cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
+    read,
+  };
 }
 
 beforeEach(() => {

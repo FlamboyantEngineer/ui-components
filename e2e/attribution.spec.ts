@@ -91,6 +91,7 @@ test.describe('Attribution lab', () => {
         const avatar = root.querySelector('.ui-attribution__avatar')?.getBoundingClientRect();
         const nameNode = root.querySelector('.ui-attribution__name');
         const name = nameNode?.getBoundingClientRect();
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const charBottoms = (node: Text) =>
           Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];

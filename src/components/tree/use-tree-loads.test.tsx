@@ -6,6 +6,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tree } from './tree.js';
 import { useTreeLoads } from './use-tree-loads.js';
+import { deferred } from '../../../test/deferred.js';
 
 interface Place {
   id: string;
@@ -56,13 +57,9 @@ describe('Tree loading children', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('UIC-TREE-2.4 asks for an opened branch’s children and shows them once loaded', async () => {
-    let resolve: (children: Place[]) => void = () => {};
-    const onLoad = vi.fn(
-      () =>
-        new Promise<Place[]>((done) => {
-          resolve = done;
-        }),
-    );
+    const load = deferred<Place[]>();
+    const resolve = load.resolve;
+    const onLoad = vi.fn(() => load.promise);
     render(<Places onLoad={onLoad} />);
     expect(onLoad).not.toHaveBeenCalled();
     await userEvent.click(within(row('Europe')).getByRole('button', { name: 'Expand Europe' }));
@@ -180,6 +177,8 @@ describe('Tree loading children', () => {
 /** Lets the hook's requests start, a microtask after `load`. */
 const settled = () => act(() => Promise.resolve());
 
+const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
+
 function setup() {
   const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
   const onLoad = vi.fn(
@@ -188,7 +187,6 @@ function setup() {
         requests.push({ resolve, reject });
       }),
   );
-  const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
   const view = renderHook(({ isListed }) => useTreeLoads(onLoad, isListed), {
     initialProps: { isListed: listedWith(['branch']) },
   });

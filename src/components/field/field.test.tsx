@@ -61,6 +61,20 @@ function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
 
 const colon = () => document.querySelector('.ui-field__colon');
 
+const validateFruit = (value: string) => {
+  if (value === 'Stone') return { severity: 'error' as const, message: 'Not a fruit.' };
+  if (value === 'Lime') return { severity: 'warning' as const, message: 'Very sour.' };
+  return null;
+};
+
+const validateLength = (value: string) =>
+  value.length > 3
+    ? [
+        { severity: 'error' as const, message: 'Too long.', validity: 'tooLong' as const },
+        { severity: 'error' as const, message: 'Use capitals.' },
+      ]
+    : null;
+
 describe('Field', () => {
   it('UIC-FIELD-1.1 labels the control it renders and focuses it from the label', async () => {
     const user = userEvent.setup();
@@ -284,13 +298,12 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-3.2 UIC-FIELD-3.3 publishes each status with its message and control ARIA', () => {
-    const validate = (value: string) => {
-      if (value === 'Stone') return { severity: 'error' as const, message: 'Not a fruit.' };
-      if (value === 'Lime') return { severity: 'warning' as const, message: 'Very sour.' };
-      return null;
-    };
     const { container, rerender } = render(
-      <TextField id="f" description="Any fruit" options={{ value: 'Kiwi', validate }} />,
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Kiwi', validate: validateFruit }}
+      />,
     );
     const input = screen.getByRole('textbox');
     const message = container.querySelector('.ui-field__message');
@@ -300,7 +313,13 @@ describe('Field', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).toHaveAttribute('aria-describedby', 'f-description');
 
-    rerender(<TextField id="f" description="Any fruit" options={{ value: 'Stone', validate }} />);
+    rerender(
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Stone', validate: validateFruit }}
+      />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'invalid');
     expect(message).toHaveTextContent('Not a fruit.');
     expect(message).toHaveAttribute('data-severity', 'error');
@@ -309,14 +328,22 @@ describe('Field', () => {
     expect(input).toHaveAttribute('aria-describedby', 'f-description f-message');
     expectHooksMatchSpec(container, 'FIELD');
 
-    rerender(<TextField id="f" description="Any fruit" options={{ value: 'Lime', validate }} />);
+    rerender(
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Lime', validate: validateFruit }}
+      />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'warning');
     expect(message).toHaveAttribute('data-severity', 'warning');
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).not.toHaveAttribute('aria-errormessage');
     expect(input).toHaveAccessibleDescription('Any fruit Very sour.');
 
-    rerender(<TextField id="f" options={{ value: 'Kiwi', validate, isPending: true }} />);
+    rerender(
+      <TextField id="f" options={{ value: 'Kiwi', validate: validateFruit, isPending: true }} />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'pending');
     expect(message).toHaveTextContent('Validating');
     expect(message).not.toHaveAttribute('data-severity');
@@ -325,17 +352,10 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-3.6 renders the message from the validation and its issues', () => {
-    const validate = (value: string) =>
-      value.length > 3
-        ? [
-            { severity: 'error' as const, message: 'Too long.', validity: 'tooLong' as const },
-            { severity: 'error' as const, message: 'Use capitals.' },
-          ]
-        : null;
     const { container, rerender } = render(
       <TextField
         id="f"
-        options={{ value: 'Plum!', validate }}
+        options={{ value: 'Plum!', validate: validateLength }}
         renderMessage={(validation, issues) => (
           <ul data-status={validation.status}>
             {issues.map((issue) => (
@@ -357,7 +377,11 @@ describe('Field', () => {
       'Four letters at most. Use capitals.',
     );
     rerender(
-      <TextField id="f" options={{ value: 'Fig', validate }} renderMessage={() => 'Unused'} />,
+      <TextField
+        id="f"
+        options={{ value: 'Fig', validate: validateLength }}
+        renderMessage={() => 'Unused'}
+      />,
     );
     expect(message).toBeEmptyDOMElement();
   });

@@ -39,6 +39,7 @@ function renderWithAdapter(storage: UiStorage, key: string | undefined) {
     result.current = usePersistentState(stateKey, '', { codec: textCodec, writeDelay: 300 });
     return null;
   }
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe, which writes this call's result (a JSX use the rule does not count)
   const view = (props: { key: string | undefined; storage: UiStorage }) => (
     <UiProvider storage={props.storage}>
       <Probe stateKey={props.key} />

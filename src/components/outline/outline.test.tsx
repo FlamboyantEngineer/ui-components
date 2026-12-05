@@ -92,6 +92,19 @@ function Controlled(props: Partial<OutlineProps>) {
 
 const link = (name: string) => screen.getByRole('link', { name });
 
+const outlineExpanded = (expandedKeys: string[]) => (
+  <Outline headings={headings} expandedKeys={expandedKeys} />
+);
+
+const outlineOf = (list: readonly OutlineHeading[]) => <Outline headings={list} />;
+
+const outlineBesideButton = (expandedKeys: string[]) => (
+  <>
+    <Outline headings={headings} expandedKeys={expandedKeys} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('Outline', () => {
   it('UIC-OUTLINE-1.1 renders a named navigation landmark of nested heading links', () => {
     const { container } = render(<Outline headings={headings} />);
@@ -530,13 +543,10 @@ describe('Outline', () => {
     expect(toggle('Terms')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  const outline = (expandedKeys: string[]) => (
-    <Outline headings={headings} expandedKeys={expandedKeys} />
-  );
   it('UIC-OUTLINE-4.1 moves focus to the shown ancestor when the host collapses it', () => {
-    const { rerender } = render(outline(['intro', 'terms', 'design']));
+    const { rerender } = render(outlineExpanded(['intro', 'terms', 'design']));
     act(() => screen.getByRole('link', { name: 'Abbreviations' }).focus());
-    rerender(outline(['terms', 'design']));
+    rerender(outlineExpanded(['terms', 'design']));
     expect(screen.getByRole('link', { name: 'Introduction' })).toHaveFocus();
   });
 
@@ -544,27 +554,20 @@ describe('Outline', () => {
     ['its parent', 'scope', 'Introduction'],
     ['the entry before it', 'design', 'Abbreviations'],
   ])('UIC-OUTLINE-4.1 moves focus to %s when its heading is removed', (_, removed, next) => {
-    const outline = (list: readonly OutlineHeading[]) => <Outline headings={list} />;
-    const { rerender } = render(outline(headings));
+    const { rerender } = render(outlineOf(headings));
     const name = headings.find((heading) => heading.id === removed)?.label ?? '';
     act(() => screen.getByRole('link', { name }).focus());
     rerender(
-      outline(headings.filter((heading) => heading.id !== removed && heading.id !== 'layout')),
+      outlineOf(headings.filter((heading) => heading.id !== removed && heading.id !== 'layout')),
     );
     expect(screen.getByRole('link', { name: next })).toHaveFocus();
   });
 
   it('UIC-OUTLINE-4.1 leaves focus elsewhere when the host collapses an entry', async () => {
-    const outline = (expandedKeys: string[]) => (
-      <>
-        <Outline headings={headings} expandedKeys={expandedKeys} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const { rerender } = render(outline(['intro', 'terms', 'design']));
+    const { rerender } = render(outlineBesideButton(['intro', 'terms', 'design']));
     act(() => screen.getByRole('link', { name: 'Abbreviations' }).focus());
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
-    rerender(outline(['terms', 'design']));
+    rerender(outlineBesideButton(['terms', 'design']));
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 

@@ -326,16 +326,17 @@ test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts an
   expect(observer.disconnected).toBe(true);
 });
 
+function LateRefPanel({ elementKey }: { elementKey: string | null }): ReactElement | null {
+  const ref = useRef<HTMLDivElement>(null);
+  sizes.push(useElementSize(ref));
+  return elementKey === null ? null : <div ref={ref} key={elementKey} />;
+}
+
 test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or replaces the last', async () => {
-  function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
-    const ref = useRef<HTMLDivElement>(null);
-    sizes.push(useElementSize(ref));
-    return elementKey === null ? null : <div ref={ref} key={elementKey} />;
-  }
   const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>
-    commit(root, createElement(Panel, { elementKey }));
+    commit(root, createElement(LateRefPanel, { elementKey }));
 
   await renderPanel(null);
   expect(FakeObserver.instances).toHaveLength(0);
@@ -358,24 +359,31 @@ test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or
   expect(observer.disconnected).toBe(true);
 });
 
+function StatePanel({
+  visible,
+  rowKey,
+}: {
+  visible: boolean;
+  rowKey: string;
+}): ReactElement | null {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  sizes.push(useElementSize(element, { parent: true, box: 'border-box' }));
+  return visible
+    ? createElement(
+        'section',
+        { key: rowKey, 'data-row': rowKey },
+        createElement('div', { ref: setElement }),
+      )
+    : null;
+}
+
 test('UIC-MEASUREMENT-2.5 follows the parent of an element held in state and keeps the object across commits', async () => {
-  function Panel({ visible, rowKey }: { visible: boolean; rowKey: string }): ReactElement | null {
-    const [element, setElement] = useState<HTMLDivElement | null>(null);
-    sizes.push(useElementSize(element, { parent: true, box: 'border-box' }));
-    return visible
-      ? createElement(
-          'section',
-          { key: rowKey, 'data-row': rowKey },
-          createElement('div', { ref: setElement }),
-        )
-      : null;
-  }
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
   roots.push(root);
   const renderPanel = (visible: boolean, rowKey = 'first') =>
-    commit(root, createElement(Panel, { visible, rowKey }));
+    commit(root, createElement(StatePanel, { visible, rowKey }));
 
   await renderPanel(true);
   const observer = requireDefined(FakeObserver.instances[0]);

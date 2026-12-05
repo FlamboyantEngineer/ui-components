@@ -3,24 +3,25 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { createDialogController, type DialogController, DialogHost } from './controller.js';
+import { deferred } from '../../../test/deferred.js';
 
 /** Opens a modal with a name field and a Save that waits for the returned release. */
 function openNameModal(controller: DialogController, title: string, name: string) {
-  let release = () => {};
+  let save = deferred();
   act(() => {
     controller.open({
       title,
       content: <input aria-label="Name" defaultValue={name} />,
       primaryAction: {
         label: 'Save',
-        onPress: () =>
-          new Promise<void>((resolve) => {
-            release = resolve;
-          }),
+        onPress: () => {
+          save = deferred();
+          return save.promise;
+        },
       },
     });
   });
-  return () => release();
+  return () => save.resolve();
 }
 
 const save = () => screen.getByRole('button', { name: /Save/ });

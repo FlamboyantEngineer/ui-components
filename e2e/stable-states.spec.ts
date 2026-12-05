@@ -52,6 +52,7 @@ for (const [
             const { width, height } = box;
             rows.set(key, [...(rows.get(key) ?? []), { state, width, height }]);
           }
+          // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
           const size = ({ width, height }: { width: number; height: number }) =>
             `${Math.round(width)}x${Math.round(height)}`;
           return [...rows].flatMap(([key, [first, ...cells]]) =>

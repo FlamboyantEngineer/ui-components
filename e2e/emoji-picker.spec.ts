@@ -245,6 +245,7 @@ test.describe('Emoji Picker lab', () => {
   }) => {
     // A platform whose canvas draws Emoji 13.1 at most, and country flags as letters.
     await page.addInitScript(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const unsupported = (glyph: string) =>
         (glyph.codePointAt(0) ?? 0) >= 0x1_fa_e0 ||
         glyph === '\u{1F642}\u200D\u2194\uFE0F' ||

@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AnimationStub } from '../../test/animations.js';
 import { useEnterExit } from './use-enter-exit.js';
+import { deferred } from '../../test/deferred.js';
 
 function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -22,13 +23,12 @@ interface FakeAnimation {
 }
 
 function createAnimation(): FakeAnimation {
-  let finish = () => {};
-  let cancel = () => {};
-  const finished = new Promise<void>((resolve, reject) => {
-    finish = resolve;
-    cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
-  });
-  return { finished, finish, cancel };
+  const run = deferred();
+  return {
+    finished: run.promise,
+    finish: () => run.resolve(),
+    cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
+  };
 }
 
 /** Gives every element the animations returned by `next`, as `Element.getAnimations` would. */

@@ -92,6 +92,8 @@ function Controlled() {
   );
 }
 
+const treeUnderParent = (children: Place[]): Place[] => [{ id: 'p', name: 'Parent', children }];
+
 describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.6 preserves hidden inputs for numeric and text keys when reordered', () => {
     const items = [
@@ -562,7 +564,6 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.2 settles a chosen branch against children loaded or removed later', () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
-    const tree = (children: Place[]): Place[] => [{ id: 'p', name: 'Parent', children }];
     const props = {
       mode: 'tree' as const,
       label: 'Place',
@@ -573,12 +574,12 @@ describe('SelectTreeField', () => {
       defaultValue: ['p', 'a'],
     };
     const { rerender } = render(
-      <SelectField {...props} items={tree([{ id: 'a', name: 'Alpha' }])} />,
+      <SelectField {...props} items={treeUnderParent([{ id: 'a', name: 'Alpha' }])} />,
     );
     rerender(
       <SelectField
         {...props}
-        items={tree([
+        items={treeUnderParent([
           { id: 'a', name: 'Alpha' },
           { id: 'b', name: 'Blue' },
         ])}
@@ -590,7 +591,11 @@ describe('SelectTreeField', () => {
     onChange.mockClear();
     // A partial choice under an unchosen branch is left as it is.
     rerender(
-      <SelectField {...props} value={['a', 'gone']} items={tree([{ id: 'a', name: 'Alpha' }])} />,
+      <SelectField
+        {...props}
+        value={['a', 'gone']}
+        items={treeUnderParent([{ id: 'a', name: 'Alpha' }])}
+      />,
     );
     expect(onChange).not.toHaveBeenCalled();
   });

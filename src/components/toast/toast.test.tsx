@@ -11,6 +11,7 @@ import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { PortalContainerProvider, PortalHost } from '../portal/portal.js';
 import { createToastQueue, ToastList, ToastRegion } from './toast.js';
+import { deferred } from '../../../test/deferred.js';
 
 const tones = ['info', 'success', 'warning', 'danger'] as const;
 const toneGlyphs = { info: 'info', success: 'success', warning: 'warning', danger: 'error' };
@@ -616,10 +617,9 @@ function pointer(
 
 /** Gives every element one running animation until `finish` is called, as an exit would. */
 function holdAnimations() {
-  let finish = () => {};
-  const finished = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
+  const exit = deferred();
+  const finished = exit.promise;
+  const finish = () => exit.resolve();
   let isHolding = false;
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,

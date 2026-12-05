@@ -90,6 +90,21 @@ function Nested() {
     </Dialog>
   );
 }
+function NestedDialogs() {
+  const [inner, setInner] = useState(false);
+  return (
+    <Dialog title="Outer" isOpen>
+      <button type="button" onClick={() => setInner(true)}>
+        More
+      </button>
+      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner}>
+        <Portal layer="toast">Saved</Portal>
+        <Portal layer="tooltip">Hint</Portal>
+      </Dialog>
+    </Dialog>
+  );
+}
+
 describe('Dialog', () => {
   describe('overlay', () => {
     it('UIC-DIALOG-1.1 renders nothing while closed and the overlay, panel and dialog while open', async () => {
@@ -204,21 +219,7 @@ describe('Dialog', () => {
     it('UIC-DIALOG-1.2 stacks a modal opened from a modal above it, below the tooltip and toast layers', async () => {
       const user = userEvent.setup();
 
-      function Nested() {
-        const [inner, setInner] = useState(false);
-        return (
-          <Dialog title="Outer" isOpen>
-            <button type="button" onClick={() => setInner(true)}>
-              More
-            </button>
-            <Dialog title="Inner" isOpen={inner} onOpenChange={setInner}>
-              <Portal layer="toast">Saved</Portal>
-              <Portal layer="tooltip">Hint</Portal>
-            </Dialog>
-          </Dialog>
-        );
-      }
-      render(<Nested />);
+      render(<NestedDialogs />);
       await user.click(screen.getByRole('button', { name: 'More' }));
       await screen.findByRole('dialog', { name: 'Inner' });
       const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];

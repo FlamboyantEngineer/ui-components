@@ -75,6 +75,7 @@ test.describe('Section Header lab', () => {
           const title = root.querySelector('h3') as HTMLElement;
           const description = title.nextElementSibling as HTMLElement;
           const actions = title.closest('header')?.lastElementChild as HTMLElement;
+          // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
           const style = (node: HTMLElement) => {
             const { fontSize, fontWeight, lineHeight, color } = getComputedStyle(node);
             return { fontSize, fontWeight, lineHeight, color };

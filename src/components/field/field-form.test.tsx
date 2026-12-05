@@ -84,6 +84,31 @@ const settle = () =>
       }),
   );
 
+const textFieldInForm = (form: string) => (
+  <>
+    <form id="first" aria-label="First" />
+    <form id="second" aria-label="Second" />
+    <TextField label="Note" options={{ defaultValue: 'initial' }} form={form} />
+  </>
+);
+
+const ownedFieldInForm = (form: string) => (
+  <>
+    <form id="first" aria-label="First" />
+    <form id="second" aria-label="Second" />
+    <OwnedField form={form} />
+  </>
+);
+
+const fieldBesideForm = (hasOwner: boolean) => (
+  <>
+    <form id="nearby" aria-label="Nearby form">
+      <OwnedField form="missing-form" />
+    </form>
+    {hasOwner ? <form id="missing-form" aria-label="Owner" /> : null}
+  </>
+);
+
 describe('Field in a form', () => {
   it('UIC-FIELD-1.9 publishes focus, touched and filled states on its root', async () => {
     const user = userEvent.setup();
@@ -244,18 +269,11 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 settles an accepted reset from the prior owner after a form ID changes', async () => {
     const user = userEvent.setup();
-    const view = (form: string) => (
-      <>
-        <form id="first" aria-label="First" />
-        <form id="second" aria-label="Second" />
-        <TextField label="Note" options={{ defaultValue: 'initial' }} form={form} />
-      </>
-    );
-    const { rerender } = render(view('first'));
+    const { rerender } = render(textFieldInForm('first'));
     const input = screen.getByRole('textbox', { name: 'Note' });
     await user.type(input, ' edited');
     resetForm('first');
-    rerender(view('second'));
+    rerender(textFieldInForm('second'));
     await act(
       () =>
         new Promise((resolve) => {
@@ -267,18 +285,11 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 resets with the form its control belongs to now', async () => {
     const user = userEvent.setup();
-    const view = (form: string) => (
-      <>
-        <form id="first" aria-label="First" />
-        <form id="second" aria-label="Second" />
-        <OwnedField form={form} />
-      </>
-    );
-    const { rerender } = render(view('first'));
+    const { rerender } = render(ownedFieldInForm('first'));
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
     await user.clear(input);
     await user.type(input, 'edited');
-    rerender(view('second'));
+    rerender(ownedFieldInForm('second'));
     resetForm('first');
     await settle();
     expect(input).toHaveValue('edited');
@@ -286,7 +297,7 @@ describe('Field in a form', () => {
     await settle();
     expect(input).toHaveValue('initial');
     await user.type(input, ' again');
-    rerender(view('first'));
+    rerender(ownedFieldInForm('first'));
     resetForm('first');
     await settle();
     expect(input).toHaveValue('initial');
@@ -294,15 +305,7 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 keeps a control whose form names no form out of the form around the field', async () => {
     const user = userEvent.setup();
-    const view = (hasOwner: boolean) => (
-      <>
-        <form id="nearby" aria-label="Nearby form">
-          <OwnedField form="missing-form" />
-        </form>
-        {hasOwner ? <form id="missing-form" aria-label="Owner" /> : null}
-      </>
-    );
-    const { rerender } = render(view(false));
+    const { rerender } = render(fieldBesideForm(false));
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
     expect(input.form).toBeNull();
     await user.clear(input);
@@ -310,7 +313,7 @@ describe('Field in a form', () => {
     resetForm('nearby');
     await settle();
     expect(input).toHaveValue('edited');
-    rerender(view(true));
+    rerender(fieldBesideForm(true));
     resetForm('missing-form');
     await settle();
     expect(input).toHaveValue('initial');

@@ -651,7 +651,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     const first = deferred();
     const saveA = vi.fn(() => first.promise);
     const saveB = vi.fn(() => Promise.reject(new Error('Locked by another editor.')));
-    let commitNext: (value: string) => void = () => {};
+    let commitNext!: (value: string) => void;
     const view = (onSave: (value: string) => Promise<void>) => (
       <InlineEdit
         label="Title"
@@ -856,7 +856,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.8 lets a running save finish but starts no queued save once disabled', async () => {
     const first = deferred();
     const onSave = vi.fn(() => first.promise);
-    let commitNext: (value: string) => void = () => {};
+    let commitNext!: (value: string) => void;
     const view = (isDisabled: boolean) => (
       <InlineEdit
         label="Title"

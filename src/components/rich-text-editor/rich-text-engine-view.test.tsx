@@ -35,7 +35,7 @@ type Events = Omit<RichTextEngineHostProps, 'state' | 'onStateChange'>;
 /** Renders an engine whose state a React state holds; returns the view once it is mounted. */
 function renderEngine(first: EditorState, events: Events = {}) {
   let engineView: EditorView | undefined;
-  let replace: (state: EditorState) => void = () => undefined;
+  let replace!: (state: EditorState) => void;
   function Harness() {
     const [state, setState] = useState(first);
     replace = setState;
@@ -65,6 +65,17 @@ function renderEngine(first: EditorState, events: Events = {}) {
 
 const append = (text: string) => (view: EditorView) =>
   view.state.tr.insertText(text, view.state.doc.content.size - 1);
+
+const docText = (view: EditorView) => view.state.doc.textContent;
+
+function NoteView({ children, nodeProps, ref, ...props }: RichTextNodeViewProps) {
+  const { contentDOMRef } = nodeProps;
+  return (
+    <aside {...props} ref={ref} aria-label="Note">
+      <div ref={contentDOMRef}>{children}</div>
+    </aside>
+  );
+}
 
 describe('RichTextEngineHost', () => {
   it('UIC-RICH-TEXT-EDITOR-14.5 renders the document and commits transactions', () => {
@@ -97,11 +108,11 @@ describe('RichTextEngineHost', () => {
 
   it('UIC-RICH-TEXT-EDITOR-14.5 notifies commits after React shows them', () => {
     const log: string[] = [];
-    const text = (view: EditorView) => view.state.doc.textContent;
     const { dispatch, replace } = renderEngine(createState('one'), {
-      afterCommit: (view) => log.push(`commit:${text(view)}`),
-      onMounted: (view) => log.push(`mounted:${text(view)}`),
-      onUpdated: (view, previous) => log.push(`updated:${previous.doc.textContent}>${text(view)}`),
+      afterCommit: (view) => log.push(`commit:${docText(view)}`),
+      onMounted: (view) => log.push(`mounted:${docText(view)}`),
+      onUpdated: (view, previous) =>
+        log.push(`updated:${previous.doc.textContent}>${docText(view)}`),
       onSelectionChange: (selection) => log.push(`selection:${selection.from}`),
     });
     expect(log).toEqual(['commit:one', 'mounted:one']);
@@ -121,14 +132,6 @@ describe('RichTextEngineHost', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-14.5 renders React node views and runs plugin views', () => {
-    function NoteView({ children, nodeProps, ref, ...props }: RichTextNodeViewProps) {
-      const { contentDOMRef } = nodeProps;
-      return (
-        <aside {...props} ref={ref} aria-label="Note">
-          <div ref={contentDOMRef}>{children}</div>
-        </aside>
-      );
-    }
     const updates: string[] = [];
     const watcher = new Plugin({
       key: new PluginKey('watcher'),

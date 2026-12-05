@@ -15,6 +15,7 @@ import {
   type CommandPaletteEntry,
   type CommandPaletteProps,
 } from './command-palette.js';
+import { deferred } from '../../../test/deferred.js';
 
 // A group's title has no name in shadcn/ui's command (UIC-COMMAND-PALETTE-3.3).
 const listNames = { 'ui-menu-section__header': null };
@@ -64,14 +65,11 @@ function pressShortcut(init: KeyboardEventInit = { key: 'k', ctrlKey: true }) {
  * animation would, so a closed palette stays mounted while it leaves.
  */
 function stubExitAnimation() {
-  let end = () => {};
-  const finished = new Promise<void>((resolve) => {
-    end = resolve;
-  });
+  const exit = deferred();
   vi.stubGlobal('CSSTransition', class {});
-  Element.prototype.getAnimations = () => [new AnimationStub({ finished })];
+  Element.prototype.getAnimations = () => [new AnimationStub({ finished: exit.promise })];
   return {
-    end: () => end(),
+    end: () => exit.resolve(),
     restore: () => {
       Reflect.deleteProperty(Element.prototype, 'getAnimations');
       vi.unstubAllGlobals();

@@ -15,6 +15,17 @@ function sort(files: File[], rules: FileRules, held = 0): FilePartition {
 const unique = (candidate: File, accepted: readonly File[]) =>
   accepted.some(({ name }) => name === candidate.name) ? 'Already chosen.' : null;
 
+const failOnBroken = (candidate: File) => {
+  if (candidate.name === 'broken.txt') throw new Error('Check failed');
+  return null;
+};
+
+const checkInTurn = (candidate: File) => {
+  if (candidate.name === 'a.txt') return Promise.resolve(null);
+  if (candidate.name === 'b.txt') throw new Error('Check failed');
+  return null;
+};
+
 describe('partitionFiles', () => {
   it('UIC-FILE-UPLOAD-2.1 accepts files by extension, exact type or type family, ignoring case', () => {
     const report = file('Report.PDF', 'application/pdf');
@@ -100,11 +111,7 @@ describe('partitionFiles', () => {
   it('UIC-FILE-UPLOAD-2.7 refuses as unchecked a file whose caller check throws, and sorts the rest', () => {
     const broken = file('broken.txt', 'text/plain');
     const fine = file('fine.txt', 'text/plain');
-    const validate = (candidate: File) => {
-      if (candidate.name === 'broken.txt') throw new Error('Check failed');
-      return null;
-    };
-    expect(sort([broken, fine], { validate })).toEqual({
+    expect(sort([broken, fine], { validate: failOnBroken })).toEqual({
       accepted: [fine],
       rejections: [{ file: broken, reason: 'unchecked' }],
     });
@@ -114,12 +121,7 @@ describe('partitionFiles', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const c = file('c.txt', 'text/plain');
-    const validate = (candidate: File) => {
-      if (candidate.name === 'a.txt') return Promise.resolve(null);
-      if (candidate.name === 'b.txt') throw new Error('Check failed');
-      return null;
-    };
-    const result = partitionFiles([a, b, c], { validate, maxFiles: 2 });
+    const result = partitionFiles([a, b, c], { validate: checkInTurn, maxFiles: 2 });
     expect(result).toBeInstanceOf(Promise);
     await expect(result).resolves.toEqual({
       accepted: [a, c],

@@ -40,6 +40,21 @@ function tokenOver(text: string, covered: string, token: Omit<ChatTextToken, 'st
   return { ...token, start, end: start + covered.length };
 }
 
+const streamedWithSources = (text: string): ChatPart[] => [
+  { type: 'text', text, status: 'streaming' },
+  sourcesPart({ ...weather }),
+];
+
+const streamedText = (text: string): ChatPart[] => [
+  {
+    type: 'text',
+    text,
+    status: 'streaming',
+    tokens: [tokenOver(text, '@Ana', { kind: 'mention', id: 'ana', label: 'Ana' })],
+  },
+  sourcesPart({ ...weather }),
+];
+
 describe('ChatParts text', () => {
   it('UIC-CHAT-26.1 renders text as Markdown by default', () => {
     const { container } = render(<ChatParts parts={[{ type: 'text', text: 'Pack **light**.' }]} />);
@@ -126,18 +141,18 @@ describe('ChatParts text', () => {
     const user = userEvent.setup();
     const first = vi.fn();
     const latest = vi.fn();
-    const streamed = (text: string): ChatPart[] => [
-      { type: 'text', text, status: 'streaming' },
-      sourcesPart({ ...weather }),
-    ];
     const finished = 'Mild in winter [1].\n\n```sh\nls\n```\n\n';
     citations.created = 0;
     const { rerender } = render(
-      <ChatParts parts={streamed(`${finished}Pack`)} onApplyCode={first} isStreaming />,
+      <ChatParts parts={streamedWithSources(`${finished}Pack`)} onApplyCode={first} isStreaming />,
     );
     citations.texts = [];
     rerender(
-      <ChatParts parts={streamed(`${finished}Pack layers`)} onApplyCode={latest} isStreaming />,
+      <ChatParts
+        parts={streamedWithSources(`${finished}Pack layers`)}
+        onApplyCode={latest}
+        isStreaming
+      />,
     );
     expect(citations.created).toBe(1);
     expect(citations.texts).toEqual(['Pack layers']);
@@ -148,18 +163,9 @@ describe('ChatParts text', () => {
 
   it('UIC-CHAT-26.2 UIC-CHAT-26.4 keeps finished blocks of a streaming part with tokens', () => {
     const settled = '@Ana settled\n\nFinished paragraph\n\nTail';
-    const streamed = (text: string): ChatPart[] => [
-      {
-        type: 'text',
-        text,
-        status: 'streaming',
-        tokens: [tokenOver(text, '@Ana', { kind: 'mention', id: 'ana', label: 'Ana' })],
-      },
-      sourcesPart({ ...weather }),
-    ];
-    const { rerender } = render(<ChatParts parts={streamed(settled)} isStreaming />);
+    const { rerender } = render(<ChatParts parts={streamedText(settled)} isStreaming />);
     citations.texts = [];
-    rerender(<ChatParts parts={streamed(`${settled} grows`)} isStreaming />);
+    rerender(<ChatParts parts={streamedText(`${settled} grows`)} isStreaming />);
     expect(citations.texts).toEqual(['Tail grows']);
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });

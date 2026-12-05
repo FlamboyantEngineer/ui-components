@@ -14,6 +14,44 @@ function region(name: string) {
   return screen.getByRole('region', { name });
 }
 
+function ToolsPage({ shown, empty }: { shown: boolean; empty?: boolean }) {
+  return (
+    <ProjectionProvider>
+      <ProjectionOutlet slot="tools" fallback={<span>No tools</span>} />
+      {shown ? (
+        <ProjectionContent slot="tools">{empty ? null : <span>Ruler</span>}</ProjectionContent>
+      ) : null}
+    </ProjectionProvider>
+  );
+}
+
+function ScopedPage({ inner }: { inner: boolean }) {
+  return (
+    <ProjectionProvider>
+      <section aria-label="Outer tools">
+        <ProjectionOutlet slot="tools" fallback="none" />
+      </section>
+      <ProjectionProvider slots={['title']}>
+        <section aria-label="Inner title">
+          <ProjectionOutlet slot="title" fallback="untitled" />
+        </section>
+        <section aria-label="Inner tools">
+          <ProjectionOutlet slot="tools" fallback="none" />
+        </section>
+        {inner ? (
+          <>
+            <ProjectionContent slot="title">Harbour</ProjectionContent>
+            <ProjectionContent slot="tools">Ruler</ProjectionContent>
+          </>
+        ) : null}
+      </ProjectionProvider>
+      <section aria-label="Outer title">
+        <ProjectionOutlet slot="title" fallback="untitled" />
+      </section>
+    </ProjectionProvider>
+  );
+}
+
 describe('Projection', () => {
   it('UIC-PROJECTION-1.1 renders declared content at the outlet, without wrappers', () => {
     render(
@@ -77,25 +115,15 @@ describe('Projection', () => {
     expect(note).toHaveValue('ripe');
   });
 
-  function Page({ shown, empty }: { shown: boolean; empty?: boolean }) {
-    return (
-      <ProjectionProvider>
-        <ProjectionOutlet slot="tools" fallback={<span>No tools</span>} />
-        {shown ? (
-          <ProjectionContent slot="tools">{empty ? null : <span>Ruler</span>}</ProjectionContent>
-        ) : null}
-      </ProjectionProvider>
-    );
-  }
   it('UIC-PROJECTION-1.3 renders the fallback while the slot has no content', () => {
-    const { rerender } = render(<Page shown={false} />);
+    const { rerender } = render(<ToolsPage shown={false} />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
-    rerender(<Page shown />);
+    rerender(<ToolsPage shown />);
     expect(screen.getByText('Ruler')).toBeInTheDocument();
     expect(screen.queryByText('No tools')).not.toBeInTheDocument();
-    rerender(<Page shown empty />);
+    rerender(<ToolsPage shown empty />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
-    rerender(<Page shown={false} />);
+    rerender(<ToolsPage shown={false} />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
   });
 
@@ -106,6 +134,7 @@ describe('Projection', () => {
       setFirstLabel = setLabel;
       return <ProjectionContent slot="city">{label}</ProjectionContent>;
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders First, which hands this test its setter (a JSX use the rule does not count)
     function Page({ second, slot }: { second: boolean; slot: string }) {
       return (
         <ProjectionProvider>
@@ -178,38 +207,12 @@ describe('Projection', () => {
   });
 
   it('UIC-PROJECTION-1.7 lets a scoped provider own its slots and pass the others up', () => {
-    function Page({ inner }: { inner: boolean }) {
-      return (
-        <ProjectionProvider>
-          <section aria-label="Outer tools">
-            <ProjectionOutlet slot="tools" fallback="none" />
-          </section>
-          <ProjectionProvider slots={['title']}>
-            <section aria-label="Inner title">
-              <ProjectionOutlet slot="title" fallback="untitled" />
-            </section>
-            <section aria-label="Inner tools">
-              <ProjectionOutlet slot="tools" fallback="none" />
-            </section>
-            {inner ? (
-              <>
-                <ProjectionContent slot="title">Harbour</ProjectionContent>
-                <ProjectionContent slot="tools">Ruler</ProjectionContent>
-              </>
-            ) : null}
-          </ProjectionProvider>
-          <section aria-label="Outer title">
-            <ProjectionOutlet slot="title" fallback="untitled" />
-          </section>
-        </ProjectionProvider>
-      );
-    }
-    const { rerender } = render(<Page inner />);
+    const { rerender } = render(<ScopedPage inner />);
     expect(region('Inner title')).toHaveTextContent('Harbour');
     expect(region('Outer title')).toHaveTextContent('untitled');
     expect(region('Outer tools')).toHaveTextContent('Ruler');
     expect(region('Inner tools')).toHaveTextContent('Ruler');
-    rerender(<Page inner={false} />);
+    rerender(<ScopedPage inner={false} />);
     expect(region('Inner title')).toHaveTextContent('untitled');
     expect(region('Outer tools')).toHaveTextContent('none');
   });
@@ -260,6 +263,7 @@ describe('Projection', () => {
         <section aria-label="Holder">{content}</section>
       );
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Reader, which records into this test's list (a JSX use the rule does not count)
     function Page({ content }: { content?: string | false | null }) {
       return (
         <ProjectionProvider>

@@ -54,6 +54,7 @@ export function memoizeCollection<C extends (props: never) => ReactNode>(compone
   // oxlint-disable-next-line quality/no-chained-type-assertions -- the collection component takes object props
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the collection component takes object props
   const Component = component as unknown as ComponentType<object>;
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders the wrapped Component (a JSX use the rule does not count)
   function RecordedCollection(props: object) {
     useLayoutEffect(() => {
       contentsByProps.set(props, readContents(props));

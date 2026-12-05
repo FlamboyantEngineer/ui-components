@@ -168,6 +168,7 @@ describe('OverflowList', () => {
       }, [name]);
       return <span>{name}</span>;
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Counted, which records this test's mounts (a JSX use the rule does not count)
     function Rebuilt({ tick }: { tick: number }) {
       // A new object for each item on every render, as when the host builds them inline.
       const items = fruit.map((name) => ({ name, tick }));

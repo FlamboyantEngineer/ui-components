@@ -128,15 +128,18 @@ function lisbonConversation(): ChatMessageData[] {
   ];
 }
 
+const yesterdayAt = (time: string) => daysAgo(1, time);
+
 /** A card of questions the reader answered, then a plan that ran and changed the packing list. */
 function packingConversation(): ChatMessageData[] {
-  const at = (time: string) => daysAgo(1, time);
   return [
     {
-      ...entry('agent-packing', 1, 'reader', at('18:40'), [text('Help me pack for the weekend.')]),
+      ...entry('agent-packing', 1, 'reader', yesterdayAt('18:40'), [
+        text('Help me pack for the weekend.'),
+      ]),
       reactions: [{ emoji: '👍', participantIds: [plannerId] }],
     },
-    entry('agent-packing', 2, 'planner', at('18:40'), [
+    entry('agent-packing', 2, 'planner', yesterdayAt('18:40'), [
       text('A few questions first.'),
       {
         type: 'question',
@@ -150,7 +153,7 @@ function packingConversation(): ChatMessageData[] {
         ],
       },
     ]),
-    entry('agent-packing', 3, 'planner', at('18:42'), [
+    entry('agent-packing', 3, 'planner', yesterdayAt('18:42'), [
       {
         type: 'plan',
         id: 'agent-packing-plan',
@@ -172,14 +175,15 @@ function packingConversation(): ChatMessageData[] {
   ];
 }
 
+const threeDaysAgoAt = (time: string) => daysAgo(3, time);
+
 /** Code, a command that ran and its terminal output. */
 function budgetConversation(): ChatMessageData[] {
-  const at = (time: string) => daysAgo(3, time);
   return [
-    entry('agent-budget', 1, 'reader', at('20:05'), [
+    entry('agent-budget', 1, 'reader', threeDaysAgoAt('20:05'), [
       text('Can you work out the budget for two nights?'),
     ]),
-    entry('agent-budget', 2, 'planner', at('20:06'), [
+    entry('agent-budget', 2, 'planner', threeDaysAgoAt('20:06'), [
       {
         type: 'tool-call',
         id: 'agent-budget-read',
@@ -212,14 +216,15 @@ function budgetConversation(): ChatMessageData[] {
   ];
 }
 
+const sixDaysAgoAt = (time: string) => daysAgo(6, time);
+
 /** A search that failed and was tried again, and a cancellation the reader denied. */
 function museumConversation(): ChatMessageData[] {
-  const at = (time: string) => daysAgo(6, time);
   return [
-    entry('agent-museum', 1, 'reader', at('11:30'), [
+    entry('agent-museum', 1, 'reader', sixDaysAgoAt('11:30'), [
       text('Which museums are open on Monday? And cancel the old hotel.'),
     ]),
-    entry('agent-museum', 2, 'planner', at('11:31'), [
+    entry('agent-museum', 2, 'planner', sixDaysAgoAt('11:31'), [
       {
         type: 'tool-call',
         id: 'agent-museum-first',

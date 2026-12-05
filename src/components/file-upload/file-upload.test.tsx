@@ -96,6 +96,17 @@ const submitted = (name: string) => {
   return formData.getAll('docs');
 };
 
+const requireWide = async (candidate: File) =>
+  candidate.name.startsWith('wide') ? null : 'Images must be at least 200 pixels wide.';
+
+const acceptLater = () =>
+  new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), 20);
+  });
+
+const failOffline = (candidate: File) =>
+  candidate.name === 'broken.txt' ? Promise.reject(new Error('offline')) : Promise.resolve(null);
+
 describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-3.1 preserves distinct numeric and text file rows when reordered', () => {
     const files = [
@@ -662,13 +673,11 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    const validate = async (candidate: File) =>
-      candidate.name.startsWith('wide') ? null : 'Images must be at least 200 pixels wide.';
     const { container } = render(
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validate={requireWide}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -688,12 +697,8 @@ describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-2.6 UIC-FILE-UPLOAD-2.7 keeps overlapping offers with a later check within the count limit', async () => {
     const user = userEvent.setup();
     const onReject = vi.fn();
-    const validate = () =>
-      new Promise<null>((resolve) => {
-        setTimeout(() => resolve(null), 20);
-      });
     const { container } = render(
-      <ListingOwner maxFiles={1} validate={validate} onReject={onReject} />,
+      <ListingOwner maxFiles={1} validate={acceptLater} onReject={onReject} />,
     );
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
@@ -970,15 +975,11 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    const validate = (candidate: File) =>
-      candidate.name === 'broken.txt'
-        ? Promise.reject(new Error('offline'))
-        : Promise.resolve(null);
     const { container } = render(
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validate={failOffline}
         onSelect={onSelect}
         onReject={onReject}
       />,

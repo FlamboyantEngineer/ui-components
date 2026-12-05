@@ -29,6 +29,7 @@ test.describe('Media Viewer lab with classic scrollbars', () => {
       await expect(value).toHaveText(zoom);
       const widths = await page.evaluate(async () => {
         const image = document.querySelector<HTMLElement>('.ui-media-viewer__image');
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const frame = () =>
           new Promise((resolve) => {
             requestAnimationFrame(resolve);

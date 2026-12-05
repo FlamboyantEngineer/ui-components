@@ -16,6 +16,24 @@ async function ruleIds(code: string, filePath = 'src/components/probe/probe.tsx'
   return (result?.messages ?? []).map((message) => message.ruleId);
 }
 
+const importProbe = (path: string) => `import { probe } from '../${path}';\nexport { probe };\n`;
+
+const importLabProbe = (path: string) =>
+  `import { Probe } from '../../src/components/${path}';\nexport { Probe };\n`;
+
+const importLabNames = (names: string, path: string) =>
+  `import { ${names} } from '../../src/${path}';\nexport { ${names} };\n`;
+
+const specOpeningLab = (body: string) =>
+  `import { test } from './fixtures.js';\ntest('probe', async ({ lab }) => {\n${body}\n});\n`;
+
+const specWithPage = (body: string) =>
+  `import { expect, test } from './fixtures.js';\ntest('probe', async ({ page }) => {\n${body}\n});\n`;
+
+const restrictedCount = async (body: string, filePath = 'e2e/probe.spec.ts') =>
+  (await ruleIds(specWithPage(body), filePath)).filter((id) => id === 'no-restricted-syntax')
+    .length;
+
 // Loading the ESLint config and TypeScript parser is slow on a busy machine.
 describe('library source lint rules', { timeout: 30_000 }, () => {
   it('UIC-HOOKS-3.1 rejects stylesheet imports', async () => {
@@ -80,41 +98,42 @@ describe('library source lint rules', { timeout: 30_000 }, () => {
   });
 
   it('UIC-SERVER-COMPONENTS-1.4 lets a module import a server-safe helper of a client component directly', async () => {
-    const imports = (path: string) => `import { probe } from '../${path}';\nexport { probe };\n`;
     const file = 'src/components/probe/probe-model.ts';
     // filter-bar.tsx is a client module; filter-matching.ts is server-safe.
-    expect(await ruleIds(imports('filter-bar/filter-matching.js'), file)).not.toContain(
+    expect(await ruleIds(importProbe('filter-bar/filter-matching.js'), file)).not.toContain(
       'ui/component-imports',
     );
     // filter-editor.tsx is a client helper, which goes through the main module.
-    expect(await ruleIds(imports('filter-bar/filter-editor.js'), file)).toContain(
+    expect(await ruleIds(importProbe('filter-bar/filter-editor.js'), file)).toContain(
       'ui/component-imports',
     );
   });
 
   it('UIC-PRIMITIVES-1.4 makes labs import a component through its entry point or main module', async () => {
     const lab = 'labs/src/probe.lab.tsx';
-    const imports = (path: string) =>
-      `import { Probe } from '../../src/components/${path}';\nexport { Probe };\n`;
-    expect(await ruleIds(imports('table/table-rows.js'), lab)).toContain('ui/component-imports');
-    expect(await ruleIds(imports('table/index.js'), lab)).not.toContain('ui/component-imports');
-    expect(await ruleIds(imports('table/table.js'), lab)).not.toContain('ui/component-imports');
+    expect(await ruleIds(importLabProbe('table/table-rows.js'), lab)).toContain(
+      'ui/component-imports',
+    );
+    expect(await ruleIds(importLabProbe('table/index.js'), lab)).not.toContain(
+      'ui/component-imports',
+    );
+    expect(await ruleIds(importLabProbe('table/table.js'), lab)).not.toContain(
+      'ui/component-imports',
+    );
   });
 
   it('UIC-PRIMITIVES-1.4 makes labs import shared utils and core only as their index re-exports them', async () => {
     const lab = 'labs/src/probe.lab.tsx';
-    const imports = (names: string, path: string) =>
-      `import { ${names} } from '../../src/${path}';\nexport { ${names} };\n`;
-    const internal = imports('requireDefined', 'utils/require-defined.js');
+    const internal = importLabNames('requireDefined', 'utils/require-defined.js');
     expect(await ruleIds(internal, lab)).toContain('ui/component-imports');
-    const unlisted = imports('formatStableTime', 'utils/relative-time.js');
+    const unlisted = importLabNames('formatStableTime', 'utils/relative-time.js');
     expect(await ruleIds(unlisted, lab)).toContain('ui/component-imports');
     const namespace = "import * as glyphs from '../../src/core/glyphs.js';\nexport { glyphs };\n";
     expect(await ruleIds(namespace, lab)).toContain('ui/component-imports');
     for (const allowed of [
-      imports('formatCount', 'utils/count.js'),
-      imports('formatCount', 'utils/index.js'),
-      imports('UiProvider', 'core/provider.js'),
+      importLabNames('formatCount', 'utils/count.js'),
+      importLabNames('formatCount', 'utils/index.js'),
+      importLabNames('UiProvider', 'core/provider.js'),
       "import * as languages from '../../src/core/locales/index.js';\nexport { languages };\n",
     ]) {
       expect(await ruleIds(allowed, lab), allowed).not.toContain('ui/component-imports');
@@ -123,38 +142,38 @@ describe('library source lint rules', { timeout: 30_000 }, () => {
   });
 
   it('UIC-LABS-3.4 keeps component specs from reloading a lab dark for the scan the sweep runs', async () => {
-    const spec = (body: string) =>
-      `import { test } from './fixtures.js';\ntest('probe', async ({ lab }) => {\n${body}\n});\n`;
     const reload =
       "  await lab.open('probe');\n  await lab.expectAccessible();\n  await lab.open('probe', { theme: 'dark' });\n  await lab.expectAccessible();";
-    expect(await ruleIds(spec(reload), 'e2e/probe.spec.ts')).toContain('no-restricted-syntax');
+    expect(await ruleIds(specOpeningLab(reload), 'e2e/probe.spec.ts')).toContain(
+      'no-restricted-syntax',
+    );
     const scoped =
       "  await lab.open('probe', { theme: 'dark' });\n  await lab.expectAccessible('.ui-probe');";
-    expect(await ruleIds(spec(scoped), 'e2e/probe.spec.ts')).not.toContain('no-restricted-syntax');
-    expect(await ruleIds(spec(reload), 'e2e/accessibility.spec.ts')).not.toContain(
+    expect(await ruleIds(specOpeningLab(scoped), 'e2e/probe.spec.ts')).not.toContain(
+      'no-restricted-syntax',
+    );
+    expect(await ruleIds(specOpeningLab(reload), 'e2e/accessibility.spec.ts')).not.toContain(
       'no-restricted-syntax',
     );
   });
 
   it('UIC-LABS-3.2 UIC-LABS-3.7 keeps lab addresses and control heights in the e2e fixture', async () => {
-    const spec = (body: string) =>
-      `import { expect, test } from './fixtures.js';\ntest('probe', async ({ page }) => {\n${body}\n});\n`;
-    const restricted = async (body: string, filePath = 'e2e/probe.spec.ts') =>
-      (await ruleIds(spec(body), filePath)).filter((id) => id === 'no-restricted-syntax').length;
-    expect(await restricted(`  page.locator('[data-lab-cell="size=md"]');`)).toBe(1);
-    expect(await restricted('  page.locator(`[data-lab-family="${String(1)}"] .ui-probe`);')).toBe(
-      1,
-    );
+    expect(await restrictedCount(`  page.locator('[data-lab-cell="size=md"]');`)).toBe(1);
     expect(
-      await restricted("  await expect(page.locator('.ui-probe')).toHaveCSS('height', '28px');"),
+      await restrictedCount('  page.locator(`[data-lab-family="${String(1)}"] .ui-probe`);'),
     ).toBe(1);
     expect(
-      await restricted(
+      await restrictedCount(
+        "  await expect(page.locator('.ui-probe')).toHaveCSS('height', '28px');",
+      ),
+    ).toBe(1);
+    expect(
+      await restrictedCount(
         "  await expect(page.locator('.ui-probe')).toHaveCSS('height', '28px');",
         'e2e/control-sizes.spec.ts',
       ),
     ).toBe(0);
-    expect(await restricted("  page.locator('[data-lab-cell]');")).toBe(0);
+    expect(await restrictedCount("  page.locator('[data-lab-cell]');")).toBe(0);
   });
 
   it('does not apply library rules outside src', async () => {
