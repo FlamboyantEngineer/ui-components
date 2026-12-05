@@ -76,7 +76,8 @@ describe('PDF search', () => {
         get(target, key, receiver) {
           if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
           // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
-          return Reflect.get(target, key, receiver);
+          const value: unknown = Reflect.get(target, key, receiver);
+          return value;
         },
       },
     );

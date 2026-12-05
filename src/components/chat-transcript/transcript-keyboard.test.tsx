@@ -204,7 +204,7 @@ describe('ChatTranscript keyboard', () => {
   it('UIC-CHAT-TRANSCRIPT-3.4 calls onEscape on Escape from a message, which goes no further', async () => {
     const user = userEvent.setup();
     const onEscape = vi.fn();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <KeyboardConversation onEscape={onEscape} />
@@ -220,7 +220,7 @@ describe('ChatTranscript keyboard', () => {
 
   it('UIC-CHAT-TRANSCRIPT-3.4 leaves Escape to the page without onEscape', async () => {
     const user = userEvent.setup();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <KeyboardConversation />

@@ -9,7 +9,6 @@ import {
   measureCode,
   moduleOwner,
   updatedBudgets,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/bundle-budgets.mjs';
 
 interface Budgets {
@@ -96,7 +95,7 @@ describe('consumer bundle budgets', () => {
   });
 
   it('UIC-LABS-1.8 measures raw and gzipped bytes', () => {
-    const { raw, gzip } = measureCode('a'.repeat(1000)) as { raw: number; gzip: number };
+    const { raw, gzip } = measureCode('a'.repeat(1000));
     expect(raw).toBe(1000);
     expect(gzip).toBeLessThan(100);
   });

@@ -119,7 +119,7 @@ describe('CommentComposer', () => {
   it('UIC-COMMENT-COMPOSER-1.4 cancels by button or Escape, clearing the draft', async () => {
     const user = userEvent.setup();
     const onCancel = vi.fn();
-    const outer = vi.fn();
+    const outer = vi.fn<() => void>();
     const { rerender } = render(
       <div onKeyDown={(event) => event.key === 'Escape' && outer()}>
         <CommentComposer onSubmit={() => {}} />

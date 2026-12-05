@@ -14,7 +14,7 @@ function caretOf(input: HTMLElement) {
 describe('TextField input transform', () => {
   it('UIC-TEXT-FIELD-4.1 filters and rewrites typed text before it becomes the value', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const { container } = render(
       <TextField label="Color code" transformInput={toHexDigits} onChange={onChange} />,
     );

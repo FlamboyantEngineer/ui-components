@@ -141,7 +141,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-1.3 is one tab stop moved with the arrows, Home and End, keeping its keys', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key?: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <CharacterGrid categories={categories} onSelect={() => {}} />
@@ -281,7 +281,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.1 lets Escape in the empty search reach the surface around it', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key?: string) => void>();
     render(
       <div onKeyDown={(event) => (event.key === 'Escape' ? outer() : undefined)}>
         <CharacterGrid categories={categories} onSelect={() => {}} autoFocus />

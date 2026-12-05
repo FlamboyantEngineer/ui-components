@@ -262,7 +262,7 @@ describe('DockPanel panes', () => {
   });
 
   it('UIC-DOCK-PANEL-2.3 keeps every pane mounted, hidden and inert through switching and collapsing', async () => {
-    const mounts = vi.fn();
+    const mounts = vi.fn<(label: string) => void>();
     function Draft({ label }: { label: string }) {
       const [value, setValue] = useState('');
       useEffect(() => mounts(label), [label]);

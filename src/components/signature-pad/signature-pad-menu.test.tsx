@@ -40,7 +40,7 @@ beforeEach(() => {
     },
     set(this: HTMLImageElement, value: string) {
       srcDescriptor.set?.call(this, value);
-      queueMicrotask(() => this.onload?.(new Event('load')));
+      queueMicrotask(() => this.dispatchEvent(new Event('load')));
     },
   });
   vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(96);

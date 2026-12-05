@@ -10,6 +10,7 @@ import { resolveConfig } from 'prettier';
 import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error The tooling is plain JavaScript modules without declarations.
 import { createBaseConfig } from '../tooling/eslint.mjs';
+import { readManifest } from './manifest.js';
 
 const repository = process.cwd();
 const bin = join(repository, 'tooling', 'bin.mjs');
@@ -37,16 +38,12 @@ afterEach(() => {
 
 describe('shared tooling', () => {
   it('UIC-TOOLING-1.1 ships the tooling folder and exports its configuration', () => {
-    const manifest = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')) as {
-      exports: Record<string, unknown>;
-      files: string[];
-      bin: Record<string, string>;
-    };
+    const manifest = readManifest(join(repository, 'package.json'));
     expect(manifest.files).toContain('tooling');
     expect(manifest.exports['./tooling/eslint']).toBe('./tooling/eslint.mjs');
     expect(manifest.exports['./tooling/prettier']).toBe('./tooling/prettier.json');
     expect(manifest.exports['./tooling/oxlint']).toBe('./tooling/oxlint.mjs');
-    expect(manifest.bin['ui-components-tooling']).toBe('tooling/bin.mjs');
+    expect(manifest.bin?.['ui-components-tooling']).toBe('tooling/bin.mjs');
   });
 
   it('UIC-TOOLING-1.1 keeps library source and tooling apart', () => {
@@ -110,10 +107,7 @@ describe('shared tooling', () => {
   });
 
   it('UIC-TOOLING-1.3 declares the tools it loads as optional peers', () => {
-    const manifest = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')) as {
-      peerDependencies: Record<string, string>;
-      peerDependenciesMeta: Record<string, { optional?: boolean }>;
-    };
+    const manifest = readManifest(join(repository, 'package.json'));
     const tools = ['@eslint/js', 'eslint', 'eslint-plugin-simple-import-sort', 'globals'];
     const oxlint = ['@cloudflare/oxlint-config', '@oxlint/plugins', 'eslint-plugin-playwright'];
     for (const name of [
@@ -126,7 +120,7 @@ describe('shared tooling', () => {
       'typescript-eslint',
     ]) {
       expect(manifest.peerDependencies[name], name).toBeDefined();
-      expect(manifest.peerDependenciesMeta[name]?.optional, name).toBe(true);
+      expect(manifest.peerDependenciesMeta?.[name]?.optional, name).toBe(true);
     }
   });
 

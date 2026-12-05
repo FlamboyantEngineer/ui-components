@@ -18,7 +18,7 @@ const validateCity = (value: string): FieldIssues => {
 describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.1 draws a glyph and a search input named by its label', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const { container } = render(
       <SearchField label="Filter fruit" placeholder="Search fruit" onChange={onChange} />,
     );
@@ -153,7 +153,7 @@ describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.4 leaves a composing Enter to the input method', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <form onKeyDown={(event) => outer(event.key)}>
         <SearchField label="Find" onSubmit={onSubmit} />
@@ -174,7 +174,7 @@ describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.4 clears on Escape and submits on Enter', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <SearchField label="Find" onSubmit={onSubmit} />

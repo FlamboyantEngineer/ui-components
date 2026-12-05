@@ -3,22 +3,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readManifest } from './manifest.js';
 import { collectPackages } from './module-imports.js';
 
-const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
-  files: string[];
-  bin?: Record<string, string>;
-  browserslist: string[];
-  scripts: Record<string, string>;
-  exports: Record<string, unknown>;
-  sideEffects: boolean | string[];
-  dependencies: Record<string, string>;
-  devDependencies: Record<string, string>;
-  peerDependencies: Record<string, string>;
-  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-  private: boolean;
-  publishConfig?: unknown;
-};
+const manifest = readManifest();
 
 const loadReference = async () => {
   const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/reference-stylesheet.mjs'));
@@ -142,7 +130,7 @@ describe('package manifest', () => {
     // Resolvers that do not assert `import` (require(esm), Jest) fall through to `default`.
     for (const entry of Object.values(manifest.exports)) {
       if (typeof entry === 'string') continue;
-      const conditions = entry as Record<string, string>;
+      const conditions = entry;
       expect(Object.keys(conditions)).toEqual(['types', 'import', 'default']);
       expect(conditions.default).toBe(conditions.import);
     }
@@ -176,7 +164,7 @@ describe('package manifest', () => {
 
   it('releases through git tags, not a registry, with React as the only required peer', () => {
     expect(manifest.private).toBe(true);
-    expect(manifest.publishConfig).toBeUndefined();
+    expect(manifest.hasPublishConfig).toBe(false);
     const isOptional = (name: string) => manifest.peerDependenciesMeta?.[name]?.optional === true;
     expect(
       Object.keys(manifest.peerDependencies)
@@ -426,12 +414,7 @@ describe('optional rich-text peers', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.1 pins prosemirror-view exactly where the React view requires it', () => {
-    const view = JSON.parse(
-      readFileSync(
-        join(process.cwd(), 'node_modules/@handlewithcare/react-prosemirror/package.json'),
-        'utf8',
-      ),
-    ) as { peerDependencies: Record<string, string> };
+    const view = readManifest('node_modules/@handlewithcare/react-prosemirror/package.json');
     const required = view.peerDependencies['prosemirror-view'];
     expect(manifest.peerDependencies['prosemirror-view']).toBe(required);
     expect(manifest.devDependencies['prosemirror-view']).toBe(required);

@@ -492,7 +492,7 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-1.6 opens a menu of typed items from an action', async () => {
     const user = userEvent.setup();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     const onPress = vi.fn();
     const onArchive = vi.fn();
     render(

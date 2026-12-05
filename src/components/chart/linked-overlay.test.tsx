@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { LinkedChartPlotTarget } from './linked-actions.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { LinkedLineChart } from './linked-line-chart.js';
 
@@ -127,7 +128,7 @@ it('UIC-CHART-15.2 keeps a permanent cursor movable but not deletable', async ()
 it('UIC-CHART-15.6 exposes hooks for a host-built readings table', async () => {
   const user = userEvent.setup();
   const select = vi.fn();
-  const action = vi.fn();
+  const action = vi.fn<(target: LinkedChartPlotTarget) => void>();
   render(
     <LinkedLineChart
       label="Capture"

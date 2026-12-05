@@ -332,7 +332,7 @@ describe('DockPanel overlay', () => {
 
   it('UIC-DOCK-PANEL-2.3 UIC-DOCK-PANEL-4.1 keeps every pane mounted across the drawer and the width', async () => {
     stubSheet();
-    const mounts = vi.fn();
+    const mounts = vi.fn<(label: string) => void>();
     function Draft({ label }: { label: string }) {
       const [value, setValue] = useState('');
       useEffect(() => mounts(label), [label]);

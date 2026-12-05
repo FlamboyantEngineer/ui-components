@@ -1,13 +1,21 @@
 import { DOMParser, DOMSerializer } from 'prosemirror-model';
 import { describe, expect, it } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
+import { toRichTextJson } from './editor-state.js';
 import { getEngineSchema } from './engine-schema.js';
+import type { RichTextNode } from './rich-text-document.js';
 import { createRichTextSchema, type RichTextSchema } from './rich-text-schema.js';
 
 /** Parses HTML as pasted content is parsed. */
 function parse(html: string, schema: RichTextSchema = createRichTextSchema()) {
   const container = document.createElement('div');
   container.innerHTML = html;
-  return DOMParser.fromSchema(getEngineSchema(schema)).parse(container).toJSON();
+  return toRichTextJson(DOMParser.fromSchema(getEngineSchema(schema)).parse(container));
+}
+
+/** The node at `path`, each step an index into the content of the one before. */
+function childAt(node: RichTextNode, ...path: number[]): RichTextNode {
+  return path.reduce((parent, index) => requireDefined(parent.content?.[index]), node);
 }
 
 /** Renders a document's JSON with the schema's renderers. */
@@ -48,7 +56,7 @@ describe('createRichTextSchema', () => {
       '<ol start="3"><li><p>Plums</p></li></ol><ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Pick</p></li></ul>' +
       '<blockquote><p>Quote</p></blockquote><pre>let x</pre><hr>';
     const json = parse(html);
-    expect(json.content.map((node: { type: string }) => node.type)).toEqual([
+    expect((json.content ?? []).map((node) => node.type)).toEqual([
       'heading',
       'paragraph',
       'orderedList',
@@ -57,14 +65,10 @@ describe('createRichTextSchema', () => {
       'codeBlock',
       'horizontalRule',
     ]);
-    expect(json.content[0].attrs).toEqual({ level: 2 });
-    expect(json.content[2].attrs).toEqual({ start: 3 });
-    expect(json.content[3].content[0].attrs).toEqual({ checked: true });
-    expect(
-      json.content[1].content.map(
-        (node: { marks?: Array<{ type: string }> }) => node.marks?.[0]?.type,
-      ),
-    ).toEqual([
+    expect(childAt(json, 0).attrs).toEqual({ level: 2 });
+    expect(childAt(json, 2).attrs).toEqual({ start: 3 });
+    expect(childAt(json, 3, 0).attrs).toEqual({ checked: true });
+    expect((childAt(json, 1).content ?? []).map((node) => node.marks?.[0]?.type)).toEqual([
       'bold',
       undefined,
       'italic',
@@ -86,10 +90,10 @@ describe('createRichTextSchema', () => {
 
   it('UIC-RICH-TEXT-EDITOR-2.1 keeps any whole list start, 0 and negatives included', () => {
     const starts = ['0', '-2', '7', 'abc', '', '1.5'].map(
-      (start) => parse(`<ol start="${start}"><li><p>Item</p></li></ol>`).content[0].attrs.start,
+      (start) => childAt(parse(`<ol start="${start}"><li><p>Item</p></li></ol>`), 0).attrs?.start,
     );
     expect(starts).toEqual([0, -2, 7, 1, 1, 1]);
-    expect(parse('<ol><li><p>Item</p></li></ol>').content[0].attrs).toEqual({ start: 1 });
+    expect(childAt(parse('<ol><li><p>Item</p></li></ol>'), 0).attrs).toEqual({ start: 1 });
     expect(
       render({
         type: 'doc',
@@ -108,10 +112,10 @@ describe('createRichTextSchema', () => {
     const json = parse(
       '<p><a href="https://example.com" title="Site">a</a><a href="javascript:alert(1)">b</a></p>',
     );
-    expect(json.content[0].content[0].marks).toEqual([
+    expect(childAt(json, 0, 0).marks).toEqual([
       { type: 'link', attrs: { href: 'https://example.com', title: 'Site' } },
     ]);
-    expect(json.content[0].content[1].marks).toBeUndefined();
+    expect(childAt(json, 0, 1).marks).toBeUndefined();
     const unsafe = {
       type: 'doc',
       content: [
@@ -168,13 +172,13 @@ describe('createRichTextSchema', () => {
       '<h1>Title</h1><aside><p>Note <mark>this</mark></p></aside><aside hidden><p>x</p></aside>',
       schema,
     );
-    expect(json.content[0]).toEqual({
+    expect(childAt(json, 0)).toEqual({
       type: 'heading',
       attrs: { level: 2 },
       content: [{ type: 'text', text: 'Title' }],
     });
-    expect(json.content[1].type).toBe('note');
-    expect(json.content[1].content[0].content[1].marks).toEqual([{ type: 'highlight' }]);
+    expect(childAt(json, 1).type).toBe('note');
+    expect(childAt(json, 1, 0, 1).marks).toEqual([{ type: 'highlight' }]);
     expect(render(json, schema)).toContain('<h2 data-level="2">Title</h2><aside data-type="note">');
   });
 

@@ -241,7 +241,7 @@ describe('Link', () => {
     expect(screen.getByRole('link').tagName).toBe('SPAN');
     const anchorOnly = (
       // @ts-expect-error A disabled link hands its ref a span, which has no href.
-      <Link href="/recipes" isDisabled ref={(node) => node?.href.toLowerCase()}>
+      <Link href="/recipes" isDisabled ref={(node) => void node?.href}>
         All recipes
       </Link>
     );
