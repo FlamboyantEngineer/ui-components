@@ -131,5 +131,6 @@ function copyAllowed(node: Node, ownerDocument: Document): Node | null {
 export function sanitizeMathMarkup(markup: string, ownerDocument: Document): Element | null {
   const [math] = parseMathElements(markup, ownerDocument);
   if (math === undefined) return null;
-  return copyAllowed(math, ownerDocument) as Element;
+  const copy = copyAllowed(math, ownerDocument);
+  return copy && isElement(copy) ? copy : null;
 }

@@ -70,9 +70,9 @@ function findNumericArguments(format: IntlMessageFormat): ReadonlySet<string> {
 function toArgument(value: MessageValue | null, locale: string): string | number {
   if (value === undefined || value === null) return '';
   if (typeof value === 'boolean') return String(value);
-  if (Array.isArray(value)) return formatList({ items: value, type: 'and' }, locale);
+  if (typeof value === 'string' || typeof value === 'number') return value;
   if (isMessageList(value)) return formatList(value, locale);
-  return value as string | number;
+  return formatList({ items: value, type: 'and' }, locale);
 }
 
 /** The locale of the built-in English text and of text formatted outside every provider. */

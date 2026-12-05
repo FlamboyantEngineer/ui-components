@@ -236,6 +236,7 @@ function usePick<K extends RelativeDateFieldMode>(
   const { timeZone } = bounds;
   const commit = (next: RelativeDateValue) => {
     if (!isPickableValue(next, kind, bounds)) return;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value comes from this field's own kind K
     state.setValue(next as RelativeDateFieldValue<K>);
     state.commit();
   };

@@ -128,6 +128,7 @@ export function RedlineRow({
   const strings = useUiStrings();
   const labelId = `${rowId}-label`;
   const label = strings.redlineRow(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row without a move has a change other than moved
     row.move ? (`moved-${row.move}` as const) : (row.change as Exclude<BlockChange, 'moved'>),
     nameBlockType(requireDefined(row.newBlock ?? row.oldBlock), strings),
   );

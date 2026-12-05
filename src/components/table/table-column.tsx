@@ -79,6 +79,7 @@ function TableColumnLabel({ children }: { children: ReactNode }) {
 function renderColumnElement(isVirtualized: boolean) {
   return (props: JSX.IntrinsicElements['th' | 'div']) => {
     const keyed = keepTextControlKeys(props);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands cell props for the th this branch renders
     return isVirtualized ? <div {...keyed} /> : <th {...(keyed as JSX.IntrinsicElements['th'])} />;
   };
 }

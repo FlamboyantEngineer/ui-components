@@ -90,6 +90,7 @@ export function TableDataCell<T extends TableRow>(props: {
   const content = isEditing ? (
     <TableCellEditorView row={row} column={column} editing={model.editing} />
   ) : (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the cell renders its own column, which the table typed for its rows
     <TableCellContent row={row} column={column as TableColumn<TableRow>} />
   );
   return (

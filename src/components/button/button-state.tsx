@@ -406,6 +406,7 @@ export function toAriaLinkProps(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLAnchorElement> | undefined,
     // The building block draws a `<span>` without `href`; its props fit an anchor's.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- without href the building block draws a span whose props all fit an anchor
     render: (element) => renderLinkElement({ ...(element as AnchorDomProps), ...extra }),
   };
 }

@@ -69,6 +69,7 @@ export function createPendingPastePlugin(): Plugin<PendingPastes> {
     state: {
       init: () => new Map(),
       apply(tr, pastes) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only this plugin sets meta under pendingKey, always as PendingMeta
         const meta = tr.getMeta(pendingKey) as PendingMeta | undefined;
         return tr.docChanged || meta ? mapPending(pastes, tr, meta) : pastes;
       },

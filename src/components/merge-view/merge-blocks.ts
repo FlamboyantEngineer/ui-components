@@ -59,6 +59,7 @@ export function createMergeBlocks(chunks: readonly MergeChunk[]): MergeBlock[] {
   const next: Record<MergeSide, number> = { ours: 1, base: 1, theirs: 1 };
   let conflicts = 0;
   return chunks.map((chunk, index) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entries are built from `sides`, one per MergeSide
     const lines = Object.fromEntries(
       sides.map((side) => {
         const change = lineChange(chunk, side);

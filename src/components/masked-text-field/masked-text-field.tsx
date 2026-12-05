@@ -137,6 +137,7 @@ function useOverfillRefusal(input: RefObject<HTMLInputElement | null>, mask: Tex
     const element = input.current;
     if (!element) return;
     const onBeforeInput = (event: Event) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this listener is added for beforeinput, which browsers send as an InputEvent
       const { inputType, data, dataTransfer } = event as InputEvent;
       if (!insertions.has(inputType) || isComposingInput(event) || element.readOnly) return;
       const inserted = data ?? dataTransfer?.getData('text/plain') ?? '';

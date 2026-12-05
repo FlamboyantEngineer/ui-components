@@ -134,6 +134,7 @@ export function TooltipTrigger({
   const inCallerTrigger = useInCallerTrigger();
   const focusable =
     isValidElement(trigger) && typeof trigger.type === 'string' ? (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a host element trigger takes the DOM props Focusable passes
       <Focusable>{trigger as ComponentProps<typeof Focusable>['children']}</Focusable>
     ) : (
       trigger

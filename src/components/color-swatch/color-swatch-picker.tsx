@@ -77,6 +77,7 @@ function toColorKey(color: string | null): string | null {
 
 /** The value and change handler a surrounding React Aria color picker gives its swatches. */
 function useSurroundingPicker() {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's swatch picker context carries the picker's value and change handler
   const context = useContext(ColorSwatchPickerContext) as {
     value?: Color | string;
     onChange?: (color: Color) => void;

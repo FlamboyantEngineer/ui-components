@@ -70,6 +70,7 @@ export function createDomMembers(): Record<(typeof domMembers)[number], () => ne
       throw headlessDomError(member);
     },
   ]);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entries are built from domMembers, one per member
   return Object.fromEntries(members) as Record<(typeof domMembers)[number], () => never>;
 }
 
@@ -99,11 +100,13 @@ export function findProp(
 ): unknown {
   const holders: PropHolder[] = [
     sources.props as PropHolder,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plugin props hold the prop functions this view reads
     ...sources.plugins.map((plugin) => plugin.props as PropHolder),
   ];
   for (const holder of holders) {
     const value = holder?.[name];
     if (value === null || value === undefined) continue;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the selector was registered for this prop's value
     const result = select ? select(value as never) : value;
     if (result) return result;
   }

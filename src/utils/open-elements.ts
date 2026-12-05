@@ -16,6 +16,7 @@ export function createOpenElements<T>(root: T): OpenElements<T> {
 }
 
 export function currentOpen<T>({ elements }: OpenElements<T>): T {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callers read the current element only while one is open
   return elements.at(-1) as T;
 }
 

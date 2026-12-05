@@ -78,6 +78,7 @@ function VirtualGroupRow({ cells, height }: { cells: GroupCells; height: number 
             role="columnheader"
             aria-colindex={index + 1}
             aria-colspan={span}
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the virtualizer's layout style is a CSS style object
             style={style as CSSProperties}
             className={hooks.slotClass('column-group')}
           >
@@ -87,6 +88,7 @@ function VirtualGroupRow({ cells, height }: { cells: GroupCells; height: number 
           <div
             key={key}
             aria-hidden="true"
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the virtualizer's layout style is a CSS style object
             style={style as CSSProperties}
             {...hooks.slot('column-group', { ungrouped: true })}
           />
@@ -124,6 +126,7 @@ export function createGroupedHeader<T>({
   }
   // A static table's groups draw in a table element, so the props are a `thead`'s.
   return (props: JSX.IntrinsicElements['thead'] | JSX.IntrinsicElements['div']) => (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row group props for the thead this branch renders
     <thead {...(props as JSX.IntrinsicElements['thead'])}>
       <StaticGroupRow cells={cells} />
       {props.children}

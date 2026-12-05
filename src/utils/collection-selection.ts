@@ -10,6 +10,8 @@ const primitiveSelections = new WeakMap<Set<Key>, Set<Key>>();
 const encodedSelections = new WeakMap<Iterable<Key>, { raw: readonly Key[]; result: Selection }>();
 
 /** Restores the caller's key types after a primitive changes selection. */
+export function fromCollectionSelection(keys: Set<Key>): Set<Key>;
+export function fromCollectionSelection(keys: Selection): Selection;
 export function fromCollectionSelection(keys: Selection): Selection {
   if (keys === 'all') return keys;
   const decoded = new Set([...keys].map(fromCollectionKey));

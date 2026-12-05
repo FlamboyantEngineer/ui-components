@@ -86,6 +86,7 @@ function useEditorHandle(handleRef: RefObject<RichEditorHandle | null>) {
       insertPill,
       addPill,
       focus,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- withView runs its callback with this editor's view, which the handle type names
       withView: withView as RichEditorHandle['withView'],
     };
     return () => {
@@ -154,6 +155,8 @@ const deleteSides = new Map<string, -1 | 1>([
 ]);
 
 function renderMention(item: CompletionListItem) {
+  // oxlint-disable-next-line quality/no-chained-type-assertions -- mention completions are built from MessageComposerMention sources
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mention completions are built from MessageComposerMention sources
   const mention = (item as RichCompletionItem).source as MessageComposerMention;
   return (
     <UserIdentity

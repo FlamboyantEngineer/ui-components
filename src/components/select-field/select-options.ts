@@ -22,10 +22,14 @@ export interface ChosenSelectOption extends SelectFieldOption {
   isMissing: boolean;
 }
 
+function isKeyList(value: Key | readonly Key[]): value is readonly Key[] {
+  return Array.isArray(value);
+}
+
 /** The chosen keys of a single (`Key | null`) or multiple (`Key[]`) value, without repeats. */
 export function toSelectKeys(value: Key | readonly Key[] | null | undefined): Key[] {
   if (value === null || value === undefined || value === '') return [];
-  const keys = Array.isArray(value) ? value : [value as Key];
+  const keys = isKeyList(value) ? value : [value];
   return [...new Set(keys)];
 }
 

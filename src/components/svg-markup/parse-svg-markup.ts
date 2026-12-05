@@ -127,6 +127,7 @@ function parseTree(markup: string): SvgElementNode | null {
       child.type === 'element' && child.tag.toLowerCase() === 'svg',
   );
   if (!svg) return null;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the copy keeps the element node's fields with the svg tag
   return freezeNode({ ...svg, tag: 'svg' }) as SvgElementNode;
 }
 

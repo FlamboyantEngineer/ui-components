@@ -38,6 +38,7 @@ export function createSlotRegistry<Slot extends string>(): SlotRegistry<Slot> {
     ref: (slot) => callbackFor(slot),
     refAt: (slot, index) => callbackFor(`${slot}:${index}`),
     read: <T extends HTMLElement = HTMLElement>(slot: Slot) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callers name the element type they registered for the slot
       (nodes.get(slot) as T | undefined) ?? null,
     readAll(slot) {
       const prefix = `${slot}:`;

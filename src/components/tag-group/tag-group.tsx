@@ -71,6 +71,7 @@ const ToneContext = createContext<Tone>('neutral');
  * Without `onRemove` the tags stay focusable and offer no removal. Memoized: a parent render with the
  * same props renders no tag.
  */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic signature; the wrapped component keeps it
 export const TagGroup = memo(function TagGroup<T extends object>({
   children,
   items,
@@ -97,7 +98,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
         disabledKeys,
         onSelectionChange,
       })}
-      onRemove={onRemove && ((keys) => onRemove(fromCollectionSelection(keys) as Set<Key>))}
+      onRemove={onRemove && ((keys) => onRemove(fromCollectionSelection(keys)))}
     >
       <TagRemoveContext value={remove}>
         <ToneContext value={tone}>
@@ -125,7 +126,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
 function useStableRemove(onRemove: TagGroupProps<object>['onRemove']) {
   const latest = useLatest(onRemove);
   const remove = useCallback(
-    (keys: Set<Key>) => latest.current?.(fromCollectionSelection(keys) as Set<Key>),
+    (keys: Set<Key>) => latest.current?.(fromCollectionSelection(keys)),
     [latest],
   );
   return onRemove ? remove : null;

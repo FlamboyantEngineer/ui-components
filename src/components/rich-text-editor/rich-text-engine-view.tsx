@@ -146,7 +146,9 @@ export function RichTextEngineHost(props: RichTextEngineHostProps) {
       state={withReactKeys(state)}
       dispatchTransaction={dispatchTransaction}
       decorations={decorations}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- node views are components for node view props, keyed by node name
       nodeViewComponents={nodeViews as Record<string, ComponentType<NodeViewComponentProps>>}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- mark views are components for mark view props, keyed by mark name
       markViewComponents={markViews as Record<string, ComponentType<MarkViewComponentProps>>}
     >
       {props.children}

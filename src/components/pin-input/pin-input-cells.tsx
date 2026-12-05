@@ -258,6 +258,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
               const text = event.target.value;
               if (composition.compose(event, index)) return;
               if (text === '') remove(index);
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an input element's change event comes from an input event
               else fill(index, readEnteredText(text, event.nativeEvent as PinInputEdit));
             }}
             onCompositionEnd={(event) => composition.end(index, event.data)}

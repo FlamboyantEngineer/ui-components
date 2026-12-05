@@ -28,5 +28,6 @@ export function normalizeSliderValue<T extends number | [number, number]>(
   if (!Array.isArray(value)) return snapToStep(value, grid) as T;
   const start = snapToStep(value[0], grid);
   const end = snapToStep(value[1], grid);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a pair in gives a pair out, which is T in that branch
   return (start <= end ? [start, end] : [end, start]) as T;
 }

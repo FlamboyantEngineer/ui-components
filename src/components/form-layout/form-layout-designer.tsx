@@ -73,6 +73,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
   const selected = selectedId === null ? null : findFormLayoutNode(layout, selectedId)?.node;
   const tabStopId = selected?.id ?? layout[0]?.id ?? null;
   const context = {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the shared context hands the model back only to parts drawn for this designer's own field type
     model: model as FormLayoutDesignerModel<unknown>,
     types: props.types,
     tabStopId,

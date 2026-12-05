@@ -98,6 +98,7 @@ function isSameList<T>(
   if (left === right) return true;
   if (!left || left.length !== right.length) return false;
   return left.every((item, index) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both lists have the same length, checked above
     const other = right[index] as T;
     return getKey ? Object.is(getKey(item), getKey(other)) : Object.is(item, other);
   });
@@ -148,7 +149,9 @@ function splitItems<T>(
   const kept = new Set(order.slice(0, visibleCount));
   const visibleIndices = indices.filter((index) => kept.has(index));
   return {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
     visibleItems: visibleIndices.map((index) => items[index] as T),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
     hiddenItems: indices.flatMap((index) => (!kept.has(index) ? [items[index] as T] : [])),
     visibleIndices,
   };

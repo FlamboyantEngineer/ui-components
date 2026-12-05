@@ -92,6 +92,7 @@ export function renderLinkElement(
     target: _target,
     rel: _rel,
     ...spanProps
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a link without href renders a span from the anchor props it was given
   } = props as JSX.IntrinsicElements['a'];
   return <span {...spanProps} />;
 }
@@ -153,6 +154,7 @@ export function Link({
       // `title`, so the title joins the props here.
       render={(props: LinkElementProps, state) =>
         render(
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element props keep the link's own shape once the description joins them
           withOwnDescription(
             title === undefined ? props : { ...props, title },
             rest['aria-describedby'],

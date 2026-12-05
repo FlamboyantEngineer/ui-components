@@ -38,12 +38,15 @@ function isAttributes(value: unknown): value is Record<string, unknown> {
 function renderSpec(spec: DOMOutputSpec, content: string): string {
   if (typeof spec === 'string') return escapeText(spec);
   if (!Array.isArray(spec)) return content;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an array output spec starts with its tag name
   const [name, ...rest] = spec as readonly [string, ...unknown[]];
   if (!tagName.test(name)) return content;
   const attributes = isAttributes(rest[0]) ? rest.shift() : {};
   const children = rest
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a spec's children are output specs or the content hole 0
     .map((child) => (child === 0 ? content : renderSpec(child as DOMOutputSpec, content)))
     .join('');
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isAttributes checked the attributes object when it was taken
   const open = `<${name}${renderAttributes(attributes as Record<string, unknown>)}>`;
   return voidElements.has(name) ? open : `${open}${children}</${name}>`;
 }
