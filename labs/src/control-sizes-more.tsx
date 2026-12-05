@@ -18,12 +18,22 @@ const themedSurface = {
 /** A directory with nobody in it: the samples only show the closed field. */
 const noPeople: PeoplePickerLoader = () => Promise.resolve([]);
 
-const sample = (content: (typeof contents)[number]): CSSProperties => ({
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  ...(content === 'large type' ? { fontSize: 24, lineHeight: 2 } : {}),
-});
+const largeType: CSSProperties = { fontSize: 24, lineHeight: 2 };
+
+/** A PIN sample's setting: an overridden scale step, large type around it, or a narrow column. */
+function pinSampleStyle(setting: string): CSSProperties {
+  const style: CSSProperties & { '--ref-control-height-md'?: string } = {};
+  if (setting === 'md at 40 pixels') style['--ref-control-height-md'] = '40px';
+  if (setting === 'large type') Object.assign(style, largeType);
+  if (setting === 'narrow column') style.width = 90;
+  return style;
+}
+
+function sample(content: (typeof contents)[number]): CSSProperties {
+  const style: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8 };
+  if (content === 'large type') Object.assign(style, largeType);
+  return style;
+}
 
 /** The people picker at the sizes it takes: sm, md and lg, no xs. */
 export function PeoplePickerSizes() {
@@ -65,14 +75,7 @@ export function PinCellGeometry() {
           size: ['xs', 'sm', 'md', 'lg'] as const,
         }}
         render={({ setting, size }) => (
-          <div
-            data-lab-pin-sample={setting}
-            style={{
-              ...(setting === 'md at 40 pixels' ? { '--ref-control-height-md': '40px' } : {}),
-              ...(setting === 'large type' ? { fontSize: 24, lineHeight: 2 } : {}),
-              ...(setting === 'narrow column' ? { width: 90 } : {}),
-            }}
-          >
+          <div data-lab-pin-sample={setting} style={pinSampleStyle(setting)}>
             <PinInput
               size={size}
               label="Code"

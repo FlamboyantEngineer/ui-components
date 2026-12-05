@@ -298,7 +298,7 @@ export function toAriaButtonProps(
   } = omitOwnProps(props);
   const focusableDisabled = isDisabled && focusableWhenDisabled;
   const nativeDisabled = isDisabled && !focusableWhenDisabled;
-  return {
+  const elementProps: ButtonElementProps = {
     ...rest,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLButtonElement> | undefined,
@@ -306,8 +306,6 @@ export function toAriaButtonProps(
     isDisabled: nativeDisabled,
     onPress: focusableDisabled ? undefined : onPress,
     ...toDisabledPressProps(nativeDisabled),
-    ...(isSelected && !statesToggle(props) ? { 'aria-pressed': true } : {}),
-    ...(focusableDisabled ? { 'aria-disabled': true } : {}),
     ...renderPassThrough({
       attributes: {
         role,
@@ -321,6 +319,9 @@ export function toAriaButtonProps(
       render,
     }),
   };
+  if (isSelected && !statesToggle(props)) elementProps['aria-pressed'] = true;
+  if (focusableDisabled) elementProps['aria-disabled'] = true;
+  return elementProps;
 }
 
 /**

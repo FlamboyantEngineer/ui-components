@@ -31,6 +31,14 @@ export function readPillAttributes({ attrs }: Node): PillAttributes {
   };
 }
 
+/** A pill's token without its range: `recordType` and `trigger` only when the pill has them. */
+export function toPillToken({ kind, id, label, recordType, trigger }: PillAttributes) {
+  const token: PillAttributes = { kind, id, label };
+  if (recordType !== undefined) token.recordType = recordType;
+  if (trigger !== undefined) token.trigger = trigger;
+  return token;
+}
+
 /** A pill node's raw text in the message. */
 export function getPillText(node: Node): string {
   return toPillText(readPillAttributes(node));

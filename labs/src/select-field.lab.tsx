@@ -138,18 +138,21 @@ function MatrixField({
   const [value, setValue] = useState<Key | Key[] | null>(
     mode === 'single' ? 'apple' : ['apple', 'fig'],
   );
+  const single = stateProps<Key | null>(state, 'apple', 'pear');
+  const multiple = stateProps<Key[]>(state, ['apple', 'fig'], ['apple', 'pear']);
+  if (state === 'dirty') {
+    if (Array.isArray(value)) {
+      multiple.value = value;
+      multiple.onChange = setValue;
+    } else {
+      single.value = value;
+      single.onChange = setValue;
+    }
+  }
   const selection =
     mode === 'single'
-      ? {
-          selectionMode: 'single' as const,
-          ...stateProps<Key | null>(state, 'apple', 'pear'),
-          ...(state === 'dirty' && !Array.isArray(value) ? { value, onChange: setValue } : {}),
-        }
-      : {
-          selectionMode: 'multiple' as const,
-          ...stateProps<Key[]>(state, ['apple', 'fig'], ['apple', 'pear']),
-          ...(state === 'dirty' && Array.isArray(value) ? { value, onChange: setValue } : {}),
-        };
+      ? { selectionMode: 'single' as const, ...single }
+      : { selectionMode: 'multiple' as const, ...multiple };
   return (
     <SelectField
       label="Fruit"

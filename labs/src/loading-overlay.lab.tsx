@@ -18,14 +18,16 @@ const progressStates = ['indeterminate', 'determinate'] as const;
 const longHint = 'Measuring the layout of every page in the quarterly report';
 
 function cardProps(progress: (typeof progressStates)[number], extras: string): LoadingCardProps {
-  return {
-    label: 'Loading report',
-    ...(progress === 'determinate'
-      ? { progress: { value: 42, valueLabel: 'Estimated progress: 42%' } }
-      : {}),
-    ...(extras !== 'label only' ? { description: 'Preparing pages and figures.' } : {}),
-    ...(extras === 'hint and step' ? { hint: longHint, step: { current: 6, total: 9 } } : {}),
-  };
+  const props: LoadingCardProps = { label: 'Loading report' };
+  if (progress === 'determinate') {
+    props.progress = { value: 42, valueLabel: 'Estimated progress: 42%' };
+  }
+  if (extras !== 'label only') props.description = 'Preparing pages and figures.';
+  if (extras === 'hint and step') {
+    props.hint = longHint;
+    props.step = { current: 6, total: 9 };
+  }
+  return props;
 }
 
 /** The published progress options beyond a plain value, each passed to an otherwise equal card. */

@@ -7,11 +7,11 @@ import {
 } from './compare-trees.js';
 import { requireDefined } from './require-defined.js';
 
-const node = (id: string, label: string, children?: CompareTreeNode[]): CompareTreeNode => ({
-  id,
-  label,
-  ...(children ? { children } : {}),
-});
+function node(id: string, label: string, children?: CompareTreeNode[]): CompareTreeNode {
+  const made: CompareTreeNode = { id, label };
+  if (children) made.children = children;
+  return made;
+}
 
 /** Each row as `id change left|right`, indented by depth. */
 function describeRows(rows: readonly ComparedTreeRow[], depth = 0): string[] {

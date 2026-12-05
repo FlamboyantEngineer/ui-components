@@ -35,12 +35,9 @@ export function usePeriodFormats(granularity: PeriodGranularity) {
   const { locale } = useLocale();
   const isMonth = granularity === 'month';
   const calendar = toPeriodCalendar(locale);
-  const full = getDateTimeFormat(locale, {
-    ...(isMonth ? { month: 'long' } : {}),
-    year: 'numeric',
-    timeZone: 'UTC',
-    ...calendar,
-  });
+  const fullOptions: Intl.DateTimeFormatOptions = { year: 'numeric', timeZone: 'UTC', ...calendar };
+  if (isMonth) fullOptions.month = 'long';
+  const full = getDateTimeFormat(locale, fullOptions);
   const short = getDateTimeFormat(locale, {
     ...(isMonth ? { month: 'short' } : { year: 'numeric' }),
     timeZone: 'UTC',

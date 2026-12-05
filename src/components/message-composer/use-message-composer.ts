@@ -113,8 +113,7 @@ export function useMessageComposer(props: MessageComposerProps): MessageComposer
   const model = completions ? completion.model : null;
   const caret = useCaretInsertion(inputRef, state, { isDisabled, maxLength: props.maxLength });
   const actions = { ...state, keys, onCancel: props.onCancel };
-  const inputProps: MessageComposerModel['inputProps'] = {
-    ...(completions ? completion.inputProps : {}),
+  const ownProps: MessageComposerModel['inputProps'] = {
     ...toComposerLabelling(props, strings.message),
     id: props.inputId,
     ref: textAreaRef,
@@ -145,5 +144,7 @@ export function useMessageComposer(props: MessageComposerProps): MessageComposer
       props.onBlur?.(event);
     },
   };
+  // The composer's own props win over the completion list's.
+  const inputProps = completions ? { ...completion.inputProps, ...ownProps } : ownProps;
   return { rootRef, inputProps, completion, frame: { ...state, keys, ...caret } };
 }

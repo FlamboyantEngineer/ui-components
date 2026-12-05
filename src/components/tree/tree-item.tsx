@@ -97,9 +97,9 @@ function createRowElement(options: RowElementOptions) {
     const drag = isHandleDrag
       ? { onDragStart, onDrag, onDragEnd }
       : { draggable, onDragStart, onDrag, onDragEnd };
+    const kept = keepTextControlKeys(others);
     return renderTreePrimaryKeyRow({
-      ...keepTextControlKeys(others),
-      ...(isMovable ? drag : {}),
+      ...(isMovable ? { ...kept, ...drag } : kept),
       'data-current': isCurrent || undefined,
       'data-indeterminate': isIndeterminate || undefined,
       'data-new': newDescription === undefined ? undefined : true,

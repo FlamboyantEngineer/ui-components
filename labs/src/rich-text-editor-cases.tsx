@@ -11,6 +11,7 @@ import {
   type RichTextBlockMarker,
   type RichTextDocument,
   RichTextEditor,
+  type RichTextNode,
   SelectionToolbar,
   serializeRichTextHtml,
   serializeRichTextText,
@@ -18,12 +19,12 @@ import {
 } from '../../src/components/rich-text-editor/index.js';
 import { StarGlyph } from '../../src/core/glyphs.js';
 
-const text = (value: string, marks?: RichTextDocument['marks']) => ({
-  type: 'text',
-  text: value,
-  ...(marks ? { marks } : {}),
-});
-const paragraph = (...content: ReturnType<typeof text>[]) => ({ type: 'paragraph', content });
+function text(value: string, marks?: RichTextNode['marks']): RichTextNode {
+  const node: RichTextNode = { type: 'text', text: value };
+  if (marks) node.marks = marks;
+  return node;
+}
+const paragraph = (...content: RichTextNode[]) => ({ type: 'paragraph', content });
 
 const recipe: RichTextDocument = {
   type: 'doc',

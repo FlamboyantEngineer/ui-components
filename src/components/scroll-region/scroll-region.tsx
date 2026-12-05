@@ -9,7 +9,7 @@ import {
   useContext,
   useId,
 } from 'react';
-import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
+import { measuredProperty, type MeasuredStyle, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps } from '../../core/props.js';
 import type { ScrollOverviewLayer, ScrollOverviewMarker } from '../../utils/scroll-overview.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -87,15 +87,27 @@ function resolveRootStyle(
   overlay: OverlayMetrics | null,
   edges: ScrollEdges | null,
 ): CSSProperties {
-  return {
-    ...(paint.visible ? measuredProperty('scroll-region-overview-image', paint.image) : {}),
-    ...(overlay ? measuredProperty('scroll-region-header-size', overlay.header) : {}),
-    ...(overlay ? measuredProperty('scroll-region-content-lift', overlay.lift) : {}),
-    ...(edges ? measuredProperty('scroll-region-overflow-y-start', edges.yStart) : {}),
-    ...(edges ? measuredProperty('scroll-region-overflow-y-end', edges.yEnd) : {}),
-    ...(edges ? measuredProperty('scroll-region-overflow-x-start', edges.xStart) : {}),
-    ...(edges ? measuredProperty('scroll-region-overflow-x-end', edges.xEnd) : {}),
-  };
+  const style: MeasuredStyle = {};
+  if (paint.visible) {
+    Object.assign(style, measuredProperty('scroll-region-overview-image', paint.image));
+  }
+  if (overlay) {
+    Object.assign(
+      style,
+      measuredProperty('scroll-region-header-size', overlay.header),
+      measuredProperty('scroll-region-content-lift', overlay.lift),
+    );
+  }
+  if (edges) {
+    Object.assign(
+      style,
+      measuredProperty('scroll-region-overflow-y-start', edges.yStart),
+      measuredProperty('scroll-region-overflow-y-end', edges.yEnd),
+      measuredProperty('scroll-region-overflow-x-start', edges.xStart),
+      measuredProperty('scroll-region-overflow-x-end', edges.xEnd),
+    );
+  }
+  return style;
 }
 
 /** The edge states: content reaches past that edge of the viewport. */

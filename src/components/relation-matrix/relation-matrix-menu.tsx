@@ -143,8 +143,8 @@ function cellMenu(
   const onAction = (key: Key) => {
     const kind = String(key).slice('kind:'.length);
     const isSame = relation !== null && relationKind(relation) === kind;
-    const next: RelationMatrixRelation | null =
-      key === 'remove' || isSame ? null : { row, column, ...(kind ? { kind } : {}) };
+    const next: RelationMatrixRelation | null = key === 'remove' || isSame ? null : { row, column };
+    if (next && kind) next.kind = kind;
     options.onRelationChange?.({ row, column, relation: next });
   };
   return {

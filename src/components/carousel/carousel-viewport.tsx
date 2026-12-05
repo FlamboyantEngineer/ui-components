@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { measuredProperty } from '../../core/hooks.js';
+import { measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
@@ -91,10 +91,11 @@ export function CarouselViewport({
   const keys = slides.map(toSlideKey);
   const shownKeys = keys.slice(index, index + perPage);
   const visited = useVisitedKeys(shownKeys, keys, mountSlides === 'visited');
-  const style = {
-    ...(swipe.isEnabled ? { touchAction: 'pan-y pinch-zoom' } : {}),
-    ...(swipe.offset === null ? {} : { '--ui-carousel-swipe-offset': `${swipe.offset}px` }),
-  } as CSSProperties;
+  const style: CSSProperties & MeasuredStyle = {};
+  if (swipe.isEnabled) style.touchAction = 'pan-y pinch-zoom';
+  if (swipe.offset !== null) {
+    Object.assign(style, measuredProperty('carousel-swipe-offset', swipe.offset));
+  }
   return (
     <div
       {...hooks.slot('viewport', { swiping: swipe.offset !== null })}

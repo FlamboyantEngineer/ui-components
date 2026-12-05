@@ -20,11 +20,11 @@ import { createRichTextSchema } from './rich-text-schema.js';
 
 const schema = getEngineSchema(createRichTextSchema());
 
-const text = (value: string, marks?: RichTextNode['marks']): RichTextNode => ({
-  type: 'text',
-  text: value,
-  ...(marks ? { marks } : {}),
-});
+function text(value: string, marks?: RichTextNode['marks']): RichTextNode {
+  const node: RichTextNode = { type: 'text', text: value };
+  if (marks) node.marks = marks;
+  return node;
+}
 const p = (...content: RichTextNode[]): RichTextNode =>
   content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
 const h = (level: number, value: string): RichTextNode => ({

@@ -104,20 +104,23 @@ function matchByLabel(items: readonly RichCompletionItem[], query: string) {
 
 /** A host trigger as a vocabulary: its entries become `trigger` tokens with their raw text. */
 export function toTriggerVocabulary(trigger: MessageComposerTrigger): Vocabulary {
-  const toItem = (entry: MessageComposerSuggestion): RichCompletionItem => ({
-    id: `trigger:${trigger.id}:${entry.id}`,
-    label: entry.label,
-    description: entry.description,
-    icon: entry.icon,
-    pill: {
+  const toItem = (entry: MessageComposerSuggestion): RichCompletionItem => {
+    const pill: PillAttributes = {
       kind: 'trigger',
       id: entry.id,
       label: entry.label,
       text: entry.text ?? `${trigger.character}${entry.label}`,
       trigger: trigger.id,
-      ...(entry.recordType === undefined ? {} : { recordType: entry.recordType }),
-    },
-  });
+    };
+    if (entry.recordType !== undefined) pill.recordType = entry.recordType;
+    return {
+      id: `trigger:${trigger.id}:${entry.id}`,
+      label: entry.label,
+      description: entry.description,
+      icon: entry.icon,
+      pill,
+    };
+  };
   return {
     key: `trigger:${trigger.id}`,
     character: trigger.character,

@@ -14,8 +14,17 @@ import { nodeOf } from '../../../utils/is-element.js';
 import { mergeRefs } from '../../../utils/merge-props.js';
 import { Icon, toIconProps } from '../../icon/icon.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
-import { MessageReference, type MessageReferenceResolver } from '../message-reference.js';
-import { getPillText, type PillAttributes, readPillAttributes } from './composer-schema.js';
+import {
+  MessageReference,
+  type MessageReferenceData,
+  type MessageReferenceResolver,
+} from '../message-reference.js';
+import {
+  getPillText,
+  type PillAttributes,
+  readPillAttributes,
+  toPillToken,
+} from './composer-schema.js';
 import type { MessageComposerTrigger } from './composer-triggers.js';
 
 /** What the editor's pills draw with. */
@@ -35,20 +44,13 @@ export const ComposerPillContext = createContext<ComposerPillOptions>({
 function TriggerToken({ pill }: { pill: PillAttributes }) {
   const { triggers } = useContext(ComposerPillContext);
   const trigger = triggers?.find((candidate) => candidate.id === pill.trigger);
-  const { kind, id, label, recordType } = pill;
-  const icon = trigger?.getIcon?.({
-    kind,
-    id,
-    label,
-    ...(recordType === undefined ? {} : { recordType }),
-    ...(pill.trigger === undefined ? {} : { trigger: pill.trigger }),
-  });
+  const icon = trigger?.getIcon?.(toPillToken(pill));
   return (
     <>
       {icon ? (
         <Icon {...toIconProps(icon)} size="sm" className={hooks.slotClass('pill-icon')} />
       ) : null}
-      {label}
+      {pill.label}
     </>
   );
 }
@@ -65,6 +67,8 @@ function PillContent({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>) {
 function ReferenceChip({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>) {
   const { getReference, isEditable } = useContext(ComposerPillContext);
   const { id, label, recordType } = readPillAttributes(nodeProps.node);
+  const reference: MessageReferenceData = { id, label };
+  if (recordType !== undefined) reference.recordType = recordType;
   const remove = useEditorEventCallback((view) => {
     const from = nodeProps.getPos();
     view.dispatch(view.state.tr.delete(from, from + nodeProps.node.nodeSize));
@@ -74,7 +78,7 @@ function ReferenceChip({ nodeProps }: Pick<NodeViewComponentProps, 'nodeProps'>)
     <MessageReference
       label={label}
 
-      {...getReference?.({ id, label, ...(recordType === undefined ? {} : { recordType }) })}
+      {...getReference?.(reference)}
       onRemove={isEditable ? remove : undefined}
     />
   );

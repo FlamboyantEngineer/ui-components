@@ -13,6 +13,7 @@ import {
   type PillAttributes,
   readPillAttributes,
   toPillText,
+  toPillToken,
 } from './composer-schema.js';
 
 // A fence is three or more backticks; the opening one may name a language, and a run of at least
@@ -27,17 +28,6 @@ export function toFence(code: string): string {
   let longest = 0;
   for (const [run] of code.matchAll(backtickRun)) longest = Math.max(longest, run.length);
   return '`'.repeat(Math.max(3, longest + 1));
-}
-
-/** A pill's token without its range: `recordType` and `trigger` only when the pill has them. */
-function toPillToken({ kind, id, label, recordType, trigger }: PillAttributes) {
-  return {
-    kind,
-    id,
-    label,
-    ...(recordType === undefined ? {} : { recordType }),
-    ...(trigger === undefined ? {} : { trigger }),
-  };
 }
 
 /** Lines of text written one after another, with the tokens placed in them. */
