@@ -33,23 +33,26 @@ const conversations = [
   { value: 'lab-records-existing', label: 'Existing conversation' },
 ];
 
-const initialMessages: Readonly<Record<string, readonly ChatMessageData[]>> = {
-  'lab-records-new': [],
-  'lab-records-existing': [
-    textMessage({
-      id: 'records-question',
-      time: '2026-04-20T09:40:00',
-      authorId: readerId,
-      text: 'What is still open for the trip?',
-    }),
-    textMessage({
-      id: 'records-answer',
-      time: '2026-04-20T09:40:20',
-      authorId: plannerId,
-      text: 'The day plan and the packing list. Add the records you want me to look at.',
-    }),
+const initialMessages = new Map<string, readonly ChatMessageData[]>([
+  ['lab-records-new', []],
+  [
+    'lab-records-existing',
+    [
+      textMessage({
+        id: 'records-question',
+        time: '2026-04-20T09:40:00',
+        authorId: readerId,
+        text: 'What is still open for the trip?',
+      }),
+      textMessage({
+        id: 'records-answer',
+        time: '2026-04-20T09:40:20',
+        authorId: plannerId,
+        text: 'The day plan and the packing list. Add the records you want me to look at.',
+      }),
+    ],
   ],
-};
+]);
 
 /** Waits like a request to a server, then accepts or refuses. */
 function request(refuse: boolean) {
@@ -76,10 +79,13 @@ function useRecordsHost() {
       createdAt: nowIso(),
       parts: [{ type: 'text', text: `Looking at ${listRecords(tokens)}.` }],
     };
-    setMessages((all) => ({
-      ...all,
-      [conversationId]: [...(all[conversationId] ?? []), sentMessage(text, tokens), reply],
-    }));
+    setMessages((all) =>
+      new Map(all).set(conversationId, [
+        ...(all.get(conversationId) ?? []),
+        sentMessage(text, tokens),
+        reply,
+      ]),
+    );
   };
   return { messages, refuseNext, setRefuseNext, send };
 }
@@ -138,7 +144,7 @@ function RecordsDemo() {
         </ul>
         <div style={{ height: 420, width: 460 }}>
           <Chat
-            messages={host.messages[conversationId] ?? []}
+            messages={host.messages.get(conversationId) ?? []}
             participants={assistantPeople}
             currentUserId={readerId}
             conversationId={conversationId}

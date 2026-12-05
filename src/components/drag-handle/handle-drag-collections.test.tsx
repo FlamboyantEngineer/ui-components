@@ -76,11 +76,11 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
 const rowOf = (field: HTMLElement) => htmlElement(field.closest<HTMLElement>('[role="row"]'));
 
 describe('handle-only drags', () => {
-  it.each(Object.keys(surfaces))(
+  it.each(Object.entries(surfaces))(
     'UIC-BOARD-2.2 UIC-LIST-ROW-3.5 UIC-TREE-REORDER-1.1 drags a %s row by its handle only',
-    async (name) => {
+    async (_name, surface) => {
       const user = userEvent.setup();
-      render(<>{surfaces[name]?.(true)}</>);
+      render(<>{surface(true)}</>);
       const field = screen.getByRole('textbox', { name: 'Note for Wash' });
       const row = rowOf(field);
       expect(row).not.toHaveAttribute('draggable');
@@ -95,10 +95,10 @@ describe('handle-only drags', () => {
     },
   );
 
-  it.each(Object.keys(surfaces))(
+  it.each(Object.entries(surfaces))(
     'UIC-BOARD-2.2 UIC-LIST-ROW-3.5 UIC-TREE-REORDER-1.1 keeps a %s row draggable from anywhere by default',
-    (name) => {
-      render(<>{surfaces[name]?.(false)}</>);
+    (_name, surface) => {
+      render(<>{surface(false)}</>);
       const row = rowOf(screen.getByRole('textbox', { name: 'Note for Wash' }));
       expect(row).toHaveAttribute('draggable', 'true');
     },

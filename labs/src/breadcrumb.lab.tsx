@@ -6,20 +6,22 @@ import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 
-const trails: Record<string, BreadcrumbItem[]> = {
-  'four crumbs': [
-    { label: 'Home', href: '#home' },
-    { label: 'Recipes', href: '#recipes' },
-    { label: 'Desserts', href: '#desserts' },
-    { label: 'Lemon tart' },
+const trails = new Map<string, BreadcrumbItem[]>([
+  [
+    'four crumbs',
+    [
+      { label: 'Home', href: '#home' },
+      { label: 'Recipes', href: '#recipes' },
+      { label: 'Desserts', href: '#desserts' },
+      { label: 'Lemon tart' },
+    ],
   ],
-  'one crumb': [{ label: 'Home' }],
-  'crumb without link': [
-    { label: 'Home', href: '#home' },
-    { label: 'Archive' },
-    { label: 'Winter menu' },
+  ['one crumb', [{ label: 'Home' }]],
+  [
+    'crumb without link',
+    [{ label: 'Home', href: '#home' }, { label: 'Archive' }, { label: 'Winter menu' }],
   ],
-};
+]);
 
 const longTrail: BreadcrumbItem[] = [
   { label: 'Home', href: '#home' },
@@ -151,11 +153,11 @@ mountLab(
   <>
     <LabSection title="Trails and sizes">
       <StateMatrix
-        axes={{ trail: Object.keys(trails), size: sizes }}
+        axes={{ trail: [...trails.keys()], size: sizes }}
         render={({ trail, size }) => (
           <Breadcrumb
             aria-label={`Trail, ${trail}, ${size}`}
-            items={trails[trail] ?? []}
+            items={trails.get(trail) ?? []}
             size={size}
           />
         )}
@@ -248,7 +250,7 @@ mountLab(
             <div data-lab-frame="" style={{ width: trail === 'overflow' ? 220 : 420 }}>
               <Breadcrumb
                 aria-label={`Trail, ${separator}, ${trail}, ${direction}`}
-                items={trail === 'overflow' ? deepTrail : (trails['four crumbs'] ?? [])}
+                items={trail === 'overflow' ? deepTrail : (trails.get('four crumbs') ?? [])}
                 overflow={trail === 'overflow' ? 'menu' : 'truncate'}
                 separator={separators[separator]}
               />

@@ -243,20 +243,25 @@ describe('Outline', () => {
       fireEvent.scroll(element);
       act(() => frames.splice(0).forEach((callback) => callback(0)));
     };
-    const tops: Record<string, number> = { intro: 0, scope: 300, terms: 600, design: 900 };
+    const tops = new Map([
+      ['intro', 0],
+      ['scope', 300],
+      ['terms', 600],
+      ['design', 900],
+    ]);
     let scrollTop = 0;
     function Reader({ currentKey, offset }: { currentKey?: string; offset?: number }) {
       const ref = useRef<HTMLDivElement>(null);
       return (
         <>
           <Outline
-            headings={headings.filter((heading) => heading.id in tops)}
+            headings={headings.filter((heading) => tops.has(heading.id))}
             viewportRef={ref}
             currentKey={currentKey}
             trackingOffset={offset}
           />
           <div ref={ref} role="region" aria-label="Viewport">
-            {Object.keys(tops).map((id) => (
+            {[...tops.keys()].map((id) => (
               <h2 key={id} id={id}>
                 {id}
               </h2>
@@ -274,7 +279,8 @@ describe('Outline', () => {
     });
     viewport.getBoundingClientRect = () => boxRect({ top: 0 });
     for (const heading of viewport.querySelectorAll('h2')) {
-      heading.getBoundingClientRect = () => boxRect({ top: (tops[heading.id] ?? 0) - scrollTop });
+      heading.getBoundingClientRect = () =>
+        boxRect({ top: (tops.get(heading.id) ?? 0) - scrollTop });
     }
     scroll(viewport);
     expect(currentName()).toBe('Introduction');

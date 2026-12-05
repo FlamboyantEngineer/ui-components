@@ -12,17 +12,21 @@ interface ListOptions extends Partial<TabsListProps> {
   ids?: string[];
 }
 
-const names: Record<string, string> = { apple: 'Apple', banana: 'Banana', cherry: 'Cherry' };
+const names = new Map([
+  ['apple', 'Apple'],
+  ['banana', 'Banana'],
+  ['cherry', 'Cherry'],
+]);
 const standard = (_key: Key, entries: readonly MenuEntry[]) => entries;
 
 function list({ isDisabled, disabledKeys, disabledTab, ids, ...props }: ListOptions) {
-  const shown = ids ?? Object.keys(names);
+  const shown = ids ?? [...names.keys()];
   return (
     <Tabs isDisabled={isDisabled} disabledKeys={disabledKeys}>
       <TabsList aria-label="Fruit" getMenuItems={standard} {...props}>
         {shown.map((id) => (
           <TabsTrigger key={id} id={id} isDisabled={id === disabledTab}>
-            {names[id]}
+            {names.get(id)}
           </TabsTrigger>
         ))}
       </TabsList>

@@ -563,20 +563,20 @@ export function RequiredEditor() {
 const longLine =
   'Rows of plums, figs and quinces ripen in turn along the orchard wall, one week apart. ';
 /** Notes some rows carry, which the host's check below reports. */
-const rowNotes: Record<number, string> = {
-  120: ' Blight on the plums.',
-  481: ' Blight on the figs.',
-  482: ' Blight spreading to the quinces.',
-  750: ' Frost expected.',
-  990: ' Frost expected.',
-};
+const rowNotes = new Map<number, string>([
+  [120, ' Blight on the plums.'],
+  [481, ' Blight on the figs.'],
+  [482, ' Blight spreading to the quinces.'],
+  [750, ' Frost expected.'],
+  [990, ' Frost expected.'],
+]);
 
 /** A thousand paragraphs of about 200 characters each, a few with notes. */
 const longDocument: RichTextDocument = {
   type: 'doc',
   content: Array.from({ length: 1000 }, (_, index) =>
     paragraph(
-      text(`${index + 1}. ${longLine.repeat(3).slice(0, 195)}${rowNotes[index + 1] ?? ''}`),
+      text(`${index + 1}. ${longLine.repeat(3).slice(0, 195)}${rowNotes.get(index + 1) ?? ''}`),
     ),
   ),
 };

@@ -17,11 +17,8 @@ import {
 } from './annotation-layer.js';
 
 /** Viewport boxes by element id, and card heights by card text. */
-let boxes: Record<string, { top: number; left: number; width?: number; height?: number }>;
-let targetRects: Record<
-  string,
-  Array<{ top: number; left: number; width: number; height: number }>
->;
+let boxes: Map<string, { top: number; left: number; width?: number; height?: number }>;
+let targetRects: Map<string, Array<{ top: number; left: number; width: number; height: number }>>;
 let cardHeight: number;
 
 class FakeResizeObserver {
@@ -50,21 +47,27 @@ function resize() {
 }
 
 beforeEach(() => {
-  boxes = { layer: { top: 100, left: 50 }, margin: { top: 100, left: 450 } };
-  targetRects = {
-    phrase: [
-      { top: 140, left: 90, width: 200, height: 20 },
-      { top: 160, left: 50, width: 80, height: 20 },
+  boxes = new Map([
+    ['layer', { top: 100, left: 50 }],
+    ['margin', { top: 100, left: 450 }],
+  ]);
+  targetRects = new Map([
+    [
+      'phrase',
+      [
+        { top: 140, left: 90, width: 200, height: 20 },
+        { top: 160, left: 50, width: 80, height: 20 },
+      ],
     ],
-  };
+  ]);
   cardHeight = 40;
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const box = boxes[this.getAttribute('data-box') ?? ''] ?? { top: 0, left: 0 };
+    const box = boxes.get(this.getAttribute('data-box') ?? '') ?? { top: 0, left: 0 };
     return boxRect({ ...box, width: box.width ?? 0, height: box.height ?? 0 });
   });
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-    return rectList((targetRects[this.id] ?? []).map(boxRect));
+    return rectList((targetRects.get(this.id) ?? []).map(boxRect));
   });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
@@ -184,7 +187,7 @@ describe('AnnotationLayer', () => {
     const { container } = render(<Notes withMargin={false} />);
     expect(marks(container)[1]).toHaveStyle({ top: '40px', left: '40px', width: '200px' });
     expect(marks(container)[2]).toHaveStyle({ top: '60px', left: '0px', width: '80px' });
-    targetRects.phrase = [{ top: 200, left: 60, width: 120, height: 20 }];
+    targetRects.set('phrase', [{ top: 200, left: 60, width: 120, height: 20 }]);
     resize();
     expect(marks(container)).toHaveLength(2);
     expect(marks(container)[1]).toHaveStyle({ top: '100px', left: '10px', width: '120px' });
@@ -203,11 +206,11 @@ describe('AnnotationLayer', () => {
       </AnnotationLayer>,
     );
     expect(marks(container)[0]).toHaveStyle({ top: '40px' });
-    targetRects.phrase = [{ top: 180, left: 90, width: 200, height: 20 }];
+    targetRects.set('phrase', [{ top: 180, left: 90, width: 200, height: 20 }]);
     await user.click(screen.getByRole('button', { name: 'Add a paragraph' }));
     await nextFrame();
     expect(marks(container)[0]).toHaveStyle({ top: '80px' });
-    targetRects.phrase = [{ top: 120, left: 90, width: 200, height: 20 }];
+    targetRects.set('phrase', [{ top: 120, left: 90, width: 200, height: 20 }]);
     act(() => {
       screen.getByRole('region', { name: 'Article' }).dispatchEvent(new Event('scroll'));
     });
@@ -252,7 +255,7 @@ describe('AnnotationLayer', () => {
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     try {
       const { container, unmount } = render(<Notes withMargin={false} />);
-      targetRects.phrase = [{ top: 300, left: 50, width: 10, height: 20 }];
+      targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
       act(() => {
         fonts.dispatchEvent(new Event('loadingdone'));
       });
@@ -272,7 +275,7 @@ describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.4 measures again on demand through its handle', () => {
     const handle = createRef<AnnotationLayerHandle>();
     const { container } = render(<Notes withMargin={false} handleRef={handle} />);
-    targetRects.phrase = [{ top: 300, left: 50, width: 10, height: 20 }];
+    targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
     act(() => requireDefined(handle.current).remeasure());
     expect(marks(container)[1]).toHaveStyle({ top: '200px', left: '0px', width: '10px' });
   });
@@ -450,7 +453,7 @@ describe('AnnotationMargin', () => {
 
   it('UIC-ANNOTATION-LAYER-2.3 lays out again when the margin moves or a card resizes', () => {
     const { container } = render(<Notes />);
-    boxes.margin = { top: 80, left: 450 };
+    boxes.set('margin', { top: 80, left: 450 });
     cardHeight = 60;
     resize();
     expect(cards(container).map((card) => card.style.top)).toEqual(['30px', '98px', '166px']);
@@ -521,9 +524,9 @@ const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
 describe('AnnotationLayer under a scale', () => {
   // The layer is 400 by 200 CSS pixels, drawn 1.5 times wider and twice taller.
   beforeEach(() => {
-    boxes.layer = { top: 100, left: 50, width: 600, height: 400 };
-    boxes.margin = { top: 120, left: 650 };
-    targetRects.phrase = [{ top: 180, left: 95, width: 300, height: 40 }];
+    boxes.set('layer', { top: 100, left: 50, width: 600, height: 400 });
+    boxes.set('margin', { top: 120, left: 650 });
+    targetRects.set('phrase', [{ top: 180, left: 95, width: 300, height: 40 }]);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -595,9 +598,9 @@ function Steps({ onCurrentKeyChange }: { onCurrentKeyChange?: (id: Key | null) =
 
 describe('AnnotationLayer inside clipping elements', () => {
   beforeEach(() => {
-    boxes.scroller = { top: 120, left: 50, width: 200, height: 80 };
+    boxes.set('scroller', { top: 120, left: 50, width: 200, height: 80 });
     const clientSize = (element: HTMLElement, axis: 'width' | 'height') =>
-      boxes[element.getAttribute('data-box') ?? '']?.[axis] ?? 0;
+      boxes.get(element.getAttribute('data-box') ?? '')?.[axis] ?? 0;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -613,7 +616,7 @@ describe('AnnotationLayer inside clipping elements', () => {
   it('UIC-ANNOTATION-LAYER-1.5 draws and hits only the part of an anchor its scroller shows', async () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
-    targetRects.fold = [{ top: 180, left: 60, width: 260, height: 40 }];
+    targetRects.set('fold', [{ top: 180, left: 60, width: 260, height: 40 }]);
     const { container } = render(<Steps onCurrentKeyChange={onCurrentKeyChange} />);
     // Cut at the scroller's bottom (200) and right edge (250).
     expect(marks(container)).toHaveLength(1);
@@ -644,7 +647,7 @@ describe('AnnotationLayer inside clipping elements', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-1.5 hides a scrolled-out anchor, keeps its card, and shows it again', async () => {
-    targetRects.fold = [{ top: 230, left: 60, width: 100, height: 20 }];
+    targetRects.set('fold', [{ top: 230, left: 60, width: 100, height: 20 }]);
     const { container } = render(<Steps />);
     expect(marks(container)).toHaveLength(0);
     const card = requireDefined(cards(container)[0]);
@@ -653,7 +656,7 @@ describe('AnnotationLayer inside clipping elements', () => {
     // The card stays level with where the anchor is.
     expect(card.style.top).toBe('130px');
 
-    targetRects.fold = [{ top: 150, left: 60, width: 100, height: 20 }];
+    targetRects.set('fold', [{ top: 150, left: 60, width: 100, height: 20 }]);
     act(() => {
       container.querySelector('[data-box="scroller"]')?.dispatchEvent(new Event('scroll'));
     });

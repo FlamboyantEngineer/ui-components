@@ -1,21 +1,6 @@
 {
-  "e2e/control-sizes.spec.ts": {
-    "quality/no-known-value-widening": 2
-  },
-  "labs/src/breadcrumb.lab.tsx": {
-    "quality/no-known-value-widening": 1
-  },
   "labs/src/chart-measurement-data.ts": {
     "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/chat-activity-cases.tsx": {
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/chat-reference-cases.tsx": {
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/chat-sidebar-cases.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "labs/src/completion-list.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 1
@@ -25,12 +10,6 @@
   },
   "labs/src/control-sizes.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 1
-  },
-  "labs/src/expression-field-evaluator.ts": {
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/expression-field.lab.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "labs/src/form-validity-cases.tsx": {
     "quality/no-unsafe-dictionary-type": 1
@@ -44,27 +23,11 @@
   "labs/src/menu.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 1
   },
-  "labs/src/meta-line.lab.tsx": {
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/prose-table.lab.tsx": {
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/relation-columns.lab.tsx": {
-    "quality/no-known-value-widening": 2
-  },
   "labs/src/rich-text-editor-cases.tsx": {
-    "quality/no-conditional-empty-object-spread": 1,
-    "quality/no-known-value-widening": 1
-  },
-  "labs/src/scroll-region.lab.tsx": {
-    "quality/no-known-value-widening": 1
+    "quality/no-conditional-empty-object-spread": 1
   },
   "labs/src/select-field.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 2
-  },
-  "labs/src/table-sheet-cases.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "labs/src/toast.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 3
@@ -77,9 +40,6 @@
   },
   "labs/src/tree.lab.tsx": {
     "quality/no-conditional-empty-object-spread": 4
-  },
-  "src/components/annotation-layer/annotation-layer.test.tsx": {
-    "quality/no-known-value-widening": 2
   },
   "src/components/boolean-field/boolean-controls.tsx": {
     "quality/no-unknown-returns": 1
@@ -99,9 +59,6 @@
   },
   "src/components/chart/line-chart-model.ts": {
     "quality/no-unsafe-dictionary-type": 2
-  },
-  "src/components/chat-transcript/transcript-keyboard.test.tsx": {
-    "quality/no-known-value-widening": 1
   },
   "src/components/chat/chat-commands.ts": {
     "quality/no-conditional-empty-object-spread": 6
@@ -141,10 +98,6 @@
   },
   "src/components/chat/chat-text-part.tsx": {
     "quality/no-conditional-empty-object-spread": 1
-  },
-  "src/components/chat/format-tool-call.test.ts": {
-    "quality/no-known-value-widening": 1,
-    "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/chat/format-tool-call.ts": {
     "quality/no-unknown-returns": 1
@@ -203,9 +156,6 @@
   },
   "src/components/field/field-validation.ts": {
     "quality/no-unknown-returns": 1
-  },
-  "src/components/filter-bar/filter-matching.test.ts": {
-    "quality/no-known-value-widening": 1
   },
   "src/components/four-side-property-strip/four-side-property-strip.tsx": {
     "quality/no-known-value-widening": 1
@@ -276,16 +226,12 @@
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/outline/outline.test.tsx": {
-    "quality/no-known-value-widening": 1,
     "quality/no-unknown-returns": 1
   },
   "src/components/period-field/period-picker.tsx": {
     "quality/no-conditional-empty-object-spread": 1
   },
   "src/components/pin-input/pin-cell-keys.ts": {
-    "quality/no-known-value-widening": 1
-  },
-  "src/components/relation-columns/relation-columns.test.tsx": {
     "quality/no-known-value-widening": 1
   },
   "src/components/relation-matrix/relation-matrix-menu.tsx": {
@@ -359,12 +305,6 @@
     "quality/no-unknown-returns": 1
   },
   "src/components/table/use-pinned-offsets.ts": {
-    "quality/no-known-value-widening": 1
-  },
-  "src/components/tabs/tab-menu-changes.test.tsx": {
-    "quality/no-known-value-widening": 1
-  },
-  "src/components/tabs/tab-rename-eligibility.test.tsx": {
     "quality/no-known-value-widening": 1
   },
   "src/components/tabs/tab.tsx": {

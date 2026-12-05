@@ -50,7 +50,11 @@ describe('formatToolValue', () => {
   });
 
   it('UIC-CHAT-40.1 falls back to String for values JSON cannot hold', () => {
-    const cycle: Record<string, unknown> = { name: 'loop' };
+    interface Cycle {
+      name: string;
+      self?: Cycle;
+    }
+    const cycle: Cycle = { name: 'loop' };
     cycle.self = cycle;
     expect(formatToolValue(cycle)).toBe('[object Object]');
     expect(formatToolValue(action)).toBe(String(action));
