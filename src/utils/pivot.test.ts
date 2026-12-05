@@ -202,6 +202,7 @@ describe('pivot', () => {
       constructor: 'Bare',
       valueOf: 2,
     });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse is the one way to make an own `__proto__` entry; the literal is the record type
     const own = JSON.parse(
       '{"constructor":"Real","__proto__":"Own","toString":10,"valueOf":3,"hasOwnProperty":1}',
     ) as Record<string, unknown>;

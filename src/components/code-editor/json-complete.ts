@@ -3,8 +3,8 @@
 
 import type {
   Completion,
+  CompletionContext,
   CompletionResult,
-  CompletionSource,
 } from '../completion-list/completion-list.js';
 import { findSubschema, type JsonSchema, listSchemaTypes } from './json-schema.js';
 import { parseJsonString } from './json-text.js';
@@ -81,12 +81,15 @@ function isWanted(context: JsonCaretContext, before: string, isExplicit: boolean
   return context.position === 'value' && before.trimEnd().endsWith(':');
 }
 
+/** A completion source that answers at once, as the JSON schema completions do. */
+type ImmediateCompletionSource = (context: CompletionContext) => CompletionResult | [];
+
 /**
  * A completion source for JSON text that follows `schema`: at a key, the properties the object
  * does not have yet (inserted with a starting value); at a value, the values the schema lists or
  * allows. It answers while a key or value is typed, after a colon, and on request.
  */
-export function createJsonCompletion(schema: JsonSchema): CompletionSource {
+export function createJsonCompletion(schema: JsonSchema): ImmediateCompletionSource {
   return ({ value, caret, isExplicit }): CompletionResult | [] => {
     const context = findJsonContext(value, caret);
     if (!context || !isWanted(context, value.slice(0, caret), isExplicit)) return [];

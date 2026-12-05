@@ -44,8 +44,7 @@ export function compileStrings(messages: UiMessages, locale: string): UiStrings 
     const message = requireDefined(byKey.get(key));
     strings[key] = (...args: never[]) => formatMessage(message, toValues(...args), locale);
   }
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- every message key is a string or a formatter after compiling, matching UiStrings
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every message key is a string or a formatter after compiling, matching UiStrings
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- every message key is a string or a formatter after compiling, matching UiStrings
   return strings as unknown as UiStrings;
 }
 

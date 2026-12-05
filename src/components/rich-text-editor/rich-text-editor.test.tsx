@@ -6,6 +6,7 @@ import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { readRichTextJson } from '../../../test/lab-json.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
   getContent,
@@ -136,14 +137,12 @@ function LoadableNotes() {
 }
 
 const submittedNotes = () =>
-  JSON.parse(
-    String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
-  ) as RichTextDocument;
+  readRichTextJson(String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')));
 
 function submittedEntry(name: string) {
   const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
   const entry = new FormData(form).get(name);
-  return typeof entry === 'string' ? (JSON.parse(entry) as RichTextDocument) : entry;
+  return typeof entry === 'string' ? readRichTextJson(entry) : entry;
 }
 
 describe('RichTextEditor', () => {

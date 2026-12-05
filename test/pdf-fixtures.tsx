@@ -101,6 +101,7 @@ function createPage(pageLines: readonly string[], links: readonly TestLink[]) {
 
 /** Draws each annotation as the engine draws a link: an anchor wired to the viewer's link service. */
 function renderLinks({ annotations, div, linkService }: PdfAnnotationLayerParams) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the annotations are the ones this fake's getAnnotations returned, all TestLinks
   for (const annotation of annotations as TestLink[]) {
     const section = document.createElement('section');
     const link = document.createElement('a');
@@ -127,26 +128,36 @@ function renderLinks({ annotations, div, linkService }: PdfAnnotationLayerParams
 }
 
 /** A loading task that asks for `password` until it is given, or opens at once. */
+/** A fake engine loading task: the document's promise, and the password callback the viewer sets. */
+interface FakeLoadingTask<T> {
+  promise: Promise<T>;
+  destroy: () => Promise<undefined>;
+  onPassword: unknown;
+}
+
 function createLoadingTask<T>(open: () => Promise<T>, password: string | undefined) {
-  const task = {
-    promise: undefined as unknown as Promise<T>,
+  const task: FakeLoadingTask<T> = {
+    promise: new Promise<T>((resolve, reject) => {
+      if (password === undefined) {
+        open().then(resolve, reject);
+        return;
+      }
+      const ask = (reason: number) => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the viewer sets onPassword to this callback before the fake asks (a timer later)
+        const onPassword = task.onPassword as (
+          update: (value: string) => void,
+          why: number,
+        ) => void;
+        onPassword((value) => {
+          if (value === password) open().then(resolve, reject);
+          else setTimeout(() => ask(passwordResponses.INCORRECT_PASSWORD));
+        }, reason);
+      };
+      setTimeout(() => ask(passwordResponses.NEED_PASSWORD));
+    }),
     destroy: vi.fn(async () => undefined),
-    onPassword: null as unknown,
+    onPassword: null,
   };
-  task.promise = new Promise<T>((resolve, reject) => {
-    if (password === undefined) {
-      open().then(resolve, reject);
-      return;
-    }
-    const ask = (reason: number) => {
-      const onPassword = task.onPassword as (update: (value: string) => void, why: number) => void;
-      onPassword((value) => {
-        if (value === password) open().then(resolve, reject);
-        else setTimeout(() => ask(passwordResponses.INCORRECT_PASSWORD));
-      }, reason);
-    };
-    setTimeout(() => ask(passwordResponses.NEED_PASSWORD));
-  });
   return task;
 }
 

@@ -175,15 +175,13 @@ function createView(engine: () => Engine): EditorView {
     destroy: () => destroy(engine()),
   };
   headlessViews.add(view);
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- the headless view implements every member the engine reads, and throws for the rest
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the headless view implements every member the engine reads, and throws for the rest
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- the headless view implements every member the engine reads, and throws for the rest
   return view as unknown as EditorView;
 }
 
 /** Whether a plugin is the `reactKeys` plugin of a rendered view. */
 export function isReactKeysPlugin(plugin: Plugin): boolean {
-  // oxlint-disable-next-line quality/no-chained-type-assertions -- plugins carry a string key at runtime, which the engine's types keep private
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plugins carry a string key at runtime, which the engine's types keep private
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- plugins carry a string key at runtime, which the engine's types keep private
   return (plugin as unknown as { key: string }).key.startsWith(reactKeysKey);
 }
 

@@ -6,6 +6,7 @@ const page = { rotate: 0, view: [0, 0, 420, 595] };
 
 function createLoaded(rotation = 0): LoadedPdf {
   const pages = [page, page, { ...page, view: [10, 20, 430, 615] }];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a partial fake: destinations read only the rotation, the pages' boxes and the document's two lookups
   return {
     rotation,
     pages,

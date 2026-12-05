@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as Locales from './locales/index.js';
 import { en } from './locales/index.js';
-import { compileStrings, type UiStrings } from './strings.js';
+import { compileStrings } from './strings.js';
 import * as modules from './strings/index.js';
 
 describe('default strings (UIC-PROVIDER-3.1)', () => {
@@ -39,7 +39,7 @@ describe('default strings (UIC-PROVIDER-3.1)', () => {
     const functions = Object.values(modules).flatMap((module) => Object.keys(module.arguments));
     expect(functions.length).toBeGreaterThan(0);
     for (const key of functions) {
-      expect(typeof strings[key as keyof UiStrings], key).toBe('function');
+      expect(typeof Object.getOwnPropertyDescriptor(strings, key)?.value, key).toBe('function');
     }
     expect(strings.chatReplyFailed).toBe(en.chatReplyFailed);
     expect(strings.chatSourcesLabel(2)).toBe('Sources (2)');

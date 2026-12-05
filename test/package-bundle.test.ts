@@ -48,7 +48,8 @@ globalThis.selectedGlyph = PlusGlyph;`,
 
     // The identical consumer must reproduce the bug when only the packed metadata changes.
     const manifestPath = join(installed, 'package.json');
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+    const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (typeof manifest !== 'object' || manifest === null) throw new TypeError('No manifest');
     writeFileSync(manifestPath, JSON.stringify({ ...manifest, sideEffects: false }));
     const withoutCssEffects = await bundleConsumer(consumer, cssImport);
     expect(withoutCssEffects).not.toContain('.ui-button');

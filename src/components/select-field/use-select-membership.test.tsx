@@ -37,8 +37,26 @@ function Membership({
   );
 }
 
-const changesOf = (label = 'Fruit') =>
-  JSON.parse(screen.getByLabelText(`${label} changes`).textContent ?? '') as Record<string, Key[]>;
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- boundary reader: it checks a list parsed from the probe's output
+function readKeys(value: unknown, field: string): Key[] {
+  if (!Array.isArray(value)) throw new TypeError(`${field} is not a list`);
+  const items: unknown[] = value;
+  return items.map((item) => {
+    if (typeof item === 'string' || typeof item === 'number') return item;
+    throw new TypeError(`${field} holds a value that is not a key`);
+  });
+}
+
+/** The membership changes the probe prints, read back with checks. */
+function changesOf(label = 'Fruit') {
+  const json: unknown = JSON.parse(screen.getByLabelText(`${label} changes`).textContent ?? '');
+  if (typeof json !== 'object' || json === null) throw new TypeError('No changes printed');
+  return {
+    added: readKeys('added' in json ? json.added : undefined, 'added'),
+    removed: readKeys('removed' in json ? json.removed : undefined, 'removed'),
+    retained: readKeys('retained' in json ? json.retained : undefined, 'retained'),
+  };
+}
 
 async function open(user: ReturnType<typeof userEvent.setup>, label = 'Fruit') {
   await user.click(screen.getByRole('button', { name: new RegExp(`selected ${label}$`) }));

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
+import { readIdListJson } from '../test/lab-json.js';
 import { expect, test } from './fixtures.js';
-import { readIdListJson } from './lab-json.js';
 
 const stepOrder = async (demo: Locator) =>
   readIdListJson((await demo.locator('[data-lab-value]').textContent()) ?? '[]');

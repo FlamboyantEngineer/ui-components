@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
+import { readRichTextJson, readStringListJson } from '../test/lab-json.js';
 import { expect, matrixCell, test } from './fixtures.js';
-import { readRichTextJson, readStringListJson } from './lab-json.js';
 
 interface DragPlan {
   from: number;
