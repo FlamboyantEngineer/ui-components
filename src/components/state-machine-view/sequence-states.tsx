@@ -286,7 +286,7 @@ export function SequenceStates({ props, layout, rootRef, focus }: SequenceStates
   const tabStop = pickTabStop(props.states, [focusedKey, props.selectedKey, props.currentKey]);
   const moveFocus = (event: { key: string; currentTarget: EventTarget | null }) => {
     const buttons = listEnabledStates(rootRef.current);
-    const index = buttons.findIndex((button) => button === event.currentTarget);
+    const index = isHTMLElement(event.currentTarget) ? buttons.indexOf(event.currentTarget) : -1;
     const next = findNextIndex(event.key, index, buttons.length);
     if (index < 0 || next === undefined) return false;
     buttons[next]?.focus();

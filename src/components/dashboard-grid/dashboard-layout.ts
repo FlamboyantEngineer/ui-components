@@ -49,7 +49,7 @@ function fitItem(item: DashboardGridItem, columns: number): DashboardGridItem {
   return { ...item, x, y, w, h };
 }
 
-function overlaps(a: DashboardGridItem, b: DashboardGridItem): boolean {
+function overlaps(a: GridBox, b: GridBox): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
@@ -57,17 +57,21 @@ function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
   return a.y - b.y || a.x - b.x;
 }
 
+type GridBox = Pick<DashboardGridItem, 'x' | 'y' | 'w' | 'h'>;
+
 function settleItem(item: DashboardGridItem, settled: ReadonlyMap<Key, DashboardGridItem>) {
-  let placed = item;
-  let previous: DashboardGridItem;
-  do {
-    previous = placed;
+  const box = { x: item.x, y: item.y, w: item.w, h: item.h };
+  let moved = true;
+  // A later push can reach a tile we have already visited, such as the tile the reader moved.
+  while (moved) {
+    moved = false;
     for (const other of settled.values()) {
-      if (overlaps(other, placed)) placed = { ...placed, y: other.y + other.h };
+      if (!overlaps(other, box)) continue;
+      box.y = other.y + other.h;
+      moved = true;
     }
-    // A later push can reach a tile we have already visited, such as the tile the reader moved.
-  } while (placed !== previous);
-  return placed;
+  }
+  return box.y === item.y ? item : { ...item, y: box.y };
 }
 
 /**

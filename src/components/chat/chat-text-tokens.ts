@@ -118,7 +118,9 @@ function readLiteralText(node: MarkdownNode): string[] {
 
 function listNodeChildren(node: MarkdownNode): readonly MarkdownNode[] | undefined {
   if ('children' in node) return node.children;
-  return node.type === 'table' ? [...node.header.flat(), ...node.rows.flat(2)] : undefined;
+  return node.type === 'table'
+    ? [...node.header.flat(), ...node.rows.flatMap((row) => row.flat())]
+    : undefined;
 }
 
 /** What a block of Markdown shows: its text, and what it shows as written. */

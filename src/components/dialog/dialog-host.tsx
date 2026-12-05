@@ -34,7 +34,12 @@ function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries hold the options `open` received, typed for their own result
   const options = entry.options as DialogOpenOptions<unknown>;
   if ('render' in options) {
-    return options.render({ isOpen: true, onOpenChange, close: handle.close, handle });
+    return options.render({
+      isOpen: true,
+      onOpenChange,
+      close: (result) => handle.close(result),
+      handle,
+    });
   }
   const { content, ...modalProps } = options;
   return (

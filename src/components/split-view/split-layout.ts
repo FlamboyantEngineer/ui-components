@@ -175,8 +175,7 @@ export function normalizeSplitSizes(
   const own = bounds[flexible];
   if (!own || own.pixel) return next;
   const givers = bounds
-    .map((pane, index) => (index === flexible || pane.pixel ? -1 : index))
-    .filter((index) => index !== -1)
+    .flatMap((pane, index) => (index === flexible || pane.pixel ? [] : [index]))
     .reverse();
   const given = sizes[flexible];
   if (given !== undefined && isShut(own, given))

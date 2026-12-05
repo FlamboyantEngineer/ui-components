@@ -172,7 +172,10 @@ export function getRowText<T extends TableRow>(
   row: T,
   columns: readonly TableValueColumn<T>[],
 ): string {
-  const parts = columns.map((column) => getCellValue(row, column)).filter(isTextValue);
+  const parts = columns.flatMap((column) => {
+    const value = getCellValue(row, column);
+    return isTextValue(value) ? [value] : [];
+  });
   return parts.length > 0 ? parts.join(' ') : String(row.id);
 }
 

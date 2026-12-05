@@ -50,7 +50,9 @@ function createDelimiterPattern(delimiters: readonly string[]): RegExp {
   const key = delimiters.join('\0');
   let pattern = delimiterPatterns.get(key);
   if (!pattern) {
-    const sources = delimiters.filter((delimiter) => delimiter !== '').map(escapePattern);
+    const sources = delimiters.flatMap((delimiter) =>
+      delimiter === '' ? [] : [escapePattern(delimiter)],
+    );
     pattern = new RegExp([...sources, lineBreak].join('|'));
     delimiterPatterns.set(key, pattern);
   }

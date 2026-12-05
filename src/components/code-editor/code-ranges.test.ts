@@ -88,7 +88,7 @@ describe('code ranges', () => {
     const text = `${plain}([item])`;
     const match = createBracketMatcher(text, () =>
       createCodeMask([
-        ...Array<typeof token>(count).fill(token),
+        ...Array.from({ length: count }, () => ({ ...token })),
         { type: 'code', text: '([item])' },
       ]),
     );

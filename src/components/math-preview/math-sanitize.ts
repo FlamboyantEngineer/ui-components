@@ -103,7 +103,7 @@ export function isMathElement(name: string): boolean {
 /** The `<math>` elements of markup parsed as an inert HTML document, or none without a parser. */
 export function parseMathElements(markup: string, ownerDocument?: Document): Element[] {
   const Parser = ownerDocument?.defaultView?.DOMParser ?? globalThis.DOMParser;
-  if (typeof Parser === 'undefined') return [];
+  if (Parser === undefined) return [];
   const parsed = new Parser().parseFromString(markup, 'text/html');
   return [...parsed.body.querySelectorAll('math')];
 }

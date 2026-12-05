@@ -151,10 +151,11 @@ describe('Tabs', () => {
   it('UIC-TABS-1.1 draws no tab again for a parent render with equal props', async () => {
     const user = userEvent.setup();
     const drawn: string[] = [];
-    const draw = (name: string) => (props: object) => {
-      drawn.push(name);
-      return <div {...props} />;
-    };
+    const draw = (name: string) =>
+      function Drawn(props: object) {
+        drawn.push(name);
+        return <div {...props} />;
+      };
     const names = ['One', 'Two', 'Three', 'Four'];
     const renders = names.map((name) => draw(name));
     const tabs = () => (

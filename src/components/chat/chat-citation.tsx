@@ -27,6 +27,8 @@ export interface ChatCitationProps
   extends RefProps<HTMLAnchorElement | HTMLButtonElement>, BaseProps, ChatCitationData {}
 
 const hooks = createHooks('chat-citation', ['marker', 'card', 'title', 'site', 'snippet']);
+// oxlint-disable-next-line typescript/unbound-method -- slotClass is a closure from createHooks, so it needs no `this`.
+const slotClass = hooks.slotClass;
 
 /**
  * An inline numbered marker (`[1]`) for a source. It links to the source and previews it in a
@@ -71,7 +73,7 @@ export function ChatCitation({ ref, source, index, className, id, ...rest }: Cha
         </Button>
       )}
       <HoverCard className={hooks.slotClass('card')} aria-label={source.title}>
-        <ChatSourceSummary source={source} slotClass={hooks.slotClass} />
+        <ChatSourceSummary source={source} slotClass={slotClass} />
       </HoverCard>
     </HoverCardTrigger>
   );

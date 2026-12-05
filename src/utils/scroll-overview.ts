@@ -46,7 +46,7 @@ export function resolveScrollOverviewSegments(
 ): ScrollOverviewSegment[] {
   if (viewportHeight <= 0 || scrollHeight <= viewportHeight) return [];
   const length = Math.ceil(viewportHeight);
-  const owners: Array<ScrollOverviewMarker | undefined> = new Array(length);
+  const owners = new Array<ScrollOverviewMarker | undefined>(length);
   const scale = viewportHeight / scrollHeight;
   for (const marker of markers) {
     if (!Number.isFinite(marker.top) || !Number.isFinite(marker.height) || marker.height <= 0) {

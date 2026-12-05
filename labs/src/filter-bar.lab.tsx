@@ -89,6 +89,9 @@ const pagesRange: FilterField = {
   type: 'number',
   operators: ['between'],
 };
+// Two conditions made for the same range field, to show each starts from its own empty range.
+const firstPagesRange = createFilterCondition(pagesRange).value;
+const secondPagesRange = createFilterCondition(pagesRange).value;
 const padded: FilterCondition = { field: 'title', operator: 'equals', value: ' Alpha ' };
 const earlyDay: FilterCondition = { field: 'published', operator: 'equals', value: '0099-01-02' };
 const pagesField: FilterField = { id: 'pages', label: 'Pages', type: 'number' };
@@ -192,9 +195,7 @@ mountLab(
           ],
           [
             'createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value',
-            String(
-              createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value,
-            ),
+            String(firstPagesRange === secondPagesRange),
           ],
         ]}
       />

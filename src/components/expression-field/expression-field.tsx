@@ -146,6 +146,7 @@ export function ExpressionField(props: ExpressionFieldProps) {
               className={hooks.slotClass('editor')}
               multiline={false}
               value={state.value}
+              // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
               onChange={state.setValue}
               tokenize={tokenize}
               completions={completions}

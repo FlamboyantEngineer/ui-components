@@ -5,7 +5,7 @@
 export interface ValueStore<T> {
   get: () => T;
   /** Replaces the value and notifies the readers, unless it is the same value. */
-  set(value: T): void;
+  set: (value: T) => void;
   subscribe: (listener: () => void) => () => void;
 }
 

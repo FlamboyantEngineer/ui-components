@@ -93,7 +93,7 @@ describe('NavigationRail', () => {
     const rail = nav();
     expect(rail.tagName).toBe('NAV');
     expect(rail).toHaveClass('ui-navigation-rail');
-    expect([...rail.children].map((node) => node.className).filter(Boolean)).toEqual([
+    expect([...rail.children].flatMap((node) => (node.className ? [node.className] : []))).toEqual([
       'ui-navigation-rail__header',
       'ui-navigation-rail__body',
       'ui-navigation-rail__footer',

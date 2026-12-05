@@ -137,7 +137,7 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
 
   it('UIC-PRIMITIVES-1.3 resolves every value building block under its stable name', () => {
     const { exported } = areaExports();
-    const values = [...exported].filter(([, entry]) => !entry.isType).map(([name]) => name);
+    const values = [...exported].flatMap(([name, entry]) => (entry.isType ? [] : [name]));
     const missing = values.filter(
       (name) => (primitives as Record<string, unknown>)[name] === undefined,
     );

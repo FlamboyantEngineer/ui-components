@@ -157,11 +157,11 @@ export function installTranscriptLayout(sizes: Partial<TranscriptLayout> = {}): 
   return layout;
 }
 
-const originalRect = Element.prototype.getBoundingClientRect;
+const originalRect = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect');
 
 export function uninstallTranscriptLayout() {
   for (const key of patched) Reflect.deleteProperty(HTMLElement.prototype, key);
-  Element.prototype.getBoundingClientRect = originalRect;
+  if (originalRect) Object.defineProperty(Element.prototype, 'getBoundingClientRect', originalRect);
   Reflect.deleteProperty(window, 'ResizeObserver');
   resizeCallbacks.clear();
   layout = null;

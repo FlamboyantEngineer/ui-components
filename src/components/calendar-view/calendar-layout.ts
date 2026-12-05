@@ -221,26 +221,26 @@ export function layoutDay(
   const to = getDayStart(shiftDay(day, { days: 1 }), timeZone);
   const place = (instant: number) =>
     instant >= to ? 100 : (getWallHours(instant, timeZone) / 24) * 100;
-  const shown = events
-    .filter(
-      (placed) =>
-        !placed.isSpan && placed.start < to && (placed.end > from || placed.start >= from),
-    )
-    .map((placed) => {
-      const start = Math.max(placed.start, from);
-      const end = Math.min(placed.end, to);
-      const top = place(start);
-      const bottom = place(end);
-      const elapsed = ((end - start) / dayMs) * 100;
-      const height = bottom >= top ? bottom - top : Math.min(100 - top, elapsed);
-      return {
+  const shown = events.flatMap((placed) => {
+    const isShown =
+      !placed.isSpan && placed.start < to && (placed.end > from || placed.start >= from);
+    if (!isShown) return [];
+    const start = Math.max(placed.start, from);
+    const end = Math.min(placed.end, to);
+    const top = place(start);
+    const bottom = place(end);
+    const elapsed = ((end - start) / dayMs) * 100;
+    const height = bottom >= top ? bottom - top : Math.min(100 - top, elapsed);
+    return [
+      {
         placed,
         top,
         height: Math.min(100 - top, Math.max(height, minHeight)),
         continuesBefore: placed.start < from,
         continuesAfter: placed.end > to,
-      };
-    });
+      },
+    ];
+  });
   const blocks = shown
     .filter((block) => !block.placed.isPreview)
     // Packed in the order drawn: by place on the ruler, the taller first, then by instant. During a

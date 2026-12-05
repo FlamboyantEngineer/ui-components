@@ -153,7 +153,7 @@ describe('condition tree', () => {
     );
     const matches = createConditionMatcher({ group, fields, getValue });
     reads.mockClear();
-    expect(books.filter(matches).map((book) => book.title)).toEqual(['Long history']);
+    expect(books.flatMap((book) => (matches(book) ? [book.title] : []))).toEqual(['Long history']);
     expect(reads).not.toHaveBeenCalled();
     expect(new Set(getValue.mock.calls.map(([, id]) => id))).toEqual(new Set(['pages', 'genre']));
     const options = { fields, getValue };
