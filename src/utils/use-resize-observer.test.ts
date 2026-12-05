@@ -151,7 +151,8 @@ test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and ski
   const targets = [document.body, inner];
   await commit(root, createElement(Watch, { targets, onResize: callback }));
   expect(FakeObserver.instances).toHaveLength(2);
-  const [outer, framed] = FakeObserver.instances as [FakeObserver, FakeObserver];
+  const outer = requireDefined(FakeObserver.instances[0]);
+  const framed = requireDefined(FakeObserver.instances[1]);
   expect(framed).toBeInstanceOf(FrameObserver);
   expect([...framed.elements]).toEqual([inner]);
   expect([...outer.elements]).toEqual([document.body]);

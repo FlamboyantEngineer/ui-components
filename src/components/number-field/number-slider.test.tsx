@@ -585,7 +585,9 @@ describe('NumberField slider display', () => {
     const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
-      submitted = ['volume', 'price-from', 'price-to'].map((name) => data.getAll(name) as string[]);
+      submitted = ['volume', 'price-from', 'price-to'].map((name) =>
+        data.getAll(name).filter((entry) => typeof entry === 'string'),
+      );
     });
     const { rerender } = render(
       <Form aria-label="Filter" validationBehavior="aria" onSubmit={onSubmit}>

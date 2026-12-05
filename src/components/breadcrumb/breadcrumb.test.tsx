@@ -294,7 +294,9 @@ describe('Breadcrumb', () => {
       const labels = Array.from(document.querySelectorAll<HTMLElement>('.ui-breadcrumb__label'));
       expect(labels.map((label) => label.textContent)).toEqual(['Home', long, current]);
       for (const label of labels) expect(label).toHaveClass('ui-truncation-tooltip');
-      const [home, seasonal, last] = labels as [HTMLElement, HTMLElement, HTMLElement];
+      const home = requireDefined(labels[0]);
+      const seasonal = requireDefined(labels[1]);
+      const last = requireDefined(labels[2]);
       setBox(home, { cut: false });
       setBox(seasonal, { cut: true });
       setBox(last, { cut: true });

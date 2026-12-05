@@ -1,29 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  formatTestListLine,
-  planShards,
-  recordDurations,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
+  formatTestListLine as line,
+  type LabTest,
+  planShards as plan,
+  recordDurations as record,
+  type Shard,
 } from '../scripts/lib/lab-shards.mjs';
-
-interface LabTest {
-  file: string;
-  titles: string[];
-}
-
-interface Shard {
-  seconds: number;
-  tests: LabTest[];
-}
-
-const plan = planShards as (
-  tests: LabTest[],
-  durations: Record<string, number>,
-  count: number,
-) => Shard[];
-const record = recordDurations as (log: string, project: string) => Record<string, number>;
-const line = formatTestListLine as (project: string, test: LabTest) => string;
 
 const testsOf = (file: string, count: number): LabTest[] =>
   Array.from({ length: count }, (_, index) => ({ file, titles: [`case ${String(index + 1)}`] }));

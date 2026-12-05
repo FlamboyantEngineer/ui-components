@@ -534,11 +534,11 @@ describe('DateTimeField calendar', () => {
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
     unmount();
-    const instant = vi.fn();
+    const instant = vi.fn<(value: string | null) => void>();
     renderInLocale(<DateTimeField label="When" mode="date-time" onCommit={instant} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     await user.click(screen.getByRole('button', { name: 'Now' }));
-    const text = instant.mock.calls[0]?.[0] as string;
+    const text = requireDefined(requireDefined(instant.mock.calls[0])[0]);
     expect(text).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
     const picked = new Date(text);
     expect(Math.abs(picked.getTime() - Date.now())).toBeLessThan(61_000);

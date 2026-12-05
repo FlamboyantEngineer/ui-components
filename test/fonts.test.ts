@@ -4,27 +4,26 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
-import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from '../scripts/lib/fonts.mjs';
-
-interface FontBundle {
-  css: string;
-  files: Record<string, string>;
-}
+import {
+  createFontBundle,
+  FONT_STYLESHEET,
+  type FontBundle,
+  fontBundleProblems,
+} from '../scripts/lib/fonts.mjs';
 
 function writeFontBundle(directory: string): FontBundle {
-  const bundle = createFontBundle() as FontBundle;
+  const bundle = createFontBundle();
   for (const [file, source] of Object.entries(bundle.files)) {
     const target = join(directory, file);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(source, target);
   }
-  writeFileSync(join(directory, FONT_STYLESHEET as string), bundle.css);
+  writeFileSync(join(directory, FONT_STYLESHEET), bundle.css);
   return bundle;
 }
 
 it('UIC-LABS-1.9 includes both reference families, variable normal/italic faces and local subsets with both licenses', () => {
-  const { css, files } = createFontBundle() as FontBundle;
+  const { css, files } = createFontBundle();
   for (const family of ['Geist', 'Geist Mono']) {
     expect(css).toContain(`font-family: '${family}';`);
   }
@@ -54,12 +53,12 @@ it('UIC-LABS-1.9 rejects modified declarations, damaged fonts and missing licens
     writeFileSync(join(directory, font), 'damaged font');
     rmSync(join(directory, license));
     writeFileSync(
-      join(directory, FONT_STYLESHEET as string),
+      join(directory, FONT_STYLESHEET),
       `${bundle.css}\n@import 'https://example.com/fonts.css';`,
     );
     expect(fontBundleProblems(directory)).toEqual(
       expect.arrayContaining([
-        `${FONT_STYLESHEET as string} differs from the default font declarations`,
+        `${FONT_STYLESHEET} differs from the default font declarations`,
         `${font} differs from its upstream font asset`,
         `missing ${license}`,
       ]),
@@ -80,7 +79,7 @@ it('UIC-LABS-1.9 preserves font assets in Git release trees with automatic CRLF 
     git(['init']);
     git(['config', 'core.autocrlf', 'true']);
     git(['add', '--force', '.']);
-    for (const file of [FONT_STYLESHEET as string, ...Object.keys(bundle.files)]) {
+    for (const file of [FONT_STYLESHEET, ...Object.keys(bundle.files)]) {
       expect(git(['show', `:${file}`])).toEqual(readFileSync(join(directory, file)));
     }
   } finally {

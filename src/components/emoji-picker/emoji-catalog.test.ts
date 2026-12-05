@@ -100,7 +100,9 @@ describe('emoji catalog', () => {
   });
 
   it('UIC-EMOJI-PICKER-4.3 applies skin tones only to emoji that take one', () => {
-    const [grinning, wave] = parseEmojiData(fixture) as [NativeEmoji, NativeEmoji];
+    const items = parseEmojiData(fixture);
+    const grinning = requireDefined(items[0]);
+    const wave = requireDefined(items[1]);
     expect(skinTones).toEqual([
       'default',
       'light',

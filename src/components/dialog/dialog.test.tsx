@@ -223,7 +223,8 @@ describe('Dialog', () => {
       await screen.findByRole('dialog', { name: 'Inner' });
       const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];
       expect(overlays).toHaveLength(2);
-      const [outer, inner] = overlays as [HTMLElement, HTMLElement];
+      const outer = requireDefined(overlays[0]);
+      const inner = requireDefined(overlays[1]);
       expect(within(outer).getByRole('heading', { hidden: true })).toHaveTextContent('Outer');
       expect(within(inner).getByRole('heading')).toHaveTextContent('Inner');
       expect(outer.compareDocumentPosition(inner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -684,7 +685,9 @@ describe('Dialog', () => {
         htmlElement(document.querySelector('.ui-dialog__actions')),
       ).getAllByRole('button');
       expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Discard', 'Save']);
-      const [cancel, discard, save] = buttons as [HTMLElement, HTMLElement, HTMLElement];
+      const cancel = requireDefined(buttons[0]);
+      const discard = requireDefined(buttons[1]);
+      const save = requireDefined(buttons[2]);
       expect(cancel).toHaveClass('ui-button', 'ui-dialog__cancel', 'caller-cancel');
       expect(cancel).toHaveAttribute('data-variant', 'secondary');
       expect(cancel).toHaveAttribute('id', 'cancel-action');

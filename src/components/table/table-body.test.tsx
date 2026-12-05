@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table, type TableProps } from './table.js';
 
@@ -142,25 +143,11 @@ describe('Table notices', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-12.2 asks for more rows at the end and shows a loading row meanwhile', () => {
-    const observed: Element[] = [];
-    let report!: IntersectionObserverCallback;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          report = callback;
-        }
-        observe(element: Element) {
-          observed.push(element);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const intersections = recordIntersections();
     const onLoadMore = vi.fn();
     const { container, rerender } = renderCities({ onLoadMore, isLoading: false });
     expect(container.querySelector('.ui-table__loader')).toBeNull();
-    act(() => report([{ isIntersecting: true, target: observed[0] } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed[0]));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     rerender(
       <Table
@@ -175,7 +162,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
       />,
     );
     // React Aria reports the loader in view again while the request runs: nothing more is asked.
-    act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed.at(-1)));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     const loader = htmlElement(container.querySelector('.ui-table__loader'));
     expect(loader).toHaveTextContent('Loading');

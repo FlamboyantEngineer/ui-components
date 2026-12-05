@@ -643,8 +643,10 @@ describe('FileUpload', () => {
       />,
     );
     const tiny = file('tiny.txt', 'text/plain', 1);
-    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) => file(name, 'text/plain'));
-    await user.upload(chooser(container), [tiny, a, b, c] as File[]);
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const c = file('c.txt', 'text/plain');
+    await user.upload(chooser(container), [tiny, a, b, c]);
     expect(onSelect).toHaveBeenCalledWith([a, b]);
     expect(onReject).toHaveBeenCalledWith([
       { file: tiny, reason: 'min-size' },
