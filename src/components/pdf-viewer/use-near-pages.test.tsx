@@ -1,27 +1,34 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { intersectionEntry } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useNearPages } from './use-near-pages.js';
 
+/** An observer whose methods are spies; `report` tells its callback whether a target is in view. */
+class RecordingObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '0px';
+  readonly scrollMargin = '0px';
+  readonly thresholds = [0];
+  readonly observe = vi.fn<(target: Element) => void>();
+  readonly unobserve = vi.fn<(target: Element) => void>();
+  readonly disconnect = vi.fn<() => void>();
+
+  constructor(private readonly callback: IntersectionObserverCallback) {}
+
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  report(target: Element, isIntersecting: boolean): void {
+    this.callback([intersectionEntry(target, isIntersecting)], this);
+  }
+}
+
 function createObserver() {
-  const instances: Array<{
-    observe: ReturnType<typeof vi.fn>;
-    unobserve: ReturnType<typeof vi.fn>;
-    disconnect: ReturnType<typeof vi.fn>;
-    report(target: Element, isIntersecting: boolean): void;
-  }> = [];
+  const instances: RecordingObserver[] = [];
   const Observer = vi.fn(function (callback: IntersectionObserverCallback) {
-    const instance = {
-      observe: vi.fn(),
-      unobserve: vi.fn(),
-      disconnect: vi.fn(),
-      report(target: Element, isIntersecting: boolean) {
-        callback(
-          [{ target, isIntersecting } as IntersectionObserverEntry],
-          instance as unknown as IntersectionObserver,
-        );
-      },
-    };
+    const instance = new RecordingObserver(callback);
     instances.push(instance);
     return instance;
   });

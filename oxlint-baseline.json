@@ -354,10 +354,6 @@
   "src/components/avatar-group/avatar-group-presence.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
-  "src/components/badge/badge-collapse.test.tsx": {
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "src/components/badge/badge-collapse.ts": {
     "quality/no-known-value-widening": 1
   },
@@ -411,16 +407,11 @@
     "typescript/no-unsafe-type-assertion": 1,
     "unicorn/consistent-function-scoping": 1
   },
-  "src/components/card/card-collapse.test.tsx": {
-    "quality/no-chained-type-assertions": 2,
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "src/components/carousel/carousel-viewport.tsx": {
     "quality/no-conditional-empty-object-spread": 2,
     "quality/no-unsafe-dictionary-type": 1
   },
   "src/components/carousel/carousel.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/carousel/carousel.tsx": {
@@ -436,13 +427,9 @@
     "typescript/unbound-method": 1
   },
   "src/components/chart/bar-chart.test.tsx": {
-    "typescript/no-unsafe-return": 2,
-    "typescript/no-unsafe-type-assertion": 1
+    "typescript/no-unsafe-return": 2
   },
   "src/components/chart/chart-legend.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/chart/donut-chart.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/chart/heatmap-geometry.ts": {
@@ -591,7 +578,6 @@
     "typescript/unbound-method": 1
   },
   "src/components/code-editor/code-hover.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 2,
     "unicorn/consistent-function-scoping": 2
   },
   "src/components/code-editor/code-hover.tsx": {
@@ -1070,10 +1056,6 @@
     "quality/no-unknown-returns": 1,
     "quality/no-unsafe-dictionary-type": 1
   },
-  "src/components/navigation-menu/navigation-menu.test.tsx": {
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/navigation-rail/navigation-rail.test.tsx": {
     "quality/no-array-filter-map": 1
   },
@@ -1134,14 +1116,11 @@
     "typescript/no-unsafe-return": 1
   },
   "src/components/pdf-viewer/pdf-viewer-sidebar.test.tsx": {
-    "prefer-arrow-callback": 2,
-    "typescript/no-unsafe-type-assertion": 3
+    "prefer-arrow-callback": 1
   },
   "src/components/pdf-viewer/use-near-pages.test.tsx": {
     "anti-slop/no-unknown-parameters": 1,
-    "prefer-arrow-callback": 2,
-    "quality/no-chained-type-assertions": 1,
-    "typescript/no-unsafe-type-assertion": 2
+    "prefer-arrow-callback": 2
   },
   "src/components/pdf-viewer/use-pdf-document.ts": {
     "unicorn/catch-error-name": 1

@@ -2,7 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { resizeEntry } from '../../../test/observers.js';
+import {
+  intersectionEntry,
+  IntersectionObserverStub,
+  resizeEntry,
+  ResizeObserverStub,
+} from '../../../test/observers.js';
 import {
   createEngine,
   holdDestinations,
@@ -35,30 +40,30 @@ const outline: PdfOutlineNode[] = [
   },
 ];
 
+/** Reports each element it observes as in view. */
+class InViewObserver extends IntersectionObserverStub {
+  override observe(target: Element): void {
+    this.callback([intersectionEntry(target)], this);
+  }
+}
+
+/** Reports each element it observes as 96 pixels wide. */
+class WideObserver extends ResizeObserverStub {
+  override observe(target: Element): void {
+    this.callback([resizeEntry(target, { width: 96 })], this);
+  }
+}
+
 /** Reports every observed element in view and its content 96 pixels wide. */
 function stubObservers() {
   const intersection = vi.fn(function (
     callback: IntersectionObserverCallback,
     _options?: IntersectionObserverInit,
   ) {
-    return {
-      observe: (target: Element) =>
-        callback([{ target, isIntersecting: true } as IntersectionObserverEntry], {} as never),
-      unobserve: vi.fn(),
-      disconnect: vi.fn(),
-    };
+    return new InViewObserver(callback);
   });
   vi.stubGlobal('IntersectionObserver', intersection);
-  vi.stubGlobal(
-    'ResizeObserver',
-    vi.fn(function (callback: ResizeObserverCallback) {
-      return {
-        observe: (target: Element) => callback([resizeEntry(target, { width: 96 })], {} as never),
-        unobserve: vi.fn(),
-        disconnect: vi.fn(),
-      };
-    }),
-  );
+  vi.stubGlobal('ResizeObserver', WideObserver);
   return intersection;
 }
 

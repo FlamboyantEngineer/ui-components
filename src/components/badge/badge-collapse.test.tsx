@@ -1,33 +1,34 @@
 import { render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Badge } from './badge.js';
 
-interface Observed {
-  callback: ResizeObserverCallback;
-  targets: Element[];
-}
-
 // Every observer made in this file: the badges' shared one lives as long as the window.
-const observers: Observed[] = [];
+const observers: CountingResizeObserver[] = [];
 
 /** The observers watching `label`. */
 const watching = (label: Element) => observers.filter(({ targets }) => targets.includes(label));
 
-class CountingResizeObserver {
-  private readonly observed: Observed;
+class CountingResizeObserver extends ResizeObserverStub {
+  targets: Element[] = [];
+
   constructor(callback: ResizeObserverCallback) {
-    this.observed = { callback, targets: [] };
-    observers.push(this.observed);
+    super(callback);
+    observers.push(this);
   }
-  observe(target: Element) {
-    this.observed.targets.push(target);
+
+  override observe(target: Element): void {
+    this.targets.push(target);
   }
-  unobserve(target: Element) {
-    this.observed.targets = this.observed.targets.filter((element) => element !== target);
+
+  override unobserve(target: Element): void {
+    this.targets = this.targets.filter((element) => element !== target);
   }
-  disconnect() {
-    this.observed.targets = [];
+
+  override disconnect(): void {
+    this.targets = [];
   }
 }
 
@@ -69,8 +70,8 @@ describe('Badge measuring', () => {
     const before = observers.length;
     Object.defineProperty(label, 'scrollWidth', { configurable: true, value: 120 });
     Object.defineProperty(label, 'clientWidth', { configurable: true, value: 40 });
-    const entry = { target: label } as unknown as ResizeObserverEntry;
-    shared?.callback([entry], shared as unknown as ResizeObserver);
+    const observer = requireDefined(shared);
+    observer.callback([resizeEntry(label)], observer);
     expect(shared?.targets).not.toContain(label);
     expect(shared?.targets).toContain(screen.getByText('Ready 2'));
     // The cut label is measured by observers of its own now: its host and the host's container.
