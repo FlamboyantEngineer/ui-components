@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
+import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -643,8 +644,10 @@ describe('FileUpload', () => {
       />,
     );
     const tiny = file('tiny.txt', 'text/plain', 1);
-    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) => file(name, 'text/plain'));
-    await user.upload(chooser(container), [tiny, a, b, c] as File[]);
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const c = file('c.txt', 'text/plain');
+    await user.upload(chooser(container), [tiny, a, b, c]);
     expect(onSelect).toHaveBeenCalledWith([a, b]);
     expect(onReject).toHaveBeenCalledWith([
       { file: tiny, reason: 'min-size' },
@@ -1230,7 +1233,7 @@ describe('FileUpload', () => {
     const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-    expect((formData.get('attachment') as File).name).toBe('sample.txt');
+    expect(fileEntries(formData, 'attachment').map((file) => file.name)).toEqual(['sample.txt']);
     vi.unstubAllGlobals();
   });
 

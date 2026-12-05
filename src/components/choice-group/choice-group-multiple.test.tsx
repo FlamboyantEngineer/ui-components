@@ -86,7 +86,9 @@ describe('ChoiceGroup', () => {
         aria-label="Order"
         onSubmit={(event) => {
           event.preventDefault();
-          submitted = new FormData(event.currentTarget).getAll('toppings') as string[];
+          submitted = new FormData(event.currentTarget)
+            .getAll('toppings')
+            .filter((entry) => typeof entry === 'string');
         }}
       >
         <ChoiceGroup

@@ -25,7 +25,7 @@ function layOutCopy(this: Range): DOMRect {
     node && node !== this.startContainer;
     node = walker.nextNode()
   ) {
-    offset += (node as Text).data.length;
+    offset += (node.textContent ?? '').length;
   }
   const before = (highlight.textContent ?? '').slice(0, offset + this.startOffset).split('\n');
   const left = (before.at(-1)?.length ?? 0) * CHARACTER.width;
@@ -42,7 +42,7 @@ function layOutFixed(highlight: HTMLElement) {
   const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(), at = 0; node; node = walker.nextNode()) {
     starts.set(node, at);
-    at += (node as Text).data.length;
+    at += (node.textContent ?? '').length;
   }
   const text = highlight.textContent ?? '';
   Range.prototype.getBoundingClientRect = function (this: Range) {

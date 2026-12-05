@@ -1,6 +1,8 @@
 // Complete stand-ins for the layout observers jsdom lacks, so a test's fake observer and the
 // entries it reports keep the browser's contract instead of a partial object asserted to be one.
 
+import { vi } from 'vitest';
+import { requireDefined } from '../src/utils/require-defined.js';
 import { boxRect } from './rects.js';
 
 /** An IntersectionObserver that observes nothing until a test extends it and reports entries. */
@@ -63,5 +65,34 @@ export function resizeEntry(
     contentBoxSize: size,
     borderBoxSize: size,
     devicePixelContentBoxSize: size,
+  };
+}
+
+/**
+ * Installs an IntersectionObserver stub that records each observed element. `reportInView` tells
+ * the latest observer that an element came into view.
+ */
+export function recordIntersections() {
+  const observed: Element[] = [];
+  const observers: IntersectionObserverStub[] = [];
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class extends IntersectionObserverStub {
+      constructor(callback: IntersectionObserverCallback) {
+        super(callback);
+        observers.push(this);
+      }
+
+      override observe(target: Element): void {
+        observed.push(target);
+      }
+    },
+  );
+  return {
+    observed,
+    reportInView(target: Element | undefined): void {
+      const observer = requireDefined(observers.at(-1));
+      observer.callback([intersectionEntry(requireDefined(target))], observer);
+    },
   };
 }

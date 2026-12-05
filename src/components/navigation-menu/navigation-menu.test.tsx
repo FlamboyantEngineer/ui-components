@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { NavigationMenu, type NavigationMenuProps } from './navigation-menu.js';
@@ -282,11 +283,14 @@ describe('NavigationMenu', () => {
     class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
-        const entry = {
+        const content = [{ inlineSize: 316, blockSize: 116 }];
+        const entry: ResizeObserverEntry = {
           target: element,
-          contentRect: { width: 316, height: 116 },
+          contentRect: boxRect({ width: 316, height: 116 }),
+          contentBoxSize: content,
+          devicePixelContentBoxSize: content,
           borderBoxSize: [{ inlineSize: 320, blockSize: 120 }],
-        } as unknown as ResizeObserverEntry;
+        };
         this.callback([entry], this);
       }
       unobserve() {}

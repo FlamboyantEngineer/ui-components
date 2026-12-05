@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
@@ -68,9 +69,7 @@ function stubExitAnimation() {
     end = resolve;
   });
   vi.stubGlobal('CSSTransition', class {});
-  Element.prototype.getAnimations = () => [
-    { playState: 'running', finished } as unknown as Animation,
-  ];
+  Element.prototype.getAnimations = () => [new AnimationStub({ finished })];
   return {
     end: () => end(),
     restore: () => {

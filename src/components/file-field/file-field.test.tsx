@@ -313,7 +313,7 @@ describe('FileField', () => {
     expect(group).toHaveClass('ui-file-field__removed-files');
     expect(group.querySelector('.ui-file-field__removed-label')).toHaveTextContent('Removed files');
     expect(group).toContainElement(htmlElement(removed));
-    expect(group.compareDocumentPosition(rows(container).at(-1) as Node)).toBe(
+    expect(group.compareDocumentPosition(requireDefined(rows(container).at(-1)))).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
     expectHooksMatchSpec(container, 'FILE-FIELD');

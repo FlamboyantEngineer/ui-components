@@ -3,31 +3,39 @@ import { userEvent } from '@testing-library/user-event';
 import { type SVGProps, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Board } from '../board/board.js';
 import { Card, CardGrid, CardGridItem, CardTitle, CardTitleAction } from './index.js';
 
+/** A resize observer that remembers the elements it observes. */
+class ElementSetObserver extends ResizeObserverStub {
+  readonly elements = new Set<Element>();
+
+  override observe(element: Element): void {
+    this.elements.add(element);
+  }
+
+  override unobserve(element: Element): void {
+    this.elements.delete(element);
+  }
+}
+
 /** A fake `ResizeObserver` whose `resize` reports a new border box for an observed element. */
 function installResizeObserver() {
-  const observers = new Set<{ callback: ResizeObserverCallback; elements: Set<Element> }>();
+  const observers = new Set<ElementSetObserver>();
   vi.stubGlobal(
     'ResizeObserver',
-    class {
-      private readonly entry: { callback: ResizeObserverCallback; elements: Set<Element> };
+    class extends ElementSetObserver {
       constructor(callback: ResizeObserverCallback) {
-        this.entry = { callback, elements: new Set() };
-        observers.add(this.entry);
+        super(callback);
+        observers.add(this);
       }
-      observe(element: Element) {
-        this.entry.elements.add(element);
-      }
-      unobserve(element: Element) {
-        this.entry.elements.delete(element);
-      }
-      disconnect() {
-        observers.delete(this.entry);
+
+      override disconnect(): void {
+        observers.delete(this);
       }
     },
   );
@@ -37,15 +45,11 @@ function installResizeObserver() {
   vi.stubGlobal('cancelAnimationFrame', (frame: number) => clearTimeout(frame));
   // Reports the size, then waits for the frame that commits it.
   return async (element: Element, width: number, height = 200) => {
-    const entry = {
-      target: element,
-      borderBoxSize: [{ inlineSize: width, blockSize: height }],
-      contentRect: { width, height },
-    } as unknown as ResizeObserverEntry;
+    const entry = resizeEntry(element, { width, height });
     await act(async () => {
       for (const observer of observers) {
         if (observer.elements.has(element)) {
-          observer.callback([entry], observer as unknown as ResizeObserver);
+          observer.callback([entry], observer);
         }
       }
       await new Promise((done) => {

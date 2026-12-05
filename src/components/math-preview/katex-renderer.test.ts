@@ -24,7 +24,7 @@ describe('renderKatexMath', () => {
     }
     expect(await typeset(String.raw`\def\a{\a}\a`, { displayMode: false })).toEqual({
       ok: false,
-      message: expect.stringContaining('Too many expansions') as string,
+      message: expect.stringContaining('Too many expansions'),
     });
     expect(await typeset(String.raw`\frac{1`, { displayMode: false })).toMatchObject({ ok: false });
   });

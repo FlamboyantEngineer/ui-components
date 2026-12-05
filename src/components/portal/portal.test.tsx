@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog, Modal, ModalOverlay } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Dialog as LibraryModal } from '../dialog/dialog.js';
 import { Menu, MenuPopover, MenuTrigger } from '../menu/menu.js';
@@ -259,7 +260,7 @@ describe('Portal', () => {
     expect(zIndexes).toEqual(overlayLayers.map((layer) => defaultLayerZIndex[layer]));
     const [firstToast, secondToast] = byLayer.get('toast') ?? [];
     expect(secondToast?.style.zIndex).toBe(firstToast?.style.zIndex);
-    expect(firstToast?.compareDocumentPosition(secondToast as Node)).toBe(
+    expect(firstToast?.compareDocumentPosition(requireDefined(secondToast))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });

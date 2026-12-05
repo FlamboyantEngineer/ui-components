@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../test/animations.js';
 import { useEnterExit } from './use-enter-exit.js';
 
 function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?: boolean }) {
@@ -32,7 +33,7 @@ function createAnimation(): FakeAnimation {
 
 /** Gives every element the animations returned by `next`, as `Element.getAnimations` would. */
 function stubAnimations(next: () => FakeAnimation[]) {
-  const getAnimations = vi.fn(() => next() as unknown as Animation[]);
+  const getAnimations = vi.fn(() => next().map(({ finished }) => new AnimationStub({ finished })));
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,
     value: getAnimations,

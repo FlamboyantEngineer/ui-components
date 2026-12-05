@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HistoryGlyph, SparklesGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { type ChatConversation, ChatList } from './chat-list.js';
 
 const getNow = () => new Date('2026-04-20T10:30:00');
@@ -63,7 +64,9 @@ describe('ChatList', () => {
     expect(grid()).toHaveClass('ui-chat-list__list');
     const rows = within(grid()).getAllByRole('row');
     expect(rows).toHaveLength(3);
-    const [ana, trip, helper] = rows as [HTMLElement, HTMLElement, HTMLElement];
+    const ana = requireDefined(rows[0]);
+    const trip = requireDefined(rows[1]);
+    const helper = requireDefined(rows[2]);
     expect(ana.querySelector('.ui-chat-list__title')).toHaveTextContent('Ana Lima');
     expect(ana.querySelector('.ui-chat-list__time')).toHaveTextContent('18 minutes ago');
     expect(ana.querySelector('.ui-chat-list__preview')).toHaveTextContent(

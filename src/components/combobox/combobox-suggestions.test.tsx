@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -348,21 +349,7 @@ describe('Combobox suggestions', () => {
   });
 
   it('UIC-COMBOBOX-4.2 ends the list with a loading row that asks for more in view', async () => {
-    const observed: Element[] = [];
-    let report!: IntersectionObserverCallback;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          report = callback;
-        }
-        observe(element: Element) {
-          observed.push(element);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const onLoadMore = vi.fn();
     function Paged({ isLoading, items }: { isLoading: boolean; items: ComboboxOption[] }) {
@@ -375,12 +362,12 @@ describe('Combobox suggestions', () => {
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await screen.findByRole('listbox');
-    act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed.at(-1)));
     const asked = onLoadMore.mock.calls.length;
     expect(asked).toBeGreaterThan(0);
     rerender(<Paged isLoading items={page} />);
     // React Aria reports the row in view again while the request runs: nothing more is asked.
-    act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed.at(-1)));
     expect(onLoadMore).toHaveBeenCalledTimes(asked);
     const row = document.querySelector('.ui-combobox__load-more');
     expect(row).toHaveTextContent('Loading');

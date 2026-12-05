@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { BarChart, type BarChartSeries } from './bar-chart.js';
@@ -132,7 +133,7 @@ describe('BarChart', () => {
     const user = userEvent.setup();
     render(<BarChart aria-label="Crates" categories={months} series={crates} />);
     const [first, second] = bars();
-    act(() => (first as SVGElement).focus());
+    act(() => elementOf(first, 'SVGElement').focus());
     expect(first).toHaveAttribute('data-active', 'true');
     expect(tooltip()).toHaveClass('ui-tooltip', 'ui-chart__tooltip');
     expect(tooltip()?.querySelector('.ui-chart__tooltip-title')).toHaveTextContent('Jan');

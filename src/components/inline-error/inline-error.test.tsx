@@ -5,6 +5,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HistoryGlyph, RefreshGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { InlineError } from './inline-error.js';
 
 describe('InlineError', () => {
@@ -177,7 +178,9 @@ describe('InlineError', () => {
       'Keep a copy',
       'Get help',
     ]);
-    const [, first, second, third] = links as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    const first = requireDefined(links[1]);
+    const second = requireDefined(links[2]);
+    const third = requireDefined(links[3]);
     for (const link of [first, second, third]) {
       expect(link).toHaveClass('ui-button', 'ui-inline-error__action');
       expect(link).toHaveAttribute('data-variant', 'link');

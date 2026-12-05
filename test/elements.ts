@@ -18,7 +18,9 @@ interface ElementKinds {
   HTMLImageElement: HTMLImageElement;
   HTMLInputElement: HTMLInputElement;
   HTMLTextAreaElement: HTMLTextAreaElement;
+  SVGElement: SVGElement;
   SVGSVGElement: SVGSVGElement;
+  Text: Text;
 }
 
 /** `node` as the element `kind` names, from its own window; throws when it is missing or another kind. */

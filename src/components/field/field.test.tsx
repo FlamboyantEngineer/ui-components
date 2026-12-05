@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { chooseFieldMenuItem, TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { namesOf } from '../../../test/records.js';
 import { fr, ja } from '../../core/locales/index.js';
 import type { ControlSize } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -93,7 +94,7 @@ describe('Field', () => {
       'control-only': ['control', 'message'],
       responsive: ['label', 'control', 'message'],
     };
-    for (const layout of Object.keys(order) as FieldLabelLayout[]) {
+    for (const layout of namesOf(order)) {
       const { container, unmount } = render(<TextField labelLayout={layout} />);
       expect(root(container)).toHaveAttribute('data-label-layout', layout);
       expect(parts(container)).toEqual(order[layout]);

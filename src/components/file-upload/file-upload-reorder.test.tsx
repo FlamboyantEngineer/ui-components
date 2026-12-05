@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
+import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import {
@@ -110,7 +111,7 @@ describe('FileUpload reordering', () => {
     const formData = new FormData(form);
     // jsdom never fires the browser's formdata event.
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-    expect(formData.getAll('docs').map((file) => (file as File).name)).toEqual([
+    expect(fileEntries(formData, 'docs').map((file) => file.name)).toEqual([
       'Three.txt',
       'One.txt',
     ]);

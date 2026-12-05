@@ -63,17 +63,21 @@ describe('partitionFiles', () => {
   });
 
   it('UIC-FILE-UPLOAD-2.6 refuses files past the count limit, counting the listed ones', () => {
-    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) => file(name, 'text/plain'));
-    const result = sort([a, b, c] as File[], { maxFiles: 3, maxSize: 20 }, 1);
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const c = file('c.txt', 'text/plain');
+    const result = sort([a, b, c], { maxFiles: 3, maxSize: 20 }, 1);
     expect(result.accepted).toEqual([a, b]);
     expect(result.rejections).toEqual([{ file: c, reason: 'count' }]);
     const big = file('big.txt', 'text/plain', 30);
-    expect(sort([big, c] as File[], { maxFiles: 1, maxSize: 20 }).accepted).toEqual([c]);
+    expect(sort([big, c], { maxFiles: 1, maxSize: 20 }).accepted).toEqual([c]);
   });
 
   it('UIC-FILE-UPLOAD-2.7 refuses files the caller check rejects, given the files accepted before', () => {
-    const [a, b, again] = ['a.txt', 'b.txt', 'a.txt'].map((name) => file(name, 'text/plain'));
-    const result = sort([a, b, again] as File[], { validate: unique, maxFiles: 2 });
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const again = file('a.txt', 'text/plain');
+    const result = sort([a, b, again], { validate: unique, maxFiles: 2 });
     expect(result.accepted).toEqual([a, b]);
     expect(result.rejections).toEqual([
       { file: again, reason: 'invalid', message: 'Already chosen.' },
@@ -81,8 +85,9 @@ describe('partitionFiles', () => {
   });
 
   it('UIC-FILE-UPLOAD-2.7 waits for a caller check that answers later', async () => {
-    const [a, b] = ['a.png', 'b.png'].map((name) => file(name, 'image/png'));
-    const result = partitionFiles([a, b] as File[], {
+    const a = file('a.png', 'image/png');
+    const b = file('b.png', 'image/png');
+    const result = partitionFiles([a, b], {
       validate: async (candidate) => (candidate.name === 'b.png' ? 'Too narrow.' : null),
     });
     expect(result).toBeInstanceOf(Promise);
@@ -93,25 +98,28 @@ describe('partitionFiles', () => {
   });
 
   it('UIC-FILE-UPLOAD-2.7 refuses as unchecked a file whose caller check throws, and sorts the rest', () => {
-    const [broken, fine] = ['broken.txt', 'fine.txt'].map((name) => file(name, 'text/plain'));
+    const broken = file('broken.txt', 'text/plain');
+    const fine = file('fine.txt', 'text/plain');
     const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return null;
     };
-    expect(sort([broken, fine] as File[], { validate })).toEqual({
+    expect(sort([broken, fine], { validate })).toEqual({
       accepted: [fine],
       rejections: [{ file: broken, reason: 'unchecked' }],
     });
   });
 
   it('UIC-FILE-UPLOAD-2.7 resolves when a caller check throws after one that answered later', async () => {
-    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) => file(name, 'text/plain'));
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const c = file('c.txt', 'text/plain');
     const validate = (candidate: File) => {
       if (candidate.name === 'a.txt') return Promise.resolve(null);
       if (candidate.name === 'b.txt') throw new Error('Check failed');
       return null;
     };
-    const result = partitionFiles([a, b, c] as File[], { validate, maxFiles: 2 });
+    const result = partitionFiles([a, b, c], { validate, maxFiles: 2 });
     expect(result).toBeInstanceOf(Promise);
     await expect(result).resolves.toEqual({
       accepted: [a, c],

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -134,9 +135,7 @@ describe('SaveStatus', () => {
     const getAnimations = vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (
       this: Element,
     ) {
-      return this.classList.contains('ui-save-status')
-        ? [{ finished } as unknown as Animation]
-        : [];
+      return this.classList.contains('ui-save-status') ? [new AnimationStub({ finished })] : [];
     });
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
     expect(root(container)).toHaveAttribute('data-entering', 'true');
@@ -151,7 +150,7 @@ describe('SaveStatus', () => {
       await finished;
     });
     expect(root(container)).not.toHaveAttribute('data-entering');
-    getAnimations.mockReturnValue([{ finished: new Promise(() => {}) } as unknown as Animation]);
+    getAnimations.mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
     await act(async () => {
       vi.advanceTimersByTime(500);
     });

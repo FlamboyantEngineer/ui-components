@@ -6,6 +6,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { PropertyScope } from '../property-panel/property-panel.js';
 import {
   type BoxSide,
@@ -366,7 +367,9 @@ describe('FourSidePropertyStrip', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
     // The brackets follow the cells, so the cells keep their order for reading and Tab.
     const lastCell = container.querySelector('[data-side="inline-end"]');
-    expect(lastCell?.compareDocumentPosition(first as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(lastCell?.compareDocumentPosition(requireDefined(first))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     rerender(<FourSidePropertyStrip label="Inset" link="all" renderSide={renderSide} />);
     expect(row).toHaveAttribute('data-link', 'all');
     expect(brackets()).toEqual(['top bottom left right']);

@@ -434,14 +434,18 @@ describe('Carousel', () => {
     const start = screen.getByRole('button', { name: 'Start automatic slide show' });
     expect(start.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'play');
     await user.unhover(start);
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
     act(() => {
       vi.advanceTimersByTime(5000);
     });
     expect(shown(container)).toBe('Lisbon');
     await user.click(start);
     await user.unhover(start);
-    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    act(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
     act(() => {
       vi.advanceTimersByTime(1000);
     });

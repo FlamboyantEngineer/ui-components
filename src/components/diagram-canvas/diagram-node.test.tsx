@@ -371,7 +371,7 @@ describe('DiagramCanvas nodes', () => {
   });
 
   it('UIC-DIAGRAM-CANVAS-4.1 UIC-DIAGRAM-CANVAS-4.5 acts on the selection the current mode allows', async () => {
-    const onNodesChange = vi.fn();
+    const onNodesChange = vi.fn<(value: typeof pipeNodes) => void>();
     const onSelectionChange = vi.fn();
     const props = {
       onNodesChange,
@@ -386,7 +386,7 @@ describe('DiagramCanvas nodes', () => {
     expect(node('Valve')).not.toHaveAttribute('data-selected');
     act(() => node('Pump').focus());
     await userEvent.keyboard('{ArrowRight}');
-    const moved = requireDefined(onNodesChange.mock.calls.at(-1))[0] as typeof pipeNodes;
+    const moved = requireDefined(onNodesChange.mock.calls.at(-1))[0];
     expect(moved.map(({ id, x }) => [id, x])).toEqual([
       ['pump', 10],
       ['valve', 300],
@@ -398,7 +398,7 @@ describe('DiagramCanvas nodes', () => {
     expect(node('Pump')).not.toHaveAttribute('data-selected');
     act(() => node('Valve').focus());
     await userEvent.keyboard('{Delete}');
-    const left = requireDefined(onNodesChange.mock.calls.at(-1))[0] as typeof pipeNodes;
+    const left = requireDefined(onNodesChange.mock.calls.at(-1))[0];
     expect(left.map(({ id }) => id)).toEqual(['pump', 'tank']);
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set());
 

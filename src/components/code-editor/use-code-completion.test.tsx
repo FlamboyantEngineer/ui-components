@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   type Completion,
   type CompletionSource,
@@ -286,7 +287,7 @@ describe('CodeEditor completion sources', () => {
 
   it('UIC-CODE-EDITOR-4.8 ends stepping when the text is replaced, even by text of the same length', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const editor = (value: string) => (
       <CodeEditor
         variant="surface"
@@ -302,7 +303,7 @@ describe('CodeEditor completion sources', () => {
     await user.keyboard('{End}{Control>} {/Control}');
     await waitFor(() => expect(screen.getByRole('option', { name: /pick/ })).toBeVisible());
     await user.keyboard('{Enter}');
-    const inserted = onChange.mock.lastCall?.[0] as string;
+    const inserted = requireDefined(onChange.mock.lastCall)[0];
     expect(inserted).toBe('pick(fruit, count)');
     rerender(editor(inserted));
     rerender(editor('a'.repeat(inserted.length)));
