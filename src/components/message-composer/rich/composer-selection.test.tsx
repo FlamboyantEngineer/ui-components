@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { pastedText } from '../../../../test/data-transfer.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { requireDefined } from '../../../utils/require-defined.js';
 import type { MessageComposerMessage } from '../composer-message.js';
@@ -31,22 +32,13 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   );
   /** Calls the handle as a host's own control does, inside React's batching. */
   const call = <T,>(run: (current: MessageComposerHandle) => T): T => {
-    let result: T | undefined;
+    let result: { value: T } | undefined;
     act(() => {
-      result = run(requireDefined(handle.current));
+      result = { value: run(requireDefined(handle.current)) };
     });
-    return result as T;
+    return requireDefined(result).value;
   };
   return { ...view, user, handle, onChange, call };
-}
-
-function pasteText(text: string) {
-  return {
-    types: ['text/plain'],
-    files: [],
-    items: [],
-    getData: (type: string) => (type === 'text/plain' ? text : ''),
-  } as unknown as DataTransfer;
 }
 
 describe('RichMessageComposer selection and ranges', () => {
@@ -110,7 +102,7 @@ describe('RichMessageComposer selection and ranges', () => {
     const all = { start: 0, end: DRAFT.text.length };
     expect(call((current) => current.getSelection())).toEqual(all);
     onPaste.mockReturnValueOnce({ text: 'pasted', tokens: [] });
-    await user.paste(pasteText('https://example.test/r1'));
+    await user.paste(pastedText('https://example.test/r1'));
     expect(onPaste).toHaveBeenCalledWith({ text: 'https://example.test/r1', range: all });
     expect(handle.current?.getDraft()).toEqual({ text: 'pasted', tokens: [] });
     await user.keyboard('{Control>}a{/Control}');
@@ -167,7 +159,7 @@ describe('RichMessageComposer paste', () => {
       text: 'ref',
       tokens: [{ kind: 'reference', id: 'r1', label: 'ref', start: 0, end: 3 }],
     });
-    await user.paste(pasteText('https://example.test/r1'));
+    await user.paste(pastedText('https://example.test/r1'));
     expect(onPaste).toHaveBeenCalledWith({
       text: 'https://example.test/r1',
       range: { start: 15, end: 20 },
@@ -181,12 +173,12 @@ describe('RichMessageComposer paste', () => {
       end: 18,
     });
     onPaste.mockReturnValueOnce(null);
-    await user.paste(pasteText('ignored'));
+    await user.paste(pastedText('ignored'));
     expect(handle.current?.getDraft().text).toBe('Ask @Ana Lopez ref\nthe **plan**');
     onPaste.mockImplementationOnce(() => {
       throw new Error('broken');
     });
-    await user.paste(pasteText('!'));
+    await user.paste(pastedText('!'));
     expect(handle.current?.getDraft().text).toBe('Ask @Ana Lopez ref!\nthe **plan**');
   });
 
@@ -203,7 +195,7 @@ describe('RichMessageComposer paste', () => {
       defaultValue: { text: 'See ', tokens: [] },
     });
     call((current) => current.focus());
-    await user.paste(pasteText('link'));
+    await user.paste(pastedText('link'));
     expect(handle.current?.getDraft().text).toBe('See link');
     // Typing on while the answer is on its way stays.
     await user.keyboard(' now');
@@ -239,20 +231,20 @@ describe('RichMessageComposer paste', () => {
       defaultValue: { text: '', tokens: [] },
     });
     call((current) => current.focus());
-    await user.paste(pasteText('abc'));
+    await user.paste(pastedText('abc'));
     call((current) => current.replaceRange({ start: 1, end: 2 }, 'Z'));
     await act(async () => {
       answers[0]?.(doc);
       await Promise.resolve();
     });
     expect(handle.current?.getDraft().text).toBe('aZc');
-    await user.paste(pasteText('xyz'));
+    await user.paste(pastedText('xyz'));
     await act(async () => {
       failures[1]?.(new Error('offline'));
       await Promise.resolve();
     });
     expect(handle.current?.getDraft().text).toBe('aZxyzc');
-    await user.paste(pasteText('later'));
+    await user.paste(pastedText('later'));
     rerender(
       <RichMessageComposer handleRef={handle} onPaste={onPaste} persistKey="another-draft" />,
     );

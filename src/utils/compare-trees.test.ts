@@ -220,7 +220,9 @@ describe('isSameTrees', () => {
     const tree: CompareTreeNode[] = [
       { id: 'p', label: 'Parent', children: [{ id: 'a', label: 'A' }] },
     ];
-    const copy = () => [{ ...tree[0], children: [{ id: 'a', label: 'A' }] }] as CompareTreeNode[];
+    const copy = (): CompareTreeNode[] => [
+      { ...requireDefined(tree[0]), children: [{ id: 'a', label: 'A' }] },
+    ];
     expect(isSameTrees(tree, copy())).toBe(true);
     expect(
       isSameTrees(tree, [{ id: 'p', label: 'Parent', children: [{ id: 'a', label: 'B' }] }]),

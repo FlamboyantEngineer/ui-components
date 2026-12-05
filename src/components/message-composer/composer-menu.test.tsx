@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { dataTransfer } from '../../../test/data-transfer.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { AudioGlyph, CalendarGlyph, UsersGlyph } from '../../core/glyphs.js';
@@ -210,8 +211,7 @@ describe('MessageComposer menu', () => {
     expect(onAttach).toHaveBeenLastCalledWith([notes]);
     await user.click(input());
     const photo = new File(['x'], 'Photo.png', { type: 'image/png' });
-    const clipboard = { types: ['Files'], files: [photo], items: [], getData: () => '' };
-    await user.paste(clipboard as unknown as DataTransfer);
+    await user.paste(dataTransfer({ files: [photo] }));
     expect(onAttach).toHaveBeenLastCalledWith([photo]);
   });
 

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResizeObserverStub } from '../../../test/observers.js';
+import { isElement } from '../../utils/is-element.js';
 import { useFocusKeptInView } from './use-focus-kept-in-view.js';
 
 class FakeObserver extends ResizeObserverStub {
@@ -47,7 +48,10 @@ function Scroller({ isActive = true }: { isActive?: boolean }) {
 }
 
 const resize = () => FakeObserver.latest?.report();
-const revealed = () => scrollIntoView.mock.contexts.at(-1) as Element | undefined;
+const revealed = () => {
+  const element: unknown = scrollIntoView.mock.contexts.at(-1);
+  return isElement(element) ? element : undefined;
+};
 
 describe('useFocusKeptInView', () => {
   it('UIC-TABLE-7.5 reveals the focused cell again when measured rows change the content size', async () => {

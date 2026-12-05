@@ -6,6 +6,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { type ImageSignature, SignaturePad } from './signature-pad.js';
+import type { SignatureValue } from './signature-path.js';
 
 const image: ImageSignature = {
   kind: 'image',
@@ -31,6 +32,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', {
     configurable: true,
     get(this: HTMLImageElement) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter, called on its own kind of object, returns its documented type
       return srcDescriptor.get?.call(this) as string;
     },
     set(this: HTMLImageElement, value: string) {
@@ -267,14 +269,15 @@ describe('SignaturePad image mode', () => {
 
   it('UIC-SIGNATURE-PAD-4.2 keeps the latest image when an earlier clipboard read settles last', async () => {
     const user = userEvent.setup();
-    const onCommit = vi.fn();
+    const onCommit = vi.fn<(value: SignatureValue | null) => void>();
     const reads = stubClipboard();
     render(<SignaturePad label="Signature" modes={['image']} onCommit={onCommit} />);
     // Paste image waits on the clipboard while a paste brings a newer image at once.
     await user.click(screen.getByRole('button', { name: 'Paste image' }));
     paste(screen.getByRole('img', { name: 'Signature' }), [png('newer.png', 40)]);
     await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
-    const newer = onCommit.mock.lastCall?.[0] as ImageSignature;
+    const newer = requireDefined(onCommit.mock.lastCall)[0];
+    if (newer?.kind !== 'image') throw new Error('The newer paste committed no image.');
     reads[0]?.(png('older.png', 90));
     await settle();
     expect(onCommit).toHaveBeenCalledOnce();

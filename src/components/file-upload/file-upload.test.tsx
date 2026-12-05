@@ -1045,7 +1045,7 @@ describe('FileUpload', () => {
 
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
       const createObjectURL = vi.fn(() => 'blob:photo');
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const photo = file('photo.png', 'image/png');
       const listed: FileUploadItem[] = [
@@ -1108,7 +1108,7 @@ describe('FileUpload', () => {
         created += 1;
         return `blob:photo-${created}`;
       });
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const listed: FileUploadItem[] = [
         { id: 'photo', name: 'photo.png', file: file('photo.png', 'image/png') },
@@ -1123,8 +1123,9 @@ describe('FileUpload', () => {
       expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
       unmount();
       // Each address made after a commit is released by that effect's cleanup, none left behind.
-      const urls = createObjectURL.mock.results.map((result) => result.value as string);
-      expect(revokeObjectURL.mock.calls.map(([url]) => url as string).sort()).toEqual(urls.sort());
+      const urls = Array.from({ length: created }, (_, index) => `blob:photo-${index + 1}`);
+      expect(new Set(revokeObjectURL.mock.calls.map(([url]) => url))).toEqual(new Set(urls));
+      expect(revokeObjectURL).toHaveBeenCalledTimes(created);
     });
   });
 
@@ -1255,6 +1256,7 @@ describe('FileUpload', () => {
     vi.spyOn(HTMLInputElement.prototype, 'files', 'get').mockImplementation(function (
       this: HTMLInputElement,
     ) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stand-in list holds the files the input was given, read by index and length as a FileList
       return (assigned.get(this) ?? []) as FileList;
     });
     vi.spyOn(HTMLInputElement.prototype, 'files', 'set').mockImplementation(function (

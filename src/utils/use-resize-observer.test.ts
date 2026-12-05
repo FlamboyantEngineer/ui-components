@@ -2,6 +2,7 @@ import { act, createElement, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { appendElement } from '../../test/elements.js';
+import { resizeEntry } from '../../test/observers.js';
 import * as core from '../core/index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
@@ -88,7 +89,7 @@ test('UIC-MEASUREMENT-1.1 shares one observer across refs, keeps it for fresh ar
   expect([...observer.elements]).toEqual([refs[0].current, refs[1].current]);
   expect(observer.boxes).toEqual([{ box: 'content-box' }, { box: 'content-box' }]);
 
-  const entries = [{ target: refs[0].current } as unknown as ResizeObserverEntry];
+  const entries = [resizeEntry(requireDefined(refs[0].current))];
   observer.report(entries);
   expect(callbacks[0]).toHaveBeenCalledWith(entries, observer);
 

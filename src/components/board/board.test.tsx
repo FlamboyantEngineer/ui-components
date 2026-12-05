@@ -400,7 +400,7 @@ describe('Board', () => {
       expect(rows.length).toBeLessThan(40);
     } finally {
       for (const name of Object.keys(sizes)) {
-        delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+        Reflect.deleteProperty(HTMLElement.prototype, name);
       }
     }
   });

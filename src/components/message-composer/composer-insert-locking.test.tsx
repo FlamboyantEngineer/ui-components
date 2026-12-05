@@ -47,6 +47,7 @@ describe('Composer insertion while disabled', () => {
       );
       act(() => {
         controls?.insertText('🙂');
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
         controls?.insertPill({ kind: 'mention', label: 'Ana', id: 'ana' } as never);
       });
       expect(shownText(box)).toBe('');

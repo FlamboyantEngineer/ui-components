@@ -174,8 +174,13 @@ function applyStylesheet(stylesheet: LabStylesheet, urls: LabStylesheetUrls, doc
   }
 }
 
+/** Where a color scheme is read: a window, or a stand-in with its `matchMedia`. */
+interface ColorSchemeSource {
+  matchMedia?(query: string): { readonly matches: boolean };
+}
+
 /** The value the theme writes: `light` or `dark` for the system theme, else the theme itself. */
-export function resolveTheme(theme: string, view: Window | null = window): string {
+export function resolveTheme(theme: string, view: ColorSchemeSource | null = window): string {
   if (theme !== SYSTEM_THEME) return theme;
   return view?.matchMedia?.(darkSchemeQuery).matches ? 'dark' : 'light';
 }

@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as outlinePaths from './glyph-paths.js';
 import * as glyphStrokes from './glyph-strokes.js';
-import type { GlyphComponent } from './glyph-types.js';
 import * as core from './index.js';
 import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
@@ -27,11 +26,25 @@ function typeNames() {
   return [...union.matchAll(/'([^']+)'/g)].map(([, name]) => name);
 }
 
+/** A value the core entry exports. */
+type CoreExport = (typeof core)[keyof typeof core];
+
+/** The glyph name a core export carries, when it is a glyph component. */
+function glyphNameOf(value: CoreExport | undefined): string | undefined {
+  return typeof value === 'function' && 'glyphName' in value && typeof value.glyphName === 'string'
+    ? value.glyphName
+    : undefined;
+}
+
+/** The core entry's exports by name. */
+const coreExports = new Map<string, CoreExport>(Object.entries(core));
+
 /** The names of the glyph components the core entry exports. */
 function exportedNames() {
-  return Object.values(core)
-    .map((value) => (value as Partial<GlyphComponent>).glyphName)
-    .filter((name) => name !== undefined);
+  return Object.values(core).flatMap((value) => {
+    const name = glyphNameOf(value);
+    return name === undefined ? [] : [name];
+  });
 }
 
 describe('built-in glyph names', () => {
@@ -84,9 +97,8 @@ describe('tabular formatting glyphs', () => {
       TextAlignJustifyGlyph: 'text-align-justify',
       BookOpenGlyph: 'book-open',
     } satisfies Record<string, string>;
-    const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
     for (const [name, key] of Object.entries(exports)) {
-      expect(entry[name]?.glyphName, name).toBe(key);
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }
   });
 
@@ -99,9 +111,9 @@ describe('tabular formatting glyphs', () => {
       ['increaseDecimalsPath', 'decreaseDecimalsPath', 'plusPath', 'minusPath'],
       ['cellAlignmentPath', 'alignMiddleCenterPath'],
     ];
-    const paths = glyphPaths as Record<string, string>;
+    const paths = new Map<string, string>(Object.entries(glyphPaths));
     for (const group of groups) {
-      const drawn = group.map((name) => paths[name]);
+      const drawn = group.map((name) => paths.get(name));
       expect(drawn.every(Boolean), group.join()).toBe(true);
       expect(new Set(drawn).size, group.join()).toBe(group.length);
     }
@@ -118,9 +130,8 @@ describe('text color and size glyphs', () => {
       IncreaseFontSizeGlyph: 'increase-font-size',
       DecreaseFontSizeGlyph: 'decrease-font-size',
     } satisfies Record<string, string>;
-    const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
     for (const [name, key] of Object.entries(exports)) {
-      expect(entry[name]?.glyphName, name).toBe(key);
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }
   });
 

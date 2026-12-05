@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -24,7 +25,7 @@ function createPages() {
     '<div><span role="presentation">Apple orchard</span></div>' +
     '<div><span role="presentation">Pear trees</span></div>';
   document.body.append(column);
-  const [first, second] = [...column.children] as HTMLElement[];
+  const [first, second] = Array.from(column.children, htmlElement);
   return { column, first: requireDefined(first), second: requireDefined(second) };
 }
 

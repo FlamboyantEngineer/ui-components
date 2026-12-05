@@ -419,7 +419,7 @@ describe('Timeline', () => {
 
   it('UIC-TIMELINE-1.11 UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 mirrors the axis, keys and drags right to left', async () => {
     const user = userEvent.setup();
-    const onItemChange = vi.fn();
+    const onItemChange = vi.fn<(change: { start: string }) => void>();
     const tree = (locale: string) => (
       <UiProvider locale={locale}>
         <Timeline
@@ -472,7 +472,7 @@ describe('Timeline', () => {
     capturePointer(bar);
     const startAfter = async (to: number) => {
       await drag(user, bar, 200, to);
-      const [change] = onItemChange.mock.lastCall as [{ start: string }];
+      const [change] = requireDefined(onItemChange.mock.lastCall);
       return change.start;
     };
     expect((await startAfter(140)) > '2026-03-02').toBe(true);

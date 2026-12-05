@@ -266,7 +266,8 @@ describe('AvatarGroup', () => {
     expect(root(container)).toHaveAttribute('data-overflow', 'count');
     expect(screen.getByRole('img', { name: /^4 more people/ })).toBeInTheDocument();
 
-    const repeated = [people[0], people[0], people[0]] as AvatarGroupPerson[];
+    const person = requireDefined(people[0]);
+    const repeated = [person, person, person];
     rerender(<AvatarGroup layout="strip" people={repeated} maxVisible={1} overflow="menu" />);
     await user.click(screen.getByRole('button', { name: /^2 more people/ }));
     expect(await screen.findAllByRole('menuitem')).toHaveLength(2);

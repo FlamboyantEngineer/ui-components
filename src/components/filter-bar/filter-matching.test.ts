@@ -208,6 +208,7 @@ describe('filter matching', () => {
         { field: 'color', operator: 'equals', value: 'red' },
       ],
       fields: Object.values(fields),
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the field ids are the sample record's keys
       getValue: (book: (typeof books)[number], id) => book[id as keyof typeof book],
     });
     expect(books.flatMap((book) => (matches(book) ? [book.title] : []))).toEqual(['The Salt Road']);

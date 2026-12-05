@@ -48,7 +48,8 @@ describe('SvgMarkup', () => {
       if (!tree) throw new Error('expected a drawing');
       const { children } = renderSvgDrawing(tree, 'wide');
       const siblings = isGrouped
-        ? (children[0] as ReactElement<{ children: ReactNode[] }>).props.children
+        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test's own markup puts an element with child nodes first
+          (children[0] as ReactElement<{ children: ReactNode[] }>).props.children
         : children;
       expect(siblings).toHaveLength(200_000);
     },
@@ -198,7 +199,7 @@ describe('SvgMarkup', () => {
     expect(spaced).toHaveAttribute('fill', `url(#${paint})`);
     expect(spaced).toHaveAttribute('stroke', `url(#${paint})`);
     expect(spaced).toHaveAttribute('mask', `url(#${hole})`);
-    const style = (styled as SVGRectElement).style;
+    const { style } = elementOf(styled, 'SVGElement');
     expect(style.getPropertyValue('fill')).toBe(`url("#${paint}")`);
     expect(style.getPropertyValue('filter').replaceAll('"', '')).toBe(
       `url(#${soft}) url(#${paint})`,

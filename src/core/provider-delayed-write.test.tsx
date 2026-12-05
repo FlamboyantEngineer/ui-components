@@ -47,6 +47,7 @@ function renderWithAdapter(storage: UiStorage, key: string | undefined) {
   );
   const { rerender } = render(view({ key, storage }));
   return {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the probe sets the state while rendering, before any caller reads it
     result: result as { current: PersistentState<string> },
     rerender: (props: { key: string | undefined; storage: UiStorage }) => rerender(view(props)),
   };

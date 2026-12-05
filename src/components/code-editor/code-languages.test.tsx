@@ -36,6 +36,7 @@ describe('CodeEditor languages', () => {
     } as const;
     for (const [language, source] of Object.entries(samples)) {
       const tokenize = requireDefined(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the sample keys are the code language names the samples cover
         resolveCodeTokenizer({ language: language as keyof typeof samples }),
       );
       const tokens = tokenize(source);

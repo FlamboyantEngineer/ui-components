@@ -542,17 +542,14 @@ describe('Tabs', () => {
         expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' }),
       );
 
-      vi.stubGlobal(
-        'matchMedia',
-        (query: string) => ({ matches: query.includes('reduce') }) as MediaQueryList,
-      );
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
       await userEvent.click(screen.getByRole('tab', { name: 'Banana' }));
       await waitFor(() =>
         expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'auto' }),
       );
     } finally {
       vi.unstubAllGlobals();
-      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
     }
   });
 

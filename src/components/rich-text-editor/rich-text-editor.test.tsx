@@ -595,7 +595,7 @@ describe('RichTextEditor', () => {
       const { user, value } = renderEditor({ defaultValue: note, children: <ViewProbe /> });
       selectRange(1);
       const content = getContent();
-      const text = content.querySelector('p')?.firstChild as Node;
+      const text = requireDefined(content.querySelector('p')?.firstChild);
       // The browser moves the caret, and the engine commits a render (toggling bold for the next
       // text, twice) before the selection change reaches it.
       act(() => {

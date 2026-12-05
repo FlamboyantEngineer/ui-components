@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { TransferList, type TransferListItem } from './transfer-list.js';
 
 const cities: TransferListItem[] = [
@@ -403,7 +404,7 @@ describe('TransferList', () => {
         id: index,
         label: `Item ${index}`,
       }));
-      const onChange = vi.fn();
+      const onChange = vi.fn<(value: Key[]) => void>();
       try {
         const { container } = render(
           <TransferList
@@ -422,7 +423,7 @@ describe('TransferList', () => {
           expect(side('Available')).toHaveAccessibleDescription(/^1,999 items\b/),
         );
         await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
-        const value = onChange.mock.lastCall?.[0] as Key[];
+        const value = requireDefined(onChange.mock.lastCall)[0];
         expect(value).toHaveLength(2000);
         expect(value.slice(0, 2)).toEqual([1999, 0]);
         expect(side('Chosen')).toHaveAccessibleDescription(/^2,000 items, 1,999 selected\b/);

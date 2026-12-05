@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
@@ -14,7 +15,7 @@ const rates: SelectFieldOption[] = [
 ];
 
 function optionTexts(select: HTMLElement): string[] {
-  return [...(select as HTMLSelectElement).options].map((option) => option.text);
+  return [...elementOf(select, 'HTMLSelectElement').options].map((option) => option.text);
 }
 
 function Changing({ options }: { options: SelectFieldOption[] }) {

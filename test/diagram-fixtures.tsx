@@ -8,6 +8,7 @@ import {
   type DiagramEdge,
   type DiagramNode,
 } from '../src/components/diagram-canvas/diagram-canvas.js';
+import { resizeEntry } from './observers.js';
 
 export const pipeNodes: DiagramNode[] = [
   {
@@ -76,8 +77,7 @@ export function stubViewportSize(width: number, height: number): void {
     class implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(target: Element) {
-        const entry = { target, contentRect: { width, height } };
-        this.callback([entry as unknown as ResizeObserverEntry], this);
+        this.callback([resizeEntry(target, { width, height })], this);
       }
       unobserve() {}
       disconnect() {}

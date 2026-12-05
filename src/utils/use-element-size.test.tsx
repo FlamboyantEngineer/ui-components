@@ -2,6 +2,7 @@ import { act, createElement, type ReactElement, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { appendElement, htmlElement } from '../../test/elements.js';
+import { resizeEntry } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { type ElementSize, type ElementSizeOptions, useElementSize } from './use-element-size.js';
 
@@ -33,14 +34,7 @@ class FakeObserver implements ResizeObserver {
     element = requireDefined(this.targets[0]).element,
     border: Size = { width: content.width + 4, height: content.height + 4 },
   ): void {
-    const entry = {
-      target: element,
-      contentRect: { width: content.width, height: content.height },
-      borderBoxSize: [{ inlineSize: border.width, blockSize: border.height }],
-      contentBoxSize: [{ inlineSize: content.width, blockSize: content.height }],
-      devicePixelContentBoxSize: [],
-    } as unknown as ResizeObserverEntry;
-    this.callback([entry], this);
+    this.callback([resizeEntry(element, content, border)], this);
   }
 }
 
@@ -77,9 +71,11 @@ function installFrames(view: Window): Frames {
 
 // Saved as values and written back: the fakes are written through the window's own setters, which
 // a restored property descriptor would not undo for the files that run after this one.
-const saved = ['ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'].map(
-  (key) => [key, (window as unknown as Record<string, unknown>)[key]] as const,
-);
+const saved = new Map<string, object | undefined>([
+  ['ResizeObserver', window.ResizeObserver],
+  ['requestAnimationFrame', window.requestAnimationFrame],
+  ['cancelAnimationFrame', window.cancelAnimationFrame],
+]);
 const roots: Root[] = [];
 const sizes: Array<ElementSize | null> = [];
 let frames: Frames;
@@ -88,7 +84,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   FakeObserver.instances = [];
   sizes.length = 0;
-  (window as unknown as Record<string, unknown>).ResizeObserver = FakeObserver;
+  window.ResizeObserver = FakeObserver;
   frames = installFrames(window);
 });
 
@@ -260,7 +256,7 @@ test('UIC-MEASUREMENT-2.4 measures iframe content with the iframe window observe
   const frameWindow = requireDefined(iframe.contentWindow);
   const frameDocument = requireDefined(iframe.contentDocument);
   class FrameObserver extends FakeObserver {}
-  (frameWindow as unknown as Record<string, unknown>).ResizeObserver = FrameObserver;
+  Object.assign(frameWindow, { ResizeObserver: FrameObserver });
   const innerFrames = installFrames(frameWindow);
   Reflect.deleteProperty(window, 'ResizeObserver');
 

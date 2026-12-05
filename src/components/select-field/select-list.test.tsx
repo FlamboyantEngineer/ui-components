@@ -5,6 +5,7 @@ import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const fruit: SelectFieldOption[] = [
@@ -28,7 +29,7 @@ const orchard: SelectFieldOption[] = [
   'Lime',
   'Mango',
 ].map((label) => ({ id: label.toLowerCase(), label }));
-orchard[3] = { ...orchard[3], description: 'A small plum' } as SelectFieldOption;
+orchard[3] = { ...requireDefined(orchard[3]), description: 'A small plum' };
 
 function trigger(name: RegExp | string = /Fruit$/) {
   return screen.getByRole('button', { name });

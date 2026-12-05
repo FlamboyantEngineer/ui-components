@@ -198,7 +198,7 @@ describe('GridSizePicker', () => {
 
   it('UIC-GRID-SIZE-PICKER-2.1 moves the preview and focus with the keyboard and keeps the keys', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(event: { key: string }) => void>();
     const { container } = render(
       <div onKeyDown={outer}>
         <GridSizePicker onSelect={() => {}} maxRows={8} maxColumns={7} />
@@ -220,7 +220,7 @@ describe('GridSizePicker', () => {
     await user.keyboard('{Meta>}{Home}{/Meta}');
     expect(cell(1, 1)).toHaveFocus();
     await user.keyboard('{Escape}');
-    const keys = outer.mock.calls.map(([event]) => (event as { key: string }).key);
+    const keys = outer.mock.calls.map(([event]) => event.key);
     expect(keys).toEqual(['Control', 'Meta', 'Escape']);
   });
 

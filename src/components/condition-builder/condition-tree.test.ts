@@ -39,11 +39,13 @@ const getValue = (record: { due: string }) => record.due;
 
 describe('condition tree', () => {
   it('UIC-CONDITION-BUILDER-1.1 finds and replaces nodes at any depth', () => {
-    expect(findConditionNode(tree, 'c')).toBe((tree.rules[1] as ConditionGroup).rules[1]);
+    const inner = tree.rules[1];
+    if (inner?.type !== 'group') throw new Error('The second node is a group.');
+    expect(findConditionNode(tree, 'c')).toBe(inner.rules[1]);
     expect(findConditionNode(tree, 'root')).toBe(tree);
     expect(findConditionNode(tree, 'missing')).toBeUndefined();
     const next = replaceConditionNode(tree, 'c', rule('c', 9));
-    expect((findConditionNode(next, 'c') as ConditionRule).value).toBe(9);
+    expect(findConditionNode(next, 'c')).toMatchObject({ type: 'rule', value: 9 });
     expect(next.rules[0]).toBe(tree.rules[0]);
     expect(replaceConditionNode(tree, 'root', { ...tree, combinator: 'or' }).combinator).toBe('or');
   });
@@ -96,7 +98,8 @@ describe('condition tree', () => {
     };
     const options = {
       fields,
-      getValue: (book: (typeof books)[number], id: string) => book[id as keyof typeof book],
+      getValue: (book: (typeof books)[number], id: string) =>
+        new Map<string, string | number>(Object.entries(book)).get(id),
     };
     const titles = (group: ConditionGroup) =>
       books.flatMap((book) => (matchesConditionGroup(book, group, options) ? [book.title] : []));
@@ -148,8 +151,8 @@ describe('condition tree', () => {
       { title: 'Long travel', pages: 480, genre: 'travel' },
       { title: 'Short history', pages: 120, genre: 'history' },
     ];
-    const getValue = vi.fn(
-      (book: (typeof books)[number], id: string) => book[id as keyof typeof book],
+    const getValue = vi.fn((book: (typeof books)[number], id: string) =>
+      new Map<string, string | number>(Object.entries(book)).get(id),
     );
     const matches = createConditionMatcher({ group, fields, getValue });
     reads.mockClear();

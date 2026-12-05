@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { observeViewport } from './observe-viewport.js';
 import { requireDefined } from './require-defined.js';
 
-class FakeResizeObserver {
+class FakeResizeObserver implements ResizeObserver {
   static instances: FakeResizeObserver[] = [];
   observe = vi.fn();
   unobserve = vi.fn();
@@ -12,10 +12,11 @@ class FakeResizeObserver {
   }
 }
 
-class FakeMutationObserver {
+class FakeMutationObserver implements MutationObserver {
   static instances: FakeMutationObserver[] = [];
   observe = vi.fn();
   disconnect = vi.fn();
+  takeRecords = () => [];
   constructor(readonly callback: MutationCallback) {
     FakeMutationObserver.instances.push(this);
   }
@@ -30,12 +31,29 @@ function runFrame() {
   for (const callback of pending) callback(0);
 }
 
+/** A mutation record of `type` on `target`, with nothing added, removed or changed. */
+function mutationRecord(type: MutationRecordType, target: Node = document.body): MutationRecord {
+  return {
+    type,
+    target,
+    addedNodes: document.createDocumentFragment().childNodes,
+    removedNodes: document.createDocumentFragment().childNodes,
+    previousSibling: null,
+    nextSibling: null,
+    attributeName: null,
+    attributeNamespace: null,
+    oldValue: null,
+  };
+}
+
 function mutate(type: MutationRecordType = 'childList') {
-  FakeMutationObserver.instances[0]?.callback([{ type } as MutationRecord], {} as MutationObserver);
+  const observer = requireDefined(FakeMutationObserver.instances[0]);
+  observer.callback([mutationRecord(type)], observer);
 }
 
 function resize() {
-  FakeResizeObserver.instances[0]?.callback([], {} as ResizeObserver);
+  const observer = requireDefined(FakeResizeObserver.instances[0]);
+  observer.callback([], observer);
 }
 
 beforeEach(() => {
@@ -169,10 +187,8 @@ describe('observeViewport', () => {
     resize();
     expect(measure).toHaveBeenCalledTimes(1);
     expect(frames.size).toBe(0);
-    FakeMutationObserver.instances[0]?.callback(
-      [{ type: 'childList', target: element } as unknown as MutationRecord],
-      {} as MutationObserver,
-    );
+    const mutations = requireDefined(FakeMutationObserver.instances[0]);
+    mutations.callback([mutationRecord('childList', element)], mutations);
     expect(measure).toHaveBeenCalledTimes(2);
     mutate('childList');
     expect(measure).toHaveBeenCalledTimes(2);

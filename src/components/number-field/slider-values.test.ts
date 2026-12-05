@@ -69,6 +69,7 @@ describe('slider values', () => {
     'UIC-NUMBER-FIELD-5.2 normalizes both fractional endpoints idempotently: $given',
     ({ given, expected }) => {
       const grid = { minValue: 0.05, maxValue: 1, step: 0.1 };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
       const once = normalizeSliderValue(given as [number, number], grid);
       expect(once).toEqual(expected);
       expect(normalizeSliderValue(once, grid)).toEqual(once);

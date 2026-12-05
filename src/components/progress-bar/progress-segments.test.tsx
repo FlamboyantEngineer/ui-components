@@ -94,6 +94,7 @@ describe('ProgressBar segments', () => {
     render(
       <ProgressBar
         label="Stages"
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
         segments={stages('current', 'complete', 'current', 'unknown' as ProgressSegmentState)}
         value={90}
         minValue={-5}

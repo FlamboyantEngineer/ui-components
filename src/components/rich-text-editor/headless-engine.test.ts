@@ -353,6 +353,7 @@ describe('createRichTextHeadlessEngine', () => {
     for (const member of members) {
       let caught: unknown;
       try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the members named here are the view's position methods, each taking a position
         (view[member] as (pos: number) => unknown)(1);
       } catch (error) {
         caught = error;
@@ -365,6 +366,7 @@ describe('createRichTextHeadlessEngine', () => {
 
   it('UIC-RICH-TEXT-EDITOR-14.4 stands in for the element, focus and editability', () => {
     const { view } = createRichTextHeadlessEngine({ state: createState('abc') });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the members named here are the view DOM's string methods the test calls through its name
     const dom = view.dom as unknown as Record<string, (value: string) => unknown>;
     expect(view.dom.nodeType).toBe(0);
     expect(dom.contains?.('x')).toBe(false);

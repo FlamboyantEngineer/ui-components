@@ -702,7 +702,9 @@ describe('Toast updates and motion', () => {
         {
           pending: { title: 'Sharing' },
           success: { title: 'Shared' },
-          error: (reason) => ({ title: `Not shared: ${(reason as Error).message}` }),
+          error: (reason) => ({
+            title: `Not shared: ${reason instanceof Error ? reason.message : String(reason)}`,
+          }),
         },
       );
     });

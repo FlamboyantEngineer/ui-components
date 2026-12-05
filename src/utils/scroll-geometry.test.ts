@@ -68,6 +68,7 @@ describe('scroll geometry', () => {
       [outer, 'outer'],
       [boundary, 'boundary'],
     ] as const) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake takes the options form, the only one the code calls
       element.scrollTo = ((options: ScrollToOptions) =>
         scrolls.push({ element: name, top: options.top ?? 0 })) as typeof element.scrollTo;
     }

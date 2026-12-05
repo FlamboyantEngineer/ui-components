@@ -4,6 +4,7 @@ import { createRef, Profiler, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect, rectList } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -60,10 +61,10 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const box = boxes[this.getAttribute('data-box') ?? ''] ?? { top: 0, left: 0 };
-    return { ...box, width: box.width ?? 0, height: box.height ?? 0 } as DOMRect;
+    return boxRect({ ...box, width: box.width ?? 0, height: box.height ?? 0 });
   });
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-    return (targetRects[this.id] ?? []) as unknown as DOMRectList;
+    return rectList((targetRects[this.id] ?? []).map(boxRect));
   });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,

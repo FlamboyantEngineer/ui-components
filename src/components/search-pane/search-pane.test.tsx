@@ -231,7 +231,7 @@ describe('SearchPane', () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
     const results = [
-      { ...makeResults(1)[0], description: 'Page 4' } as SearchPaneResult,
+      { ...requireDefined(makeResults(1)[0]), description: 'Page 4' },
       ...makeResults(3).slice(1),
     ];
     const { container } = render(pane({ results, onCurrentKeyChange, defaultCurrentKey: 'r1' }));

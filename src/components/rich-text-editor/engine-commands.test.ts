@@ -52,6 +52,7 @@ function run(state: EditorState, command: RichTextCommand): EditorState | null {
 }
 
 function blocks(state: EditorState | null | undefined) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProseMirror's toJSON is untyped; its content is the document's JSON nodes
   return state?.doc.toJSON().content as RichTextNode[];
 }
 

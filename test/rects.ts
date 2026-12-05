@@ -29,3 +29,8 @@ export function boxRect(init: BoxInit): DOMRect {
   };
   return { ...edges, toJSON: () => edges };
 }
+
+/** A DOMRectList holding `rects`, as `getClientRects` returns. */
+export function rectList(rects: readonly DOMRect[]): DOMRectList {
+  return Object.assign([...rects], { item: (index: number) => rects[index] ?? null });
+}

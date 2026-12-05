@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
+import type { UiStorage } from '../core/storage.js';
 import {
   applySettings,
   defaultSettings,
@@ -22,14 +24,10 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
   };
 }
 
-const throwingStorage = {
-  getItem: () => {
-    throw new Error('denied');
-  },
-  setItem: () => {
-    throw new Error('denied');
-  },
-} as unknown as Storage;
+const deny = () => {
+  throw new Error('denied');
+};
+const throwingStorage: UiStorage = { getItem: deny, setItem: deny, removeItem: deny };
 
 afterEach(() => {
   document.getElementById('ui-lab-stylesheet')?.remove();
@@ -143,11 +141,11 @@ describe('applySettings', () => {
 
   it('UIC-LABS-2.1 ignores load events from a stylesheet that has been replaced', () => {
     applySettings(defaultSettings);
-    const previous = document.getElementById('ui-lab-stylesheet') as HTMLLinkElement;
+    const previous = elementOf(document.getElementById('ui-lab-stylesheet'), 'HTMLLinkElement');
     applySettings({ ...defaultSettings, stylesheet: { kind: 'custom', url: '/host.css' } });
     previous.dispatchEvent(new Event('load'));
     expect(document.documentElement.dataset.labStylesheetState).toBe('loading');
-    const current = document.getElementById('ui-lab-stylesheet') as HTMLLinkElement;
+    const current = elementOf(document.getElementById('ui-lab-stylesheet'), 'HTMLLinkElement');
     current.dispatchEvent(new Event('load'));
     expect(document.documentElement.dataset.labStylesheetState).toBe('loaded');
     previous.dispatchEvent(new Event('error'));
@@ -175,7 +173,7 @@ describe('applySettings', () => {
 
   it('adds, swaps and removes the stylesheet link', () => {
     applySettings(defaultSettings);
-    const link = document.getElementById('ui-lab-stylesheet') as HTMLLinkElement;
+    const link = elementOf(document.getElementById('ui-lab-stylesheet'), 'HTMLLinkElement');
     expect(link).toHaveAttribute('href', 'build/reference.css');
     expect(document.documentElement.dataset.labStylesheetState).toBe('loading');
 
@@ -188,8 +186,8 @@ describe('applySettings', () => {
   });
 
   it('UIC-LABS-2.2 writes light or dark for the system theme, from the color scheme', () => {
-    const dark = { matchMedia: () => ({ matches: true }) } as unknown as Window;
-    const light = { matchMedia: () => ({ matches: false }) } as unknown as Window;
+    const dark = { matchMedia: () => ({ matches: true }) };
+    const light = { matchMedia: () => ({ matches: false }) };
     expect(resolveTheme('system', dark)).toBe('dark');
     expect(resolveTheme('system', light)).toBe('light');
     expect(resolveTheme('night', dark)).toBe('night');

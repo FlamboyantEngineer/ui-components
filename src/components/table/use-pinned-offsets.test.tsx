@@ -125,6 +125,7 @@ describe('Table pinned columns', { timeout: 15_000 }, () => {
       __proto__: string;
       constructor: string;
     }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the test hands in a value the type forbids, as a host could at runtime
     const odd = [{ id: 'one' }] as unknown as Odd[];
     render(
       <Table<Odd>
@@ -141,6 +142,7 @@ describe('Table pinned columns', { timeout: 15_000 }, () => {
             renderCell: () => 'V',
           },
         ]}
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a null-prototype or parsed record checks that inherited keys are never read as entries
         defaultFilter={{ columns: JSON.parse('{"valueOf":"zz"}') as Record<string, string> }}
       />,
     );
