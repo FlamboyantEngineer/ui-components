@@ -166,7 +166,8 @@ test.describe('Annotation Layer lab', () => {
     const region = demo.getByRole('region', { name: 'Steps' });
     const scrollPhraseTo = (offset: number) =>
       region.evaluate((node, top) => {
-        const target = node.querySelector('#scroll-step') as HTMLElement;
+        const target = node.querySelector('#scroll-step');
+        if (!target) throw new Error('The step to scroll to is missing.');
         const from = target.getBoundingClientRect().top - node.getBoundingClientRect().top;
         node.scrollTop += from - top;
       }, offset);

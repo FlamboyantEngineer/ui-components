@@ -4,7 +4,8 @@ import { expect, matrixCell, test } from './fixtures.js';
 /** Where an element's top sits below the top of its transcript's viewport. */
 const offsetInView = (target: Locator) =>
   target.evaluate((node) => {
-    const viewport = node.closest('.ui-scroll-region__viewport') as HTMLElement;
+    const viewport = node.closest('.ui-scroll-region__viewport');
+    if (!viewport) throw new Error('The message is outside a transcript viewport.');
     return node.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
   });
 const distanceToBottom = (viewport: Locator) =>
@@ -296,7 +297,8 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await viewport.evaluate((element) => element.scrollTo({ top: 0 }));
     await expect(async () => {
       const first = await long.locator('#long-m1').evaluate((element) => {
-        const viewport = element.closest('.ui-scroll-region__viewport') as HTMLElement;
+        const viewport = element.closest('.ui-scroll-region__viewport');
+        if (!viewport) throw new Error('The message is outside a transcript viewport.');
         return {
           offset: element.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top,
           scrollTop: viewport.scrollTop,
@@ -634,7 +636,8 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
 const frameOf = (target: Locator) =>
   target.evaluate((node) => {
     const style = getComputedStyle(node);
-    const viewport = node.querySelector('.ui-scroll-region__viewport') as HTMLElement;
+    const viewport = node.querySelector<HTMLElement>('.ui-scroll-region__viewport');
+    if (!viewport) throw new Error('The transcript has no viewport.');
     return {
       border: style.borderTopWidth,
       radius: style.borderTopLeftRadius,

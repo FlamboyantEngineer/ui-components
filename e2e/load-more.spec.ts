@@ -105,14 +105,16 @@ test.describe('Load More lab', () => {
     await scroller.scrollIntoViewIfNeeded();
     await expect(button).not.toHaveAttribute('data-pending');
     await scroller.evaluate(async (node: HTMLElement) => {
-      const control = node.querySelector('.ui-load-more') as HTMLElement;
+      const control = node.querySelector<HTMLElement>('.ui-load-more');
+      if (!control) throw new Error('The list has no load more control.');
       node.scrollTop = control.offsetTop - node.offsetTop - node.clientHeight - 120;
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
     });
     await expect(button).not.toHaveAttribute('data-pending');
     const gap = await scroller.evaluate((node: HTMLElement) => {
-      const control = node.querySelector('.ui-load-more') as HTMLElement;
+      const control = node.querySelector<HTMLElement>('.ui-load-more');
+      if (!control) throw new Error('The list has no load more control.');
       node.scrollTop = control.offsetTop - node.offsetTop - node.clientHeight - 60;
       return control.getBoundingClientRect().top - node.getBoundingClientRect().bottom;
     });

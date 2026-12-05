@@ -77,7 +77,7 @@ test.describe('Floating Toolbar lab', () => {
       const range = document.createRange();
       range.setStart(text, 0);
       range.setEnd(text, 12);
-      (element as HTMLElement).focus();
+      element.focus();
       document.getSelection()?.removeAllRanges();
       document.getSelection()?.addRange(range);
     });

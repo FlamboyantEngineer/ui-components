@@ -67,7 +67,7 @@ test.describe('Outline lab', () => {
       .evaluate(
         (heading) =>
           heading.getBoundingClientRect().top -
-          (heading.closest('[role="region"]') as HTMLElement).getBoundingClientRect().top,
+          (heading.closest('[role="region"]')?.getBoundingClientRect().top ?? Number.NaN),
       );
     expect(Math.round(offset)).toBe(40);
   });
@@ -128,7 +128,7 @@ test.describe('Outline lab', () => {
         const offset = await heading.evaluate(
           (node) =>
             node.getBoundingClientRect().top -
-            (node.closest('[role="region"]') as HTMLElement).getBoundingClientRect().top,
+            (node.closest('[role="region"]')?.getBoundingClientRect().top ?? Number.NaN),
         );
         // Below the 40px sticky header, drawn at the guide's scale.
         expect(Math.round(offset)).toBe(Math.round(40 * scale));

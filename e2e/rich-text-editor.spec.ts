@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import type { RichTextDocument } from '../src/components/rich-text-editor/index.js';
 import { expect, matrixCell, test } from './fixtures.js';
+import { readRichTextJson, readStringListJson } from './lab-json.js';
 
 interface DragPlan {
   from: number;
   to: number;
   edge: 'top' | 'bottom';
   /** Runs mid-drag, before the pointer reaches the target. */
-  beforeDrop?: () => Promise<unknown>;
+  beforeDrop?: () => Promise<void>;
 }
 
 function editor(page: Page, name: string): Locator {
@@ -52,9 +52,9 @@ async function pressEnd(page: Page) {
       const selection = window.getSelection();
       const node = selection?.focusNode;
       if (!selection?.isCollapsed || !node) return false;
-      const block = (
-        node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element)
-      )?.closest('p, li, h1, h2, h3, blockquote, pre');
+      const block = (node instanceof Element ? node : node.parentElement)?.closest(
+        'p, li, h1, h2, h3, blockquote, pre',
+      );
       if (!block) return false;
       const range = document.createRange();
       range.selectNodeContents(block);
@@ -67,10 +67,8 @@ async function pressEnd(page: Page) {
 
 /** The type names of the full editor's top-level blocks, from its JSON output. */
 async function blockTypes(page: Page): Promise<string[]> {
-  const json = JSON.parse((await output(page, 'json').textContent()) ?? '{}') as {
-    content: Array<{ type: string }>;
-  };
-  return json.content.map((block) => block.type);
+  const json = readRichTextJson((await output(page, 'json').textContent()) ?? '{}');
+  return (json.content ?? []).map((block) => block.type);
 }
 
 /** Drags the block at `from` by its grip to the top or bottom edge of the block at `to`. */
@@ -944,8 +942,10 @@ test.describe('Rich Text Editor lab', () => {
     const submittedText = async () => {
       await form.getByRole('button', { name: 'Submit' }).click();
       const json = (await output(page, 'form').textContent()) ?? '';
-      const document = JSON.parse(json) as { content: { content: { text: string }[] }[] };
-      return document.content.map((block) => block.content.map((run) => run.text).join(''));
+      const document = readRichTextJson(json);
+      return (document.content ?? []).map((block) =>
+        (block.content ?? []).map((run) => run.text ?? '').join(''),
+      );
     };
     expect(await submittedText()).toEqual(['Pick the pears on Friday.']);
     await content(page, 'form').click();
@@ -971,12 +971,10 @@ test.describe('Rich Text Editor lab', () => {
     const snapshot = output(page, 'form-snapshot');
     await expect(snapshot).toContainText(' on Friday. Tomorrow');
     const read = async () => {
-      const entries = JSON.parse((await snapshot.textContent()) ?? '[]') as string[];
+      const entries = readStringListJson((await snapshot.textContent()) ?? '[]');
       expect(entries).toHaveLength(3);
       expect(entries[1]).toBe('revision note');
-      const documents = [entries[0], entries[2]].map(
-        (entry) => JSON.parse(entry ?? '') as RichTextDocument,
-      );
+      const documents = [entries[0], entries[2]].map((entry) => readRichTextJson(entry ?? ''));
       return documents.map((document) => document.content?.[0]?.content ?? []);
     };
     const [first] = await read();
@@ -1063,8 +1061,8 @@ test.describe('Rich Text Editor lab', () => {
     // The caret moves to the end, and the editor renders (bold toggled for the next text, twice)
     // before the browser reports the move.
     await box.evaluate((element) => {
-      const paragraph = element.querySelector('p') as HTMLElement;
-      const text = paragraph.lastChild as Node;
+      const text = element.querySelector('p')?.lastChild;
+      if (!text) throw new Error('The box has no paragraph text.');
       document.getSelection()?.collapse(text, text.textContent?.length ?? 0);
       for (let press = 0; press < 2; press += 1) {
         element.dispatchEvent(

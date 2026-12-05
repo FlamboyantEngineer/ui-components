@@ -252,7 +252,7 @@ test.describe('Dock Panel lab', () => {
     const after = await box(panel);
     expect(Math.round(after.width - before.width)).toBe(40);
     expect((await box(main)).width).toBeGreaterThan(0);
-    const writes = await page.evaluate(() => (window as unknown as { writes: string[] }).writes);
+    const writes = await page.evaluate(() => window.writes ?? []);
     expect(writes.filter((key) => key.endsWith(':size'))).toHaveLength(1);
     await expect(page.locator('[data-lab-output="workspace"]')).toHaveText(
       `size ${String(Math.round(after.width))}px`,
@@ -297,7 +297,7 @@ test.describe('Dock Panel lab', () => {
     const before = Math.round((await box(panel)).width);
     await separator.evaluate((node) => {
       node.addEventListener('pointerdown', (event) => {
-        Object.assign(window, { pressedPointer: (event as PointerEvent).pointerId });
+        if (event instanceof PointerEvent) window.pressedPointer = event.pointerId;
       });
     });
     const { x, y } = await press(page, separator);
@@ -305,7 +305,7 @@ test.describe('Dock Panel lab', () => {
     await expect.poll(async () => Math.round((await box(panel)).width)).toBe(before + 50);
     // The browser cancels the gesture, as when a touch turns into a page scroll.
     await separator.evaluate((node) => {
-      const pointerId = (window as unknown as { pressedPointer: number }).pressedPointer;
+      const pointerId = window.pressedPointer;
       node.dispatchEvent(
         new PointerEvent('pointercancel', { bubbles: true, pointerId, isPrimary: true }),
       );

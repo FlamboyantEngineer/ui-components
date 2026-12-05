@@ -319,6 +319,7 @@ test.describe('Timeline lab', () => {
       Object.defineProperty(prototype, 'format', {
         ...descriptor,
         get(this: Intl.DateTimeFormat) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter of this property, called on its own kind of object, returns its documented type
           const format = getFormat.call(this) as Intl.DateTimeFormat['format'];
           return (date?: number | Date) => {
             const options = this.resolvedOptions();

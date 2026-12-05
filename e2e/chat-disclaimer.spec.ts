@@ -64,7 +64,8 @@ test.describe('Chat disclaimer', () => {
     const chat = empty.locator('.ui-chat');
     // A side panel no wider than a phone's narrowest column.
     await chat.evaluate((root) => {
-      (root.parentElement as HTMLElement).style.width = '220px';
+      if (!root.parentElement) throw new Error('The chat has no panel around it.');
+      root.parentElement.style.width = '220px';
     });
     const disclaimer = empty.locator('.ui-chat__disclaimer');
     await expectDisclaimerUnderComposer(empty);

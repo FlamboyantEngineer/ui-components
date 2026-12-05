@@ -69,7 +69,8 @@ test.describe('Preview Trigger lab', () => {
         const words: DOMRect[] = [];
         const names: DOMRect[] = [];
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          const text = node as Text;
+          if (!(node instanceof Text)) continue;
+          const text = node;
           (text.parentElement?.closest('[data-lab-inline-name]') ? names : words).push(
             ...charRects(text),
           );

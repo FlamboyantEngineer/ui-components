@@ -565,7 +565,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await page.addInitScript(() => {
-      delete (window as { EyeDropper?: unknown }).EyeDropper;
+      Reflect.deleteProperty(window, 'EyeDropper');
     });
     await lab.open('color-field');
     await expect(output(page, 'Eye dropper')).toHaveText(/^unavailable: /);
@@ -624,8 +624,7 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await page.evaluate(() => {
-      const { labSamples } = window as unknown as { labSamples: Array<(hex: string) => void> };
-      labSamples[0]?.('#ff0000');
+      window.labSamples?.[0]?.('#ff0000');
     });
     await trigger.click();
     await expect(dialog).toBeVisible();

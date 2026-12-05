@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.js';
+import { viewportBoxes } from './rects.js';
 
 test.describe('Carousel lab', () => {
   test('UIC-CAROUSEL-1.2 starts an uncontrolled carousel at its default index', async ({
@@ -230,9 +231,7 @@ test.describe('Carousel lab', () => {
     const carousel = page.locator('[data-lab-carousel="cards"]');
     const shown = carousel.locator('.ui-carousel__slide[data-current]');
     await expect(shown).toHaveCount(3);
-    const boxes = await shown.evaluateAll((slides) =>
-      slides.map((slide) => slide.getBoundingClientRect().toJSON() as DOMRect),
-    );
+    const boxes = await viewportBoxes(shown);
     const [first, second, third] = boxes;
     if (!first || !second || !third) throw new Error('cards not laid out');
     expect(second.left).toBeGreaterThan(first.right - 2);

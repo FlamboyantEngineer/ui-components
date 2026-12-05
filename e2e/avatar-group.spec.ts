@@ -96,10 +96,12 @@ test('UIC-AVATAR-GROUP-1.1 carries identity overrides and the palette size into 
   const demo = page.locator('[data-lab-demo="group-identity"]');
   const expected = async () =>
     Object.fromEntries(
-      (await demo.locator('[data-lab-output="slots"] li').allInnerTexts()).map((text) => {
-        const [name, slot] = text.split(': ');
-        return [name, slot];
-      }),
+      (await demo.locator('[data-lab-output="slots"] li').allInnerTexts()).map(
+        (text): [string, string] => {
+          const [name = '', slot = ''] = text.split(': ');
+          return [name, slot];
+        },
+      ),
     );
   const checkAvatars = async (scope: Locator) => {
     const slots = await expected();

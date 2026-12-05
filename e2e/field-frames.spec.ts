@@ -117,7 +117,8 @@ for (const { lab: name, frame, focus } of frames) {
     await page.keyboard.press('Shift');
     await probe.evaluate((element, focus) => {
       const target = element.matches(focus) ? element : element.querySelector(focus);
-      (target as HTMLElement).focus();
+      if (!(target instanceof HTMLElement)) throw new Error(`Nothing to focus at ${focus}.`);
+      target.focus();
     }, focus ?? 'input, textarea, button');
     await expect(probe).toHaveCSS('border-top-color', await focusColor(page));
     expect(

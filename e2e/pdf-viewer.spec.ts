@@ -839,6 +839,7 @@ test.describe('PDF Viewer lab', () => {
       Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
         configurable: true,
         get(this: HTMLIFrameElement) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter of this property, called on its own kind of object, returns its documented type
           const frameWindow = descriptor?.get?.call(this) as Window | null;
           if (frameWindow) {
             frameWindow.print = () => {

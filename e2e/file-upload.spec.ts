@@ -40,12 +40,15 @@ test.describe('File Upload lab', () => {
       const data = new DataTransfer();
       data.items.add(new File(['x'], 'Documents'));
       DataTransferItem.prototype.webkitGetAsEntry = () =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         ({
           isDirectory: true,
           name: 'Documents',
           createReader: () => ({
-            readEntries: (_success: unknown, fail: (error: Error) => void) =>
-              fail(new Error('Folder access was refused.')),
+            readEntries: (
+              _success: (entries: FileSystemEntry[]) => void,
+              fail: (error: Error) => void,
+            ) => fail(new Error('Folder access was refused.')),
           }),
         }) as unknown as FileSystemEntry;
       return data;
@@ -61,6 +64,7 @@ test.describe('File Upload lab', () => {
       const data = new DataTransfer();
       data.items.add(new File(['notes'], 'Notes.txt', { type: 'text/plain' }));
       DataTransferItem.prototype.webkitGetAsEntry = () =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         ({ isFile: true, isDirectory: false }) as FileSystemEntry;
       return data;
     });
@@ -82,6 +86,7 @@ test.describe('File Upload lab', () => {
     await page.evaluate(() => {
       // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
@@ -195,6 +200,7 @@ test.describe('File Upload lab', () => {
     await page.evaluate(() => {
       // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
@@ -293,6 +299,7 @@ test.describe('File Upload lab', () => {
     await page.evaluate(() => {
       // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
@@ -356,6 +363,7 @@ test.describe('File Upload lab', () => {
         };
       };
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return folder('Recipes', [
           fileEntry('Soup.txt'),
           folder('Desserts', [fileEntry('Tart.txt')]),
@@ -631,8 +639,7 @@ test.describe('File Upload lab', () => {
     const formData = () =>
       form.evaluate((element: HTMLFormElement) =>
         new FormData(element).getAll('attachments').map((entry) => {
-          const file = entry as File;
-          return `${file.name}:${file.size}`;
+          return typeof entry === 'string' ? entry : `${entry.name}:${entry.size}`;
         }),
       );
     expect(await formData()).toEqual(['Signed.pdf:64']);
@@ -649,7 +656,7 @@ test.describe('File Upload lab', () => {
       const valid = element.checkValidity();
       const names = new FormData(element)
         .getAll('attachments')
-        .map((entry) => (entry as File).name);
+        .map((entry) => (typeof entry === 'string' ? entry : entry.name));
       return { valid, names };
     });
     expect(immediate).toEqual({ valid: true, names: ['Signed.pdf'] });

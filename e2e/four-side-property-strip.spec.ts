@@ -1,8 +1,6 @@
-import type { Locator } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
+import { viewportBox, viewportBoxes } from './rects.js';
 
-const boxOf = (locator: Locator) =>
-  locator.evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect);
 test.describe('Four Side Property Strip lab', () => {
   test('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 lays the four sides out on one line in order', async ({
     page,
@@ -13,9 +11,7 @@ test.describe('Four Side Property Strip lab', () => {
     const sides = cell.locator('.ui-four-side-property-strip__side');
     await expect(sides).toHaveCount(4);
     await expect(sides.locator('.ui-property-strip-cell__letter')).toHaveText(['T', 'B', 'L', 'R']);
-    const boxes = await sides.evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect),
-    );
+    const boxes = await viewportBoxes(sides);
     for (let index = 1; index < boxes.length; index += 1) {
       expect(boxes[index]?.x).toBeGreaterThan(boxes[index - 1]?.x ?? 0);
       expect(Math.round(boxes[index]?.y ?? 0)).toBe(Math.round(boxes[0]?.y ?? 0));
@@ -148,9 +144,9 @@ test.describe('Four Side Property Strip lab', () => {
       const brackets = area.locator('.ui-four-side-property-strip__bracket');
       await expect(brackets).toHaveCount(groups.length);
       for (const [index, group] of groups.entries()) {
-        const bracket = await boxOf(brackets.nth(index));
+        const bracket = await viewportBox(brackets.nth(index));
         const fields = await Promise.all(
-          group.map((name) => boxOf(area.getByRole('textbox', { name: `${label} ${name}` }))),
+          group.map((name) => viewportBox(area.getByRole('textbox', { name: `${label} ${name}` }))),
         );
         const left = Math.min(...fields.map((field) => field.left));
         const right = Math.max(...fields.map((field) => field.right));
@@ -160,7 +156,7 @@ test.describe('Four Side Property Strip lab', () => {
         expect(Math.abs(bracket.right - right), `${cell} ${index} end`).toBeLessThanOrEqual(1);
         expect(bracket.top).toBeGreaterThanOrEqual(bottom);
         expect(bracket.top - bottom).toBeLessThan(6);
-        const icon = await boxOf(brackets.nth(index).locator('svg'));
+        const icon = await viewportBox(brackets.nth(index).locator('svg'));
         const middle = (bracket.left + bracket.right) / 2;
         expect(Math.abs(icon.left + icon.width / 2 - middle)).toBeLessThanOrEqual(1.5);
       }
@@ -287,9 +283,11 @@ test.describe('Four Side Property Strip lab', () => {
     }
     // Centring moves only the text: the box, its letter and the bracket keep their places.
     const box = (align: string) =>
-      matrixCell(page, `align=${align} shape=physical pairs`)
-        .getByRole('textbox', { name: `Offset ${align} physical pairs left` })
-        .evaluate((node) => node.getBoundingClientRect().toJSON() as DOMRect);
+      viewportBox(
+        matrixCell(page, `align=${align} shape=physical pairs`).getByRole('textbox', {
+          name: `Offset ${align} physical pairs left`,
+        }),
+      );
     const plain = await box('default');
     const centred = await box('center');
     expect(centred.width).toBeCloseTo(plain.width, 0);
