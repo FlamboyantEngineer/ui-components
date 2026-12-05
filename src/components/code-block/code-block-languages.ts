@@ -23,6 +23,7 @@ const namesByLanguage: Readonly<Record<Exclude<CodeLanguage, 'text'>, readonly s
 
 const languagesByName: ReadonlyMap<string, CodeLanguage> = new Map(
   Object.entries(namesByLanguage).flatMap(([language, names]) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the table is keyed by CodeLanguage, so each key is one
     names.map((name) => [name, language as CodeLanguage] as const),
   ),
 );

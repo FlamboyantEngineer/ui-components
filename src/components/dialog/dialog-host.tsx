@@ -31,6 +31,7 @@ function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps
     },
     [handle],
   );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entries hold the options `open` received, typed for their own result
   const options = entry.options as DialogOpenOptions<unknown>;
   if ('render' in options) {
     return options.render({ isOpen: true, onOpenChange, close: handle.close, handle });
@@ -85,6 +86,7 @@ function useLeavingDialogs(shown: readonly DialogEntry[]) {
   }
   const finish = useCallback((entry: DialogEntry) => {
     setLeaving((current) => current.filter((item) => item !== entry));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every dialog's options include the content options
     (entry.options as DialogContentOptions).onExitComplete?.();
   }, []);
   return { leaving, finish };

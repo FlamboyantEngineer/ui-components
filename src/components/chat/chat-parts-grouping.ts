@@ -53,7 +53,7 @@ export function groupChatParts(parts: readonly ChatPart[]): ChatPartsItem[] {
   while (start < parts.length) {
     let end = start;
     while (end < parts.length && isStepPart(requireDefined(parts[end]))) end += 1;
-    const steps = parts.slice(start, end) as ChatStepPart[];
+    const steps = parts.slice(start, end).filter(isStepPart);
     const [first] = steps;
     if (first && isGroupedRun(steps)) {
       items.push({ kind: 'steps', key: toStepsKey(first), steps });

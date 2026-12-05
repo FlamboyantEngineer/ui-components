@@ -34,8 +34,8 @@ const partTypes: ReadonlySet<unknown> = new Set([
 
 /** The child's own key: its `id` prop, else its React key, else its position. */
 function readKey(child: ReactNode, index: number): string {
-  if (!isValidElement(child)) return `#${index}`;
-  const { id } = child.props as { id?: unknown };
+  if (!isValidElement<{ id?: unknown }>(child)) return `#${index}`;
+  const { id } = child.props;
   if (typeof id === 'string' && id !== '') return id;
   return child.key ?? `#${index}`;
 }
@@ -44,8 +44,8 @@ function readKey(child: ReactNode, index: number): string {
 function collectInto(children: ReactNode, items: TranscriptItem[], used: Set<string>) {
   Children.forEach(children, (child) => {
     if (child === null || child === undefined || typeof child === 'boolean') return;
-    if (isValidElement(child) && child.type === Fragment) {
-      collectInto((child.props as { children?: ReactNode }).children, items, used);
+    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+      collectInto(child.props.children, items, used);
       return;
     }
     let key = readKey(child, items.length);

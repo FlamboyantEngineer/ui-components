@@ -427,9 +427,6 @@
   "src/components/chat-transcript/chat-message.tsx": {
     "unicorn/no-useless-spread": 6
   },
-  "src/components/chat-transcript/transcript-items.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "src/components/chat-transcript/transcript-keyboard.test.tsx": {
     "quality/no-known-value-widening": 1,
     "typescript/no-unsafe-return": 2
@@ -462,9 +459,6 @@
     "quality/no-conditional-empty-object-spread": 3
   },
   "src/components/chat/chat-part-view.test.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
-  "src/components/chat/chat-parts-grouping.ts": {
     "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/chat/chat-parts.tsx": {
@@ -502,12 +496,6 @@
   "src/components/chat/chat-sources.tsx": {
     "typescript/unbound-method": 1
   },
-  "src/components/chat/chat-stream-parts.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
-  "src/components/chat/chat-stream.ts": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/chat/chat-submit.ts": {
     "quality/no-unknown-returns": 3
   },
@@ -540,9 +528,6 @@
   },
   "src/components/chat/use-message-context.ts": {
     "quality/no-unsafe-dictionary-type": 2
-  },
-  "src/components/code-block/code-block-languages.ts": {
-    "typescript/no-unsafe-type-assertion": 1
   },
   "src/components/code-block/markdown-code-languages.test.tsx": {
     "typescript/no-unsafe-type-assertion": 1
@@ -605,15 +590,8 @@
   "src/components/combobox/combobox-reasons.ts": {
     "@nkzw/require-use-effect-arguments": 1
   },
-  "src/components/combobox/combobox-reset.tsx": {
-    "typescript/no-unsafe-type-assertion": 1
-  },
   "src/components/combobox/combobox-search.ts": {
     "@nkzw/require-use-effect-arguments": 1
-  },
-  "src/components/combobox/combobox-state.ts": {
-    "typescript/no-unsafe-return": 1,
-    "typescript/no-unsafe-type-assertion": 2
   },
   "src/components/command-palette/command-palette.test.tsx": {
     "unicorn/consistent-function-scoping": 1
@@ -689,9 +667,6 @@
   "src/components/dialog/dialog-confirm.tsx": {
     "quality/no-unknown-returns": 3
   },
-  "src/components/dialog/dialog-controller.ts": {
-    "typescript/no-unsafe-type-assertion": 2
-  },
   "src/components/dialog/dialog-host-exit.test.tsx": {
     "quality/no-unknown-returns": 1
   },
@@ -699,7 +674,6 @@
     "unicorn/consistent-function-scoping": 1
   },
   "src/components/dialog/dialog-host.tsx": {
-    "typescript/no-unsafe-type-assertion": 2,
     "typescript/unbound-method": 1
   },
   "src/components/dialog/dialog.test.tsx": {
