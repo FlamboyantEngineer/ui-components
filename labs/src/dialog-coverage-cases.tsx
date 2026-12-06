@@ -47,11 +47,11 @@ function OpenOnMount() {
 
 /** Escape refused on its own while Cancel and outside presses still close the dialog. */
 function EscapeRefused() {
-  const [isKeyboardDismissDisabled, setDisabled] = useState(true);
+  const [isEscapeDismissDisabled, setDisabled] = useState(true);
   const [closes, setCloses] = useState<string[]>([]);
   return (
     <div data-lab-demo="keyboard-dismiss">
-      <Switch isSelected={isKeyboardDismissDisabled} onChange={setDisabled}>
+      <Switch isSelected={isEscapeDismissDisabled} onChange={setDisabled}>
         Refuse Escape
       </Switch>
       <DialogTrigger
@@ -62,8 +62,8 @@ function EscapeRefused() {
         <Button size="sm">Edit the label</Button>
         <Dialog
           title="Label"
-          isDismissable
-          isKeyboardDismissDisabled={isKeyboardDismissDisabled}
+          isOutsideDismissDisabled={false}
+          isEscapeDismissDisabled={isEscapeDismissDisabled}
           primaryAction={{ label: 'Save', onPress: (close) => close() }}
           data-lab-modal="keyboard-dismiss"
         >
@@ -151,7 +151,7 @@ export function DialogCoverageSections() {
       </LabSection>
       <LabSection
         title="Escape refused on its own"
-        description="isKeyboardDismissDisabled refuses Escape alone: Cancel and, with isDismissable, a press outside still close the dialog. Each close is listed; switch it off to let Escape close it too."
+        description="isEscapeDismissDisabled refuses Escape alone: Cancel and a press outside still close the dialog. Each close is listed; switch it off to let Escape close it too."
       >
         <EscapeRefused />
       </LabSection>

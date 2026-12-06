@@ -99,7 +99,7 @@ export function FolderCollectionRecipe() {
         }}
       />
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         title="Create collection"
         isOpen={creating}
         onOpenChange={setCreating}

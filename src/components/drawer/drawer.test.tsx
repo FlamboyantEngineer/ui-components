@@ -167,15 +167,15 @@ describe('Drawer', () => {
       ['left', 'en-US', 'left'],
       ['right', 'en-US', 'right'],
     ] as const;
-    for (const [position, locale, edge] of cases) {
+    for (const [side, locale, edge] of cases) {
       const { unmount } = render(
         <UiProvider locale={locale}>
-          <Page position={position} triggerProps={{ defaultOpen: true }} />
+          <Page side={side} triggerProps={{ defaultOpen: true }} />
         </UiProvider>,
       );
       await settle();
       for (const element of [overlay(), panel(), document.querySelector('.ui-drawer__backdrop')]) {
-        expect(element).toHaveAttribute('data-position', edge);
+        expect(element).toHaveAttribute('data-side', edge);
         expect(element).toHaveAttribute('data-swipe-direction', edge);
       }
       unmount();
@@ -261,7 +261,7 @@ describe('Drawer', () => {
     expect(overlay()).toBeNull();
     unmount();
 
-    render(<Page isKeyboardDismissDisabled />);
+    render(<Page isEscapeDismissDisabled />);
     await open();
     await userEvent.keyboard('{Escape}');
     await settle();
@@ -303,7 +303,7 @@ describe('Drawer', () => {
     expect(overlay()).toBeNull();
     unmount();
 
-    const { unmount: unmountRefused } = render(<Page isDismissable={false} />);
+    const { unmount: unmountRefused } = render(<Page isOutsideDismissDisabled />);
     await open();
     await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
@@ -332,7 +332,7 @@ describe('Drawer', () => {
 
     render(<Page swipeDirection="horizontal" triggerProps={{ defaultOpen: true }} />);
     await settle();
-    expect(overlay()).toHaveAttribute('data-position', 'right');
+    expect(overlay()).toHaveAttribute('data-side', 'right');
     expect(overlay()).toHaveAttribute('data-swipe-direction', 'horizontal');
   });
 
@@ -418,7 +418,7 @@ describe('Drawer', () => {
   });
 
   it('UIC-DRAWER-5.1 rests at snap points and publishes when it is fully revealed', async () => {
-    render(<Page position="bottom" snapPoints={['50%', '100%']} />);
+    render(<Page side="bottom" snapPoints={['50%', '100%']} />);
     await open();
     expect(panel()?.querySelectorAll('[data-sheet-detent]')).toHaveLength(2);
     expect(panel()).not.toHaveAttribute('data-expanded');
@@ -435,7 +435,7 @@ describe('Drawer', () => {
       <Page>
         <DrawerTrigger>
           <Button>Sort</Button>
-          <Drawer title="Sort" position="bottom">
+          <Drawer title="Sort" side="bottom">
             Newest first
           </Drawer>
         </DrawerTrigger>

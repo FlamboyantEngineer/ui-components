@@ -27,7 +27,7 @@ test.describe('Drawer lab', () => {
     lab,
   }) => {
     await lab.open('drawer');
-    const { trigger, dialog } = await openCell(page, 'position=end size=md');
+    const { trigger, dialog } = await openCell(page, 'side=end size=md');
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await expect(dialog.getByRole('heading', { level: 2, name: 'Filters' })).toBeAttached();
     const overlay = page.locator('.ui-drawer[data-lab-drawer="end-md"]');
@@ -63,10 +63,10 @@ test.describe('Drawer lab', () => {
       ['end', 'lg', 'right'],
     ] as const;
     for (const [position, size, edge] of cases) {
-      const { trigger, dialog } = await openCell(page, `position=${position} size=${size}`);
+      const { trigger, dialog } = await openCell(page, `side=${position} size=${size}`);
       const panel = page.locator('.ui-drawer__panel');
       await expect(page.locator('.ui-drawer')).toHaveAttribute('data-size', size);
-      await expect(panel).toHaveAttribute('data-position', edge);
+      await expect(panel).toHaveAttribute('data-side', edge);
       const isSide = edge === 'left' || edge === 'right';
       const extent = isSide
         ? { sm: 320, md: 400, lg: 560 }[size]
@@ -99,12 +99,12 @@ test.describe('Drawer lab', () => {
   }) => {
     await lab.open('drawer');
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
-    const { trigger } = await openCell(page, 'position=end size=md');
+    const { trigger } = await openCell(page, 'side=end size=md');
     await page.mouse.click(100, viewport.height - 100);
     await expect(page.locator('.ui-drawer')).toHaveCount(0);
     await expect(trigger).toBeFocused();
 
-    await openCell(page, 'position=end size=md');
+    await openCell(page, 'side=end size=md');
     const panel = await boxOf(page.locator('.ui-drawer__panel'));
     await expect(page.locator('.ui-drawer')).toHaveAttribute('data-swipe-direction', 'right');
     await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2);
@@ -152,7 +152,7 @@ test.describe('Drawer lab', () => {
     const viewport = page.viewportSize() ?? { width: 0, height: 0 };
     await openCell(page, 'swipe=snap points', 'Itinerary');
     const panel = page.locator('.ui-drawer__panel');
-    await expect(panel).toHaveAttribute('data-position', 'bottom');
+    await expect(panel).toHaveAttribute('data-side', 'bottom');
     await expect(async () => {
       const box = await boxOf(panel);
       expect(viewport.height - box.y).toBeCloseTo(box.height / 2, -1);
@@ -208,7 +208,7 @@ test.describe('Drawer lab', () => {
     const cities = page.getByRole('dialog', { name: 'Cities' });
     await expect(cities).toBeFocused();
     await expect(output).toHaveText('open');
-    await expect(page.locator('.ui-drawer__panel')).toHaveAttribute('data-position', 'left');
+    await expect(page.locator('.ui-drawer__panel')).toHaveAttribute('data-side', 'left');
     // The sheet moves its containing overlay in JavaScript after it gives the dialog focus.
     await expect(async () => {
       expect((await boxOf(page.locator('.ui-drawer__panel'))).x).toBe(0);

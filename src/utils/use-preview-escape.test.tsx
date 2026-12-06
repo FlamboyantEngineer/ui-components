@@ -101,7 +101,7 @@ describe('preview Escape outside its trigger and card', () => {
           <Dialog
             defaultOpen
             title="Settings"
-            isKeyboardDismissDisabled={refuses}
+            isEscapeDismissDisabled={refuses}
             onOpenChange={onOpenChange}
           >
             <Button>Setting</Button>

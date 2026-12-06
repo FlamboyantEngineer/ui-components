@@ -327,7 +327,7 @@ function OverlaysInForm() {
       <TextField label="Heading" name="heading" isRequired />
       <DialogTrigger>
         <Button>Rename</Button>
-        <Dialog isDismissable={false} title="Rename">
+        <Dialog isOutsideDismissDisabled title="Rename">
           <Form
             aria-label="Rename"
             validationBehavior="aria"

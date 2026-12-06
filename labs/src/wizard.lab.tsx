@@ -111,7 +111,7 @@ function NewProjectModal() {
     <div data-lab-demo="modal">
       <DialogTrigger>
         <Button>New project</Button>
-        <Dialog isDismissable={false} title="New project" size="lg">
+        <Dialog isOutsideDismissDisabled title="New project" size="lg">
           {({ close }) => (
             <Wizard
               steps={projectSteps(project, setProject)}

@@ -146,13 +146,13 @@ describe('Portal', () => {
           <Button>Hinted</Button>
         </Tooltip>
         <AnchoredTooltip isOpen anchor={anchor} content="Anchored" />
-        <LibraryModal title="Blocking" defaultOpen isDismissable={false}>
+        <LibraryModal title="Blocking" defaultOpen isOutsideDismissDisabled>
           Body
         </LibraryModal>
         <LibraryModal title="Floating" defaultOpen isNonModal>
           Body
         </LibraryModal>
-        <LibraryModal title="Retained" defaultOpen keepMounted isDismissable={false}>
+        <LibraryModal title="Retained" defaultOpen keepMounted isOutsideDismissDisabled>
           Body
         </LibraryModal>
       </PortalHost>,

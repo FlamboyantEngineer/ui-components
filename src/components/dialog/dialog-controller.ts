@@ -26,10 +26,15 @@ export interface DialogContentOptions<T = unknown> extends Omit<
 
 /** What `render` receives to draw a modal of its own (a `Dialog`, a host composition). */
 export interface DialogEntryRenderProps<T = unknown> {
-  /** Always true while the entry renders; pass it to the modal's `isOpen`. */
+  /** True while the entry is open, false while it plays its exit; pass it to the modal's `isOpen`. */
   isOpen: boolean;
   /** Pass to the modal's `onOpenChange`; closing it dismisses the entry. */
   onOpenChange: (isOpen: boolean) => void;
+  /**
+   * Pass to the modal's `onExitComplete`: the host keeps the entry drawn after it closes until this
+   * is called, so its exit plays. A modal that never calls it stays mounted, closed.
+   */
+  onExitComplete: () => void;
   /** Closes the entry with a result, like `handle.close`. */
   close: (result?: T) => void;
   /** The entry's handle. */
@@ -39,8 +44,8 @@ export interface DialogEntryRenderProps<T = unknown> {
 /** Options for a modal the caller draws itself. */
 export interface DialogRenderOptions<T = unknown> {
   /**
-   * Draws the modal; it renders while the entry is open and leaves the page as soon as the entry
-   * closes, since the host cannot tell when a modal of its own finishes its exit.
+   * Draws the modal. It renders while the entry is open and, once it closes, with `isOpen` false
+   * until the modal calls `onExitComplete`.
    */
   render: (props: DialogEntryRenderProps<T>) => ReactNode;
 }

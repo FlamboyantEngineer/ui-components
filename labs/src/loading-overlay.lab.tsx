@@ -393,7 +393,7 @@ function SavingFromDialog() {
       <Button>Edit the recipe</Button>
       <Dialog
         title="Edit the recipe"
-        isDismissable={!isSaving}
+        isOutsideDismissDisabled={isSaving}
         cancelAction={null}
         data-lab-modal="saving"
       >

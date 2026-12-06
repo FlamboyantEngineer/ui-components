@@ -216,7 +216,7 @@ export function Tour({
           shouldUpdatePosition={place.shouldUpdatePosition}
           placement={current.placement ?? 'bottom'}
           isNonModal={isNonModal}
-          isKeyboardDismissDisabled
+          isEscapeDismissDisabled
           shouldCloseOnInteractOutside={() => false}
           arrowClassName={place.element ? hooks.slotClass('arrow') : undefined}
         >
