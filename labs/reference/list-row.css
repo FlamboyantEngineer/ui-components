@@ -8,7 +8,7 @@
   list-style: none;
 }
 
-.ui-list[data-pending] {
+.ui-list[data-loading] {
   cursor: progress;
 }
 

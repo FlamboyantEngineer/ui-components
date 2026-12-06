@@ -192,7 +192,7 @@ Verification: `src/components/state-machine-view/sequence-content.test.tsx`, `e2
 
 ### UIC-STATE-MACHINE-VIEW-6.4 - Empty sequence
 
-With no states the root shall carry `data-empty` and its viewport hold a focusable note (`ui-state-machine-view__empty`, `role="note"`) named by `emptyLabel` or the provider's `stateMachineEmpty`, and described by `renderEmptyState()` content in `ui-state-machine-view__empty-content`. The Context Menu key or Shift+F10 on the note, or a secondary click on it, calls `onBackgroundContextMenu` with the note as anchor. Adding states replaces the note, and removing them all brings it back, in the same root element; a read-only host without callbacks still shows the note.
+With no states the root shall carry `data-empty` and its viewport hold a focusable note (`ui-state-machine-view__empty`, `role="note"`) named by `emptyLabel` or the provider's `stateMachineEmpty`, and described by `emptyState` content in `ui-state-machine-view__empty-content`. The Context Menu key or Shift+F10 on the note, or a secondary click on it, calls `onBackgroundContextMenu` with the note as anchor. Adding states replaces the note, and removing them all brings it back, in the same root element; a read-only host without callbacks still shows the note.
 
 Implementation: `src/components/state-machine-view/state-machine-sequence.tsx`
 Verification: `src/components/state-machine-view/sequence-content.test.tsx`, `e2e/state-machine-view-sequence-interaction.spec.ts`

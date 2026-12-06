@@ -96,7 +96,7 @@ describe('Table summary row', { timeout: 15_000 }, () => {
 
   it.each<Partial<TableProps<Fruit>>>([
     { rows: [] },
-    { isPending: true },
+    { isLoading: true },
     { errorMessage: 'Try again' },
   ])(
     'UIC-TABLE-1.7 UIC-TABLE-12.1 keeps trailing actions while a notice hides the summary %j',

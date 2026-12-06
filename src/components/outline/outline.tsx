@@ -48,9 +48,9 @@ export interface OutlineProps
   /** How numbers are written, for `formatOutlineNumber`. */
   numberOptions?: FormatOutlineNumberOptions | undefined;
   /** Headings are loading: publishes `aria-busy`, and an empty outline shows a loading notice. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   /** The notice an empty outline shows when it is not loading. Without it the outline shows nothing. */
-  emptyMessage?: ReactNode;
+  emptyState?: ReactNode;
 }
 
 interface OutlineContext {
@@ -183,7 +183,7 @@ function useCurrentHeading(
  * followed, collapses and expands sections, and can number its entries.
  */
 export function Outline(props: OutlineProps) {
-  const { headings, isPending = false, emptyMessage, isNumbered = false } = props;
+  const { headings, isLoading = false, emptyState, isNumbered = false } = props;
   const { className, id, ref, numberOptions, onNavigate } = props;
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
   const { 'aria-describedby': describedBy, 'aria-details': details } = props;
@@ -216,25 +216,25 @@ export function Outline(props: OutlineProps) {
       revealHeading(viewport ?? event.currentTarget, headingId, viewport);
     },
   };
-  const hasNotice = roots.length === 0 && (isPending || !isEmptyNode(emptyMessage));
+  const hasNotice = roots.length === 0 && (isLoading || !isEmptyNode(emptyState));
   return (
     <nav
-      {...hooks.root({ className, props, data: { numbered: isNumbered, pending: isPending } })}
+      {...hooks.root({ className, props, data: { numbered: isNumbered, loading: isLoading } })}
       id={id}
       ref={mergedRef}
       aria-label={ariaLabel ?? (labelledBy ? undefined : strings.outline)}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       aria-details={details}
-      aria-busy={isPending || undefined}
+      aria-busy={isLoading || undefined}
       onFocus={keys.onFocus}
       onKeyDown={keys.onKeyDown}
     >
       {hasNotice ? (
         <EmptyState
-          variant={isPending ? 'loading' : 'empty'}
+          variant={isLoading ? 'loading' : 'empty'}
           size="sm"
-          description={isPending ? strings.loading : emptyMessage}
+          description={isLoading ? strings.loading : emptyState}
           className={hooks.slotClass('empty')}
         />
       ) : null}

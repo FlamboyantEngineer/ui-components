@@ -17,7 +17,7 @@ interface CalendarAgendaProps {
   /** Whether days without events are listed, under their heading with no events. */
   emptyDays: 'hide' | 'show';
   /** Draws the agenda while its period holds no event; defaults to the provider's `noEvents`. */
-  renderEmptyState: (() => ReactNode) | undefined;
+  emptyState: ReactNode;
   day: CalendarDayContext;
   event: CalendarEventContext;
 }
@@ -83,14 +83,14 @@ export function CalendarAgenda({
   events,
   titleId,
   emptyDays,
-  renderEmptyState,
+  emptyState,
   day,
   event,
 }: CalendarAgendaProps) {
   const strings = useStrings();
   const listed = layoutAgenda(days, events, { emptyDays });
   const hasEvents = listed.some((entry) => entry.events.length > 0);
-  const empty = renderEmptyState?.();
+  const empty = emptyState;
   return (
     <div role="group" aria-labelledby={titleId} {...hooks.slot('agenda')}>
       {hasEvents ? null : (

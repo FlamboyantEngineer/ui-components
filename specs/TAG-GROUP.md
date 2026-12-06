@@ -34,7 +34,7 @@ Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec
 
 ### UIC-TAG-GROUP-1.5 - Empty state
 
-While the group holds no tag, the list shall publish `data-empty` and show what `renderEmptyState` returns inside `ui-tag-group__empty`; without `renderEmptyState` it shows nothing.
+While the group holds no tag, the list shall publish `data-empty` and show `emptyState` inside `ui-tag-group__empty`; without `emptyState` it shows nothing.
 
 Implementation: `src/components/tag-group/tag-group.tsx`
 Verification: `src/components/tag-group/tag-group.test.tsx`, `e2e/tag-group.spec.ts`

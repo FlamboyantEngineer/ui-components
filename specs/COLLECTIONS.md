@@ -13,7 +13,7 @@ Verification: `src/components/menu/menu.test.tsx`
 
 ### UIC-COLLECTIONS-1.2 - Loading more inside a collection
 
-A library collection component that loads incrementally shall take `onLoadMore` and `isLoading` props and render the building block's loading sentinel after its items itself, in a slot hook of its own: the sentinel calls `onLoadMore` when it scrolls into the collection's view while `isLoading` is false, virtualized or not, and while `isLoading` draws a loading row reading the provider's `loading` string, alone in place of the empty state while there are no items.
+A library collection component that loads incrementally shall take `onLoadMore` and `isLoadingMore` props and render the building block's loading sentinel after its items itself, in a slot hook of its own: the sentinel calls `onLoadMore` when it scrolls into the collection's view while `isLoadingMore` is false, virtualized or not, and while `isLoadingMore` draws a loading row reading the provider's `loading` string, alone in place of the empty state while there are no items.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`

@@ -132,10 +132,10 @@ describe('Tree category sections', () => {
   });
 
   it('UIC-TREE-8.1 drops sections whose items the filter hides, and shows the empty notice', () => {
-    const { rerender } = render(<SectionTree filterText="mile" emptyMessage="No matches" />);
+    const { rerender } = render(<SectionTree filterText="mile" emptyState="No matches" />);
     expect(sectionRows('Plans')).toEqual(['Plans', 'Roadmap', 'Milestones']);
     expect(screen.queryByRole('rowgroup', { name: 'Notes' })).not.toBeInTheDocument();
-    rerender(<SectionTree filterText="zzz" emptyMessage="No matches" />);
+    rerender(<SectionTree filterText="zzz" emptyState="No matches" />);
     expect(screen.queryAllByRole('rowgroup')).toEqual([]);
     expect(screen.getByText('No matches')).toBeInTheDocument();
   });

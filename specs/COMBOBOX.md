@@ -173,7 +173,7 @@ Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/comb
 
 ### UIC-COMBOBOX-4.2 - Loading more
 
-`onLoadMore` or `isLoading` shall end the list with React Aria's `ListBoxLoadMoreItem` ([UIC-COLLECTIONS-1.2](COLLECTIONS.md#uic-collections-12---loading-more-inside-a-collection)), which calls `onLoadMore` when it scrolls into the list's view while `isLoading` is false; while `isLoading`, it draws a row (`ui-combobox__load-more`) reading the provider's `loading` string, alone in place of the empty state when no option is listed. `isPending` still marks the field busy while the first suggestions load.
+`onLoadMore` or `isLoadingMore` shall end the list with React Aria's `ListBoxLoadMoreItem` ([UIC-COLLECTIONS-1.2](COLLECTIONS.md#uic-collections-12---loading-more-inside-a-collection)), which calls `onLoadMore` when it scrolls into the list's view while `isLoadingMore` is false; while `isLoadingMore`, it draws a row (`ui-combobox__load-more`) reading the provider's `loading` string, alone in place of the empty state when no option is listed. `isPending` still marks the field busy while the first suggestions load.
 
 Implementation: `src/components/combobox/combobox-suggestions.tsx`
 Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
@@ -217,7 +217,7 @@ Verification: `src/components/combobox/combobox-search.test.tsx`, `src/component
 
 ### UIC-COMBOBOX-5.4 - Empty state
 
-`renderEmptyState()` shall draw the content of an empty list (`ui-combobox__empty`) in place of the provider string `noResults`, for any source of suggestions, while no search status applies (UIC-COMBOBOX-5.2) and no loading row stands in for it.
+`emptyState` shall be the content of an empty list (`ui-combobox__empty`) in place of the provider string `noResults`, for any source of suggestions, while no search status applies (UIC-COMBOBOX-5.2) and no loading row stands in for it.
 
 Implementation: `src/components/combobox/combobox-search.ts`, `src/components/combobox/combobox-suggestions.tsx`
 Verification: `src/components/combobox/combobox-search.test.tsx`, `e2e/combobox.spec.ts`

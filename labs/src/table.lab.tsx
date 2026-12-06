@@ -105,8 +105,8 @@ const stateProps: Record<(typeof states)[number], Partial<TableProps<Fruit>>> = 
   rows: {},
   selected: { selectionMode: 'multiple', defaultSelectedKeys: ['banana'] },
   'disabled row': { selectionMode: 'multiple', disabledKeys: ['banana'] },
-  loading: { isPending: true },
-  empty: { rows: [], emptyMessage: 'No fruit yet' },
+  loading: { isLoading: true },
+  empty: { rows: [], emptyState: 'No fruit yet' },
   error: { errorMessage: 'The fruit could not be loaded.', onRetry: () => {} },
 };
 
@@ -353,7 +353,7 @@ function Notices() {
         columns={columns}
         selectionMode="multiple"
         onRowAction={setActivated}
-        isPending={mode === 'loading'}
+        isLoading={mode === 'loading'}
         loadingMessage="Loading fruit"
         errorMessage={mode === 'error' ? 'The fruit could not be loaded.' : undefined}
         onRetry={() => setRetries((value) => value + 1)}

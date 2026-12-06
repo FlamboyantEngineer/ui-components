@@ -631,7 +631,7 @@ describe('ListView', () => {
       <ListView
         aria-label="Few"
         items={fruit.slice(0, count)}
-        isLoading={isLoading}
+        isLoadingMore={isLoading}
         onLoadMore={onLoadMore}
       >
         {(item) => <ListViewItem title={item.name} />}
@@ -653,7 +653,7 @@ describe('ListView', () => {
       },
     );
     const { container, unmount } = render(
-      <ListView aria-label="Few" items={fruit.slice(0, 1)} isLoading onLoadMore={() => {}}>
+      <ListView aria-label="Few" items={fruit.slice(0, 1)} isLoadingMore onLoadMore={() => {}}>
         {(item) => <ListViewItem title={item.name} />}
       </ListView>,
     );
@@ -662,7 +662,7 @@ describe('ListView', () => {
     expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['loader'] });
     unmount();
-    render(<ListView aria-label="None" items={[]} renderEmptyState={() => 'No fruit'} />);
+    render(<ListView aria-label="None" items={[]} emptyState={'No fruit'} />);
     expect(screen.getByRole('grid', { name: 'None' })).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('grid', { name: 'None' })).toHaveTextContent('No fruit');
   });

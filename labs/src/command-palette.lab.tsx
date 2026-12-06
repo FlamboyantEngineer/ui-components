@@ -74,9 +74,9 @@ function stateProps(state: (typeof states)[number]): Partial<CommandPaletteProps
   if (state === 'typed') return { defaultInputValue: 'fi' };
   if (state === 'no match') return { defaultInputValue: 'xyz' };
   if (state === 'custom empty') {
-    return { defaultInputValue: 'xyz', renderEmptyState: () => 'No command matches. Try “new”.' };
+    return { defaultInputValue: 'xyz', emptyState: 'No command matches. Try “new”.' };
   }
-  if (state === 'loading') return { items: [], isLoading: true, filter: null };
+  if (state === 'loading') return { items: [], isLoadingMore: true, filter: null };
   return {};
 }
 
@@ -272,8 +272,8 @@ function AsyncPalette() {
         filter={null}
         inputValue={query}
         onInputChange={onInputChange}
-        isLoading={isLoading}
-        renderEmptyState={() => (query ? 'No city found.' : 'Type to search 60 cities.')}
+        isLoadingMore={isLoading}
+        emptyState={query ? 'No city found.' : 'Type to search 60 cities.'}
         onAction={(key: Key) => setLast(String(key))}
         data-lab-palette="async"
       />

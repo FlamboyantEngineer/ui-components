@@ -26,8 +26,8 @@ export interface ListHandle {
 }
 
 export interface ListProps extends ContainerProps<'ul'>, BaseProps {
-  /** The rows are being loaded or updated: publishes `aria-busy` and `data-pending`. */
-  isPending?: boolean | undefined;
+  /** The rows are being loaded or updated: publishes `aria-busy` and `data-loading`. */
+  isLoading?: boolean | undefined;
   /** Ask the stylesheet for dividers between rows. */
   divided?: boolean | undefined;
   /** Called on ArrowUp from the first row, e.g. to return focus to an associated search field. */
@@ -166,7 +166,7 @@ function ListRowPrimary(props: {
  * ordinary roles.
  */
 export function List({
-  isPending = false,
+  isLoading = false,
   divided = false,
   onNavigatePastStart,
   handleRef,
@@ -185,9 +185,9 @@ export function List({
     <RowRegistryContext value={registry}>
       <ul
         {...rest}
-        {...listHooks.root({ className, props: rest, data: { divided, pending: isPending } })}
+        {...listHooks.root({ className, props: rest, data: { divided, loading: isLoading } })}
         ref={setRef}
-        aria-busy={isPending || undefined}
+        aria-busy={isLoading || undefined}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           navigateByKey(event);

@@ -55,14 +55,14 @@ interface PickerOptionRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivEl
  */
 export function usePickerEmptyContent(
   search: PickerSearchStatus | null,
-  renderEmptyState?: () => ReactNode,
+  emptyState?: ReactNode,
 ): () => ReactNode {
   const strings = useStrings();
   return () => {
     if (search?.isLoading) return strings.loading;
     if (search?.hasFailed) return strings.searchFailed;
     if (search?.isTooShort) return strings.typeToSearch(search.minSearchLength);
-    return renderEmptyState ? renderEmptyState() : strings.noResults;
+    return emptyState === undefined ? strings.noResults : emptyState;
   };
 }
 

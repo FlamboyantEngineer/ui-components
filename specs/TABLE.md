@@ -295,14 +295,14 @@ Verification: `src/components/table/table-body.test.tsx`, `e2e/table.spec.ts`
 
 ### UIC-TABLE-6.2 - Loading
 
-`isPending` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default, and mark the table root `aria-busy`.
+`isLoading` shall show the library's loading `EmptyState` (a polite status) reading `loadingMessage`, the provider's `loading` string by default, and mark the table root `aria-busy`.
 
 Implementation: `src/components/table/table-body.tsx`, `src/components/table/table.tsx`
 Verification: `src/components/table/table-body.test.tsx`
 
 ### UIC-TABLE-6.3 - Empty
 
-A table with no rows to show shall show the library's `EmptyState` reading `emptyMessage`, the provider's `noResults` string by default.
+A table with no rows to show shall show the library's `EmptyState` reading `emptyState`, the provider's `noResults` string by default.
 
 Implementation: `src/components/table/table-body.tsx`
 Verification: `src/components/table/table-body.test.tsx`
@@ -523,7 +523,7 @@ Verification: `src/components/table/table-footer.test.tsx`, `e2e/table.spec.ts`,
 
 ### UIC-TABLE-12.2 - Loading more
 
-`onLoadMore` shall be called when the end of the rows scrolls into the scroll area's view while `isLoading` is false, through React Aria's `TableLoadMoreItem` after the rows (`ui-table__loader`), virtualized or not. While `isLoading`, the loader row shows the library's loading `EmptyState` (a polite status) reading `loadingMessage` as given, text or other content, the provider's `loading` string by default, below the rows it keeps, so a table announces the same message whether it loads its first rows or more of them.
+`onLoadMore` shall be called when the end of the rows scrolls into the scroll area's view while `isLoadingMore` is false, through React Aria's `TableLoadMoreItem` after the rows (`ui-table__loader`), virtualized or not. While `isLoadingMore`, the loader row shows the library's loading `EmptyState` (a polite status) reading `loadingMessage` as given, text or other content, the provider's `loading` string by default, below the rows it keeps, so a table announces the same message whether it loads its first rows or more of them.
 
 Implementation: `src/components/table/table-body.tsx`
 Verification: `src/components/table/table-body.test.tsx`, `e2e/table.spec.ts`

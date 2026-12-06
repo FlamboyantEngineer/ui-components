@@ -181,7 +181,7 @@ function TreeSelectDialog<T extends TreeItemData>({
         defaultExpandedKeys={expanded}
         filterText={filterText}
         virtualized={isVirtualized}
-        emptyMessage={filterText.trim() ? strings.noResults : strings.noItems}
+        emptyState={filterText.trim() ? strings.noResults : strings.noItems}
       />
     </Dialog>
   );

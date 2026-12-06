@@ -279,7 +279,7 @@ describe('Combobox remote search', () => {
       <Combobox
         aria-label="City"
         defaultItems={cities}
-        renderEmptyState={() => <em>No city by that name</em>}
+        emptyState={<em>No city by that name</em>}
       />,
     );
     await user.type(input(), 'zz');

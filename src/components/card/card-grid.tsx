@@ -2,7 +2,7 @@
 
 // Card collections: React Aria's grid list in its grid layout, one item per card.
 
-import { type ReactElement, type ReactNode, useMemo } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -20,6 +20,7 @@ import {
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Checkbox } from '../checkbox/checkbox.js';
@@ -54,9 +55,9 @@ export interface CardGridProps<T extends object>
   /** Asks for more cards when the end of the grid scrolls into view. */
   onLoadMore?: (() => void) | undefined;
   /** More cards are loading: a loading item follows the cards. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
   /** Draws the grid while it has no cards. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
 }
 
 /** The state a card grid item hands to a render function in its `children`. */
@@ -93,10 +94,13 @@ function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItem
 
 /** The cards: children, or the cards drawn from `items`, and the loading item when loading more. */
 function CardGridCards<T extends object>(
-  props: Pick<CardGridProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoading'>,
+  props: Pick<
+    CardGridProps<T>,
+    'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoadingMore'
+  >,
 ) {
   const strings = useStrings();
-  const { items, children, dependencies, onLoadMore, isLoading = false } = props;
+  const { items, children, dependencies, onLoadMore, isLoadingMore = false } = props;
   return (
     <>
       <Collection items={items} dependencies={dependencies}>
@@ -105,10 +109,10 @@ function CardGridCards<T extends object>(
       {onLoadMore ? (
         <GridListLoadMoreItem
           className={gridHooks.slotClass('loader')}
-          isLoading={isLoading}
+          isLoading={isLoadingMore}
           // React Aria calls it whenever the end is in view; a request already loading waits.
           onLoadMore={() => {
-            if (!isLoading) onLoadMore();
+            if (!isLoadingMore) onLoadMore();
           }}
         >
           <EmptyState variant="loading" size="sm" description={strings.loading} />
@@ -131,8 +135,8 @@ export function CardGrid<T extends object>({
   virtualized = false,
   minItemSize = defaultItemSize,
   onLoadMore,
-  isLoading,
-  renderEmptyState,
+  isLoadingMore,
+  emptyState,
   selectedKeys,
   defaultSelectedKeys,
   onSelectionChange,
@@ -140,10 +144,7 @@ export function CardGrid<T extends object>({
   ref,
   ...rest
 }: CardGridProps<T>) {
-  const emptyState = useMemo(
-    () => renderEmptyState && (() => renderEmptyState()),
-    [renderEmptyState],
-  );
+  const renderEmpty = useEmptyStateRender(emptyState);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
   const isVirtual = virtualized || layout !== 'grid';
   const carriedRef = useCarriedFocus<HTMLDivElement>(isVirtual ? layout : 'plain');
@@ -154,10 +155,10 @@ export function CardGrid<T extends object>({
       {...selection}
       ref={gridRef}
       layout="grid"
-      renderEmptyState={emptyState}
+      renderEmptyState={renderEmpty}
       {...gridHooks.root({ className, props: rest })}
     >
-      <CardGridCards {...{ items, children, dependencies, onLoadMore, isLoading }} />
+      <CardGridCards {...{ items, children, dependencies, onLoadMore, isLoadingMore }} />
     </GridList>
   );
   if (!isVirtual) return grid;

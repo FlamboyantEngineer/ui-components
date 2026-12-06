@@ -82,14 +82,14 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   } = useTreeModel(props);
   const children = useTreeChildren(shown, model.renderItem, model.dependencies);
   const layout = useRevealLayout(root.layoutRef);
-  const { isPending, emptyMessage, disabledKeys } = state;
+  const { isLoading, emptyState, disabledKeys } = state;
   const ariaKeys = createTreeAriaKeys({
     selection: selection.props,
     expansion,
     disabledKeys,
     onAction: aria.onAction,
   });
-  const hasEmptyState = isPending || !isEmptyNode(emptyMessage);
+  const hasEmptyState = isLoading || !isEmptyNode(emptyState);
   const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
@@ -108,16 +108,16 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
       dependencies={model.dependencies}
       renderEmptyState={
         hasEmptyState
-          ? () => <TreeEmptyState isPending={isPending} emptyMessage={emptyMessage} />
+          ? () => <TreeEmptyState isLoading={isLoading} emptyState={emptyState} />
           : undefined
       }
       dragAndDropHooks={dragAndDropHooks}
       render={(domProps) => (
         <div
           {...keepTreePrimaryKeys(domProps, isBoundary)}
-          // An empty pending tree holds the loading status, which a busy ancestor would hold back.
+          // An empty loading tree holds the loading status, which a busy ancestor would hold back.
           aria-busy={
-            (isPending && !('data-empty' in domProps && domProps['data-empty'])) || undefined
+            (isLoading && !('data-empty' in domProps && domProps['data-empty'])) || undefined
           }
           onKeyDownCapture={(event) => {
             keys.onKeyDownCapture(event);

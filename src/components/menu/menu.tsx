@@ -73,7 +73,7 @@ export interface MenuProps
   /** Whether activating an item closes the menu. Defaults to true, except in multiple selection. */
   shouldCloseOnSelect?: boolean | undefined;
   /** Shown while the menu has no items. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
   /** Row density. Submenus inherit it. Defaults to `md`. */
   size?: MenuSize | undefined;
   /**
@@ -89,10 +89,10 @@ export interface MenuProps
   virtualized?: boolean | undefined;
   /** The height of every row of a virtualized menu, in pixels. Defaults to 24, 28 or 32 by `size`. */
   rowHeight?: number | undefined;
-  /** Called when the end of the menu scrolls into view while `isLoading` is false. */
+  /** Called when the end of the menu scrolls into view while `isLoadingMore` is false. */
   onLoadMore?: (() => void) | undefined;
   /** More items are loading: the menu ends with a loading row. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
 }
 
 /** A trigger and the `MenuPopover` it opens. */
@@ -107,13 +107,16 @@ const MenuActionContext = createContext<MenuProps['onAction']>(undefined);
 const defaultRowHeights: Record<MenuSize, number> = { sm: 24, md: 28, lg: 32 };
 
 /** The loading sentinel: React Aria calls `onLoadMore` as it scrolls into view and shows the row while loading. */
-function MenuLoader({ onLoadMore, isLoading }: Pick<MenuProps, 'onLoadMore' | 'isLoading'>) {
+function MenuLoader({
+  onLoadMore,
+  isLoadingMore,
+}: Pick<MenuProps, 'onLoadMore' | 'isLoadingMore'>) {
   const strings = useStrings();
   return (
     <MenuLoadMoreItem
       className={hooks.slotClass('load-more')}
       onLoadMore={onLoadMore}
-      isLoading={isLoading}
+      isLoading={isLoadingMore}
     >
       <Spinner size="sm" className={hooks.slotClass('load-more-spinner')} /> {strings.loading}
     </MenuLoadMoreItem>
@@ -185,10 +188,11 @@ export function useMenuSelection({
 }
 
 /** While loading, the loading row stands alone; a filtered menu with no match says so. */
-function useEmptyState({ renderEmptyState, isLoading, filterable }: MenuProps) {
+function useEmptyState({ emptyState, isLoadingMore, filterable }: MenuProps) {
   const strings = useStrings();
-  if (isLoading) return undefined;
-  if (renderEmptyState || !filterable) return renderEmptyState;
+  if (isLoadingMore) return undefined;
+  if (emptyState !== undefined) return () => emptyState;
+  if (!filterable) return undefined;
   return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
 }
 
@@ -232,7 +236,7 @@ export function Menu(props: MenuProps) {
     virtualized = false,
     rowHeight,
     onLoadMore,
-    isLoading,
+    isLoadingMore,
     ...rest
   } = props;
   const inheritedSize = useContext(MenuSizeContext);
@@ -252,8 +256,8 @@ export function Menu(props: MenuProps) {
       renderEmptyState={renderEmptyState}
     >
       {renderMenuChildren({ children, items, highlightMatches })}
-      {onLoadMore || isLoading ? (
-        <MenuLoader onLoadMore={onLoadMore} isLoading={isLoading} />
+      {onLoadMore || isLoadingMore ? (
+        <MenuLoader onLoadMore={onLoadMore} isLoadingMore={isLoadingMore} />
       ) : null}
     </AriaMenu>
   );

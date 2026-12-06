@@ -90,7 +90,7 @@ const manyCities: CompletionListItem[] = [
   'Zurich',
 ].map((label) => ({ id: label.toLowerCase(), label }));
 
-type ListOptions = Pick<CompletionListProps, 'renderItem' | 'renderEmptyState' | 'footer'>;
+type ListOptions = Pick<CompletionListProps, 'renderItem' | 'emptyState' | 'footer'>;
 
 function contentOptions(content: (typeof contents)[number]) {
   if (content === 'labels') return cities.map(({ id, label }) => ({ id, label }));
@@ -107,10 +107,10 @@ const drawCity: CompletionListProps['renderItem'] = (item, { isActive }) => (
 
 function extraOptions(extra: (typeof extras)[number], count: number): ListOptions {
   if (extra === 'footer') return { footer: `${count} matches` };
-  if (extra === 'empty state') return { renderEmptyState: () => 'No cities match' };
+  if (extra === 'empty state') return { emptyState: 'No cities match' };
   if (extra === 'loading') {
     return {
-      renderEmptyState: () => (
+      emptyState: (
         <span aria-busy="true">
           <Spinner size="sm" /> Looking up cities
         </span>

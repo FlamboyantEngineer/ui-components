@@ -193,7 +193,7 @@ describe('StateMachineSequence empty sequence', () => {
       <Sequence
         states={[]}
         emptyLabel="Workflow"
-        renderEmptyState={() => 'Right-click to add states.'}
+        emptyState={'Right-click to add states.'}
         onBackgroundContextMenu={onBackgroundContextMenu}
       />,
     );

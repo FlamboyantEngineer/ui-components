@@ -37,7 +37,7 @@ function StateSample({ state, size }: { state: (typeof states)[number]; size: Ta
       disabledKeys={state === 'disabled' ? ['pear'] : undefined}
       selectionMode={state === 'selected' ? 'multiple' : undefined}
       defaultSelectedKeys={state === 'selected' ? ['apple'] : undefined}
-      renderEmptyState={() => 'No fruit'}
+      emptyState={'No fruit'}
     >
       {(item) => <Tag id={item.id}>{item.name}</Tag>}
     </TagGroup>
@@ -52,7 +52,7 @@ function Basket() {
         aria-label="Basket"
         items={items}
         onRemove={(keys) => setItems((current) => current.filter((item) => !keys.has(item.id)))}
-        renderEmptyState={() => 'The basket is empty.'}
+        emptyState={'The basket is empty.'}
         data-lab-field="basket"
       >
         {(item) => <Tag id={item.id}>{item.name}</Tag>}

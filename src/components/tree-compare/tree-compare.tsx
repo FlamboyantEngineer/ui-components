@@ -184,7 +184,7 @@ export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T
         onExpandedChange={setExpanded}
         onAction={onAction}
         onItemKeyDown={onItemKeyDown}
-        emptyMessage={strings.treeNoDifferences}
+        emptyState={strings.treeNoDifferences}
         renderLabel={(row, state) => (
           <TreeCompareRowContent
             row={row}

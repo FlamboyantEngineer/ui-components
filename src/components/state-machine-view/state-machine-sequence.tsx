@@ -138,7 +138,7 @@ function StateMachineSequenceEmpty({ props }: { props: StateMachineSequenceProps
   const strings = useStrings();
   const contentId = useId();
   const menu = getContextMenuRequestHandlers(props.onBackgroundContextMenu);
-  const content = props.renderEmptyState?.();
+  const content = props.emptyState;
   return (
     <div
       {...hooks.slot('empty')}

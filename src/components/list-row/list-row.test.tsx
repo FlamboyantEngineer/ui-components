@@ -376,14 +376,14 @@ describe('List', () => {
     );
     const list = container.querySelector('ul');
     expect(list).not.toHaveAttribute('aria-busy');
-    expect(list).not.toHaveAttribute('data-pending');
+    expect(list).not.toHaveAttribute('data-loading');
     rerender(
-      <List aria-label="Files" isPending divided>
+      <List aria-label="Files" isLoading divided>
         <ListRow title="Report.pdf" />
       </List>,
     );
     expect(list).toHaveAttribute('aria-busy', 'true');
-    expect(list).toHaveAttribute('data-pending', 'true');
+    expect(list).toHaveAttribute('data-loading', 'true');
     expect(list).toHaveAttribute('data-divided', 'true');
     expectHooksMatchSpec(container, 'LIST-ROW');
   });

@@ -119,9 +119,9 @@ export interface TreeProps<T extends TreeItemData>
   /** Persists the uncontrolled expansion through the provider's storage under this key. */
   persistKey?: string | undefined;
   /** Items are loading: publishes `aria-busy`, and an empty tree shows a loading notice. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   /** The notice an empty tree shows when it is not loading. Without it the tree shows nothing. */
-  emptyMessage?: ReactNode;
+  emptyState?: ReactNode;
   /** The expand button's glyphs. Defaults to `chevron`. */
   expandGlyph?: TreeExpandGlyph | undefined;
   /** Row size. Defaults to `sm`. */

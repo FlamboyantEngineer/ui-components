@@ -86,7 +86,7 @@ export function CallerFilterTree() {
         getTextValue={name}
         filterText={query}
         filter={matchers[matcher].filter}
-        emptyMessage="No shelf matches"
+        emptyState="No shelf matches"
       />
     </div>
   );

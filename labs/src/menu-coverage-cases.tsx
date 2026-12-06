@@ -81,9 +81,9 @@ function CustomEmptyState() {
           aria-label="Find a crate"
           filterable
           items={crates}
-          renderEmptyState={() => (
+          emptyState={
             <span data-lab-empty="">No crate holds that fruit. Try another spelling.</span>
-          )}
+          }
         />
       </MenuPopover>
     </MenuTrigger>

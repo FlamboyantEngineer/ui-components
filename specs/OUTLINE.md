@@ -27,7 +27,7 @@ Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ### UIC-OUTLINE-1.4 - Loading and empty
 
-`isPending` shall set `aria-busy="true"` and `data-pending` on the outline. An outline without headings shows a small [Empty State](EMPTY-STATE.md) (also `ui-outline__empty`): a loading one reading the provider's `loading` string while pending, else `emptyMessage`, and nothing without it.
+`isLoading` shall set `aria-busy="true"` and `data-loading` on the outline. An outline without headings shows a small [Empty State](EMPTY-STATE.md) (also `ui-outline__empty`): a loading one reading the provider's `loading` string while loading, else `emptyState`, and nothing without it.
 
 Implementation: `src/components/outline/outline.tsx`, `src/utils/scroll-geometry.ts`
 Verification: `src/components/outline/outline.test.tsx`, `src/utils/scroll-geometry.test.ts`, `e2e/outline.spec.ts`
@@ -102,7 +102,7 @@ Verification: `src/components/outline/outline.test.tsx`
 | `ui-outline__number`  | slot      |        | The entry's outline number, with `isNumbered`.           |
 | `ui-outline__label`   | slot      |        | The heading's text.                                      |
 | `data-numbered`       | attribute | `true` | On the root: entries carry their numbers.                |
-| `data-pending`        | state     | `true` | On the root: headings are loading.                       |
+| `data-loading`        | state     | `true` | On the root: headings are loading.                       |
 | `data-level`          | state     |        | On an item: the heading's level.                         |
 | `data-current`        | state     | `true` | On an item: its heading is the current one.              |
 | `data-current-within` | state     | `true` | On an item: the current heading is in its section.       |

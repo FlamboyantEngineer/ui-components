@@ -387,7 +387,7 @@ describe('CommandPalette', () => {
         items={commands}
         defaultOpen
         defaultInputValue="zz"
-        renderEmptyState={() => 'No command matches'}
+        emptyState={'No command matches'}
       />,
     );
     expect(document.querySelector('.ui-command-palette__empty')).toHaveTextContent(
@@ -406,7 +406,7 @@ describe('CommandPalette', () => {
         inputValue="par"
         onInputChange={onInputChange}
         filter={null}
-        isLoading
+        isLoadingMore
       />,
     );
     const search = screen.getByRole('searchbox');
@@ -424,7 +424,7 @@ describe('CommandPalette', () => {
         inputValue="pari"
         onInputChange={onInputChange}
         filter={null}
-        isLoading={false}
+        isLoadingMore={false}
       />,
     );
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Paris']);

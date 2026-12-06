@@ -169,7 +169,7 @@ describe('CalendarView agenda view', () => {
     const empty = () => container.querySelector('.ui-calendar-view__agenda-empty');
     expect(empty()).toHaveTextContent('No events');
     expect(screen.queryAllByRole('heading')).toHaveLength(0);
-    rerender(<Calendar defaultView="agenda" renderEmptyState={() => 'Nothing planned'} />);
+    rerender(<Calendar defaultView="agenda" emptyState={'Nothing planned'} />);
     expect(empty()).toHaveTextContent('Nothing planned');
   });
 
