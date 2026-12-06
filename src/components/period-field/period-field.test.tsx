@@ -145,4 +145,36 @@ describe('PeriodField', () => {
     await user.click(trigger(/^Period/));
     expect(screen.getByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('UIC-PERIOD-FIELD-1.4 takes its open state from the owner, and stays closed while locked', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <PeriodField label="Period" defaultValue="2026-03" isOpen onOpenChange={onOpenChange} />,
+    );
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    rerender(
+      <PeriodField
+        label="Period"
+        defaultValue="2026-03"
+        isOpen
+        isReadOnly
+        onOpenChange={onOpenChange}
+      />,
+    );
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('UIC-PERIOD-FIELD-1.4 starts open on request and reports closing', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<PeriodField label="Period" defaultOpen onOpenChange={onOpenChange} />);
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
 });

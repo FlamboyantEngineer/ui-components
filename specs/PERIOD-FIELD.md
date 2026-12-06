@@ -25,6 +25,13 @@ Verification: `src/components/period-field/period-field.test.tsx`, `e2e/period-f
 Implementation: `src/components/period-field/period-field.tsx`, `src/components/period-field/period-picker.tsx`
 Verification: `src/components/period-field/period-field.test.tsx`
 
+### UIC-PERIOD-FIELD-1.4 - Open state
+
+`isOpen`, `defaultOpen` and `onOpenChange` (`OpenStateProps`) shall let an owner open and close the grid and learn of each request, as in [Select Field](SELECT-FIELD.md). A read-only or disabled field draws the grid closed whatever `isOpen` says and never asks to open it; a grid open when the field locks closes through `onOpenChange(false)` and stays closed when the field unlocks.
+
+Implementation: `src/components/period-field/period-field.tsx`, `src/utils/use-locked-open-state.ts`
+Verification: `src/components/period-field/period-field.test.tsx`
+
 ## Hooks
 
 | Hook                              | Kind      | Values          | Description                                                  |

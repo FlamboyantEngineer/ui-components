@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { useToday } from '../../core/clock.js';
+import type { OpenStateProps } from '../../core/events.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
   Field,
   type FieldControlProps,
@@ -20,7 +21,7 @@ import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import { PeriodPicker, usePeriodFormats } from './period-picker.js';
 import { type PeriodGranularity, periodLimits, readPeriod } from './period-values.js';
 
-export interface PeriodFieldProps extends FieldInputProps<string | null> {
+export interface PeriodFieldProps extends FieldInputProps<string | null>, OpenStateProps {
   /** Whether the value is a calendar month (`YYYY-MM`, the default) or a year (`YYYY`). */
   granularity?: PeriodGranularity | undefined;
   /** The earliest period offered, in the value's form. */
@@ -91,7 +92,10 @@ export function PeriodField(props: PeriodFieldProps) {
     emptyValue: null,
     check: (value) => checkPeriod(value, bounds, { strings, formats }),
   });
-  const [isOpen, setOpen] = useState(false);
+  const { isOpen, changeOpen: setOpen } = useLockedOpenState(
+    props,
+    state.isReadOnly || state.isDisabled,
+  );
   const today = useToday();
   const index = state.value === null ? null : readPeriod(state.value, granularity);
   const current =
