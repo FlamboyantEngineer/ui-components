@@ -10,6 +10,34 @@ function root(container: HTMLElement) {
 }
 
 describe('NumberField range inputs', () => {
+  it('UIC-NUMBER-FIELD-2.1 UIC-NUMBER-FIELD-8.5 keeps ends finer than their display when a reader tabs through', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <NumberField
+        range
+        label="Amount"
+        minValue={0}
+        maxValue={1}
+        step={0.00001}
+        formatOptions={{ maximumFractionDigits: 2 }}
+        defaultValue={[0.12345, 0.56789]}
+        onChange={onChange}
+      />,
+    );
+    const start = screen.getByRole('textbox', { name: 'Minimum Amount' });
+    const end = screen.getByRole('textbox', { name: 'Maximum Amount' });
+    expect(start).toHaveValue('0.12');
+    await user.click(start);
+    await user.keyboard('{Enter}');
+    await user.tab();
+    await user.tab();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.clear(end);
+    await user.type(end, '0.6{Enter}');
+    expect(onChange).toHaveBeenLastCalledWith([0.12345, 0.6]);
+  });
+
   it('UIC-NUMBER-FIELD-8.5 UIC-NUMBER-FIELD-5.2 preserves fractional endpoints and stops at the last step', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
