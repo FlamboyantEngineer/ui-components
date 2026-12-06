@@ -113,6 +113,9 @@ export function markPercent(axis: LinearScale, value: number) {
 }
 
 /** The readings at a mark, named by channel when one plot draws several. */
+/** The cursors the difference row measures between, highlighted with it. */
+const pairKeys = new Set([cursorKey('A'), cursorKey('B')]);
+
 function describeReadings(lanes: readonly DrawnChannel[], x: number) {
   return lanes.flatMap((lane) => {
     const sample = readCursorSample(lane, x);
@@ -176,7 +179,7 @@ export function MovableChartMarks({
                 dragging: draggedMark === m.id,
                 highlighted:
                   selection.current === m.id ||
-                  (selection.current === 'delta' && (m.id === 'cursor:A' || m.id === 'cursor:B')),
+                  (selection.current === 'delta' && pairKeys.has(m.id)),
                 'mark-id': m.id,
                 coordinate: m.x,
                 tone: m.tone,
