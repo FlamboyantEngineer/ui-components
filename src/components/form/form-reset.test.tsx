@@ -23,6 +23,21 @@ async function settle() {
   );
 }
 
+/** Two fields that lock once Lock is pressed. */
+function Locking() {
+  const [isLocked, setLocked] = useState(false);
+  return (
+    <form aria-label="Codes">
+      <TextField label="Note" name="note" isDisabled={isLocked} />
+      <TextField label="Code" name="code" isReadOnly={isLocked} />
+      <button type="button" onClick={() => setLocked(true)}>
+        Lock
+      </button>
+      <button type="reset">Reset</button>
+    </form>
+  );
+}
+
 describe('Form native reset', () => {
   it('UIC-FIELD-2.6 clears the shown errors, touched and dirty state and commits the reset value', async () => {
     const user = userEvent.setup();
@@ -74,19 +89,6 @@ describe('Form native reset', () => {
 
   it('UIC-FIELD-2.4 UIC-FIELD-2.6 resets a disabled and a read-only field too', async () => {
     const user = userEvent.setup();
-    function Locking() {
-      const [isLocked, setLocked] = useState(false);
-      return (
-        <form aria-label="Codes">
-          <TextField label="Note" name="note" isDisabled={isLocked} />
-          <TextField label="Code" name="code" isReadOnly={isLocked} />
-          <button type="button" onClick={() => setLocked(true)}>
-            Lock
-          </button>
-          <button type="reset">Reset</button>
-        </form>
-      );
-    }
     render(<Locking />);
     await user.type(screen.getByRole('textbox', { name: 'Note' }), 'abc');
     await user.type(screen.getByRole('textbox', { name: 'Code' }), 'xyz');
