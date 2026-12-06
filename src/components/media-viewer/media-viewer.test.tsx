@@ -646,9 +646,9 @@ describe('MediaViewer zoom', () => {
     expect(zoomValue()).toBe('50%');
     loadImage(800, 600);
     await user.keyboard('+');
-    expect(onZoomChange).toHaveBeenLastCalledWith(75, 75);
+    expect(onZoomChange).toHaveBeenLastCalledWith(75);
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(50, 50);
+    expect(onZoomChange).toHaveBeenLastCalledWith(50);
     expect(zoomValue()).toBe('50%');
   });
 
@@ -659,12 +659,12 @@ describe('MediaViewer zoom', () => {
     expect(zoomValue()).toBe('200%');
     loadImage(800, 600);
     await user.keyboard('+');
-    expect(onZoomChange).toHaveBeenLastCalledWith(300, 300);
+    expect(onZoomChange).toHaveBeenLastCalledWith(300);
     expect(zoomValue()).toBe('200%');
     rerender(<Viewer zoom={150} onZoomChange={onZoomChange} />);
     expect(zoomValue()).toBe('150%');
     await user.click(screen.getByRole('button', { name: 'Bridge.png' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100);
     expect(zoomValue()).toBe('150%');
   });
 

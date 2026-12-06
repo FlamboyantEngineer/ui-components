@@ -111,7 +111,7 @@ describe('ImageHotspots', () => {
     expect(canvas?.style.width).toBe('400px');
     expect(canvas?.style.height).toBe('200px');
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125);
     expect(canvas?.style.width).toBe('500px');
     expect(canvas?.style.height).toBe('250px');
   });
@@ -122,12 +122,12 @@ describe('ImageHotspots', () => {
     renderSurface({ defaultZoom: 150, onZoomChange });
     screen.getByRole('group', { name: 'Front panel' }).focus();
     await user.keyboard('+');
-    expect(onZoomChange).toHaveBeenLastCalledWith(200, 200);
+    expect(onZoomChange).toHaveBeenLastCalledWith(200);
     await user.keyboard('-');
     await user.keyboard('-');
-    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125);
     await user.keyboard('=');
-    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
+    expect(onZoomChange).toHaveBeenLastCalledWith(150);
     onZoomChange.mockClear();
     await user.keyboard('{Control>}-{/Control}');
     expect(onZoomChange).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('ImageHotspots', () => {
       />,
     );
     expect(fireEvent.wheel(viewport, { deltaY: -100 })).toBe(false);
-    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125);
   });
 
   it('UIC-IMAGE-HOTSPOTS-1.2 follows a controlled zoom and offers the reset button', async () => {
@@ -161,7 +161,7 @@ describe('ImageHotspots', () => {
     const { container, rerender } = renderSurface({ zoom: 200, onZoomChange, showZoomReset: true });
     expect(canvasOf(container)?.style.width).toBe('800px');
     await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100);
     // Controlled: nothing changes until the caller passes the new zoom.
     expect(canvasOf(container)?.style.width).toBe('800px');
     rerender(
