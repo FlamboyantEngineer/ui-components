@@ -17,7 +17,6 @@ import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { Pagination } from '../pagination/pagination.js';
-import type { TableColumnWidths } from './column-sizing.js';
 import { TableBody } from './table-body.js';
 import { TableColumnFilter } from './table-column-filter.js';
 import { getColumnText, type TableColumnGroup, type TableColumnLayout } from './table-columns.js';
@@ -86,11 +85,11 @@ export interface TableProps<T extends TableRow>
   onFilterChange?: ((filter: TableFilter) => void) | undefined;
   /** Group headers drawn above runs of the columns they name. */
   columnGroups?: readonly TableColumnGroup[] | undefined;
-  /** Controlled column order and hidden columns. */
+  /** Controlled column order, hidden columns and resized widths. */
   columnLayout?: TableColumnLayout | undefined;
-  /** Initial column order and hidden columns while the table owns them and none are stored. */
+  /** Initial column layout while the table owns it and none is stored. */
   defaultColumnLayout?: TableColumnLayout | undefined;
-  /** Called with the layout after a column moves, hides or shows. */
+  /** Called with the layout after a column moves, hides or shows, and once when a resize ends. */
   onColumnLayoutChange?: ((layout: TableColumnLayout) => void) | undefined;
   /** A row's child rows, drawn under it once it is expanded. */
   getChildRows?: TableChildRows<T>;
@@ -130,10 +129,8 @@ export interface TableProps<T extends TableRow>
   actionsColumnWidth?: number | undefined;
   /** Turns on row reordering by drag and drop and Alt+Arrow keys. */
   reorder?: TableReorderOptions<T> | undefined;
-  /** Storage key under which resized widths, column order and hidden columns persist. */
+  /** Storage key under which the column layout (order, hidden columns, resized widths) persists. */
   persistKey?: string | undefined;
-  /** Called once when a column resize ends, with the data columns' widths. */
-  onColumnWidthsChange?: ((widths: TableColumnWidths) => void) | undefined;
   /** How cells wrap their text, unless their column sets `cellWrap`. Defaults to `nowrap`. */
   cellWrap?: TableCellWrap | undefined;
   /** Row size. Defaults to `md`. */

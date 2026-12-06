@@ -62,7 +62,7 @@ export function ContentWidths() {
             rows={rows}
             virtualized={virtualized}
             persistKey="lab.table.content-widths"
-            onColumnWidthsChange={(widths) => setResized(JSON.stringify(widths))}
+            onColumnLayoutChange={(layout) => setResized(JSON.stringify(layout.widths))}
             columns={[
               {
                 id: 'name',
