@@ -162,10 +162,10 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-vir
 
 ### UIC-TREE-4.7 - Unchanged props render nothing
 
-`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms.
+`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms. A change that concerns some rows renders only those rows: moving `currentKey` renders the old and the new current row, a propagated selection the rows whose mixed state flips, renaming the row renamed, and a branch's load starting or failing that branch's row. React Aria's row state (selection, expansion, focus) renders the rows whose state changed. The rows read the current row, mixed states, renaming and loads from a store they subscribe to by key, so the rows' render function, which React Aria caches every row by, keeps its identity.
 
-Implementation: `src/components/tree/tree.tsx`, `src/utils/memoize-collection.tsx`
-Verification: `src/components/tree/tree.test.tsx`
+Implementation: `src/components/tree/tree.tsx`, `src/components/tree/tree-item.tsx`, `src/components/tree/tree-row.tsx`, `src/components/tree/tree-row-states.ts`, `src/utils/memoize-collection.tsx`
+Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/use-tree-loads.test.tsx`
 
 ## UIC-TREE-5 - Checkbox selection
 
@@ -197,6 +197,13 @@ Filtering shall walk loaded hierarchies without recursive JavaScript calls and e
 
 Implementation: `src/components/tree/use-tree-filter.ts`, `src/components/tree/tree-row.tsx`, `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`
 Verification: `src/components/tree/use-tree-filter.test.tsx`, `e2e/tree.spec.ts`
+
+### UIC-TREE-6.2 - Selecting all while filtered
+
+While a filter hides rows, selecting all (Ctrl+A or Cmd+A in multiple selection) shall select the rows the filter shows, at any depth and open or not, that are not disabled, beside the rows selected already, and report them to `onSelectionChange` as a set of keys, never `'all'`, so an action on the selection never reaches a row the reader did not see. With `selectionPropagation` the shown rows are selected without cascading down to the rows the filter hides, and each branch then follows its enabled children as in [UIC-TREE-5.2](#uic-tree-52---selection-propagation): a branch with hidden children that stay unselected shows mixed. Without a filter, selecting all is React Aria's.
+
+Implementation: `src/components/tree/use-tree-selection.ts`, `src/components/tree/use-tree-model.ts`
+Verification: `src/components/tree/use-tree-selection.test.tsx`
 
 ## UIC-TREE-7 - Renaming
 

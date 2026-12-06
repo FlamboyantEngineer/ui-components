@@ -46,8 +46,10 @@ export interface TreeMoveRow<T> {
   parentKey: Key | null;
   /** The caller's item. */
   item: T;
-  /** Whether the row can be moved and can take a moved row right now. */
+  /** Whether the row can be dragged right now. Rows may land beside or inside it either way. */
   isMovable: boolean;
+  /** Whether the row is disabled: it takes no row inside it, though rows may land beside it. */
+  isDisabled: boolean;
   /** Whether the row's children are listed below it. */
   isExpanded: boolean;
 }
@@ -69,16 +71,11 @@ export interface TreeMoveItem<T> {
   children?: readonly T[] | undefined;
 }
 
-export interface VisibleTreeRowsOptions<T> {
-  /** The keys of rows whose children are shown. */
-  expandedKeys: Iterable<Key>;
-  /** Children of an item. Defaults to its `children` property. */
-  getChildren?: ((item: T) => readonly T[] | undefined) | undefined;
-  /** Whether a row can move. Defaults to every row. */
-  isMovable?: ((item: T) => boolean) | undefined;
-}
-
 type RowIndex<T> = ReadonlyMap<Key, TreeMoveRow<T>>;
+
+/** Whether a move into `target` lands inside a disabled row, which takes nothing inside. */
+const isClosed = (target: { isDisabled: boolean }, position: TreeDropPosition) =>
+  position === 'inside' && target.isDisabled;
 
 /** A row placed beside or inside a target row. */
 interface Placement<T> {
@@ -257,47 +254,9 @@ export function readTreeChildren<T>(item: T): readonly T[] | undefined {
 }
 
 /**
- * The rows a tree shows, in order: top-level items and the children of expanded items. It walks
- * without recursion, so a deep tree cannot overflow the call stack.
- */
-export function getVisibleTreeRows<T extends { id: Key }>(
-  items: readonly T[],
-  {
-    expandedKeys,
-    getChildren = readTreeChildren,
-    isMovable = () => true,
-  }: VisibleTreeRowsOptions<T>,
-): TreeMoveRow<T>[] {
-  const expanded = new Set(expandedKeys);
-  const rows: TreeMoveRow<T>[] = [];
-  const levels = [{ items: items[Symbol.iterator](), parentKey: null as Key | null }];
-  while (levels.length > 0) {
-    const level = requireDefined(levels.at(-1));
-    const next = level.items.next();
-    if (next.done) {
-      levels.pop();
-      continue;
-    }
-    const item = next.value;
-    const children = getChildren(item);
-    const isExpanded = expanded.has(item.id) && Boolean(children?.length);
-    rows.push({
-      key: item.id,
-      parentKey: level.parentKey,
-      item,
-      isMovable: isMovable(item),
-      isExpanded,
-    });
-    if (isExpanded && children)
-      levels.push({ items: children[Symbol.iterator](), parentKey: item.id });
-  }
-  return rows;
-}
-
-/**
- * `move`, or `null` when it is not allowed or changes nothing. Both rows must be movable. A row never
- * lands inside or beside its own descendants, inside the parent it is already in, or in the slot it
- * already holds. A different parent needs the owner's `canMoveInto`.
+ * `move`, or `null` when it is not allowed or changes nothing. Only the moved row must be movable;
+ * a disabled target takes nothing inside. A row never lands inside or beside its own descendants,
+ * inside its own parent or in its own slot. A different parent needs the owner's `canMoveInto`.
  */
 export function resolveTreeMove<T>(
   rows: readonly TreeMoveRow<T>[],
@@ -307,8 +266,8 @@ export function resolveTreeMove<T>(
   const index = indexRows(rows);
   const source = index.get(move.key);
   const target = index.get(move.targetKey);
-  if (!source?.isMovable || !target?.isMovable || source === target) return null;
-  if (isWithin(index, target.parentKey, source.key)) return null;
+  if (!source?.isMovable || !target || source === target) return null;
+  if (isWithin(index, target.parentKey, source.key) || isClosed(target, move.position)) return null;
   const parentKey = move.position === 'inside' ? target.key : target.parentKey;
   const isAllowed =
     parentKey === source.parentKey
@@ -373,7 +332,8 @@ export function resolveTreeDropMany<T>(
   const moved = findOutermostRows(rows, dragged);
   const target = index.get(targetKey);
   const [source] = moved;
-  if (!source || !target?.isMovable || isWithinAny(index, target.key, dragged)) return null;
+  if (!source || !target || isWithinAny(index, target.key, dragged)) return null;
+  if (isClosed(target, position)) return null;
   if (position === 'after' && target.isExpanded) return null;
   const parentKey = position === 'inside' ? target.key : target.parentKey;
   const canGo = (row: TreeMoveRow<T>) =>

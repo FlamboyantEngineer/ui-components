@@ -706,8 +706,23 @@ describe('Tree memoization (UIC-TREE-4.7)', () => {
     renderLabel.mockClear();
     rerender(element(FOOD));
     expect(renderLabel).not.toHaveBeenCalled();
-    rerender(element(FOOD.slice(1)));
-    expect(renderLabel).toHaveBeenCalled();
+    rerender(element([...FOOD.slice(1), { id: 'grains', name: 'Grains' }]));
+    expect(renderLabel.mock.calls.map(([item]) => item.id)).toEqual(['grains']);
     expect(screen.queryByRole('row', { name: 'Fruit' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-TREE-4.7 renders only the old and new current rows when currentKey moves', () => {
+    const renderLabel = vi.fn((item: Food) => item.name);
+    const element = (currentKey: string) => (
+      <FoodTree defaultExpandedKeys={['fruit']} currentKey={currentKey} renderLabel={renderLabel} />
+    );
+    const { rerender } = render(element('apple'));
+    renderLabel.mockClear();
+    rerender(element('nuts'));
+    expect(new Set(renderLabel.mock.calls.map(([item]) => item.id))).toEqual(
+      new Set(['apple', 'nuts']),
+    );
+    expect(row('Nuts')).toHaveAttribute('aria-current', 'true');
+    expect(row('Apple')).not.toHaveAttribute('aria-current');
   });
 });

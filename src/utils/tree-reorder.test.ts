@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyTreeMove,
-  getVisibleTreeRows,
   resolveTreeDrop,
   resolveTreeDropMany,
   resolveTreeKeyboardMove,
   resolveTreeMove,
   type TreeMoveRules,
 } from './tree-reorder.js';
+import { getVisibleTreeRows } from './tree-visible-rows.js';
 
 interface Shelf {
   id: string;
@@ -124,10 +124,12 @@ describe('resolveTreeMove', () => {
     expect(
       resolveTreeMove(rows, { key: 'plum', targetKey: 'apple', position: 'before' }),
     ).toBeNull();
-    expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'plum', position: 'after' }),
-    ).toBeNull();
-    expect(resolveTreeMove(rows, { key: 'apple', targetKey: 'fig', position: 'after' })).toBeNull();
+    // A fixed row stays put but takes rows beside it.
+    expect(resolveTreeMove(rows, { key: 'apple', targetKey: 'plum', position: 'after' })).toEqual({
+      key: 'apple',
+      targetKey: 'plum',
+      position: 'after',
+    });
     expect(
       resolveTreeMove(rows, { key: 'apple', targetKey: 'apple', position: 'after' }),
     ).toBeNull();
@@ -218,7 +220,7 @@ describe('resolveTreeMove', () => {
         { key: 'bottle', targetKey: 'box-fixed', position: 'inside' },
         cellarRules,
       ),
-    ).toBeNull();
+    ).toEqual({ key: 'bottle', targetKey: 'box-fixed', position: 'inside' });
     expect(
       resolveTreeMove(
         rows,
@@ -286,7 +288,7 @@ describe('drop checks over many targets', () => {
     expect(resolveTreeDrop(before, move, cellarRules)).toEqual(move);
     const after = getVisibleTreeRows(CELLAR, {
       expandedKeys: ['cellar'],
-      isMovable: (item) => item.id !== 'cellar' && item.id !== 'box-b',
+      isMovable: (item) => item.id !== 'cellar' && item.id !== 'bottle',
     });
     expect(resolveTreeDrop(after, move, cellarRules)).toBeNull();
     expect(resolveTreeDrop(before, move, cellarRules)).toEqual(move);
@@ -529,5 +531,52 @@ describe('deep trees', () => {
       items,
     );
     expect(applyTreeMove(items, { key: 1, targetKey: depth, position: 'inside' })).toBe(items);
+  });
+});
+
+describe('fixed rows as drop targets', () => {
+  const fixedFolders: Shelf[] = [
+    { id: 'system', children: [{ id: 'log' }] },
+    { id: 'notes', children: [] },
+    { id: 'draft' },
+  ];
+  const rules: TreeMoveRules<Shelf> = { canMoveInto: (_item, parent) => parent?.id !== 'draft' };
+  const rows = (isDisabled?: (item: Shelf) => boolean) =>
+    getVisibleTreeRows(fixedFolders, {
+      expandedKeys: [],
+      isMovable: (item) => item.id !== 'system',
+      isDisabled,
+    });
+
+  it('UIC-TREE-REORDER-2.2 lands a row inside and beside a row that cannot move', () => {
+    expect(
+      resolveTreeMove(rows(), { key: 'draft', targetKey: 'system', position: 'inside' }, rules),
+    ).toEqual({ key: 'draft', targetKey: 'system', position: 'inside' });
+    expect(
+      resolveTreeMove(rows(), { key: 'draft', targetKey: 'system', position: 'before' }),
+    ).toEqual({ key: 'draft', targetKey: 'system', position: 'before' });
+    expect(
+      resolveTreeDropMany(
+        rows(),
+        { keys: ['notes', 'draft'], targetKey: 'system', position: 'inside' },
+        rules,
+      ),
+    ).not.toBeNull();
+  });
+
+  it('UIC-TREE-REORDER-2.2 never drags a row that cannot move', () => {
+    expect(
+      resolveTreeMove(rows(), { key: 'system', targetKey: 'draft', position: 'after' }),
+    ).toBeNull();
+  });
+
+  it('UIC-TREE-REORDER-2.2 takes nothing inside a disabled row, beside it still', () => {
+    const disabled = rows((item) => item.id === 'notes');
+    expect(
+      resolveTreeMove(disabled, { key: 'draft', targetKey: 'notes', position: 'inside' }, rules),
+    ).toBeNull();
+    expect(
+      resolveTreeMove(disabled, { key: 'draft', targetKey: 'notes', position: 'before' }),
+    ).toEqual({ key: 'draft', targetKey: 'notes', position: 'before' });
   });
 });
