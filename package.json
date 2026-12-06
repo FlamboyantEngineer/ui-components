@@ -33,6 +33,11 @@
       "import": "./dist/core/index.js",
       "default": "./dist/core/index.js"
     },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js",
+      "default": "./dist/utils/index.js"
+    },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js",
@@ -112,11 +117,6 @@
       "import": "./dist/components/button/group.js",
       "default": "./dist/components/button/group.js"
     },
-    "./badge/status-light": {
-      "types": "./dist/components/badge/status-light.d.ts",
-      "import": "./dist/components/badge/status-light.js",
-      "default": "./dist/components/badge/status-light.js"
-    },
     "./chart/sparkline": {
       "types": "./dist/components/chart/sparkline.d.ts",
       "import": "./dist/components/chart/sparkline.js",
@@ -127,35 +127,15 @@
       "import": "./dist/components/text-diff/inline.js",
       "default": "./dist/components/text-diff/inline.js"
     },
-    "./dialog/controller": {
-      "types": "./dist/components/dialog/controller.d.ts",
-      "import": "./dist/components/dialog/controller.js",
-      "default": "./dist/components/dialog/controller.js"
-    },
-    "./select": {
+    "./select-field/composed": {
       "types": "./dist/components/select-field/composed.d.ts",
       "import": "./dist/components/select-field/composed.js",
       "default": "./dist/components/select-field/composed.js"
-    },
-    "./radio-group": {
-      "types": "./dist/components/choice-group/radio-group.d.ts",
-      "import": "./dist/components/choice-group/radio-group.js",
-      "default": "./dist/components/choice-group/radio-group.js"
-    },
-    "./tooltip/truncation": {
-      "types": "./dist/components/tooltip/truncation.d.ts",
-      "import": "./dist/components/tooltip/truncation.js",
-      "default": "./dist/components/tooltip/truncation.js"
     },
     "./scroll-region/overview": {
       "types": "./dist/components/scroll-region/overview.d.ts",
       "import": "./dist/components/scroll-region/overview.js",
       "default": "./dist/components/scroll-region/overview.js"
-    },
-    "./hover-card/preview": {
-      "types": "./dist/components/hover-card/preview.d.ts",
-      "import": "./dist/components/hover-card/preview.js",
-      "default": "./dist/components/hover-card/preview.js"
     }
   },
   "bin": {
