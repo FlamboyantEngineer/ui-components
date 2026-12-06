@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { findJsonContext, parseJsonTree } from './json-tree.js';
 
 const at = (source: string) => {
@@ -66,7 +66,7 @@ describe('JSON tree', () => {
       path: ['a', 'c'],
       position: 'value',
       token: null,
-      keys: ['c'],
+      keys: [],
     });
     expect(at('{"a": [1, "x|')).toEqual({
       path: ['a', 1],
@@ -78,5 +78,17 @@ describe('JSON tree', () => {
     expect(at('{"a": {"c": 1}, "|')).toMatchObject({ path: [], position: 'key', token: '"' });
     expect(at('|')).toEqual({ path: [], position: 'value', token: null, keys: [] });
     expect(at('[1]|')).toBeNull();
+  });
+
+  it('UIC-CODE-EDITOR-13.2 reads a long text only up to the caret for a value', () => {
+    const rows = Array.from({ length: 20_000 }, (_, index) => `{"n": ${index}}`).join(', ');
+    const source = `{"a": "x", "rows": [${rows}]}`;
+    const exec = vi.spyOn(RegExp.prototype, 'exec');
+    const context = findJsonContext(source, 8);
+    const reads = exec.mock.calls.length;
+    exec.mockRestore();
+    expect(context).toMatchObject({ path: ['a'], position: 'value', keys: [] });
+    expect(reads).toBeLessThan(50);
+    expect(findJsonContext(source, 12)).toMatchObject({ position: 'key', keys: ['a', 'rows'] });
   });
 });

@@ -32,11 +32,23 @@ describe('tokenizeJson', () => {
     ]);
   });
 
-  it('UIC-CODE-EDITOR-8.2 keeps escaped quotes inside strings and covers unterminated text', () => {
+  it('UIC-CODE-EDITOR-8.2 keeps escaped quotes inside strings and ends an unterminated string with its line', () => {
     const escaped = String.raw`"say \"hi\"" :`;
     expect(tokenizeJson(escaped)[0]).toEqual({ text: String.raw`"say \"hi\""`, type: 'key' });
     const open = '["unterminated';
     expect(tokenizeJson(open).map(({ text }) => text)).toEqual(['[', '"unterminated']);
+    // A JSON string holds no raw line break, so an open one ends with its line.
+    expect(tokenizeJson('{"na\n"b": 1}').map(({ text }) => text)).toEqual([
+      '{',
+      '"na',
+      '\n',
+      '"b"',
+      ':',
+      ' ',
+      '1',
+      '}',
+    ]);
+    expect(tokenizeJson('"a\\\r\nb"')[0]).toEqual({ text: '"a\\', type: 'string' });
     expect(tokenizeJson('')).toEqual([]);
   });
 });
