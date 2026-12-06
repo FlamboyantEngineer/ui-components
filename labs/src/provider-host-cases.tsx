@@ -130,7 +130,7 @@ export function PersistenceLifecycle() {
         aria-label="Write delay"
         size="sm"
         sizing="content"
-        options={Object.entries(delays).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(delays).map(([value, label]) => ({ id: value, label }))}
         value={delay}
         onChange={(value) => {
           if (isDelay(value)) setDelay(value);

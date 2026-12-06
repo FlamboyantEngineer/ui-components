@@ -31,8 +31,8 @@ function TimeoutDemo() {
         aria-label="Feedback lasts"
         sizing="content"
         options={[
-          { value: 'short', label: 'Short (600 ms)' },
-          { value: 'long', label: 'Long (5 s)' },
+          { id: 'short', label: 'Short (600 ms)' },
+          { id: 'long', label: 'Long (5 s)' },
         ]}
         value={length}
         onChange={(value) => setLength(value === 'long' ? 'long' : 'short')}

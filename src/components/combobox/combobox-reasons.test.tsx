@@ -123,7 +123,7 @@ describe('Combobox change reasons', () => {
     const { calls, props } = recordCallbacks();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         selectionMode="multiple"
         defaultItems={fruit}
         defaultValue={['apple', 'banana']}

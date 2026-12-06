@@ -59,7 +59,7 @@ describe('testing pickers', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(
-      <Combobox label="Fruit" defaultItems={fruit} onChange={onChange} />,
+      <Combobox aria-label="Fruit" defaultItems={fruit} onChange={onChange} />,
     );
     await chooseOption(user, getHookElement(container, 'combobox'), 'Plum');
     expect(onChange).toHaveBeenLastCalledWith('plum', { reason: 'select' });
@@ -70,7 +70,7 @@ describe('testing pickers', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <Combobox label="Fruit" defaultItems={fruit} defaultValue="apple" onChange={onChange} />,
+      <Combobox aria-label="Fruit" defaultItems={fruit} defaultValue="apple" onChange={onChange} />,
     );
     const input = screen.getByRole('combobox', { name: 'Fruit' });
     await chooseComboboxOption(user, input, { text: 'Pl', option: 'Plum' });
@@ -85,7 +85,11 @@ describe('testing pickers', () => {
     const name = 'Fruit [ripe] {red}';
     const onChange = vi.fn();
     render(
-      <Combobox label="Fruit" defaultItems={[{ id: 'apple', label: name }]} onChange={onChange} />,
+      <Combobox
+        aria-label="Fruit"
+        defaultItems={[{ id: 'apple', label: name }]}
+        onChange={onChange}
+      />,
     );
     await chooseComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), {
       text: name,

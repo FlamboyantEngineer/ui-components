@@ -7,7 +7,7 @@ import {
 } from '../../src/components/choice-group/choice-group.js';
 import { RadioGroup, RadioGroupItem } from '../../src/components/choice-group/index.js';
 import { Form } from '../../src/components/form/form.js';
-import type { ControlSize } from '../../src/core/props.js';
+import type { ControlSize, Key } from '../../src/core/props.js';
 import { multipleChoices } from './choice-group-multiple.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
@@ -38,7 +38,7 @@ function Sample({
   state: FieldStateName;
   layout: (typeof fieldLayouts)[number];
 }) {
-  const props = useLabFieldState<string | null>(state, {
+  const props = useLabFieldState<Key | null>(state, {
     value: 'apple',
     edited: 'pear',
     invalid: 'plum',
@@ -54,7 +54,7 @@ function Sample({
 
 /** Rich labels with a price, a description under each plan and one plan that cannot be picked. */
 function Plans() {
-  const [value, setValue] = useState<string | null>('team');
+  const [value, setValue] = useState<Key | null>('team');
   return (
     <>
       <ChoiceGroup
@@ -110,8 +110,8 @@ function Required() {
 
 /** The committed value is the caller's: the field stays dirty until Save. */
 function SavedGroup() {
-  const [saved, setSaved] = useState<string | null>('pear');
-  const [value, setValue] = useState<string | null>('pear');
+  const [saved, setSaved] = useState<Key | null>('pear');
+  const [value, setValue] = useState<Key | null>('pear');
   return (
     <>
       <ChoiceGroup

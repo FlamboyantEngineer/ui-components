@@ -63,7 +63,7 @@ function ChangingCount() {
       <SegmentedChoice
         aria-label="Page count"
         sizing="content"
-        options={counts.map((count) => ({ value: String(count), label: String(count) }))}
+        options={counts.map((count) => ({ id: String(count), label: String(count) }))}
         value={String(pageCount)}
         onChange={(value) => setPageCount(Number(value ?? 12))}
       />

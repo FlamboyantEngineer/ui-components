@@ -130,6 +130,7 @@ describe('DateTimeField time columns', () => {
         label="Call"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         hourCycle={24}
         defaultValue="2026-04-13T12:00:00+09:00[Asia/Tokyo]"
         onCommit={onCommit}

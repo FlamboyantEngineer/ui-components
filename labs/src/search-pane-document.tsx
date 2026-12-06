@@ -170,9 +170,9 @@ export function SearchDocument({
           size="sm"
           sizing="content"
           options={[
-            { value: 'none', label: 'Read-only' },
-            { value: 'hidable', label: 'Hidable replace' },
-            { value: 'shown', label: 'Replace shown' },
+            { id: 'none', label: 'Read-only' },
+            { id: 'hidable', label: 'Hidable replace' },
+            { id: 'shown', label: 'Replace shown' },
           ]}
           value={mode}
           onChange={(value) => setMode(readChoice(['none', 'hidable', 'shown'], value, mode))}

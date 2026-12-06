@@ -231,7 +231,7 @@ function Plant() {
     <>
       <SegmentedChoice
         aria-label="Routing"
-        options={routings.map((value) => ({ value, label: value }))}
+        options={routings.map((value) => ({ id: value, label: value }))}
         value={routing}
         onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"
@@ -517,7 +517,7 @@ function StateMachine() {
     <>
       <SegmentedChoice
         aria-label="State routing"
-        options={routings.map((value) => ({ value, label: value }))}
+        options={routings.map((value) => ({ id: value, label: value }))}
         value={routing}
         onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"

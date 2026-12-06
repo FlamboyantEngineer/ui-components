@@ -166,6 +166,16 @@ function useSimulatedStorage(initial: FileFieldItem[], isPaused = false) {
   };
 }
 
+/** The owner's own check of each file, answering later: names starting with "copy" are refused. */
+function refuseCopies(file: File): Promise<string | null> {
+  return new Promise((resolve) => {
+    setTimeout(
+      () => resolve(file.name.startsWith('copy') ? 'A copy is already attached.' : null),
+      300,
+    );
+  });
+}
+
 function Uploading(props: Partial<FileFieldProps> & { lab: string; initial: FileFieldItem[] }) {
   const { lab, initial, ...rest } = props;
   const storage = useSimulatedStorage(initial);
@@ -405,6 +415,19 @@ mountLab(
         allowsMultiple
         showRestoreButton
         maxFiles={3}
+      />
+    </LabSection>
+    <LabSection
+      title="Ordered and checked"
+      description="Drag a held file by its handle, or press Alt+ArrowUp or Alt+ArrowDown on it, to reorder the value; each move commits. Empty files are refused as too small, and a file whose name starts with copy is refused by the owner's check after a short wait."
+    >
+      <Uploading
+        lab="ordered"
+        initial={[report, harbour]}
+        allowsMultiple
+        allowsReordering
+        minSize={1}
+        validateFile={refuseCopies}
       />
     </LabSection>
     <LabSection

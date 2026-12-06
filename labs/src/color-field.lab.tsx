@@ -13,6 +13,7 @@ import {
   fieldStates,
   useLabFieldState,
 } from './field-states.js';
+import { useHostOpen } from './lab-open-state.js';
 import { LabOutput } from './lab-output.js';
 
 const formats = ['hex', 'rgb', 'hsl', 'hsb'] as const satisfies readonly ColorFieldFormat[];
@@ -292,6 +293,17 @@ function FormValue() {
   );
 }
 
+/** The host holds whether the picker is open (see `useHostOpen`), and can lock the field. */
+function HostOpen() {
+  const host = useHostOpen('color picker');
+  return (
+    <div data-lab-demo="host-open">
+      <ColorField label="Host-opened color" defaultValue="#336699" {...host.props} />
+      {host.panel}
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection title="Layouts and states" description="Every label layout against every state.">
@@ -411,6 +423,12 @@ mountLab(
     </LabSection>
     <LabSection title="Form value" description="A named field submits its stored color.">
       <FormValue />
+    </LabSection>
+    <LabSection
+      title="Open state"
+      description="The host holds whether the picker is open: Open opens it, and Close and the locks wait two seconds so you can open it first. Each request the field makes shows before the host grants it; the picked color commits as the picker closes, and a locked field stays closed."
+    >
+      <HostOpen />
     </LabSection>
   </>,
 );

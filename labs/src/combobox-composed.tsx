@@ -12,7 +12,7 @@ export function ComposedCombobox() {
   const [value, setValue] = useState<Key[]>(['lima']);
   return (
     <Combobox
-      label="Destinations"
+      aria-label="Destinations"
       selectionMode="multiple"
       value={value}
       onChange={setValue}

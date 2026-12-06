@@ -27,7 +27,7 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `src/components/pin
 
 ### UIC-PIN-INPUT-1.4 - Mask and placeholder
 
-With `mask`, the cells shall be password inputs that hide their characters. `placeholder` shows in each empty cell.
+With `isConcealed`, the cells shall be password inputs that hide their characters. `placeholder` shows in each empty cell.
 
 Implementation: `src/components/pin-input/pin-input-cells.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`

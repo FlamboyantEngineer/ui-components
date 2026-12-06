@@ -182,13 +182,13 @@ const timelineScales = ['day', 'week', 'month', 'quarter'] as const;
 const timelineViews = ['chart', 'table'] as const;
 
 const scaleOptions = timelineScales.map((value) => ({
-  value,
+  id: value,
   label: requireDefined(value[0]).toUpperCase() + value.slice(1),
 }));
 
 const viewOptions = [
-  { value: 'chart', label: 'Chart' },
-  { value: 'table', label: 'Table' },
+  { id: 'chart', label: 'Chart' },
+  { id: 'table', label: 'Table' },
 ];
 
 const toolbar: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 };

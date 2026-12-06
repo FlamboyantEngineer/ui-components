@@ -88,6 +88,7 @@ function MatrixField({
 
 function Bounded() {
   const [committed, setCommitted] = useState<AnyValue>('2026-04-13');
+  const [commits, setCommits] = useState(0);
   return (
     <>
       <DateTimeField
@@ -95,13 +96,17 @@ function Bounded() {
         defaultValue="2026-04-13"
         minValue="2026-04-01"
         maxValue="2026-04-30"
-        description="Any day in April 2026."
-        onCommit={setCommitted}
+        description="Any day in April 2026. A typed date commits on Enter or when you leave."
+        onCommit={(value) => {
+          setCommitted(value);
+          setCommits((count) => count + 1);
+        }}
         showRestoreButton
         data-lab-field="bounded"
       />
       <p>
-        Committed: <output data-lab-output="Committed">{JSON.stringify(committed)}</output>
+        Committed: <output data-lab-output="Committed">{JSON.stringify(committed)}</output> Commits:{' '}
+        <output data-lab-output="Commits">{commits}</output>
       </p>
     </>
   );
@@ -196,6 +201,7 @@ function Zones() {
         label="Call in Tokyo"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         defaultValue="2026-04-13T12:00:00+09:00[Asia/Tokyo]"
         description="Edits Tokyo wall time; the value is a zoned date and time."
         onCommit={setCommitted}
@@ -213,6 +219,7 @@ function Zones() {
         label="Shift"
         mode="date-time-range"
         timeZone="UTC"
+        valueKind="zoned"
         hideTimeZone
         defaultValue={{
           start: '2026-04-13T09:00:00+00:00[UTC]',
@@ -331,6 +338,31 @@ function ServerErrors() {
   );
 }
 
+/** Bounds written in another shape than the value, each with a value just outside. */
+function BoundsByMeaning() {
+  return (
+    <div data-lab-demo="bounds-by-meaning">
+      <DateTimeField
+        label="Meeting, from 20 April"
+        mode="date-time"
+        minValue="2026-04-20"
+        defaultValue="2026-04-19T23:30"
+      />
+      <DateTimeField
+        label="Meeting, until 20 April"
+        mode="date-time"
+        maxValue="2026-04-20"
+        defaultValue="2026-04-21T00:00"
+      />
+      <DateTimeField
+        label="Day, until 10 April 15:00"
+        maxValue="2026-04-10T15:00"
+        defaultValue="2026-04-11"
+      />
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -398,6 +430,12 @@ mountLab(
       description="Days outside April are refused; a typed value outside stays invalid and uncommitted. The calendar offers Today and Clear."
     >
       <Bounded />
+    </LabSection>
+    <LabSection
+      title="Bounds by their meaning"
+      description="A day bounds a date and time from the start of that day to its end; a date and time bounds a date by its day. Each field here holds a value just outside its bound, so each is invalid."
+    >
+      <BoundsByMeaning />
     </LabSection>
     <LabSection title="Date and time" description="Edits local time; Now picks the current minute.">
       <DateTimeField label="Meeting" mode="date-time" data-lab-field="instant" />

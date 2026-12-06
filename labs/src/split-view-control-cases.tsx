@@ -114,7 +114,7 @@ function RowHandle() {
       <SegmentedChoice
         aria-label="One second into a drag"
         sizing="content"
-        options={Object.entries(interruptions).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(interruptions).map(([value, label]) => ({ id: value, label }))}
         value={interruption}
         onChange={(value) => setInterruption(readChoice(namesOf(interruptions), value, 'none'))}
       />

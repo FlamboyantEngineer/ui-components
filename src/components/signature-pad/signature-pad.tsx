@@ -154,7 +154,7 @@ function SignatureControls(props: SignatureControlsProps) {
           sizing="content"
           iconOnly
           options={modes.map((entry) => ({
-            value: entry,
+            id: entry,
             label: labels[entry],
             icon: icons[entry],
           }))}

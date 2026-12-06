@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { Key } from '../../core/props.js';
 import {
   CheckboxGroup as AriaCheckboxGroup,
   CheckboxGroupStateContext,
@@ -27,14 +28,27 @@ import {
 import { ChoiceContext, type ChoiceGroupProps } from './choice-group.js';
 import { choiceGroupHooks as hooks } from './choice-group-hooks.js';
 
+type ChoiceState = FieldState<Key | null | Key[]>;
+
 interface ChoiceBoxProps {
   control: FieldControlProps;
-  state: FieldState<string | null | string[]>;
+  state: ChoiceState;
   config: Pick<ChoiceGroupProps, 'name' | 'orientation' | 'selectAllLabel'>;
   /** The values of the choices on screen, enabled or not; `null` until they are read. */
   listed: readonly string[] | null;
   onListedChange: Dispatch<SetStateAction<readonly string[] | null>>;
   children: ReactNode;
+}
+
+/** The texts the inputs carry for a value: none, one, or one per key. */
+function toTexts(value: Key | null | Key[]): string[] {
+  if (value === null) return [];
+  return Array.isArray(value) ? value.map(String) : [String(value)];
+}
+
+/** A choice's value from the text its input carries, as the choice registered it. */
+function readKey(values: Map<string, Key> | null, text: string): Key {
+  return values?.get(text) ?? text;
 }
 
 function keepEqualList(next: string[]) {
@@ -46,7 +60,7 @@ function keepEqualList(next: string[]) {
 
 function useChoiceControl(
   publish: SlotRef,
-  value: string | null | string[],
+  value: Key | null | Key[],
   onListedChange: ChoiceBoxProps['onListedChange'],
 ) {
   const box = useRef<HTMLDivElement>(null);
@@ -94,17 +108,22 @@ function SelectAll({
 }: {
   label: string;
   enabled: readonly string[];
-  state: FieldState<string | null | string[]>;
+  state: ChoiceState;
 }) {
   const settings = useContext(ChoiceContext);
   const value = Array.isArray(state.value) ? state.value : [];
-  const selected = new Set(value);
+  const selected = new Set(value.map(String));
   const count = enabled.filter((key) => selected.has(key)).length;
   const all = enabled.length > 0 && count === enabled.length;
   const pick = () => {
     const next = all
-      ? value.filter((key) => !enabled.includes(key))
-      : [...value, ...enabled.filter((key) => !selected.has(key))];
+      ? value.filter((key) => !enabled.includes(String(key)))
+      : [
+          ...value,
+          ...enabled
+            .filter((key) => !selected.has(key))
+            .map((key) => readKey(settings.values, key)),
+        ];
     state.setValue(next);
     state.commit();
   };
@@ -138,11 +157,11 @@ function HeldChoices({
   name: string | undefined;
   enabled: readonly string[];
   listed: readonly string[] | null;
-  state: FieldState<string | null | string[]>;
+  state: ChoiceState;
 }) {
-  const value = state.value;
-  const keys = value === null ? [] : Array.isArray(value) ? value : [value];
-  const held = keys.filter((key) => listed?.includes(key) && !enabled.includes(key));
+  const held = toTexts(state.value).filter(
+    (key) => listed?.includes(key) && !enabled.includes(key),
+  );
   return <FieldFormValue name={name} value={held} isDisabled={state.isDisabled} />;
 }
 
@@ -156,12 +175,14 @@ export function ChoiceBox({
 }: ChoiceBoxProps) {
   const { box, enabled } = useChoiceControl(control.ref, state.value, onListedChange);
   const held = <HeldChoices name={config.name} enabled={enabled} listed={listed} state={state} />;
-  const { selectionMode } = useContext(ChoiceContext);
+  const { selectionMode, values } = useContext(ChoiceContext);
   const { selectAllLabel, orientation = 'vertical', ...rest } = config;
   const aria = toAriaControlProps(control);
   const form = useFieldFormOwner();
   const pick = (value: string | string[]) => {
-    state.setValue(value);
+    state.setValue(
+      Array.isArray(value) ? value.map((text) => readKey(values, text)) : readKey(values, value),
+    );
     state.commit();
   };
   if (selectionMode === 'single')
@@ -173,7 +194,7 @@ export function ChoiceBox({
         orientation={orientation}
         form={form}
         ref={box}
-        value={typeof state.value === 'string' ? state.value : null}
+        value={state.value === null || Array.isArray(state.value) ? null : String(state.value)}
         onChange={pick}
       >
         {children}
@@ -188,7 +209,7 @@ export function ChoiceBox({
       {...hooks.slot('box', { orientation })}
       form={form}
       ref={box}
-      value={Array.isArray(state.value) ? state.value : []}
+      value={Array.isArray(state.value) ? state.value.map(String) : []}
       onChange={pick}
     >
       {selectAllLabel ? <SelectAll label={selectAllLabel} enabled={enabled} state={state} /> : null}

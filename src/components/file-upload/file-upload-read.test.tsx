@@ -48,7 +48,7 @@ describe('FileUpload asynchronous intake', () => {
         label="Folder"
         variant="dropzone"
         acceptDirectory
-        validate={validate}
+        validateFile={validate}
         onSelect={(files) => report(files)}
         onError={() => report('read failure')}
       />,
@@ -138,7 +138,7 @@ describe('FileUpload asynchronous intake', () => {
       expect(result).not.toBeInstanceOf(Promise);
       const onSelect = vi.fn();
       const { container } = render(
-        <FileUpload label="Attach" validate={() => result} onSelect={onSelect} />,
+        <FileUpload label="Attach" validateFile={() => result} onSelect={onSelect} />,
       );
       const file = new File(['notes'], 'Notes.txt');
       await user.upload(chooser(container), file);

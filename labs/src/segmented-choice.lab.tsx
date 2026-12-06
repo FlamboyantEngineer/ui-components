@@ -21,10 +21,10 @@ import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { LabForm } from './lab-form.js';
 import { LabOutput } from './lab-output.js';
 
-const views: SegmentedChoiceOption[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
+const views: SegmentedChoiceOption<string>[] = [
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
 ];
 const sizes = ['sm', 'md', 'lg'] as const;
 const states = [
@@ -59,9 +59,9 @@ function CompactToggle() {
         sizing="content"
         defaultValue="width"
         options={[
-          { value: 'width', label: 'Fit width', icon: FitWidthGlyph },
-          { value: 'page', label: 'Fit page', icon: FitPageGlyph },
-          { value: 'actual', label: 'Actual size' },
+          { id: 'width', label: 'Fit width', icon: FitWidthGlyph },
+          { id: 'page', label: 'Fit page', icon: FitPageGlyph },
+          { id: 'actual', label: 'Actual size' },
         ]}
       />
       <Checkbox isSelected={isCompact} onChange={setCompact}>
@@ -76,7 +76,7 @@ function InheritedSetting() {
   const [explicit, setExplicit] = useState<string | null>(null);
   const hintId = useId();
   const value = explicit ?? inherited;
-  const label = views.find((view) => view.value === value)?.label;
+  const label = views.find((view) => view.id === value)?.label;
   return (
     <div data-lab-demo="inherited">
       <SegmentedChoice
@@ -98,10 +98,10 @@ function InheritedSetting() {
   );
 }
 
-const styles: SegmentedChoiceOption[] = [
-  { value: 'bold', label: 'Bold' },
-  { value: 'italic', label: 'Italic' },
-  { value: 'underline', label: 'Underline' },
+const styles: SegmentedChoiceOption<string>[] = [
+  { id: 'bold', label: 'Bold' },
+  { id: 'italic', label: 'Italic' },
+  { id: 'underline', label: 'Underline' },
 ];
 
 function SubmittedChoices() {
@@ -132,10 +132,10 @@ function SubmittedChoices() {
   );
 }
 
-const notes: SegmentedChoiceOption[] = [
-  { value: 'open', label: 'Open', count: 3 },
-  { value: 'resolved', label: 'Resolved', count: 128 },
-  { value: 'all', label: 'All', count: 131 },
+const notes: SegmentedChoiceOption<string>[] = [
+  { id: 'open', label: 'Open', count: 3 },
+  { id: 'resolved', label: 'Resolved', count: 128 },
+  { id: 'all', label: 'All', count: 131 },
 ];
 
 /** Saving the filter takes 800ms; with "Fail the next save" checked, the save fails and the choice goes back. */
@@ -199,9 +199,9 @@ function GlyphRoom({
         defaultValue="typography"
         data-lab-glyphs={`${segments}-${size}`}
         options={[
-          { value: 'typography', label: 'Typography', count: 7 },
-          { value: 'quietly', label: 'Quietly gjpqy', count: 42 },
-          { value: 'accents', label: 'Émigré Åçñ', count: 1000 },
+          { id: 'typography', label: 'Typography', count: 7 },
+          { id: 'quietly', label: 'Quietly gjpqy', count: 42 },
+          { id: 'accents', label: 'Émigré Åçñ', count: 1000 },
         ]}
       />
     </div>
@@ -311,9 +311,7 @@ mountLab(
             aria-label={`View, ${orientation}, ${state}`}
             options={
               state === 'item disabled'
-                ? views.map((view) =>
-                    view.value === 'month' ? { ...view, isDisabled: true } : view,
-                  )
+                ? views.map((view) => (view.id === 'month' ? { ...view, isDisabled: true } : view))
                 : views
             }
             defaultValue={state === 'empty' ? null : 'week'}
@@ -339,13 +337,13 @@ mountLab(
             options={
               icons === 'glyphs'
                 ? [
-                    { value: 'up', label: 'Ascending', icon: SortAscendingGlyph },
-                    { value: 'down', label: 'Descending', icon: SortDescendingGlyph },
-                    { value: 'none', label: 'Unsorted' },
+                    { id: 'up', label: 'Ascending', icon: SortAscendingGlyph },
+                    { id: 'down', label: 'Descending', icon: SortDescendingGlyph },
+                    { id: 'none', label: 'Unsorted' },
                   ]
                 : [
-                    { value: 'up', label: 'Square', icon: square },
-                    { value: 'down', label: 'Round', icon: circle },
+                    { id: 'up', label: 'Square', icon: square },
+                    { id: 'down', label: 'Round', icon: circle },
                   ]
             }
           />
@@ -372,9 +370,9 @@ mountLab(
             sizing="content"
             defaultValue="width"
             options={[
-              { value: 'width', label: 'Fit width', icon: FitWidthGlyph },
-              { value: 'page', label: 'Fit page', icon: FitPageGlyph },
-              { value: 'full', label: 'Full screen', icon: ExpandGlyph },
+              { id: 'width', label: 'Fit width', icon: FitWidthGlyph },
+              { id: 'page', label: 'Fit page', icon: FitPageGlyph },
+              { id: 'full', label: 'Full screen', icon: ExpandGlyph },
             ]}
           />
         )}
@@ -446,10 +444,10 @@ mountLab(
             defaultValue="nine"
             countMax={9999}
             options={[
-              { value: 'nine', label: 'Nine', count: 9 },
-              { value: 'ten', label: 'Ten', count: 10 },
-              { value: 'many', label: 'Many', count: 99 },
-              { value: 'thousand', label: 'Thousand', count: 1000 },
+              { id: 'nine', label: 'Nine', count: 9 },
+              { id: 'ten', label: 'Ten', count: 10 },
+              { id: 'many', label: 'Many', count: 99 },
+              { id: 'thousand', label: 'Thousand', count: 1000 },
             ]}
           />
         )}
@@ -458,7 +456,7 @@ mountLab(
         aria-label="Capped count"
         sizing="content"
         defaultValue="capped"
-        options={[{ value: 'capped', label: 'Capped', count: 100 }]}
+        options={[{ id: 'capped', label: 'Capped', count: 100 }]}
       />
     </LabSection>
     <LabSection
@@ -495,9 +493,9 @@ mountLab(
           <SegmentedChoice
             aria-label={`${variant} counts`}
             options={[
-              { value: 'zero', label: 'Zero', count: 0 },
-              { value: 'seven', label: 'Seven', count: 7 },
-              { value: 'many', label: 'Many', count: 128, countMax: 100 },
+              { id: 'zero', label: 'Zero', count: 0 },
+              { id: 'seven', label: 'Seven', count: 7 },
+              { id: 'many', label: 'Many', count: 128, countMax: 100 },
             ]}
             defaultValue="seven"
             showZero

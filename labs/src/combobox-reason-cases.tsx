@@ -39,10 +39,10 @@ export function ChangeReasons() {
   const several = useCallbackLog();
   return (
     <>
-      <Combobox label="Herb, with reasons" defaultItems={herbs} {...single.props} />
+      <Combobox aria-label="Herb, with reasons" defaultItems={herbs} {...single.props} />
       <LabOutput name="Single reasons">{single.log}</LabOutput>
       <Combobox
-        label="Herbs, with reasons"
+        aria-label="Herbs, with reasons"
         selectionMode="multiple"
         defaultItems={herbs}
         defaultValue={['mint']}

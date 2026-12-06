@@ -8,7 +8,7 @@ import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { FolderGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { Combobox, type ComboboxItem, type ComboboxOption } from './combobox.js';
+import { Combobox, ComboboxField, type ComboboxItem, type ComboboxOption } from './combobox.js';
 
 // The names a combobox gives its TagGroup chips (UIC-COMBOBOX-3.8).
 const chipNames = {
@@ -48,7 +48,7 @@ function chipLabels() {
 const view = (items: Iterable<ComboboxItem>, description: string) => (
   <Combobox
     aria-label="Fruit"
-    description={description}
+    aria-describedby={description}
     selectionMode="multiple"
     items={items}
     defaultValue={['a']}
@@ -128,7 +128,7 @@ describe('Combobox chips', () => {
       const onChange = vi.fn();
       render(
         <Combobox
-          label="Cities"
+          aria-label="Cities"
           selectionMode="multiple"
           defaultItems={cities}
           onChange={onChange}
@@ -164,7 +164,7 @@ describe('Combobox chips', () => {
     },
   );
 
-  it('UIC-COMBOBOX-3.1 names the chips after a label drawn as markup or named elsewhere', async () => {
+  it('UIC-COMBOBOX-3.1 names the chips after an element named by aria-labelledby or a field label', async () => {
     render(
       <>
         <h2 id="cities-heading">Cities</h2>
@@ -174,8 +174,8 @@ describe('Combobox chips', () => {
           defaultItems={cities}
           defaultValue={['lima']}
         />
-        <Combobox
-          label={<span>Towns</span>}
+        <ComboboxField
+          label="Towns"
           selectionMode="multiple"
           defaultItems={cities}
           defaultValue={['oslo']}
@@ -211,7 +211,7 @@ describe('Combobox chips', () => {
     const onChange = vi.fn();
     const { container } = render(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         defaultItems={cities}
         defaultValue={['lima']}
@@ -313,7 +313,7 @@ describe('Combobox chips', () => {
   it('UIC-COMBOBOX-3.8 names the chips, their remove buttons and the input after them', () => {
     const { rerender } = render(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         defaultItems={[
           { id: 'paris', label: 'Paris' },
@@ -333,7 +333,11 @@ describe('Combobox chips', () => {
       'combobox-chip-input',
     );
     rerender(
-      <Combobox key="single" label="Cities" defaultItems={[{ id: 'paris', label: 'Paris' }]} />,
+      <Combobox
+        key="single"
+        aria-label="Cities"
+        defaultItems={[{ id: 'paris', label: 'Paris' }]}
+      />,
     );
     expect(screen.getByRole('combobox', { name: 'Cities' })).toHaveAttribute(
       'data-slot',
@@ -344,30 +348,34 @@ describe('Combobox chips', () => {
   it('UIC-COMBOBOX-3.1 UIC-COMBOBOX-3.5 keeps the latest icon when suggestions change', () => {
     const option: ComboboxOption = { id: 'paris', label: 'Paris', icon: FolderGlyph };
     const { rerender } = render(
-      <Combobox label="Cities" selectionMode="multiple" items={[option]} value={['paris']} />,
+      <Combobox aria-label="Cities" selectionMode="multiple" items={[option]} value={['paris']} />,
     );
     const chips = screen.getByRole('grid', { name: 'Cities selected values' });
     expect(chips.querySelector('[data-glyph="folder"]')).not.toBeNull();
     rerender(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         items={[{ ...option, icon: PlusGlyph }]}
         value={['paris']}
       />,
     );
     expect(chips.querySelector('[data-glyph="plus"]')).not.toBeNull();
-    rerender(<Combobox label="Cities" selectionMode="multiple" items={[]} value={['paris']} />);
+    rerender(
+      <Combobox aria-label="Cities" selectionMode="multiple" items={[]} value={['paris']} />,
+    );
     expect(within(chips).getByRole('row', { name: 'Paris' })).toBeInTheDocument();
     expect(chips.querySelector('[data-glyph="plus"]')).not.toBeNull();
     expect(chips.querySelector('[data-glyph="folder"]')).toBeNull();
   });
   it('UIC-COMBOBOX-3.1 releases remembered options when a selection is removed', () => {
     const { rerender } = render(
-      <Combobox label="Cities" selectionMode="multiple" items={cities} value={['paris']} />,
+      <Combobox aria-label="Cities" selectionMode="multiple" items={cities} value={['paris']} />,
     );
-    rerender(<Combobox label="Cities" selectionMode="multiple" items={[]} value={[]} />);
-    rerender(<Combobox label="Cities" selectionMode="multiple" items={[]} value={['paris']} />);
+    rerender(<Combobox aria-label="Cities" selectionMode="multiple" items={[]} value={[]} />);
+    rerender(
+      <Combobox aria-label="Cities" selectionMode="multiple" items={[]} value={['paris']} />,
+    );
     const chips = screen.getByRole('grid', { name: 'Cities selected values' });
     expect(within(chips).getByRole('row', { name: 'paris' })).toBeInTheDocument();
   });
@@ -378,12 +386,12 @@ describe('Combobox known options', () => {
 
   it('UIC-COMBOBOX-3.7 names a chosen id the suggestions leave out with its known option', () => {
     const { rerender } = render(
-      <Combobox label="Cities" items={[]} knownOptions={known} value="oslo" />,
+      <Combobox aria-label="Cities" items={[]} knownOptions={known} value="oslo" />,
     );
     expect(screen.getByRole('combobox')).toHaveValue('Oslo');
     rerender(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         items={[]}
         knownOptions={known}
@@ -401,7 +409,7 @@ describe('Combobox known options', () => {
     const listed = [{ id: 'oslo', label: 'Oslo city' }, ...cities.slice(0, 1)];
     render(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         items={listed}
         knownOptions={[...known, { id: 'rome', label: 'Rome' }]}

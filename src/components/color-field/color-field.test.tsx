@@ -278,4 +278,36 @@ describe('ColorField', () => {
     rerender(<ColorField id="accent" label="Accent" defaultValue="#336699" isDisabled />);
     expect(screen.getByRole('button', { name: 'Accent #336699' })).toBeDisabled();
   });
+
+  it('UIC-COLOR-FIELD-1.6 takes its open state from the owner, and stays closed while locked', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <ColorField label="Accent" defaultValue="#336699" isOpen onOpenChange={onOpenChange} />,
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    rerender(
+      <ColorField
+        label="Accent"
+        defaultValue="#336699"
+        isOpen
+        isDisabled
+        onOpenChange={onOpenChange}
+      />,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('UIC-COLOR-FIELD-1.6 starts open on request and commits as it closes', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<ColorField label="Accent" defaultOpen onOpenChange={onOpenChange} />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });
