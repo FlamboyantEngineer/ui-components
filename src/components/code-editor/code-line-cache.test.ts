@@ -68,6 +68,51 @@ describe('code line cache', () => {
     }
   });
 
+  it('UIC-CODE-EDITOR-1.2 reads a preset only as far as the lines asked for, the rest once typing pauses', () => {
+    let seed = 11;
+    const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
+    for (const language of languages) {
+      const tokenize = requireDefined(resolveCodeTokenizer({ language }));
+      const cache = createCodeLineCache();
+      let source = sample.repeat(4);
+      cache.update(source, tokenize, 3);
+      for (let edit = 0; edit < 200; edit++) {
+        const at = Math.floor(random() * (source.length + 1));
+        source =
+          random() < 0.4
+            ? source.slice(0, at) + source.slice(at + 1 + Math.floor(random() * 3))
+            : source.slice(0, at) + pieces[Math.floor(random() * pieces.length)] + source.slice(at);
+        const upTo = Math.floor(random() * 12);
+        const lines = cache.update(source, tokenize, upTo);
+        expect(lines.map(({ text }) => text)).toEqual(source.split('\n'));
+        expect(new Set(lines.map(({ key }) => key)).size).toBe(lines.length);
+        const further = cache.update(source, tokenize, upTo + 8);
+        expect(further.map(({ text }) => text)).toEqual(source.split('\n'));
+        if (edit % 10 === 9) {
+          cache.verify();
+          expect(cache.update(source, tokenize, upTo).map(({ tokens }) => tokens)).toEqual(
+            wholeLines(tokenize, source),
+          );
+        }
+      }
+    }
+  });
+
+  it('UIC-CODE-EDITOR-1.2 leaves the lines past those asked for unread until typing pauses', () => {
+    const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
+    const source = Array.from({ length: 5000 }, (_, index) => `let row${index} = 1`).join('\n');
+    const cache = createCodeLineCache();
+    const exec = vi.spyOn(RegExp.prototype, 'exec');
+    const lines = cache.update(source, tokenize, 10);
+    expect(exec.mock.calls.length).toBeLessThan(500);
+    exec.mockRestore();
+    expect(lines[4000]?.tokens).toEqual([{ text: 'let row4000 = 1' }]);
+    expect(cache.verify()).toBe(true);
+    expect(cache.update(source, tokenize, 10)[4000]?.tokens).toEqual(
+      wholeLines(tokenize, source)[4000],
+    );
+  });
+
   it('UIC-CODE-EDITOR-1.2 reads a preset again only around a typed key in a long source', () => {
     const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const lines = Array.from(

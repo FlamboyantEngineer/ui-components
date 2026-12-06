@@ -43,7 +43,10 @@ export interface CodeSurfaceProps extends BaseProps, CodeTextAreaProps {
   tokenize?: CodeTokenizer | undefined;
   /** Problems to list below the editor, mark in the source and the gutter. An error makes it invalid. */
   diagnostics?: readonly CodeDiagnostic[] | undefined;
-  /** Lists the diagnostics below the source. Defaults to `true`; marks and tips stay without it. */
+  /**
+   * Lists the diagnostics below the source. Defaults to `true` on the surface; marks and tips stay
+   * without it.
+   */
   listDiagnostics?: boolean | undefined;
   /** A vocabulary for the word before the caret, or a source that completes the place at the caret. */
   completions?: readonly Completion[] | CompletionSource | undefined;
@@ -53,7 +56,7 @@ export interface CodeSurfaceProps extends BaseProps, CodeTextAreaProps {
   renderHover?: ((offset: number) => ReactNode) | undefined;
   /** Starting height. Defaults to `md`. */
   size?: CodeEditorSize | undefined;
-  /** Defaults to `soft`. */
+  /** Whether long lines wrap. Defaults to `soft` on the surface. */
   wrap?: CodeEditorWrap | undefined;
   /**
    * Which way the reader may resize the editing surface, within the room its container gives it.
@@ -65,7 +68,7 @@ export interface CodeSurfaceProps extends BaseProps, CodeTextAreaProps {
    * Enter submits through `onSubmit` when supplied; typed or pasted line breaks become spaces.
    */
   multiline?: boolean | undefined;
-  /** Numbers the source lines in a gutter. */
+  /** Numbers the source lines in a gutter. Defaults to `false` on the surface. */
   lineNumbers?: boolean | undefined;
   /** The number of the first line, for an excerpt of a longer text; diagnostics count lines from it. Defaults to 1. */
   firstLineNumber?: number | undefined;

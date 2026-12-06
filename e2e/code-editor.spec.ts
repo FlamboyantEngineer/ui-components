@@ -984,3 +984,59 @@ test('UIC-CODE-EDITOR-1.10 types into thousands of lines within the typing budge
   expect(drawnLines).toBeGreaterThan(0);
   expect(drawnLines).toBeLessThan(1000);
 });
+
+test('UIC-CODE-EDITOR-1.10 draws the chunks in view and keeps the gutter level under an ancestor scale', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor');
+  const demo = page.locator('[data-lab-demo="large"]');
+  await demo.getByRole('button', { name: 'Show the large source' }).click();
+  const input = demo.getByRole('textbox', { name: 'Large source' });
+  await demo.evaluate((element: HTMLElement) => {
+    element.style.transform = 'scale(0.5)';
+    element.style.transformOrigin = 'top left';
+  });
+  await input.evaluate((element: HTMLTextAreaElement) => {
+    element.scrollTop = element.scrollHeight / 2;
+  });
+  // The chunks in view have their lines drawn, and the gutter, whose plain chunks take their
+  // measured heights, is as tall as the text it numbers.
+  await expect
+    .poll(() =>
+      demo.evaluate((element: HTMLElement) => {
+        const area = element.querySelector('textarea');
+        const copy = element.querySelector('.ui-code-editor__highlight');
+        const gutter = element.querySelector('.ui-code-editor__gutter');
+        if (!area || !copy || !gutter) return 'missing';
+        const view = area.getBoundingClientRect();
+        const shown = [...copy.children].filter((chunk) => {
+          const box = chunk.getBoundingClientRect();
+          return box.bottom > view.top && box.top < view.bottom;
+        });
+        const isDrawn = shown.length > 0 && shown.every((chunk) => chunk.querySelector('div'));
+        const isLevel = Math.abs(gutter.scrollHeight - area.scrollHeight) < 2;
+        return `drawn ${isDrawn}, level ${isLevel}`;
+      }),
+    )
+    .toBe('drawn true, level true');
+});
+
+test('UIC-CODE-EDITOR-1.7 keeps the caret after lines pasted into the middle of a single line', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('code-editor');
+  const input = page.getByRole('textbox', { name: 'Single line' });
+  await input.click();
+  await input.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(5, 5));
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.setData('text/plain', 'a\r\nb\nc');
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(input).toHaveValue('pick(a b cfruit.ripe)');
+  expect(await input.evaluate((element: HTMLTextAreaElement) => element.selectionStart)).toBe(10);
+});

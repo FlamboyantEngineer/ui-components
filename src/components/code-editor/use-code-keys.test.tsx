@@ -131,6 +131,16 @@ describe('CodeEditor editing keys', () => {
     expect(marked()).toBe('call(|');
   });
 
+  it('UIC-CODE-EDITOR-6.4 forgets an inserted closer once the caret leaves its pair', async () => {
+    const user = userEvent.setup();
+    render(<Editor autoCloseBrackets />);
+    await user.click(input());
+    await user.keyboard('f({End})');
+    expect(marked()).toBe('f())|');
+    await user.keyboard('{ArrowLeft})');
+    expect(marked()).toBe('f())|)');
+  });
+
   it('UIC-CODE-EDITOR-6.4 wraps a selection and types plainly without autoCloseBrackets', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Editor initialValue="pear" autoCloseBrackets />);
