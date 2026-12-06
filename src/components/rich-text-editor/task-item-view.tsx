@@ -7,7 +7,7 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import { useContext, useId, useRef } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { nodeOf } from '../../utils/is-element.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { RichTextEditorContext, richTextEditorHooks as hooks } from './rich-text-context.js';
@@ -20,7 +20,7 @@ export function TaskItemView({
   className,
   ...props
 }: NodeViewComponentProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const editor = useContext(RichTextEditorContext);
   const isEditable = editor?.isEditable ?? false;
   const isDisabled = editor?.isDisabled ?? false;

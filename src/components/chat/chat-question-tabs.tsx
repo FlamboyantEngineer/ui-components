@@ -3,7 +3,7 @@
 import { type ReactNode, useId } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { readOwn } from '../../utils/read-own.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs/tabs.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -40,7 +40,7 @@ export function QuestionTabs({
   onSelect,
   children,
 }: QuestionTabsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const answeredId = useId();
   const current = questions[step];
   const select = (key: Key) => {

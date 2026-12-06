@@ -11,7 +11,7 @@ import {
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
@@ -205,7 +205,7 @@ function useSections(
   query: string,
   recent: readonly CharacterGridCharacter[],
 ) {
-  const { recentCharacters } = useUiStrings();
+  const { recentCharacters } = useStrings();
   return useMemo(() => {
     const shown: CharacterSection[] = filterCharacterCategories(categories, query).map(
       (category) => ({ key: `category-${category.id}`, ...category }),
@@ -244,7 +244,7 @@ export function CharacterGrid({
   ...rest
 }: CharacterGridProps) {
   const font = toFontStyle({ fontFamily, fontWeight, fontStyle, color });
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
   const recent = useRecentCharacters(persistKey, categories);

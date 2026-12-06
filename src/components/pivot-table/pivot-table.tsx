@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { pivot, type PivotLayout, type PivotRecord, type PivotRow } from '../../utils/pivot.js';
 import { Table } from '../table/table.js';
@@ -81,7 +81,7 @@ export function PivotTable({
   ref,
   ...rest
 }: PivotTableProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const [current, setCurrent] = useControllableState(
     layout,

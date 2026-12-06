@@ -1,7 +1,7 @@
 'use client';
 
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Radio, RadioGroup } from '../../primitives/index.js';
 import { isOneOf } from '../../utils/is-one-of.js';
 import { skinTones, withSkinTone } from './emoji-catalog.js';
@@ -13,7 +13,7 @@ export type EmojiPickerSkinTonesProps = RefProps<HTMLDivElement> & BaseProps;
 
 /** A row of raised-hand swatches, one radio per skin tone, for the enclosing picker. */
 export function EmojiPickerSkinTones({ className, ...rest }: EmojiPickerSkinTonesProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { tone, setTone } = useEmojiPickerContext();
   return (
     <RadioGroup

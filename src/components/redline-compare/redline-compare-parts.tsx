@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { EditGlyph, MinusGlyph, MoveGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { Glyph, UiLink, useUiStrings } from '../../core/provider.js';
+import { Glyph, UiLink, useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import type { BlockChangeCounts, DocumentBlock, DocumentMark } from '../../utils/compare-blocks.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
@@ -105,7 +105,7 @@ export function RedlineCompareHeader(props: {
   canMove: { previous: boolean; next: boolean };
   onMove: (step: 1 | -1) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('header')}>
       <p {...hooks.slot('summary')}>{strings.redlineSummary(props.counts)}</p>

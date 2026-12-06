@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
@@ -151,7 +151,7 @@ function FileFormInput({
 export function useFileForm(options: FileFormOptions): FileForm {
   const { name, isRequired = false, isInvalid = false, errorMessage, files, commandRef } = options;
   const { isDisabled = false, isReadOnly = false } = options;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const errorId = useId();
   const [isMissing, setMissing] = useState(false);
   const missing = isMissing && files.length === 0;

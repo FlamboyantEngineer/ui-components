@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph, PauseGlyph, PlayGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton, useLocale } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { carouselHooks as hooks } from './carousel-hooks.js';
@@ -38,7 +38,7 @@ function RotationButton({
   rotation,
   viewportId,
 }: Required<Pick<CarouselControlsProps, 'rotation' | 'viewportId'>>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { rotationRef, isStopped, toggle } = rotation;
   return (
     <Button
@@ -62,7 +62,7 @@ export function CarouselControls({
   onNext,
   rotation,
 }: CarouselControlsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isRtl = useLocale().direction === 'rtl';
   return (
     <div {...hooks.slot('controls')}>
@@ -103,7 +103,7 @@ export function CarouselPaginationButtons({
   onSelect,
   renderThumbnail,
 }: CarouselPaginationProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const slot = pagination === 'dots' ? 'dot' : 'thumbnail';
   return (
     <div {...hooks.slot('pagination')} role="group" aria-label={strings.chooseSlide}>

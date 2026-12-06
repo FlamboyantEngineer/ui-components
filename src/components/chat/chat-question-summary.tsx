@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Icon } from '../icon/icon.js';
 import {
   type AnswerChoice,
@@ -36,7 +36,7 @@ function SummaryAnswer({
   item: ChatQuestionItem;
   answer: ChatQuestionAnswer | undefined;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const choices = answer ? listAnswerChoices(item, answer) : [];
   return (
     <dd {...hooks.slot('summary-answer')}>
@@ -85,7 +85,7 @@ export function QuestionSummary({
 
 /** A dismissed card: its first question's title and a short "Dismissed". */
 export function QuestionDismissal({ title }: { title: ReactNode }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       {title ? <div {...hooks.slot('question')}>{title}</div> : null}

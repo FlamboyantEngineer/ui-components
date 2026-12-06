@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type ReactNode, useId } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { type CodeDiagnostic, CodeEditor, type CodeTokenizer } from '../code-editor/code-editor.js';
@@ -68,7 +68,7 @@ function ExpressionResult({
   result: ExpressionFieldResult;
   value: string;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isStale = isStaleResult(result, value);
   const text =
     result.status === 'ready'

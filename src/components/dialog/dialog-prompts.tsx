@@ -1,7 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, type ReactNode, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { TextField } from '../text-field/text-field.js';
 import { Dialog, type DialogProps } from './dialog.js';
@@ -34,7 +34,7 @@ function AlertEntry({
   onOpenChange,
   close,
 }: Omit<DialogEntryRenderProps<void>, 'handle'> & { options: AlertOptions }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <AlertDialogConfirmation
       tone="info"
@@ -57,7 +57,7 @@ function PromptDialog({
   onOpenChange,
   close,
 }: Omit<DialogEntryRenderProps<string>, 'handle'> & { options: PromptOptions }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { title, message, label, defaultValue = '', confirmLabel, cancelLabel } = options;
   const [text, setText] = useState(defaultValue);
   // Enter answers the prompt, as in the browser's own; Control+Enter runs the action as in any modal.

@@ -4,7 +4,7 @@ import { type CSSProperties, memo, useCallback, useMemo } from 'react';
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -148,7 +148,7 @@ export const RelationMatrixRow = memo(function RelationMatrixRow({
   context,
 }: RelationMatrixRowProps) {
   const { columns, indices, tracks, index } = context;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const count = index.countRow(row.id);
   return (
     <div

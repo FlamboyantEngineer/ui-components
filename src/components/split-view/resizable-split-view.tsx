@@ -2,7 +2,7 @@
 
 import { Fragment, type KeyboardEvent, useImperativeHandle, useState } from 'react';
 import type { ControlSize, Orientation } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { resolveContainment } from '../layout/layout.js';
@@ -135,7 +135,7 @@ export function ResizableSplitView({
   ref,
   ...props
 }: ResizableSplitViewProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [sizeOptions, rest] = splitSizeProps(props);
   const split = useSplitSizes({ panes, ...sizeOptions });
   const [isResizing, setResizing] = useState(false);

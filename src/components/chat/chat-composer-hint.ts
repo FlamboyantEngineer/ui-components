@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   type MessageComposerShortcuts,
   useComposerKeys,
@@ -26,7 +26,7 @@ export function useChatComposerHint(
   shortcuts: MessageComposerShortcuts | undefined,
   action: ChatComposerHint['action'],
 ): ChatComposerHint {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const platform = useDetectedPlatform();
   const isPending = Boolean(options.isPending);
   const keys = useComposerKeys(shortcuts, { isPending, isEditing: action === 'save' });

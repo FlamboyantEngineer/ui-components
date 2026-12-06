@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import type { KeyedValue } from '../../utils/stable-keys.js';
 import { splitAvatarIdentity } from '../avatar/avatar.js';
@@ -42,7 +42,7 @@ export function AvatarGroupListTrigger({
   people: Array<KeyedValue<AvatarGroupPerson>>;
   children: ReactNode;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <PopoverTrigger>
       <AriaButton {...hooks.slot('trigger')}>{children}</AriaButton>

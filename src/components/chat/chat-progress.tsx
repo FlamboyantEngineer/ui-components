@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useState } from 'react';
 import { ClockGlyph } from '../../core/glyphs.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useActiveAfter } from '../../utils/use-delayed-flag.js';
@@ -69,7 +69,7 @@ interface ChatProgressLineProps {
  * the line is announced once as it appears.
  */
 export function ChatProgressLine({ action, icon }: ChatProgressLineProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isShown = useActiveAfter(action !== undefined, chatProgressDelay);
   const shownAction = isShown ? action : undefined;
   return (

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, PresenceStatus, RefProps, Size } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
   Avatar,
@@ -56,7 +56,7 @@ export function UserIdentity(props: UserIdentityProps) {
     { description, nameSuffix, size = 'md', colorCount, status, statusLabel, className, ...others },
   ] = splitAvatarIdentity(props);
   const { badge, badgeLabel, badgePlacement, ...rest } = others;
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <span {...rest} {...hooks.root({ className, data: { size, status } })}>
       <Avatar

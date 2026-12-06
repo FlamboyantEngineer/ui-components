@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { AlertDialog } from '../dialog/dialog.js';
 import { EmojiPicker } from '../emoji-picker/emoji-picker.js';
 import { Popover, PopoverPanel } from '../popover/popover.js';
@@ -24,7 +24,7 @@ function useLastOverlay(open: OpenMessageOverlay | null) {
  * the feedback details, the emoji picker and the delete confirmation.
  */
 export function MessageCommandOverlays({ state }: { state: MessageCommands }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { commands, open } = state;
   const last = useLastOverlay(open);
   const close = (isOpen: boolean) => (isOpen ? undefined : state.closeOverlay());

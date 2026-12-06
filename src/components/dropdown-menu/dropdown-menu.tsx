@@ -5,7 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronDownGlyph, MoreGlyph } from '../../core/glyphs.js';
 import { createHooks, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, Placement } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { OverlayTriggerStateContext } from '../../primitives/index.js';
 import { Button, type ButtonProps } from '../button/button.js';
 import type { IconSource } from '../icon/icon.js';
@@ -142,7 +142,7 @@ function DropdownSplitButton({
   open: Pick<DropdownMenuProps, 'isOpen' | 'defaultOpen' | 'onOpenChange'>;
   onPress: NonNullable<DropdownMenuProps['onPress']>;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [isOpen, setOpen] = useControllableState(
     open.isOpen,
     open.defaultOpen ?? false,

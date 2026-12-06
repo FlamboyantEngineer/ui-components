@@ -3,7 +3,7 @@
 import { type PointerEvent, type RefObject, useId, useMemo, useRef, useState } from 'react';
 import { DeleteGlyph, UndoGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { mergeRefs } from '../../utils/merge-props.js';
@@ -110,7 +110,7 @@ function useStrokeCapture(
  * SVG canvas shows the strokes drawn so far, then Undo stroke and Clear as icon buttons.
  */
 export function SignatureSurface({ control, drawing, isEditable, onDraw }: SignatureSurfaceProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const strokesId = useId();
   const size = drawing ?? { kind: 'drawn' as const, ...signatureSpace, paths: [] };
   const { paths } = size;

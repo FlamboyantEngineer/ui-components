@@ -342,7 +342,7 @@ describe('Card adaptive presentation', () => {
   it('UIC-CARD-7.2 draws More as a plus that turns into a minus, named Show more', async () => {
     const user = userEvent.setup();
     render(
-      <UiProvider icons={{ plus: glyph('plus'), minus: glyph('minus') }}>
+      <UiProvider glyphs={{ plus: glyph('plus'), minus: glyph('minus') }}>
         <RecordCard presentationSteps={steps} />
       </UiProvider>,
     );

@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { FindBar } from '../find-bar/find-bar.js';
 import type { PdfSearchOptions } from './pdf-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
@@ -30,7 +30,7 @@ function toSearchOptions(keys: ReadonlySet<Key>): PdfSearchOptions {
 
 /** The viewer's find row, a Find Bar: the find box, the result count, the match buttons and the options. */
 export function PdfViewerSearch({ search, fieldRef }: PdfViewerSearchProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { options, setOptions } = search;
   return (
     <FindBar

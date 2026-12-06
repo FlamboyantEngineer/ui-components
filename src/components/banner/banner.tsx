@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -80,7 +80,7 @@ function BannerDismiss({
   label?: string | undefined;
   onDismiss: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       icon={CloseGlyph}

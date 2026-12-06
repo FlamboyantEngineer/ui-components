@@ -5,7 +5,7 @@
 
 import type { KeyboardEvent, Ref } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useItemContextMenu } from '../context-menu/context-menu.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { type MenuActionIcons, resolveActionIcon } from '../menu/menu-action-icons.js';
@@ -50,7 +50,7 @@ export function useEventMenu(
   menu: CalendarEventMenuContext | null,
   ownRef: Ref<HTMLElement>,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const listed = menu ? readEntries(menu, event) : [];
   const entries = listed.flatMap((entry): MenuEntry[] => {
     if (entry !== 'edit') return [entry];

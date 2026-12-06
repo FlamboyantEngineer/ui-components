@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject, useId, useRef } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Button } from '../button/button.js';
@@ -38,7 +38,7 @@ function findFocusAfterRemoval(button: Element): HTMLElement | null {
 
 /** One direction of a node's links: buttons that move to the node at the other end. */
 function OutlineLinks({ direction, node, links, controller, onFollow }: OutlineLinksProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const labelId = useId();
   if (links.length === 0) return null;
   const isRemovable = controller.isEditing && direction === 'outgoing';
@@ -115,7 +115,7 @@ function OutlineItem({ node, controller, items, children }: OutlineItemProps) {
  * that removes it.
  */
 export function DiagramOutline({ controller }: DiagramOutlineProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const items = useRef(new Map<Key, HTMLLIElement>());
   const onFollow = (id: Key) => items.current.get(id)?.focus();
   if (controller.nodes.length === 0) return <p {...hooks.slot('empty')}>{strings.diagramEmpty}</p>;

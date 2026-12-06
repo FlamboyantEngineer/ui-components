@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, type RefObject, useId, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { FileTrigger, useLocale } from '../../primitives/index.js';
 import { formatBytes } from '../../utils/format-bytes.js';
@@ -136,7 +136,7 @@ function useFileCommand(
   form: { error: boolean; errorId: string; commandRef: RefObject<HTMLButtonElement | null> },
 ): CommandProps {
   const { label, description, allowsMultiple, acceptDirectory = false } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const hintId = useId();
   const ownerRef = props.commandRef;
@@ -209,7 +209,7 @@ function useUploadReorder(props: FileUploadProps, files: readonly FileUploadItem
 export function FileUpload(props: FileUploadProps) {
   const { ref } = props;
   const { variant = 'button', files = noFiles, className, id, isReadOnly } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const commandRef = useRef<HTMLButtonElement>(null);
   const intake = useFileIntake(props, files);

@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps, Selection } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { GridList, useFilter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import type { AttributionProps } from '../attribution/attribution.js';
@@ -110,7 +110,7 @@ function useConversationMenu(
   renderContextMenu: ChatListProps['renderContextMenu'],
   conversations: readonly ChatConversation[],
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const controller = useMenuController();
   const { isOpen } = useMenuControllerState(controller);
   const [menuKey, setMenuKey] = useState<string | null>(null);
@@ -277,7 +277,7 @@ export function ChatList({
   className,
   ...rest
 }: ChatListProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const headingId = useId();
   const hasHeading = !isEmptyNode(heading);
   const [query, setQuery] = useSearchText(showSearch);

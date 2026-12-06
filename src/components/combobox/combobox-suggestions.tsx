@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject, useContext, useId } from 'react';
 import type { OverlayPositionProps } from '../../core/events.js';
 import type { BaseProps, ControlSize, RefProps, SelectableState } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Collection,
   ComboBoxStateContext,
@@ -131,7 +131,7 @@ function CreateRow({
   onCreate: (text: string) => void;
   createdRef: RefObject<string | null>;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const id = useId();
   const runMarked = useMarkedAction();
   return (
@@ -155,7 +155,7 @@ function CreateRow({
 }
 
 function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
   const options = flattenPickerItems(items);

@@ -3,7 +3,7 @@
 import { type ReactNode, useContext, useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -54,7 +54,7 @@ export function ScopeLevel({
   className,
   ...rest
 }: PropertyScopeProps & { isInherited: boolean }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const parent = useContext(PropertyScopeContext);
   const terms = useMemo(() => splitMatchTerms(query), [query]);
   // A query lifted to reveal a field stays lifted until the query changes.

@@ -10,8 +10,8 @@ import {
   type UiProviderProps,
   useFormatMessage,
   useGlyph,
-  useUiStorage,
-  useUiStrings,
+  useStorage,
+  useStrings,
 } from './provider.js';
 import { createMemoryStorage } from './storage.js';
 
@@ -34,7 +34,7 @@ const GlyphProbe = memo(function GlyphProbe() {
 });
 const StringsProbe = memo(function StringsProbe() {
   renders.strings();
-  return <output aria-label="Strings">{useUiStrings().close}</output>;
+  return <output aria-label="Strings">{useStrings().close}</output>;
 });
 const FormatProbe = memo(function FormatProbe() {
   renders.format();
@@ -50,7 +50,7 @@ const LinkProbe = memo(function LinkProbe() {
 });
 const StorageProbe = memo(function StorageProbe() {
   renders.storage();
-  return <output aria-label="Storage">{useUiStorage().getItem('size') ?? 'none'}</output>;
+  return <output aria-label="Storage">{useStorage().getItem('size') ?? 'none'}</output>;
 });
 const ClockProbe = memo(function ClockProbe() {
   renders.clock();
@@ -108,11 +108,11 @@ describe('UiProvider subscriptions', () => {
     expect(change({ timeZone: 'Europe/Paris' })).toEqual(['clock']);
   });
 
-  it('UIC-PROVIDER-1.3 re-renders only glyph or link consumers when icons or the renderer change', () => {
+  it('UIC-PROVIDER-1.3 re-renders only glyph or link consumers when glyphs or the renderer change', () => {
     const { change } = setup({});
-    expect(change({ icons: { close: PauseGlyph } })).toEqual(['glyph']);
+    expect(change({ glyphs: { close: PauseGlyph } })).toEqual(['glyph']);
     expect(shown('Glyph')).toBe('pause');
-    expect(change({ icons: { close: PauseGlyph }, renderLink: otherAnchor })).toEqual(['link']);
+    expect(change({ glyphs: { close: PauseGlyph }, renderLink: otherAnchor })).toEqual(['link']);
   });
 
   it('UIC-PROVIDER-1.3 UIC-PROVIDER-3.3 updates every text consumer, and only them, when text changes', () => {
@@ -128,9 +128,9 @@ describe('UiProvider subscriptions', () => {
     const { change } = setup({
       storage,
       messages: { close: 'Shut' },
-      icons: { close: PauseGlyph },
+      glyphs: { close: PauseGlyph },
     });
-    expect(change({ storage, messages: { close: 'Shut' }, icons: { close: PauseGlyph } })).toEqual(
+    expect(change({ storage, messages: { close: 'Shut' }, glyphs: { close: PauseGlyph } })).toEqual(
       [],
     );
   });

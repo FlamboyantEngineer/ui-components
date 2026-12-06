@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId } from 'react';
 import type { Key, Selection } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { IconSource } from '../icon/icon.js';
 import { ListView, ListViewItem } from '../list-row/list-row.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -68,7 +68,7 @@ export function TransferPane({
   onReorder,
   tools,
 }: TransferPaneProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const titleId = useId();
   const countId = useId();
   const count =

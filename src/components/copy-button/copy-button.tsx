@@ -3,7 +3,7 @@
 import { CheckGlyph, CopyGlyph, ErrorGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { type CopyStatus, useClipboard } from '../../utils/use-clipboard.js';
 import { useLatestSettledCount } from '../../utils/use-latest-settled-count.js';
@@ -52,7 +52,7 @@ export function CopyButton({
   ref,
   ...rest
 }: CopyButtonProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isDisabled = useInheritedDisabled({ isDisabled: isDisabledProp });
   const { copy, status } = useClipboard({ timeout });
   // Counts the latest press's settled copies: a repeated outcome still changes the live region, so
