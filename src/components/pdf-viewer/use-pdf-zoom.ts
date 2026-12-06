@@ -1,6 +1,15 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
@@ -18,6 +27,8 @@ import {
 import type { PdfPagesController } from './use-pdf-pages.js';
 
 interface UsePdfZoomOptions {
+  /** The zoom the caller holds (controlled). */
+  zoom?: PdfZoom | undefined;
   defaultZoom: PdfZoom;
   zoomLevels?: readonly number[] | undefined;
   /** Page sizes in points; a fit holds for the largest. */
@@ -26,7 +37,7 @@ interface UsePdfZoomOptions {
   /** The page column, whose padding a fit leaves free. */
   pagesRef: RefObject<HTMLElement | null>;
   pages: Pick<PdfPagesController, 'captureAnchor' | 'restoreAnchor'>;
-  onZoomChange?: ((percent: number) => void) | undefined;
+  onZoomChange?: ((zoom: PdfZoom, percent: number) => void) | undefined;
 }
 
 export interface PdfZoomState {
@@ -102,6 +113,21 @@ function useWheelZoom(
   }, [percent, scrollerRef, setZoom, levels]);
 }
 
+/** Reports a zoom and its percent once each, whether a request or a resize changed it. */
+function useZoomReport(onZoomChange: UsePdfZoomOptions['onZoomChange']) {
+  const latest = useLatest(onZoomChange);
+  const reported = useRef<{ zoom: PdfZoom; percent: number } | null>(null);
+  return useCallback(
+    (zoom: PdfZoom, percent: number) => {
+      const last = reported.current;
+      if (last && Object.is(last.zoom, zoom) && Object.is(last.percent, percent)) return;
+      reported.current = { zoom, percent };
+      latest.current?.(zoom, percent);
+    },
+    [latest],
+  );
+}
+
 /**
  * The viewer's zoom: a percentage or a fit mode, resolved against the page column's size whenever it
  * changes, with the reader's place kept across every change.
@@ -109,26 +135,32 @@ function useWheelZoom(
 export function usePdfZoom(options: UsePdfZoomOptions): PdfZoomState {
   const { defaultZoom, sizes, scrollerRef, pagesRef, pages } = options;
   const { captureAnchor, restoreAnchor } = pages;
-  const [zoom, setZoomState] = useState<PdfZoom>(defaultZoom);
   const available = useAvailableSize(scrollerRef, pagesRef);
   const largest = useMemo(() => findLargestPage(sizes), [sizes]);
   const levels = resolveZoomLevels(options.zoomLevels);
-  const percent = resolveZoomPercent({ zoom, page: largest, available, zoomLevels: levels });
+  const report = useZoomReport(options.onZoomChange);
+  const resolve = (next: PdfZoom) =>
+    resolveZoomPercent({ zoom: next, page: largest, available, zoomLevels: levels });
+  const [zoom, setZoomState] = useControllableState(options.zoom, defaultZoom, (next) =>
+    report(next, resolve(next)),
+  );
+  const percent = resolve(zoom);
   const scale = toCssScale(percent);
-  const latest = useLatest(options);
+  const latestSet = useLatest(setZoomState);
 
   const setZoom = useCallback(
     (next: PdfZoom) => {
       captureAnchor();
-      setZoomState(next);
+      latestSet.current(next);
     },
-    [captureAnchor],
+    [captureAnchor, latestSet],
   );
   useWheelZoom(scrollerRef, percent, { setZoom, levels });
   useLayoutEffect(() => restoreAnchor(), [scale, restoreAnchor]);
+  // A fit mode's percent follows the page column; the change is reported once the page is known.
   useEffect(() => {
-    if (largest) latest.current.onZoomChange?.(percent);
-  }, [largest, percent, latest]);
+    if (largest) report(zoom, percent);
+  }, [largest, zoom, percent, report]);
 
   return { zoom, percent, scale, setZoom, levels };
 }

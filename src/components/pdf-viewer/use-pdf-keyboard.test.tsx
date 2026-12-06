@@ -60,18 +60,18 @@ describe('PdfViewer keyboard', () => {
     await renderReady({ defaultZoom: 100, onZoomChange });
     focus(scroller());
     expect(await pressUnhandled(user, '{Control>}={/Control}')).toBe(false);
-    expect(onZoomChange).toHaveBeenLastCalledWith(125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
     focus(screen.getByRole('slider'));
     await user.keyboard('{Meta>}+{/Meta}');
-    expect(onZoomChange).toHaveBeenLastCalledWith(150);
+    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
     focus(scroller());
     await user.keyboard('{Control>}-{/Control}');
-    expect(onZoomChange).toHaveBeenLastCalledWith(125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
     await user.keyboard('{Control>}0{/Control}');
-    expect(onZoomChange).toHaveBeenLastCalledWith(100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
     expect(await pressUnhandled(user, '=')).toBe(true);
     expect(await pressUnhandled(user, '{Control>}{Alt>}={/Alt}{/Control}')).toBe(true);
-    expect(onZoomChange).toHaveBeenLastCalledWith(100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
   });
 
   it('UIC-PDF-VIEWER-5.8 focuses the find field with Ctrl + F unless the caller draws the find', async () => {
@@ -101,13 +101,13 @@ describe('PdfViewer keyboard', () => {
     await renderReady({ defaultZoom: 100, onZoomChange });
     focus(scroller());
     expect(await pressUnhandled(user, '{Control>}{Shift>}+{/Shift}{/Control}')).toBe(false);
-    expect(onZoomChange).toHaveBeenLastCalledWith(125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
     expect(await pressUnhandled(user, '{Meta>}{Shift>}+{/Shift}{/Meta}')).toBe(false);
-    expect(onZoomChange).toHaveBeenLastCalledWith(150);
+    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
     for (const key of ['F', '-', '0']) {
       expect(await pressUnhandled(user, `{Control>}{Shift>}${key}{/Shift}{/Control}`)).toBe(true);
     }
-    expect(onZoomChange).toHaveBeenLastCalledWith(150);
+    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
   });
 
   it('UIC-PDF-VIEWER-4.6 goes to the first and last page with Home and End', async () => {
@@ -187,10 +187,10 @@ it('UIC-PDF-VIEWER-3.7 keyboard and wheel obey the caller ladder', async () => {
   await renderReady({ defaultZoom: 200, zoomLevels: [25, 100, 200, 400], onZoomChange });
   focus(scroller());
   await user.keyboard('{Control>}={/Control}');
-  expect(onZoomChange).toHaveBeenLastCalledWith(400);
+  expect(onZoomChange).toHaveBeenLastCalledWith(400, 400);
   await user.keyboard('{Control>}={/Control}');
-  expect(onZoomChange).toHaveBeenLastCalledWith(400);
+  expect(onZoomChange).toHaveBeenLastCalledWith(400, 400);
 
   fireEvent.wheel(scroller(), { ctrlKey: true, deltaY: 100 });
-  expect(onZoomChange).toHaveBeenLastCalledWith(200);
+  expect(onZoomChange).toHaveBeenLastCalledWith(200, 200);
 });

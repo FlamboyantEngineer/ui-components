@@ -56,6 +56,7 @@ export function usePdfViewer<V extends PdfViewport, C extends PdfTextContent>(
   const view = useAnnotatedView(rotation.view, props.showAnnotations ?? true);
   const defaultZoom = props.defaultZoom ?? 'page-width';
   const zoom = usePdfZoom({
+    zoom: props.zoom,
     defaultZoom,
     zoomLevels: props.zoomLevels,
     sizes: view?.sizes ?? noSizes,

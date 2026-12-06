@@ -101,14 +101,14 @@ Verification: `src/components/pdf-viewer/use-page-render.test.tsx`, `e2e/pdf-vie
 
 ### UIC-PDF-VIEWER-3.1 - Zoom control
 
-The toolbar shall show a [Zoom Control](ZOOM-CONTROL.md) over a 25% grid from 25% to 1000%, displaying the applied zoom rounded to a whole percent. A step from any zoom, including one a fit mode resolved to, lands on the next grid level on that side. `onZoomChange` shall receive the applied zoom in percent whenever it changes once the document has opened.
+The toolbar shall show a [Zoom Control](ZOOM-CONTROL.md) over a 25% grid from 25% to 1000%, displaying the applied zoom rounded to a whole percent. A step from any zoom, including one a fit mode resolved to, lands on the next grid level on that side. `onZoomChange(zoom, percent)` shall receive the requested zoom (a percentage or a fit mode) and the percent it applies whenever either changes once the document has opened: on each request, and when a fit mode resolves again after a resize. Each pair is reported once. `zoom` holds the zoom for a caller that owns it: a request then only reports, and the viewer shows the caller's zoom, so a fit mode round-trips.
 
 Implementation: `src/components/pdf-viewer/pdf-viewer-toolbar.tsx`, `src/components/pdf-viewer/pdf-zoom.ts`, `src/components/pdf-viewer/use-pdf-zoom.ts`
 Verification: `src/components/pdf-viewer/pdf-viewer.test.tsx`, `src/components/pdf-viewer/pdf-zoom.test.ts`, `e2e/pdf-viewer.spec.ts`
 
 ### UIC-PDF-VIEWER-3.2 - Fit modes
 
-Fit page width and fit whole page shall be toggle buttons beside the zoom control (`fit-width` and `fit-page` glyphs, the provider's `fitWidth` and `fitPage` strings), pressed while their mode applies. Fitting the width fits the widest page into the page column's width and keeps the zoom between 50% and 200%; fitting the page fits the largest page whole into the column. The column is the scroller's client box less the padding of `ui-pdf-viewer__pages`. A fit is resolved again whenever the scroller changes size; a zoom chosen as a percentage is kept. `defaultZoom` (a percentage, `page-width` by default, or `page-fit`) is the zoom the viewer opens at.
+Fit page width and fit whole page shall be toggle buttons beside the zoom control (`fit-width` and `fit-page` glyphs, the provider's `fitWidth` and `fitPage` strings), pressed while their mode applies. Fitting the width fits the widest page into the page column's width and keeps the zoom between 50% and 200%; fitting the page fits the largest page whole into the column. The column is the scroller's client box less the padding of `ui-pdf-viewer__pages`. A fit is resolved again whenever the scroller changes size; a zoom chosen as a percentage is kept. `defaultZoom` (a percentage, `page-width` by default, or `page-fit`) is the zoom the viewer opens at when the caller does not hold `zoom`.
 
 Page dimensions shall be reduced without intermediate dimension arrays or function-argument limits.
 
@@ -263,7 +263,7 @@ Verification: `src/components/pdf-viewer/use-pdf-search.test.tsx`
 
 ### UIC-PDF-VIEWER-5.10 - Search text status
 
-Caller controls shall expose `status`: idle for an empty query, loading while awaiting a document or its text, ready after extraction, unavailable when all pages have no searchable text, or error when the document or any text extraction failed. Successful partial matches may remain available on error. Source changes and cancellation shall discard stale outcomes.
+Caller controls shall expose `status`: idle for an empty query, loading while awaiting a document or its text, ready after extraction, unavailable when all pages have no searchable text, or error when the document or any text extraction failed. Successful partial matches may remain available on error. Each new query shall ask again for the text of the pages whose request failed, and only those, so a dropped request does not leave the search in error for the rest of the document's life. Source changes and cancellation shall discard stale outcomes.
 
 Implementation: `src/components/pdf-viewer/use-pdf-page-texts.ts`, `src/components/pdf-viewer/use-pdf-search.ts`
 Verification: `src/components/pdf-viewer/use-pdf-search.test.tsx`

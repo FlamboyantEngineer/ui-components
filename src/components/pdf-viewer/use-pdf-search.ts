@@ -172,7 +172,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
   const { nearPages, scrollToPage } = pages;
   const [query, setQuery] = useControllableState(options.searchQuery, '', onSearchQueryChange);
   const isSearching = query.trim() !== '';
-  const extraction = usePdfPageTexts(loaded, isSearching);
+  const extraction = usePdfPageTexts(loaded, query.trim());
   const texts = extraction?.texts ?? null;
   const search = useSearchOptions(options);
   const { matchCase, ignoreAccents, wholeWords, highlightAll } = search.options;
@@ -203,7 +203,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
   );
   const status = !isSearching
     ? 'idle'
-    : options.isDocumentError || extraction?.hasError
+    : options.isDocumentError || (extraction?.failed.length ?? 0) > 0
       ? 'error'
       : !texts
         ? 'loading'
