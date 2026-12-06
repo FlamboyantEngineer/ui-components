@@ -155,6 +155,7 @@ function CollapsingRow({ width }: { width: keyof typeof rowWidths }) {
 /** A save that takes a while, in a row narrow enough to put it in the overflow menu. */
 function SlowSave() {
   const [saves, setSaves] = useState(0);
+  const [isWrapping, setWrapping] = useState(true);
   const save = () => {
     setSaves((count) => count + 1);
     return new Promise<void>((resolve) => {
@@ -175,6 +176,13 @@ function SlowSave() {
               icon: ActionSaveGlyph,
               pendingLabel: 'Saving',
               onPress: save,
+            },
+            {
+              id: 'wrap',
+              label: 'Wrap lines',
+              icon: ActionEditGlyph,
+              isSelected: isWrapping,
+              onPress: () => setWrapping(!isWrapping),
             },
           ]}
         />

@@ -41,10 +41,10 @@ function ControlledPanes() {
         <Button size="sm" onPress={() => setSizes([140, 60, 40])}>
           Wide messages
         </Button>{' '}
-        <Button size="sm" onPress={() => handle.current?.collapse(0)}>
+        <Button size="sm" onPress={() => handle.current?.collapse('controlled-folders')}>
           Collapse folders
         </Button>{' '}
-        <Button size="sm" onPress={() => handle.current?.expand(0)}>
+        <Button size="sm" onPress={() => handle.current?.expand('controlled-folders')}>
           Expand folders
         </Button>
       </p>

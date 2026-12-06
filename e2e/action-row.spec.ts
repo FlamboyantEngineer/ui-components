@@ -160,7 +160,7 @@ test.describe('Action Row lab', () => {
     await page.clock.install();
     await lab.open('action-row');
     const demo = page.locator('[data-lab-case="slow-save"]');
-    const more = demo.getByRole('button', { name: '2 more items' });
+    const more = demo.getByRole('button', { name: '3 more items' });
     await more.click();
     await page.getByRole('menuitem', { name: /^Save/ }).click();
     await expect(demo.locator('[data-lab-output="saves"]')).toHaveText('1');
@@ -179,6 +179,24 @@ test.describe('Action Row lab', () => {
     await page.getByRole('menuitem', { name: /^Save/ }).click();
     await expect(demo.locator('[data-lab-output="saves"]')).toHaveText('2');
     await lab.expectAccessible();
+  });
+
+  test('UIC-ACTION-ROW-2.5 keeps a toggle action checked in the overflow menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('action-row');
+    const demo = page.locator('[data-lab-case="slow-save"]');
+    const more = demo.getByRole('button', { name: '3 more items' });
+    await more.click();
+    const wrap = page.getByRole('menuitemcheckbox', { name: 'Wrap lines' });
+    await expect(wrap).toHaveAttribute('aria-checked', 'true');
+    await wrap.click();
+    await more.click();
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Wrap lines' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
   });
 
   test('UIC-ACTION-ROW-1.7 moves focus to the next action when the focused one leaves', async ({

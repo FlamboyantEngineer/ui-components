@@ -167,7 +167,12 @@ function element(scrollLeft: number, direction: string) {
 }
 
 const region = () => (
-  <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />
+  <ScrollRegion
+    id="inline"
+    overviewLayers={[
+      { name: 'markers', markers: [{ top: 500, height: 10, color: 'red', priority: 0 }] },
+    ]}
+  />
 );
 
 describe('ScrollRegion', () => {
@@ -678,7 +683,11 @@ describe('ScrollRegion', () => {
     const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
     render(
       <Profiler id="quiet" onRender={() => (commits += 1)}>
-        <ScrollRegion id="quiet" scrollbar="overlay" overview={markers}>
+        <ScrollRegion
+          id="quiet"
+          scrollbar="overlay"
+          overviewLayers={[{ name: 'markers', markers }]}
+        >
           <p>Some text</p>
         </ScrollRegion>
       </Profiler>,
@@ -714,7 +723,12 @@ describe('ScrollRegion', () => {
     });
     const markers = [{ top: 100, height: 10, color: 'red', priority: 0 }];
     const region = (text: string) => (
-      <ScrollRegion id="host" scrollbar="overlay" scrollbarVisibility="always" overview={markers}>
+      <ScrollRegion
+        id="host"
+        scrollbar="overlay"
+        scrollbarVisibility="always"
+        overviewLayers={[{ name: 'markers', markers }]}
+      >
         <p>{text}</p>
       </ScrollRegion>
     );
@@ -735,7 +749,9 @@ describe('ScrollRegion', () => {
     const geometry = { clientHeight: 100, scrollHeight: 1000, clientWidth: 100, scrollWidth: 100 };
     viewports.set('notes', geometry);
     const markers = [{ top: 500, height: 10, color: 'red', priority: 0 }];
-    const { container, rerender } = render(<ScrollRegion id="notes" overview={markers} />);
+    const { container, rerender } = render(
+      <ScrollRegion id="notes" overviewLayers={[{ name: 'markers', markers }]} />,
+    );
     flushFrames();
     const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('notes'));
@@ -805,7 +821,9 @@ describe('ScrollRegion', () => {
       scrollWidth: 100,
     });
     const markers = [{ top: 10, height: 10, color: 'blue', priority: 0 }];
-    const { container } = render(<ScrollRegion id="short" overview={markers} />);
+    const { container } = render(
+      <ScrollRegion id="short" overviewLayers={[{ name: 'markers', markers }]} />,
+    );
     flushFrames();
     flushFrames();
     expect(container.querySelector('[data-overview]')).toBeNull();
@@ -821,7 +839,11 @@ describe('ScrollRegion', () => {
     });
     const markers = [{ top: 10, height: 10, color: 'blue', priority: 0 }];
     const { container } = render(
-      <ScrollRegion id="overlay" scrollbar="overlay" overview={markers} />,
+      <ScrollRegion
+        id="overlay"
+        scrollbar="overlay"
+        overviewLayers={[{ name: 'markers', markers }]}
+      />,
     );
     flushFrames();
     flushFrames();
@@ -1108,12 +1130,16 @@ describe('ScrollRegion', () => {
     trackScrollTop(viewport);
     expect(root).not.toHaveAttribute('data-overflow-y-start');
     expect(root).toHaveAttribute('data-overflow-y-end', 'true');
-    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('200px');
+    // Distances past the cap publish as the cap.
+    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('64px');
     scrollTo(viewport, 60);
     expect(frames.size).toBe(0);
     expect(root).toHaveAttribute('data-overflow-y-start', 'true');
     expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-start')).toBe('60px');
-    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('140px');
+    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('64px');
+    scrollTo(viewport, 150);
+    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-start')).toBe('64px');
+    expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('50px');
     expect(root.style.getPropertyValue('--ui-scroll-region-overflow-x-start')).toBe('0px');
     expect(root.style.getPropertyValue('--ui-scroll-region-overflow-x-end')).toBe('0px');
     expectHooksMatchSpec(container, 'SCROLL-REGION');
@@ -1159,10 +1185,35 @@ describe('ScrollRegion', () => {
       isDrawn = true;
       resizeAll();
       expect(root).toHaveAttribute('data-overflow-y-end', 'true');
-      expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('200px');
+      expect(root.style.getPropertyValue('--ui-scroll-region-overflow-y-end')).toBe('64px');
     } finally {
       Reflect.deleteProperty(HTMLElement.prototype, 'checkVisibility');
     }
+  });
+
+  it('UIC-SCROLL-REGION-4.1 renders no more while scrolling farther than the cap from every edge', () => {
+    viewports.set('long', {
+      clientHeight: 100,
+      scrollHeight: 1000,
+      clientWidth: 120,
+      scrollWidth: 120,
+    });
+    let commits = 0;
+    render(
+      <Profiler id="long" onRender={() => void (commits += 1)}>
+        <ScrollRegion id="long">Rows</ScrollRegion>
+      </Profiler>,
+    );
+    const viewport = requireDefined(document.getElementById('long'));
+    trackScrollTop(viewport);
+    // The first scrolls also publish the scrolling state.
+    scrollTo(viewport, 300);
+    scrollTo(viewport, 310);
+    const settled = commits;
+    for (const top of [320, 400, 500, 600]) scrollTo(viewport, top);
+    expect(commits).toBe(settled);
+    scrollTo(viewport, 880);
+    expect(commits).toBeGreaterThan(settled);
   });
 
   it('UIC-SCROLL-REGION-4.1 measures horizontal edges from the inline start', () => {
@@ -1355,11 +1406,12 @@ describe('ScrollRegion', () => {
       requireDefined(lines.firstChild).textContent = 'line 1\nline 2\nline 3';
     });
     expect(viewport.scrollTop).toBe(100);
-    expect(edge()).toBe('700px');
+    // 700 pixels below, published at the cap.
+    expect(edge()).toBe('64px');
     expect(vertical).toHaveAttribute('aria-valuemax', '800');
-    await change(500, () => lines.removeAttribute('style'));
+    await change(340, () => lines.removeAttribute('style'));
     expect(viewport.scrollTop).toBe(100);
-    expect(edge()).toBe('200px');
-    expect(vertical).toHaveAttribute('aria-valuemax', '300');
+    expect(edge()).toBe('40px');
+    expect(vertical).toHaveAttribute('aria-valuemax', '140');
   });
 });
