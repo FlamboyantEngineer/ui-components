@@ -469,7 +469,7 @@ mountLab(
             }
           >
             <ScrollRegion
-              {...(source === 'markers' ? { overview: markers } : { overviewLayers: layers })}
+              overviewLayers={source === 'markers' ? [{ name: 'markers', markers }] : layers}
               scrollbar={scrollbar}
               role="region"
               aria-label={`Cities with overview ${source} and ${scrollbar} scrollbar`}

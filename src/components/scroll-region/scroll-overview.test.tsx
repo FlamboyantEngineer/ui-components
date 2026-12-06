@@ -5,12 +5,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { ScrollOverview, type ScrollOverviewProps } from './scroll-overview.js';
+import {
+  ScrollOverview,
+  type ScrollOverviewProps,
+  type ScrollOverviewSource,
+} from './scroll-overview.js';
 
-type OverviewOptions = Omit<ScrollOverviewProps, 'scrollRef'>;
+interface OverviewOptions extends Omit<ScrollOverviewProps, 'scrollRef'> {
+  /** One layer of markers, shorthand for `overviewLayers` in these tests. */
+  markers?: readonly ScrollOverviewSource[];
+  children?: ReactNode;
+}
 
 /** A scroll container 100 pixels tall over 1000 pixels of content, with the overview after it. */
-function Scroller({ children, ...overview }: OverviewOptions & { children?: ReactNode }) {
+function Scroller({ children, markers, ...overview }: OverviewOptions) {
   const scrollRef = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -24,7 +32,11 @@ function Scroller({ children, ...overview }: OverviewOptions & { children?: Reac
       >
         {children}
       </div>
-      <ScrollOverview scrollRef={scrollRef} {...overview} />
+      <ScrollOverview
+        scrollRef={scrollRef}
+        {...(markers ? { overviewLayers: [{ name: 'markers', markers }] } : {})}
+        {...overview}
+      />
     </>
   );
 }
@@ -77,6 +89,48 @@ describe('ScrollOverview', () => {
     await waitFor(() =>
       expect(strip(container).style.getPropertyValue('--ui-scroll-overview-image')).toContain(
         'green 70% 72%',
+      ),
+    );
+  });
+
+  it('UIC-SCROLL-REGION-5.2 measures element markers in layout pixels under a scaled ancestor', async () => {
+    const target = document.createElement('p');
+    function Scaled() {
+      const scrollRef = useRef<HTMLDivElement>(null);
+      return (
+        <>
+          <div
+            ref={(element) => {
+              scrollRef.current = element;
+              if (!element) return;
+              element.append(target);
+              // Drawn at half size by an ancestor's scale(0.5), scrolled 200 layout pixels down.
+              Object.defineProperties(element, {
+                clientHeight: { value: 100, configurable: true },
+                offsetHeight: { value: 100, configurable: true },
+                offsetWidth: { value: 20, configurable: true },
+                scrollHeight: { value: 1000, configurable: true },
+                scrollTop: { value: 200, configurable: true },
+              });
+              element.getBoundingClientRect = () =>
+                DOMRect.fromRect({ x: 0, y: 0, width: 10, height: 50 });
+            }}
+          />
+          <ScrollOverview
+            scrollRef={scrollRef}
+            overviewLayers={[
+              { name: 'steps', markers: [{ element: target, color: 'green', priority: 0 }] },
+            ]}
+          />
+        </>
+      );
+    }
+    // 300 layout pixels into the content, 100 below the scrolled viewport's top: 50 viewport pixels.
+    placeAt(target, 50, 10);
+    const { container } = render(<Scaled />);
+    await waitFor(() =>
+      expect(strip(container).style.getPropertyValue('--ui-scroll-overview-image')).toContain(
+        'green 30% 32%',
       ),
     );
   });
