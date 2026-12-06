@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import {
   createDateUnavailableCheck,
   type DateTimeFieldCalendarHeading,
@@ -96,7 +97,8 @@ export const MultiDateField = memo(function MultiDateField({
   ...props
 }: MultiDateFieldProps) {
   const isUnavailable = createDateUnavailableCheck({ isDateUnavailable, getDateState });
-  const rules = { minValue, maxValue, isDateUnavailable: isUnavailable, maxValues };
+  const bounds = readDateBounds({ minValue, maxValue }, 'day', 'MultiDateField');
+  const rules = { ...bounds, isDateUnavailable: isUnavailable, maxValues };
   const check = useDatesCheck(rules);
   const { state, field, rest } = useFieldControl(props, {
     initialValue: [],

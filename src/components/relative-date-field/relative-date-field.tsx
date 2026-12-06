@@ -6,6 +6,7 @@ import type { OpenStateProps } from '../../core/events.js';
 import { useUiStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import { formatStableTime, untilMidnight } from '../../utils/relative-time.js';
 import {
   DateFormInputs,
@@ -263,7 +264,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   const { locale } = useLocale();
   const kind: RelativeDateFieldMode = props.mode ?? 'date';
   const timeZone = useTimeZone(props.timeZone);
-  const bounds = { minValue: props.minValue, maxValue: props.maxValue, timeZone };
+  const bounds = { ...readDateBounds(props, 'day', 'RelativeDateField'), timeZone };
   const check = useValueCheck(kind, bounds);
   const { state, field } = useFieldControl<RelativeDateFieldValue<K>, RelativeDateFieldProps<K>>(
     props,

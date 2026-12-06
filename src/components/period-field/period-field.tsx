@@ -4,6 +4,7 @@ import { useToday } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
@@ -84,8 +85,9 @@ export function PeriodField(props: PeriodFieldProps) {
   const strings = useUiStrings();
   const { granularity = 'month', minValue, maxValue } = props;
   const formats = usePeriodFormats(granularity);
-  const min = minValue === undefined ? null : readPeriod(minValue, granularity);
-  const max = maxValue === undefined ? null : readPeriod(maxValue, granularity);
+  const read = readDateBounds({ minValue, maxValue }, granularity, 'PeriodField');
+  const min = read.minValue === undefined ? null : readPeriod(read.minValue, granularity);
+  const max = read.maxValue === undefined ? null : readPeriod(read.maxValue, granularity);
   const bounds = { granularity, min, max };
   const { state, field, rest } = useFieldControl<string | null, PeriodFieldProps>(props, {
     initialValue: null,

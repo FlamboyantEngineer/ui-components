@@ -20,7 +20,7 @@ Verification: `src/components/period-field/period-field.test.tsx`, `e2e/period-f
 
 ### UIC-PERIOD-FIELD-1.3 - Bounds
 
-`minValue` and `maxValue`, in the value's form, shall bound the periods offered: periods beyond them are disabled in the grid, and the Previous or Next button is disabled once its page would hold none within them. A value beyond them is invalid with the provider's `dateTooEarly` or `dateTooLate` message naming the bound in the locale (`rangeUnderflow`, `rangeOverflow`).
+`minValue` and `maxValue` shall bound the periods offered, each read by its meaning ([UIC-DATE-TIME-FIELD-1.4](DATE-TIME-FIELD.md#uic-date-time-field-14---bounds)): in the value's form, or as a longer date (`2026-04-20`, or a date and time) that names the month or year it falls in; a bound that is none of these is left out, with a development warning. periods beyond them are disabled in the grid, and the Previous or Next button is disabled once its page would hold none within them. A value beyond them is invalid with the provider's `dateTooEarly` or `dateTooLate` message naming the bound in the locale (`rangeUnderflow`, `rangeOverflow`).
 
 Implementation: `src/components/period-field/period-field.tsx`, `src/components/period-field/period-picker.tsx`
 Verification: `src/components/period-field/period-field.test.tsx`

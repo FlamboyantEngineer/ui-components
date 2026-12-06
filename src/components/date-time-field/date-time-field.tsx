@@ -1,10 +1,12 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import {
   Field,
   type FieldInputProps,
@@ -28,6 +30,7 @@ import {
   TimeControl,
 } from './date-time-pickers.js';
 import {
+  type DateBounds,
   type DateFieldValue,
   type DateRangeValue,
   type DateTimeFieldGranularity,
@@ -192,6 +195,25 @@ function toSettings(
 }
 
 /**
+ * The bounds read by their meaning for the mode (`readDateBounds`): a day bounds a date and time
+ * from its start to its end, and a date and time bounds a date by its day. Times stay as given.
+ */
+function useBounds({ minValue, maxValue }: DateBounds, mode: DateTimeFieldMode): DateBounds {
+  const single = toSingleMode(mode);
+  return useMemo(
+    () =>
+      single === 'time'
+        ? { minValue, maxValue }
+        : readDateBounds(
+            { minValue, maxValue },
+            single === 'date' ? 'day' : 'date-time',
+            'DateTimeField',
+          ),
+    [single, minValue, maxValue],
+  );
+}
+
+/**
  * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
  * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
  * validation, dirty state, restore, undo and menu. A value outside `minValue` and `maxValue`, or on
@@ -210,7 +232,8 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
     localZone: zone,
     granularity: all.granularity,
   };
-  const check = useDateCheck(all, mode, options);
+  const bounds = useBounds(all, mode);
+  const check = useDateCheck({ ...all, ...bounds }, mode, options);
   const empty = null as DateTimeFieldValue<M>;
   const { state, field } = useFieldControl<DateTimeFieldValue<M>, DateTimeFieldProps<M>>(props, {
     initialValue: empty,
@@ -251,7 +274,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             control={control}
             state={state}
             mode={mode}
-            bounds={props}
+            bounds={bounds}
             settings={toSettings(
               all,
               { ...options, isPickable: (value) => !check(normalize(value)) },
