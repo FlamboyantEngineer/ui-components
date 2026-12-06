@@ -40,7 +40,7 @@ export interface SplitSizes {
    * Changes when the storage, the key or the panes' units and bounds change. A drag or a preview
    * begun for an earlier owner is abandoned, so it never lands in the new one.
    */
-  owner: object;
+  owner: WeakKey;
   /**
    * Applies new sizes: `change` live during a drag or a key step, `end` committed (and saved) when
    * it ends, `set` both at once.
@@ -93,7 +93,7 @@ function usePaneShape(panes: readonly SplitViewPane[]) {
 
 /** Reopening sizes, held for the owner they were taken under. */
 interface Owned<T> {
-  owner: object;
+  owner: WeakKey;
   value: T;
 }
 
@@ -134,7 +134,7 @@ function useCommittedSizes(options: SplitSizesOptions) {
   return {
     owner,
     committed: alignSplitSizes(stored, { from: storedIds, to: ids, initial: getInitial() }),
-    setCommitted(next: number[]) {
+    setCommitted: (next: number[]) => {
       setStored(next);
       setStoredIds();
     },
@@ -142,7 +142,7 @@ function useCommittedSizes(options: SplitSizesOptions) {
 }
 
 /** The sizes collapsed panes reopen at, by pane ID, kept only under the owner they collapsed in. */
-function useReopenSizes(owner: object): () => Map<string, number> {
+function useReopenSizes(owner: WeakKey): () => Map<string, number> {
   const reopened = useRef<Owned<Map<string, number>>>({ owner, value: new Map() });
   return () => {
     if (reopened.current.owner !== owner) reopened.current = { owner, value: new Map() };
