@@ -48,6 +48,8 @@ export interface NodeMoves {
 interface DragStart {
   anchor: Key;
   origins: Map<Key, DiagramPoint>;
+  /** The latest preview, which a release applies even before React has drawn it. */
+  moved?: ReadonlyMap<Key, DiagramPoint>;
 }
 
 const largeStep = 5;
@@ -105,13 +107,14 @@ export function useNodeMoves(options: NodeMovesOptions): NodeMoves {
       if (!active || !origin) return;
       const factor = options.zoom / 100;
       const target = { x: origin.x + delta.x / factor, y: origin.y + delta.y / factor };
-      setPreview(shiftOrigins(active, target, gridSize));
+      active.moved = shiftOrigins(active, target, gridSize);
+      setPreview(active.moved);
     },
     end: () => {
       const active = start.current;
       start.current = null;
       setPreview(null);
-      const moved = preview && active ? preview : null;
+      const moved = active?.moved;
       const origin = active?.origins.get(active.anchor);
       const at = active ? moved?.get(active.anchor) : undefined;
       if (!active || !moved || !at || (at.x === origin?.x && at.y === origin.y)) return false;
