@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
@@ -191,7 +191,7 @@ function NativeSelect({
   name,
   selectRef,
 }: NativeSelectProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const form = useFieldFormOwner();
   const flat = flattenPickerItems(options);
   const chosen = findOption(flat, state.value);

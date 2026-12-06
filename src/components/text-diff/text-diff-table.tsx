@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -78,7 +78,7 @@ function NumberCell({ side, value }: { side: 'old' | 'new'; value: number | null
 }
 
 function LineRows({ line, side, change, options }: LineRowsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const widget = drawsWidget(line, side) ? options.renderLineWidget?.(toPublicLine(line)) : null;
   const label = strings.textDiffLine(
     line.change,
@@ -124,7 +124,7 @@ function FoldRows({
   side: TableSide;
   options: TableOptions;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const label = strings.textDiffShowLines(fold.count);
   return (
     <tr {...hooks.slot('fold')}>

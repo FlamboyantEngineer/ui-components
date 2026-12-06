@@ -5,7 +5,7 @@
 
 import { type ReactNode, useId, useMemo } from 'react';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import type { HeadingLevel } from '../section-header/section-header.js';
@@ -117,7 +117,7 @@ function CardTitleHeading(
 
 /** The expand and collapse control, named "Details" and the card's title. */
 function ToggleButton({ toggle, titleId }: { toggle: CardToggle; titleId: string }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const id = useId();
   return (
     <Button

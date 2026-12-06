@@ -3,7 +3,7 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   loadRemotePage,
@@ -179,7 +179,7 @@ function PersonRow({
   isCurrent: boolean;
   size: UserIdentitySize;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [identity, { description, isDisabled, disabledReason }] = splitAvatarIdentity(person);
   return (
     <UserIdentity
@@ -213,7 +213,7 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
   className,
   ...rest
 }: PeoplePickerProps<M>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const sectionId = useId();
   const sources = { currentUser, knownPeople, recent };
   const given = useMemo(

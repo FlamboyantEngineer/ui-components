@@ -2,7 +2,7 @@
 
 import { useId, useState, useSyncExternalStore } from 'react';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldSeverity } from '../field/field.js';
@@ -67,7 +67,7 @@ export function ProblemList({
   id,
   ...rest
 }: ProblemListProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const titleId = useId();
   const Heading = `h${useHeadingLevel(undefined)}` as const;
   const formSource = useFormProblems();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { type PersistCodec, useUiStorage } from '../../core/provider.js';
+import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useOwnedPreview } from '../../utils/use-owned-preview.js';
@@ -58,7 +58,7 @@ export interface SplitSizes {
 }
 
 /** Two percent panes store the first pane's size as a number, as they always have; others a list. */
-function createSizesCodec(panes: readonly SplitViewPane[]): PersistCodec<number[]> {
+function createSizesCodec(panes: readonly SplitViewPane[]): PersistentStateCodec<number[]> {
   const isPair = panes.length === 2 && panes.every((pane) => pane.unit !== 'pixel');
   return createJsonCodec(
     (value): number[] => {
@@ -115,7 +115,7 @@ function useStoredPaneIds(owner: WeakKey, ids: readonly string[]): [readonly str
 function useCommittedSizes(options: SplitSizesOptions) {
   const { panes } = options;
   const persistedKey = options.sizes ? undefined : options.persistKey;
-  const adapter = useUiStorage();
+  const adapter = useStorage();
   const persistence = useShallowStable({
     key: persistedKey,
     storage: persistedKey === undefined ? undefined : adapter,

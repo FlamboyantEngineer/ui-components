@@ -2,7 +2,7 @@
 
 import { type ReactNode, useContext } from 'react';
 import { useGetNow, useTimeZone } from '../../core/clock.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Dialog, OverlayTriggerStateContext, Popover } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { Button } from '../button/button.js';
@@ -70,7 +70,7 @@ function DatePresets({ settings, onPick }: Pick<CalendarPopoverProps, 'settings'
  * would refuse their value, and a value refused when pressed is not picked.
  */
 function DateActions({ mode, settings, onPick }: Omit<CalendarPopoverProps, 'children'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const pick = usePick(onPick, settings);
   const getNow = useGetNow();
   const providerZone = useTimeZone();

@@ -54,3 +54,10 @@ Every library type that an exported type names for a member, a parameter or a re
 
 Implementation: `scripts/check-public-types.mjs`, `tooling/lib/unexported-types.mjs`
 Verification: `test/public-types.test.ts`
+
+### UIC-PRIMITIVES-2.4 - Entry points by rule
+
+The package shall export these entry points and no others: the root (every component except those whose optional peers it would require, `chat`, `math-preview` and `rich-text-editor`), `./core` (the provider and its hooks, glyphs, strings and the shared types), `./utils` (the library's utilities and shared hooks, the one home of each), `./testing`, `./labs`, `./locales`, one `./<folder>` per component folder (its `index.ts`, nested folders such as `./rich-text-editor/kit` included), and the stylesheets. A secondary entry `./<folder>/<part>` exists only where it loads materially less than its folder's index: at most half its code, measured bundled with the packages external, or fewer optional peers (the `./chat/*` parts). The secondary entries are `./button/group`, `./chart/sparkline`, `./text-diff/inline`, `./scroll-region/overview`, `./select-field/composed` and the `./chat/*` parts. A name is exported from one entry, and from the root once: the root re-exports folder indexes, never a secondary entry other than the `./chat/*` parts that need no optional peer, and `./core` re-exports no utility.
+
+Implementation: `package.json`, `src/index.ts`, `src/core/index.ts`, `src/utils/index.ts`, `tooling/package-entries.mjs`
+Verification: `test/package.test.ts`

@@ -7,7 +7,7 @@ import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.
 import { createHooks } from '../../core/hooks.js';
 import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   DialogContext,
   Heading,
@@ -107,7 +107,7 @@ const hooks = createHooks(
 );
 
 function DrawerHeader({ title, showCloseButton, isDisabled, onClose }: DrawerHeaderProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('header')}>
       <Heading slot="title" {...hooks.slot('title')}>

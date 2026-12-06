@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
@@ -222,7 +222,7 @@ function CascaderTrigger({
   chosen: readonly CascaderOption[];
   placeholder: string;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const path = state.value ?? [];
   // An id whose option is not loaded shows itself, so a restored path still reads in full.
   const labels = path.map((key, index) => chosen[index]?.label ?? String(key));
@@ -256,7 +256,7 @@ function CascaderTrigger({
  * choosing a leaf stores the path of ids down to it. With `name`, a hidden input submits the leaf's id.
  */
 export function CascaderField(props: CascaderFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const model = useCascaderField(props);
   const { state, field, navigation } = model;
   const leaf = state.value?.at(-1);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { BooleanField } from '../boolean-field/boolean-field.js';
 import { DateTimeField } from '../date-time-field/date-time-field.js';
 import { NumberField } from '../number-field/number-field.js';
@@ -69,7 +69,7 @@ function usePeopleLoader({ options }: FilterField): PeoplePickerLoader {
 }
 
 function PersonValue({ field, condition, labelLayout, slotClass, setValue }: ValueControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const loadItems = usePeopleLoader(field);
   const value = readList(condition.value);
   // The chosen people are known from the field's options, so they show by name before a search.
@@ -90,7 +90,7 @@ function PersonValue({ field, condition, labelLayout, slotClass, setValue }: Val
 }
 
 function RangeValue({ condition, labelLayout, slotClass, setValue }: ValueControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const range = isNumberRange(condition.value) ? condition.value : { min: null, max: null };
   return (
     <div className={slotClass('value')} role="group" aria-label={strings.filterValue}>
@@ -114,7 +114,7 @@ function RangeValue({ condition, labelLayout, slotClass, setValue }: ValueContro
 
 /** The control for the condition's value, chosen by the shape its operator takes. */
 function ValueControl(props: ValueControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { field, condition, labelLayout, slotClass, setValue } = props;
   const shared = { label: strings.filterValue, labelLayout, className: slotClass('value') };
   const value = condition.value;
@@ -178,7 +178,7 @@ function ValueControl(props: ValueControlProps) {
 }
 
 function ChoiceValue({ field, condition, labelLayout, slotClass, setValue }: ValueControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const options = (field.options ?? []).map((option) => ({
     id: option.value,
     label: option.label,
@@ -205,7 +205,7 @@ function ChoiceValue({ field, condition, labelLayout, slotClass, setValue }: Val
  * field offers one), then the value control its operator takes. Each change reports a new condition.
  */
 export function FilterConditionFields(props: FilterConditionFieldsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { field, condition, onChange, labelLayout, slotClass } = props;
   const operators = getFilterOperators(field);
   const setValue = (value: FilterValue) => onChange({ ...condition, value });

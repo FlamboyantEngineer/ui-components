@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  booleanCodec as coreBooleanCodec,
-  createJsonCodec as coreCreateJsonCodec,
-  numberCodec as coreNumberCodec,
-} from '../core/index.js';
+  booleanCodec as entryBooleanCodec,
+  createJsonCodec as entryCreateJsonCodec,
+  numberCodec as entryNumberCodec,
+} from './index.js';
 import { isKey } from './is-key.js';
 import {
   booleanCodec,
@@ -71,9 +71,9 @@ describe('stored list and boolean codecs', () => {
     }
   });
 
-  it('UIC-PROVIDER-6.2 ships the codecs from the core entry point', () => {
-    expect(coreCreateJsonCodec).toBe(createJsonCodec);
-    expect(coreNumberCodec.parse('3')).toBe(3);
-    expect(() => coreBooleanCodec.parse('"yes"')).toThrow();
+  it('UIC-PROVIDER-6.2 ships the codecs from the utils entry point', () => {
+    expect(entryCreateJsonCodec).toBe(createJsonCodec);
+    expect(entryNumberCodec.parse('3')).toBe(3);
+    expect(() => entryBooleanCodec.parse('"yes"')).toThrow();
   });
 });

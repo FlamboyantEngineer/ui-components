@@ -3,7 +3,7 @@
 // What a calendar heatmap draws and says: its days, its legend, its summary and its table.
 
 import { useMemo } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
@@ -48,7 +48,7 @@ export type HeatmapDayFormats = ReturnType<typeof useDayFormats>;
 
 /** The legend: each level by the values it spans, then the missing and absent days drawn. */
 export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.NumberFormat) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { axis, levels } = geometry.scale;
   const items: HeatmapLegendItem[] = [
     { key: 'level-0', level: 0, label: strings.heatmapAtMost(format.format(axis.domain[0])) },
@@ -77,7 +77,7 @@ interface HeatmapModelInput extends Omit<HeatmapGeometryInput, 'margin' | 'local
 export function useHeatmapModel(input: HeatmapModelInput) {
   const { element, format, ...layout } = input;
   const { days, start, end, firstDayOfWeek, minValue, maxValue, levels, cellSize, width } = layout;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale, direction } = useLocale();
   const formats = useDayFormats();
   const weekdayLabels = useMemo(

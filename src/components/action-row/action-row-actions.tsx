@@ -4,7 +4,7 @@ import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { pickDataAttributes } from '../../core/hooks.js';
 import type { ControlSize } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Toolbar } from '../../primitives/index.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { renderCaretKeyToolbar } from '../../utils/toolbar-caret-keys.js';
@@ -175,7 +175,7 @@ interface KeyedAction {
 
 /** The menu of the actions that do not fit, at the end of the row. */
 function OverflowMenu({ keyed, size }: { keyed: readonly KeyedAction[]; size: ControlSize }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('overflow')}>
       <DropdownMenu

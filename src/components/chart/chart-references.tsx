@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react';
 import type { Key, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -248,7 +248,7 @@ export function toReferenceGroup<V>(
 
 /** References along one or two axes: placed in the plot, and described for the summary. */
 export function useChartReferences(groups: readonly ReferenceGroup[], plot: ChartBox) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isRtl = useLocale().direction === 'rtl';
   // Kept while the groups and the plot are, so a drawing that skips its render can.
   const placed = useMemo(

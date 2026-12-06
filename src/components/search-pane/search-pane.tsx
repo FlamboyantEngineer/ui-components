@@ -3,7 +3,7 @@
 import type { Ref } from 'react';
 import { ChevronDownGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { FindBar, type FindBarEmptyNavigation, type FindBarOption } from '../find-bar/find-bar.js';
 import { searchPaneHooks as hooks } from './search-pane-hooks.js';
@@ -116,7 +116,7 @@ function toFindBarReplace({ results, current, areResultsReady, ...props }: Repla
 
 /** The message a state shows in place of results, if any. */
 function SearchPaneMessage({ state, message }: { state: SearchPaneState; message?: string }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const texts: Record<SearchPaneState, string | null> = {
     empty: strings.searchPrompt,
     'no-results': strings.noResults,
@@ -137,7 +137,7 @@ function SearchPaneMessage({ state, message }: { state: SearchPaneState; message
 
 /** The toggle that shows and hides the replace controls. */
 function ReplaceToggle({ isExpanded, onToggle }: { isExpanded: boolean; onToggle: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       className={hooks.slotClass('replace-toggle')}

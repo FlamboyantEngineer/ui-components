@@ -1,7 +1,7 @@
 'use client';
 
 import { CloseGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
@@ -33,7 +33,7 @@ export function FilterChip({
   onOpenChange,
   ...actions
 }: FilterChipProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const text = useFilterConditionText()(condition, field);
   const isIncomplete = !isFilterConditionComplete(condition, field);
   return (

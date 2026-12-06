@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { readDateBounds } from '../../utils/date-bounds.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -141,7 +141,7 @@ function useDateCheck(
   mode: DateTimeFieldMode,
   options: DateValueOptions,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const isUnavailable = useUnavailableValueCheck(props, mode, options);
   return (value: DateFieldValue): FieldIssue | null => {
@@ -245,7 +245,7 @@ function useBounds({ minValue, maxValue }: DateBounds, mode: DateTimeFieldMode):
  */
 export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateTimeFieldProps<M>) {
   const { locale } = useLocale();
-  const strings = useUiStrings();
+  const strings = useStrings();
   const all = props as AnyDateTimeFieldProps;
   const mode: DateTimeFieldMode = props.mode ?? 'date';
   // Offset and zoned texts read in the field's zone, else the provider's hydration-stable one, so

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { LoadMore, type LoadMoreProps } from '../load-more/load-more.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { type ChatListLoadingRows, SkeletonRows } from './chat-list-parts.js';
@@ -35,7 +35,7 @@ function ListLoadMore({
   onError,
   isLoadingMore,
 }: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onError'>> & { isLoadingMore: boolean }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!onLoadMore) return null;
   return (
     <LoadMore
@@ -59,7 +59,7 @@ function LoadingMoreRows({
   isLoadingMore: boolean;
   shape: ChatListLoadingRows;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   // The status stays mounted so a screen reader hears its text when the load starts.
   return (
     <>

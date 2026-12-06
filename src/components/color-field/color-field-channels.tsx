@@ -1,7 +1,7 @@
 'use client';
 
 import { type Ref, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   ColorField as AriaColorField,
   ColorPickerStateContext,
@@ -39,7 +39,7 @@ interface ColorFormatChoiceProps {
 
 /** The format choice of the picker: one segment per offered format. */
 export function ColorFormatChoice({ format, formats, onFormatChange }: ColorFormatChoiceProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (formats.length < 2) return null;
   return (
     <SegmentedChoice
@@ -148,7 +148,7 @@ function HexInput({
   showsAlpha: boolean;
   onIssue: (issue: FieldIssue | null) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const picker = useContext(ColorPickerStateContext);
   const [draft, setDraft] = useState<string | null>(null);
   const shown = picker?.color.toString('hex') ?? '';

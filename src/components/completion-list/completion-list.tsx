@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Popover } from '../../primitives/index.js';
 import { DEFAULT_POINT_OFFSET } from '../../utils/overlay-defaults.js';
 import { useFollowAnchor } from '../../utils/use-follow-anchor.js';
@@ -125,7 +125,7 @@ function toPopoverBounds({ shouldFlip = true, boundaryElement }: CompletionListP
  */
 export function CompletionList(props: CompletionListProps) {
   const { onOpenChange, anchorRef, items, activeKey, renderEmptyState, footer } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const zIndex = useLayerZIndex('dropdown');
   const generatedId = useId();
   const listId = props.id ?? generatedId;

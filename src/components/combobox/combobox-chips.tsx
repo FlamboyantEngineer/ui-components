@@ -4,7 +4,7 @@ import { type RefObject, useContext, useLayoutEffect, useState } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ComboBoxStateContext } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
@@ -99,7 +99,7 @@ const chipSlotNames = {
  */
 export function ComboboxChips({ label, options, known, size, isEditable }: ComboboxChipsProps) {
   const state = useContext(ComboBoxStateContext);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const chosen = useChosenOptions(options, known);
   const runMarked = useMarkedAction();
   if (!state || chosen.length === 0) return null;

@@ -3,7 +3,7 @@
 import { type ReactNode, useContext } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button, type ButtonProps, type ButtonVariant } from '../button/button.js';
 import {
   QuestionnaireContext,
@@ -68,7 +68,7 @@ export function QuestionnaireActions({ className, ...rest }: QuestionnaireAction
 
 /** Back to the previous question, while stepping past the first. */
 export function QuestionnairePrevious(props: QuestionnaireActionProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <QuestionnaireAction
       props={props}
@@ -85,7 +85,7 @@ export function QuestionnairePrevious(props: QuestionnaireActionProps) {
 
 /** Passes over an optional question, which becomes `skipped`, while stepping before the last. */
 export function QuestionnaireSkip(props: QuestionnaireActionProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <QuestionnaireAction
       props={props}
@@ -105,7 +105,7 @@ export function QuestionnaireSkip(props: QuestionnaireActionProps) {
 
 /** On to the next question, while stepping before the last; it stops at a required question without an answer. */
 export function QuestionnaireNext(props: QuestionnaireActionProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <QuestionnaireAction
       props={props}
@@ -122,7 +122,7 @@ export function QuestionnaireNext(props: QuestionnaireActionProps) {
 
 /** Submits the answers, on the last question or when every question shows. */
 export function QuestionnaireSubmit(props: QuestionnaireActionProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <QuestionnaireAction
       props={props}

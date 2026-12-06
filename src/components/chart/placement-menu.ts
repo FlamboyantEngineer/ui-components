@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { ChartPlacement } from './chart-placement.js';
@@ -12,7 +12,7 @@ import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
 import type { LinkedChartYZoom } from './use-y-zoom.js';
 
-type Strings = ReturnType<typeof useUiStrings>;
+type Strings = ReturnType<typeof useStrings>;
 
 function laneSources(lane: DrawnChannel, at: number, s: Strings) {
   const { measurements: m } = lane;
@@ -93,7 +93,7 @@ export function usePlacementMenu(
     getPlotActions?: LinkedChartGetPlotActions | undefined;
   },
 ) {
-  const s = useUiStrings();
+  const s = useStrings();
   return (at: number, target?: string): MenuEntry[] => {
     const context = { lanes, at, s };
     const hit = placement.cursorList.find((c) => 'cursor:' + c.name === target);

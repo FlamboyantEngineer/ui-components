@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useId, useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import { Button } from '../button/button.js';
@@ -135,7 +135,7 @@ function DataCodeBlockHeader(props: {
   copyLabel: string;
 }) {
   const { onApply, value } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('header')}>
       <span {...hooks.slot('title')} id={props.titleId}>
@@ -176,7 +176,7 @@ function DataCodeBlock({
   id,
   ...rest
 }: CodeBlockDataProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const titleId = useId();
   const codeRef = useRef<HTMLPreElement>(null);
   const isOverflowing = useScrollOverflow(codeRef);

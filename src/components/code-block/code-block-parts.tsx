@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useScrollOverflow } from '../../utils/use-scroll-overflow.js';
 import type { CodeEditorWrap } from '../code-editor/code-editor.js';
@@ -124,7 +124,7 @@ export function CodeBlockActions({ className, ...rest }: CodeBlockActionsProps) 
 
 /** Copies `value`, as the data block's Copy button does. */
 export function CodeBlockCopyButton({ label, className, ...rest }: CodeBlockCopyButtonProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <CopyButton
       {...rest}

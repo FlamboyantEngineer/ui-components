@@ -3,7 +3,7 @@
 import { type ReactNode, useRef } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps, Size, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
@@ -155,7 +155,7 @@ function CountBadge({
   'aria-label': ariaLabel,
   ...rest
 }: BadgeCountProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const exact = normalizeCount(count);
   if (exact === undefined || (!showZero && exact === 0 && !more)) return null;

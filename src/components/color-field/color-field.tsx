@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { type Color, ColorPicker, DialogTrigger } from '../../primitives/index.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { ColorSwatch } from '../color-swatch/color-swatch.js';
@@ -228,7 +228,7 @@ export function ColorField({
   enterKeyHint,
   ...props
 }: ColorFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const check = createColorCheck(strings.colorUnreadable);
   const { state, field } = useFieldControl(props, { initialValue: null, emptyValue: null, check });
   const [shownFormat, setFormat] = useControllableState(format, defaultFormat, onFormatChange);

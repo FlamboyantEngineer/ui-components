@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Link } from '../link/link.js';
@@ -36,7 +36,7 @@ const slotClass = hooks.slotClass;
  * is not safe to open (`isSafeUrl`), opens its card on press instead.
  */
 export function ChatCitation({ ref, source, index, className, id, ...rest }: ChatCitationProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [isOpen, setOpen] = useState(false);
   const href = toSafeSourceUrl(source.url);
   const rootProps = { ...hooks.root({ className, props: rest }), id };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { Button as AriaButton, Input, TextField } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -92,7 +92,7 @@ export function ColorEntry({
   textInput,
   pickerIssue,
 }: ColorEntryProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const alphaId = useId();
   const { spellCheck, ...typing } = textInput;
   const aria = toAriaControlProps(control);

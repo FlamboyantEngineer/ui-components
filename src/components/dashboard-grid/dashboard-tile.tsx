@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useMemo, useRef } from 'react';
 import { DragHandleGlyph, ResizeGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/focus-target.js';
 import {
   dashboardGridHooks as hooks,
@@ -42,7 +42,7 @@ function TileHandle({
   minColumnSpan,
   minRowSpan,
 }: TileHandleProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const moveProps = useTileMove({
     item: grid.item,
     kind,

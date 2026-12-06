@@ -4,7 +4,7 @@ import { type RefObject, startTransition, useEffect, useMemo, useRef, useState }
 import { useNow } from '../../core/clock.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
@@ -150,7 +150,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   // The list is built in a transition when the trigger is pointed at or focused, ahead of the open.
   usePrepareOnIntent(triggerRef, isOpened, setOpened);
   const options = useZoneOptions(props, isOpened || props.isOpen === true);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit

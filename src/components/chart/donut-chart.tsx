@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
@@ -60,7 +60,7 @@ function DonutPlot({
   segments: readonly DonutChartSegment[];
   formats: DonutFormats;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { slices, total } = geometry;
   const points = useChartPoints(slices.map(({ key, index }) => ({ key, index, series: 0 })));
   const active = slices.find((slice) => slice.key === points.activeKey);
@@ -137,7 +137,7 @@ export function DonutChart({
   className,
   ...rest
 }: DonutChartProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const formats = {
     value: useNumberFormatter(formatOptions),
     share: useNumberFormatter(shareFormat),

@@ -4,7 +4,7 @@
 // below it (specs/ANNOTATION-LAYER.md, UIC-ANNOTATION-LAYER-2.5).
 
 import { type KeyboardEvent, type ReactNode, type Ref, useId } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { Annotation } from './anchor-geometry.js';
 import { annotationLayerHooks as hooks } from './annotation-hooks.js';
 import { useEntryActivation } from './margin-focus.js';
@@ -65,7 +65,7 @@ export function AnnotationMarkerEntry({
   onFocus,
   onMarkerKeyDown,
 }: AnnotationMarkerEntryProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const cardId = useId();
   const activation = useEntryActivation(onFocus);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

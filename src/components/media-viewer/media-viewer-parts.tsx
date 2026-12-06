@@ -4,7 +4,7 @@ import { type ReactNode, useRef } from 'react';
 import { DownloadGlyph, RotateGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -80,7 +80,7 @@ interface MediaHeaderActionsProps {
 /** The header's position, zoom and rotate controls for an image, and the Download link. */
 export function MediaHeaderActions(props: MediaHeaderActionsProps) {
   const { item, position, count, zoom } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       {count > 1 ? (
@@ -132,7 +132,7 @@ export function MediaThumbnails({
   current: Key;
   onSelect: (key: Key) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const stripRef = useRef<HTMLDivElement>(null);
   // The vertical wheel scrolls the strip sideways, and the page stays put while it overflows.
   useScrollStripOverflow(stripRef);

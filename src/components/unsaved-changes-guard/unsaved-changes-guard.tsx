@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { AlertDialog } from '../dialog/dialog.js';
 import {
   createUnsavedChangesStore,
@@ -214,7 +214,7 @@ function resolveLeaveActions({
   leaveAfter,
 }: {
   canSave: boolean;
-  strings: ReturnType<typeof useUiStrings>;
+  strings: ReturnType<typeof useStrings>;
   leaveAfter: (action: LeaveAction) => (close: () => void) => Promise<void>;
 }) {
   return {
@@ -242,7 +242,7 @@ function LeaveConfirmation({
   className,
   ...rest
 }: LeaveConfirmationProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [held, setHeld] = useState<UnsavedChangesSummary | null>(null);
   const { canSave, labels } = held ?? summary;
   const afterCommit = useAfterCommit();

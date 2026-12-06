@@ -12,7 +12,7 @@ import {
   useState,
 } from 'react';
 import type { Orientation } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { isFocused } from '../../utils/focus-target.js';
@@ -168,7 +168,7 @@ function useThumbDrag(thumb: ThumbProps, travel: number) {
 
 function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
   const { orientation, viewport, viewportId, track, page, max, value, rtl } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const thumb = useFocusHandback(viewport, onFocusChange);
   useThumbWheel(thumb, { viewport, page, rtl });
   const vertical = orientation === 'vertical';

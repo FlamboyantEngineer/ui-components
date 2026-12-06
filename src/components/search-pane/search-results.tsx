@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ListBox, ListBoxItem, type Selection, useLocale } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -65,7 +65,7 @@ function scrollIntoNearestView(element: HTMLElement | null): void {
 }
 
 function SearchResultRow({ result, isReadOnly, isCurrent, onActivate }: SearchResultRowProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const { source, start, end } = result;
   const snippet = useMemo(
@@ -146,7 +146,7 @@ export function SearchResults({
   isReplaceMode,
   maxMounted = defaultPageSize,
 }: SearchResultsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const size = Number.isFinite(maxMounted) ? Math.max(1, Math.floor(maxMounted)) : defaultPageSize;
   const { first, last, showEarlier, showLater } = useResultWindow(results, currentIndex, size);
   const listRef = useRef<HTMLDivElement>(null);

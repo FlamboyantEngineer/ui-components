@@ -1,5 +1,5 @@
 import type { Key } from '../core/props.js';
-import type { PersistCodec } from '../core/provider.js';
+import type { PersistentStateCodec } from '../core/provider.js';
 import { isKey } from './is-key.js';
 
 /**
@@ -12,7 +12,7 @@ export function createJsonCodec<T>(
   read: (value: unknown) => T,
   // oxlint-disable-next-line quality/no-unknown-returns -- the written value goes straight to JSON.stringify, which takes any value
   write: (value: T) => unknown = (value) => value,
-): PersistCodec<T> {
+): PersistentStateCodec<T> {
   return {
     parse: (raw) => read(JSON.parse(raw)),
     stringify: (value) => JSON.stringify(write(value)),
@@ -23,7 +23,9 @@ export function createJsonCodec<T>(
  * A codec for a stored list every entry of which passes `isEntry`. One entry that does not
  * refuses the whole list, so the persisted state falls back to its default rather than a part.
  */
-export function createListCodec<T>(isEntry: (value: unknown) => value is T): PersistCodec<T[]> {
+export function createListCodec<T>(
+  isEntry: (value: unknown) => value is T,
+): PersistentStateCodec<T[]> {
   return createJsonCodec((value): T[] => {
     if (!Array.isArray(value) || !value.every(isEntry)) throw new TypeError('Not a stored list');
     return value;
@@ -50,4 +52,4 @@ export const numberCodec = createJsonCodec((value): number => {
 });
 
 /** A stored list of collection keys; numbers and strings stay distinct. */
-export const keyListCodec: PersistCodec<Key[]> = createListCodec(isKey);
+export const keyListCodec: PersistentStateCodec<Key[]> = createListCodec(isKey);

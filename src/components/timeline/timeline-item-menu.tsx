@@ -5,7 +5,7 @@
 
 import type { KeyboardEvent, Ref } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useItemContextMenu } from '../context-menu/context-menu.js';
 import type { MenuEntry } from '../menu/menu.js';
 import type { TimelineItem } from './timeline-geometry.js';
@@ -32,7 +32,7 @@ export function useItemMenu(
     ref?: Ref<HTMLElement> | undefined;
   },
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { entries, onAction } = options;
   const listed = typeof entries === 'function' ? entries(item) : (entries ?? []);
   const { targetProps, menu } = useItemContextMenu({

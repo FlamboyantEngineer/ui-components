@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Field,
   type FieldControlProps,
@@ -167,7 +167,7 @@ export function FileField(all: FileFieldProps) {
   const { allowsMultiple: _multiple, maxFiles: _maxFiles, ...fieldProps } = props;
   const allowsMultiple = Boolean(all.allowsMultiple || rules.acceptDirectory);
   const maxFiles = all.maxFiles ?? (allowsMultiple ? undefined : 1);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { state, field, rest } = useFieldControl(
     { ...fieldProps, isPending: Boolean(props.isPending) || uploads.some(isUploading) },
     { initialValue: [], emptyValue: [] },

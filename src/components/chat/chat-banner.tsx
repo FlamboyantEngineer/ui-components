@@ -1,7 +1,7 @@
 'use client';
 
 import { CloseGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { ChatQuote, type ChatQuoteData } from '../chat-transcript/chat-transcript.js';
 import type { ChatComposerProps } from './chat-composer.js';
@@ -19,7 +19,7 @@ interface BannerContent {
 export function useBanner(
   props: Pick<ChatComposerProps, 'state' | 'messages' | 'participants'>,
 ): BannerContent | undefined {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { state, messages, participants } = props;
   if (state.editing) {
     const isQueued = state.editing.kind === 'queued';
@@ -36,7 +36,7 @@ export function useBanner(
 }
 
 export function ComposerBanner({ id, banner }: { id: string; banner: BannerContent }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       <div id={id} {...hooks.slot('banner')}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import {
   Field,
@@ -86,7 +86,7 @@ export function PinInput({
   onComplete,
   ...props
 }: PinInputProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { state, field, rest } = useFieldControl(props, {
     initialValue: '',
     emptyValue: '',

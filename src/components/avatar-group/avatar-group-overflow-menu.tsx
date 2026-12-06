@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import type { KeyedValue } from '../../utils/stable-keys.js';
 import { type AvatarProps, getDisplayName, splitAvatarIdentity } from '../avatar/avatar.js';
@@ -28,7 +28,7 @@ export function AvatarGroupOverflowMenu({
   colorCount,
   onAction,
 }: AvatarGroupOverflowMenuProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const ids = new Map(hidden.map(({ key, value }) => [key, value.id]));
   return (
     <MenuTrigger>
