@@ -76,6 +76,11 @@ describe('Tree filtering', () => {
     rerender(<FoodTree filterText="pear" />);
     expect(rowNames()).toEqual(['Fruit', 'Pear', 'Conference pear']);
 
+    // Case and accents are ignored, in the filter and in the marks alike.
+    rerender(<FoodTree filterText="KÁLE" />);
+    expect(rowNames()).toEqual(['Vegetables', 'Kale']);
+    expect(row('Kale').querySelector('mark')).toHaveTextContent('Kale');
+
     rerender(<FoodTree filterText="  " />);
     expect(rowNames()).toEqual(['Fruit', 'Vegetables', 'Nuts']);
     expect(container.querySelector('mark')).toBeNull();

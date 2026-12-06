@@ -1,6 +1,7 @@
 'use client';
 
 import { FilterGlyph } from '../../core/glyphs.js';
+import type { NumberBounds } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import {
   CheckboxContext,
@@ -16,11 +17,7 @@ import { type DateRangeValue, DateTimeField } from '../date-time-field/date-time
 import { Dialog } from '../dialog/dialog.js';
 import { NumberField } from '../number-field/number-field.js';
 import { TextField } from '../text-field/text-field.js';
-import {
-  listFilterOptions,
-  type TableColumnFilterValue,
-  type TableNumberRange,
-} from './table-filters.js';
+import { listFilterOptions, type TableColumnFilterValue } from './table-filters.js';
 import { tableHooks as hooks } from './table-hooks.js';
 import type { TableColumn, TableRow } from './table-rows.js';
 import type { TableChildRows } from './table-tree.js';
@@ -41,7 +38,7 @@ interface TableColumnFilterProps<T extends TableRow> {
 
 function isRange(
   value: TableColumnFilterValue | undefined,
-): value is TableNumberRange | DateRangeValue {
+): value is NumberBounds | DateRangeValue {
   return typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -50,7 +47,7 @@ function isTextList(value: TableColumnFilterValue | undefined): value is readonl
   return Array.isArray(value);
 }
 
-function toRange(value: TableColumnFilterValue | undefined): TableNumberRange {
+function toRange(value: TableColumnFilterValue | undefined): NumberBounds {
   return isRange(value) && !('start' in value) ? value : {};
 }
 

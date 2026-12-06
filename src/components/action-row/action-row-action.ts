@@ -33,6 +33,11 @@ export interface ActionRowAction
    * instead of calling `onPress`, and the menu owns its popup attributes.
    */
   items?: readonly MenuEntry[] | undefined;
+  /**
+   * With `overflow="menu"`, actions with a lower priority leave the row first; actions of the same
+   * priority leave from the end. Defaults to 0.
+   */
+  priority?: number | undefined;
   /** Called with the id of the menu item chosen. */
   onAction?: MenuProps['onAction'];
 }

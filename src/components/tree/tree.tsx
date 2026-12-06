@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, useContext, useImperativeHandle, useState } from 'react';
+import { type ReactNode, type Ref, useContext, useImperativeHandle, useState } from 'react';
 import {
   ListLayout,
   Tree as AriaTree,
@@ -61,6 +61,21 @@ function useCarriedTree(mode: string) {
   return useMergedRefs(
     useCarriedFocus<HTMLDivElement>(mode),
     useCarriedScroll<HTMLDivElement>(mode),
+  );
+}
+
+/** Marks the filter's terms in the rows, accents ignored as the filter ignores them. */
+function TreeTextMatch({
+  filterText,
+  children,
+}: {
+  filterText?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <TextMatchProvider query={filterText} ignoreAccents isInherited={filterText === undefined}>
+      {children}
+    </TextMatchProvider>
   );
 }
 
@@ -136,11 +151,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     </AriaTree>
   );
   // Always drawn, so a filter starting or ending keeps the tree mounted; without one it passes through.
-  const matched = (
-    <TextMatchProvider query={props.filterText} isInherited={props.filterText === undefined}>
-      {tree}
-    </TextMatchProvider>
-  );
+  const matched = <TreeTextMatch filterText={props.filterText}>{tree}</TreeTextMatch>;
   if (root.rowHeight === null) return matched;
   return (
     <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight, root.data)}>

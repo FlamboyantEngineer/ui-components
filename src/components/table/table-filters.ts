@@ -1,3 +1,4 @@
+import type { NumberBounds } from '../../core/props.js';
 import { isDate } from '../../utils/is-date.js';
 import { toLocalDay } from '../../utils/local-day.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
@@ -24,17 +25,11 @@ import {
 export type TableColumnFilter =
   { type: 'text' | 'number' | 'date' } | { type: 'set'; options?: readonly string[] | undefined };
 
-/** A range a `number` column filter keeps; either bound may be open. */
-export interface TableNumberRange {
-  min?: number | null | undefined;
-  max?: number | null | undefined;
-}
-
 /**
- * One column's filter value: the text of a `text` filter, a `TableNumberRange`, a range of
+ * One column's filter value: the text of a `text` filter, a `NumberBounds`, a range of
  * `YYYY-MM-DD` dates, or the ticked values of a `set` filter.
  */
-export type TableColumnFilterValue = string | TableNumberRange | DateRangeValue | readonly string[];
+export type TableColumnFilterValue = string | NumberBounds | DateRangeValue | readonly string[];
 
 /** Everything that filters a table: the search query and each filtered column's value. */
 export interface TableFilter {
@@ -52,7 +47,7 @@ const isoDay = /^\d{4}-\d{2}-\d{2}/;
 /** Folded row texts by the columns array they were read from, then by row. */
 const foldedRowTexts = new WeakMap<readonly object[], WeakMap<object, string>>();
 
-function isNumberRange(value: TableColumnFilterValue): value is TableNumberRange {
+function isNumberRange(value: TableColumnFilterValue): value is NumberBounds {
   return typeof value === 'object' && !Array.isArray(value) && !('start' in value);
 }
 
@@ -73,12 +68,16 @@ function toDay(value: TableCellValue): string | null {
   return typeof value === 'string' && isoDay.test(value) ? value.slice(0, 10) : null;
 }
 
+/** Collection filters match text without case or accents, as every filter in the library does. */
+const foldAccents = { ignoreAccents: true };
+
 function testText(text: string): CellTest {
-  const needle = normalizeMatchText(text.trim());
-  return (value) => isTextValue(value) && normalizeMatchText(String(value)).includes(needle);
+  const needle = normalizeMatchText(text.trim(), foldAccents);
+  return (value) =>
+    isTextValue(value) && normalizeMatchText(String(value), foldAccents).includes(needle);
 }
 
-function testNumber({ min, max }: TableNumberRange): CellTest {
+function testNumber({ min, max }: NumberBounds): CellTest {
   return (value) =>
     typeof value === 'number' && (!isBound(min) || value >= min) && (!isBound(max) || value <= max);
 }
@@ -134,7 +133,7 @@ function readFoldedRowText<T extends TableRow>(row: T, columns: readonly FilterC
   }
   let text = texts.get(row);
   if (text === undefined) {
-    text = normalizeMatchText(getRowText(row, columns));
+    text = normalizeMatchText(getRowText(row, columns), foldAccents);
     texts.set(row, text);
   }
   return text;
@@ -148,14 +147,14 @@ export function createRowMatcher<T extends TableRow>(
   columns: readonly FilterColumn<T>[],
   filter: TableFilter,
 ): ((row: T) => boolean) | null {
-  const terms = splitMatchTerms(filter.query ?? '');
+  const terms = splitMatchTerms(filter.query ?? '', foldAccents);
   const tests = Object.entries(filter.columns ?? {}).flatMap(([id, value]) => {
     const column = columns.find((candidate) => candidate.id === id);
     const test = createCellTest(value);
     return column && test ? [{ column, test }] : [];
   });
   if (terms.length === 0 && tests.length === 0) return null;
-  const matchesTerms = createFoldedTermsTest(terms);
+  const matchesTerms = createFoldedTermsTest(terms, foldAccents);
   return (row) => {
     return (
       (terms.length === 0 || matchesTerms(readFoldedRowText(row, columns))) &&

@@ -108,6 +108,9 @@ function recordChoices(
   return { text: choices.text, expanded, collapsed };
 }
 
+/** The filter matches text without case or accents, as every filter in the library does. */
+const foldAccents = { ignoreAccents: true };
+
 /**
  * The tree as `filterText` filters it. While it is not blank, the rows whose text value matches
  * show, with their ancestors (expanded) and their descendants; expanding and collapsing then
@@ -121,11 +124,11 @@ export function useTreeFilter<T extends TreeItemData>(
   const isFiltering = filterText.trim() !== '';
   const result = useMemo(() => {
     if (!isFiltering) return null;
-    const matches = createFoldedTermsTest(splitMatchTerms(filterText));
+    const matches = createFoldedTermsTest(splitMatchTerms(filterText, foldAccents), foldAccents);
     const context: FilterContext<T> = {
       isMatch(item) {
         const text = getTextValue(item);
-        return filter ? filter(text, filterText) : matches(normalizeMatchText(text));
+        return filter ? filter(text, filterText) : matches(normalizeMatchText(text, foldAccents));
       },
       getChildren,
       children: new Map(),

@@ -89,6 +89,18 @@ describe('filter matching', () => {
     expect(test('pages', 'at-least', 300)(299)).toBe(false);
     const between = test('pages', 'between', { min: 100, max: 200 });
     expect([99, 100, 200, 201].map(between)).toEqual([false, true, true, false]);
+    // A one-sided range keeps every value on its side of its one end.
+    expect([-5, 99, 100, 1e6].map(test('pages', 'between', { min: 100 }))).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    expect([-5, 200, 201].map(test('pages', 'between', { min: null, max: 200 }))).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it('UIC-FILTER-BAR-3.1 reads numeric text records as numbers', () => {

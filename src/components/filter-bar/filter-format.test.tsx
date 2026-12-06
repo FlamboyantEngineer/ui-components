@@ -51,7 +51,9 @@ const cases: Array<[FilterCondition, string]> = [
   ],
   [{ field: 'available', operator: 'equals', value: false }, 'Available is False'],
   [{ field: 'genre', operator: 'empty', value: null }, 'Genre is empty'],
-  [{ field: 'pages', operator: 'between', value: { min: 2, max: null } }, 'Pages is between'],
+  [{ field: 'pages', operator: 'between', value: { min: 2, max: null } }, 'Pages is at least 2'],
+  [{ field: 'pages', operator: 'between', value: { max: 5 } }, 'Pages is at most 5'],
+  [{ field: 'pages', operator: 'between', value: { min: null, max: null } }, 'Pages is between'],
 ];
 
 describe('filter condition text', () => {

@@ -1,5 +1,6 @@
 // The filter model shared by the filter bar and the condition builder: fields, operators, values.
 
+import type { NumberBounds } from '../../core/props.js';
 import type { FilterOperator } from '../../core/strings/query.js';
 import { parseIsoDate } from '../../primitives/date-values.js';
 import type { DateRangeValue } from '../date-time-field/date-time-field.js';
@@ -30,18 +31,12 @@ export interface FilterField {
   options?: readonly FilterOption[] | undefined;
 }
 
-/** A `between` range of numbers. */
-export interface FilterNumberRange {
-  min: number | null;
-  max: number | null;
-}
-
 /**
  * A condition's value: text, a number, a `YYYY-MM-DD` date, a boolean, a list of option values, a
  * range of numbers or dates, or `null` for an operator that takes none.
  */
 export type FilterValue =
-  string | number | boolean | readonly string[] | FilterNumberRange | DateRangeValue | null;
+  string | number | boolean | readonly string[] | NumberBounds | DateRangeValue | null;
 
 /** One condition on one field, as plain data. */
 export interface FilterCondition {
@@ -134,8 +129,8 @@ function isNumber(value: unknown): value is number {
 }
 
 /** Whether a value is a range of numbers. */
-export function isNumberRange(value: FilterValue): value is FilterNumberRange {
-  return typeof value === 'object' && value !== null && 'min' in value && 'max' in value;
+export function isNumberRange(value: FilterValue): value is NumberBounds {
+  return typeof value === 'object' && value !== null && ('min' in value || 'max' in value);
 }
 
 /** Whether a value is a range of dates. */
@@ -152,9 +147,11 @@ const completeValueTests: Readonly<Record<FilterValueKind, (value: FilterValue) 
   none: () => true,
   text: (value) => typeof value === 'string' && value.trim() !== '',
   number: isNumber,
-  // A range needs both ends, in order: an inverted range would match nothing.
+  // A range needs one end; with both they are in order, as an inverted range would match nothing.
   'number-range': (value) =>
-    isNumberRange(value) && isNumber(value.min) && isNumber(value.max) && value.min <= value.max,
+    isNumberRange(value) &&
+    (isNumber(value.min) || isNumber(value.max)) &&
+    !(isNumber(value.min) && isNumber(value.max) && value.min > value.max),
   date: isDay,
   'date-range': (value) =>
     isDateRange(value) && isDay(value.start) && isDay(value.end) && value.start <= value.end,

@@ -23,7 +23,13 @@ class FakeObserver implements ResizeObserver {
   }
 }
 
-function List({ room, items = fruit, collapseFrom }: { room: number } & Partial<Props>) {
+function List({
+  room,
+  items = fruit,
+  collapseFrom,
+  getPriority,
+  minVisible,
+}: { room: number } & Partial<Props>) {
   return (
     <OverflowList
       data-room={room}
@@ -32,13 +38,20 @@ function List({ room, items = fruit, collapseFrom }: { room: number } & Partial<
       items={items}
       getKey={(item) => item}
       collapseFrom={collapseFrom}
+      getPriority={getPriority}
+      minVisible={minVisible}
       renderItem={(item, index) => <span data-index={index}>{item}</span>}
       renderOverflow={(hidden) => <button type="button">+{hidden.length}</button>}
     />
   );
 }
 
-type Props = { items: readonly string[]; collapseFrom: 'start' | 'end' };
+type Props = {
+  items: readonly string[];
+  collapseFrom: 'start' | 'end';
+  getPriority: (item: string) => number;
+  minVisible: number;
+};
 
 function shownItems(): string[] {
   return Array.from(
@@ -123,6 +136,23 @@ describe('OverflowList', () => {
     expect(root.firstElementChild).toHaveClass('ui-overflow-list__overflow');
     expect(screen.getByText('Cherry')).toHaveAttribute('data-index', '2');
     expect(screen.getByRole('button')).toHaveTextContent('+2');
+  });
+
+  it('UIC-OVERFLOW-LIST-1.5 keeps the highest priorities, in order, with their own positions', () => {
+    render(
+      <List room={120} getPriority={(item) => (item === 'Cherry' || item === 'Fig' ? 1 : 0)} />,
+    );
+    // Cherry (60) and Fig (30) outrank Apple and fit beside "+2" (20).
+    expect(shownItems()).toEqual(['Cherry', 'Fig']);
+    expect(screen.getByText('Cherry')).toHaveAttribute('data-index', '2');
+    expect(screen.getByText('Fig')).toHaveAttribute('data-index', '3');
+    expect(screen.getByRole('button')).toHaveTextContent('+2');
+  });
+
+  it('UIC-OVERFLOW-LIST-1.5 keeps minVisible items however little room there is', () => {
+    render(<List room={10} minVisible={1} />);
+    expect(shownItems()).toEqual(['Apple']);
+    expect(screen.getByRole('button')).toHaveTextContent('+3');
   });
 
   it('UIC-OVERFLOW-LIST-1.3 solves again when the room changes', () => {

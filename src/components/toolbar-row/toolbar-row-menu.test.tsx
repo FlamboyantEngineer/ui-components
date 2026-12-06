@@ -21,6 +21,8 @@ function stubWidths(width: () => number, itemWidth?: number) {
   });
 }
 
+const pressNothing = () => undefined;
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -37,8 +39,8 @@ describe('ToolbarRow overflow menu', () => {
         aria-label="Format"
         overflow="scroll"
         items={[
-          { id: 'bold', label: 'Bold' },
-          { id: 'italic', label: 'Italic' },
+          { id: 'bold', label: 'Bold', onPress: pressNothing },
+          { id: 'italic', label: 'Italic', onPress: pressNothing },
         ]}
         renderItem={(item) => <button type="button">{item.label}</button>}
       />,
@@ -52,8 +54,8 @@ describe('ToolbarRow overflow menu', () => {
   it('UIC-TOOLBAR-ROW-2.1 keeps each tool when numeric and text ids reorder', async () => {
     const user = userEvent.setup();
     const items = [
-      { id: 1, label: 'Numeric tool' },
-      { id: '1', label: 'Text tool' },
+      { id: 1, label: 'Numeric tool', onPress: pressNothing },
+      { id: '1', label: 'Text tool', onPress: pressNothing },
     ];
     const renderItem = (item: (typeof items)[number]) => (
       <input aria-label={item.label} defaultValue={item.label} />
@@ -80,7 +82,7 @@ describe('ToolbarRow overflow menu', () => {
         aria-label="Format"
         overflow="menu"
         orientation="vertical"
-        items={[{ id: 'bold', label: 'Bold' }]}
+        items={[{ id: 'bold', label: 'Bold', onPress: pressNothing }]}
         renderItem={(item) => <button type="button">{item.label}</button>}
       />,
     );
@@ -97,11 +99,11 @@ describe('ToolbarRow overflow menu', () => {
         aria-label="Format"
         overflow="menu"
         items={[
-          { id: 'bold', label: 'Bold' },
-          { id: 'italic', label: 'Italic' },
-          { id: 'underline', label: 'Underline' },
-          { id: 'link', label: 'Link', icon: CopyGlyph, priority: 1, onAction: onLink },
-          { id: 'clear', label: 'Clear', isDisabled: true },
+          { id: 'bold', label: 'Bold', onPress: pressNothing },
+          { id: 'italic', label: 'Italic', onPress: pressNothing },
+          { id: 'underline', label: 'Underline', onPress: pressNothing },
+          { id: 'link', label: 'Link', icon: CopyGlyph, priority: 1, onPress: onLink },
+          { id: 'clear', label: 'Clear', isDisabled: true, onPress: pressNothing },
         ]}
         renderItem={(item) => <button type="button">{item.label}</button>}
       />,
@@ -141,8 +143,8 @@ describe('ToolbarRow overflow menu', () => {
         aria-label="Format"
         overflow="menu"
         items={[
-          { id: 'bold', label: 'Bold' },
-          { id: 'link', label: 'Link', onAction: onLink },
+          { id: 'bold', label: 'Bold', onPress: pressNothing },
+          { id: 'link', label: 'Link', onPress: onLink },
         ]}
         renderItem={(item) => <button type="button">{item.label}</button>}
       />,
@@ -157,9 +159,9 @@ describe('ToolbarRow overflow menu', () => {
     let width = 400;
     stubWidths(() => width, 50);
     const items = [
-      { id: 'search', label: 'Search' },
-      { id: 'tag', label: 'Tag' },
-      { id: 2, label: 'Two' },
+      { id: 'search', label: 'Search', onPress: pressNothing },
+      { id: 'tag', label: 'Tag', onPress: pressNothing },
+      { id: 2, label: 'Two', onPress: pressNothing },
     ];
     const row = (props: { overflow: ToolbarRowOverflow; showScrollButtons?: boolean }) => (
       <ToolbarRow aria-label="Tools" items={items} renderItem={draw} {...props} />

@@ -1,7 +1,9 @@
 'use client';
 
+import type { NumberBounds } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
+import type { FilterOperator } from '../../core/strings/query.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import { formatDateValue } from '../date-time-field/date-time-field.js';
 import {
@@ -57,9 +59,7 @@ function formatValue(condition: FilterCondition, field: FilterField, context: Fo
     case 'number':
       return formatNumber(value, number);
     case 'number-range':
-      return isNumberRange(value)
-        ? strings.filterRange(number.format(value.min ?? 0), number.format(value.max ?? 0))
-        : '';
+      return isNumberRange(value) ? formatNumberRange(value, context) : '';
     case 'date':
       return formatDate(value, context);
     case 'date-range':
@@ -75,6 +75,23 @@ function formatValue(condition: FilterCondition, field: FilterField, context: Fo
   }
 }
 
+/** A range with both ends reads `2 and 5`; a one-sided one reads its one end, after `toShownOperator`. */
+function formatNumberRange({ min, max }: NumberBounds, { strings, number }: FormatContext) {
+  if (typeof min === 'number' && typeof max === 'number') {
+    return strings.filterRange(number.format(min), number.format(max));
+  }
+  const bound = typeof min === 'number' ? min : max;
+  return typeof bound === 'number' ? number.format(bound) : '';
+}
+
+/** A one-sided range of numbers reads as the comparison it makes: `is at least 2`, `is at most 5`. */
+function toShownOperator({ operator, value }: FilterCondition): FilterOperator {
+  if (operator !== 'between' || !isNumberRange(value)) return operator;
+  const hasMin = typeof value.min === 'number';
+  if (hasMin === (typeof value.max === 'number')) return operator;
+  return hasMin ? 'at-least' : 'at-most';
+}
+
 /** Reads a condition as text, in the provider's locale and strings: `Status`, `is any of`, `Open`. */
 export function useFilterConditionText(): (
   condition: FilterCondition,
@@ -85,7 +102,7 @@ export function useFilterConditionText(): (
   const number = useNumberFormatter();
   return (condition, field) => ({
     field: field.label,
-    operator: strings.filterOperator(condition.operator),
+    operator: strings.filterOperator(toShownOperator(condition)),
     value: isFilterConditionComplete(condition, field)
       ? formatValue(condition, field, { strings, locale, number })
       : '',

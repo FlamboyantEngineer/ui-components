@@ -174,7 +174,9 @@ describe('filter model', () => {
     expect(complete(number, 'equals', null)).toBe(false);
     expect(complete(number, 'equals', Number.NaN)).toBe(false);
     expect(complete(number, 'equals', 0)).toBe(true);
-    expect(complete(number, 'between', { min: 1, max: null })).toBe(false);
+    expect(complete(number, 'between', { min: 1, max: null })).toBe(true);
+    expect(complete(number, 'between', { max: 4 })).toBe(true);
+    expect(complete(number, 'between', { min: null, max: null })).toBe(false);
     expect(complete(number, 'between', { min: 1, max: 4 })).toBe(true);
     expect(complete(date, 'after', '')).toBe(false);
     expect(complete(date, 'after', '2024-01-02')).toBe(true);

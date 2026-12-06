@@ -79,6 +79,24 @@ function FruitRow({ collapseFrom }: { collapseFrom: 'start' | 'end' }) {
   );
 }
 
+/** Fig is the favourite: it outranks the others, so it is the last to leave, and one fruit always stays. */
+function FavouriteRow() {
+  return (
+    <Frame width={widths.narrow}>
+      <OverflowList
+        role="group"
+        aria-label="Fruit with a favourite"
+        items={fruit}
+        getKey={(name) => name}
+        getPriority={(name) => (name === 'Fig' ? 1 : 0)}
+        minVisible={1}
+        renderItem={(name, index) => <Badge data-lab-position={index}>{name}</Badge>}
+        renderOverflow={(hidden) => <MoreFruit hidden={hidden} />}
+      />
+    </Frame>
+  );
+}
+
 function ResizableRow() {
   const [width, setWidth] = useState(300);
   return (
@@ -170,6 +188,12 @@ mountLab(
           </ScaledFrame>
         )}
       />
+    </LabSection>
+    <LabSection
+      title="Priorities"
+      description="OverflowList passes getPriority and minVisible to its measurement. Fig has the higher priority, so in the 160 pixel frame it stays while fruit before it leave, and minVisible keeps at least one fruit; renderItem still receives each fruit's own position (Fig is 5)."
+    >
+      <FavouriteRow />
     </LabSection>
     <LabSection
       title="Resizing"

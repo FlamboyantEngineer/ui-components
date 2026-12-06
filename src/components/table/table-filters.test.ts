@@ -45,7 +45,7 @@ describe('table filter helpers', () => {
     expect(ids(filterTableRows(fruit, columns, { columns: { weight: '' } }))).toEqual(ids(fruit));
   });
 
-  it('UIC-TABLE-2.9 matches text and query terms whatever their composition and case', () => {
+  it('UIC-TABLE-2.9 matches text and query terms whatever their composition, case and accents', () => {
     const spelled: Fruit[] = [
       { id: 'nfd', name: 'Cre\u0300me brule\u0301e', color: 'Gold', weight: 1, picked: 'soon' },
       { id: 'sharp', name: 'STRAẞE', color: 'Grey', weight: 2, picked: 'soon' },
@@ -53,8 +53,9 @@ describe('table filter helpers', () => {
     const matching = (filter: Parameters<typeof filterTableRows>[2]) =>
       ids(filterTableRows(spelled, columns, filter));
     expect(matching({ columns: { name: 'CRÈME' } })).toEqual(['nfd']);
-    expect(matching({ query: 'brûlée crème' })).toEqual([]);
-    expect(matching({ query: 'brulée crème' })).toEqual(['nfd']);
+    expect(matching({ query: 'brûlée crème' })).toEqual(['nfd']);
+    expect(matching({ query: 'brulee creme' })).toEqual(['nfd']);
+    expect(matching({ columns: { name: 'creme' } })).toEqual(['nfd']);
     expect(matching({ columns: { name: 'straße' } })).toEqual(['sharp']);
     expect(matching({ query: 'straße' })).toEqual(['sharp']);
   });
