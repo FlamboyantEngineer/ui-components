@@ -164,6 +164,34 @@ describe('package manifest', () => {
     ).toEqual(['react', 'react-dom']);
   });
 
+  it('UIC-PRIMITIVES-2.4 exports entry points by rule, each name from one entry', () => {
+    const secondary = Object.keys(manifest.exports).filter((key) =>
+      /^\.\/[a-z-]+\/[a-z-]+$/.test(key),
+    );
+    expect(
+      secondary.filter((key) => !key.startsWith('./chat/') && !key.startsWith('./tooling/')),
+    ).toEqual([
+      './button/group',
+      './chart/sparkline',
+      './text-diff/inline',
+      './select-field/composed',
+      './scroll-region/overview',
+    ]);
+    expect(manifest.exports['./utils']).toEqual({
+      types: './dist/utils/index.d.ts',
+      import: './dist/utils/index.js',
+      default: './dist/utils/index.js',
+    });
+    const root = readFileSync(join(process.cwd(), 'src/index.ts'), 'utf8');
+    // The root re-exports folder indexes only, and the chat parts, whose folder needs optional peers.
+    const modules = [...root.matchAll(/from '\.\/components\/([^']+)'/g)].map((match) => match[1]);
+    expect(
+      modules.filter((path) => !path?.endsWith('/index.js') && !path?.startsWith('chat/')),
+    ).toEqual([]);
+    const core = readFileSync(join(process.cwd(), 'src/core/index.ts'), 'utf8');
+    expect(core).not.toContain("'../utils/");
+  });
+
   it('UIC-TESTING-1.1 exports the testing helpers with optional Testing Library peers', () => {
     expect(manifest.exports['./testing']).toEqual({
       types: './dist/testing/index.d.ts',

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { type RemoteSearch, useRemoteSearch } from '../../utils/use-remote-search.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -55,7 +55,7 @@ export function AssetPicker({
   ref,
   ...rest
 }: AssetPickerProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const search = useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay });
   useSearchAgainWith(load, search);
   const [choice, choose] = useState<AssetPickerItem | null>(null);

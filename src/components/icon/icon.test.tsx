@@ -45,7 +45,7 @@ describe('Icon', () => {
     expect(screen.getByLabelText('Custom glyph').parentElement).toHaveClass('ui-icon');
     expect(container.querySelector('.ui-icon__glyph')).toBeNull();
     rerender(
-      <UiProvider icons={{ check: Dot }}>
+      <UiProvider glyphs={{ check: Dot }}>
         <Icon icon={CheckGlyph} />
       </UiProvider>,
     );
@@ -77,7 +77,7 @@ describe('Icon', () => {
 
   it('UIC-ICON-1.1 can explicitly select the built-in default in provider overrides', () => {
     const { container } = render(
-      <UiProvider icons={{ close: CloseGlyph }}>
+      <UiProvider glyphs={{ close: CloseGlyph }}>
         <Icon icon={CloseGlyph} />
       </UiProvider>,
     );

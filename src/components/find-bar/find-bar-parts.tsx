@@ -3,7 +3,7 @@
 import type { KeyboardEvent } from 'react';
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { Button } from '../button/button.js';
@@ -24,7 +24,7 @@ export function FindBarOptions({
   selected: Iterable<Key>;
   setSelected: (keys: Iterable<Key>) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <DropdownMenu
       className={hooks.slotClass('options')}
@@ -68,7 +68,7 @@ export function FindBarReplace({
   replacement: string;
   setReplacement: (replacement: string) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const canReplace = hasMatches && !isReplaceDisabled;
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // The Enter that confirms a text composition replaces nothing.

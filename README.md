@@ -49,11 +49,11 @@ import { PlusGlyph } from '@flamboyantengineer/ui-components/core';
 
 Icons accept imported components or rendered elements. Built-in glyph components honor `UiProvider` overrides; icons from other libraries can be passed directly.
 
-Related controls share a component family. Import focused chat modules from `/chat/activity`, `/chat/controller`, `/chat/list`, `/chat/message-actions`, `/chat/model-picker`, `/chat/parts`, `/chat/question`, `/chat/sources` and `/chat/tool-call`. These modules do not require the rich editor peers; the full `/chat` component does. `/chat-transcript` and `/message-composer` remain independently usable. File previews and upload feedback use `Attachment` and `AttachmentList` from `/attachment`; arbitrary press or hover previews use `PreviewTrigger` from `/hover-card/preview`.
+Related controls share a component family. Import focused chat modules from `/chat/activity`, `/chat/controller`, `/chat/list`, `/chat/message-actions`, `/chat/model-picker`, `/chat/parts`, `/chat/question`, `/chat/sources` and `/chat/tool-call`. These modules do not require the rich editor peers; the full `/chat` component does. `/chat-transcript` and `/message-composer` remain independently usable. File previews and upload feedback use `Attachment` and `AttachmentList` from `/attachment`; arbitrary press or hover previews use `PreviewTrigger` from `/hover-card`.
 
 Build an assistant thread with `/message-scroller`, `/message`, `/bubble`, and a plain prompt with `/input-group` and `/message-composer`. See the working example in [Chat integration](docs/CHAT-INTEGRATION.md#composable-assistant-thread).
 
-Other focused family entries are `/button/group`, `/badge/status-light`, `/chart/sparkline`, `/text-diff/inline`, `/dialog/controller`, `/tooltip/truncation` and `/scroll-region/overview`. The button group entry includes the group, separator and text parts. The sparkline entry loads its small SVG renderer independently of the chart engine; scroll overview accepts an external `scrollRef` and keeps its draggable thumb.
+Other focused family entries are `/button/group`, `/chart/sparkline`, `/text-diff/inline`, `/scroll-region/overview` and `/select-field/composed`; each loads well under half of its folder's entry ([UIC-PRIMITIVES-2.4](specs/PRIMITIVES.md)). The button group entry includes the group, separator and text parts. The sparkline entry loads its small SVG renderer independently of the chart engine; scroll overview accepts an external `scrollRef` and keeps its draggable thumb. Utilities and shared hooks (`useElementSize`, `useResizeObserver`, `copyText`, `formatBytes`, the storage codecs and the rest) come from `/utils`.
 
 For numeric captures and elapsed events, import `LinkedLineChart` and `EventChart` from `/chart`. The [chart integration guide](docs/CHART-INTEGRATION.md) shows how to supply samples, error bands, units and host-controlled measurements.
 
@@ -120,7 +120,7 @@ const renderLink: UiLinkRenderer = (props) => <RouterLink to={props.href} {...pr
 const storage = createSafeStorage(window.localStorage);
 
 <UiProvider
-  icons={{ close: BoltIcon }} // replace one built-in glyph
+  glyphs={{ close: BoltIcon }} // replace one built-in glyph
   messages={{ ...fr, close: 'Fermer la fenêtre' }} // a language file, with any key replaced
   locale="fr-FR" // plurals, numbers and lists; React Aria formatting and direction
   renderLink={renderLink} // library links
@@ -165,33 +165,33 @@ import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   chooseMenuItem,
+  chooseOption,
   getFieldError,
   getTableCell,
-  pickDate,
-  selectOption,
+  typeDate,
 } from '@flamboyantengineer/ui-components/testing';
 
 const user = userEvent.setup();
-await selectOption(user, screen.getByRole('button', { name: /Fruit$/ }), 'Pear');
-await pickDate(user, screen.getByRole('group', { name: 'Due' }), '2026-05-14');
+await chooseOption(user, screen.getByRole('button', { name: /Fruit$/ }), 'Pear');
+await typeDate(user, screen.getByRole('group', { name: 'Due' }), '2026-05-14');
 await chooseMenuItem(user, screen.getByRole('button', { name: 'Actions' }), 'Delete');
 expect(getTableCell(screen.getByRole('grid'), 'Apple', 'Color')).toHaveTextContent('Red');
 expect(getFieldError(screen.getByRole('textbox', { name: 'Name' }))).toBeNull();
 ```
 
-| Helper                                               | Does                                                                          |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `selectOption(user, field, option)`                  | Opens a `SelectField` or `Combobox` list from its button and picks an option. |
-| `pickComboboxOption(user, input, { text, option })`  | Types into a combobox and picks a suggestion.                                 |
-| `openMenu(user, trigger)`                            | Opens a menu and returns it.                                                  |
-| `chooseMenuItem(user, trigger, name)`                | Opens a menu and presses an item.                                             |
-| `pickDate(user, field, isoDate)`                     | Types an ISO date into a date field's segments.                               |
-| `toggleTreeItem(user, tree, name)`                   | Expands or collapses a tree row.                                              |
-| `getTableCell(table, rowName, columnName)`           | Finds a cell by row and column names.                                         |
-| `dismissOverlay(user, overlay?)`                     | Presses Escape and waits for the overlay to close.                            |
-| `getHookElement(root, component, slot?)`             | Finds the element carrying `ui-<component>` or `ui-<component>__<slot>`.      |
-| `getFieldError(field)`, `getFieldDescription(field)` | Read the error and description a field's control announces.                   |
-| `createMemoryStorage(initial?)`                      | A `UiStorage` for `UiProvider` that a test can read.                          |
+| Helper                                                | Does                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `chooseOption(user, field, option)`                   | Opens a `SelectField` or `Combobox` list from its button and picks an option. |
+| `chooseComboboxOption(user, input, { text, option })` | Types into a combobox and picks a suggestion.                                 |
+| `openMenu(user, trigger)`                             | Opens a menu and returns it.                                                  |
+| `chooseMenuItem(user, trigger, name)`                 | Opens a menu and presses an item.                                             |
+| `typeDate(user, field, isoDate)`                      | Types an ISO date into a date field's segments.                               |
+| `toggleTreeItem(user, tree, name)`                    | Expands or collapses a tree row.                                              |
+| `getTableCell(table, rowName, columnName)`            | Finds a cell by row and column names.                                         |
+| `dismissOverlay(user, overlay?)`                      | Presses Escape and waits for the overlay to close.                            |
+| `getHookElement(root, component, slot?)`              | Finds the element carrying `ui-<component>` or `ui-<component>__<slot>`.      |
+| `getFieldError(field)`, `getFieldDescription(field)`  | Read the error and description a field's control announces.                   |
+| `createMemoryStorage(initial?)`                       | A `UiStorage` for `UiProvider` that a test can read.                          |
 
 ## Labs
 

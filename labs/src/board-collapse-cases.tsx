@@ -3,7 +3,7 @@ import { Board, type BoardColumn, type BoardLane } from '../../src/components/bo
 import { Button } from '../../src/components/button/button.js';
 import { CalendarGlyph, CheckGlyph, EditGlyph, FolderGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { useUiStorage } from '../../src/core/provider.js';
+import { useStorage } from '../../src/core/provider.js';
 
 interface Chore {
   id: string;
@@ -54,7 +54,7 @@ function Output({ name, value }: { name: string; value: string }) {
 
 /** What the provider storage holds under a board's `persistKey`. */
 function Stored({ name, persistKey }: { name: string; persistKey: string }) {
-  const storage = useUiStorage();
+  const storage = useStorage();
   const read = (part: string) => storage.getItem(`${persistKey}:${part}`) ?? 'nothing';
   return <Output name={name} value={`columns ${read('columns')}; lanes ${read('lanes')}`} />;
 }
@@ -109,7 +109,7 @@ const defaultKey = 'lab-board-default-lanes';
  */
 export function DefaultCollapsedLanes() {
   const [changes, setChanges] = useState<string[]>([]);
-  const storage = useUiStorage();
+  const storage = useStorage();
   return (
     <div data-lab-demo="default-lanes">
       <Board

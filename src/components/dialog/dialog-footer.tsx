@@ -3,7 +3,7 @@
 import { type ReactNode, useState } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button, type ButtonVariant } from '../button/button.js';
 import type { DialogAction, DialogCancelAction, DialogProps } from './dialog.js';
@@ -62,7 +62,7 @@ function CancelButton({
   isDismissDisabled: boolean;
   onPress: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { label, className, ...buttonProps } = action;
   return (
     <Button

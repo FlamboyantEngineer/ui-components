@@ -15,7 +15,7 @@ import {
   useState,
 } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -83,7 +83,7 @@ function TreeRenameInput({
   pending: boolean;
   error: string | null;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const errorId = useId();
   return (
     <Stack space="xs">

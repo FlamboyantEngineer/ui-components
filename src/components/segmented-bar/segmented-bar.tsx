@@ -3,7 +3,7 @@
 import { type ReactNode, useId } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -103,7 +103,7 @@ export function SegmentedBar({
   ...rest
 }: SegmentedBarProps) {
   const labelId = useId();
-  const strings = useUiStrings();
+  const strings = useStrings();
   const format = useNumberFormatter(formatOptions);
   const resolved = resolveSegmentedBar(segments, total);
   const hasLabel =

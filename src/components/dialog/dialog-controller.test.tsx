@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { createDialogController, type DialogController, DialogHost } from './controller.js';
 import { Dialog } from './dialog.js';
+import { createDialogController, type DialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 function renderHost(controller: DialogController = createDialogController()) {
   const view = render(<DialogHost controller={controller} />);

@@ -1,7 +1,7 @@
 'use client';
 
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { avatarGroupHooks as hooks } from './avatar-group-hooks.js';
 
 export interface AvatarGroupCountProps extends BaseProps, RefProps<HTMLSpanElement> {
@@ -24,7 +24,7 @@ export function AvatarGroupCount({
   className,
   ...rest
 }: AvatarGroupCountProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!Number.isFinite(count) || count < 1) return null;
   const total = Math.trunc(count);
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import { FilterGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   CheckboxContext,
   CheckboxFieldContext,
@@ -60,7 +60,7 @@ function toDateRange(value: TableColumnFilterValue | undefined): DateRangeValue 
 
 /** Two bounds for a `number` filter; either may stay empty. */
 function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnFilterProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const range = toRange(value);
   const min = range.min ?? null;
   const max = range.max ?? null;
@@ -84,7 +84,7 @@ function NumberRangeFields<T extends TableRow>({ value, onChange }: TableColumnF
 
 /** The field a column's filter type edits its value with. */
 function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const { column, label, value, onChange } = props;
   switch (column.filter?.type) {
@@ -147,7 +147,7 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
  * type and a button that clears it. The rows follow each change as it is made.
  */
 export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const title = strings.filterLabel(props.label);
   return (
     <DialogTrigger>

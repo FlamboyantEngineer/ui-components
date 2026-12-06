@@ -5,7 +5,7 @@ import { useClockTick } from '../../core/clock-tick.js';
 import { BellSlashGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { PresenceStatus } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { GridListItem, Text, useLocale } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import {
@@ -157,7 +157,7 @@ function RowStart({ conversation }: { conversation: ChatConversation }) {
 
 /** The marks after the title: muted, the host's status and the activity dots. */
 function RowMarks({ conversation }: { conversation: ChatConversation }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { isMuted, status, activity } = conversation;
   return (
     <>
@@ -188,7 +188,7 @@ function RowMarks({ conversation }: { conversation: ChatConversation }) {
 
 /** The row's name, from what it shows. */
 function useRowLabel(conversation: ChatConversation, timeOptions: ChatListTimeOptions) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { title, isMuted = false, participants = [], status, activity } = conversation;
   const timeText = useTimeText(conversation.time, timeOptions);
   const [only] = participants;
@@ -221,7 +221,7 @@ export function ChatListRow({
   timeZone,
 }: ChatListRowProps) {
   const timeOptions = { fallbackAfterDays, getNow, timeZone };
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { title, lastMessage, time, isMuted = false } = conversation;
   const unread = normalizeCount(conversation.unreadCount) ?? 0;
   const menuTarget = useConversationMenuTarget({ menu, id: conversation.id });

@@ -5,7 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { FieldScopeContext, useFieldScope } from '../field/field.js';
@@ -151,7 +151,7 @@ export function PropertyPanel({
   ...rest
 }: PropertyPanelProps) {
   const parent = useFieldScope();
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [query, setQuery] = useControllableState(
     controlledQuery,
     defaultQuery ?? '',

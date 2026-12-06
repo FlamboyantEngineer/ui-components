@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, type TextareaHTMLAttributes, useRef } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { fitText } from '../../utils/fit-text.js';
 import { useAutoGrow } from '../../utils/use-auto-grow.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -93,7 +93,7 @@ function useCaretInsertion(
  */
 export function useMessageComposer(props: MessageComposerProps): MessageComposerModel {
   const { completions, isPending = false, isDisabled = false, minRows = 1, maxRows = 8 } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const state = useComposerState({
     ...props,
     isBlocked: isDisabled || (isPending && !props.allowsPendingSubmit),

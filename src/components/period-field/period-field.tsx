@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useToday } from '../../core/clock.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
 import {
@@ -37,7 +37,7 @@ type PeriodFormats = ReturnType<typeof usePeriodFormats>;
 function checkPeriod(
   value: string | null,
   options: { granularity: PeriodGranularity; min: number | null; max: number | null },
-  messages: { strings: ReturnType<typeof useUiStrings>; formats: PeriodFormats },
+  messages: { strings: ReturnType<typeof useStrings>; formats: PeriodFormats },
 ): FieldIssue | null {
   if (value === null) return null;
   const { strings, formats } = messages;
@@ -80,7 +80,7 @@ function PeriodTrigger(props: {
  * with page buttons, bounds and the field's validation, dirty state, restore, undo and menu.
  */
 export function PeriodField(props: PeriodFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { granularity = 'month', minValue, maxValue } = props;
   const formats = usePeriodFormats(granularity);
   const min = minValue === undefined ? null : readPeriod(minValue, granularity);

@@ -22,8 +22,8 @@ import {
   useFormatMessage,
   useGlyph,
   usePersistentState,
-  useUiStorage,
-  useUiStrings,
+  useStorage,
+  useStrings,
 } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
 import { getDefaultStrings } from './strings.js';
@@ -31,7 +31,7 @@ import { getDefaultStrings } from './strings.js';
 const defaultStrings = getDefaultStrings();
 
 function Probe() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <button type="button" aria-label={strings.close} data-count={strings.itemCount(2)}>
       <Glyph icon={CloseGlyph} className="ui-probe__close" />
@@ -108,7 +108,7 @@ describe('drawn glyphs', () => {
 
   it('UIC-PROVIDER-2.2 replaces a document formatting glyph like any other', () => {
     const { container } = render(
-      <UiProvider icons={{ superscript: StarGlyph }}>
+      <UiProvider glyphs={{ superscript: StarGlyph }}>
         <Glyph icon={SuperscriptGlyph} />
       </UiProvider>,
     );
@@ -117,7 +117,7 @@ describe('drawn glyphs', () => {
 
   it('UIC-PROVIDER-2.2 replaces a tabular formatting glyph by its key and keeps the caller props', () => {
     const { container } = render(
-      <UiProvider icons={{ cut: StarGlyph }}>
+      <UiProvider glyphs={{ cut: StarGlyph }}>
         <Glyph icon={CutGlyph} />
         <Glyph icon={AlignMiddleCenterGlyph} className="caller" />
       </UiProvider>,
@@ -134,7 +134,7 @@ describe('drawn glyphs', () => {
 describe('glyph replacement', () => {
   it('UIC-PROVIDER-2.2 replacing one glyph changes only that glyph', () => {
     const { container } = render(
-      <UiProvider icons={{ close: StarGlyph }}>
+      <UiProvider glyphs={{ close: StarGlyph }}>
         <Probe />
       </UiProvider>,
     );
@@ -146,7 +146,7 @@ describe('glyph replacement', () => {
 });
 
 function ListProbe() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <output>
       {[
@@ -211,7 +211,7 @@ describe('text', () => {
         <UiProvider messages={messages}>{children}</UiProvider>
       </UiProvider>
     );
-    const { result, rerender } = renderHook(() => useUiStrings(), { wrapper });
+    const { result, rerender } = renderHook(() => useStrings(), { wrapper });
     const strings = result.current;
     storage = createMemoryStorage();
     rerender();
@@ -252,7 +252,7 @@ function CheckStar(props: GlyphComponentProps) {
 }
 
 function StorageProbe() {
-  return <output>{useUiStorage().getItem('shared')}</output>;
+  return <output>{useStorage().getItem('shared')}</output>;
 }
 
 describe('nesting', () => {
@@ -260,11 +260,11 @@ describe('nesting', () => {
     const outerStorage = createMemoryStorage({ shared: '"outer"' });
     const { container } = render(
       <UiProvider
-        icons={{ close: StarGlyph }}
+        glyphs={{ close: StarGlyph }}
         messages={{ close: 'Fermer' }}
         storage={outerStorage}
       >
-        <UiProvider icons={{ check: CheckStar }} messages={{ more: 'Plus' }}>
+        <UiProvider glyphs={{ check: CheckStar }} messages={{ more: 'Plus' }}>
           <Probe />
           <StorageProbe />
         </UiProvider>

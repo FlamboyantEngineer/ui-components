@@ -3,7 +3,7 @@
 import { type ReactNode, useContext, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger, OverlayTriggerStateContext } from '../../primitives/index.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -95,7 +95,7 @@ export function EmojiPicker({
   className,
   ...rest
 }: EmojiPickerProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const rootRef = useRef<HTMLElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
   const state = useEmojiPickerState({

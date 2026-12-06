@@ -12,7 +12,7 @@ import {
   useRef,
 } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
@@ -191,7 +191,7 @@ function DiagramNodeElement<T>({
   description,
   renderNode,
 }: DiagramNodeViewProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const descriptionId = useId();
   const element = useRef<HTMLDivElement>(null);
   const nodeRef = useMemo(

@@ -12,7 +12,7 @@ import {
   SuccessGlyph,
 } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatAbsoluteTime } from '../../utils/relative-time.js';
 import { Avatar, splitAvatarIdentity } from '../avatar/avatar.js';
@@ -131,7 +131,7 @@ export function ChatMessageHeader({
 }
 
 function RetryButton({ onRetry }: { onRetry: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       size="sm"
@@ -163,7 +163,7 @@ function ChatMessageFooter({
     'time' | 'getNow' | 'isEdited' | 'isCancelled' | 'delivery' | 'deliveryPresentation' | 'onRetry'
   >
 >) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!time && !isEdited && !isCancelled && !delivery) return null;
   const timeOnly = !isEdited && !isCancelled && !delivery;
   return (
@@ -252,7 +252,7 @@ export function ChatMessageBody({
   origin,
   variant,
 }: ChatMessageBodyProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   // A transcript announces the failure through its own live region, once: an alert here would be
   // read again each time a virtualized transcript mounts the message.
   const isInTranscript = useIsInTranscript();

@@ -1,4 +1,4 @@
-import type { useUiStrings } from '../../core/provider.js';
+import type { useStrings } from '../../core/provider.js';
 import { differentialKey, endpointLabel } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
 import type { ChartPlacement } from './chart-placement.js';
@@ -15,7 +15,7 @@ export function differentialRows(
     formatX: (value: number) => string;
     lanes: readonly DrawnChannel[];
   },
-  s: ReturnType<typeof useUiStrings>,
+  s: ReturnType<typeof useStrings>,
 ) {
   return placement.differentials.readings.map(({ cursor, from, to, delta }) => {
     const result = (format: (n: number) => string) => {

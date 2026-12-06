@@ -4,7 +4,7 @@ import type { Ref } from 'react';
 import type { PressEvent } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { getDisplayName } from '../avatar/avatar.js';
 
@@ -42,7 +42,7 @@ export function ChatQuote({
   className,
   ...rest
 }: ChatQuoteProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const name = getDisplayName(authorName, strings.unnamed);
   const rootProps = { ...rest, ...hooks.root({ className, props: rest }) };
   const parts = (

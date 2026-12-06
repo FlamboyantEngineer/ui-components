@@ -4,7 +4,7 @@ import { type KeyboardEvent, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   type ComparedTreeRow,
   type CompareTreeNode,
@@ -140,7 +140,7 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
  * between a moved node's two positions and a summary of the counts.
  */
 export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const model = useTreeCompareModel(props);
   const { navigation, rows, counts, hasChanges, isFiltered, setFiltered } = model;
   const { expanded, setExpanded, onAction, onItemKeyDown } = model;

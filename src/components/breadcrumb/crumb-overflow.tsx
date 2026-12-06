@@ -3,7 +3,7 @@
 import { type ReactNode, type RefCallback, useId, useMemo } from 'react';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Breadcrumb as AriaBreadcrumb } from '../../primitives/index.js';
 import { useOverflowItems } from '../../utils/use-overflow-items.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -86,7 +86,7 @@ export function useCrumbOverflow(items: readonly CrumbEntry[], isMenu: boolean):
 /** The crumb that stands for the hidden ones: a "more" menu of them, then a separator. */
 export function OverflowCrumb(props: OverflowCrumbProps) {
   const { id, menuRef, items, onAction, isDisabled, separator } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <AriaBreadcrumb
       id={id}

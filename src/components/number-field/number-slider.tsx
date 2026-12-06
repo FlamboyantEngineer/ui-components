@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { Orientation } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Field,
   type FieldControlProps,
@@ -138,7 +138,7 @@ export function NumberRangeField({
   minStepsBetweenThumbs = 0,
   ...props
 }: NumberRangeFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { minValue = 0, maxValue = 100 } = props;
   const { state, field, rest, grid } = useSliderField(
     props,

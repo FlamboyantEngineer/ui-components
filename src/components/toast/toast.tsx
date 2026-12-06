@@ -5,7 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks, measuredProperty, pickDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import {
   type QueuedToast,
@@ -157,7 +157,7 @@ function ToastActionButton({
  * queue; it follows in-place updates, plays its enter and exit, and can be swiped away.
  */
 function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const state = useContext(ToastStateContext);
   const lifecycle = getToastLifecycle(toast.content);
   const snapshot = useToastSnapshot(lifecycle);

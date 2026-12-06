@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getCollator } from '../../utils/intl-format.js';
 import {
@@ -97,7 +97,7 @@ function useTagRules<P extends TagRuleProps>({
   validateTag,
   ...props
 }: P) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const collator = duplicateMatch === 'exact' ? null : getCollator(locale, { sensitivity: 'base' });
   return {

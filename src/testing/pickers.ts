@@ -2,7 +2,7 @@ import { within } from '@testing-library/dom';
 import { findPopup } from './popups.js';
 import type { NameMatch, TestUser } from './test-user.js';
 
-export interface ComboboxPick {
+export interface ComboboxChoice {
   /** The text typed into the input, after clearing it. */
   text: string;
   /** The option to press; defaults to `text`. */
@@ -22,7 +22,7 @@ async function pressOption(user: TestUser, trigger: Element, option: NameMatch) 
  * presses the option named `option`. `field` is the field's root or the button itself. A multiple
  * selection stays open, so the next call picks another option from the same list.
  */
-export async function selectOption(user: TestUser, field: Element, option: NameMatch) {
+export async function chooseOption(user: TestUser, field: Element, option: NameMatch) {
   const trigger = field.matches(listboxTrigger) ? field : field.querySelector(listboxTrigger);
   if (!trigger) throw new Error('No button that opens a list box is rendered in the field.');
   const control = field.querySelector('[role="combobox"]') ?? trigger;
@@ -31,7 +31,7 @@ export async function selectOption(user: TestUser, field: Element, option: NameM
 }
 
 /** Clears a combobox input, types `pick.text` and presses the suggested option. */
-export async function pickComboboxOption(user: TestUser, input: Element, pick: ComboboxPick) {
+export async function chooseComboboxOption(user: TestUser, input: Element, pick: ComboboxChoice) {
   await user.clear(input);
   // user-event reads an opening bracket or brace as a key descriptor unless it is doubled.
   if (pick.text) await user.type(input, pick.text.replaceAll('[', '[[').replaceAll('{', '{{'));
@@ -43,7 +43,7 @@ export async function pickComboboxOption(user: TestUser, input: Element, pick: C
  * the order the locale draws them. `field` holds one run of segments: the field's root, or one input
  * (`ui-date-time-field__input`) of a range.
  */
-export async function pickDate(user: TestUser, field: Element, isoDate: string) {
+export async function typeDate(user: TestUser, field: Element, isoDate: string) {
   const match = isoDatePattern.exec(isoDate);
   // Date normalizes dates such as February 31. A UTC round trip rejects those before typing.
   const midnight = `${isoDate}T00:00:00.000Z`;

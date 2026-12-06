@@ -3,7 +3,7 @@
 import { type ReactNode, useCallback, useContext, useId, useLayoutEffect, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, ContainerProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
@@ -120,7 +120,7 @@ export function QuestionnaireProgress({
   children,
   ...rest
 }: QuestionnaireProgressProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { isStepping, position, count } = readQuestionnaire(
     useContext(QuestionnaireContext),
     'QuestionnaireProgress',
@@ -237,7 +237,7 @@ export function QuestionnaireDescription({ className, ...rest }: QuestionnaireDe
  * provider's `questionAnswerToContinue`.
  */
 export function QuestionnaireError({ className, children, ...rest }: QuestionnaireErrorProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const item = readQuestionnaire(useContext(QuestionnaireItemContext), 'QuestionnaireError');
   useShownPart('error', item, item.isInvalid);
   if (!item.isInvalid) return null;

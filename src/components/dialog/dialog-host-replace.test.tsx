@@ -3,7 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
-import { createDialogController, type DialogController, DialogHost } from './controller.js';
+import { createDialogController, type DialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 /** Opens a modal with a name field and a Save that waits for the returned release. */
 function openNameModal(controller: DialogController, title: string, name: string) {

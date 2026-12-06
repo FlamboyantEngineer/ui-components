@@ -8,13 +8,14 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { createDialogController, DialogHost } from './controller.js';
 import { DialogTrigger } from './dialog.js';
 import {
   AlertDialogConfirmation,
   type AlertDialogConfirmationProps,
   confirm,
 } from './dialog-confirm.js';
+import { createDialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 function Harness(
   props: Omit<AlertDialogConfirmationProps, 'isOpen' | 'title'> & { title?: string },

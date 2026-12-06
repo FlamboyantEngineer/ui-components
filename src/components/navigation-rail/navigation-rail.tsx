@@ -5,7 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDoubleLeftGlyph, ChevronDoubleRightGlyph } from '../../core/glyphs.js';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStorage, useUiStrings } from '../../core/provider.js';
+import { useStorage, useStrings } from '../../core/provider.js';
 import { FocusScope, useFocusManager, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
@@ -108,7 +108,7 @@ function RailResizeHandle({
   onResizeEnd,
   owner,
 }: RailResizeProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <ResizeHandle
       {...hooks.slot('resize-handle')}
@@ -137,7 +137,7 @@ interface RailToggleProps {
 
 /** The button that collapses the rail, pointing to the inline start, or expands it again. */
 function RailToggle({ isCollapsed, bodyId, onPress }: RailToggleProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { direction } = useLocale();
   const label = strings.toggleNavigation(isCollapsed);
   const pointsLeft = isCollapsed === (direction === 'rtl');
@@ -216,7 +216,7 @@ export function NavigationRail({
     codec: numberCodec,
   });
   // A drag or preview begun under another key, storage or bounds is dropped, never committed.
-  const owner = useShallowStable({ persistKey, storage: useUiStorage(), minWidth, maxWidth });
+  const owner = useShallowStable({ persistKey, storage: useStorage(), minWidth, maxWidth });
   const [liveWidth, setLiveWidth] = useOwnedPreview<number>(owner);
   // A stored or controlled width outside the bounds is drawn at the nearest bound.
   const width = clamp(liveWidth ?? committedWidth, minWidth, maxWidth);

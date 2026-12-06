@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getListFormat } from '../../utils/intl-format.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
@@ -18,7 +18,7 @@ interface ValueSummaryOptions {
 /** The text that describes drawn values: how many series and values, and the lowest and highest. */
 export function useValueSummary(options: ValueSummaryOptions): string {
   const { values, series, format, references = [] } = options;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const summary = summarizeNumbers(values);
   if (summary.count === 0) return strings.noData;

@@ -18,7 +18,7 @@ import {
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
 import { PlusGlyph, RedoGlyph, UndoGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { UiProvider, useUiStrings } from '../../src/core/provider.js';
+import { UiProvider, useStrings } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { CompactFieldsSection } from './field-compact-cases.js';
 import { ControllerForm } from './field-controller-cases.js';
@@ -455,7 +455,7 @@ function MenuField() {
 }
 
 function NameField() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const rules = { minLength: 2, maxLength: 12, pattern: /[\p{L} ]+/u, trim: true };
   return (
     <SampleField

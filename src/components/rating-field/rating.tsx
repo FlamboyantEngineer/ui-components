@@ -2,7 +2,7 @@
 
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { ratingHooks as hooks } from './rating-field-hooks.js';
@@ -56,7 +56,7 @@ export function Rating({
   className,
   ...rest
 }: RatingProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const max = resolveRatingMax(maxValue);
   const score = value === null || !Number.isFinite(value) ? null : clamp(value, 0, max);
   const spoken =

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { CheckGlyph, CloseGlyph, UndoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Focusable } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Attribution } from '../attribution/attribution.js';
@@ -49,7 +49,7 @@ const reopenKey = 'ui-comment-thread-reopen';
  * tooltip that shows the label reaches keyboard readers too. It is an image, not a button.
  */
 function ResolvedStatus({ iconOnly }: { iconOnly: boolean | undefined }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!iconOnly) {
     return (
       <Badge tone="success" size="sm" className={hooks.slotClass('status')}>
@@ -88,7 +88,7 @@ function HeaderMenu({
 }: Pick<CommentThreadHeaderProps, 'menu' | 'onAction' | 'firstMenu'> & {
   reopen: (() => void) | null;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const first = firstMenu?.entries ?? [];
   const items = [
     ...first,
@@ -123,7 +123,7 @@ function ResolveButton({
 }: Pick<CommentThreadHeaderProps, 'isResolved' | 'isPending' | 'iconOnly'> & {
   onToggle: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const label = isResolved ? strings.reopen : strings.resolve;
   const icon = isResolved ? UndoGlyph : CheckGlyph;
   return (
@@ -159,7 +159,7 @@ function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): bool
  */
 export function CommentThreadHeader(props: CommentThreadHeaderProps) {
   const { quote, isResolved, onToggle, headerActions, author, onClose } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const showsAuthor = author !== undefined && !props.hasComments;
   if (!hasContent(props, showsAuthor)) return null;
   const isReopenInMenu = props.resolveInMenu === true && isResolved && onToggle !== null;

@@ -4,7 +4,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 import { CheckGlyph, CloseGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { Button } from '../button/button.js';
@@ -86,7 +86,7 @@ const hooks = createHooks('inline-edit', [
  */
 function TextEditor<T>(props: InlineEditEditorProps<T>) {
   const { value, onChange, label, isPending, isDisabled } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const text = String(value ?? '');
   return (
     <TextField
@@ -122,7 +122,7 @@ function InlineEditActions({
   onSave: () => void;
   onCancel: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <span {...hooks.slot('actions')}>
       <Button
@@ -166,7 +166,7 @@ function InlineEditRead({
   nameId: string;
   valueId: string;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <AriaButton
       ref={ref}
@@ -198,7 +198,7 @@ export function InlineEdit<T = string>(props: InlineEditProps<T>) {
   const { value, label, renderValue, renderEditor = renderTextEditor, placeholder } = props;
   const { showActions = false, className, id, ...rest } = props;
   const isDisabled = useScopedDisabled(props.isDisabled);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const nameId = useId();
   const valueId = `${nameId}-value`;
   const edit = useInlineEdit({

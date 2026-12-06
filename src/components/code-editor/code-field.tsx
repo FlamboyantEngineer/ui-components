@@ -1,7 +1,7 @@
 'use client';
 
 import { useDeferredValue, useMemo } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import {
@@ -33,7 +33,7 @@ function toSurfaceControlProps(control: FieldControlProps) {
  * leaves the field and when the text is formatted. Blank text is valid unless the field is required.
  */
 function CodeFormat({ isDisabled, onPress }: { isDisabled: boolean; onPress: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       className={hooks.slotClass('format')}
@@ -52,7 +52,7 @@ function CodeFormat({ isDisabled, onPress }: { isDisabled: boolean; onPress: () 
  * does like the caller's diagnostics, else the caller's first error.
  */
 function useCodeFieldCheck(props: CodeEditorFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { schema, language = 'text', firstLineNumber } = props;
   const isJson = language === 'json';
   const problem = props.diagnostics?.find(

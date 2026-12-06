@@ -1,7 +1,7 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
 import { joinIds } from '../../utils/join-ids.js';
@@ -64,7 +64,7 @@ function BoardLaneGroup<T extends { id: Key }>({
   index,
   options,
 }: BoardLaneGroupProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const titleId = model.laneTitleId(index);
   const isCollapsed = model.collapsedLanes.keys.has(lane.id);
