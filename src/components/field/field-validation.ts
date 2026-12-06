@@ -47,6 +47,8 @@ export interface FieldReveal {
   markChanged: () => void;
   /** Shows the validation now, whatever the mode. */
   revealValidation: () => void;
+  /** Forgets every change, leave and reveal, as a native form reset does. */
+  reset: () => void;
 }
 
 const valid: FieldValidationResult = { validation: { status: 'valid' }, issues: [] };
@@ -124,8 +126,10 @@ function isRevealedBy(
 }
 
 /** Tracks the edits, focus and submits that let a field show its validation in its mode. */
+const initialRevealFlags = { changed: false, touched: false, revealed: false };
+
 export function useFieldReveal(mode: FieldValidationMode): FieldReveal {
-  const [flags, setFlags] = useState({ changed: false, touched: false, revealed: false });
+  const [flags, setFlags] = useState(initialRevealFlags);
   const set = useCallback(
     (flag: keyof typeof flags) =>
       setFlags((current) => (current[flag] ? current : { ...current, [flag]: true })),
@@ -137,6 +141,13 @@ export function useFieldReveal(mode: FieldValidationMode): FieldReveal {
     touch: useCallback(() => set('touched'), [set]),
     markChanged: useCallback(() => set('changed'), [set]),
     revealValidation: useCallback(() => set('revealed'), [set]),
+    reset: useCallback(
+      () =>
+        setFlags((current) =>
+          current.changed || current.touched || current.revealed ? initialRevealFlags : current,
+        ),
+      [],
+    ),
   };
 }
 

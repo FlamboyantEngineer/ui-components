@@ -179,10 +179,16 @@ interface FieldChangeHold {
   isHeld: boolean;
 }
 
-/** What a native reset needs from the field: its change hold and its value equality. */
+/** What a native reset needs from the field: its change hold, its value equality and the reset. */
 export interface FieldResetContract<T> {
   hold: FieldChangeHold;
   isEqual: (left: T, right: T) => boolean;
+  /**
+   * Puts `initial` back as the form's act, not an edit: whatever the lock, without marking the
+   * value changed; the field forgets that it was touched, changed or revealed and its draft issue,
+   * and `initial` becomes the committed value (UIC-FIELD-2.6).
+   */
+  reset: (initial: T) => void;
 }
 
 function firstDefined<T>(...values: Array<T | undefined>): T {
@@ -314,6 +320,38 @@ function useCommit<T>(
 }
 
 /**
+ * The native reset (`FieldResetContract.reset`): `onChange` when the value changes, `onCommit` once
+ * when the committed value changes, and the reveal flags and draft issue cleared.
+ */
+function useReset<T>(
+  latestRef: { current: LatestSnapshot<T> },
+  setters: {
+    setDraft: (value: T) => void;
+    setCommitted: (value: T) => void;
+    forget: () => void;
+  },
+) {
+  const { setDraft, setCommitted, forget } = setters;
+  return useCallback(
+    (initial: T) => {
+      const current = latestRef.current;
+      forget();
+      if (!current.isEqual(current.value, initial)) {
+        current.value = initial;
+        if (current.options.value === undefined) setDraft(initial);
+        current.options.onChange?.(initial);
+      }
+      if (current.options.tracksChanges === false) return;
+      if (current.isEqual(current.committedValue, initial)) return;
+      current.committedValue = initial;
+      if (current.options.committedValue === undefined) setCommitted(initial);
+      current.options.onCommit?.(initial);
+    },
+    [latestRef, setDraft, setCommitted, forget],
+  );
+}
+
+/**
  * The controller every field is built on: it holds or relays the value, knows the committed value,
  * validates, tracks dirty state and keeps a per-field undo history of every value the field shows.
  * A read-only or disabled field refuses every change.
@@ -341,6 +379,12 @@ export function useFieldState<T>(
 
   const { setValue, hold } = useSetValue(latestRef, { setDraft, markChanged });
   const commit = useCommit(latestRef, setCommitted);
+  const { reset: forgetReveal } = reveal;
+  const forget = useCallback(() => {
+    forgetReveal();
+    setDraftIssue(null);
+  }, [forgetReveal, setDraftIssue]);
+  const reset = useReset(latestRef, { setDraft, setCommitted, forget });
 
   const lock = { isLocked, isEqual };
   const apply = (target: T | undefined) => {
@@ -390,7 +434,7 @@ export function useFieldState<T>(
     touch: reveal.touch,
     revealValidation: reveal.revealValidation,
     setDraftIssue,
-    [fieldReset]: { hold, isEqual } satisfies FieldResetContract<T>,
+    [fieldReset]: { hold, isEqual, reset } satisfies FieldResetContract<T>,
   };
   return state;
 }

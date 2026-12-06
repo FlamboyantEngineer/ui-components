@@ -20,7 +20,7 @@ Verification: `src/components/rating-field/rating-field.test.tsx`, `e2e/rating-f
 
 ### UIC-RATING-FIELD-1.3 - Given values
 
-A value shall pick the radio it rounds to at the step, bounded to the maximum; zero, a value that rounds below one step, and a non-finite number pick none and show every glyph empty, as `null` does. Such a value counts as empty for the required check.
+A value shall pick the radio it rounds to at the step, bounded to the maximum; zero, a value that rounds below one step, and a non-finite number pick none and show every glyph empty, as `null` does. The field holds the pick, not the given number: a given `value`, `defaultValue` or `committedValue` is read as its pick (`2.3` as `2`, `9` as `5`, `0.2` as `null`), so validation (such a value counts as empty for the required check), dirty state, restore, every callback and the form value see the rating the glyphs draw. A held value off the picks (a controlled value, or the step or maximum changed) moves onto them as a change (`onChange`), not a commit, so an owner can take the value on screen; a value already on a pick calls nothing.
 
 Implementation: `src/components/rating-field/rating-field.tsx`
 Verification: `src/components/rating-field/rating-field.test.tsx`

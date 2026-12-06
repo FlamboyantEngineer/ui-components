@@ -304,9 +304,9 @@ Verification: `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.1 - Bounds and step
 
-`minValue`, `maxValue` and `step` shall be decimal strings. With `step`, values lie on a step grid that counts from `minValue`, or `0` without one; without `step` there is no grid, values only keep within the bounds, and the arrows and buttons add or subtract `1`. Every comparison and step is exact: steps of `0.1` from `0` reach `0.3`, never `0.30000000000000004`.
+`minValue`, `maxValue` and `step` shall be decimal strings (`1000.5`). One in another shape (`1,000`, a locale's text) is not a rule: the field ignores it and warns once in development builds, naming the prop and its text. With `step`, values lie on a step grid that counts from `minValue`, or `0` without one; without `step` there is no grid, values only keep within the bounds, and the arrows and buttons add or subtract `1`. Every comparison and step is exact: steps of `0.1` from `0` reach `0.3`, never `0.30000000000000004`.
 
-Implementation: `src/components/number-field/decimal.ts`, `src/components/number-field/decimal-value-field.tsx`
+Implementation: `src/components/number-field/decimal.ts`, `src/components/number-field/decimal-value-field.tsx`, `src/components/number-field/decimal-rules.ts`
 Verification: `src/components/number-field/decimal.test.ts`, `src/components/number-field/decimal-value-field.test.tsx`
 
 ### UIC-NUMBER-FIELD-10.2 - Scale and rounding
