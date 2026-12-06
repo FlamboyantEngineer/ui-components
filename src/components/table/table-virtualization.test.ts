@@ -51,3 +51,28 @@ describe('Table automatic virtualization (UIC-TABLE-7.3)', () => {
     expect(resolveVirtualized({ rows: rows(3), columns, virtualized: true })).toBe(true);
   });
 });
+
+interface Nested extends Item {
+  children?: Nested[];
+}
+const parents = (count: number, each: number): Nested[] =>
+  rows(count).map((row) => ({
+    ...row,
+    children: rows(each).map((child) => ({ ...child, id: `${row.id}-${child.id}` })),
+  }));
+const nestedColumns: TableColumn<Nested>[] = [{ id: 'name', header: 'Name', isRowHeader: true }];
+const getChildRows = (row: Nested) => row.children;
+const resolve = (nested: Nested[], pagination?: { pageSize: number }) =>
+  resolveVirtualized({ rows: nested, columns: nestedColumns, getChildRows, pagination });
+
+describe('Table automatic virtualization of nested rows (UIC-TABLE-7.3)', () => {
+  it('UIC-TABLE-7.3 counts nested rows at any depth, open or not', () => {
+    expect(resolve(parents(30, 20))).toBe(true);
+    expect(resolve(parents(10, 9))).toBe(false);
+  });
+
+  it('UIC-TABLE-7.3 counts the nested rows of one page', () => {
+    expect(resolve(parents(30, 20), { pageSize: 5 })).toBe(true);
+    expect(resolve(parents(30, 9), { pageSize: 5 })).toBe(false);
+  });
+});

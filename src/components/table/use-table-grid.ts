@@ -143,17 +143,17 @@ function useVisibleRows<T extends TableRow>(grouped: ReturnType<typeof useTableG
 /** Keeps row-model inputs stable until the visible groups or their move policy change. */
 function useGroupReorder<T extends TableRow>(
   { reorder }: TableGridOptions<T>,
-  { rows, sort: { descriptors } }: TableRowsView<T>,
+  { rows, sort: { descriptors, isControlled } }: TableRowsView<T>,
   { nodes, isGrouped, expansion: { expandedKeys } }: ReturnType<typeof useTableGrouping<T>>,
 ) {
   return useMemo(
     () =>
       resolveGroupReorder(
         { reorder },
-        { rows, sort: { descriptors } },
+        { rows, sort: { descriptors, isControlled } },
         { nodes, isGrouped, expansion: { expandedKeys } },
       ),
-    [reorder, rows, descriptors, nodes, isGrouped, expandedKeys],
+    [reorder, rows, descriptors, isControlled, nodes, isGrouped, expandedKeys],
   );
 }
 

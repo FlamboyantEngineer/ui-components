@@ -164,4 +164,19 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     // Only the width the reader set is stored; the other column keeps following its declared width.
     expect(JSON.parse(storage.getItem('first') ?? '{}')).toEqual({ a: 190 });
   });
+
+  it('UIC-TABLE-4.2 keeps and reports nothing when a drag is cancelled', () => {
+    const storage = seeded();
+    const onColumnWidthsChange = vi.fn();
+    render(
+      <Letters storage={storage} persistKey="first" onColumnWidthsChange={onColumnWidthsChange} />,
+    );
+    capturing(htmlElement(resizer()));
+    pointer('pointerDown', 100);
+    pointer('pointerMove', 150);
+    fireEvent.pointerCancel(htmlElement(resizer()), { pointerId: 3, isPrimary: true });
+    expect(tracks()).toBe('140px minmax(75px, 1fr)');
+    expect(onColumnWidthsChange).not.toHaveBeenCalled();
+    expect(storage.getItem('first')).toBe('{"a":140}');
+  });
 });

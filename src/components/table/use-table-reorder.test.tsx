@@ -197,6 +197,25 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expect(allowed.defaultPrevented).toBe(false);
   });
 
+  it('UIC-TABLE-5.1 suspends reordering while the table sorts its own rows', async () => {
+    const user = userEvent.setup();
+    const onMove = vi.fn();
+    const { container } = render(
+      <Table
+        aria-label="Tasks"
+        rows={tasks}
+        columns={[{ id: 'title', header: 'Title', allowsSorting: true }]}
+        defaultSortDescriptor={{ column: 'title', direction: 'descending' }}
+        reorder={{ onMove }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Drag Wash' })).not.toBeInTheDocument();
+    expect(container.querySelector('.ui-table')).not.toHaveAttribute('data-reordering');
+    await user.click(screen.getByRole('rowheader', { name: /Wash/ }));
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
   it('UIC-TABLE-5.2 UIC-TABLE-5.3 moves the focused movable row past its neighbour with Alt+Arrow keys', async () => {
     const user = userEvent.setup();
     const onMove = vi.fn();

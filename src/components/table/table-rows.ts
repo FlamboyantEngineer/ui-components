@@ -32,8 +32,11 @@ export interface TableCellEditor {
   value: TableCellValue;
   /** The column's accessible name, for the editor's label. */
   label: string;
-  /** Ends editing and reports `value` as the cell's new value. */
-  commit: (value: TableCellValue) => void;
+  /**
+   * Ends editing and reports `value` as the cell's new value, unless the column's `validateValue`
+   * refuses it: then editing stays open and the message is returned for the editor to show.
+   */
+  commit: (value: TableCellValue) => string | null;
   /** Ends editing without a change. */
   cancel: () => void;
 }
@@ -143,6 +146,12 @@ export function getCellValue<T extends TableRow>(
   // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion, quality/no-unsafe-dictionary-type -- value columns name row fields; isCellValue checks what is read
   const value = (row as unknown as Record<string, unknown>)[column.id];
   return isCellValue(value) ? value : undefined;
+}
+
+/** Whether two cell values are the same: the same value, or dates of the same instant. */
+export function isSameCellValue(left: TableCellValue, right: TableCellValue): boolean {
+  if (isDate(left) && isDate(right)) return Object.is(left.getTime(), right.getTime());
+  return Object.is(left, right);
 }
 
 /** The collation of cell text in `locale`: natural numbers, ignoring case and accents. */
