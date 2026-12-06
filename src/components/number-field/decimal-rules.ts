@@ -2,6 +2,7 @@
 // them, and how a value the reader typed or stepped settles onto them.
 
 import type { UiStrings } from '../../core/strings.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import type { FieldIssue } from '../field/field.js';
 import {
   addDecimals,
@@ -38,16 +39,29 @@ interface DecimalRuleProps {
   roundingMode?: DecimalRoundingMode | undefined;
 }
 
-function toDecimalOrUndefined(text: string | undefined): string | undefined {
-  return text === undefined ? undefined : (toCanonicalDecimal(text) ?? undefined);
+/**
+ * A rule's decimal, or none. A rule given in another shape (`1,000`, a locale's text) cannot be
+ * read, so the field has no such rule and says so once in development (UIC-NUMBER-FIELD-10.1).
+ */
+function readRule(
+  name: 'minValue' | 'maxValue' | 'step',
+  text: string | undefined,
+): string | undefined {
+  if (text === undefined) return undefined;
+  const decimal = toCanonicalDecimal(text);
+  if (decimal !== null) return decimal;
+  warnInDevelopment(
+    `A decimal NumberField's ${name} "${text}" is not a decimal such as "1000.5", so it is ignored.`,
+  );
+  return undefined;
 }
 
 export function toDecimalRules(props: DecimalRuleProps): DecimalRules {
-  const minValue = toDecimalOrUndefined(props.minValue);
-  const step = toDecimalOrUndefined(props.step);
+  const minValue = readRule('minValue', props.minValue);
+  const step = readRule('step', props.step);
   return {
     minValue,
-    maxValue: toDecimalOrUndefined(props.maxValue),
+    maxValue: readRule('maxValue', props.maxValue),
     grid: step === undefined ? null : { step, origin: minValue ?? '0' },
     origin: minValue ?? '0',
     scale: props.scale,

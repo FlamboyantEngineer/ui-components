@@ -68,10 +68,11 @@ mountLab(
     </LabSection>
     <LabSection
       title="In a form"
-      description="The picked rating submits under the field's name; Reset puts the default back."
+      description="The picked rating submits under the field's name; Reset puts the default back. Value is given 2.3 and holds, draws and submits the pick 2."
     >
       <LabForm label="Review">
         <RatingField label="Service" name="service" defaultValue={4} />
+        <RatingField label="Value" name="value" defaultValue={2.3} />
       </LabForm>
     </LabSection>
     <LabSection

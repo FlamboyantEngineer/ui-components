@@ -65,6 +65,8 @@ export interface SearchFieldProps
   onClear?: (() => void) | undefined;
   /** The form name the query submits under. */
   name?: string | undefined;
+  /** The id of the native form the query belongs to, wherever the field sits. */
+  form?: string | undefined;
   isDisabled?: boolean | undefined;
   isReadOnly?: boolean | undefined;
   /**

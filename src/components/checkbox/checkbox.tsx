@@ -22,6 +22,8 @@ export interface CheckboxProps extends BaseProps, RefProps<HTMLLabelElement>, Ar
   isIndeterminate?: boolean | undefined;
   /** The form name the box submits `value` under while ticked. */
   name?: string | undefined;
+  /** The id of the native form the box belongs to, wherever it sits. */
+  form?: string | undefined;
   /** The value submitted while ticked. Defaults to `on`. */
   value?: string | undefined;
   isRequired?: boolean | undefined;
