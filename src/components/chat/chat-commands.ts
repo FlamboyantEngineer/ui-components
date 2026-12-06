@@ -1,3 +1,4 @@
+import type { EmojiPickerProps } from '../emoji-picker/emoji-picker.js';
 import type { ChatFeedback, ChatMessageCommandProps } from './chat-message-actions.js';
 import { type ChatParticipantIndex, isOwnText, readMessageText } from './chat-model.js';
 import type { ChatMessageData } from './chat-parts.js';
@@ -16,6 +17,12 @@ export interface ChatCommandHandlers {
   delete?: ((messageId: string) => void) | undefined;
 }
 
+/** The host's custom emoji, recent emoji and emoji loader, for the reactions and their pickers. */
+export type ChatEmojiOptions = Pick<
+  EmojiPickerProps,
+  'customEmoji' | 'recentEmoji' | 'onRecentEmojiChange' | 'loadEmoji'
+>;
+
 /** What the commands of a message depend on besides the message. */
 export interface ChatCommandContext {
   handlers: ChatCommandHandlers;
@@ -23,6 +30,8 @@ export interface ChatCommandContext {
   isAssistantChat: boolean;
   participants: ChatParticipantIndex;
   feedbackReasons: readonly string[] | undefined;
+  /** The emoji the reactions draw and React's picker offers. */
+  emoji: ChatEmojiOptions;
 }
 
 /** Whether the reader already reacts to the message with `emoji`. */
@@ -70,6 +79,7 @@ function toPeopleCommands(
   if (react) {
     commands.onReact = (emoji: string) =>
       react(id, emoji, !isReactedWith(message, emoji, context.currentUserId));
+    Object.assign(commands, context.emoji);
   }
   if (edit !== undefined && isOwnText(message, context.currentUserId)) {
     commands.onEdit = () => edit(id);

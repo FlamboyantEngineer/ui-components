@@ -66,15 +66,14 @@ export function renderChat(props: Partial<ChatProps> = {}) {
   const callbacks = {
     onSend: vi.fn(),
     onEdit: vi.fn(),
-    onReply: vi.fn(),
     onReact: vi.fn(),
     onDelete: vi.fn(),
     onCopy: vi.fn(),
     onRetry: vi.fn(),
   };
-  const view = render(<TestChat {...callbacks} {...props} />);
+  const view = render(<TestChat allowsReply {...callbacks} {...props} />);
   const rerenderWith = (next: Partial<ChatProps>) =>
-    view.rerender(<TestChat {...callbacks} {...next} />);
+    view.rerender(<TestChat allowsReply {...callbacks} {...next} />);
   return { ...view, user, rerenderWith, ...callbacks };
 }
 

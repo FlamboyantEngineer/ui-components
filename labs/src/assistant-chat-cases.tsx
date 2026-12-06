@@ -106,7 +106,7 @@ function AssistantPrompt({
   const prompt = usePromptSubmission({
     value: draft,
     onChange: setDraft,
-    onSubmit: send,
+    onSubmit: (text) => send({ text }),
     isPending,
   });
   return (

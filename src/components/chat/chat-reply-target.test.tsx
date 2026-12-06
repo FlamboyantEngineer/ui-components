@@ -18,34 +18,32 @@ describe('Chat reply target', () => {
   ])(
     'UIC-CHAT-2.4 ends a reply whose message is %s, keeps the text and sends it as a new message',
     async (_, without) => {
-      const { user, rerenderWith, onReply, onSend } = renderChat({ messages: [quoted, other] });
+      const { user, rerenderWith, onSend } = renderChat({ messages: [quoted, other] });
       await user.hover(article('m1'));
       await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
       await waitFor(() => expect(box()).toHaveFocus());
       await user.keyboard('Reply text');
       expect(banner()).toHaveTextContent('Replying to');
-      rerenderWith({ messages: without, onReply, onSend });
+      rerenderWith({ messages: without, onSend });
       expect(banner()).toBeNull();
       expect(box()).toHaveTextContent('Reply text');
       await user.click(box());
       await user.keyboard('{Enter}');
-      expect(onReply).not.toHaveBeenCalled();
-      expect(onSend).toHaveBeenCalledExactlyOnceWith('Reply text', []);
+      expect(onSend).toHaveBeenCalledExactlyOnceWith({ text: 'Reply text', tokens: [] });
     },
   );
 
   it('UIC-CHAT-2.4 does not bring back a reply whose message returns', async () => {
-    const { user, rerenderWith, onReply, onSend } = renderChat({ messages: [quoted, other] });
+    const { user, rerenderWith, onSend } = renderChat({ messages: [quoted, other] });
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('Reply text');
-    rerenderWith({ messages: [other], onReply, onSend });
-    rerenderWith({ messages: [quoted, other], onReply, onSend });
+    rerenderWith({ messages: [other], onSend });
+    rerenderWith({ messages: [quoted, other], onSend });
     expect(banner()).toBeNull();
     await user.click(box());
     await user.keyboard('{Enter}');
-    expect(onReply).not.toHaveBeenCalled();
-    expect(onSend).toHaveBeenCalledExactlyOnceWith('Reply text', []);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith({ text: 'Reply text', tokens: [] });
   });
 });

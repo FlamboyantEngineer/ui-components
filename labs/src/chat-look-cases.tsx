@@ -49,7 +49,7 @@ function LookDemo({ name, messages, queue: initialQueue = [], isPending, width }
         isPending={isPending}
         queue={queue}
         onQueueChange={setQueue}
-        onSend={(text) =>
+        onSend={({ text }) =>
           setQueue((current) => [...current, { id: `${name}-${current.length}`, text }])
         }
         // The host never settles a steer here, so the row stays in its steering state.

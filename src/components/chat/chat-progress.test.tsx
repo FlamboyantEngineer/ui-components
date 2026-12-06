@@ -103,14 +103,14 @@ describe('Chat progress', () => {
     expect(action()).toHaveAccessibleName('Stop');
   });
 
-  it('UIC-CHAT-3.13 UIC-CHAT-3.15 hints and reports Sending for a quoted reply while a response runs', async () => {
+  it('UIC-CHAT-3.13 UIC-CHAT-3.15 UIC-CHAT-2.4 queues a quoted reply while a response runs, with its quote', async () => {
     const replying = deferred();
-    const onReply = vi.fn(() => replying.promise);
-    const { user, onSend } = setup({
+    const onSend = vi.fn(() => replying.promise);
+    const { user } = setup({
       isPending: true,
       onStop: vi.fn(),
       onQueueChange: vi.fn(),
-      onReply,
+      onSend,
       placeholder: (hint) => hint.text,
     });
     expect(box().querySelector('[data-placeholder]')).toHaveAttribute(
@@ -121,14 +121,17 @@ describe('Chat progress', () => {
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     expect(box().querySelector('[data-placeholder]')).toHaveAttribute(
       'data-placeholder',
-      'Enter to send',
+      'Enter to queue',
     );
     await user.keyboard('Still on!{Enter}');
-    expect(onReply).toHaveBeenCalledExactlyOnceWith('m1', 'Still on!', []);
-    expect(onSend).not.toHaveBeenCalled();
+    expect(onSend).toHaveBeenCalledExactlyOnceWith({
+      text: 'Still on!',
+      tokens: [],
+      replyTo: 'm1',
+    });
     wait(400);
-    expect(line()).toHaveAttribute('data-action', 'send');
-    expect(line()).toHaveTextContent('Sending…');
+    expect(line()).toHaveAttribute('data-action', 'queue');
+    expect(line()).toHaveTextContent('Queuing…');
     await settle(replying.resolve);
   });
 

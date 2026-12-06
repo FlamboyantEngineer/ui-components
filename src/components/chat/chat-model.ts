@@ -5,7 +5,11 @@ import type {
   ChatReader,
 } from '../chat-transcript/chat-transcript.js';
 import { tokenTriggers } from '../message-composer/composer-message.js';
-import { splitMatchTerms, textMatchesTerms } from '../text-match/match-ranges.js';
+import {
+  createFoldedTermsTest,
+  normalizeMatchText,
+  splitMatchTerms,
+} from '../text-match/match-ranges.js';
 import type { ChatStatusLineActivity } from './chat-activity.js';
 import type { ChatMessageData, ChatParticipant, ChatTextToken } from './chat-parts.js';
 import { isAwaitingReader } from './chat-reply.js';
@@ -182,13 +186,27 @@ export function findStatusText(messages: readonly ChatMessageData[]): string | u
   return last?.status === 'streaming' && last.statusText ? last.statusText : undefined;
 }
 
+/**
+ * Each message's text folded for search, kept by message: every message but the one streaming
+ * keeps its identity between passes, so a pass folds only the messages that changed.
+ */
+const foldedTexts = new WeakMap<ChatMessageData, string>();
+
+function readFoldedText(message: ChatMessageData): string {
+  let folded = foldedTexts.get(message);
+  if (folded === undefined) {
+    folded = normalizeMatchText(readMessageText(message), { ignoreAccents: true });
+    foldedTexts.set(message, folded);
+  }
+  return folded;
+}
+
 /** The ids of the messages whose text holds every term of `query`, oldest first. */
 export function findMessageMatches(messages: readonly ChatMessageData[], query: string): string[] {
   const terms = splitMatchTerms(query, { ignoreAccents: true });
   if (terms.length === 0) return [];
+  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
   return messages.flatMap((message) =>
-    !message.isDeleted && textMatchesTerms(readMessageText(message), terms, { ignoreAccents: true })
-      ? [message.id]
-      : [],
+    !message.isDeleted && matches(readFoldedText(message)) ? [message.id] : [],
   );
 }

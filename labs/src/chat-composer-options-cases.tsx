@@ -116,7 +116,7 @@ function ComposerHooks() {
           onComposerPaste={paste.onPaste}
           onComposerSelectionChange={setSelection}
           triggers={triggers}
-          onSend={(text, tokens) => setMessages((list) => [...list, sentMessage(text, tokens)])}
+          onSend={({ text, tokens }) => setMessages((list) => [...list, sentMessage(text, tokens)])}
         />
       </div>
       <LabOutput name="pasted">{paste.pasted}</LabOutput>

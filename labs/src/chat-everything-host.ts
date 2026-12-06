@@ -7,6 +7,7 @@ import type { AttachmentData } from '../../src/components/attachment/attachment.
 import {
   type ChatControllerProps,
   type ChatMessageData,
+  type ChatOutgoingMessage,
   type ChatSendFunction,
   type ChatTextToken,
   useChatController,
@@ -74,11 +75,12 @@ export function useEverythingChat(record: (line: string) => void) {
     ...older,
     ...createReplyHandlers(updateMessages, record),
     typingIds: team.typingIds,
-    onSend: (text: string, tokens: readonly ChatTextToken[] = []) => {
-      if (isForPlanner(tokens)) props.onSend(text, tokens);
-      else team.send({ text, tokens, attachments: takeUploads(props) });
+    onSend: (message: ChatOutgoingMessage) => {
+      const { text, tokens = [], replyTo } = message;
+      if (isForPlanner(tokens)) props.onSend(message);
+      else team.send({ text, tokens, replyTo, attachments: takeUploads(props) });
     },
-    onReply: team.onReply,
+    allowsReply: true,
     onRetry: (id: string) => {
       const message = props.messages.find((entry) => entry.id === id);
       if (message?.delivery === 'failed') team.onRetry(id);

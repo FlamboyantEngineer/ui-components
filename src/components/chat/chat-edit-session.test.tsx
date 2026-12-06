@@ -104,8 +104,8 @@ describe('Chat edit and reply sessions', () => {
 
   it('UIC-CHAT-2.4 keeps a reply reopened after leaving the conversation and coming back', async () => {
     const first = deferred();
-    const onReply = vi.fn(() => first.promise);
-    const { user, rerenderWith } = renderChat({ messages, onReply, conversationId: 'a' });
+    const onSend = vi.fn(() => first.promise);
+    const { user, rerenderWith } = renderChat({ messages, onSend, conversationId: 'a' });
     const reply = async () => {
       await user.hover(article('m2'));
       await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
@@ -113,8 +113,8 @@ describe('Chat edit and reply sessions', () => {
     };
     await reply();
     await user.keyboard('Sure{Enter}');
-    rerenderWith({ messages, onReply, conversationId: 'b' });
-    rerenderWith({ messages, onReply, conversationId: 'a' });
+    rerenderWith({ messages, onSend, conversationId: 'b' });
+    rerenderWith({ messages, onSend, conversationId: 'a' });
     await reply();
     await user.keyboard('{Control>}a{/Control}Sure');
     await act(async () => first.resolve());
@@ -124,8 +124,8 @@ describe('Chat edit and reply sessions', () => {
 
   it('UIC-CHAT-2.4 keeps a reply whose words changed while it waited', async () => {
     const first = deferred();
-    const onReply = vi.fn(() => first.promise);
-    const { user } = renderChat({ messages, onReply });
+    const onSend = vi.fn(() => first.promise);
+    const { user } = renderChat({ messages, onSend });
     await user.hover(article('m2'));
     await user.click(within(article('m2')).getByRole('button', { name: 'Reply' }));
     await waitFor(() => expect(box()).toHaveFocus());

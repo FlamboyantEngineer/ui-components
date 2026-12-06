@@ -4,6 +4,7 @@ import { isSameMessage } from '../message-composer/composer-message.js';
 import type { RichMessageComposerProps } from '../message-composer/rich/rich-message-composer.js';
 import type { ChatComposerProps } from './chat-composer.js';
 import type { ChatQueuedMessage } from './chat-controller.js';
+import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { toDisplayTokens } from './chat-model.js';
 import type { ChatProgress } from './chat-progress.js';
 
@@ -12,7 +13,7 @@ type ComposerMessage = Parameters<NonNullable<RichMessageComposerProps['onSubmit
 
 type RegularSubmission =
   | { action: 'save'; editing: NonNullable<ChatComposerProps['state']['editing']> }
-  | { action: 'send'; replyTo?: string }
+  | { action: 'send' }
   | { action: 'queue' };
 
 type ChatSubmission = RegularSubmission | { action: 'steer' };
@@ -25,6 +26,16 @@ interface SubmitReaders {
   readQueue: () => readonly ChatQueuedMessage[];
 }
 
+/** The composer's message as the host receives it, quoting the message the reader replies to. */
+function toOutgoing(
+  { text, tokens }: ComposerMessage,
+  replyingId: string | null,
+): ChatOutgoingMessage {
+  const message: ChatOutgoingMessage = { text, tokens: toDisplayTokens(tokens) };
+  if (replyingId !== null) message.replyTo = replyingId;
+  return message;
+}
+
 /** Runs `onAccepted` once the host accepts: at once, or when its promise resolves. */
 function whenAccepted(result: CallbackResult, onAccepted: () => void) {
   if (isThenable(result)) return Promise.resolve(result).then(onAccepted);
@@ -33,11 +44,12 @@ function whenAccepted(result: CallbackResult, onAccepted: () => void) {
 }
 
 /**
- * Sends the composer's message as an edit, a queued message's new text, a reply or a new message.
- * An edit, of a message or a queued one, or a reply ends once the host accepts it, and only in the conversation and session it was
- * sent from, while the composer still shows the message sent: a rejection keeps the banner for
- * another try, and words the reader added meanwhile, or an edit or reply they started again, stay.
- * `readShown` reads what the composer shows when the host accepts.
+ * Sends the composer's message as an edit, a queued message's new text, or a message, quoting the
+ * message the reader replies to. An edit, of a message or a queued one, or a reply ends once the
+ * host accepts it, and only in the conversation and session it was sent from, while the composer
+ * still shows the message sent: a rejection keeps the banner for another try, and words the reader
+ * added meanwhile, or an edit or reply they started again, stay. `readShown` reads what the
+ * composer shows when the host accepts.
  */
 function submitMessage(
   { options, state }: ChatComposerProps,
@@ -66,13 +78,12 @@ function submitMessage(
       if (isShown()) state.endEdit(scope, session);
     });
   }
-  if (submission.action === 'send' && submission.replyTo !== undefined) {
-    const result = options.onReply?.(submission.replyTo, text, tokens);
-    return whenAccepted(result, () => {
-      if (isShown()) state.endReply(scope, session);
-    });
-  }
-  return options.onSend?.(text, tokens);
+  const outgoing = toOutgoing(message, state.replyingId);
+  const result = options.onSend?.(outgoing);
+  if (outgoing.replyTo === undefined) return result;
+  return whenAccepted(result, () => {
+    if (isShown()) state.endReply(scope, session);
+  });
 }
 
 /** Sends the composer's message at once while a reply runs, ahead of the queue. */
@@ -82,11 +93,7 @@ function sendMessageNow(
   readShown: () => ComposerMessage | undefined,
 ): CallbackResult {
   const { replyingId, session } = state;
-  const result = options.onSendNow?.(
-    message.text,
-    toDisplayTokens(message.tokens),
-    replyingId ?? undefined,
-  );
+  const result = options.onSendNow?.(toOutgoing(message, replyingId));
   return whenAccepted(result, () => {
     const shown = readShown();
     if (shown === undefined || isSameMessage(shown, message))
@@ -96,15 +103,11 @@ function sendMessageNow(
 
 /** Resolves what the usual submission does so dispatch, the hint and progress agree. */
 export function resolveChatSubmission(
-  {
-    options: { isPending, onReply, onQueueChange },
-    state: { editing, replyingId },
-  }: ChatComposerProps,
+  { options: { isPending, onQueueChange }, state: { editing } }: ChatComposerProps,
   steers: boolean,
 ): ChatSubmission {
   if (editing) return { action: 'save', editing };
   if (isPending && steers) return { action: 'steer' };
-  if (replyingId !== null && onReply) return { action: 'send', replyTo: replyingId };
   return isPending && onQueueChange ? { action: 'queue' } : { action: 'send' };
 }
 

@@ -17,7 +17,7 @@ import {
   type ChatMessagesUpdate,
   createChatEngine,
 } from './chat-engine.js';
-import type { ChatMessageData, ChatTextToken } from './chat-parts.js';
+import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
 import { listPrompts } from './chat-reply.js';
 
@@ -59,14 +59,14 @@ export interface ChatControllerProps {
   /** A reply is running. */
   isPending: boolean;
   /** Sends the reader's message, or queues it while a reply runs. */
-  onSend: (text: string, tokens?: readonly ChatTextToken[]) => void;
+  onSend: (message: ChatOutgoingMessage) => void;
   /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
-  onSendNow: (text: string, tokens?: readonly ChatTextToken[], replyTo?: string) => void;
+  onSendNow: (message: ChatOutgoingMessage) => void;
   /** Stops the running reply and sends the queued message `id` at once, ahead of the rest of the queue. */
   onSteer: (id: string) => void;
   /** Stops the running reply. */
   onStop: () => void;
-  /** Runs the last turn again when `messageId` is the reply that failed. */
+  /** Runs the controller's reply again when `messageId` is that reply and it failed. */
   onRetry: (messageId: string) => void;
   /** Lets the tool call `callId` run once. */
   onApprove: (callId: string) => void;
@@ -104,15 +104,15 @@ export interface ChatController {
   queue: readonly ChatQueuedMessage[];
   /** What the assistant is doing while its reply runs, such as `Searching recipes…`. */
   statusText: string | undefined;
-  /** Sends the reader's message, or queues it while a reply runs. */
-  send: (text: string, tokens?: readonly ChatTextToken[]) => void;
+  /** Sends the reader's message, or queues it while a reply runs, with the message it quotes. */
+  send: (message: ChatOutgoingMessage) => void;
   /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
-  sendNow: (text: string, tokens?: readonly ChatTextToken[], replyTo?: string) => void;
+  sendNow: (message: ChatOutgoingMessage) => void;
   /** Stops the running reply and sends the queued message `id` at once, ahead of the rest of the queue. */
   steer: (id: string) => void;
   /** Stops the running reply, keeping what it streamed. */
   stop: () => void;
-  /** Runs the last turn again after its reply failed. */
+  /** Runs the turn of the controller's reply again after it failed. */
   retry: () => void;
   /**
    * Edits the conversation as it stands, such as to add a reaction or older messages; the running
@@ -134,6 +134,11 @@ export interface ChatController {
   props: ChatControllerProps;
 }
 
+/** The reply the controller streams into, wherever it stands in the conversation. */
+function findReply({ messages, replyId }: ReturnType<ChatEngine['store']['get']>) {
+  return messages.find((message) => message.id === replyId);
+}
+
 function useChatProps(
   engine: ChatEngine,
   state: ReturnType<ChatEngine['store']['get']>,
@@ -151,9 +156,7 @@ function useChatProps(
       onSendNow: engine.sendNow,
       onSteer: engine.steer,
       onStop: engine.stop,
-      onRetry: (messageId: string) => {
-        if (messages.at(-1)?.id === messageId) engine.retry();
-      },
+      onRetry: engine.retry,
       onApprove: engine.approve,
       onDeny: engine.deny,
       onAlwaysAllow: engine.alwaysAllow,
@@ -195,12 +198,12 @@ export function useChatController(options: ChatControllerOptions): ChatControlle
     messages: state.messages,
     isPending: state.isPending,
     queue: state.queue,
-    statusText: state.isPending ? state.messages.at(-1)?.statusText : undefined,
+    statusText: state.isPending ? findReply(state)?.statusText : undefined,
     send: engine.send,
     sendNow: engine.sendNow,
     steer: engine.steer,
     stop: engine.stop,
-    retry: engine.retry,
+    retry: () => engine.retry(),
     updateMessages: engine.updateMessages,
     setReaction: engine.setReaction,
     resetConversation: engine.resetConversation,

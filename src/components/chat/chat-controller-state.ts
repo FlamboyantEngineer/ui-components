@@ -2,18 +2,13 @@
 
 import type { ValueStore } from '../../utils/value-store.js';
 import type { AttachmentData } from '../attachment/attachment.js';
-import type { ChatMessageData, ChatPart, ChatTextToken } from './chat-parts.js';
+import type { ChatMessageData, ChatOutgoingMessage, ChatPart } from './chat-parts.js';
 import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 
 /** A message the reader sent while a reply was running, waiting to go out. */
-export interface ChatQueuedMessage {
+export interface ChatQueuedMessage extends ChatOutgoingMessage {
   id: string;
-  text: string;
-  /** The message this instruction quotes, when any. */
-  replyTo?: string | undefined;
-  /** The mentions and commands in `text`. */
-  tokens?: readonly ChatTextToken[] | undefined;
   /** The files it carries. */
   attachments?: readonly AttachmentData[] | undefined;
 }
@@ -54,6 +49,8 @@ export interface ChatControllerState {
   messages: readonly ChatMessageData[];
   /** A reply is running. */
   isPending: boolean;
+  /** The reply the controller last streamed into, which it retries and reads the status of. */
+  replyId: string | undefined;
   queue: readonly ChatQueuedMessage[];
   /** The files the composer holds for the next message. */
   attachments: readonly AttachmentData[];

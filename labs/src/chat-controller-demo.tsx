@@ -204,7 +204,7 @@ export function ChatControllerDemo() {
             aria-label="Message the helper"
             placeholder="Ask the helper…"
             allowsEmptySubmit={hasUploaded}
-            onSubmit={(text) => props.onSend(text)}
+            onSubmit={(text) => props.onSend({ text })}
             attachments={
               <AttachmentList
                 attachments={props.attachments}
@@ -243,7 +243,7 @@ export function ChatControllerDemo() {
               <Button
                 size="sm"
                 isDisabled={!chat.isPending}
-                onPress={() => chat.sendNow('Make it vegetarian')}
+                onPress={() => chat.sendNow({ text: 'Make it vegetarian' })}
               >
                 Send now: Make it vegetarian
               </Button>

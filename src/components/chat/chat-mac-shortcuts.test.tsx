@@ -13,7 +13,7 @@ const box = () => screen.getByRole('textbox', { name: 'Message' });
 describe('Chat shortcuts on macOS', () => {
   it('UIC-CHAT-3.7 UIC-CHAT-3.14 sends now with Command Enter and keeps the quote once', async () => {
     const onSendNow = vi.fn();
-    const { user, container, onReply, onSend } = renderChat({
+    const { user, container, onSend } = renderChat({
       isPending: true,
       onQueueChange: vi.fn(),
       onSendNow,
@@ -21,9 +21,12 @@ describe('Chat shortcuts on macOS', () => {
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     await user.keyboard('Keep the quote{Meta>}{Enter}{/Meta}');
-    expect(onSendNow).toHaveBeenCalledExactlyOnceWith('Keep the quote', [], 'm1');
+    expect(onSendNow).toHaveBeenCalledExactlyOnceWith({
+      text: 'Keep the quote',
+      tokens: [],
+      replyTo: 'm1',
+    });
     expect(onSend).not.toHaveBeenCalled();
-    expect(onReply).not.toHaveBeenCalled();
     expect(box()).toHaveTextContent('');
     expect(container.querySelector('.ui-chat__banner')).toBeNull();
   });

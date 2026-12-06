@@ -64,7 +64,7 @@ describe('setChatReaction', () => {
 describe('agent reactions in the controller', () => {
   it('UIC-CHAT-12.8 writes a reaction event to the reader message the reply answers', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Plan a weekend'));
+    act(() => result.current.send({ text: 'Plan a weekend' }));
     const sentId = result.current.messages[0]?.id;
     await push(at(), { type: 'reaction', emoji: '👀' });
     expect(result.current.messages[0]?.reactions).toEqual([

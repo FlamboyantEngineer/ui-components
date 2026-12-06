@@ -4,7 +4,7 @@ import type {
   ChatMessageStatus,
 } from '../chat-transcript/chat-transcript.js';
 import type { ChatFeedbackRating } from './chat-message-actions.js';
-import type { ChatPart } from './chat-part.js';
+import type { ChatPart, ChatTextToken } from './chat-part.js';
 import type { ChatReaction } from './chat-reactions.js';
 
 /** A person, or an assistant answering for software. */
@@ -17,6 +17,18 @@ export type ChatParticipantKind = 'person' | 'assistant';
 export interface ChatParticipant extends Omit<ChatMessageAuthor, 'kind'> {
   id: string;
   kind: ChatParticipantKind;
+}
+
+/**
+ * A message the reader sends, on every path that sends one (send, send now, queue): its Markdown
+ * text, the mentions and commands in it, and the message it quotes.
+ */
+export interface ChatOutgoingMessage {
+  text: string;
+  /** The mentions and commands in `text`. */
+  tokens?: readonly ChatTextToken[] | undefined;
+  /** The id of the message it quotes, when it replies to one. */
+  replyTo?: string | undefined;
 }
 
 /** One message of a conversation, as plain data. */

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AttachmentData } from '../../src/components/attachment/attachment.js';
 import {
   type ChatMessageData,
+  type ChatOutgoingMessage,
   type ChatPart,
   type ChatTextToken,
   setChatReaction,
@@ -102,9 +103,8 @@ export function usePeopleCallbacks({
   return {
     typingIds,
     send,
-    onSend: (text: string, tokens?: readonly ChatTextToken[]) => send({ text, tokens }),
-    onReply: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
-      send({ text, tokens, replyTo: id }),
+    onSend: (message: ChatOutgoingMessage) => send(message),
+    allowsReply: true,
     onRetry: (id: string) => {
       update(id, (message) => ({ ...message, delivery: 'sending' }));
       deliver(id);

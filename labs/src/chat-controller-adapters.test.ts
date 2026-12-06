@@ -111,7 +111,7 @@ describe('Stream adapter examples', () => {
           ]),
         ),
     });
-    act(() => result.current.send('Trains to Porto?'));
+    act(() => result.current.send({ text: 'Trains to Porto?' }));
     await settle();
     expect(result.current.messages[1]).toMatchObject({
       status: 'complete',

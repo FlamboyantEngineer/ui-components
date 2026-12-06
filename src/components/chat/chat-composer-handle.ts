@@ -22,7 +22,7 @@ import type { ChatTextToken } from './chat-parts.js';
 export type ChatComposerInsertResult = MessageComposerInsertResult | 'other-conversation';
 
 /**
- * Sends a text with its mentions and commands about a message: an edit or a reply. A returned
+ * Saves the reader's edit of a message: its new text with its mentions and commands. A returned
  * promise holds the composer's message until it settles, as `onSend` does.
  */
 export type ChatMessageTextHandler = (
@@ -31,7 +31,7 @@ export type ChatMessageTextHandler = (
   tokens: readonly ChatTextToken[],
 ) => CallbackResult;
 
-/** A conversation's draft: its text and tokens, as `onSend` would receive them. */
+/** A conversation's draft: its text and tokens, as `onSend` would receive them in its message. */
 export interface ChatDraft {
   conversationId: string | undefined;
   text: string;

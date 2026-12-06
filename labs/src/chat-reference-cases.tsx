@@ -139,8 +139,8 @@ function ReferenceDemo() {
           placeholder="Add references from the + menu"
           composerStartControls={referenceMenu}
           getReference={getLabReference}
-          onSend={(text, tokens) => accept(conversation, text, tokens)}
-          onReply={(_id, text, tokens) => accept(conversation, text, tokens)}
+          onSend={({ text, tokens }) => accept(conversation, text, tokens)}
+          allowsReply
           onSendError={() => setLog('Not sent: the draft and its references are kept.')}
         />
       </div>

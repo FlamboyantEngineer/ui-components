@@ -1,8 +1,10 @@
 // The Chat lab's conversation between two people: delivery, retry, edits, replies, reactions,
-// deletion, typing, presence and the per-conversation draft.
+// deletion, typing, presence, the host's custom emoji and the per-conversation draft.
 
 import { useState } from 'react';
 import { Chat, type ChatMessageData } from '../../src/components/chat/index.js';
+import { loadEmojiData } from '../../src/components/emoji-picker/index.js';
+import { customEmoji } from './chat-message-actions-emoji.js';
 import { usePeopleHost } from './chat-people-host.js';
 import { ana, pairPeople, readerId, textMessage } from './chat-samples.js';
 import { LabSection } from './chrome/index.js';
@@ -33,7 +35,10 @@ const pairMessages: ChatMessageData[] = [
     authorId: 'ana',
     time: '2026-04-19T18:06:00',
     text: 'Perfect. I will bring the big bags.',
-    reactions: [{ emoji: '👍', participantIds: [readerId] }],
+    reactions: [
+      { emoji: '👍', participantIds: [readerId] },
+      { emoji: ':on_my_way:', participantIds: ['ana'] },
+    ],
   }),
   textMessage({
     id: 'pair-4',
@@ -66,6 +71,8 @@ function PairDemo() {
         conversationId="lab-pair-ana"
         title="Ana Lopez"
         placeholder="Message Ana"
+        customEmoji={customEmoji}
+        loadEmoji={loadEmojiData}
         onCopy={(id) => setCopied(id)}
         headerActions={<output data-lab-output="pair-copied">Copied: {copied}</output>}
       />
