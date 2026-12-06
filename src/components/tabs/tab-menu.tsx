@@ -64,7 +64,7 @@ interface TabMenuOptions {
   rename: TabRename | null;
   reorder: TabReorder | null;
   onDuplicate: ((key: Key) => void) | undefined;
-  onRemove: ((keys: Set<Key>) => void) | undefined;
+  onRemove: ((key: Key) => void) | undefined;
   getMenuItems: TabMenuItems | undefined;
   menuIcons: TabMenuIcons | undefined;
 }
@@ -150,7 +150,7 @@ function useStandardEntries(options: TabMenuOptions) {
               label: strings.delete,
               icon: icon('delete', DeleteGlyph),
               tone: 'danger',
-              onAction: act((current) => current.onRemove?.(new Set([key]))),
+              onAction: act((current) => current.onRemove?.(key)),
             },
           ]
         : [];

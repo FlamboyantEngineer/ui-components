@@ -23,6 +23,9 @@ interface DialogHostEntryProps {
   onExitComplete: (() => void) | undefined;
 }
 
+/** An open modal has no exit to report yet. */
+function ignoreExit() {}
+
 function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps) {
   const handle = entry.handle as DialogHandle<unknown>;
   const onOpenChange = useCallback(
@@ -35,8 +38,9 @@ function DialogHostEntry({ entry, isOpen, onExitComplete }: DialogHostEntryProps
   const options = entry.options as DialogOpenOptions<unknown>;
   if ('render' in options) {
     return options.render({
-      isOpen: true,
+      isOpen,
       onOpenChange,
+      onExitComplete: onExitComplete ?? ignoreExit,
       close: (result) => handle.close(result),
       handle,
     });
@@ -74,8 +78,8 @@ function openingOrder(entry: DialogEntry): number {
 }
 
 /**
- * The modals that closed while shown and still run their exit, kept until it ends. A modal drawn by
- * `render` leaves at once, since the host cannot tell when its own exit ends.
+ * The modals that closed while shown and still run their exit, kept until it ends: a `Dialog` the
+ * host draws reports it itself, a modal drawn by `render` calls the `onExitComplete` it was given.
  */
 function useLeavingDialogs(shown: readonly DialogEntry[]) {
   const [last, setLast] = useState(shown);
@@ -85,7 +89,7 @@ function useLeavingDialogs(shown: readonly DialogEntry[]) {
   if (!isSame) {
     // Adjusting state while rendering keeps a closed modal on the page in the same commit.
     const ids = new Set(shown.map((entry) => entry.id));
-    const gone = last.filter((entry) => !ids.has(entry.id) && !('render' in entry.options));
+    const gone = last.filter((entry) => !ids.has(entry.id));
     setLast(shown);
     if (gone.length > 0) setLeaving((current) => [...current, ...gone]);
   }
@@ -105,15 +109,20 @@ function ControllerDialogs({ controller }: DialogHostProps) {
     controller.getSnapshot,
   );
   // A modal hides everything outside itself when it mounts, so modals mounted in the same commit
-  // would hide each other. Newly listed modals mount one commit at a time, oldest first.
-  const [mounted, setMounted] = useState(0);
-  const count = Math.min(mounted, entries.length);
+  // would hide each other. Newly listed modals mount one commit at a time, oldest first: the host
+  // shows the modals it already mounted and at most one more. It tracks them by id, since closing
+  // modals and opening as many others in one tick leaves the count unchanged.
+  const [mountedIds, setMountedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const next = entries.find((entry) => !mountedIds.has(entry.id));
+  const shown = entries.filter((entry) => entry === next || mountedIds.has(entry.id));
+  const shownKey = shown.map((entry) => entry.id).join(' ');
   useLayoutEffect(() => {
+    const ids = shownKey === '' ? [] : shownKey.split(' ');
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Each modal must be committed, and hide the rest, before the next one mounts.
-    if (count < entries.length) setMounted(count + 1);
-    else if (mounted !== count) setMounted(count);
-  }, [count, mounted, entries.length]);
-  const shown = entries.slice(0, count);
+    setMountedIds((current) =>
+      ids.length === current.size && ids.every((id) => current.has(id)) ? current : new Set(ids),
+    );
+  }, [shownKey]);
   const { leaving, finish } = useLeavingDialogs(shown);
   const listed = [
     ...shown.map((entry) => ({ entry, isOpen: true })),

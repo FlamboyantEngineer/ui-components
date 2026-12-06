@@ -9,12 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  type OverlayEdge,
   Sheet,
-  type SheetSide,
 } from '../../src/components/dialog/dialog.js';
 import { LabSection } from './chrome/index.js';
 
-const sides: SheetSide[] = ['right', 'left', 'top', 'bottom'];
+const sides: OverlayEdge[] = ['end', 'start', 'top', 'bottom'];
 
 export function ComposedDialogCases() {
   return (

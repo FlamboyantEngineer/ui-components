@@ -48,7 +48,7 @@ for (const mode of ['list', 'tree'] as const) {
     const onOpenChange = vi.fn();
     const props = { label: 'Choice', defaultValue: 'pear' };
     render(
-      <Dialog isDismissable={false} title="Catalogue" defaultOpen onOpenChange={onOpenChange}>
+      <Dialog isOutsideDismissDisabled title="Catalogue" defaultOpen onOpenChange={onOpenChange}>
         {mode === 'tree' ? (
           <SelectField {...props} mode="tree" items={choices} getTextValue={(item) => item.label} />
         ) : (

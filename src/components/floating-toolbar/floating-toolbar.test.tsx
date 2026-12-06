@@ -25,6 +25,11 @@ function Host(props: Partial<FloatingToolbarProps>) {
   );
 }
 
+/** A target box inside the viewport. */
+function targetInView() {
+  return new DOMRect(10, 20, 30, 10);
+}
+
 describe('FloatingToolbar', () => {
   it('UIC-FLOATING-TOOLBAR-1.1 opens without taking focus, and stays closed while not open', async () => {
     const { rerender } = render(<Host isOpen={false} />);
@@ -66,6 +71,17 @@ describe('FloatingToolbar', () => {
     expect(screen.getByRole('toolbar', { name: 'Actions' })).toBeInTheDocument();
     expect(first).toHaveFocus();
     act(() => screen.getByRole('button', { name: 'Text' }).focus());
+    expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
+  });
+
+  it('UIC-FLOATING-TOOLBAR-1.1 forgets focus it held when it closed with focus inside', async () => {
+    const below = new DOMRect(10, window.innerHeight + 200, 30, 10);
+    const { rerender } = render(<Host getTargetRect={targetInView} targetKey="in" />);
+    const first = await screen.findByRole('button', { name: 'First' });
+    act(() => first.focus());
+    rerender(<Host isOpen={false} getTargetRect={targetInView} targetKey="in" />);
+    expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
+    rerender(<Host getTargetRect={() => below} targetKey="out" />);
     expect(screen.queryByRole('toolbar', { name: 'Actions' })).not.toBeInTheDocument();
   });
 

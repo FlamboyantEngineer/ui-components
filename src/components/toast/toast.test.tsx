@@ -123,6 +123,48 @@ describe('ToastQueue', () => {
     expect(titles()).toEqual([]);
   });
 
+  it('UIC-TOAST-1.2 pauses every timer while the page is hidden', async () => {
+    vi.useFakeTimers();
+    let visibility: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+    const setVisibility = (next: DocumentVisibilityState) =>
+      act(() => {
+        visibility = next;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    const queue = createToastQueue({ defaultTimeout: 5000 });
+    render(<ToastRegion queue={queue} />);
+    act(() => {
+      queue.add({ title: 'Unread' });
+    });
+    await advance(2000);
+    setVisibility('hidden');
+    await advance(60_000);
+    expect(titles()).toEqual(['Unread']);
+    expect(screen.getByRole('region')).not.toHaveAttribute('data-expanded');
+    setVisibility('visible');
+    await advance(2999);
+    expect(titles()).toEqual(['Unread']);
+    await advance(1);
+    expect(titles()).toEqual([]);
+  });
+
+  it('UIC-TOAST-1.2 keeps a toast timed for the region when a list of the same queue unmounts', async () => {
+    vi.useFakeTimers();
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    render(<ToastRegion queue={queue} />);
+    const view = render(<ToastList queue={queue} />);
+    act(() => {
+      queue.add({ title: 'Shared' }, { timeout: 1000 });
+    });
+    await advance(400);
+    view.unmount();
+    await advance(599);
+    expect(titles()).toEqual(['Shared']);
+    await advance(1);
+    expect(titles()).toEqual([]);
+  });
+
   it('UIC-TOAST-1.2 UIC-TOAST-1.5 UIC-TOAST-1.6 keeps a toast updated or added under the pointer paused', async () => {
     const user = useFakeClock();
     const queue = createToastQueue();
@@ -780,6 +822,26 @@ describe('Toast updates and motion', () => {
     expect(titles()).toEqual(['Report exported']);
     await advance(1);
     expect(titles()).toEqual([]);
+  });
+
+  it('UIC-TOAST-1.3 calls onClose of a dismissed toast whose id is reused during its exit', async () => {
+    const onClose = vi.fn();
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    render(<ToastRegion queue={queue} />);
+    act(() => {
+      queue.add({ title: 'Saved' }, { id: 'save', onClose });
+    });
+    const toast = screen.getByRole('alertdialog', { name: 'Saved' });
+    const exit = holdAnimations();
+    exit.start();
+    await userEvent.click(within(toast).getByRole('button', { name: 'Dismiss' }));
+    expect(toast).toHaveAttribute('data-exiting', 'true');
+    act(() => {
+      queue.add({ title: 'Saved again' }, { id: 'save' });
+    });
+    await exit.finish();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(titles()).toEqual(['Saved again']);
   });
 
   it('UIC-TOAST-4.1 publishes entering and keeps a closing toast until its exit ends', async () => {
