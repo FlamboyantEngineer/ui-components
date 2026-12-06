@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getDefaultStrings } from '../../core/strings.js';
 
 const defaultStrings = getDefaultStrings();
@@ -17,6 +17,17 @@ describe('validateString', () => {
     const getLength = (text: string) => [...segmenter.segment(text)].length;
     expect(validateString(family, { maxLength: 1, getLength }, defaultStrings)).toBeNull();
     expect(validateString('ab', { minLength: 3, getLength: () => 3 }, defaultStrings)).toBeNull();
+  });
+
+  it('UIC-FIELD-7.4 counts a text only for a length rule and reads a pattern once', () => {
+    const getLength = vi.fn((text: string) => text.length);
+    expect(validateString('abc', { getLength }, defaultStrings)).toBeNull();
+    expect(getLength).not.toHaveBeenCalled();
+    const pattern = /[a-z]+/;
+    const flags = vi.spyOn(pattern, 'flags', 'get');
+    for (const text of ['abc', 'abcd', 'ab1']) validateString(text, { pattern }, defaultStrings);
+    expect(validateString('ab1', { pattern }, defaultStrings)?.validity).toBe('patternMismatch');
+    expect(flags).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-FIELD-7.1 reports texts outside the length range, counting characters', () => {

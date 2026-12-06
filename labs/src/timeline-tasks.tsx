@@ -69,8 +69,8 @@ const gardenItems: TimelineItem[] = [
 ];
 
 const viewOptions = [
-  { value: 'chart', label: 'Chart' },
-  { value: 'table', label: 'Table' },
+  { id: 'chart', label: 'Chart' },
+  { id: 'table', label: 'Table' },
 ];
 
 /**

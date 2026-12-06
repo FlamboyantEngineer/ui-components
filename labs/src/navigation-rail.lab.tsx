@@ -127,8 +127,8 @@ function BoundedRail() {
           aria-label="Resize bounds"
           sizing="content"
           options={[
-            { value: 'narrow', label: '160 to 260px' },
-            { value: 'wide', label: '220 to 360px' },
+            { id: 'narrow', label: '160 to 260px' },
+            { id: 'wide', label: '220 to 360px' },
           ]}
           value={range}
           onChange={(value) => {

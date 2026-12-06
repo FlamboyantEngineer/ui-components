@@ -140,8 +140,8 @@ function Review() {
       <SegmentedChoice
         aria-label="Layout"
         options={[
-          { value: 'inline', label: 'Inline' },
-          { value: 'split', label: 'Side by side' },
+          { id: 'inline', label: 'Inline' },
+          { id: 'split', label: 'Side by side' },
         ]}
         value={layout}
         onChange={(value) => setLayout(value === 'split' ? 'split' : 'inline')}

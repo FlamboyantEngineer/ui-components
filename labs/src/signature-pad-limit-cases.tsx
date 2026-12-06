@@ -54,7 +54,7 @@ function LimitedPad() {
         aria-label="Largest image"
         size="sm"
         sizing="content"
-        options={limitLabels.map((label) => ({ value: label, label }))}
+        options={limitLabels.map((label) => ({ id: label, label }))}
         value={limit}
         onChange={(next) => {
           if (isLimitLabel(next)) setLimit(next);

@@ -227,9 +227,9 @@ const townColumns: TableColumn<Town>[] = [
 ];
 
 const sortLocales = [
-  { value: 'sv-SE', label: 'Swedish' },
-  { value: 'de-DE', label: 'German' },
-  { value: 'en-US', label: 'English' },
+  { id: 'sv-SE', label: 'Swedish' },
+  { id: 'de-DE', label: 'German' },
+  { id: 'en-US', label: 'English' },
 ];
 
 export function LocaleSort() {

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
 import { Form } from '../form/form.js';
 import {
@@ -42,7 +43,7 @@ const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => 
 );
 
 function Saved() {
-  const [value, setValue] = useState<string | null>('small');
+  const [value, setValue] = useState<Key | null>('small');
   return <Sizes showRestoreButton value={value} onChange={setValue} committedValue="small" />;
 }
 
@@ -63,6 +64,25 @@ describe('ChoiceGroup', () => {
     expect(radio('Large')).toBeChecked();
     expectHooksMatchSpec(container, 'CHOICE-GROUP', { slots: ['box'] });
     expectHooksMatchSpec(container, 'FIELD', { slots: ['label', 'control', 'message'] });
+  });
+
+  it('UIC-CHOICE-GROUP-1.1 keeps numeric values as numbers and submits them as text', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    const { container } = render(
+      <form>
+        <ChoiceGroup label="Seats" name="seats" defaultValue={2} onCommit={onCommit}>
+          <Choice value={2}>Two</Choice>
+          <Choice value={4}>Four</Choice>
+        </ChoiceGroup>
+      </form>,
+    );
+    expect(radio('Two')).toBeChecked();
+    await user.click(screen.getByText('Four'));
+    expect(onCommit).toHaveBeenLastCalledWith(4);
+    const form = container.querySelector('form') ?? undefined;
+    expect(form).toBeDefined();
+    expect(new FormData(form).getAll('seats')).toEqual(['4']);
   });
 
   it('UIC-CHOICE-GROUP-1.2 draws each radio as a label around a hidden input, an indicator and rich content', async () => {

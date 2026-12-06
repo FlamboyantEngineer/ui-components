@@ -10,8 +10,8 @@ import { LabOutput } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const views = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
 ];
 
 const attached = [{ id: 'sample', name: 'sample.txt', file: new File(['notes'], 'sample.txt') }];

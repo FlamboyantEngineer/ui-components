@@ -56,15 +56,15 @@ function useIntakeLifetime(listed: readonly FileUploadItem[], isLocked: boolean)
  * before the drop. `listed` are the owner's files. Files handed on stay counted against `maxFiles`
  * until the owner gives a new `files` list, however often the upload renders itself, so offers
  * made before the owner lists them never pass the limit together. An offer made while an earlier
- * one still waits for a file read or `validate` is checked once the earlier one is handed on, and the latest
+ * one still waits for a file read or `validateFile` is checked once the earlier one is handed on, and the latest
  * offer's refusals are the ones shown. Offers still waiting when the upload unmounts or becomes
  * disabled or read-only are abandoned: they call nothing and show nothing.
  */
 export function useFileIntake(props: FileUploadProps, listed: readonly FileUploadItem[]) {
   const { allowsMultiple, acceptDirectory, isDisabled, isReadOnly } = props;
   const isLocked = Boolean(isDisabled || isReadOnly);
-  const { acceptedFileTypes, maxSize, minSize, maxFiles, validate } = props;
-  const rules: FileRules = { acceptedFileTypes, maxSize, minSize, maxFiles, validate };
+  const { acceptedFileTypes, maxSize, minSize, maxFiles, validateFile } = props;
+  const rules: FileRules = { acceptedFileTypes, maxSize, minSize, maxFiles, validateFile };
   const [rejections, setRejections] = useState<FileRejection[]>([]);
   const [readFailure, setReadFailure] = useState<{ error: unknown } | null>(null);
   const [isDragAcceptable, setDragAcceptable] = useState(true);

@@ -65,8 +65,8 @@ function MovingPublisher() {
           size="sm"
           sizing="content"
           options={[
-            { value: 'left', label: 'Left panel' },
-            { value: 'right', label: 'Right panel' },
+            { id: 'left', label: 'Left panel' },
+            { id: 'right', label: 'Right panel' },
           ]}
           value={slot}
           onChange={(value) => setSlot(value === 'right' ? 'right' : 'left')}

@@ -48,8 +48,8 @@ export interface DateValueOptions {
   /** Edits dates and times in this IANA time zone, as zoned values, instead of floating ones. */
   timeZone?: string | undefined;
   /**
-   * Without `timeZone`, the zone a floating value's wall clock is in: an offset or zoned text reads
-   * as wall time there (the local time zone by default).
+   * The zone the field reads the clock and texts in; without `timeZone`, the zone a floating value's
+   * wall clock is in: an offset or zoned text reads as wall time there.
    */
   localZone?: string | undefined;
   granularity?: DateTimeFieldGranularity | undefined;

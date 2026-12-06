@@ -81,8 +81,8 @@ export const ConditionGroupView = memo(function ConditionGroupView({
           size="sm"
           className={hooks.slotClass('combinator')}
           options={[
-            { value: 'and', label: strings.combinatorAnd },
-            { value: 'or', label: strings.combinatorOr },
+            { id: 'and', label: strings.combinatorAnd },
+            { id: 'or', label: strings.combinatorOr },
           ]}
           value={group.combinator}
           onChange={(combinator) => {

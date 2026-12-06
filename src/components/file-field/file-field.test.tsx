@@ -25,6 +25,10 @@ const photo: FileFieldItem = {
 };
 const song: FileFieldItem = { id: 'song', name: 'Song.ogg', type: 'audio/ogg' };
 
+/** Refuses a file whose name starts with `copy`, answering later. */
+const refuseCopies = (file: File) =>
+  Promise.resolve(file.name.startsWith('copy') ? 'Already attached.' : null);
+
 function chooser(container: HTMLElement) {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]');
   if (!input) throw new Error('no chooser');
@@ -167,6 +171,61 @@ describe('FileField', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'b.txt is not an accepted type. c.png is too large. d.png is over the file limit.',
     );
+  });
+
+  it('UIC-FILE-FIELD-1.3 takes every rule of FileUpload: a minimum size, a file check and the refusals', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const onReject = vi.fn();
+    const { container } = render(
+      <Attachments
+        allowsMultiple
+        minSize={2}
+        validateFile={refuseCopies}
+        onSelect={onSelect}
+        onReject={onReject}
+      />,
+    );
+    await user.upload(chooser(container), [
+      new File(['xx'], 'a.txt', { type: 'text/plain' }),
+      new File(['x'], 'b.txt', { type: 'text/plain' }),
+      new File(['xx'], 'copy.txt', { type: 'text/plain' }),
+    ]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('b.txt is too small.');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ name: 'a.txt' })]);
+    expect(onReject).toHaveBeenCalledWith([
+      expect.objectContaining({ reason: 'min-size' }),
+      expect.objectContaining({ reason: 'invalid', message: 'Already attached.' }),
+    ]);
+  });
+
+  it('UIC-FILE-FIELD-1.3 takes a folder, which holds several files', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const { container } = render(<Attachments acceptDirectory onSelect={onSelect} />);
+    expect(chooser(container)).toHaveAttribute('webkitdirectory');
+    const files = [
+      new File(['x'], 'a.txt', { type: 'text/plain' }),
+      new File(['x'], 'b.txt', { type: 'text/plain' }),
+    ];
+    await user.upload(chooser(container), files);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(files);
+  });
+
+  it('UIC-FILE-FIELD-2.5 reorders the held files on request and commits each move', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(
+      <Attachments
+        allowsMultiple
+        allowsReordering
+        defaultValue={[report, photo]}
+        onCommit={onCommit}
+      />,
+    );
+    screen.getByRole('button', { name: 'Move Report.pdf' }).focus();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith([photo, report]);
   });
 
   it('UIC-FILE-FIELD-1.4 shows the required message and marks the upload invalid', () => {

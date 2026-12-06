@@ -8,10 +8,10 @@ import { FilterGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { SegmentedChoice, type SegmentedChoiceOption } from './segmented-choice.js';
 
-const filters: SegmentedChoiceOption[] = [
-  { value: 'open', label: 'Open', count: 3 },
-  { value: 'done', label: 'Done', count: 120 },
-  { value: 'all', label: 'All', count: 0 },
+const filters: SegmentedChoiceOption<string>[] = [
+  { id: 'open', label: 'Open', count: 3 },
+  { id: 'done', label: 'Done', count: 120 },
+  { id: 'all', label: 'All', count: 0 },
 ];
 
 beforeAll(() => {
@@ -53,9 +53,9 @@ describe('SegmentedChoice counts', () => {
       <SegmentedChoice
         aria-label="Show"
         options={[
-          { value: 'open', label: 'Open', count: 2.7, icon: FilterGlyph },
-          { value: 'done', label: 'Done', count: Number.NaN },
-          { value: 'all', label: 'All', count: 12 },
+          { id: 'open', label: 'Open', count: 2.7, icon: FilterGlyph },
+          { id: 'done', label: 'Done', count: Number.NaN },
+          { id: 'all', label: 'All', count: 12 },
         ]}
         countMax={9}
         iconOnly
@@ -171,8 +171,8 @@ it('UIC-SEGMENTED-CHOICE-1.9 shows optional zero and propagates a shared count v
     <SegmentedChoice
       aria-label="Show"
       options={[
-        { value: 'zero', label: 'Zero', count: 0 },
-        { value: 'many', label: 'Many', count: 125, countMax: 100 },
+        { id: 'zero', label: 'Zero', count: 0 },
+        { id: 'many', label: 'Many', count: 125, countMax: 100 },
       ]}
       showZero
       countVariant="solid"

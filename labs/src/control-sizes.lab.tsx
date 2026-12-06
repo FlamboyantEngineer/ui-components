@@ -108,8 +108,8 @@ const cells: Record<Control, (props: CellProps) => ReactNode> = {
       aria-label="View"
       defaultValue="day"
       options={[
-        { value: 'day', label: isLong ? 'One day at a time' : 'Day' },
-        { value: 'week', label: 'Week' },
+        { id: 'day', label: isLong ? 'One day at a time' : 'Day' },
+        { id: 'week', label: 'Week' },
       ]}
     />
   ),

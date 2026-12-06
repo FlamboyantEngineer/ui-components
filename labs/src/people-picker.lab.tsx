@@ -135,7 +135,8 @@ mountLab(
         axes={{ state: states, size: sizes }}
         render={({ state, size }) => (
           <PeoplePicker
-            aria-label={`Owner ${state} ${size}`}
+            labelLayout="control-only"
+            label={`Owner ${state} ${size}`}
             size={size}
             currentUser={me}
             loadItems={searchDirectory}
@@ -143,7 +144,6 @@ mountLab(
             {...(state === 'resting' ? {} : { defaultValue: 'sam' })}
             isDisabled={state === 'disabled'}
             isReadOnly={state === 'read-only'}
-            isInvalid={state === 'invalid'}
             errorMessage={state === 'invalid' ? 'Choose someone on the team' : undefined}
           />
         )}

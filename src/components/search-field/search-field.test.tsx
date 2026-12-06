@@ -16,6 +16,17 @@ const validateCity = (value: string): FieldIssues => {
 };
 
 describe('SearchField', () => {
+  it('UIC-SEARCH-FIELD-1.1 submits with the native form its form prop names', () => {
+    render(
+      <>
+        <form id="elsewhere" aria-label="Elsewhere" />
+        <SearchField label="Find" name="query" form="elsewhere" defaultValue="figs" />
+      </>,
+    );
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Elsewhere' });
+    expect(new FormData(form).get('query')).toBe('figs');
+  });
+
   it('UIC-SEARCH-FIELD-1.1 draws a glyph and a search input named by its label', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn<(value: string) => void>();

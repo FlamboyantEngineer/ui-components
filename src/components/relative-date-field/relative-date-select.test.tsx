@@ -9,7 +9,11 @@ import { RelativeDateField } from './relative-date-field.js';
 const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
 function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
+  return render(
+    <UiProvider locale="en-US" getNow={getNow}>
+      {element}
+    </UiProvider>,
+  );
 }
 
 function optionTexts() {
@@ -26,7 +30,6 @@ describe('RelativeDateField presets', () => {
     renderInLocale(
       <RelativeDateField
         label="Due"
-        getNow={getNow}
         presets={[
           { amount: 2, unit: 'week', label: 'In a fortnight' },
           { amount: 1, unit: 'day' },
@@ -48,7 +51,7 @@ describe('RelativeDateField presets', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { container } = renderInLocale(
-      <RelativeDateField label="Period" mode="date-range" getNow={getNow} onCommit={onCommit} />,
+      <RelativeDateField label="Period" mode="date-range" onCommit={onCommit} />,
     );
     const root = container.querySelector('.ui-relative-date-field');
     expect(root).toHaveAttribute('data-mode', 'date-range');
@@ -76,7 +79,6 @@ describe('RelativeDateField presets', () => {
         <RelativeDateField
           label="Period"
           mode="date-range"
-          getNow={getNow}
           defaultValue={{ start: '2026-05-01', end: '2026-05-10' }}
           presets={[{ amount: -2, unit: 'week' }]}
         />
@@ -100,7 +102,6 @@ describe('RelativeDateField presets', () => {
           label="Period"
           name="period"
           mode="date-range"
-          getNow={getNow}
           defaultValue={{ start: '2026-05-25', end: '2026-05-23' }}
           presets={[
             { label: 'Backwards', getValue: () => ({ start: '2026-05-25', end: '2026-05-23' }) },
@@ -134,7 +135,6 @@ describe('RelativeDateField presets', () => {
     const { container } = renderInLocale(
       <RelativeDateField
         label="Due"
-        getNow={getNow}
         defaultValue="2026-05-20"
         minValue="2026-05-23"
         maxValue="2026-05-27"
@@ -177,7 +177,6 @@ describe('RelativeDateField presets', () => {
           label="Due"
           value={value}
           onChange={setValue}
-          getNow={clock}
           timeZone="UTC"
           maxValue="2026-04-20"
           presets={[
@@ -188,7 +187,11 @@ describe('RelativeDateField presets', () => {
         />
       );
     }
-    renderInLocale(<Controlled />);
+    render(
+      <UiProvider locale="en-US" getNow={clock}>
+        <Controlled />
+      </UiProvider>,
+    );
     await user.click(screen.getByRole('button', { name: /Due$/ }));
     now = new Date('2026-04-21T00:00:01Z');
     await user.click(screen.getByRole('option', { name: 'Today' }));
@@ -209,7 +212,6 @@ describe('RelativeDateField presets', () => {
       <Form aria-label="Plan" validationBehavior="aria" onSubmit={onSubmit}>
         <RelativeDateField
           label="Due"
-          getNow={getNow}
           defaultValue="2026-02-30"
           presets={[
             { label: 'Broken', getValue: () => 'not-a-date' },
@@ -217,12 +219,7 @@ describe('RelativeDateField presets', () => {
           ]}
           onCommit={onCommit}
         />
-        <RelativeDateField
-          label="Call"
-          mode="date-time"
-          getNow={getNow}
-          defaultValue="2026-05-23T08:05:00Z"
-        />
+        <RelativeDateField label="Call" mode="date-time" defaultValue="2026-05-23T08:05:00Z" />
         <button type="submit">Send</button>
       </Form>,
     );

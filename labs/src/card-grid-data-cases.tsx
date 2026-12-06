@@ -129,7 +129,7 @@ function SelectionGrid() {
         aria-label="Selection mode"
         size="sm"
         sizing="content"
-        options={Object.entries(modes).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(modes).map(([value, label]) => ({ id: value, label }))}
         value={mode}
         onChange={(value) => {
           if (value === 'single' || value === 'multiple') setMode(value);
@@ -139,7 +139,7 @@ function SelectionGrid() {
         aria-label="Selection behavior"
         size="sm"
         sizing="content"
-        options={Object.entries(behaviors).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(behaviors).map(([value, label]) => ({ id: value, label }))}
         value={behavior}
         onChange={(value) => {
           if (value === 'toggle' || value === 'replace') setBehavior(value);

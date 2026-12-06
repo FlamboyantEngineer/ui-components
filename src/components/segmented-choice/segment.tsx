@@ -53,11 +53,11 @@ export function Segment({
     : strings.labelWithCount(option.label, formatCount(count, locale));
   const segment = (
     <ToggleButton
-      id={option.value}
+      id={option.id}
       isDisabled={option.isDisabled}
       excludeFromTabOrder={isOutOfTabOrder}
       aria-label={showsIconOnly ? name : undefined}
-      {...hooks.slot('segment', { value: option.value })}
+      {...hooks.slot('segment', { value: String(option.id) })}
     >
       <SelectionIndicator className={hooks.slotClass('indicator')} />
       {hasIcon(option.icon) ? (

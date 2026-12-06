@@ -236,7 +236,7 @@ function CalendarToolbar(props: {
           aria-label={strings.calendarViews}
           size="sm"
           sizing="content"
-          options={views.map((value) => ({ value, label: strings[value] }))}
+          options={views.map((value) => ({ id: value, label: strings[value] }))}
           value={mode}
           onChange={(value) => {
             if (value !== null && isViewMode(value)) onModeChange(value);

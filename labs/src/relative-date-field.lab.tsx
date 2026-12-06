@@ -38,7 +38,6 @@ function MatrixField({ state, layout }: { state: FieldStateName; layout: FieldLa
       label="Due"
       labelLayout={layout}
       showRestoreButton
-      getNow={getNow}
       {...stateProps[state]}
       {...controlled}
     />
@@ -51,7 +50,6 @@ function Presets() {
     <>
       <RelativeDateField
         label="Due"
-        getNow={getNow}
         defaultValue="2026-04-20"
         onCommit={setCommitted}
         data-lab-field="presets"
@@ -79,7 +77,6 @@ function Extras() {
     <>
       <RelativeDateField
         label="Review"
-        getNow={getNow}
         defaultValue="2026-04-21"
         showCalendar
         description="Pick a preset, or Tab into the calendar for any day."
@@ -88,7 +85,6 @@ function Extras() {
       />
       <RelativeDateField
         label="Deadline"
-        getNow={getNow}
         presets={[
           { amount: 2, unit: 'week', label: 'In a fortnight' },
           { label: 'End of month', getValue: endOfMonth },
@@ -99,14 +95,12 @@ function Extras() {
       <RelativeDateField
         label="Report period"
         mode="date-range"
-        getNow={getNow}
         showCalendar
         onCommit={show}
         data-lab-field="range"
       />
       <RelativeDateField
         label="Delivery"
-        getNow={getNow}
         defaultValue="2026-04-21"
         minValue="2026-04-20"
         maxValue="2026-04-25"
@@ -134,19 +128,13 @@ function Form() {
         );
       }}
     >
-      <RelativeDateField
-        label="Follow-up"
-        name="follow-up"
-        defaultValue="2026-04-21"
-        getNow={getNow}
-      />
+      <RelativeDateField label="Follow-up" name="follow-up" defaultValue="2026-04-21" />
       <RelativeDateField
         label="Period"
         startName="period-start"
         endName="period-end"
         mode="date-range"
         defaultValue={{ start: '2026-04-13', end: '2026-04-20' }}
-        getNow={getNow}
       />
       <button type="submit">Submit</button> <button type="reset">Reset</button>
       <p>
@@ -169,7 +157,7 @@ function LockWhileOpen() {
           Enable
         </Button>
       </p>
-      <RelativeDateField label="Lockable due date" isDisabled={isLocked} getNow={getNow} />
+      <RelativeDateField label="Lockable due date" isDisabled={isLocked} />
     </div>
   );
 }
@@ -180,7 +168,7 @@ mountLab(
       title="Disabled open state"
       description="A disabled field keeps its presets closed even with an explicit open state."
     >
-      <RelativeDateField label="Disabled due date" isDisabled isOpen getNow={getNow} />
+      <RelativeDateField label="Disabled due date" isDisabled isOpen />
     </LabSection>
     <LabSection
       title="Disabled while open"
@@ -204,14 +192,9 @@ mountLab(
       title="Relative text"
       description="Days within a week read relative to now; date-times within a day in hours or minutes; older values as dates."
     >
-      <RelativeDateField label="Four days ago" getNow={getNow} defaultValue="2026-04-16" />
-      <RelativeDateField
-        label="Minutes ago"
-        mode="date-time"
-        getNow={getNow}
-        defaultValue="2026-04-20T10:05"
-      />
-      <RelativeDateField label="Long ago" getNow={getNow} defaultValue="2026-01-02" />
+      <RelativeDateField label="Four days ago" defaultValue="2026-04-16" />
+      <RelativeDateField label="Minutes ago" mode="date-time" defaultValue="2026-04-20T10:05" />
+      <RelativeDateField label="Long ago" defaultValue="2026-01-02" />
     </LabSection>
     <LabSection
       title="Custom presets"
@@ -219,7 +202,6 @@ mountLab(
     >
       <RelativeDateField
         label="Follow up"
-        getNow={getNow}
         mode="date-time"
         presets={[
           { amount: 3, unit: 'day' },
@@ -262,4 +244,5 @@ mountLab(
       <Form />
     </LabSection>
   </>,
+  { provider: { getNow } },
 );

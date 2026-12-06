@@ -118,7 +118,7 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
           label={label}
           value={ticked}
           tracksChanges={false}
-          onChange={onChange}
+          onChange={(next) => onChange(next.map(String))}
         >
           {options.map((option) => (
             <Choice key={option.value} value={option.value}>

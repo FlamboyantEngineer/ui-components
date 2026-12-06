@@ -72,18 +72,18 @@ function PersonValue({ field, condition, labelLayout, slotClass, setValue }: Val
   const strings = useStrings();
   const loadItems = usePeopleLoader(field);
   const value = readList(condition.value);
-  const name = labelLayout === 'control-only' ? { 'aria-label': strings.filterValue } : {};
   // The chosen people are known from the field's options, so they show by name before a search.
   const chosen = toPeople(field.options).filter((person) => value.includes(String(person.id)));
   return (
     <PeoplePicker
-      {...name}
       className={slotClass('value')}
-      label={labelLayout === 'label-control' ? strings.filterValue : undefined}
+      label={strings.filterValue}
+      labelLayout={labelLayout}
       selectionMode="multiple"
       loadItems={loadItems}
       knownPeople={chosen}
       value={[...value]}
+      tracksChanges={false}
       onChange={(keys) => setValue(keys.map(String))}
     />
   );

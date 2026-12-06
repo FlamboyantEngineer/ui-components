@@ -20,8 +20,8 @@ interface TeamMessage extends MessageComposerMessage {
 }
 
 const conversations = [
-  { value: 'design', label: 'Design team' },
-  { value: 'jon', label: 'Jon Berg' },
+  { id: 'design', label: 'Design team' },
+  { id: 'jon', label: 'Jon Berg' },
 ];
 
 /** What the composer is busy with: editing one of the reader's messages, or replying to one. */
@@ -99,7 +99,7 @@ function TeamChat() {
         </ChatTranscript>
       </div>
       <RichMessageComposer
-        aria-label={`Message ${conversations.find((item) => item.value === conversation)?.label}`}
+        aria-label={`Message ${conversations.find((item) => item.id === conversation)?.label}`}
         placeholder="Write to the team, @ to mention"
         mentions={labPeople}
         persistKey={`message-composer-lab:${conversation}`}

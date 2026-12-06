@@ -104,6 +104,7 @@ export function QuestionnaireChoices({
     isDisabled: item.isDisabled,
     isInvalid: item.isInvalid,
     isRequired: item.isRequired,
+    values: null,
   } as const;
   const shared = {
     ...rest,

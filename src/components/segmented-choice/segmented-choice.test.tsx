@@ -10,10 +10,10 @@ import { I18nProvider } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedChoice, type SegmentedChoiceOption } from './segmented-choice.js';
 
-const views: SegmentedChoiceOption[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
+const views: SegmentedChoiceOption<string>[] = [
+  { id: 'day', label: 'Day' },
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
 ];
 
 beforeAll(() => {
@@ -39,9 +39,9 @@ function Setting() {
 }
 
 const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
-  { value: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
-  { value: 'week', label: 'Week', icon: FitPageGlyph },
-  { value: 'month', label: 'Month', isDisabled: true },
+  { id: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
+  { id: 'week', label: 'Week', icon: FitPageGlyph },
+  { id: 'month', label: 'Month', isDisabled: true },
 ];
 
 const draw = (iconOnly: boolean, icon = true) => (
@@ -116,6 +116,33 @@ describe('SegmentedChoice', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).not.toBeChecked();
   });
 
+  it('UIC-SEGMENTED-CHOICE-1.1 keeps numeric ids as numbers and submits them as text', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { container } = render(
+      <form>
+        <SegmentedChoice
+          aria-label="Columns"
+          name="columns"
+          options={[
+            { id: 1, label: 'One' },
+            { id: 2, label: 'Two' },
+            { id: 3, label: 'Three' },
+          ]}
+          defaultValue={1}
+          onChange={onChange}
+        />
+      </form>,
+    );
+    await user.click(screen.getByRole('radio', { name: 'Two' }));
+    expect(onChange).toHaveBeenLastCalledWith(2);
+    await user.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith(3);
+    const form = container.querySelector('form') ?? undefined;
+    expect(form).toBeDefined();
+    expect(new FormData(form).getAll('columns')).toEqual(['3']);
+  });
+
   it('UIC-SEGMENTED-CHOICE-1.1 follows the controlled value and selects nothing for null', async () => {
     const onChange = vi.fn();
     const { rerender } = render(
@@ -137,9 +164,9 @@ describe('SegmentedChoice', () => {
         aria-label="Order"
         value="up"
         options={[
-          { value: 'up', label: 'Ascending', icon: SortAscendingGlyph },
-          { value: 'down', label: 'Descending', icon: <svg className="custom-glyph" /> },
-          { value: 'none', label: 'Unsorted' },
+          { id: 'up', label: 'Ascending', icon: SortAscendingGlyph },
+          { id: 'down', label: 'Descending', icon: <svg className="custom-glyph" /> },
+          { id: 'none', label: 'Unsorted' },
         ]}
       />,
     );
@@ -471,8 +498,8 @@ describe('SegmentedChoice', () => {
         aria-label="Text style"
         selectionMode="multiple"
         options={[
-          { value: 'bold', label: 'Bold' },
-          { value: 'italic', label: 'Italic' },
+          { id: 'bold', label: 'Bold' },
+          { id: 'italic', label: 'Italic' },
         ]}
         defaultValue={['bold']}
         isReadOnly
@@ -536,8 +563,8 @@ describe('SegmentedChoice', () => {
         aria-label="Layout"
         iconOnly
         options={[
-          { value: 'list', label: 'List view', icon: null },
-          { value: 'grid', label: 'Grid view', icon: false },
+          { id: 'list', label: 'List view', icon: null },
+          { id: 'grid', label: 'Grid view', icon: false },
         ]}
         defaultValue="list"
       />,
@@ -556,8 +583,8 @@ describe('SegmentedChoice', () => {
         aria-label="Alignment"
         iconOnly
         options={[
-          { value: 'list', label: 'List view', icon: DragHandleGlyph },
-          { value: 'grid', label: 'Grid view', icon: FitPageGlyph },
+          { id: 'list', label: 'List view', icon: DragHandleGlyph },
+          { id: 'grid', label: 'Grid view', icon: FitPageGlyph },
         ]}
         defaultValue="list"
       />,
@@ -601,9 +628,9 @@ describe('SegmentedChoice', () => {
         aria-label="Text style"
         selectionMode="multiple"
         options={[
-          { value: 'bold', label: 'Bold' },
-          { value: 'italic', label: 'Italic' },
-          { value: 'underline', label: 'Underline' },
+          { id: 'bold', label: 'Bold' },
+          { id: 'italic', label: 'Italic' },
+          { id: 'underline', label: 'Underline' },
         ]}
         defaultValue={['underline']}
         onChange={onChange}
@@ -802,9 +829,9 @@ describe('SegmentedChoice', () => {
   });
 
   it('UIC-SEGMENTED-CHOICE-1.10 folds to icons while the labels do not fit the parent, and unfolds when it widens', async () => {
-    const iconViews: SegmentedChoiceOption[] = [
-      { value: 'sort', label: 'Sort', icon: SortAscendingGlyph },
-      { value: 'fit', label: 'Fit', icon: FitPageGlyph },
+    const iconViews: SegmentedChoiceOption<string>[] = [
+      { id: 'sort', label: 'Sort', icon: SortAscendingGlyph },
+      { id: 'fit', label: 'Fit', icon: FitPageGlyph },
     ];
     let room = 300;
     const widths = vi
@@ -859,7 +886,7 @@ describe('SegmentedChoice', () => {
         <div data-host="row">
           <SegmentedChoice
             aria-label="Tools"
-            options={[...iconViews, { value: 'plain', label: 'Plain' }]}
+            options={[...iconViews, { id: 'plain', label: 'Plain' }]}
             value="sort"
             iconOnly="auto"
           />

@@ -110,7 +110,7 @@ describe('Overlay presence', () => {
     const { status, count } = renderWithProbe(
       <>
         <SelectField label="Fruit" options={[{ id: 1, label: 'Apple' }]} />
-        <Combobox label="Color" defaultItems={[{ id: 1, label: 'Red' }]} />
+        <Combobox aria-label="Color" defaultItems={[{ id: 1, label: 'Red' }]} />
         <DateTimeField label="Due" defaultValue="2026-04-13" />
       </>,
     );
