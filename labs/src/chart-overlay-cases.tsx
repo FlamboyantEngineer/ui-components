@@ -157,7 +157,7 @@ const overlayStyles = `
 `;
 
 const markRow = (mark: LinkedChartMark) =>
-  mark.type === 'cursor' ? 'cursor:' + mark.name : undefined;
+  mark.type === 'cursor' ? 'cursor:' + String(mark.id) : undefined;
 
 function describeRanges(ranges: ReadonlyMap<Key, ScaleInterval>) {
   const zoomed = [...ranges].map(
@@ -174,7 +174,7 @@ export function ChartOverlayCases() {
   const [yRanges, setYRanges] = useState<ReadonlyMap<Key, ScaleInterval>>(new Map());
   const [selected, setSelected] = useState<string>();
   const [entry, setEntry] = useState('No reading logged');
-  const start = cursors.find((c) => c.name === 'start')?.x ?? 0;
+  const start = cursors.find((c) => c.id === 'start')?.value ?? 0;
   const channels = useMemo(() => overlayChannels(start, withProbe), [start, withProbe]);
   const rows = useMemo(() => overlayRows(channels, cursors), [channels, cursors]);
   const getPlotActions = (target: LinkedChartPlotTarget): readonly LinkedChartAction[] => [
@@ -182,7 +182,7 @@ export function ChartOverlayCases() {
       id: 'start-here',
       label: 'Move Start here',
       onAction: () =>
-        setCursors(cursors.map((c) => (c.name === 'start' ? { ...c, x: target.x } : c))),
+        setCursors(cursors.map((c) => (c.id === 'start' ? { ...c, value: target.x } : c))),
     },
   ];
   return (
@@ -214,8 +214,8 @@ export function ChartOverlayCases() {
         formatX={microseconds}
         xUnits={overlayXUnits}
         channels={channels}
-        cursorList={cursors}
-        onCursorListChange={setCursors}
+        cursors={cursors}
+        onCursorsChange={setCursors}
         highlights={rows.find((row) => row.id === selected)?.highlights}
         onMarkSelect={(mark) => setSelected(markRow(mark))}
         getPlotActions={getPlotActions}

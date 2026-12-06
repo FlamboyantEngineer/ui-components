@@ -8,6 +8,7 @@ import {
 } from './chart-differentials.js';
 import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
+import { cursorLabel } from './use-chart-cursors.js';
 import type { useChartDifferentials } from './use-chart-differentials.js';
 
 interface MenuContext {
@@ -39,9 +40,7 @@ function endpointChoices(
     ...(nearest
       ? [choose(s.chartNearest, { type: 'sample', channelId: lane.channel.id, x: nearest.x })]
       : []),
-    ...cursors.map((c) =>
-      choose(s.chartCursor(c.label ?? c.name), { type: 'cursor', name: c.name }),
-    ),
+    ...cursors.map((c) => choose(s.chartCursor(cursorLabel(c)), { type: 'cursor', id: c.id })),
     ...markers.map((m) => choose(m.label, { type: 'marker', id: m.id })),
     ...references.map((r) => choose(r.label, { type: 'reference', id: r.id })),
     ...lanes

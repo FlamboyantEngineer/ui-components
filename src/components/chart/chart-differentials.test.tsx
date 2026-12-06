@@ -18,7 +18,7 @@ const channel = {
 };
 const annotation = { type: 'point', channelId: 1, id: 2 } as const;
 const pairs: readonly LinkedChartDifferential[] = [
-  { id: 1, label: 'Delay', axis: 'x', from: { type: 'cursor', name: 'A' }, to: annotation },
+  { id: 1, label: 'Delay', axis: 'x', from: { type: 'cursor', id: 'A' }, to: annotation },
   {
     id: '1',
     label: 'Amplitude',
@@ -40,7 +40,10 @@ it('UIC-CHART-15.4 follows named points, cursors, markers and missing targets ac
         { ...channel, id: '1', label: 'Other' },
       ]}
       xScale="log"
-      defaultCursors={[1, 10]}
+      defaultCursors={[
+        { id: 'A', value: 1 },
+        { id: 'B', value: 10 },
+      ]}
       markers={[{ id: 'probe', value: marker, label: 'Probe' }]}
       differentialCursors={pairs}
       onDifferentialCursorsChange={changed}
@@ -172,7 +175,10 @@ it('UIC-CHART-15.4 follows an interpolated cursor amplitude and its acquired nei
     <LinkedLineChart
       label="Capture"
       channels={[channel]}
-      cursors={[x, 100]}
+      cursors={[
+        { id: 'A', value: x },
+        { id: 'B', value: 100 },
+      ]}
       differentialCursors={[
         {
           id: 1,
@@ -180,7 +186,7 @@ it('UIC-CHART-15.4 follows an interpolated cursor amplitude and its acquired nei
           channelId: 1,
           label: 'Height',
           from: 0,
-          to: { type: 'cursor', name: 'A' },
+          to: { type: 'cursor', id: 'A' },
         },
       ]}
       measurements={measure}

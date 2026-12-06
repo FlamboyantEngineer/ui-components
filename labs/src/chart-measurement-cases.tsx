@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import {
   type ChartReferenceLine,
   EventChart,
+  type LinkedChartCursor,
   type LinkedChartDifferential,
   LinkedLineChart,
 } from '../../src/components/chart/index.js';
@@ -45,14 +46,17 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Capture() {
   const [threshold, setThreshold] = useState<number | null>(1);
   const [range, setRange] = useState<readonly [number, number]>([0, lastTime]);
-  const [cursors, setCursors] = useState<readonly [number, number]>([80e-9, 240e-9]);
+  const [cursors, setCursors] = useState<readonly LinkedChartCursor[]>([
+    { id: 'A', value: 80e-9 },
+    { id: 'B', value: 240e-9 },
+  ]);
   const [differentials, setDifferentials] = useState<readonly LinkedChartDifferential[]>([
     {
       id: 'delay',
       label: 'Edge delay',
       axis: 'x',
       from: { type: 'reference', id: 'origin' },
-      to: { type: 'cursor', name: 'B' },
+      to: { type: 'cursor', id: 'B' },
     },
     {
       id: 'amplitude',
@@ -143,7 +147,10 @@ function Frequency() {
           channels={frequencies}
           xScale="log"
           xReferences={frequencyReferences}
-          defaultCursors={[100, 1000]}
+          defaultCursors={[
+            { id: 'A', value: 100 },
+            { id: 'B', value: 1000 },
+          ]}
           defaultDifferentialCursors={[
             {
               id: 'span',

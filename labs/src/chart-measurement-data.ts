@@ -130,10 +130,10 @@ const riseTime =
   lowCrossing !== undefined && highCrossing !== undefined ? ns(highCrossing - lowCrossing) : '—';
 
 export function captureMeasurements({ channels, cursors }: LinkedChartMeasurementContext) {
-  const a = cursors.find((c) => c.name === 'A'),
-    b = cursors.find((c) => c.name === 'B');
-  const low = Math.min(a?.x ?? Number.NaN, b?.x ?? Number.NaN),
-    high = Math.max(a?.x ?? Number.NaN, b?.x ?? Number.NaN);
+  const a = cursors.find((c) => c.id === 'A'),
+    b = cursors.find((c) => c.id === 'B');
+  const low = Math.min(a?.value ?? Number.NaN, b?.value ?? Number.NaN),
+    high = Math.max(a?.value ?? Number.NaN, b?.value ?? Number.NaN);
   const peaks = new Map<LinkedChartChannel['id'], string>();
   const spans = new Map<LinkedChartChannel['id'], string>();
   const peakTargets: LinkedChartHighlight[] = [];

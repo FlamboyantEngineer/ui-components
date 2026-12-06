@@ -5,14 +5,14 @@ import type { ChartReferenceLine } from './chart-references.js';
 import { readSourceSample } from './cursor-sampling.js';
 import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
-import type { LinkedChartCursor } from './use-chart-cursors.js';
+import { cursorLabel, type LinkedChartCursor } from './use-chart-cursors.js';
 
 /** A number is a free position in source units. An object follows the identified chart element. */
 export type LinkedChartEndpoint =
   | number
   | { type: 'point'; channelId: Key; id: Key }
   | { type: 'sample'; channelId: Key; x: number }
-  | { type: 'cursor'; name: string }
+  | { type: 'cursor'; id: Key }
   | { type: 'marker' | 'reference'; id: Key };
 
 /** X pairs span the linked plots. Y pairs measure amplitude in a single channel. */
@@ -74,7 +74,7 @@ function anchoredValue(
   if (end.type === 'point' || end.type === 'sample') return readPoint(pair, end, sources);
   const x =
     end.type === 'cursor'
-      ? sources.cursors.find((c) => c.name === end.name)?.x
+      ? sources.cursors.find((c) => c.id === end.id)?.value
       : (end.type === 'marker' ? sources.markers : sources.references).find((r) => r.id === end.id)
           ?.value;
   return projectPosition(pair, x, sources);
@@ -108,8 +108,10 @@ export function endpointLabel(
 ) {
   if (typeof end === 'number') return s.chartFreePosition;
   switch (end.type) {
-    case 'cursor':
-      return s.chartCursor(sources.cursors.find((c) => c.name === end.name)?.label ?? end.name);
+    case 'cursor': {
+      const cursor = sources.cursors.find((c) => c.id === end.id);
+      return s.chartCursor(cursor ? cursorLabel(cursor) : String(end.id));
+    }
     case 'sample':
       return (
         sources.lanes.find((l) => l.channel.id === end.channelId)?.x.format(end.x) ?? String(end.x)

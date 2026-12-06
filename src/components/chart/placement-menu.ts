@@ -10,6 +10,7 @@ import { differentialMenu } from './differential-menu.js';
 import { type LinkedChartGetPlotActions, toActionEntries } from './linked-actions.js';
 import { findNearestSample } from './linked-channel.js';
 import type { DrawnChannel } from './linked-model.js';
+import { cursorKey, cursorLabel } from './use-chart-cursors.js';
 import type { LinkedChartYZoom } from './use-y-zoom.js';
 
 type Strings = ReturnType<typeof useUiStrings>;
@@ -62,7 +63,7 @@ function peakPairEntry(lanes: readonly DrawnChannel[], placement: ChartPlacement
     return {
       isDisabled: min === undefined || max === undefined,
       onAction: () => {
-        if (min !== undefined && max !== undefined) placement.setCursors([min, max]);
+        if (min !== undefined && max !== undefined) placement.setPair([min, max]);
       },
     };
   };
@@ -96,7 +97,7 @@ export function usePlacementMenu(
   const s = useUiStrings();
   return (at: number, target?: string): MenuEntry[] => {
     const context = { lanes, at, s };
-    const hit = placement.cursorList.find((c) => 'cursor:' + c.name === target);
+    const hit = placement.cursors.find((c) => cursorKey(c.id) === target);
     const channelId = lanes.length === 1 ? lanes[0]?.channel.id : undefined;
     return [
       ...(hit && !hit.isPermanent
@@ -104,7 +105,7 @@ export function usePlacementMenu(
             {
               id: 'delete-cursor',
               label: s.chartDeleteCursor,
-              onAction: () => placement.deleteCursor(hit.name),
+              onAction: () => placement.deleteCursor(hit.id),
             },
           ]
         : []),
@@ -113,11 +114,11 @@ export function usePlacementMenu(
         label: s.chartInsertCursor,
         onAction: () => placement.insertCursor(snapCursorX(lanes, at)),
       },
-      ...placement.cursorList.map((c) => ({
-        id: 'place:' + c.name,
-        label: s.chartCursor(c.label ?? c.name),
-        items: placementEntries(context, 'place:' + c.name, (x, source) =>
-          placement.moveCursor(c.name, source === 'position' ? snapCursorX(lanes, x) : x),
+      ...placement.cursors.map((c) => ({
+        id: 'place:' + cursorKey(c.id),
+        label: s.chartCursor(cursorLabel(c)),
+        items: placementEntries(context, 'place:' + cursorKey(c.id), (x, source) =>
+          placement.moveCursor(c.id, source === 'position' ? snapCursorX(lanes, x) : x),
         ),
       })),
       {
@@ -136,9 +137,8 @@ export function usePlacementMenu(
       {
         id: 'zoom-cursors',
         label: s.chartZoomCursors,
-        isDisabled: !placement.hasPair || placement.cursors[0] === placement.cursors[1],
-        onAction: () =>
-          view.change([Math.min(...placement.cursors), Math.max(...placement.cursors)]),
+        isDisabled: !placement.hasPair || placement.pair[0] === placement.pair[1],
+        onAction: () => view.change([Math.min(...placement.pair), Math.max(...placement.pair)]),
       },
       ...(yZoom
         ? [

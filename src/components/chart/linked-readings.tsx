@@ -203,7 +203,7 @@ export function LinkedReadings(props: LinkedReadingsProps) {
   const { lanes, placement, formatX, xLabel, extra, readout } = props;
   const s = useUiStrings();
   const { selection } = placement;
-  const [a, b] = placement.cursors;
+  const [a, b] = placement.pair;
   const totals = (measure: 'deltaY' | 'peakToPeak') =>
     readout.channels.map((reading, index) => {
       const value = reading[measure];
