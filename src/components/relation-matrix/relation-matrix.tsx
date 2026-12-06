@@ -7,6 +7,7 @@
 import { useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -79,7 +80,10 @@ export interface RelationMatrixProps
    * default; a cell's kinds take each kind's `glyph`.
    */
   menuIcons?: RelationMatrixMenuIcons | undefined;
-  /** Renders only the rows and columns in view; the stylesheet must bound the matrix's size. */
+  /**
+   * Renders only the rows and columns in view; the stylesheet bounds the matrix's size. Unset, it
+   * virtualizes by itself while either axis has more than 100 entries.
+   */
   virtualized?: boolean | undefined;
   /** The height of every row in pixels, while virtualized. Defaults to 32. */
   rowHeight?: number | undefined;
@@ -137,7 +141,7 @@ function RelationMatrixBody({
  * header column pinned to the start, each header with its relation count (rows and columns without
  * one publish `data-uncovered`), and a mark in each related cell by its relation's kind. Arrow
  * keys, PageUp, PageDown, Home and End move between cells; with `onCellAction`, a press or Enter on
- * a cell reports it so the owner can add or remove the relation. `virtualized` windows both axes.
+ * a cell reports it so the owner can add or remove the relation. `virtualized` windows both axes, by itself past 100 rows or columns.
  */
 export function RelationMatrix({
   rows,
@@ -151,7 +155,7 @@ export function RelationMatrix({
   onAxisAction,
   axisActions = allAxisActions,
   menuIcons,
-  virtualized = false,
+  virtualized: virtualizedProp,
   rowHeight = defaultRowHeight,
   columnWidth = defaultColumnWidth,
   className,
@@ -159,6 +163,7 @@ export function RelationMatrix({
   ...rest
 }: RelationMatrixProps) {
   const [root, setRoot] = useForwardedRef(ref);
+  const virtualized = shouldVirtualize(Math.max(rows.length, columns.length), virtualizedProp);
   const header = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
   const { index, kindMap, onCellPress, rowIds, columnIds } = useRelationIndex(

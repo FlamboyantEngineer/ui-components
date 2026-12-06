@@ -3,7 +3,6 @@
 import { type KeyboardEvent, useLayoutEffect, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isDate } from '../../utils/is-date.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { walkTree } from '../../utils/walk-tree.js';
@@ -17,7 +16,7 @@ import {
 import {
   acceptsCellWrites,
   getCellValue,
-  type TableCellValue,
+  isSameCellValue,
   type TableColumn,
   type TableRow,
 } from './table-rows.js';
@@ -37,12 +36,6 @@ interface RecordedEditsOptions<T> {
 interface RecordedEdits<T> {
   onCellsChange: ((edits: readonly TableCellEdit<T>[]) => void) | undefined;
   rootProps: object;
-}
-
-/** Whether two cell values are the same: the same value, or dates of the same instant. */
-function isSameCellValue(left: TableCellValue, right: TableCellValue): boolean {
-  if (isDate(left) && isDate(right)) return Object.is(left.getTime(), right.getTime());
-  return Object.is(left, right);
 }
 
 /** What Control or Command with Z or Y asks for: undo, or redo with Shift or with Y. */

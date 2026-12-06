@@ -64,6 +64,20 @@ const cell = (row: number, column: number) =>
     ),
   );
 
+const axis = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `${prefix}${index}`,
+    label: `${prefix}${index}`,
+  }));
+const matrix = (rowCount: number, columnCount: number, virtualized?: boolean) => (
+  <Matrix
+    rows={axis('r', rowCount)}
+    columns={axis('c', columnCount)}
+    relations={[]}
+    virtualized={virtualized}
+  />
+);
+
 describe('RelationMatrix', () => {
   it('UIC-RELATION-MATRIX-1.1 UIC-RELATION-MATRIX-2.2 distinguishes numeric and text row and column keys', async () => {
     const user = userEvent.setup();
@@ -340,6 +354,18 @@ describe('RelationMatrix', () => {
     expect(columnLabels.slice(0, 2)).toEqual(['Case 0', 'Case 98']);
     expect(columnLabels).not.toContain('Case 3');
     expect(cell(100, 100)).toHaveAttribute('aria-colindex', '102');
+  });
+
+  it('UIC-RELATION-MATRIX-3.1 virtualizes by itself while either axis has more than 100 entries', () => {
+    const { rerender } = render(matrix(100, 100));
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
+    rerender(matrix(3, 101));
+    expect(screen.getByRole('grid')).toHaveAttribute('data-virtualized', 'true');
+    expect(screen.getAllByRole('columnheader').length).toBeLessThan(40);
+    rerender(matrix(101, 3));
+    expect(screen.getByRole('grid')).toHaveAttribute('data-virtualized', 'true');
+    rerender(matrix(101, 3, false));
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
   });
 
   it('UIC-RELATION-MATRIX-3.1 windows from where the matrix is scrolled when virtualization turns on', () => {

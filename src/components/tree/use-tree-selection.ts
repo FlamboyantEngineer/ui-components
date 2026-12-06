@@ -22,6 +22,8 @@ interface TreeSelectionOptions<T extends TreeItemData> extends Pick<
   items: readonly T[];
   getChildren: (item: T) => readonly T[] | undefined;
   disabledKeys: Iterable<Key> | undefined;
+  /** The rows a filter shows, while one hides others: selecting all selects these. */
+  shown?: { items: readonly T[]; getChildren: (item: T) => readonly T[] | undefined } | null;
 }
 
 /** The selection props to hand React Aria's tree, and the rows holding a partial selection. */
@@ -56,6 +58,23 @@ function toKeySet<T extends TreeItemData>(
   { items, cascade }: { items: readonly T[]; cascade: Cascade<T> },
 ): ReadonlySet<Key> {
   return selection === 'all' ? new Set(collectKeys(items, cascade)) : selection;
+}
+
+/**
+ * What selecting all selects while a filter hides rows: the shown, enabled rows, beside the rows
+ * selected already. React Aria reports `'all'`, which would reach the rows the reader never saw.
+ */
+function selectShown<T extends TreeItemData>(
+  previous: 'all' | Iterable<Key>,
+  {
+    shown,
+    disabled,
+  }: { shown: NonNullable<TreeSelectionOptions<T>['shown']>; disabled: ReadonlySet<Key> },
+): Set<Key> {
+  const result = new Set<Key>(previous === 'all' ? [] : previous);
+  for (const key of collectKeys(shown.items, { getChildren: shown.getChildren, disabled }))
+    result.add(key);
+  return result;
 }
 
 /**
@@ -142,7 +161,7 @@ function findIndeterminate<T extends TreeItemData>(
 export function useTreeSelection<T extends TreeItemData>(
   options: TreeSelectionOptions<T>,
 ): TreeSelection {
-  const { items, getChildren, disabledKeys, selectionMode } = options;
+  const { items, getChildren, disabledKeys, selectionMode, shown } = options;
   const { selectedKeys, defaultSelectedKeys, onSelectionChange } = options;
   // A single selection holds one row, so it never cascades.
   const isPropagating = options.selectionPropagation === true && selectionMode === 'multiple';
@@ -175,7 +194,11 @@ export function useTreeSelection<T extends TreeItemData>(
     return {
       props: {
         selectedKeys: selectedKeys ?? own,
-        onSelectionChange(next) {
+        onSelectionChange(selection) {
+          const next =
+            selection === 'all' && shown
+              ? selectShown(selectedKeys ?? own, { shown, disabled: cascade.disabled })
+              : selection;
           if (selectedKeys === undefined) setOwn(next);
           onSelectionChange?.(next);
         },
@@ -187,8 +210,13 @@ export function useTreeSelection<T extends TreeItemData>(
     props: {
       selectedKeys: selected,
       onSelectionChange(next) {
-        const result = new Set(toKeySet(next, { items, cascade }));
-        pushDown(items, { previous: selected, result, cascade });
+        // Selecting all under a filter selects the shown rows alone: no cascade down to the rows
+        // it hides, and each shown branch then follows its children.
+        const result =
+          next === 'all' && shown
+            ? selectShown(selected, { shown, disabled: cascade.disabled })
+            : new Set(toKeySet(next, { items, cascade }));
+        if (next !== 'all' || !shown) pushDown(items, { previous: selected, result, cascade });
         pullUp(items, result, cascade);
         if (selectedKeys === undefined) setOwn(result);
         onSelectionChange?.(result);

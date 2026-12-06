@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { usePersistentState, useStorage } from '../../core/provider.js';
+import { useStorage } from '../../core/provider.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -10,13 +10,15 @@ import {
   type TableColumnSizing,
   type TableColumnWidths,
 } from './column-sizing.js';
-import { storedColumnsCodec } from './table-columns.js';
 
 interface ColumnWidthsOptions {
   columns: readonly TableColumnSizing[];
-  /** Storage key for the widths a resize leaves; without it they last while the table is mounted. */
+  /** The widths the reader set before, from the column layout. */
+  kept: TableColumnWidths | undefined;
+  /** Keeps the widths the reader set once a resize ends, in the column layout. */
+  onKeep: (widths: TableColumnWidths) => void;
+  /** The layout's storage key: a resize begun under another key is dropped. */
   persistKey?: string | undefined;
-  onColumnWidthsChange?: ((widths: TableColumnWidths) => void) | undefined;
 }
 
 /** The widths a resize previews, with the owner whose widths it resizes. */
@@ -67,18 +69,11 @@ function keepReaderWidths(
 }
 
 /**
- * Column widths for a resizable table: previewed live while a column is being resized, then kept
- * (and persisted under `persistKey`) and reported once when the gesture ends.
+ * Column widths for a resizable table: previewed live while a column is being resized, then kept in
+ * the column layout once when the gesture ends.
  */
 export function useColumnWidths(options: ColumnWidthsOptions): ColumnWidths {
-  const { columns, persistKey, onColumnWidthsChange } = options;
-  const [stored, setStored] = usePersistentState<unknown>(
-    persistKey,
-    {},
-    {
-      codec: storedColumnsCodec,
-    },
-  );
+  const { columns, persistKey, onKeep } = options;
   const storage = useStorage();
   // A fresh identity whenever the widths change hands.
   const owner = useMemo(() => ({ storage, persistKey }), [storage, persistKey]);
@@ -96,11 +91,10 @@ export function useColumnWidths(options: ColumnWidthsOptions): ColumnWidths {
     const resize = begun.current;
     setLive(null);
     if (resize?.owner !== latestOwner.current) return;
-    setStored(keepReaderWidths(next, { columns, kept }));
-    onColumnWidthsChange?.(next);
+    onKeep(keepReaderWidths(next, { columns, kept }));
   };
 
-  const kept = pickColumnWidths(stored, columns);
+  const kept = pickColumnWidths(options.kept ?? {}, columns);
   /** Every data column's width with one resized: kept, else declared; content stays unstored. */
   const withResized = (id: string, width: number) =>
     pickColumnWidths(

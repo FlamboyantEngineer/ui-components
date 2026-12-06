@@ -3,6 +3,7 @@ import {
   applyBoardMove,
   applyColumnMove,
   createBoardLayout,
+  createCellItems,
   getCellCards,
   resolveBoardDrop,
   resolveBoardKeyboardMove,
@@ -222,5 +223,37 @@ describe('board moves', () => {
         (column) => column.id,
       ),
     ).toEqual(['doing', 'done', 'todo']);
+  });
+});
+
+const byKey = (items: readonly Task[]) => new Map(items.map((task) => [task.id, task]));
+
+describe('createCellItems', () => {
+  it('UIC-BOARD-2.1 keeps the list of every cell a move leaves alone', () => {
+    const layout = layoutOf({ lanes: true });
+    const before = createCellItems(layout, byKey(tasks), null);
+    const moved = tasks.map((task) => (task.id === 'a' ? { ...task, column: 'doing' } : task));
+    const movedLayout = createBoardLayout({
+      columns: ['todo', 'doing', 'done'],
+      lanes: ['north', 'south'],
+      items: moved,
+      getKey: (task) => task.id,
+      getColumn: (task) => task.column,
+      getLane: (task) => task.lane,
+    });
+    const after = createCellItems(movedLayout, byKey(moved), before);
+    expect(after.get('done')?.get('south')).toBe(before.get('done')?.get('south'));
+    expect(
+      after
+        .get('todo')
+        ?.get('north')
+        ?.map((task) => task.id),
+    ).toEqual(['b', 'c']);
+    expect(
+      after
+        .get('doing')
+        ?.get('north')
+        ?.map((task) => task.id),
+    ).toEqual(['a', 'd']);
   });
 });

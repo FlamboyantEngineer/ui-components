@@ -143,17 +143,17 @@ function useVisibleRows<T extends TableRow>(grouped: ReturnType<typeof useTableG
 /** Keeps row-model inputs stable until the visible groups or their move policy change. */
 function useGroupReorder<T extends TableRow>(
   { reorder }: TableGridOptions<T>,
-  { rows, sort: { descriptors } }: TableRowsView<T>,
+  { rows, sort: { descriptors, isControlled } }: TableRowsView<T>,
   { nodes, isGrouped, expansion: { expandedKeys } }: ReturnType<typeof useTableGrouping<T>>,
 ) {
   return useMemo(
     () =>
       resolveGroupReorder(
         { reorder },
-        { rows, sort: { descriptors } },
+        { rows, sort: { descriptors, isControlled } },
         { nodes, isGrouped, expansion: { expandedKeys } },
       ),
-    [reorder, rows, descriptors, nodes, isGrouped, expandedKeys],
+    [reorder, rows, descriptors, isControlled, nodes, isGrouped, expandedKeys],
   );
 }
 
@@ -211,6 +211,18 @@ function useEditingParts<T extends TableRow>(
   return { editing, historyProps: recorded.rootProps };
 }
 
+/** The column layout, and the widths a resize previews before it keeps them in the layout. */
+function useColumnParts<T extends TableRow>(options: TableGridOptions<T>) {
+  const layout = useColumnLayout(options);
+  const widths = useColumnWidths({
+    columns: options.columns,
+    kept: layout.layout.widths,
+    onKeep: layout.setWidths,
+    persistKey: options.persistKey,
+  });
+  return { layout, widths };
+}
+
 /**
  * Derives everything the grid renders: the rows of the current page under their groups, the drawn
  * columns and their layout, the notice, selection, reordering, editing, pinned
@@ -218,8 +230,7 @@ function useEditingParts<T extends TableRow>(
  */
 export function useTableGrid<T extends TableRow>(options: TableGridOptions<T>): TableGrid<T> {
   const { columns, onRowAction } = options;
-  const widths = useColumnWidths(options);
-  const layout = useColumnLayout(options);
+  const { layout, widths } = useColumnParts(options);
   const view = useTableRows(options);
   const grouped = useTableGrouping(options, view);
   const selection = useTableSelection(options, view.presentedNodes);

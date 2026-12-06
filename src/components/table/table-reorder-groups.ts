@@ -36,13 +36,23 @@ function collectGroupRows<T extends TableRow>(
   }
 }
 
-/** The visible top-level rows and their leaf groups; headers and nested data rows never move. */
+/**
+ * The visible top-level rows and their leaf groups; headers and nested data rows never move. A
+ * sort the table owns suspends moves, since the table would sort a moved row straight back; a sort
+ * the host controls leaves moves to the host.
+ */
 export function resolveGroupReorder<T extends TableRow>(
   options: { reorder?: TableReorderOptions<T> },
-  view: { rows: readonly T[]; sort: { descriptors: readonly SortDescriptor[] } },
+  view: {
+    rows: readonly T[];
+    sort: { descriptors: readonly SortDescriptor[]; isControlled: boolean };
+  },
   grouped: GroupedBody<T>,
 ): ReorderView<T> {
-  if (!grouped.isGrouped) return { rows: view.rows, reorder: options.reorder };
+  if (!grouped.isGrouped) {
+    const isOwnSort = !view.sort.isControlled && view.sort.descriptors.length > 0;
+    return { rows: view.rows, reorder: isOwnSort ? undefined : options.reorder };
+  }
   if (options.reorder?.grouped !== 'within-group' || view.sort.descriptors.length > 0) {
     return { rows: view.rows, reorder: undefined };
   }

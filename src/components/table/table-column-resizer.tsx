@@ -203,8 +203,11 @@ export function TableColumnResizer(props: TableColumnResizerProps) {
       state.last = resize.fit(state.from + delta);
       resize.resize(state.last);
     },
+    // A cancelled drag drops its preview: the column keeps its declared or kept width, unreported.
     onEnd: (_release, state, isCancelled) => {
-      if (state.last !== null) resize.finish(isCancelled ? state.from : state.last);
+      if (state.last === null) return;
+      if (isCancelled) resize.cancel();
+      else resize.finish(state.last);
     },
   });
   return (

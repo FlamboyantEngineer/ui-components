@@ -26,6 +26,7 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { toCollectionSelectionProps } from '../../utils/collection-selection.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -36,6 +37,7 @@ import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { renderTextKeyRow } from '../../utils/text-control-keys.js';
 import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
@@ -89,9 +91,15 @@ export interface ListViewProps<T extends object>
   stickyHeaders?: boolean | undefined;
   /** Turns on row reordering by drag and drop, by pointer or from a row's drag handle. */
   reorder?: ListViewReorderOptions | undefined;
-  /** Renders only the rows in view; the stylesheet must bound the list's height. */
+  /**
+   * Renders only the rows in view. Unset, the list virtualizes by itself above 100 `items` without
+   * `stickyHeaders`, measuring its rows; `false` draws every row.
+   */
   virtualized?: boolean | undefined;
-  /** Row height in pixels for a virtualized list. Defaults to 48. */
+  /**
+   * Row height in pixels for a virtualized list, which fixes every row. Defaults to 48, which a list
+   * that virtualizes by itself takes as its rows' estimate.
+   */
   rowHeight?: number | undefined;
   /** Asks for more rows when the end of the list scrolls into view. */
   onLoadMore?: (() => void) | undefined;
@@ -218,8 +226,8 @@ function ListViewElement<T extends object>({
   divided = false,
   stickyHeaders = false,
   reorder,
-  virtualized = false,
-  rowHeight = defaultRowHeight,
+  virtualized: virtualizedProp,
+  rowHeight,
   onLoadMore,
   isLoading,
   renderEmptyState,
@@ -236,9 +244,17 @@ function ListViewElement<T extends object>({
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh.
-  const carriedRef = useCarriedFocus<HTMLDivElement>(
-    `${String(virtualized)} ${String(drag.hasHooks)}`,
+  // Sticky headers stay in view only while every row is drawn, and rows given as elements are
+  // not counted.
+  const count = Array.isArray(items) && !stickyHeaders ? items.length : undefined;
+  const virtualized = shouldVirtualize(count, virtualizedProp);
+  const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
+  // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;
+  // the focused row and the scroll offset carry over.
+  const mode = `${String(virtualized)} ${String(drag.hasHooks)}`;
+  const carriedRef = useMergedRefs(
+    useCarriedFocus<HTMLDivElement>(mode),
+    useCarriedScroll<HTMLDivElement>(mode),
   );
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
   const listRef = useMergedRefs(carriedRef, keptRef, ref);
@@ -260,13 +276,24 @@ function ListViewElement<T extends object>({
       {...viewHooks.root({
         className,
         props: rest,
-        data: { divided, stickyHeaders, reordering: reorder !== undefined },
+        data: {
+          divided,
+          stickyHeaders,
+          reordering: reorder !== undefined,
+          virtualized,
+          measuredRows,
+        },
       })}
     >
       <ListViewRows {...{ items, children, dependencies, onLoadMore, isLoading }} />
     </GridList>
   );
-  const layoutOptions = { rowHeight, headingHeight: rowHeight, loaderHeight: rowHeight };
+  const height = rowHeight ?? defaultRowHeight;
+  // A list that virtualizes by itself measures its rows, so they keep the heights the stylesheet
+  // gives them.
+  const layoutOptions = measuredRows
+    ? { estimatedRowHeight: height, estimatedHeadingHeight: height, loaderHeight: height }
+    : { rowHeight: height, headingHeight: height, loaderHeight: height };
   return (
     <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'row') : null}>
       {virtualized ? (

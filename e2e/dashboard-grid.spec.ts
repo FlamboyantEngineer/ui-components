@@ -303,6 +303,12 @@ test.describe('Dashboard Grid lab', () => {
     await stored.getByRole('button', { name: 'Store a broken layout and remount' }).click();
     await expect(stored.getByRole('group', { name: 'Saved A' })).toHaveCSS('grid-row-start', '1');
     await expect(stored.getByRole('group', { name: 'Saved C' })).toHaveCSS('grid-row-start', '2');
+    await stored.getByRole('button', { name: 'Add tile D' }).click();
+    await expect(stored.getByRole('group', { name: 'Saved D' })).toHaveCSS('grid-row-start', '3');
+    await stored.getByRole('group', { name: 'Saved D' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Remove Saved D' }).click();
+    await expect(stored.getByRole('group', { name: 'Saved D' })).toHaveCount(0);
+    await expect(stored.getByRole('button', { name: 'Add tile D' })).toBeEnabled();
   });
 });
 

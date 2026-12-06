@@ -42,8 +42,8 @@ const resizer = () => document.querySelector<HTMLElement>('.ui-table__resizer');
 
 function seeded() {
   const storage = createMemoryStorage();
-  storage.setItem('first', '{"a":140}');
-  storage.setItem('second', '{"a":220}');
+  storage.setItem('first', '{"widths":{"a":140}}');
+  storage.setItem('second', '{"widths":{"a":220}}');
   return storage;
 }
 
@@ -80,9 +80,9 @@ async function startKeyboardResize(user: ReturnType<typeof userEvent.setup>) {
 describe('Table resize sessions', { timeout: 15_000 }, () => {
   it('UIC-TABLE-4.2 cancels a drag when the widths change owner, keeping neither store', () => {
     const storage = seeded();
-    const onColumnWidthsChange = vi.fn();
+    const onColumnLayoutChange = vi.fn();
     const view = render(
-      <Letters storage={storage} persistKey="first" onColumnWidthsChange={onColumnWidthsChange} />,
+      <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
     );
     const capture = capturing(htmlElement(resizer()));
     pointer('pointerDown', 100);
@@ -90,16 +90,16 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     expect(tracks()).toBe('190px minmax(75px, 1fr)');
     expect(capture.id).toBe(3);
     view.rerender(
-      <Letters storage={storage} persistKey="second" onColumnWidthsChange={onColumnWidthsChange} />,
+      <Letters storage={storage} persistKey="second" onColumnLayoutChange={onColumnLayoutChange} />,
     );
     expect(tracks()).toBe('220px minmax(75px, 1fr)');
     expect(capture.id).toBeNull();
     pointer('pointerMove', 180);
     pointer('pointerUp', 180);
     expect(tracks()).toBe('220px minmax(75px, 1fr)');
-    expect(storage.getItem('first')).toBe('{"a":140}');
-    expect(storage.getItem('second')).toBe('{"a":220}');
-    expect(onColumnWidthsChange).not.toHaveBeenCalled();
+    expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
+    expect(storage.getItem('second')).toBe('{"widths":{"a":220}}');
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
   });
 
   it('UIC-TABLE-4.2 cancels a keyboard resize when the storage adapter changes', async () => {
@@ -112,28 +112,28 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     view.rerender(<Letters storage={other} persistKey="first" />);
     expect(tracks()).toBe('140px minmax(75px, 1fr)');
     await user.keyboard('{ArrowRight}{Enter}');
-    expect(storage.getItem('first')).toBe('{"a":140}');
+    expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
   });
 
   it('UIC-TABLE-4.2 gives the grid its arrow keys back when a resizing column stops resizing', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage();
-    const onColumnWidthsChange = vi.fn();
-    const view = render(<Letters storage={storage} onColumnWidthsChange={onColumnWidthsChange} />);
+    const onColumnLayoutChange = vi.fn();
+    const view = render(<Letters storage={storage} onColumnLayoutChange={onColumnLayoutChange} />);
     await startKeyboardResize(user);
     expect(tracks()).toBe('150px minmax(75px, 1fr)');
     view.rerender(
       <Letters
         storage={storage}
         allowsResizing={false}
-        onColumnWidthsChange={onColumnWidthsChange}
+        onColumnLayoutChange={onColumnLayoutChange}
       />,
     );
     expect(tracks()).toBe('140px minmax(75px, 1fr)');
     screen.getByRole('rowheader', { name: 'Alpha' }).focus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('rowheader', { name: 'Gamma' })).toHaveFocus();
-    expect(onColumnWidthsChange).not.toHaveBeenCalled();
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
   });
 
   it('UIC-TABLE-4.2 drops a drag when the table becomes virtualized', () => {
@@ -145,23 +145,38 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     view.rerender(<Letters storage={storage} persistKey="first" virtualized />);
     view.rerender(<Letters storage={storage} persistKey="first" />);
     expect(tracks()).toBe('140px minmax(75px, 1fr)');
-    expect(storage.getItem('first')).toBe('{"a":140}');
+    expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
   });
 
   it('UIC-TABLE-4.2 keeps one report for a completed drag', () => {
     const storage = seeded();
-    const onColumnWidthsChange = vi.fn();
+    const onColumnLayoutChange = vi.fn();
     render(
-      <Letters storage={storage} persistKey="first" onColumnWidthsChange={onColumnWidthsChange} />,
+      <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
     );
     capturing(htmlElement(resizer()));
     pointer('pointerDown', 100);
     pointer('pointerMove', 150);
     pointer('pointerUp', 150);
     expect(tracks()).toBe('190px minmax(75px, 1fr)');
-    expect(onColumnWidthsChange).toHaveBeenCalledTimes(1);
-    expect(onColumnWidthsChange).toHaveBeenCalledWith({ a: 190, b: '1fr' });
+    expect(onColumnLayoutChange).toHaveBeenCalledTimes(1);
+    expect(onColumnLayoutChange).toHaveBeenCalledWith({ widths: { a: 190 } });
     // Only the width the reader set is stored; the other column keeps following its declared width.
-    expect(JSON.parse(storage.getItem('first') ?? '{}')).toEqual({ a: 190 });
+    expect(JSON.parse(storage.getItem('first') ?? '{}')).toEqual({ widths: { a: 190 } });
+  });
+
+  it('UIC-TABLE-4.2 keeps and reports nothing when a drag is cancelled', () => {
+    const storage = seeded();
+    const onColumnLayoutChange = vi.fn();
+    render(
+      <Letters storage={storage} persistKey="first" onColumnLayoutChange={onColumnLayoutChange} />,
+    );
+    capturing(htmlElement(resizer()));
+    pointer('pointerDown', 100);
+    pointer('pointerMove', 150);
+    fireEvent.pointerCancel(htmlElement(resizer()), { pointerId: 3, isPrimary: true });
+    expect(tracks()).toBe('140px minmax(75px, 1fr)');
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
+    expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
   });
 });

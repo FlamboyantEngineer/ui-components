@@ -229,7 +229,7 @@ function Resizing() {
           rows={fruit.slice(0, 4)}
           columns={resizableColumns}
           persistKey="lab.table.widths"
-          onColumnWidthsChange={(next) => setWidths(JSON.stringify(next))}
+          onColumnLayoutChange={(layout) => setWidths(JSON.stringify(layout.widths))}
         />
       ) : null}
       <output data-lab-output>{widths}</output>

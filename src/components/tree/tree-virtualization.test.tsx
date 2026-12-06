@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { Tree } from './tree.js';
 import { resolveTreeVirtualized } from './tree-virtualization.js';
 
@@ -93,5 +94,27 @@ describe('Tree rows measured when virtualizing by itself (UIC-TREE-4.5)', () => 
   it('UIC-TREE-4.5 draws every row when virtualized is false', () => {
     render(<Tree aria-label="Many" items={many} getTextValue={name} virtualized={false} />);
     expect(screen.getByRole('treegrid', { name: 'Many' })).not.toHaveAttribute('data-virtualized');
+  });
+});
+
+/** `count` entries at the top level. */
+const flat = (count: number): Entry[] =>
+  Array.from({ length: count }, (_, index) => ({ id: `entry-${index}`, name: `Entry ${index}` }));
+
+describe('Tree crossing the automatic virtualization threshold (UIC-TREE-4.5)', () => {
+  it('UIC-TREE-4.5 UIC-TREE-4.6 keeps the scroll offset when items arrive past 100', () => {
+    stubElementSize(300, 200);
+    const { rerender } = render(
+      <Tree aria-label="Entries" items={flat(100)} getTextValue={name} />,
+    );
+    const before = screen.getByRole('treegrid', { name: 'Entries' });
+    expect(before).not.toHaveAttribute('data-virtualized');
+    before.scrollTop = 120;
+    fireEvent.scroll(before);
+    rerender(<Tree aria-label="Entries" items={flat(101)} getTextValue={name} />);
+    const after = screen.getByRole('treegrid', { name: 'Entries' });
+    expect(after).not.toBe(before);
+    expect(after).toHaveAttribute('data-virtualized', 'true');
+    expect(after.scrollTop).toBe(120);
   });
 });

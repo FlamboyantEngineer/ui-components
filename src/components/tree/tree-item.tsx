@@ -19,8 +19,15 @@ import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import { renderTreePrimaryKeyRow } from './tree-primary-keys.js';
-import type { TreeExpandGlyph, TreeItemData, TreeItemState, TreeProps } from './tree-props.js';
-import { type RowContentOptions, TreeRowContent } from './tree-row.js';
+import type { TreeExpandGlyph, TreeItemData, TreeProps } from './tree-props.js';
+import { type RowContentOptions, TreeRowContent, type TreeRowValues } from './tree-row.js';
+import {
+  isCurrentRow,
+  isRowMovable,
+  type TreeRowStore,
+  useTreeRowState,
+  useTreeRowStore,
+} from './tree-row-states.js';
 import type { TreeKeyDown } from './use-tree-key-down.js';
 import type { TreeLoads } from './use-tree-loads.js';
 import type { TreeRename } from './use-tree-rename.js';
@@ -61,12 +68,11 @@ export interface TreeRowOptions<T extends TreeItemData> extends Pick<
 }
 
 /** What a row element marks on top of React Aria's props. */
-interface RowElementOptions {
-  isMovable: boolean;
+interface RowElementOptions<T> {
+  itemKey: Key;
+  store: TreeRowStore<T>;
   /** Only the drag handle starts a pointer drag: the row element is not `draggable` itself. */
   isHandleDrag: boolean;
-  isCurrent: boolean;
-  isIndeterminate: boolean;
   /** The row's description while the owner marks it as new. */
   newDescription: string | undefined;
   href: string | undefined;
@@ -76,52 +82,66 @@ interface RowElementOptions {
 const getLevelStyle = ({ level }: TreeItemRenderProps | TreeLoadMoreItemRenderProps) =>
   measuredProperty('tree-level', String(level));
 
-function toItemState(
-  values: TreeItemContentRenderProps,
-  marks: { isCurrent: boolean; isNew: boolean },
-): TreeItemState {
+function toItemState(values: TreeItemContentRenderProps, isNew: boolean): TreeRowValues {
   const { isExpanded, hasChildItems, level, isSelected, isDisabled, isFocusVisible } = values;
-  return { isExpanded, hasChildItems, level, isSelected, isDisabled, isFocusVisible, ...marks };
+  return { isExpanded, hasChildItems, level, isSelected, isDisabled, isFocusVisible, isNew };
 }
 
 /**
  * The row element: React Aria's props, without its drag handlers when the row cannot move, plus
- * the current and new row marks and the keyboard moves a movable row announces.
+ * the current, mixed and new row marks and the keyboard moves a movable row announces. It reads
+ * its own row states, so a change to another row's leaves it alone.
  */
-function createRowElement(options: RowElementOptions) {
-  const { isMovable, isHandleDrag, isCurrent, isIndeterminate, href, keyShortcuts } = options;
-  const { newDescription } = options;
-  return (domProps: JSX.IntrinsicElements['div']) => {
-    const { draggable, onDragStart, onDrag, onDragEnd, ...others } = domProps;
-    // With handle drags the row is draggable only while its handle is pressed (armHandleDrag).
-    const drag = isHandleDrag
-      ? { onDragStart, onDrag, onDragEnd }
-      : { draggable, onDragStart, onDrag, onDragEnd };
-    const kept = keepTextControlKeys(others);
-    return renderTreePrimaryKeyRow({
-      ...(isMovable ? { ...kept, ...drag } : kept),
-      'data-current': isCurrent || undefined,
-      'data-indeterminate': isIndeterminate || undefined,
-      'data-new': newDescription === undefined ? undefined : true,
-      'aria-description': newDescription,
-      'aria-current': isCurrent ? (href ? 'page' : true) : undefined,
-      'aria-keyshortcuts': isMovable ? keyShortcuts : undefined,
-    });
-  };
+function TreeRowElement<T>(props: {
+  domProps: JSX.IntrinsicElements['div'];
+  options: RowElementOptions<T>;
+}) {
+  const { itemKey, store, isHandleDrag, href, keyShortcuts, newDescription } = props.options;
+  const isCurrent = useTreeRowState(store, (states) => isCurrentRow(states.currentKey, itemKey));
+  const isIndeterminate = useTreeRowState(store, (states) => states.isIndeterminate(itemKey));
+  const isMovable = useTreeRowState(store, (states) => isRowMovable(states, itemKey));
+  const { draggable, onDragStart, onDrag, onDragEnd, ...others } = props.domProps;
+  // With handle drags the row is draggable only while its handle is pressed (armHandleDrag).
+  const drag = isHandleDrag
+    ? { onDragStart, onDrag, onDragEnd }
+    : { draggable, onDragStart, onDrag, onDragEnd };
+  const kept = keepTextControlKeys(others);
+  return renderTreePrimaryKeyRow({
+    ...(isMovable ? { ...kept, ...drag } : kept),
+    'data-current': isCurrent || undefined,
+    'data-indeterminate': isIndeterminate || undefined,
+    'data-new': newDescription === undefined ? undefined : true,
+    'aria-description': newDescription,
+    'aria-current': isCurrent ? (href ? 'page' : true) : undefined,
+    'aria-keyshortcuts': isMovable ? keyShortcuts : undefined,
+  });
+}
+
+function createRowElement<T>(options: RowElementOptions<T>) {
+  return (domProps: JSX.IntrinsicElements['div']) => (
+    <TreeRowElement domProps={domProps} options={options} />
+  );
 }
 
 /**
  * The loading row below an expanded row whose children are not loaded yet. With `onLoadMore` it
  * asks for them once it is in view (React Aria's loading sentinel).
  */
-function TreeLoaderRow(props: { isLoading: boolean; onLoadMore: (() => void) | undefined }) {
+function TreeLoaderRow<T>(props: { itemKey: Key; isPending: boolean; store: TreeRowStore<T> }) {
+  const { itemKey, store } = props;
   const strings = useStrings();
+  const isLoading = useTreeRowState(store, (states) => states.loads?.isLoading(itemKey) ?? false);
+  // A branch loads once: not again after it loaded or failed (the row then offers a retry).
+  const canLoad = useTreeRowState(
+    store,
+    ({ loads }) => loads !== null && !loads.hasLoaded(itemKey) && !loads.errorOf(itemKey),
+  );
   return (
     <TreeLoadMoreItem
       className={hooks.slotClass('loader')}
       style={getLevelStyle}
-      isLoading={props.isLoading}
-      onLoadMore={props.onLoadMore}
+      isLoading={props.isPending || isLoading}
+      onLoadMore={canLoad ? () => store.read().loads?.load(itemKey) : undefined}
     >
       <EmptyState variant="loading" size="sm" description={strings.loading} />
     </TreeLoadMoreItem>
@@ -141,19 +161,13 @@ export function TreeEmptyState(props: { isPending: boolean; emptyMessage: ReactN
   );
 }
 
-const isNeverMovable = () => false;
-
 /** The options every row's content reads, kept while none of them changes. */
-function useRowContentOptions<T extends TreeItemData>(options: TreeRowOptions<T>) {
+function useRowContentOptions<T extends TreeItemData>(
+  options: TreeRowOptions<T>,
+  store: TreeRowStore<T>,
+) {
   const { getTextValue, getIcon, renderLabel, renderMeta, renderActions, expandGlyph } = options;
-  const { checkboxSelection, isIndeterminate, rename, loads, hasStateMark } = options;
-  const canMove = options.reordering?.isMovable;
-  const renaming = rename?.editingKey ?? null;
-  // A row with its name field open never drags, so a press in the field selects its text.
-  const isMovable = useCallback(
-    (key: Key) => key !== renaming && (canMove?.(key) ?? false),
-    [canMove, renaming],
-  );
+  const { checkboxSelection, hasStateMark } = options;
   return useShallowStable<RowContentOptions<T>>({
     getTextValue,
     getIcon,
@@ -162,28 +176,10 @@ function useRowContentOptions<T extends TreeItemData>(options: TreeRowOptions<T>
     renderActions,
     expandGlyph,
     checkboxSelection,
-    isIndeterminate,
-    rename,
-    loads,
     hasStateMark,
-    isMovable: canMove ? isMovable : isNeverMovable,
-    hasReorder: canMove !== undefined,
+    hasReorder: options.reordering !== null,
+    store,
   });
-}
-
-/** The loading row of a branch whose children are not loaded, asking for them unless they came. */
-function renderLoader<T extends TreeItemData>(
-  item: T,
-  { isItemPending, loads }: Pick<TreeRowOptions<T>, 'isItemPending' | 'loads'>,
-) {
-  const isLoading = (isItemPending?.(item) ?? false) || (loads?.isLoading(item.id) ?? false);
-  const canLoad = loads && !loads.hasLoaded(item.id) && !loads.errorOf(item.id);
-  return (
-    <TreeLoaderRow
-      isLoading={isLoading}
-      onLoadMore={canLoad ? () => loads.load(item.id) : undefined}
-    />
-  );
 }
 
 /**
@@ -193,10 +189,13 @@ function renderLoader<T extends TreeItemData>(
 export function useTreeItemRenderer<T extends TreeItemData>(
   options: TreeRowOptions<T>,
 ): (item: T) => ReactElement {
-  const { getTextValue, getChildren, hasChildItems, isItemPending, getHref, currentKey } = options;
-  const { reordering, registerRow, loads, isItemNew } = options;
+  const { getTextValue, getChildren, hasChildItems, isItemPending, getHref } = options;
+  const { reordering, registerRow, isItemNew } = options;
   const newDescription = useStrings().treeItemNew;
-  const content = useRowContentOptions(options);
+  const { currentKey, isIndeterminate, rename, loads } = options;
+  const canMove = reordering?.isMovable;
+  const store = useTreeRowStore<T>({ currentKey, isIndeterminate, rename, loads, canMove });
+  const content = useRowContentOptions(options, store);
   const keyShortcuts = reordering?.keyShortcuts;
   const isHandleDrag = reordering?.isHandleDrag ?? false;
   return useCallback(
@@ -204,15 +203,11 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       const children = getChildren(item) ?? [];
       const isLazy = children.length === 0 && (hasChildItems?.(item) ?? false);
       const href = getHref?.(item);
-      const isCurrent = currentKey !== null && currentKey !== undefined && item.id === currentKey;
       const isNew = isItemNew?.(item) ?? false;
-      const isIndeterminate = content.isIndeterminate(item.id);
-      const isMovable = content.isMovable(item.id);
       const rowElement = {
-        isMovable,
+        itemKey: item.id,
+        store,
         isHandleDrag,
-        isCurrent,
-        isIndeterminate,
         newDescription: isNew ? newDescription : undefined,
         href,
         keyShortcuts,
@@ -232,7 +227,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
             {(values) => (
               <TreeRowContent
                 item={item}
-                state={toItemState(values, { isCurrent, isNew })}
+                values={toItemState(values, isNew)}
                 hasCheckbox={content.checkboxSelection && values.selectionMode !== 'none'}
                 options={content}
               />
@@ -244,7 +239,13 @@ export function useTreeItemRenderer<T extends TreeItemData>(
               {renderItem}
             </Collection>
           ) : null}
-          {isLazy ? renderLoader(item, { isItemPending, loads }) : null}
+          {isLazy ? (
+            <TreeLoaderRow
+              itemKey={item.id}
+              isPending={isItemPending?.(item) ?? false}
+              store={store}
+            />
+          ) : null}
         </TreeItem>
       );
     },
@@ -253,7 +254,6 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       hasChildItems,
       isItemPending,
       getHref,
-      currentKey,
       isItemNew,
       newDescription,
       getTextValue,
@@ -261,7 +261,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       keyShortcuts,
       isHandleDrag,
       registerRow,
-      loads,
+      store,
     ],
   );
 }

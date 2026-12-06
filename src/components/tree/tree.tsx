@@ -11,6 +11,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
@@ -55,6 +56,14 @@ function useRevealLayout(layoutRef: Ref<RevealLayout>) {
   return layout;
 }
 
+/** Carries the focused row and the scroll offset over the tree mounting afresh for another `mode`. */
+function useCarriedTree(mode: string) {
+  return useMergedRefs(
+    useCarriedFocus<HTMLDivElement>(mode),
+    useCarriedScroll<HTMLDivElement>(mode),
+  );
+}
+
 /** The Tree itself, which `Tree` memoizes. */
 function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const isBoundary = useContext(PrimaryActionKeysContext);
@@ -85,7 +94,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
   // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
   // tree afresh.
-  const carried = useCarriedFocus<HTMLDivElement>(`${root.rowHeight === null} ${drag.hasHooks}`);
+  const carried = useCarriedTree(`${root.rowHeight === null} ${drag.hasHooks}`);
   const described = useKeptCollectionAttributes<HTMLDivElement>(aria);
   const ref = useMergedRefs(carried, described, root.ref);
   const tree = (

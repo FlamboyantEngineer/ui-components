@@ -14,12 +14,9 @@ import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
-import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
-import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Pagination } from '../pagination/pagination.js';
-import type { TableColumnWidths } from './column-sizing.js';
 import { TableBody } from './table-body.js';
 import { TableColumnFilter } from './table-column-filter.js';
 import { getColumnText, type TableColumnGroup, type TableColumnLayout } from './table-columns.js';
@@ -35,7 +32,7 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
-import { resolveVirtualized } from './table-virtualization.js';
+import { useVirtualized } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -88,11 +85,11 @@ export interface TableProps<T extends TableRow>
   onFilterChange?: ((filter: TableFilter) => void) | undefined;
   /** Group headers drawn above runs of the columns they name. */
   columnGroups?: readonly TableColumnGroup[] | undefined;
-  /** Controlled column order and hidden columns. */
+  /** Controlled column order, hidden columns and resized widths. */
   columnLayout?: TableColumnLayout | undefined;
-  /** Initial column order and hidden columns while the table owns them and none are stored. */
+  /** Initial column layout while the table owns it and none is stored. */
   defaultColumnLayout?: TableColumnLayout | undefined;
-  /** Called with the layout after a column moves, hides or shows. */
+  /** Called with the layout after a column moves, hides or shows, and once when a resize ends. */
   onColumnLayoutChange?: ((layout: TableColumnLayout) => void) | undefined;
   /** A row's child rows, drawn under it once it is expanded. */
   getChildRows?: TableChildRows<T>;
@@ -132,10 +129,8 @@ export interface TableProps<T extends TableRow>
   actionsColumnWidth?: number | undefined;
   /** Turns on row reordering by drag and drop and Alt+Arrow keys. */
   reorder?: TableReorderOptions<T> | undefined;
-  /** Storage key under which resized widths, column order and hidden columns persist. */
+  /** Storage key under which the column layout (order, hidden columns, resized widths) persists. */
   persistKey?: string | undefined;
-  /** Called once when a column resize ends, with the data columns' widths. */
-  onColumnWidthsChange?: ((widths: TableColumnWidths) => void) | undefined;
   /** How cells wrap their text, unless their column sets `cellWrap`. Defaults to `nowrap`. */
   cellWrap?: TableCellWrap | undefined;
   /** Row size. Defaults to `md`. */
@@ -218,21 +213,19 @@ function createHeaderModel<T extends TableRow>(
 
 function TableGridElement<T extends TableRow>({
   grid,
+  drag,
   options,
   contentWidths,
 }: {
   grid: TableGrid<T>;
+  drag: ReturnType<typeof useCollectionDragAndDrop<TableGrid<T>['dragAndDrop']>>;
   options: TableGridElementOptions<T>;
   contentWidths: Readonly<Record<string, number>>;
 }) {
-  const { ariaProps, view, reordering, onRowAction, body, structure } = grid;
+  const { ariaProps, view, onRowAction, body, structure } = grid;
   const header = createHeaderModel(grid, options, contentWidths);
-  const drag = useCollectionDragAndDrop(grid.dragAndDrop, reordering !== null);
   const dragAndDropHooks = useOrderedDropKeys(useDragAndDrop<T>(drag.options).dragAndDropHooks);
-  // Focus stays on its row while the table mounts afresh as reordering first turns on.
-  const carriedRef = useCarriedFocus<HTMLTableElement>(String(drag.hasHooks));
-  const keptRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
-  const gridRef = useMergedRefs(carriedRef, keptRef);
+  const gridRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
   return (
     <AriaTable
       {...ariaProps}
@@ -299,16 +292,18 @@ function TableElement<T extends TableRow>({
   ...rest
 }: TableProps<T>) {
   const strings = useStrings();
-  const isVirtualized = resolveVirtualized({ ...rest, rowHeight });
+  const isVirtualized = useVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
   const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, filterable, stickyHeader });
   const { view } = grid;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
   const { ref: rootRef, widths: contentWidths } = useContentWidths(rest.columns, reveal.ref);
+  const drag = useCollectionDragAndDrop(grid.dragAndDrop, grid.reordering !== null);
   const element = (
     <TableGridElement
       grid={grid}
+      drag={drag}
       options={{ ...rest, rowHeight: height }}
       contentWidths={contentWidths}
     />
@@ -339,6 +334,7 @@ function TableElement<T extends TableRow>({
       />
       <TableScroll
         isVirtualized={isVirtualized}
+        hasDragHooks={drag.hasHooks}
         layoutRef={reveal.layoutRef}
         rowHeight={height}
         measuresRows={measuresRows}

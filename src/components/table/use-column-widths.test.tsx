@@ -57,12 +57,12 @@ async function resizeName(keys: string) {
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table column widths', { timeout: 15_000 }, () => {
   it('UIC-TABLE-4.2 resizes by keyboard and reports the widths once at the end', async () => {
-    const onColumnWidthsChange = vi.fn();
-    renderColors(createMemoryStorage(), { onColumnWidthsChange });
+    const onColumnLayoutChange = vi.fn();
+    renderColors(createMemoryStorage(), { onColumnLayoutChange });
     await resizeName('{ArrowRight}');
     expect(tracks()).toBe('44px 130px minmax(75px, 1fr)');
-    expect(onColumnWidthsChange).toHaveBeenCalledTimes(1);
-    expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 130, hex: '1fr' });
+    expect(onColumnLayoutChange).toHaveBeenCalledTimes(1);
+    expect(onColumnLayoutChange).toHaveBeenCalledWith({ widths: { name: 130 } });
   });
 
   it('UIC-TABLE-4.2 keeps a keyboard resize inside the column bounds', async () => {
@@ -72,24 +72,24 @@ describe('Table column widths', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-4.2 resizes to a value assistive technology sets on the slider and reports it once', () => {
-    const onColumnWidthsChange = vi.fn();
-    renderColors(createMemoryStorage(), { onColumnWidthsChange });
+    const onColumnLayoutChange = vi.fn();
+    renderColors(createMemoryStorage(), { onColumnLayoutChange });
     const slider = screen.getByRole('slider', { name: /^Resize Name/ });
     // eslint-disable-next-line testing-library/prefer-user-event -- a touch screen reader sets the value without key events, which user-event cannot do
     fireEvent.change(slider, { target: { value: '140' } });
     expect(tracks()).toBe('44px 140px minmax(75px, 1fr)');
-    expect(onColumnWidthsChange).toHaveBeenCalledTimes(1);
-    expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 140, hex: '1fr' });
+    expect(onColumnLayoutChange).toHaveBeenCalledTimes(1);
+    expect(onColumnLayoutChange).toHaveBeenCalledWith({ widths: { name: 140 } });
     // eslint-disable-next-line testing-library/prefer-user-event -- as above
     fireEvent.change(slider, { target: { value: '400' } });
     expect(tracks()).toBe('44px 150px minmax(75px, 1fr)');
   });
 
-  it('UIC-TABLE-4.3 persists resized widths under the key and restores them on mount', async () => {
+  it('UIC-TABLE-4.3 persists resized widths in the column layout under the key and restores them on mount', async () => {
     const storage = createMemoryStorage();
     const view = renderColors(storage, { persistKey: 'colors.widths' });
     await resizeName('{ArrowLeft}');
-    expect(JSON.parse(storage.getItem('colors.widths') ?? '{}')).toMatchObject({ name: 110 });
+    expect(JSON.parse(storage.getItem('colors.widths') ?? '{}')).toEqual({ widths: { name: 110 } });
     view.unmount();
     renderColors(storage, { persistKey: 'colors.widths' });
     expect(tracks()).toBe('44px 110px minmax(75px, 1fr)');
@@ -97,11 +97,11 @@ describe('Table column widths', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-4.3 stores only the widths the reader set, so a later declared width shows', async () => {
     const storage = createMemoryStorage();
-    const onColumnWidthsChange = vi.fn();
-    const view = renderColors(storage, { persistKey: 'colors.widths', onColumnWidthsChange });
+    const onColumnLayoutChange = vi.fn();
+    const view = renderColors(storage, { persistKey: 'colors.widths', onColumnLayoutChange });
     await resizeName('{ArrowLeft}');
-    expect(JSON.parse(storage.getItem('colors.widths') ?? '{}')).toEqual({ name: 110 });
-    expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 110, hex: '1fr' });
+    expect(JSON.parse(storage.getItem('colors.widths') ?? '{}')).toEqual({ widths: { name: 110 } });
+    expect(onColumnLayoutChange).toHaveBeenCalledWith({ widths: { name: 110 } });
     view.unmount();
     renderColors(storage, {
       persistKey: 'colors.widths',
@@ -115,11 +115,29 @@ describe('Table column widths', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-4.3 ignores unusable stored widths', () => {
     const storage = createMemoryStorage();
-    storage.setItem('colors.widths', JSON.stringify({ name: 'wide', hex: 0, other: 90 }));
+    storage.setItem(
+      'colors.widths',
+      JSON.stringify({ widths: { name: 'wide', hex: 0, other: 90 } }),
+    );
     renderColors(storage, { persistKey: 'colors.widths' });
     expect(tracks()).toBe('44px 120px minmax(75px, 1fr)');
     storage.setItem('broken', '{not json');
     renderColors(storage, { persistKey: 'broken' });
     expect(tracks(1)).toBe('44px 120px minmax(75px, 1fr)');
+  });
+
+  it('UIC-TABLE-4.3 UIC-TABLE-8.2 takes widths from a controlled or default column layout', async () => {
+    const onColumnLayoutChange = vi.fn();
+    const view = renderColors(createMemoryStorage(), {
+      columnLayout: { hidden: [], widths: { name: 140 } },
+      onColumnLayoutChange,
+    });
+    expect(tracks()).toBe('44px 140px minmax(75px, 1fr)');
+    await resizeName('{ArrowLeft}');
+    expect(onColumnLayoutChange).toHaveBeenLastCalledWith({ hidden: [], widths: { name: 130 } });
+    expect(tracks()).toBe('44px 140px minmax(75px, 1fr)');
+    view.unmount();
+    renderColors(createMemoryStorage(), { defaultColumnLayout: { widths: { name: 105 } } });
+    expect(tracks()).toBe('44px 105px minmax(75px, 1fr)');
   });
 });

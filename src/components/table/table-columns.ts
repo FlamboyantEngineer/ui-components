@@ -1,14 +1,24 @@
 import type { ReactNode } from 'react';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import {
+  pickColumnWidths,
+  type TableColumnSizing,
+  type TableColumnWidths,
+} from './column-sizing.js';
 import type { TableColumn, TableColumnPin } from './table-rows.js';
 
-/** What the reader changes about the columns: their order and which ones are hidden. */
+/** What the reader changes about the columns: their order, which ones are hidden, their widths. */
 export interface TableColumnLayout {
   /** Column ids in display order; columns it does not list follow in their declared order. */
   order?: readonly string[] | undefined;
   /** The ids of the hidden columns. */
   hidden?: readonly string[] | undefined;
+  /**
+   * The widths the reader set by resizing, by column id; columns it does not list keep their
+   * declared `width`, so a later change to it shows.
+   */
+  widths?: TableColumnWidths | undefined;
 }
 
 /** A header above several columns. */
@@ -108,23 +118,27 @@ export function stepColumnMove(
 }
 
 /**
- * A stored layout or set of widths, read as any JSON: `readColumnLayout` and `pickColumnWidths`
- * keep its usable parts, so one stale column does not discard the rest.
+ * A stored layout, read as any JSON: `readColumnLayout` keeps its usable parts, so one stale column
+ * does not discard the rest.
  */
 // oxlint-disable-next-line quality/no-unknown-returns -- the stored value is read back through the column-state parser, which checks it
 export const storedColumnsCodec = createJsonCodec((value): unknown => value);
 
-/** The usable part of a stored layout: arrays of known column ids, each listed once. */
+/**
+ * The usable part of a stored layout: arrays of known column ids, each listed once, and the usable
+ * widths of known columns.
+ */
 export function readColumnLayout(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   source: unknown,
-  columns: readonly PinnedColumn[],
+  columns: readonly (PinnedColumn & TableColumnSizing)[],
 ): TableColumnLayout {
   if (typeof source !== 'object' || source === null) return {};
   const known = new Set(columns.map((column) => column.id));
   const order = 'order' in source ? source.order : undefined;
   const hidden = 'hidden' in source ? source.hidden : undefined;
-  return { order: readIds(order, known), hidden: readIds(hidden, known) };
+  const widths = 'widths' in source ? pickColumnWidths(source.widths, columns) : undefined;
+  return { order: readIds(order, known), hidden: readIds(hidden, known), widths };
 }
 
 /**

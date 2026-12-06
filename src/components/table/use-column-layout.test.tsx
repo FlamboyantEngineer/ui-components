@@ -95,7 +95,7 @@ describe('Table column layout', { timeout: 15_000 }, () => {
     const view = renderCities({ persistKey: 'cities' }, storage);
     await user.click(screen.getByRole('button', { name: 'Columns' }));
     await user.click(await screen.findByRole('menuitemcheckbox', { name: 'People' }));
-    expect(JSON.parse(storage.getItem('cities:layout') ?? '{}')).toEqual({ hidden: ['people'] });
+    expect(JSON.parse(storage.getItem('cities') ?? '{}')).toEqual({ hidden: ['people'] });
     view.unmount();
     renderCities({ persistKey: 'cities' }, storage);
     expect(headers()).toEqual(['Name', 'Country']);
@@ -103,11 +103,11 @@ describe('Table column layout', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-8.3 ignores unknown columns and unusable stored layouts', () => {
     const storage = createMemoryStorage();
-    storage.setItem('cities:layout', JSON.stringify({ order: ['gone', 'people'], hidden: 3 }));
+    storage.setItem('cities', JSON.stringify({ order: ['gone', 'people'], hidden: 3 }));
     const view = renderCities({ persistKey: 'cities' }, storage);
     expect(headers()).toEqual(['People', 'Name', 'Country']);
     view.unmount();
-    storage.setItem('cities:layout', '{broken');
+    storage.setItem('cities', '{broken');
     renderCities({ persistKey: 'cities' }, storage);
     expect(headers()).toEqual(['Name', 'Country', 'People']);
   });

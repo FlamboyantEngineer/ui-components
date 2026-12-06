@@ -365,7 +365,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     ]);
   });
 
-  it('UIC-TREE-REORDER-1.2 refuses fixed, disabled and nested rows, the slot the row holds and drags from elsewhere', async () => {
+  it('UIC-TREE-REORDER-1.2 refuses rows inside disabled and nested rows, the slot the row holds and drags from elsewhere', async () => {
     const onMove = vi.fn();
     render(
       <ShelfTree
@@ -374,8 +374,6 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     );
     const transfer = startDrag('Apple');
     for (const [name, at] of [
-      ['Plum', 0.5],
-      ['Fig', 0.5],
       ['Currant', 0.5],
       ['Garden', 0.5],
       ['Apple', 0.5],
@@ -384,6 +382,11 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       dragOver(transfer, name, at);
       expect(dropTargets()).toEqual([]);
     }
+    // A fixed or disabled row stays put but takes rows beside it, never inside a disabled one.
+    dragOver(transfer, 'Plum', 0.9);
+    expect(dropTargets()).toHaveLength(1);
+    dragOver(transfer, 'Fig', 0.5);
+    expect(dropTargets()).not.toContain('on Fig');
     await drop(transfer, 'Apple', 'Pear', 0.1);
     expect(onMove).not.toHaveBeenCalled();
 
@@ -414,7 +417,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     const transfer = startDrag('Apple');
     dragOver(transfer, 'Kiwi', 0.5);
     expect(dropTargets()).toHaveLength(1);
-    rerender(view(['plum', 'kiwi', 'berries']));
+    rerender(view(['plum', 'apple']));
     await drop(transfer, 'Apple', 'Kiwi', 0.5);
     expect(onMove).not.toHaveBeenCalled();
   });
@@ -502,8 +505,9 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     const transfer = startDrag('Bottle');
     dragOver(transfer, 'Box-b', 0.5);
     expect(dropTargets()).toEqual(['on Box-b']);
+    // A fixed box stays put but takes rows inside it.
     dragOver(transfer, 'Box-fixed', 0.5);
-    expect(dropTargets()).toEqual([]);
+    expect(dropTargets()).toEqual(['on Box-fixed']);
     dragOver(transfer, 'Cellar', 0.5);
     expect(dropTargets()).toEqual([]);
     await drop(transfer, 'Bottle', 'Box-c', 0.5);

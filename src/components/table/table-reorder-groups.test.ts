@@ -19,8 +19,30 @@ const grouped = {
   isGrouped: true,
   expansion: { expandedKeys: new Set(listGroupKeys(nodes)) },
 };
-const view = { rows, sort: { descriptors: [] } };
+const view = { rows, sort: { descriptors: [], isControlled: false } };
 const reorder = { grouped: 'within-group', onMove() {} } as const;
+
+/** The rows sorted by kind, by the table or by the host. */
+const sorted = (isControlled: boolean) => ({
+  rows,
+  sort: { descriptors: [{ column: 'kind', direction: 'ascending' as const }], isControlled },
+});
+
+describe('row moves under a sort', () => {
+  const ungrouped = { ...grouped, isGrouped: false };
+  const plain = { onMove() {} };
+
+  it('UIC-TABLE-5.1 suspends moves while the table sorts its own rows', () => {
+    expect(
+      resolveGroupReorder({ reorder: plain }, sorted(false), ungrouped).reorder,
+    ).toBeUndefined();
+    expect(resolveGroupReorder({ reorder: plain }, view, ungrouped).reorder).toBe(plain);
+  });
+
+  it('UIC-TABLE-5.1 leaves moves under a sort the host controls to the host', () => {
+    expect(resolveGroupReorder({ reorder: plain }, sorted(true), ungrouped).reorder).toBe(plain);
+  });
+});
 
 describe('group-constrained row moves', () => {
   it('UIC-TABLE-5.7 keeps the default grouped suppression and suspends moves while sorted', () => {
@@ -30,7 +52,10 @@ describe('group-constrained row moves', () => {
     expect(
       resolveGroupReorder(
         { reorder },
-        { rows, sort: { descriptors: [{ column: 'kind', direction: 'ascending' }] } },
+        {
+          rows,
+          sort: { descriptors: [{ column: 'kind', direction: 'ascending' }], isControlled: false },
+        },
         grouped,
       ).reorder,
     ).toBeUndefined();
@@ -101,7 +126,7 @@ describe('group-constrained row moves', () => {
     );
     const result = resolveGroupReorder(
       { reorder },
-      { rows: nested, sort: { descriptors: [] } },
+      { rows: nested, sort: { descriptors: [], isControlled: false } },
       {
         nodes: body,
         isGrouped: true,

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
@@ -15,6 +16,7 @@ import {
   ListViewItem,
   type ListViewItemProps,
   type ListViewMove,
+  type ListViewProps,
   ListViewSection,
   type ListViewSectionProps,
 } from './list-view.js';
@@ -59,6 +61,19 @@ const list = (reorder: boolean) => (
     items={fruit}
     selectionMode="multiple"
     reorder={reorder ? { onMove: vi.fn() } : undefined}
+  >
+    {(item) => <ListViewItem title={item.name} />}
+  </ListView>
+);
+
+const manyFruits = (
+  count: number,
+  props: Partial<ListViewProps<{ id: number; name: string }>> = {},
+) => (
+  <ListView
+    aria-label="Many"
+    items={Array.from({ length: count }, (_, index) => ({ id: index, name: `Fruit ${index}` }))}
+    {...props}
   >
     {(item) => <ListViewItem title={item.name} />}
   </ListView>
@@ -579,6 +594,24 @@ describe('ListView', () => {
     } finally {
       for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
     }
+  });
+
+  it('UIC-LIST-ROW-3.6 virtualizes more than 100 items by itself, measuring its rows', () => {
+    stubElementSize(300, 200);
+    const { rerender } = render(manyFruits(100));
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
+    expect(screen.getAllByRole('row')).toHaveLength(100);
+    rerender(manyFruits(101));
+    const grid = screen.getByRole('grid');
+    expect(grid).toHaveAttribute('data-virtualized', 'true');
+    expect(grid).toHaveAttribute('data-measured-rows', 'true');
+    rerender(manyFruits(101, { rowHeight: 40 }));
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-measured-rows');
+    expect(screen.getAllByRole('row').length).toBeLessThan(40);
+    rerender(manyFruits(101, { virtualized: false }));
+    expect(screen.getAllByRole('row')).toHaveLength(101);
+    rerender(manyFruits(101, { stickyHeaders: true }));
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
   });
 
   it('UIC-LIST-ROW-3.6 asks for more rows only while none are loading', () => {
