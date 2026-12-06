@@ -191,6 +191,7 @@ describe('FormatToolbar', () => {
     expect(apply).toBeDisabled();
     await user.type(address, 'javascript:alert(1)');
     expect(apply).toBeDisabled();
+    expect(address).toHaveAccessibleDescription(/Enter a full URL/);
     await user.clear(address);
     await user.type(address, 'https://example.com/pears{Enter}');
     expect(value()?.content?.[0]?.content?.[1]?.marks).toEqual([
@@ -207,7 +208,7 @@ describe('FormatToolbar', () => {
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
   });
 
-  it('UIC-RICH-TEXT-EDITOR-6.3 links a bare host as a web address and keeps relative ones', async () => {
+  it('UIC-RICH-TEXT-EDITOR-6.3 links a bare host, with or without a port, as a web address and keeps relative ones', async () => {
     const { user, value } = renderEditor({
       defaultValue: note,
       toolbar: <FormatToolbar />,
@@ -216,6 +217,8 @@ describe('FormatToolbar', () => {
     const linkOf = () => value()?.content?.[0]?.content?.[1]?.marks?.[0]?.attrs?.href;
     for (const [typed, href] of [
       ['www.example.org', 'https://www.example.org'],
+      ['localhost:3000', 'https://localhost:3000'],
+      ['example.org:8080/x', 'https://example.org:8080/x'],
       ['/guide#pears', '/guide#pears'],
       ['mailto:a@example.org', 'mailto:a@example.org'],
     ] as const) {

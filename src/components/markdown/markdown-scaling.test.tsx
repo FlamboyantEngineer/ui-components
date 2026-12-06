@@ -17,6 +17,8 @@ const sources = {
   'links after open brackets': '['.repeat(20_000) + '[a](b)'.repeat(20_000),
   'unclosed destinations': '[a]('.repeat(24_000),
   'many lines': 'a\n'.repeat(100_000),
+  'nested list markers on one line': '- '.repeat(20_000) + 'a',
+  'nested star markers on one line': '* '.repeat(20_000) + 'a',
 } satisfies Readonly<Record<string, string>>;
 
 const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];
