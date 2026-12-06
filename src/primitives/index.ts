@@ -174,7 +174,6 @@ export {
   CheckboxGroupStateContext,
   ComboBox,
   ComboBoxStateContext,
-  FieldError,
   FieldErrorContext,
   Form,
   FormContext,

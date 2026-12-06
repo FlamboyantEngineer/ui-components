@@ -6,7 +6,7 @@
 
 ### UIC-CHOICE-GROUP-1.1 - Field control
 
-`ChoiceGroup` shall render a `Field` around a radio group (`ui-choice-group__box`, role `radiogroup`, named by the field label), built with `useFieldControl`, holding its `children`, the `Choice` elements. Its root element is the field's root, which carries `ui-choice-group` beside `ui-field`. The value is the selected radio's `value`, or `null` while none is: a field given no value, committed value or default starts with none selected, and Clear selects none. Selecting a radio sets its value and commits it.
+`ChoiceGroup` shall render a `Field` around a radio group (`ui-choice-group__box`, role `radiogroup`, named by the field label), built with `useFieldControl`, holding its `children`, the `Choice` elements. Its root element is the field's root, which carries `ui-choice-group` beside `ui-field`. The value is the selected radio's `value`, a `Key` (a string or a number, as a picker option's `id`) reported as given, or `null` while none is; the inputs carry it as text, and a form submits that text: a field given no value, committed value or default starts with none selected, and Clear selects none. Selecting a radio sets its value and commits it.
 
 Implementation: `src/components/choice-group/choice-group.tsx`, `src/components/choice-group/choice-box.tsx`, `src/components/choice-group/choice.tsx`, `labs/reference/choice-group.css`
 Verification: `src/components/choice-group/choice-group.test.tsx`, `e2e/choice-group.spec.ts`

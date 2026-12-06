@@ -52,7 +52,7 @@ const small = {
   relations: traces.filter((relation) => relation.row !== 'req-4' && relation.column !== 'test-4'),
 };
 
-const kindOptions = kinds.map((kind) => ({ value: kind.id, label: kind.label }));
+const kindOptions = kinds.map((kind) => ({ id: kind.id, label: kind.label }));
 
 function TypedRelations() {
   const [relations, setRelations] = useState<RelationMatrixRelation[]>([{ row: 1, column: '1' }]);
@@ -282,8 +282,8 @@ function LargeMatrix() {
         size="sm"
         sizing="content"
         options={[
-          { value: '32', label: '32 pixels (default)' },
-          { value: '48', label: '48 pixels' },
+          { id: '32', label: '32 pixels (default)' },
+          { id: '48', label: '48 pixels' },
         ]}
         value={height}
         onChange={(value) => {
@@ -331,7 +331,7 @@ function AxisActionSubsets() {
         aria-label="Header actions"
         size="sm"
         sizing="content"
-        options={Object.entries(axisSubsets).map(([value, { label }]) => ({ value, label }))}
+        options={Object.entries(axisSubsets).map(([value, { label }]) => ({ id: value, label }))}
         value={subset}
         onChange={(value) => {
           if (isAxisSubset(value)) setSubset(value);

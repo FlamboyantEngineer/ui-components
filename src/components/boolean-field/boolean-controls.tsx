@@ -138,9 +138,9 @@ function SegmentedControl({
         isDisabled={aria.isDisabled}
         size={size}
         options={[
-          ...(allowsUnset ? [{ value: 'unset', label: labels.unset }] : []),
-          { value: 'false', label: labels.false },
-          { value: 'true', label: labels.true },
+          ...(allowsUnset ? [{ id: 'unset', label: labels.unset }] : []),
+          { id: 'false', label: labels.false },
+          { id: 'true', label: labels.true },
         ]}
         value={state.value === null && allowsUnset ? 'unset' : toText(state.value)}
         onChange={(next) => pick(state, next === null || next === 'unset' ? null : next === 'true')}

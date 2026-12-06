@@ -1,12 +1,12 @@
 # Combobox
 
-`Combobox` is a text input with a list of suggestions, built on React Aria's `ComboBox`, `Label`, `Group`, `Input`, `Button`, `Popover` and `ListBox`. The reader types freely (with `allowsCustomValue`) or completes the text from the list, and may pick several options, shown as chips in a [Tag Group](TAG-GROUP.md). The combobox filters its own suggestions (`defaultItems`), the caller filters them, synchronously or asynchronously, from `onInputChange` (`items`), or the combobox searches them through the caller's loader as the reader types (`loadItems`). Long lists render virtualized and load more as they scroll ([COLLECTIONS.md](COLLECTIONS.md)); typed text can add a new option, highlight its matches, complete itself inline, and keep the first match highlighted. React Aria provides the roles, the virtual focus in the list and the keyboard behaviour; the combobox declares its own props and hands them to it.
+`Combobox` is a text input with a list of suggestions, built on React Aria's `ComboBox`, `Group`, `Input`, `Button`, `Popover` and `ListBox`. It is the bare control, named by `aria-label` or `aria-labelledby`; `ComboboxField` (UIC-COMBOBOX-8) gives it the field base's label, description, validation, dirty state, restore, undo, menu and form binding, as `SelectField` does for a select. The reader types freely (with `allowsCustomValue`) or completes the text from the list, and may pick several options, shown as chips in a [Tag Group](TAG-GROUP.md). The combobox filters its own suggestions (`defaultItems`), the caller filters them, synchronously or asynchronously, from `onInputChange` (`items`), or the combobox searches them through the caller's loader as the reader types (`loadItems`). Long lists render virtualized and load more as they scroll ([COLLECTIONS.md](COLLECTIONS.md)); typed text can add a new option, highlight its matches, complete itself inline, and keep the first match highlighted. React Aria provides the roles, the virtual focus in the list and the keyboard behaviour; the combobox declares its own props and hands them to it.
 
 ## UIC-COMBOBOX-1 - Field
 
 ### UIC-COMBOBOX-1.1 - Structure
 
-`Combobox` shall render, inside its `ui-combobox` root: the `label` (`ui-combobox__label`), which names the input; a field group (`ui-combobox__field`) holding an entry (`ui-combobox__entry`) with the chips of a multiple combobox, for the `search` variant a decorative search glyph (`ui-combobox__search-icon`), and the text input with `role="combobox"` (`ui-combobox__input`); after the entry, the busy indicator and the clear button when they apply, and the React Aria button that opens the list (`ui-combobox__button`); then the `description` (`ui-combobox__description`) and the `errorMessage` while invalid (`ui-combobox__error`). Without `label`, `aria-label` names the input. A `label` or `description` that renders nothing (`null`, `undefined`, a boolean or an empty string) draws no slot; any other content, `0` included, draws it.
+`Combobox` shall render, inside its `ui-combobox` root: a field group (`ui-combobox__field`) holding an entry (`ui-combobox__entry`) with the chips of a multiple combobox, for the `search` variant a decorative search glyph (`ui-combobox__search-icon`), and the text input with `role="combobox"` (`ui-combobox__input`); after the entry, the busy indicator and the clear button when they apply, and the React Aria button that opens the list (`ui-combobox__button`, named by the provider's `Show suggestions`). It draws no label, description or error message of its own: `aria-label` or `aria-labelledby` names the input, `aria-describedby` describes it, and the root's `id` is the input's.
 
 Implementation: `src/components/combobox/combobox.tsx`, `labs/reference/combobox.css`
 Verification: `src/components/combobox/combobox.test.tsx`, `e2e/combobox.spec.ts`
@@ -20,7 +20,7 @@ Verification: `src/components/combobox/combobox.test.tsx`, `e2e/combobox.spec.ts
 
 ### UIC-COMBOBOX-1.3 - States
 
-`isDisabled`, `isReadOnly`, `isInvalid` and `isRequired` shall pass to React Aria, which publishes `data-disabled`, `data-readonly`, `data-invalid` and `data-required` on the root and keeps a disabled or read-only list closed even when an open state was explicitly requested; the root also publishes `data-focused` and `data-open`. `isPending` marks the caller still fetching suggestions: it publishes `data-pending`, sets `aria-busy="true"` on the input and draws a decorative busy indicator (`ui-combobox__spinner`) in the field.
+`isDisabled`, `isReadOnly`, `isInvalid` (which sets `aria-invalid` on the input) and `isRequired` shall pass to React Aria, which publishes `data-disabled`, `data-readonly`, `data-invalid` and `data-required` on the root and keeps a disabled or read-only list closed even when an open state was explicitly requested; the root also publishes `data-focused` and `data-open`. `isPending` marks the caller still fetching suggestions: it publishes `data-pending`, sets `aria-busy="true"` on the input and draws a decorative busy indicator (`ui-combobox__spinner`) in the field.
 
 Implementation: `src/components/combobox/combobox.tsx`, `labs/reference/combobox.css`
 Verification: `src/components/combobox/combobox.test.tsx`, `e2e/combobox.spec.ts`
@@ -29,7 +29,7 @@ Verification: `src/components/combobox/combobox.test.tsx`, `e2e/combobox.spec.ts
 
 While the input holds text and the combobox is neither disabled nor read-only, the field shall draw a bare small `Button` (`close` glyph, named by the provider string `clear`, also `ui-combobox__clear`) that empties the input and, for a single combobox, the selection, and returns focus to the input; a pointer press keeps focus in the input throughout, so pressing it while the list is open works too. A multiple combobox keeps its chips, which have their own remove buttons, and reports no change.
 
-Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-field.tsx`
+Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-frame.tsx`
 Verification: `src/components/combobox/combobox.test.tsx`, `src/components/combobox/combobox-chips.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-1.5 - Narrow rows
@@ -108,9 +108,9 @@ Verification: `src/components/combobox/combobox-chips.test.tsx`, `e2e/combobox.s
 
 ### UIC-COMBOBOX-3.1 - Multiple selection with chips
 
-Array values and callbacks require an explicit `selectionMode="multiple"`. In this mode the reader can pick several options, with `value`, `defaultValue` and `onChange` holding the list of ids: picking an option toggles it, keeps the list open (`aria-multiselectable` on the listbox) and clears the typed text. An unchanged controlled selection shall not clear typed search text as input or loading state rerenders. The chosen options shall show, in value order, as chips in the library's `TagGroup` (`ui-combobox__chips`, also `ui-tag-group`, sized like the field) at the start of the field group, named by the provider's `selectedValues` string from the label text (or `aria-label`); a label drawn as markup, or the elements `aria-labelledby` names, give their text once rendered; `aria-labelledby` ids are found in the combobox's own tree (the shadow root holding it, else its document), never in an outer document. A chip shows its option's label, or the label it had when last listed if the suggestions no longer list it, or its id. A chip also retains its most recently listed icon when suggestions change. Only current selections are remembered; removing a selection releases its cached option. On an editable combobox each chip offers the tag group's remove button, and Delete or Backspace on a focused chip removes it; a disabled or read-only one offers no removal. React Aria hides everything but the input and the list from assistive technology while the list is open.
+Array values and callbacks require an explicit `selectionMode="multiple"`. In this mode the reader can pick several options, with `value`, `defaultValue` and `onChange` holding the list of ids: picking an option toggles it, keeps the list open (`aria-multiselectable` on the listbox) and clears the typed text. An unchanged controlled selection shall not clear typed search text as input or loading state rerenders. The chosen options shall show, in value order, as chips in the library's `TagGroup` (`ui-combobox__chips`, also `ui-tag-group`, sized like the field) at the start of the field group, named by the provider's `selectedValues` string from `aria-label`, or from the text of the elements `aria-labelledby` names (a field's label among them) once rendered; `aria-labelledby` ids are found in the combobox's own tree (the shadow root holding it, else its document), never in an outer document. A chip shows its option's label, or the label it had when last listed if the suggestions no longer list it, or its id. A chip also retains its most recently listed icon when suggestions change. Only current selections are remembered; removing a selection releases its cached option. On an editable combobox each chip offers the tag group's remove button, and Delete or Backspace on a focused chip removes it; a disabled or read-only one offers no removal. React Aria hides everything but the input and the list from assistive technology while the list is open.
 
-Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-chips.tsx`, `src/components/combobox/combobox-field.tsx`
+Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-chips.tsx`, `src/components/combobox/combobox-frame.tsx`
 Verification: `src/components/combobox/combobox-chips.test.tsx`, `e2e/combobox.spec.ts`, `test/field-families.test.ts`
 
 ### UIC-COMBOBOX-3.2 - Adding an option
@@ -125,14 +125,14 @@ Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/comb
 With `autoHighlight`, while the list is open and no option is highlighted, the first enabled option (or the add row when nothing else matches) shall be highlighted after each change of the text, so Enter or Tab picks it. Arrow Down and Arrow Up move the highlight from there.
 
 Implementation: `src/components/combobox/combobox-effects.ts`, `src/components/combobox/combobox-options.ts`
-Verification: `src/components/combobox/combobox-field.test.tsx`, `e2e/combobox.spec.ts`
+Verification: `src/components/combobox/combobox-entry.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-3.4 - Inline completion
 
 With `completesInline`, typing or pasting that inserts text and leaves the caret at the end of the input shall complete it in the input with the rest of the label of the first enabled option, in list order, whose label starts with the typed text (ignoring case and composition), keeping the typed characters as typed and selecting the added part, so the next keystroke replaces it; that option is highlighted, so Enter or Tab picks it. An insertion or replacement inside the text keeps its caret and completes nothing, deleting text never completes it again until the next insertion at the end, and text composition is left alone. The list stays filtered by the typed text rather than the completion; the input publishes `aria-autocomplete="both"`.
 
-Implementation: `src/components/combobox/combobox-field.tsx`, `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-effects.ts`, `src/components/combobox/combobox-options.ts`
-Verification: `src/components/combobox/combobox-field.test.tsx`, `e2e/combobox.spec.ts`
+Implementation: `src/components/combobox/combobox-frame.tsx`, `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-effects.ts`, `src/components/combobox/combobox-options.ts`
+Verification: `src/components/combobox/combobox-entry.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-3.5 - Chip icons
 
@@ -159,7 +159,7 @@ Verification: `src/components/combobox/combobox-picked.test.tsx`, `src/component
 
 A multiple combobox shall name its chips as shadcn/ui's combobox does (UIC-HOOKS-1.6): each chip (`ui-tag-group__tag`) is `combobox-chip`, its remove button (`ui-tag-group__remove`) `combobox-chip-remove`, and the input after the chips `combobox-chip-input` rather than `combobox-input`. A `TagGroup` elsewhere carries no names.
 
-Implementation: `src/components/combobox/combobox-chips.tsx`, `src/components/combobox/combobox-field.tsx`
+Implementation: `src/components/combobox/combobox-chips.tsx`, `src/components/combobox/combobox-frame.tsx`
 Verification: `src/components/combobox/combobox-chips.test.tsx`
 
 ## UIC-COMBOBOX-4 - Long lists and option content
@@ -240,7 +240,7 @@ Verification: `src/components/combobox/combobox.test.tsx`, `src/components/combo
 
 `inputRef` shall receive the text input element, and `autoFocus` shall focus the input when the combobox mounts.
 
-Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-field.tsx`
+Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-frame.tsx`
 Verification: `src/components/combobox/combobox.test.tsx`
 
 ## UIC-COMBOBOX-6 - Change reasons
@@ -283,17 +283,33 @@ Verification: `src/components/combobox/combobox-reasons.test.tsx`
 
 ### UIC-COMBOBOX-7.1 - Parts
 
-A `Combobox` with children shall let the caller place one `ComboboxInput` and one `ComboboxContent`. The input part uses the combobox's usual framed entry with chips, clear and toggle controls. The content part uses its suggestion list and accepts an explicit placement. Both accept a caller class. The root supplies the same value, query, async options, label, and native form behavior in either layout.
+A `Combobox` with children shall let the caller place one `ComboboxInput` and one `ComboboxContent`. The input part uses the combobox's usual framed entry with chips, clear and toggle controls. The content part uses its suggestion list and accepts an explicit placement. Both accept a caller class. The root supplies the same value, query, async options, naming and native form behavior in either layout.
 
 Implementation: `src/components/combobox/combobox.tsx`, `src/components/combobox/combobox-parts.tsx`
 Verification: `src/components/combobox/combobox-parts.test.tsx`, `e2e/composed-pickers.spec.ts`
+
+## UIC-COMBOBOX-8 - Field
+
+### UIC-COMBOBOX-8.1 - Combobox field
+
+`ComboboxField` shall be a field (`FieldInputProps`, [FIELD.md](FIELD.md)) whose control is a `Combobox`, with the root `ui-combobox-field` (also `ui-field`) publishing `data-selection-mode` (`single` or `multiple`). It takes the combobox's own options (the suggestions, `items`, `defaultItems`, `loadItems` and paging, `knownOptions`, `inputValue`, `allowsCustomValue`, the list's options, `variant`, `placeholder` and the open state) and hands the combobox the field's control naming, description, states and size; its value is the combobox's (the picked id or `null`, or the list of ids), `onChange(value)` receives it without the change details, and each pick, chip removal or clear commits at once. The field's `label` names the input and, for a multiple field, its chips; the field focuses the input after a restore; `inputRef` still receives the input. `isPending` both makes the field pending and draws the combobox's busy indicator.
+
+Implementation: `src/components/combobox/combobox-field.tsx`, `labs/reference/combobox.css`
+Verification: `src/components/combobox/combobox-field.test.tsx`, `test/field-families.test.ts`
+
+### UIC-COMBOBOX-8.2 - Form binding
+
+Inside a `Form`, `ComboboxField` shall show the form's error for its `name` (`validationErrors`), take part in the form's validity (UIC-FIELD-3) and, while `isRequired` and empty, block its form's submit with the field's own message instead of the browser's (the combobox reports through ARIA only); the picked ids submit under `name`, or the typed text with `allowsCustomValue` (UIC-COMBOBOX-2.8).
+
+Implementation: `src/components/combobox/combobox-field.tsx`
+Verification: `src/components/combobox/combobox-field.test.tsx`
 
 ## Hooks
 
 | Hook                              | Kind      | Values                                     | Description                                                                                                                                               |
 | --------------------------------- | --------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ui-combobox`                     | root      | `combobox`                                 | The combobox wrapper.                                                                                                                                     |
-| `ui-combobox__label`              | slot      |                                            | The visible label.                                                                                                                                        |
+| `ui-combobox-field`               | root      |                                            | A `ComboboxField`'s root (also `ui-field`); it publishes `data-selection-mode`.                                                                           |
 | `ui-combobox__field`              | slot      | `combobox-trigger`                         | The group framing the input and its buttons.                                                                                                              |
 | `ui-combobox__entry`              | slot      |                                            | The chips, search glyph and input, which wrap within it so the busy indicator, clear button and list button keep the trailing edge, centred in the field. |
 | `ui-combobox__search-icon`        | slot      |                                            | Leading search glyph of the `search` variant.                                                                                                             |
@@ -301,8 +317,6 @@ Verification: `src/components/combobox/combobox-parts.test.tsx`, `e2e/composed-p
 | `ui-combobox__spinner`            | slot      |                                            | Busy indicator while pending.                                                                                                                             |
 | `ui-combobox__clear`              | slot      | `combobox-clear`                           | The clear button (also `ui-button`).                                                                                                                      |
 | `ui-combobox__button`             | slot      |                                            | The button that opens the list.                                                                                                                           |
-| `ui-combobox__description`        | slot      |                                            | Help text.                                                                                                                                                |
-| `ui-combobox__error`              | slot      |                                            | Error message while invalid.                                                                                                                              |
 | `ui-combobox__popover`            | slot      | `combobox-content`                         | The list's floating surface.                                                                                                                              |
 | `--ui-trigger-width`              | property  |                                            | Width of the element the popover opens from, in pixels.                                                                                                   |
 | `ui-combobox__listbox`            | slot      | `combobox-list`                            | The `role="listbox"` list.                                                                                                                                |

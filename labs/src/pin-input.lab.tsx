@@ -142,7 +142,14 @@ function InForm() {
   };
   return (
     <Form aria-label="Unlock" validationBehavior="aria" onSubmit={submit} data-lab-form="unlock">
-      <PinInput label="Unlock PIN" length={4} name="pin" mask isRequired data-lab-field="form" />
+      <PinInput
+        label="Unlock PIN"
+        length={4}
+        name="pin"
+        isConcealed
+        isRequired
+        data-lab-field="form"
+      />
       <Button type="submit" variant="primary">
         Unlock
       </Button>
@@ -171,7 +178,7 @@ mountLab(
             label="Code"
             length={4}
             type={type}
-            mask={look === 'masked'}
+            isConcealed={look === 'masked'}
             placeholder={look === 'placeholder' ? '○' : undefined}
             defaultValue={look === 'placeholder' ? '' : typeSamples[type]}
           />
@@ -189,7 +196,7 @@ mountLab(
             label={`Code, ${size}, ${state}`}
             size={size}
             length={4}
-            mask={state === 'masked'}
+            isConcealed={state === 'masked'}
             defaultValue={sizeSample[state]}
             validate={state === 'invalid' ? wrongCode : undefined}
             validationMode="immediate"

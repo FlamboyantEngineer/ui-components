@@ -125,8 +125,8 @@ function Review() {
       <SegmentedChoice
         aria-label="Layout"
         options={[
-          { value: 'unified', label: 'Unified' },
-          { value: 'split', label: 'Split' },
+          { id: 'unified', label: 'Unified' },
+          { id: 'split', label: 'Split' },
         ]}
         value={layout}
         onChange={(value) => setLayout(value === 'unified' ? 'unified' : 'split')}
@@ -180,8 +180,8 @@ function LineDrafts() {
       <SegmentedChoice
         aria-label="Recipe"
         options={[
-          { value: 'tart', label: 'Tart' },
-          { value: 'bread', label: 'Bread' },
+          { id: 'tart', label: 'Tart' },
+          { id: 'bread', label: 'Bread' },
         ]}
         value={version}
         onChange={(value) => setVersion(value === 'bread' ? 'bread' : 'tart')}
@@ -189,8 +189,8 @@ function LineDrafts() {
       <SegmentedChoice
         aria-label="Drafts layout"
         options={[
-          { value: 'unified', label: 'Unified' },
-          { value: 'split', label: 'Split' },
+          { id: 'unified', label: 'Unified' },
+          { id: 'split', label: 'Split' },
         ]}
         value={layout}
         onChange={(value) => setLayout(value === 'split' ? 'split' : 'unified')}

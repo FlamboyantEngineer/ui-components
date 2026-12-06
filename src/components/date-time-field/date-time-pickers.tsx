@@ -1,6 +1,6 @@
 'use client';
 
-import { type FocusEvent, type ReactNode, useMemo, useRef, useState } from 'react';
+import { type FocusEvent, type ReactNode, type RefObject, useMemo, useRef, useState } from 'react';
 import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { CalendarGlyph } from '../../core/glyphs.js';
@@ -21,7 +21,6 @@ import {
   toCalendarDate,
   toZoned,
 } from '../../primitives/index.js';
-import type { SlotRef } from '../../utils/slot-registry.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import {
   type FieldControlProps,
@@ -31,6 +30,7 @@ import {
 } from '../field/field.js';
 import { CalendarBody, type CalendarOptions, toCalendarProps } from './calendar-grid.js';
 import { DateDraftScope } from './date-draft.js';
+import { type DateEntryHandlers, DateStepContext, useDateEntry } from './date-entry.js';
 import { Segments } from './date-segments.js';
 import { CalendarPopover, type DateTimeFieldPreset } from './date-time-calendar.js';
 import type { DateTimeFieldDateState } from './date-time-field.js';
@@ -70,7 +70,7 @@ export interface DateControlSettings extends DateValueOptions {
 }
 
 /** What every picker of a date-time field receives. */
-export interface DatePickerControlProps {
+export interface DatePickerControlProps extends DateEntryHandlers {
   control: FieldControlProps;
   state: FieldState<DateFieldValue>;
   mode: DateTimeFieldMode;
@@ -78,8 +78,6 @@ export interface DatePickerControlProps {
   settings: DateControlSettings;
   /** The committed value as text, shown before the input while the field is dirty. */
   previous: string | null;
-  /** Sets a value the reader picked or typed. */
-  onPick: (value: DateFieldValue) => void;
   isOpen?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: ((isOpen: boolean) => void) | undefined;
@@ -162,26 +160,30 @@ function PreviousValue({ previous }: { previous: string | null }) {
   ) : null;
 }
 
-/** The segments' group element, for the field (`control.ref`) and for the draft's form reset. */
-function useGroupRef(controlRef: SlotRef) {
-  const root = useRef<HTMLElement>(null);
-  const ref = useMergedRefs<HTMLElement>(controlRef, root);
-  return { root, ref };
-}
+type DateEntry = ReturnType<typeof useDateEntry>;
 
-/** A picker's framed group: the previous value while dirty, the segments and the button. */
+/**
+ * A picker's framed group: the previous value while dirty, the segments and the button. `root` is
+ * the group element, for the draft's form reset and for telling a typed change from a pick.
+ */
 function DateGroup({
-  control,
+  root,
+  entry,
   state,
+  control,
   previous,
   children,
-}: DatePickerControlProps & { children: ReactNode }) {
-  const { root, ref } = useGroupRef(control.ref);
+}: Pick<DatePickerControlProps, 'state' | 'control' | 'previous'> & {
+  root: RefObject<HTMLElement | null>;
+  entry: DateEntry;
+  children: ReactNode;
+}) {
+  const ref = useMergedRefs<HTMLElement>(control.ref, root);
   return (
-    <Group className={hooks.slotClass('group')} ref={ref}>
+    <Group className={hooks.slotClass('group')} ref={ref} onKeyDownCapture={entry.onKeyDown}>
       <PreviousValue previous={previous} />
       <DateDraftScope state={state} root={root}>
-        {children}
+        <DateStepContext value={entry.runStep}>{children}</DateStepContext>
       </DateDraftScope>
     </Group>
   );
@@ -205,6 +207,8 @@ export function DateControl(props: DatePickerControlProps) {
     () => toPickerValue(text, single, { timeZone, localZone }),
     [text, single, timeZone, localZone],
   );
+  const root = useRef<HTMLElement>(null);
+  const entry = useDateEntry(root, props);
   return (
     <DatePicker<DateValue>
       {...useDatePickerProps(props)}
@@ -212,9 +216,15 @@ export function DateControl(props: DatePickerControlProps) {
       shouldCloseOnSelect={single === 'date'}
       placeholderValue={usePlaceholderValue(props)}
       value={value}
-      onChange={(next) => onPick(next ? formatIsoDate(next, granularity) : null)}
+      onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
     >
-      <DateGroup {...props}>
+      <DateGroup
+        root={root}
+        entry={entry}
+        state={state}
+        control={props.control}
+        previous={props.previous}
+      >
         <Segments />
         <CalendarButton />
       </DateGroup>
@@ -243,6 +253,8 @@ export function DateRangeControl(props: DatePickerControlProps) {
     return first && last ? { start: first, end: last } : null;
   }, [start, end, single, timeZone, localZone]);
   const toText = (date: DateValue) => formatIsoDate(date, granularity);
+  const root = useRef<HTMLElement>(null);
+  const entry = useDateEntry(root, props);
   return (
     <DateRangePicker<DateValue>
       {...useDatePickerProps(props)}
@@ -255,10 +267,16 @@ export function DateRangeControl(props: DatePickerControlProps) {
         const picked: DateRangeValue | null = next
           ? { start: toText(next.start), end: toText(next.end) }
           : null;
-        onPick(picked);
+        entry.change(picked);
       }}
     >
-      <DateGroup {...props}>
+      <DateGroup
+        root={root}
+        entry={entry}
+        state={state}
+        control={props.control}
+        previous={props.previous}
+      >
         <Segments slot="start" />
         <span {...hooks.slot('separator')} aria-hidden="true">
           {strings.rangeSeparator}
@@ -284,9 +302,11 @@ export function DateRangeControl(props: DatePickerControlProps) {
  * earlier buttons, which step the time segment focused last.
  */
 export function TimeControl(props: DatePickerControlProps) {
-  const { state, bounds, settings, onPick } = props;
+  const { state, bounds, settings } = props;
   const granularity = settings.granularity ?? 'minute';
-  const { root: groupRoot, ref: groupRef } = useGroupRef(props.control.ref);
+  const root = useRef<HTMLElement>(null);
+  const groupRef = useMergedRefs<HTMLElement>(props.control.ref, root);
+  const entry = useDateEntry(root, props);
   const text = typeof state.value === 'string' ? state.value : null;
   const value = useMemo(() => parseIsoTime(text), [text]);
   const minValue = useMemo(() => parseIsoTime(bounds.minValue), [bounds.minValue]);
@@ -303,14 +323,21 @@ export function TimeControl(props: DatePickerControlProps) {
       value={value}
       minValue={minValue}
       maxValue={maxValue}
-      onChange={(next) => onPick(next ? formatIsoDate(next, granularity) : null)}
+      onChange={(next) => entry.change(next ? formatIsoDate(next, granularity) : null)}
     >
-      <div {...hooks.slot('group')} ref={groupRef} onFocus={followFocus}>
+      <div
+        {...hooks.slot('group')}
+        ref={groupRef}
+        onFocus={followFocus}
+        onKeyDownCapture={entry.onKeyDown}
+      >
         <PreviousValue previous={props.previous} />
-        <DateDraftScope state={state} root={groupRoot}>
-          <Segments />
+        <DateDraftScope state={state} root={root}>
+          <DateStepContext value={entry.runStep}>
+            <Segments />
+            <TimeStepButtons unit={unit} />
+          </DateStepContext>
         </DateDraftScope>
-        <TimeStepButtons unit={unit} />
       </div>
     </TimeField>
   );

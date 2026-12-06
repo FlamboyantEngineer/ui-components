@@ -318,7 +318,7 @@ describe('FileUpload', () => {
           multipleFileBehavior="reject"
           acceptedFileTypes={['.pdf']}
           files={files}
-          validate={validate}
+          validateFile={validate}
           onSelect={onSelect}
           onReject={onReject}
         />,
@@ -677,7 +677,7 @@ describe('FileUpload', () => {
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={requireWide}
+        validateFile={requireWide}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -698,7 +698,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onReject = vi.fn();
     const { container } = render(
-      <ListingOwner maxFiles={1} validate={acceptLater} onReject={onReject} />,
+      <ListingOwner maxFiles={1} validateFile={acceptLater} onReject={onReject} />,
     );
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
@@ -756,7 +756,7 @@ describe('FileUpload', () => {
         maxFiles: 2,
         onSelect,
         onReject,
-        validate,
+        validateFile: validate,
       };
       const view = render(<FileUpload {...props} files={[]} />);
       const first = file('first.txt', 'text/plain');
@@ -805,7 +805,13 @@ describe('FileUpload', () => {
             })
           : null,
       );
-      const props = { label: 'Attach', allowsMultiple: true, onSelect, onReject, validate };
+      const props = {
+        label: 'Attach',
+        allowsMultiple: true,
+        onSelect,
+        onReject,
+        validateFile: validate,
+      };
       const files = [{ id: 'owner', name: 'owner.txt' }];
       const view = render(<FileUpload {...props} maxFiles={1} files={files} />);
       const first = file('first.txt', 'text/plain');
@@ -842,7 +848,7 @@ describe('FileUpload', () => {
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validateFile={validate}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -876,7 +882,7 @@ describe('FileUpload', () => {
       });
     };
     const { container, unmount } = render(
-      <FileUpload label="Attach" validate={validate} onSelect={onSelect} onReject={onReject} />,
+      <FileUpload label="Attach" validateFile={validate} onSelect={onSelect} onReject={onReject} />,
     );
     await user.upload(chooser(container), file('slow.txt', 'text/plain'));
     await user.upload(chooser(container), file('broken.txt', 'text/plain'));
@@ -901,7 +907,7 @@ describe('FileUpload', () => {
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validateFile={validate}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -928,7 +934,13 @@ describe('FileUpload', () => {
         new Promise<string | null>((resolve) => {
           answers.push(resolve);
         });
-      const props = { label: 'Attach', allowsMultiple: true, validate, onSelect, onReject };
+      const props = {
+        label: 'Attach',
+        allowsMultiple: true,
+        validateFile: validate,
+        onSelect,
+        onReject,
+      };
       const { container, rerender } = render(<FileUpload {...props} />);
       await user.upload(chooser(container), [
         file('a.txt', 'text/plain'),
@@ -961,11 +973,11 @@ describe('FileUpload', () => {
     const first = vi.fn();
     const second = vi.fn();
     const { container, rerender } = render(
-      <FileUpload label="Attach" validate={validate} onSelect={first} />,
+      <FileUpload label="Attach" validateFile={validate} onSelect={first} />,
     );
     const a = file('a.txt', 'text/plain');
     await user.upload(chooser(container), a);
-    rerender(<FileUpload label="Attach" validate={validate} onSelect={second} />);
+    rerender(<FileUpload label="Attach" validateFile={validate} onSelect={second} />);
     await act(async () => answer(null));
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledWith([a]);
@@ -979,7 +991,7 @@ describe('FileUpload', () => {
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={failOffline}
+        validateFile={failOffline}
         onSelect={onSelect}
         onReject={onReject}
       />,

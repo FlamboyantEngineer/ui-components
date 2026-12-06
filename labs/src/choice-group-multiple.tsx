@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Choice, ChoiceGroup } from '../../src/components/choice-group/choice-group.js';
+import type { Key } from '../../src/core/props.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import {
   fieldLayouts,
@@ -30,7 +31,7 @@ function Sample({
   state: FieldStateName;
   layout: (typeof fieldLayouts)[number];
 }) {
-  const props = useLabFieldState<string[]>(state, {
+  const props = useLabFieldState<Key[]>(state, {
     value: ['apple'],
     edited: ['apple', 'pear'],
     invalid: ['plum'],
@@ -50,7 +51,7 @@ function Sample({
 
 /** A parent box ticks or clears every enabled topping; the sold-out one keeps its state. */
 function SelectAll() {
-  const [value, setValue] = useState<string[]>(['olives']);
+  const [value, setValue] = useState<Key[]>(['olives']);
   return (
     <>
       <ChoiceGroup
@@ -74,8 +75,8 @@ function SelectAll() {
 
 /** The committed value is the caller's: the field stays dirty until Save. */
 function SavedGroup() {
-  const [saved, setSaved] = useState<string[]>(['pear']);
-  const [value, setValue] = useState<string[]>(['pear']);
+  const [saved, setSaved] = useState<Key[]>(['pear']);
+  const [value, setValue] = useState<Key[]>(['pear']);
   const [submitted, setSubmitted] = useState('none');
   return (
     <form

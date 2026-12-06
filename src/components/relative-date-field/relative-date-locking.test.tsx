@@ -8,7 +8,11 @@ import { RelativeDateField } from './relative-date-field.js';
 
 const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
-const within = (element: ReactElement) => <UiProvider locale="en-US">{element}</UiProvider>;
+const within = (element: ReactElement) => (
+  <UiProvider locale="en-US" getNow={getNow}>
+    {element}
+  </UiProvider>
+);
 
 describe('RelativeDateField locking', () => {
   it.each([
@@ -25,7 +29,6 @@ describe('RelativeDateField locking', () => {
         const element = (
           <RelativeDateField
             label="Due"
-            getNow={getNow}
             onOpenChange={onOpenChange}
             onCommit={onCommit}
             {...lockProps(locked)}

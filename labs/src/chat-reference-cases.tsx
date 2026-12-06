@@ -21,8 +21,8 @@ import { getLabReference, labRecords, referenceMenuItems } from './reference-sam
 import { requireDefined } from './require-defined.js';
 
 const conversations = [
-  { value: 'lisbon', label: 'Lisbon trip' },
-  { value: 'porto', label: 'Porto trip' },
+  { id: 'lisbon', label: 'Lisbon trip' },
+  { id: 'porto', label: 'Porto trip' },
 ];
 
 const [trip, note] = labRecords;

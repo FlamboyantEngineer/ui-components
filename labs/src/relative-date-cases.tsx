@@ -4,13 +4,11 @@ import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import type { DateRangeValue } from '../../src/components/date-time-field/index.js';
 import { RelativeDateField } from '../../src/components/relative-date-field/relative-date-field.js';
+import { UiProvider } from '../../src/core/provider.js';
 import { namesOf, StateMatrix } from './chrome/index.js';
 import { MountOnDemand } from './lab-form.js';
 import { useHostOpen } from './lab-open-state.js';
 import { LabOutput } from './lab-output.js';
-
-/** A fixed clock, as in the rest of the lab. */
-const getNow = () => new Date(2026, 3, 20, 10, 30);
 
 /** 23:30 UTC on 20 April 2026: still the 20th in New York, already the 21st in Tokyo. */
 const nearMidnight = () => new Date(Date.UTC(2026, 3, 20, 23, 30));
@@ -37,13 +35,14 @@ export function ZonedNow() {
           </Button>
         ))}
       </p>
-      <RelativeDateField
-        label={`Due, read in ${zone}`}
-        getNow={nearMidnight}
-        timeZone={zones[zone]}
-        defaultValue="2026-04-21"
-        onCommit={(value) => setCommitted(describe(value))}
-      />
+      <UiProvider getNow={nearMidnight}>
+        <RelativeDateField
+          label={`Due, read in ${zone}`}
+          timeZone={zones[zone]}
+          defaultValue="2026-04-21"
+          onCommit={(value) => setCommitted(describe(value))}
+        />
+      </UiProvider>
       <LabOutput name="Zone">{zones[zone]}</LabOutput>
       <LabOutput name="Zoned commit">{committed}</LabOutput>
     </div>
@@ -64,14 +63,12 @@ export function Cutoffs() {
         <>
           <RelativeDateField
             label={`In four days, cutoff ${cutoff}`}
-            getNow={getNow}
             fallbackAfterDays={Number(cutoff)}
             defaultValue="2026-04-24"
           />
           <RelativeDateField
             label={`Range ending in four days, cutoff ${cutoff}`}
             mode="date-range"
-            getNow={getNow}
             fallbackAfterDays={Number(cutoff)}
             defaultValue={{ start: '2026-04-20', end: '2026-04-24' }}
           />
@@ -93,7 +90,6 @@ export function HostOpen() {
     <div data-lab-demo="host-open">
       <RelativeDateField
         label="Host-opened due date"
-        getNow={getNow}
         placeholder="No due date"
         value={value}
         onChange={setValue}
@@ -115,7 +111,6 @@ export function InitiallyOpen() {
     <MountOnDemand label="an initially open due date">
       <RelativeDateField
         label="Open at first"
-        getNow={getNow}
         defaultOpen
         onOpenChange={(next) => setChanges((list) => [...list, next ? 'open' : 'close'])}
       />
