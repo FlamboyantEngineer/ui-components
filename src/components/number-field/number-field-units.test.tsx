@@ -296,6 +296,8 @@ describe('NumberField units', () => {
 
 describe('NumberField units precision', () => {
   const metres: NumberFieldUnits = { unit: 'm', conversions: { m: 1 } };
+  // Three shown digits, so a value finer than its text shows apart from it.
+  const threeDigits = { maximumFractionDigits: 3 };
 
   it('UIC-NUMBER-FIELD-2.2 keeps a typed precise value through Enter and a later blur', async () => {
     const user = userEvent.setup();
@@ -309,6 +311,7 @@ describe('NumberField units precision', () => {
             name="length"
             commitBehavior="validate"
             units={metres}
+            formatOptions={threeDigits}
             onChange={onChange}
             onCommit={onCommit}
           />
@@ -342,6 +345,7 @@ describe('NumberField units precision', () => {
           <NumberField
             label="Length"
             units={metres}
+            formatOptions={threeDigits}
             commitBehavior="validate"
             value={value}
             onChange={(next) => {
@@ -359,6 +363,7 @@ describe('NumberField units precision', () => {
             <NumberField
               label="Length"
               units={metres}
+              formatOptions={threeDigits}
               commitBehavior="validate"
               defaultValue={1.23456}
               onChange={onChange}
@@ -387,6 +392,7 @@ describe('NumberField units precision', () => {
         <NumberField
           label="Length"
           units={metres}
+          formatOptions={threeDigits}
           step={0.5}
           defaultValue={1.23456}
           onChange={onChange}
@@ -402,7 +408,13 @@ describe('NumberField units precision', () => {
 
   const field = (value: number) => (
     <UiProvider locale="en-US">
-      <NumberField label="Length" value={value} units={metres} commitBehavior="validate" />
+      <NumberField
+        label="Length"
+        value={value}
+        units={metres}
+        formatOptions={threeDigits}
+        commitBehavior="validate"
+      />
     </UiProvider>
   );
   it('UIC-NUMBER-FIELD-2.1 replaces a draft with a new controlled value formatted like the last', async () => {
