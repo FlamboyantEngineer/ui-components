@@ -118,6 +118,29 @@ export function normalizeDashboardLayout(
 }
 
 /**
+ * The layout of exactly the tiles `items` names, in a layout of `columns`: placed tiles it does not
+ * name are dropped, and each named tile without a place takes its place in `fallback` (else the
+ * whole width, two rows high) below every placed tile, where it settles with the rest.
+ */
+export function placeDashboardTiles(
+  layout: readonly DashboardGridItem[],
+  items: readonly Key[],
+  options: { columns: number; fallback: readonly DashboardGridItem[] },
+): DashboardGridItem[] {
+  const named = new Set(items);
+  const kept = layout.filter((item) => named.has(item.id));
+  const placed = new Set(kept.map((item) => item.id));
+  const fallback = new Map(options.fallback.map((item) => [item.id, item]));
+  const bottom = Math.max(0, ...kept.map((item) => item.y + item.h));
+  const added = [...named].flatMap((id) =>
+    placed.has(id)
+      ? []
+      : [{ ...(fallback.get(id) ?? { x: 0, w: options.columns, h: 2 }), id, y: bottom }],
+  );
+  return [...kept, ...added];
+}
+
+/**
  * The layout with one tile moved or resized to `next`, kept inside `columns`; tiles it now
  * overlaps move down out of its way, pushing the tiles below them in turn. The order of the
  * items is kept.

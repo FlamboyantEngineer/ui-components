@@ -47,7 +47,7 @@ interface TileMenuGrid {
   item: DashboardGridItem;
   isEditing: boolean;
   menu: DashboardTileMenuOptions | null;
-  remove: (id: Key) => void;
+  remove: ((id: Key) => void) | null;
   announce: (message: string) => void;
 }
 
@@ -101,7 +101,7 @@ export function useTileMenu(
   };
   const entries = listed.flatMap((entry): MenuEntry[] => {
     if (!isBuiltIn(entry)) return [entry];
-    if (!grid?.isEditing) return [];
+    if (!grid?.isEditing || (entry === 'remove' && !grid.remove)) return [];
     return [{ id: entry, label: names[entry], icon: resolveActionIcon(menu?.icons, entry) }];
   });
   // Move and Resize focus their handle once the menu has closed and given focus back.
@@ -119,7 +119,7 @@ export function useTileMenu(
       if (key === 'move' || key === 'resize') pendingFocus.current = key;
       if (key === 'remove') {
         if (target) focusAfterClose(findFallback(target));
-        grid.remove(grid.item.id);
+        grid.remove?.(grid.item.id);
         grid.announce(strings.tileRemoved(label));
       }
       menu?.onAction?.(key, grid.item);
@@ -215,11 +215,15 @@ interface GridMenuOptions {
   tileMenuIcons: DashboardTileMenuOptions['icons'];
   spaceMenu: readonly MenuEntry[] | undefined;
   onSpaceAction: DashboardSpaceMenuOptions['onAction'];
+  /** The grid's tiles, when the host names them, and how it hears a removal from them. */
+  items: readonly Key[] | undefined;
+  onItemsChange: ((items: Key[]) => void) | undefined;
 }
 
 /**
  * A grid's menus: the tile menu options its tiles read (the same object while the host's are),
- * removing a tile from the committed layout, and the empty space menu on the grid itself.
+ * removing a tile from the committed layout (and from the host's `items`, which it can only do with
+ * `onItemsChange`), and the empty space menu on the grid itself.
  */
 export function useGridMenus(
   options: GridMenuOptions,
@@ -233,10 +237,15 @@ export function useGridMenus(
     [tileMenu, onTileAction, tileMenuIcons],
   );
   const { commit, layout } = grid.committed;
-  const remove = useCallback(
-    (id: Key) => commit(layout.filter((item) => item.id !== id)),
-    [commit, layout],
+  const { items, onItemsChange } = options;
+  const removeTile = useCallback(
+    (id: Key) => {
+      commit(layout.filter((item) => item.id !== id));
+      if (items) onItemsChange?.(items.filter((item) => item !== id));
+    },
+    [commit, layout, items, onItemsChange],
   );
+  const remove = items && !onItemsChange ? null : removeTile;
   const space = useSpaceMenu({ entries: options.spaceMenu, onAction: options.onSpaceAction }, grid);
   return { menu, remove, targetProps: space.targetProps, spaceMenu: space.menu };
 }

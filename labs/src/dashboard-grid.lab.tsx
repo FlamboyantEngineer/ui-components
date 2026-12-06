@@ -44,6 +44,7 @@ const smallTitles = new Map<Key, string>([
   [1, 'A'],
   ['1', 'B'],
   ['c', 'C'],
+  ['d', 'D'],
 ]);
 
 const frame = (width: number): CSSProperties => ({ width });
@@ -228,10 +229,15 @@ function SharedLayout() {
   );
 }
 
-/** The remembered grid, and a way to store a layout of the wrong shape and mount it again. */
+/**
+ * The remembered grid, whose tiles the host names apart from where they sit: a tile added later
+ * shows below the stored ones, and Remove asks the host to drop one. A button stores a layout of the
+ * wrong shape and mounts the grid again.
+ */
 function RememberedLayout() {
   const storage = useUiStorage();
   const [mount, setMount] = useState(0);
+  const [items, setItems] = useState<Key[]>(() => small.map((item) => item.id));
   return (
     <div data-lab-demo="stored">
       <Button
@@ -242,14 +248,23 @@ function RememberedLayout() {
       >
         Store a broken layout and remount
       </Button>
+      <Button
+        isDisabled={items.includes('d')}
+        onPress={() => setItems((current) => [...current, 'd'])}
+      >
+        Add tile D
+      </Button>
       <div style={frame(360)}>
         <DashboardGrid
           key={mount}
           aria-label="Remembered"
+          items={items}
+          onItemsChange={setItems}
           defaultLayout={small}
           persistKey="lab-dashboard-grid"
           columns={3}
           rowHeight={48}
+          tileMenu={rememberedMenu}
           isEditing
         >
           {(item) => (
@@ -262,6 +277,8 @@ function RememberedLayout() {
     </div>
   );
 }
+
+const rememberedMenu = ['remove'] as const;
 
 const chain: DashboardGridItem[] = [
   { id: 'a', x: 2, y: 0, w: 2, h: 3 },
@@ -351,7 +368,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Remembered layout"
-      description="With persistKey, an uncontrolled grid keeps its layout through the provider storage when the page reloads. A stored layout of the wrong shape is refused, and the grid starts from its default layout."
+      description="With persistKey, an uncontrolled grid keeps its layout through the provider storage when the page reloads. A stored layout of the wrong shape is refused, and the grid starts from its default layout. The host names the tiles in items: Add tile D shows a tile the stored layout does not know below the others, and the tile menu's Remove asks the host to drop a tile."
     >
       <RememberedLayout />
     </LabSection>
