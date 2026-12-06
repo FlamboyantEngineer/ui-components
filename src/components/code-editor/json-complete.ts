@@ -97,7 +97,12 @@ export function createJsonCompletion(schema: JsonSchema): ImmediateCompletionSou
     if (!target) return [];
     const { token } = context;
     const from = token?.offset ?? caret;
-    const to = token ? token.offset + token.text.length : caret;
+    // A completion replaces the key or value typed so far, never past the caret's line.
+    const lineEnd = value.slice(caret).search(/[\n\r]/);
+    const to = Math.min(
+      token ? token.offset + token.text.length : caret,
+      lineEnd === -1 ? value.length : caret + lineEnd,
+    );
     const options =
       context.position === 'key'
         ? keyOptions(target, context, value.slice(to))
