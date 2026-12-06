@@ -7,7 +7,7 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Chart, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
 import { eventChartHooks as hooks } from './chart-hooks.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type NumericViewport, useChartViewport, ViewportSurface } from './chart-viewport.js';
 import { type ChartViewportProps, findAxisExtent, isAxisValue } from './numeric-axis.js';
 import { useChartFrame } from './use-chart-box.js';
@@ -49,25 +49,56 @@ interface EventPlotProps {
 
 const eventTrack = { height: 80, axisY: 46, centerY: 25, radius: 5 };
 
+/** An event's time, or its start and end, as the axis writes them. */
+function describeEvent(event: EventChartItem, formatX: EventPlotProps['formatX']) {
+  return [
+    formatEventValue(event.start, formatX),
+    ...(event.end === undefined ? [] : [formatEventValue(event.end, formatX)]),
+  ].join(' – ');
+}
+
 function EventPlot({ events, view, width, label, formatX, renderDetails }: EventPlotProps) {
   const { axis } = view;
   const [left, right] = axis.range;
-  const points = events
-    .filter((e) => e.start <= axis.domain[1] && (e.end ?? e.start) >= axis.domain[0])
-    .map((event, index) => ({
-      event,
-      key: toKeyIdentity(event.id),
-      index,
-      series: 0,
-      position: event.start,
-    }));
+  const points = useMemo(
+    () =>
+      events
+        .filter((e) => e.start <= axis.domain[1] && (e.end ?? e.start) >= axis.domain[0])
+        .map((event, index) => ({
+          event,
+          key: toKeyIdentity(event.id),
+          index,
+          series: 0,
+          position: event.start,
+        })),
+    [events, axis],
+  );
   const focus = useChartPoints(points);
   const active = points.find((p) => p.key === focus.activeKey)?.event;
-  const detail = (e: EventChartItem) =>
-    [
-      formatEventValue(e.start, formatX),
-      ...(e.end === undefined ? [] : [formatEventValue(e.end, formatX)]),
-    ].join(' – ');
+  const detail = (e: EventChartItem) => describeEvent(e, formatX);
+  const shapes = useMemo(
+    () =>
+      points.map(({ event, key }): ChartMarkShape => {
+        const pos = Math.max(left, axis.map(event.start));
+        const isInstant = event.end === undefined || event.end === event.start;
+        const end = event.end ?? event.start;
+        return {
+          key,
+          element: isInstant ? 'circle' : 'rect',
+          hooks: (isActive) => hooks.slot('event', { active: isActive }),
+          label: `${event.label}, ${describeEvent(event, formatX)}`,
+          geometry: isInstant
+            ? { cx: pos, cy: eventTrack.centerY, r: eventTrack.radius }
+            : {
+                x: pos,
+                y: eventTrack.centerY - eventTrack.radius,
+                height: 2 * eventTrack.radius,
+                width: Math.max(1, Math.min(right, axis.map(end)) - pos),
+              },
+        };
+      }),
+    [points, axis, left, right, formatX],
+  );
   return (
     <ViewportSurface view={view} label={label}>
       <ChartPlot
@@ -88,34 +119,7 @@ function EventPlot({ events, view, width, label, formatX, renderDetails }: Event
           offset={eventTrack.axisY}
           range={axis.range}
         />
-        {points.map((point) => {
-          const { event } = point;
-          const pos = Math.max(left, axis.map(event.start));
-          const props = {
-            ...hooks.slot('event', { active: point.key === focus.activeKey }),
-            ...focus.getPointProps(point),
-            role: 'img',
-            'aria-label': event.label + ', ' + detail(event),
-          };
-          return event.end === undefined || event.end === event.start ? (
-            <circle
-              key={point.key}
-              {...props}
-              cx={pos}
-              cy={eventTrack.centerY}
-              r={eventTrack.radius}
-            />
-          ) : (
-            <rect
-              key={point.key}
-              {...props}
-              x={pos}
-              y={eventTrack.centerY - eventTrack.radius}
-              height={2 * eventTrack.radius}
-              width={Math.max(1, Math.min(right, axis.map(event.end)) - pos)}
-            />
-          );
-        })}
+        <ChartMarks shapes={shapes} points={focus} />
       </ChartPlot>
     </ViewportSurface>
   );

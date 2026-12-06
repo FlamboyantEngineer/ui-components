@@ -707,3 +707,24 @@ describe('DiagramCanvas nodes', () => {
     expect(node('Pump')).toHaveFocus();
   });
 });
+
+it('UIC-DIAGRAM-CANVAS-4.3 applies a move released before the view drew it', async () => {
+  const user = userEvent.setup();
+  const onNodesChange = vi.fn<(nodes: readonly DiagramNode[]) => void>();
+  render(<EditableDiagram onNodesChange={onNodesChange} />);
+  const pump = node('Pump');
+  await press(user, pump);
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- one act batches the move and the release before React renders
+  act(() => {
+    // eslint-disable-next-line testing-library/prefer-user-event -- user-event lets React render between the move and the release
+    fireEvent.pointerMove(pump, { pointerId: 1, buttons: 1, clientX: 23, clientY: 7 });
+    // eslint-disable-next-line testing-library/prefer-user-event -- the release must land in the same batch as the move
+    fireEvent.pointerUp(pump, { pointerId: 1, clientX: 23, clientY: 7 });
+  });
+  expect(onNodesChange).toHaveBeenCalledTimes(1);
+  expect(requireDefined(onNodesChange.mock.calls[0])[0][0]).toMatchObject({
+    id: 'pump',
+    x: 20,
+    y: 10,
+  });
+});

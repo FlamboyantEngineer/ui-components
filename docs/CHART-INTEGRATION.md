@@ -39,9 +39,10 @@ Keep the capture in its original numeric units. Map each trace to a stable chann
   visibleRange={range}
   onVisibleRangeChange={setRange}
   cursors={cursors}
-  onCursorsChange={(next, reading) => {
-    setCursors(next);
-    reportMeasurement(reading);
+  onCursorsChange={setCursors}
+  measurements={(context) => {
+    reportMeasurement(context.pair);
+    return [];
   }}
   markers={markers}
   onMarkersChange={setMarkers}
@@ -58,7 +59,7 @@ Use `xReferences` for a shared fixed coordinate such as a trigger. For a channel
 
 Dragging a cursor snaps its x coordinate to an acquired sample within 8 plot pixels on the active channel. Editing the position in the table considers all channel grids. Zoom in to place a cursor between widely separated samples. An ≈ before a reading means the chart interpolated between neighboring samples in the plotted axis scales. Missing data breaks a trace, and a cursor inside that break has no reading. Controlled coordinates and automatic threshold crossings retain their supplied precision.
 
-For a host-controlled set of movable cursors, pass `cursorList` and `onCursorListChange`. Each item has a unique stable `name` and numeric `x`. Supply an optional `label` for the displayed name. Operators can click a cursor name in the readout to rename it. Store the list from `onCursorListChange` to retain names between sessions. The A/B tuple remains available for hosts that only control those two positions. Insert a cursor from the plot menu, or delete it from its line or readout row.
+For host-controlled movable cursors, pass `cursors` and `onCursorsChange`. Each item has a unique stable `id` and a numeric `value` in source units; the cursors with ids `A` and `B` are the measuring pair. Supply an optional `label` for the displayed name. Operators can click a cursor name in the readout to rename it. Store the list from `onCursorsChange` to retain names between sessions. Insert a cursor from the plot menu, or delete it from its line or readout row.
 
 For frequency data, set `xScale="log"`, supply frequencies in Hz and format labels as desired. A channel can independently set `yScale="log"`. A logarithmic axis needs positive coordinates. Supply linear y values for a linear dB axis when the host already expresses amplitude in decibels.
 
@@ -71,13 +72,13 @@ Pass `measurements` as an array for externally calculated results or as a pure f
   label="Capture"
   channels={channels}
   measurements={({ cursors, xReferences }) => {
-    const cursor = cursors.find((c) => c.name === 'B');
+    const cursor = cursors.find((c) => c.id === 'B');
     const trigger = xReferences.find((r) => r.id === 'trigger');
     return [
       {
         id: 'delay',
         label: 'Delay from trigger',
-        value: cursor && trigger ? formatTime(cursor.x - trigger.value) : '—',
+        value: cursor && trigger ? formatTime(cursor.value - trigger.value) : '—',
       },
     ];
   }}
@@ -102,7 +103,7 @@ Pass free coordinates as numbers. To follow an existing chart element, pass its 
       label: 'Delay',
       axis: 'x',
       from: { type: 'reference', id: 'trigger' },
-      to: { type: 'cursor', name: 'B' },
+      to: { type: 'cursor', id: 'B' },
     },
     {
       id: 'rise',

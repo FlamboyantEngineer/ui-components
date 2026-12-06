@@ -34,7 +34,7 @@ const current: LinkedChartChannel = {
   samples: grid.map((x) => ({ x, y: x / 10 })),
   baseline: 0,
 };
-const start = { name: 'start', label: 'Start', x: 1, isPermanent: true };
+const start = { id: 'start', label: 'Start', value: 1, isPermanent: true };
 
 it('UIC-CHART-15.5 draws every channel in one plot with an axis per channel or shared group', () => {
   render(
@@ -42,7 +42,7 @@ it('UIC-CHART-15.5 draws every channel in one plot with an axis per channel or s
       label="Capture"
       layout="overlay"
       channels={[voltage, probe, current]}
-      cursorList={[start]}
+      cursors={[start]}
     />,
   );
   expect(screen.getByRole('figure')).toHaveAttribute('data-layout', 'overlay');
@@ -105,8 +105,8 @@ it('UIC-CHART-15.2 keeps a permanent cursor movable but not deletable', async ()
       label="Capture"
       layout="overlay"
       channels={[voltage]}
-      defaultCursorList={[start, { name: 'A', x: 3 }]}
-      onCursorListChange={change}
+      defaultCursors={[start, { id: 'A', value: 3 }]}
+      onCursorsChange={change}
     />,
   );
   const mark = screen.getByRole('slider', { name: 'Start' });
@@ -115,8 +115,8 @@ it('UIC-CHART-15.2 keeps a permanent cursor movable but not deletable', async ()
   expect(change).not.toHaveBeenCalled();
   await user.keyboard('{End}');
   expect(change).toHaveBeenLastCalledWith([
-    { ...start, x: 4 },
-    { name: 'A', x: 3 },
+    { ...start, value: 4 },
+    { id: 'A', value: 3 },
   ]);
   await user.keyboard('{Shift>}{F10}{/Shift}');
   await screen.findByRole('menuitem', { name: 'Insert cursor' });
@@ -135,7 +135,7 @@ it('UIC-CHART-15.6 exposes hooks for a host-built readings table', async () => {
       layout="overlay"
       readings="hidden"
       channels={[voltage, current]}
-      cursorList={[start]}
+      cursors={[start]}
       highlights={[{ type: 'sample', channelId: 'v', x: 2, y: 5 }]}
       onMarkSelect={select}
       getPlotActions={(target) => [
@@ -146,7 +146,7 @@ it('UIC-CHART-15.6 exposes hooks for a host-built readings table', async () => {
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
   expect(document.querySelectorAll('.ui-linked-line-chart__sample-ring')).toHaveLength(1);
   await user.click(screen.getByRole('slider', { name: 'Start' }));
-  expect(select).toHaveBeenLastCalledWith({ type: 'cursor', name: 'start' });
+  expect(select).toHaveBeenLastCalledWith({ type: 'cursor', id: 'start' });
   screen.getByRole('group', { name: 'Capture' }).focus();
   await user.keyboard('{Shift>}{F10}{/Shift}');
   await user.click(await screen.findByRole('menuitem', { name: 'Move origin here' }));

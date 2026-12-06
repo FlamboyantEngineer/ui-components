@@ -195,3 +195,20 @@ it('UIC-CHART-15.7 holds the widest gutter while zoomed and narrows it after a r
   rerender(chart(new Map()));
   expect(plotLeft()).toBe(home);
 });
+
+it('UIC-CHART-14.1 UIC-CHART-15.7 adds a pinch’s small deltas up to steps and zooms with Meta too', () => {
+  const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
+  const [plot] = renderChart({ onYRangesChange: ranges });
+  if (!plot) throw new Error('no plot');
+  for (let index = 0; index < 9; index += 1) {
+    expect(wheel(plot, gutterOf(0, 24), { deltaY: -5 })).toBe(false);
+  }
+  expect(ranges).not.toHaveBeenCalled();
+  wheel(plot, gutterOf(0, 24), { deltaY: -5 });
+  expect(ranges).toHaveBeenCalledTimes(1);
+  const [low, high] = requireDefined(ranges.mock.lastCall)[0].get('volts') ?? [0, 0];
+  expect(high - low).toBeCloseTo(8);
+  expect(wheel(plot, gutterOf(0, 24), { ctrlKey: false, metaKey: true, deltaY: 100 })).toBe(false);
+  expect(ranges).toHaveBeenCalledTimes(2);
+  expect(requireDefined(ranges.mock.lastCall)[0].has('volts')).toBe(false);
+});

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { requireDefined } from '../../utils/require-defined.js';
-import { createTimelineAxis, type TimelineItem } from './timeline-geometry.js';
-import { resolveTimelineLayout } from './timeline-layout.js';
+import {
+  createTimelineAxis,
+  type ItemDays,
+  type TimelineDependency,
+  type TimelineItem,
+} from './timeline-geometry.js';
+import {
+  applyTimelineDraft,
+  readTimelineEntries,
+  resolveTimelineLayout as resolveLayout,
+} from './timeline-layout.js';
 import { flattenTimelineRows } from './timeline-rows.js';
 
 const rows = flattenTimelineRows([
@@ -15,6 +24,19 @@ const items: TimelineItem[] = [
   { id: 'd', rowId: 'two', label: 'Broken', start: 'soon' },
 ];
 const axis = createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'day', 'en-US');
+
+/** The layout of the items as given, with a drag's draft read in when there is one. */
+function resolveTimelineLayout(options: {
+  items: readonly TimelineItem[];
+  dependencies: readonly TimelineDependency[];
+  rowHeight: number;
+  rows: typeof rows;
+  axis: typeof axis;
+  draft?: ItemDays;
+}) {
+  const shared = { ...options, entries: readTimelineEntries(options.items) };
+  return applyTimelineDraft(resolveLayout(shared), { ...shared, draft: options.draft ?? null });
+}
 
 describe('timeline layout', () => {
   it('UIC-TIMELINE-1.5 places drawable items in their visible rows', () => {
@@ -48,6 +70,8 @@ describe('timeline layout', () => {
     expect(connectors).toEqual([
       {
         key: String.raw`["[\"string\",\"a\"]","[\"string\",\"b\"]"]`,
+        from: 'a',
+        to: 'b',
         path: 'M96,18H104V36H56V54H64M60,50L64,54L60,58',
         hasConflict: false,
       },
@@ -108,5 +132,26 @@ describe('timeline layout', () => {
     });
     const bar = requireDefined(rowItems.get('one')?.[0]);
     expect([bar.read.start, bar.left, bar.right]).toEqual(['2026-04-20', axis.width, axis.width]);
+  });
+
+  it('UIC-TIMELINE-2.1 rebuilds only the drafted item and what touches it during a drag', () => {
+    const dependencies = [{ from: 'a', to: 'b' }];
+    const shared = { axis, rows, dependencies, rowHeight: 36, entries: readTimelineEntries(items) };
+    const base = resolveLayout(shared);
+    const step = applyTimelineDraft(base, {
+      ...shared,
+      draft: { id: 'b', start: '2026-03-04', end: '2026-03-06' },
+    });
+    expect(step.placed.get('b')?.left).toBe(96);
+    expect(step.rowItems.get('one')).toBe(base.rowItems.get('one'));
+    expect(step.predecessors).toBe(base.predecessors);
+    expect(step.connectors[0]?.path).not.toBe(base.connectors[0]?.path);
+    const conflict = applyTimelineDraft(base, {
+      ...shared,
+      draft: { id: 'b', start: '2026-03-01', end: '2026-03-02' },
+    });
+    expect(conflict.predecessors.get('b')).toEqual({ names: ['Survey'], hasConflict: true });
+    expect(conflict.connectors[0]?.hasConflict).toBe(true);
+    expect(base.predecessors.get('b')?.hasConflict).toBe(false);
   });
 });

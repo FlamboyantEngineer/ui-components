@@ -58,23 +58,47 @@ interface AxisOptions {
 }
 
 /**
+ * A channel's samples, in order and read once per `channels`: none of it depends on the y range,
+ * so a y zoom step neither sorts nor scans them again.
+ */
+function orderChannel(channel: LinkedChartChannel) {
+  const kind = channel.yScale ?? 'linear';
+  const samples = orderSamples(channel.samples);
+  return {
+    channel,
+    samples,
+    measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
+    reference: orderSamples(channel.reference ?? []),
+    band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
+    /** The channel's home y domain: its readable `yRange`, else its data extent. */
+    domain: resolveDomain(channel),
+  };
+}
+
+type OrderedChannel = ReturnType<typeof orderChannel>;
+
+/** Every channel's ordered samples and home domain, in caller order. */
+export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedChannel[] {
+  return channels.map(orderChannel);
+}
+
+/**
  * One numeric axis per group of channels. A shared axis spans every member's domain, its home,
  * unless the host's ranges name another.
  */
-function prepareAxes(channels: readonly LinkedChartChannel[], options: AxisOptions) {
+function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
   const { height, layout, ranges } = options;
-  const groups = new Map<string, LinkedChartChannel[]>();
-  for (const channel of channels) {
-    const key = axisKey(channel, layout);
-    groups.set(key, [...(groups.get(key) ?? []), channel]);
+  const groups = new Map<string, OrderedChannel[]>();
+  for (const entry of ordered) {
+    const key = axisKey(entry.channel, layout);
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
-  return [...groups.entries()].map(([key, members]) => {
-    const first = requireDefined(members[0]);
+  return [...groups.entries()].map(([key, entries]) => {
+    const first = requireDefined(entries[0]).channel;
     const kind = first.yScale ?? 'linear';
-    const domains = members.map(resolveDomain);
     const home: ScaleInterval = [
-      Math.min(...domains.map((d) => d[0])),
-      Math.max(...domains.map((d) => d[1])),
+      Math.min(...entries.map((entry) => entry.domain[0])),
+      Math.max(...entries.map((entry) => entry.domain[1])),
     ];
     const id = axisId(first, layout);
     const range = ranges?.get(id);
@@ -85,40 +109,29 @@ function prepareAxes(channels: readonly LinkedChartChannel[], options: AxisOptio
       format: first.formatY,
       tickCount: 4,
     });
-    return { key, id, home, kind, y, members };
+    return { key, id, home, kind, y, members: entries.map((entry) => entry.channel) };
   });
 }
 
 export type LinkedChartAxis = ReturnType<typeof prepareAxes>[number];
 
-function prepareChannel(channel: LinkedChartChannel, axis: LinkedChartAxis) {
-  const kind = channel.yScale ?? 'linear';
-  const samples = orderSamples(channel.samples);
-  return {
-    channel,
-    y: axis.y,
-    axis: axis.key,
-    samples,
-    measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
-    reference: orderSamples(channel.reference ?? []),
-    band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
-  };
-}
-
-/** Channels in caller order, each with the axis of its group. */
-export function prepareChannels(channels: readonly LinkedChartChannel[], options: AxisOptions) {
-  const axes = prepareAxes(channels, options);
+/**
+ * Channels in caller order, each with the axis of its group. Cheap: the ordering and extents come
+ * from `orderChannels`, so only the axes are built again when the y ranges or height change.
+ */
+export function prepareChannels(ordered: readonly OrderedChannel[], options: AxisOptions) {
+  const axes = prepareAxes(ordered, options);
   const byChannel = new Map(axes.flatMap((axis) => axis.members.map((c) => [c, axis] as const)));
   return {
     axes,
-    channels: channels.flatMap((c) => {
-      const axis = byChannel.get(c);
-      return axis ? [prepareChannel(c, axis)] : [];
+    channels: ordered.flatMap((entry) => {
+      const axis = byChannel.get(entry.channel);
+      return axis ? [{ ...entry, y: axis.y, axis: axis.key }] : [];
     }),
   };
 }
 
-type PreparedChannel = ReturnType<typeof prepareChannel>;
+type PreparedChannel = ReturnType<typeof prepareChannels>['channels'][number];
 
 /** Scan the original grid once per capture, including comparison-only and band-only channels. */
 export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: ChartAxisScale) {
@@ -168,7 +181,7 @@ export function drawChannel(prepared: PreparedChannel, x: LinearScale) {
       .join(' '),
     baseline: channel.baseline,
     points: (channel.points ?? []).filter((p) => Number.isFinite(p.y) && Number.isFinite(p.x)),
-    measurements: measureChannel(visible, channel, x.domain),
+    measurements: measureChannel(visible, { channel, band: prepared.band, range: x.domain }),
   };
 }
 

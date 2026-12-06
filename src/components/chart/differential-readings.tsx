@@ -1,3 +1,5 @@
+'use client';
+
 import type { useStrings } from '../../core/provider.js';
 import { differentialKey, endpointLabel } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';

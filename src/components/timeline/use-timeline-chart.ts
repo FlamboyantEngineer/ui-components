@@ -3,17 +3,22 @@ import type { Key } from '../../core/props.js';
 import type { TimelineProps } from './timeline.js';
 import {
   createTimelineAxis,
+  type ItemDays,
   resolveScaleCells,
   resolveTimelineRange,
   type TimelineAxis,
   type TimelineDependency,
   type TimelineItem,
-  type TimelineItemChange,
   type TimelineScale,
   type TimelineScaleCells,
   timelineScales,
 } from './timeline-geometry.js';
-import { resolveTimelineLayout, type TimelineLayout } from './timeline-layout.js';
+import {
+  applyTimelineDraft,
+  readTimelineEntries,
+  resolveTimelineLayout,
+  type TimelineLayout,
+} from './timeline-layout.js';
 import { flattenTimelineRows, type VisibleRow } from './timeline-rows.js';
 
 export interface TimelineChartModel {
@@ -26,7 +31,7 @@ export interface TimelineChartModel {
 
 interface TimelineChartOptions extends Pick<TimelineProps, 'rows' | 'items' | 'range' | 'view'> {
   expanded: ReadonlySet<Key>;
-  draft: TimelineItemChange | null;
+  draft: ItemDays | null;
   dependencies: readonly TimelineDependency[];
   scale: TimelineScale;
   today: string | null;
@@ -86,9 +91,21 @@ export function useTimelineChart({
     () => (isChart && hasRowColumns ? groupByRow(items) : null),
     [isChart, hasRowColumns, items],
   );
+  // Items are read once per `items`, and laid out once per geometry; a drag step rebuilds only
+  // the drafted item and what touches it.
+  const entries = useMemo(() => (isChart ? readTimelineEntries(items) : null), [isChart, items]);
+  const placed = useMemo(
+    () =>
+      axis && entries && resolveTimelineLayout({ axis, rows, entries, dependencies, rowHeight }),
+    [axis, rows, entries, dependencies, rowHeight],
+  );
   const layout = useMemo(
-    () => axis && resolveTimelineLayout({ axis, rows, items, dependencies, rowHeight, draft }),
-    [axis, rows, items, dependencies, rowHeight, draft],
+    () =>
+      axis &&
+      entries &&
+      placed &&
+      applyTimelineDraft(placed, { axis, rows, entries, dependencies, rowHeight, draft }),
+    [axis, rows, entries, placed, dependencies, rowHeight, draft],
   );
   return axis && cells && layout ? { axis, cells, rows, itemsByRow, layout } : null;
 }

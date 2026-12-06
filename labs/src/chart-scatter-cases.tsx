@@ -47,7 +47,7 @@ function ScatterDemo() {
         series={series}
         xLabel="Rain (mm)"
         yLabel="Yield (t)"
-        minY={0}
+        yRange={[0, undefined]}
         formatOptions={{ maximumFractionDigits: 1 }}
         showSummary
       />

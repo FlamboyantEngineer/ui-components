@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useId } from 'react';
+import { type KeyboardEvent, memo, useId } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useDateFormatter, useLocale, useNumberFormatter } from '../../primitives/index.js';
@@ -8,11 +8,10 @@ import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { AvatarGroup } from '../avatar-group/avatar-group.js';
 import {
-  readTimelineItem,
+  type ItemDays,
   readTimelineProgress,
   resolveKeyboardChange,
   type TimelineItem,
-  type TimelineItemChange,
   type TimelineScale,
   toInlineStart,
 } from './timeline-geometry.js';
@@ -21,22 +20,20 @@ import { type TimelineItemMenuOptions, useItemMenu } from './timeline-item-menu.
 import type { ItemPredecessors, PlacedItem } from './timeline-layout.js';
 import { useTimelineDrag } from './use-timeline-drag.js';
 
-interface TimelineItemSelection {
-  isSelectable: boolean;
-  isSelected: boolean;
-  onToggle: (id: Key) => void;
-}
-
 interface TimelineItemButtonProps {
   placed: PlacedItem;
   predecessors: ItemPredecessors | undefined;
   scale: TimelineScale;
   dayWidth: number;
-  isEditable: boolean;
-  selection: TimelineItemSelection;
+  /** Whether the reader may move the item, and resize a bar from one end. */
+  canMove: boolean;
+  canResize: boolean;
+  isSelectable: boolean;
+  isSelected: boolean;
+  onToggle: (id: Key) => void;
   menu: TimelineItemMenuOptions;
-  onDraft: (change: TimelineItemChange | null) => void;
-  onCommit: (change: TimelineItemChange) => void;
+  onDraft: (days: ItemDays | null) => void;
+  onCommit: (item: TimelineItem, days: ItemDays) => void;
 }
 
 /** The text that describes an item: its days, progress, predecessors and how to move it. */
@@ -81,44 +78,67 @@ function ItemAssignees({ people }: { people: TimelineItem['assignees'] }) {
 }
 
 /**
+ * The key handler that edits an item: plain arrows move it, Shift with arrows resize a bar; other
+ * chords and composing keys pass by.
+ */
+function useItemKeys(options: {
+  item: TimelineItem;
+  read: PlacedItem['read'];
+  scale: TimelineScale;
+  isRtl: boolean;
+  canMove: boolean;
+  canResize: boolean;
+  onCommit: TimelineItemButtonProps['onCommit'];
+}) {
+  const { item, read, scale, isRtl, canMove, canResize, onCommit } = options;
+  return (event: KeyboardEvent<HTMLElement>) => {
+    const key = { key: event.key, shiftKey: event.shiftKey, isRtl };
+    const isAllowed = event.shiftKey ? canResize : canMove;
+    const isEditKey = isAllowed && isFreeEditKey(event.nativeEvent);
+    const days = isEditKey ? resolveKeyboardChange(read, key, scale) : null;
+    if (!days) return;
+    event.preventDefault();
+    if (days.start !== read.start || days.end !== read.end) onCommit(item, days);
+  };
+}
+
+/**
  * A bar or milestone: a button named by the item's label and described by its days, which moves by
  * pointer drag and arrow keys and, for a bar, resizes from its handles and with Shift and arrows.
+ * Memoized: a drag step, a selection or a hover elsewhere leaves it alone.
  */
-export function TimelineItemButton({
+export const TimelineItemButton = memo(function TimelineItemButton({
   placed,
   predecessors,
   scale,
   dayWidth,
-  isEditable,
-  selection,
+  canMove,
+  canResize,
+  isSelectable,
+  isSelected,
+  onToggle,
   menu,
   onDraft,
   onCommit,
 }: TimelineItemButtonProps) {
   const descriptionId = useId();
-  const { item, read, left, right } = placed;
+  const { item, read, source, left, right } = placed;
+  const isEditable = canMove || canResize;
   const description = useItemDescription(placed, predecessors, isEditable);
   const isRtl = useLocale().direction === 'rtl';
   const drag = useTimelineDrag({
     read,
-    source: readTimelineItem(item),
+    source,
     dayWidth,
     isRtl,
-    isEditable,
+    canMove,
+    canResize,
     onDraft,
-    onCommit,
+    onCommit: (days) => onCommit(item, days),
   });
   const progress = readTimelineProgress(placed.item);
   const isBar = read.kind === 'bar';
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const key = { key: event.key, shiftKey: event.shiftKey, isRtl };
-    // Only plain arrows and Shift with arrows edit; other chords and composing keys pass by.
-    const isEditKey = isEditable && isFreeEditKey(event.nativeEvent);
-    const change = isEditKey ? resolveKeyboardChange(read, key, scale) : null;
-    if (!change) return;
-    event.preventDefault();
-    if (change.start !== read.start || change.end !== read.end) onCommit(change);
-  };
+  const onKeyDown = useItemKeys({ item, read, scale, isRtl, canMove, canResize, onCommit });
   const itemMenu = useItemMenu(item, menu, { onKeyDown });
   return (
     <>
@@ -127,7 +147,7 @@ export function TimelineItemButton({
         {...hooks.slot('item', {
           kind: read.kind,
           tone: item.tone ?? 'neutral',
-          selected: selection.isSelectable && selection.isSelected,
+          selected: isSelectable && isSelected,
           dragging: drag.isDragging,
           readonly: !isEditable,
           conflict: predecessors?.hasConflict,
@@ -139,9 +159,9 @@ export function TimelineItemButton({
           touchAction: isEditable ? 'none' : undefined,
         }}
         aria-describedby={descriptionId}
-        aria-pressed={selection.isSelectable ? selection.isSelected : undefined}
+        aria-pressed={isSelectable ? isSelected : undefined}
         onClick={() => {
-          if (!drag.consumeDrag() && selection.isSelectable) selection.onToggle(item.id);
+          if (!drag.consumeDrag() && isSelectable) onToggle(item.id);
         }}
         {...drag.handlers}
         {...itemMenu.targetProps}
@@ -151,7 +171,7 @@ export function TimelineItemButton({
         )}
         <span {...hooks.slot('item-label')}>{item.label}</span>
         <ItemAssignees people={item.assignees} />
-        {isBar && isEditable ? (
+        {isBar && canResize ? (
           <>
             <span {...hooks.slot('handle', { edge: 'start' })} />
             <span {...hooks.slot('handle', { edge: 'end' })} />
@@ -164,4 +184,4 @@ export function TimelineItemButton({
       {itemMenu.menu}
     </>
   );
-}
+});

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { LinkedChartChannel } from './linked-channel.js';
-import { drawChannel, prepareChannels, readCursors } from './linked-model.js';
+import { drawChannel, orderChannels, prepareChannels, readCursors } from './linked-model.js';
 import { createNumericAxis } from './numeric-axis.js';
 
 function prepareChannel(channel: LinkedChartChannel, height: number) {
-  return requireDefined(prepareChannels([channel], { height, layout: 'stacked' }).channels[0]);
+  return requireDefined(
+    prepareChannels(orderChannels([channel]), { height, layout: 'stacked' }).channels[0],
+  );
 }
 
 const samples = Array.from({ length: 20_000 }, (_, x) => ({
@@ -102,4 +104,27 @@ it('UIC-CHART-15.1 finds the first sample outside a separately sampled band and 
   expect(lane.y.domain).toEqual([-2, 6]);
   expect(lane.band).toMatch(/Z$/);
   expect(lane.baseline).toBe(-2);
+});
+
+it('UIC-CHART-15.7 builds y axes for new ranges without reading the samples again', () => {
+  let reads = 0;
+  const counted = Array.from({ length: 1000 }, (_, x) => ({
+    get x() {
+      reads += 1;
+      return x;
+    },
+    y: x % 7,
+  }));
+  const ordered = orderChannels([{ id: 'v', label: 'Voltage', samples: counted }]);
+  reads = 0;
+  const zoomed = prepareChannels(ordered, {
+    height: 180,
+    layout: 'stacked',
+    ranges: new Map([['v', [1, 3]]]),
+  });
+  const home = prepareChannels(ordered, { height: 180, layout: 'stacked' });
+  expect(reads).toBe(0);
+  expect(zoomed.axes[0]?.y.domain).toEqual([1, 3]);
+  expect(home.axes[0]?.home).toEqual([0, 6]);
+  expect(home.channels[0]?.samples).toBe(zoomed.channels[0]?.samples);
 });

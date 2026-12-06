@@ -6,6 +6,7 @@ import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import {
   isDependencyConflict,
   isInTimelineRange,
+  type ItemDays,
   type ReadItem,
   readTimelineItem,
   resolveConnectorPath,
@@ -13,14 +14,16 @@ import {
   type TimelineAxis,
   type TimelineDependency,
   type TimelineItem,
-  type TimelineItemChange,
 } from './timeline-geometry.js';
 import type { VisibleRow } from './timeline-rows.js';
 
 /** An item on a visible row, with its edges in pixels. */
 export interface PlacedItem {
   item: TimelineItem;
+  /** The days drawn: the item's own, or a drag's draft. */
   read: ReadItem;
+  /** The item's own days as the host gives them. */
+  source: ReadItem;
   rowIndex: number;
   left: number;
   right: number;
@@ -34,58 +37,55 @@ export interface ItemPredecessors {
 
 interface TimelineConnector {
   key: string;
+  from: Key;
+  to: Key;
   path: string;
   hasConflict: boolean;
 }
 
 export interface TimelineLayout {
+  /** The placed items, by item id. */
+  placed: ReadonlyMap<Key, PlacedItem>;
   /** The placed items of each visible row, by row id. */
-  rowItems: Map<Key, PlacedItem[]>;
-  connectors: TimelineConnector[];
-  predecessors: Map<Key, ItemPredecessors>;
+  rowItems: ReadonlyMap<Key, readonly PlacedItem[]>;
+  connectors: readonly TimelineConnector[];
+  predecessors: ReadonlyMap<Key, ItemPredecessors>;
+}
+
+/** An item read once per `items`: its own days, `null` when they are unreadable. */
+interface ReadTimelineEntry {
+  item: TimelineItem;
+  source: ReadItem | null;
 }
 
 interface TimelineLayoutOptions {
   axis: TimelineAxis;
   rows: readonly VisibleRow[];
-  items: readonly TimelineItem[];
+  entries: ReadonlyMap<Key, ReadTimelineEntry>;
   dependencies: readonly TimelineDependency[];
   rowHeight: number;
+}
+
+interface DraftOptions extends TimelineLayoutOptions {
   /** A drag in progress, read in place of its item's days; the item itself stays the source. */
-  draft?: TimelineItemChange | null | undefined;
+  draft: ItemDays | null;
 }
 
-interface ReadTimelineEntry {
-  item: TimelineItem;
-  read: ReadItem | null;
-  /** The item's own days without a draft, which decide whether the range shows it. */
-  source: ReadItem | null;
-}
+type ReadLookup = (id: Key) => { item: TimelineItem; read: ReadItem | null } | undefined;
 
-function placeItems(
-  axis: TimelineAxis,
-  rows: readonly VisibleRow[],
-  items: ReadonlyMap<Key, ReadTimelineEntry>,
-): Map<Key, PlacedItem> {
-  const rowIndex = new Map(rows.map((entry, index) => [entry.row.id, index]));
-  const placed = new Map<Key, PlacedItem>();
-  for (const { item, read, source } of items.values()) {
-    const index = rowIndex.get(item.rowId);
-    // A drag out of the range keeps its item, held at the range's end, until it is released.
-    if (!read || !source || index === undefined || !isInTimelineRange(axis, source)) continue;
-    placed.set(item.id, { item, read, rowIndex: index, ...resolveItemSpan(axis, read) });
-  }
-  return placed;
+/** Each item with its own days, read once for every layout of the same items. */
+export function readTimelineEntries(items: readonly TimelineItem[]): Map<Key, ReadTimelineEntry> {
+  return new Map(items.map((item) => [item.id, { item, source: readTimelineItem(item) }]));
 }
 
 function collectPredecessors(
-  items: ReadonlyMap<Key, ReadTimelineEntry>,
+  read: ReadLookup,
   dependencies: readonly TimelineDependency[],
 ): Map<Key, ItemPredecessors> {
   const result = new Map<Key, ItemPredecessors>();
   for (const { from, to } of dependencies) {
-    const source = items.get(from);
-    const target = items.get(to);
+    const source = read(from);
+    const target = read(to);
     if (!source?.read || !target?.read) continue;
     const entry = result.get(to) ?? { names: [], hasConflict: false };
     entry.names.push(source.item.label);
@@ -95,34 +95,124 @@ function collectPredecessors(
   return result;
 }
 
+function centre(entry: PlacedItem, rowHeight: number) {
+  return entry.rowIndex * rowHeight + rowHeight / 2;
+}
+
+function connect(
+  source: PlacedItem,
+  target: PlacedItem,
+  rowHeight: number,
+): Pick<TimelineConnector, 'path' | 'hasConflict'> {
+  const points = {
+    x1: source.right,
+    y1: centre(source, rowHeight),
+    x2: target.left,
+    y2: centre(target, rowHeight),
+  };
+  return {
+    path: resolveConnectorPath({ ...points, rowHeight }),
+    hasConflict: isDependencyConflict(source.read, target.read),
+  };
+}
+
 /**
- * The visible rows' items, placed on the axis in their rows, the connectors between visible items,
- * and each item's predecessors. Items whose row is hidden or whose first day is not a date are left
- * out; their dependencies still count toward descriptions.
+ * The visible rows' items, placed on the axis in their rows by their own days, the connectors
+ * between visible items, and each item's predecessors. Items whose row is hidden or whose first
+ * day is not a date are left out; their dependencies still count toward descriptions.
  */
 export function resolveTimelineLayout(options: TimelineLayoutOptions): TimelineLayout {
-  const { axis, rows, items, dependencies, rowHeight, draft } = options;
-  const readEntry = (item: TimelineItem) => {
-    const source = readTimelineItem(item);
-    const isDrafted = draft && item.id === draft.id;
-    return { item, source, read: isDrafted ? readTimelineItem({ ...item, ...draft }) : source };
-  };
-  const indexed = new Map(items.map((item) => [item.id, readEntry(item)]));
-  const placed = placeItems(axis, rows, indexed);
+  const { axis, rows, entries, dependencies, rowHeight } = options;
+  const rowIndex = new Map(rows.map((entry, index) => [entry.row.id, index]));
+  const placed = new Map<Key, PlacedItem>();
   const rowItems = new Map<Key, PlacedItem[]>(rows.map((entry) => [entry.row.id, []]));
-  for (const entry of placed.values()) requireDefined(rowItems.get(entry.item.rowId)).push(entry);
-  const centre = (entry: PlacedItem) => entry.rowIndex * rowHeight + rowHeight / 2;
+  for (const { item, source } of entries.values()) {
+    const index = rowIndex.get(item.rowId);
+    if (!source || index === undefined || !isInTimelineRange(axis, source)) continue;
+    const entry = { item, read: source, source, rowIndex: index, ...resolveItemSpan(axis, source) };
+    placed.set(item.id, entry);
+    requireDefined(rowItems.get(item.rowId)).push(entry);
+  }
   const connectors = dependencies.flatMap(({ from, to }) => {
     const [source, target] = [placed.get(from), placed.get(to)];
     if (!source || !target) return [];
-    const points = { x1: source.right, y1: centre(source), x2: target.left, y2: centre(target) };
-    return [
-      {
-        key: JSON.stringify([toKeyIdentity(from), toKeyIdentity(to)]),
-        path: resolveConnectorPath({ ...points, rowHeight }),
-        hasConflict: isDependencyConflict(source.read, target.read),
-      },
-    ];
+    const key = JSON.stringify([toKeyIdentity(from), toKeyIdentity(to)]);
+    return [{ key, from, to, ...connect(source, target, rowHeight) }];
   });
-  return { rowItems, connectors, predecessors: collectPredecessors(indexed, dependencies) };
+  const read: ReadLookup = (id) => {
+    const entry = entries.get(id);
+    return entry && { item: entry.item, read: entry.source };
+  };
+  return { placed, rowItems, connectors, predecessors: collectPredecessors(read, dependencies) };
+}
+
+function isSamePredecessors(a: ItemPredecessors | undefined, b: ItemPredecessors | undefined) {
+  if (!a || !b) return a === b;
+  return (
+    a.hasConflict === b.hasConflict &&
+    a.names.length === b.names.length &&
+    a.names.every((name, index) => name === b.names[index])
+  );
+}
+
+/** The predecessors with the draft read in, keeping the layout's map when nothing they say changed. */
+function draftPredecessors(
+  layout: TimelineLayout,
+  options: DraftOptions & { draftRead: ReadItem | null },
+): ReadonlyMap<Key, ItemPredecessors> {
+  const { entries, dependencies, draft, draftRead } = options;
+  if (!draft) return layout.predecessors;
+  const touched = new Set<Key>([draft.id]);
+  for (const { from, to } of dependencies) if (from === draft.id) touched.add(to);
+  const read: ReadLookup = (id) => {
+    const entry = entries.get(id);
+    return entry && { item: entry.item, read: id === draft.id ? draftRead : entry.source };
+  };
+  const changed = collectPredecessors(
+    read,
+    dependencies.filter(({ to }) => touched.has(to)),
+  );
+  const differs = [...touched].some(
+    (id) => !isSamePredecessors(changed.get(id), layout.predecessors.get(id)),
+  );
+  if (!differs) return layout.predecessors;
+  const next = new Map(layout.predecessors);
+  for (const id of touched) {
+    const entry = changed.get(id);
+    if (entry) next.set(id, entry);
+    else next.delete(id);
+  }
+  return next;
+}
+
+/**
+ * The layout with a drag's draft read in place of its item's days. Only the drafted item, its row's
+ * list and the connectors and predecessors that touch it are rebuilt; every other placed item keeps
+ * its identity, so the items that did not move need not render again.
+ */
+export function applyTimelineDraft(layout: TimelineLayout, options: DraftOptions): TimelineLayout {
+  const { axis, entries, draft, rowHeight } = options;
+  const entry = draft && entries.get(draft.id);
+  if (!draft || !entry) return layout;
+  const draftRead = readTimelineItem({ ...entry.item, ...draft });
+  const predecessors = draftPredecessors(layout, { ...options, draftRead });
+  const base = layout.placed.get(draft.id);
+  // A drag out of the range keeps its item, held at the range's end, until it is released.
+  if (!base || !draftRead) return { ...layout, predecessors };
+  const moved: PlacedItem = { ...base, read: draftRead, ...resolveItemSpan(axis, draftRead) };
+  const placed = new Map(layout.placed).set(draft.id, moved);
+  const rowItems = new Map(layout.rowItems);
+  const rowId = entry.item.rowId;
+  const row = requireDefined(layout.rowItems.get(rowId));
+  rowItems.set(
+    rowId,
+    row.map((placedItem) => (placedItem === base ? moved : placedItem)),
+  );
+  const connectors = layout.connectors.map((connector) => {
+    if (connector.from !== draft.id && connector.to !== draft.id) return connector;
+    const source = requireDefined(placed.get(connector.from));
+    const target = requireDefined(placed.get(connector.to));
+    return { ...connector, ...connect(source, target, rowHeight) };
+  });
+  return { placed, rowItems, connectors, predecessors };
 }

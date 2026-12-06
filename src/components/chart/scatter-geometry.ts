@@ -3,6 +3,7 @@
 import type { Key } from '../../core/props.js';
 import type { LinearScale } from '../../utils/linear-scale.js';
 import { summarizeNumbers } from '../../utils/summarize-numbers.js';
+import { withAxisFormat } from './chart-format.js';
 import { toValueIdentity } from './chart-identity.js';
 import {
   type ChartBox,
@@ -43,6 +44,8 @@ export interface ScatterGeometryInput {
   maxY?: number | undefined;
   locale: string;
   formatOptions?: Intl.NumberFormatOptions | undefined;
+  /** Writes the tick labels of either axis in place of `formatOptions`. */
+  formatAxisValue?: ((value: number, axis: 'x' | 'y') => string) | undefined;
 }
 
 /** A drawn observation. */
@@ -98,7 +101,8 @@ function drawnPoints(input: Pick<ScatterGeometryInput, 'series'>) {
 
 /** The y axis, also used to measure tick labels before laying out the points. */
 export function createScatterYScale(input: ScatterGeometryInput, plot: ChartBox): LinearScale {
-  return createBoundedScale(
+  const write = input.formatAxisValue;
+  const scale = createBoundedScale(
     {
       domain: findDomain(
         drawnPoints(input).map((point) => point.y),
@@ -113,10 +117,12 @@ export function createScatterYScale(input: ScatterGeometryInput, plot: ChartBox)
     },
     { low: input.minY, high: input.maxY },
   );
+  return withAxisFormat(scale, write && ((value) => write(value, 'y')));
 }
 
 function createScatterXScale(input: ScatterGeometryInput, plot: ChartBox): LinearScale {
-  return createBoundedScale(
+  const write = input.formatAxisValue;
+  const scale = createBoundedScale(
     {
       domain: findDomain(
         drawnPoints(input).map((point) => point.x),
@@ -131,6 +137,7 @@ function createScatterXScale(input: ScatterGeometryInput, plot: ChartBox): Linea
     },
     { low: input.minX, high: input.maxX },
   );
+  return withAxisFormat(scale, write && ((value) => write(value, 'x')));
 }
 
 /**

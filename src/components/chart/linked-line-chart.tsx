@@ -24,6 +24,7 @@ import {
   drawChannel,
   getCaptureDomain,
   type LinkedChartLayout,
+  orderChannels,
   prepareChannels,
   readCursors,
 } from './linked-model.js';
@@ -33,7 +34,7 @@ import { chartSummary, toCaptureTable } from './linked-summary.js';
 import { findSelectedMark, type LinkedChartMark } from './mark-selection.js';
 import type { ChartViewportProps } from './numeric-axis.js';
 import { useChartFrame, useLabelMargin } from './use-chart-box.js';
-import { type ChartCursorProps, useChartCursors } from './use-chart-cursors.js';
+import { type ChartCursorProps, cursorKey, useChartCursors } from './use-chart-cursors.js';
 import { type ChartDifferentialProps, useChartDifferentials } from './use-chart-differentials.js';
 import { useReadingSelection } from './use-reading-selection.js';
 import { type LinkedChartYZoomProps, useHeldMargin, useYRanges } from './use-y-zoom.js';
@@ -87,7 +88,7 @@ function usePlacement(
     props.onMarkersChange,
   );
   const selection = useReadingSelection(props.readings !== 'hidden');
-  const cursorState = useChartCursors(props, model, (name) => selection.select('cursor:' + name));
+  const cursorState = useChartCursors(props, model, (id) => selection.select(cursorKey(id)));
   const addMarker = (x: number) => {
     const id = makeId(markers.map((m) => String(m.id)))();
     let index = markers.length + 1;
@@ -99,7 +100,7 @@ function usePlacement(
     props,
     {
       lanes: model.lanes,
-      cursors: cursorState.cursorList,
+      cursors: cursorState.cursors,
       markers,
       references: props.xReferences ?? noMarkers,
     },
@@ -107,7 +108,7 @@ function usePlacement(
   );
   const reportMark = useLatest((key: string) => {
     const mark = findSelectedMark(key, {
-      cursors: cursorState.cursorList,
+      cursors: cursorState.cursors,
       markers,
       differentials: differentials.readings.map((reading) => reading.cursor),
       channels: props.channels,
@@ -143,9 +144,11 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const surfaceSize = useElementSize(layout === 'overlay' ? surface : null);
   const width = surfaceSize && surfaceSize.width > 0 ? Math.floor(surfaceSize.width) : frameWidth;
   const { ranges, actions: yZoom } = useYRanges(props);
+  // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
+  const ordered = useMemo(() => orderChannels(channels), [channels]);
   const prepared = useMemo(
-    () => prepareChannels(channels, { height, layout, ranges }),
-    [channels, height, layout, ranges],
+    () => prepareChannels(ordered, { height, layout, ranges }),
+    [ordered, height, layout, ranges],
   );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
   const labels = useMemo(
@@ -175,11 +178,11 @@ function CaptureView({
   const { view, lanes, extent } = model;
   const strings = useStrings();
   const { xLabel = strings.chartXAxis, formatX = String, xReferences = noMarkers } = props;
-  const readout = readCursors(lanes, placement.cursors);
+  const readout = readCursors(lanes, placement.pair);
   const extra = measurementRows(props.measurements, lanes, {
     differentials: placement.differentials.readings,
     pair: placement.hasPair ? readout : null,
-    cursors: placement.cursorList,
+    cursors: placement.cursors,
     markers: placement.markers,
     xReferences,
     visibleRange: view.axis.domain,
@@ -234,12 +237,9 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     onVisibleRangeChange,
     cursors,
     defaultCursors,
-    cursorList,
-    defaultCursorList,
     differentialCursors,
     defaultDifferentialCursors,
     onDifferentialCursorsChange,
-    onCursorListChange,
     onCursorsChange,
     markers,
     defaultMarkers,

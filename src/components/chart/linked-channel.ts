@@ -180,9 +180,14 @@ export function findNearestSample(
 /** Analyze source samples in order. A threshold crossing can fall between two acquired samples. */
 export function measureChannel(
   samples: readonly LinkedChartSample[],
-  channel: LinkedChartChannel,
-  range: ScaleInterval,
+  options: {
+    channel: LinkedChartChannel;
+    /** The channel's band, already in order. */
+    band: readonly LinkedChartSample[];
+    range: ScaleInterval;
+  },
 ) {
+  const { channel, band, range } = options;
   const values = samples.filter(
     (p) =>
       p.x >= range[0] &&
@@ -191,7 +196,6 @@ export function measureChannel(
       isAxisValue(p.y, channel.yScale ?? 'linear'),
   );
   const extremes = findExtremes(values);
-  const band = orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []);
   const outside = values.find((p) => validBandViolation(p) || isOutsideBand(band, p))?.x;
   let rising: number | undefined;
   let falling: number | undefined;

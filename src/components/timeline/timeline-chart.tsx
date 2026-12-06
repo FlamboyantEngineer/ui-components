@@ -7,6 +7,7 @@ import { useLocale } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import {
+  type ItemDays,
   type TimelineAxis,
   type TimelineItem,
   type TimelineItemChange,
@@ -17,7 +18,7 @@ import { TimelineHeader } from './timeline-header.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
 import { TimelineItemButton } from './timeline-item.js';
 import type { TimelineItemMenuOptions } from './timeline-item-menu.js';
-import type { TimelineLayout } from './timeline-layout.js';
+import type { ItemPredecessors, TimelineLayout } from './timeline-layout.js';
 import {
   type TimelineRowColumnEntry,
   TimelineRowHeadings,
@@ -31,9 +32,9 @@ export interface TimelineChartActions {
   isSelectable: boolean;
   selectedKeys: ReadonlySet<Key>;
   onToggleSelection: (id: Key) => void;
-  isEditable: (item: TimelineItem) => boolean;
-  onDraft: (change: TimelineItemChange | null) => void;
-  onCommit: (change: TimelineItemChange) => void;
+  canChange: (item: TimelineItem, change: TimelineItemChange) => boolean;
+  onDraft: (days: ItemDays | null) => void;
+  onCommit: (item: TimelineItem, days: ItemDays) => void;
   onExpandedChange: (id: Key, isExpanded: boolean) => void;
   itemMenu: TimelineItemMenuOptions;
 }
@@ -56,6 +57,52 @@ interface RowListProps extends Pick<TimelineChartProps, 'rowColumns' | 'itemsByR
   onExpandedChange: (id: Key, isExpanded: boolean) => void;
 }
 
+interface RowLabelProps extends Pick<
+  RowListProps,
+  'rowColumns' | 'rowHeight' | 'onExpandedChange'
+> {
+  entry: VisibleRow;
+  labelId: string;
+  items: readonly TimelineItem[];
+  predecessors: ReadonlyMap<Key, ItemPredecessors>;
+}
+
+/** One row's name, toggle and properties; it renders again only when what it shows changes. */
+const TimelineRowLabel = memo(function TimelineRowLabel({
+  entry: { row, level, hasChildren, isExpanded },
+  labelId,
+  rowHeight,
+  onExpandedChange,
+  rowColumns,
+  items,
+  predecessors,
+}: RowLabelProps) {
+  return (
+    <div
+      {...hooks.slot('row-label', { group: hasChildren, expanded: isExpanded })}
+      style={{ height: rowHeight, ...measuredProperty('timeline-level', String(level)) }}
+    >
+      <ExpandToggle
+        className={hooks.slotClass('toggle')}
+        isExpandable={hasChildren}
+        isExpanded={isExpanded}
+        label={row.label}
+        onExpandedChange={(next) => onExpandedChange(row.id, next)}
+      />
+      <span {...hooks.slot('row-name')} id={labelId}>
+        {row.label}
+      </span>
+      <TimelineRowValues
+        columns={rowColumns}
+        context={{ row, items, isGroup: hasChildren }}
+        predecessors={predecessors}
+      />
+    </div>
+  );
+});
+
+const noItems: readonly TimelineItem[] = [];
+
 /** The row names at the start, pinned to the viewport's start while the chart scrolls sideways. */
 function TimelineRowList({
   rows,
@@ -72,28 +119,17 @@ function TimelineRowList({
       {...hooks.slot('list', { columns: rowColumns.length > 0 })}
       style={{ position: 'sticky', ...toInlineStart(0, isRtl), zIndex: 1 }}
     >
-      {rows.map(({ row, level, hasChildren, isExpanded }, index) => (
-        <div
-          key={toKeyIdentity(row.id)}
-          {...hooks.slot('row-label', { group: hasChildren, expanded: isExpanded })}
-          style={{ height: rowHeight, ...measuredProperty('timeline-level', String(level)) }}
-        >
-          <ExpandToggle
-            className={hooks.slotClass('toggle')}
-            isExpandable={hasChildren}
-            isExpanded={isExpanded}
-            label={row.label}
-            onExpandedChange={(next) => onExpandedChange(row.id, next)}
-          />
-          <span {...hooks.slot('row-name')} id={labelId(index)}>
-            {row.label}
-          </span>
-          <TimelineRowValues
-            columns={rowColumns}
-            context={{ row, items: itemsByRow?.get(row.id) ?? [], isGroup: hasChildren }}
-            predecessors={layout.predecessors}
-          />
-        </div>
+      {rows.map((entry, index) => (
+        <TimelineRowLabel
+          key={toKeyIdentity(entry.row.id)}
+          entry={entry}
+          labelId={labelId(index)}
+          rowHeight={rowHeight}
+          onExpandedChange={onExpandedChange}
+          rowColumns={rowColumns}
+          items={itemsByRow?.get(entry.row.id) ?? noItems}
+          predecessors={layout.predecessors}
+        />
       ))}
     </div>
   );
@@ -233,12 +269,11 @@ export function TimelineChart({
                   predecessors={layout.predecessors.get(placed.item.id)}
                   scale={scale}
                   dayWidth={axis.dayWidth}
-                  isEditable={actions.isEditable(placed.item)}
-                  selection={{
-                    isSelectable: actions.isSelectable,
-                    isSelected: actions.selectedKeys.has(placed.item.id),
-                    onToggle: actions.onToggleSelection,
-                  }}
+                  canMove={actions.canChange(placed.item, 'move')}
+                  canResize={placed.read.kind === 'bar' && actions.canChange(placed.item, 'resize')}
+                  isSelectable={actions.isSelectable}
+                  isSelected={actions.selectedKeys.has(placed.item.id)}
+                  onToggle={actions.onToggleSelection}
                   menu={actions.itemMenu}
                   onDraft={actions.onDraft}
                   onCommit={actions.onCommit}

@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { type ChartPoint, useChartPoints } from './chart-points.js';
+import type { ChartPoint } from './chart-point-keys.js';
+import { ChartMarks, useChartPoints } from './chart-points.js';
 
 const values: ChartPoint[] = [
   { key: 'middle', series: 0, index: 2 },
@@ -16,15 +17,17 @@ function Points({ points = values, isVertical = false }) {
   const navigation = useChartPoints(points, isVertical);
   return (
     <>
-      <svg role="group" aria-label="Values">
-        {points.map((point) => (
-          <circle
-            key={point.key}
-            role="img"
-            aria-label={point.key}
-            {...navigation.getPointProps(point)}
-          />
-        ))}
+      <svg role="group" aria-label="Values" {...navigation.plotHandlers}>
+        <ChartMarks
+          points={navigation}
+          shapes={points.map((point) => ({
+            key: point.key,
+            element: 'circle',
+            hooks: () => ({ className: 'value' }),
+            label: point.key,
+            geometry: { r: 2 },
+          }))}
+        />
       </svg>
       <button type="button">After chart</button>
     </>
