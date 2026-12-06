@@ -51,6 +51,9 @@ const items: TimelineItem[] = [
 
 const march = { start: '2026-03-01', end: '2026-03-31' };
 
+/** Half past eleven at night on 11 March in UTC, already 12 March east of it. */
+const late = () => new Date('2026-03-11T23:30:00Z');
+
 function renderTimeline(props: Partial<TimelineProps> = {}) {
   return render(
     <UiProvider locale="en-US">
@@ -397,7 +400,6 @@ describe('Timeline', () => {
   });
 
   it('UIC-TIMELINE-1.8 reads today from the clock in the time zone, the provider’s by default', () => {
-    const late = () => new Date('2026-03-11T23:30:00Z');
     const { container, rerender } = renderTimeline({ getNow: late, timeZone: 'UTC' });
     const marker = () =>
       requireDefined(container.querySelector<HTMLElement>('.ui-timeline__today')).style.left;
