@@ -1,7 +1,7 @@
 'use client';
 
 import { CloseGlyph, SearchGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton, Input, SearchField } from '../../primitives/index.js';
 import { Icon } from '../icon/icon.js';
 import { tableHooks as hooks } from './table-hooks.js';
@@ -15,7 +15,7 @@ interface TableSearchProps {
 
 /** The search box above a filterable table. Escape or the clear button empties it. */
 export function TableSearch({ label, value, onChange }: TableSearchProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <SearchField
       aria-label={label}

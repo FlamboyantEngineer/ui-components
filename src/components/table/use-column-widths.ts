@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStorage } from '../../core/provider.js';
+import { useStorage } from '../../core/provider.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -74,7 +74,7 @@ function keepReaderWidths(
  */
 export function useColumnWidths(options: ColumnWidthsOptions): ColumnWidths {
   const { columns, persistKey, onKeep } = options;
-  const storage = useUiStorage();
+  const storage = useStorage();
   // A fresh identity whenever the widths change hands.
   const owner = useMemo(() => ({ storage, persistKey }), [storage, persistKey]);
   const [live, setLiveState] = useState<LiveWidths | null>(null);

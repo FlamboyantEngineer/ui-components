@@ -16,7 +16,7 @@ import {
   useState,
 } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -160,7 +160,7 @@ function useFocusReleaseOnClose({
  * returns focus too. Leaving the field renames a valid name and abandons a refused one.
  */
 function TabRenameField({ tabKey, name, rename, listRef }: TabRenameFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const errorId = useId();
   const ref = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

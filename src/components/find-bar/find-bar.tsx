@@ -4,7 +4,7 @@ import { type KeyboardEvent, type Ref, type RefObject, useEffect, useLayoutEffec
 import { useControllableState } from '../../core/controllable-state.js';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -124,7 +124,7 @@ function FindBarFind({
   emptyNavigation = 'disabled',
   ...props
 }: FindBarFindProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [query, setQuery] = useControllableState(
     props.query,
     props.defaultQuery ?? '',
@@ -262,7 +262,7 @@ export function FindBar({
   id,
   ...rest
 }: FindBarProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [rootRef, setRootRef] = useForwardedRef(ref);
   useFocusLeavesDisabledButtons(rootRef);
   const find = { label, placeholder, query, defaultQuery, onQueryChange, inputRef };

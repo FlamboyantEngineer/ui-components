@@ -5,7 +5,7 @@
 
 import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -37,7 +37,7 @@ function MoreButton({
   controls: string | undefined;
   id: string;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       id={id}

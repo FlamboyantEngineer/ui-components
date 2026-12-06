@@ -1,5 +1,5 @@
 import type { Key } from '../../core/props.js';
-import type { useUiStrings } from '../../core/provider.js';
+import type { useStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChartReferenceLine } from './chart-references.js';
 import { readSourceSample } from './cursor-sampling.js';
@@ -104,7 +104,7 @@ export function readDifferential(
 export function endpointLabel(
   end: LinkedChartEndpoint,
   sources: DifferentialSources,
-  s: ReturnType<typeof useUiStrings>,
+  s: ReturnType<typeof useStrings>,
 ) {
   if (typeof end === 'number') return s.chartFreePosition;
   switch (end.type) {

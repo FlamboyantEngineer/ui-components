@@ -5,7 +5,7 @@ import type { KeyboardEvent } from 'react';
 import { DragHandleGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { nodeOf } from '../../utils/is-element.js';
@@ -84,7 +84,7 @@ function toFieldTracking(committed: StepListEditorStep | null | undefined, colum
 }
 
 function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const disabledKeys: Key[] = [];
   if (index === 0) disabledKeys.push('up');
   if (index === count - 1) disabledKeys.push('down');
@@ -118,7 +118,7 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
  */
 export function StepRow(props: StepRowProps) {
   const { step, number, columns, committed, isReadOnly, drag, onChange, onStep } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const label = strings.stepLabel(number);
   const row = useStepRowDrag({ id: step.id, label, drag: isReadOnly ? null : drag });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;

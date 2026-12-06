@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -121,7 +121,7 @@ function EventText({
   time,
   context,
 }: Pick<CalendarEventButtonProps, 'placed' | 'time' | 'context'>) {
-  const { allDay } = useUiStrings();
+  const { allDay } = useStrings();
   const shown = formatTime(placed, time, { format: context.format, allDay });
   return (
     <>
@@ -179,7 +179,7 @@ function EventButton({
   continuesAfter = false,
   style,
 }: CalendarEventButtonProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { event } = placed;
   const element = useFocusHandoff();
   const ref = element;
@@ -256,7 +256,7 @@ export function CalendarMoreEvents({
   isTabbable,
   context,
 }: CalendarMoreEventsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <PopoverTrigger>
       <Button

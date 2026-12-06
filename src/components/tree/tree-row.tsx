@@ -4,7 +4,7 @@
 import { memo, type ReactNode } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
@@ -50,7 +50,7 @@ function useTreeExpandGlyph(glyph: TreeExpandGlyph, isExpanded: boolean): GlyphC
 
 /** The expand button of a row with children, or a spacer holding its place. */
 function TreeExpandButton({ state, glyph }: { state: TreeItemState; glyph: TreeExpandGlyph }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const icon = useTreeExpandGlyph(glyph, state.isExpanded);
   if (!state.hasChildItems) return <span {...hooks.slot('expand-spacer')} aria-hidden="true" />;
   return (

@@ -8,7 +8,7 @@ import {
   SendGlyph,
 } from '../../core/glyphs.js';
 import type { CallbackResult } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { armElementDrag } from '../../utils/pointer-drag.js';
 import { AttachmentList } from '../attachment/attachment.js';
 import { Button } from '../button/button.js';
@@ -33,7 +33,7 @@ interface ChatQueueItemProps {
 }
 
 function QueueActions(props: ChatQueueItemProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { position, onSteer, onEdit, onRemove, onError, isSteerDisabled, registerRemove } = props;
   return (
     <>
@@ -95,7 +95,7 @@ function QueueActions(props: ChatQueueItemProps) {
 /** One queued instruction, with handle-only dragging and its actions in a stable order. */
 export function ChatQueueItem(props: ChatQueueItemProps) {
   const { entry, position, reorder } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { ref, dragProps, startDrag, describedBy, isDragging, dropPosition } = useQueueRowDrag(
     entry,
     reorder,

@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 import type { CallbackResult } from '../core/props.js';
-import { type PersistCodec, useUiStorage } from '../core/provider.js';
+import { type PersistentStateCodec, useStorage } from '../core/provider.js';
 import { createSafeStorage, type UiStorage } from '../core/storage.js';
 import { isThenable } from './is-thenable.js';
 import { useLatest } from './use-latest.js';
@@ -21,7 +21,7 @@ interface SubmissionOptions<T> {
   /** The draft once it is sent. */
   empty: T;
   /** How the draft is stored under `persistKey`, which also tells whether two drafts are the same. */
-  codec: PersistCodec<T>;
+  codec: PersistentStateCodec<T>;
   /** The host holds the draft, so the provider's storage does not. */
   isControlled: boolean;
   draft: T;
@@ -63,7 +63,7 @@ const isSameOwner = (a: DraftOwner, b: DraftOwner) => a.key === b.key && a.stora
  * and goes to `onSubmitError`, or is rethrown without it.
  */
 export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission<T> {
-  const adapter = useUiStorage();
+  const adapter = useStorage();
   const latest = useLatest(options);
   const owner: DraftOwner = {
     key: options.persistKey,

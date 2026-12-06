@@ -7,7 +7,7 @@ import { type DragEvent, type FocusEvent, useLayoutEffect, useState } from 'reac
 import { DragHandleGlyph, MoreVerticalGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -94,7 +94,7 @@ function selectBlock(view: EditorView, pos: number) {
  */
 export function BlockHandle({ className, grip = true, menu = true, ...props }: BlockHandleProps) {
   const { ref, ...rest } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const controller = useRichTextController();
   const { surfaceRef, reserveGutter } = useRichTextEditorContext('BlockHandle');
   const hasControls = grip || menu;

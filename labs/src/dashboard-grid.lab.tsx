@@ -14,7 +14,7 @@ import {
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { DeleteGlyph, MoveGlyph } from '../../src/core/glyphs.js';
 import type { Key } from '../../src/core/props.js';
-import { useUiStorage } from '../../src/core/provider.js';
+import { useStorage } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
@@ -235,7 +235,7 @@ function SharedLayout() {
  * wrong shape and mounts the grid again.
  */
 function RememberedLayout() {
-  const storage = useUiStorage();
+  const storage = useStorage();
   const [mount, setMount] = useState(0);
   const [items, setItems] = useState<Key[]>(() => small.map((item) => item.id));
   return (

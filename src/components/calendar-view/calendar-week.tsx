@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { CalendarDayCell, type CalendarDayContext, findDayEvents } from './calendar-day.js';
@@ -42,7 +42,7 @@ const hours = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** The hour labels beside the time grid, decorative: each day's events read their own times. */
 function WeekGutter({ day }: Pick<CalendarWeekProps, 'day'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div aria-hidden="true" {...hooks.slot('gutter')}>
       <div {...hooks.slot('all-day')}>{strings.allDay}</div>

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, NativeProps, RefProps, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import { Button } from '../button/button.js';
 import { Icon, type IconSource } from '../icon/icon.js';
@@ -106,7 +106,7 @@ export function InlineError({
   className,
   ...rest
 }: InlineErrorProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const glyph = getToneGlyph(tone) ?? ErrorGlyph;
   return (
     <div {...rest} {...hooks.root({ className, data: { tone, pending: isPending } })}>

@@ -1,7 +1,7 @@
 import type { GlyphComponentProps } from '../../src/core/glyphs.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
-import { Glyph, UiProvider, useUiStrings } from '../../src/core/provider.js';
+import { Glyph, UiProvider, useStrings } from '../../src/core/provider.js';
 import type { UiStrings } from '../../src/core/strings.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { glyphCatalog, glyphNames } from './glyph-catalog.js';
@@ -172,7 +172,7 @@ function sampleString(strings: UiStrings, name: keyof UiStrings): string {
 }
 
 function StringValue({ name }: { name: keyof UiStrings }) {
-  return <code>{sampleString(useUiStrings(), name)}</code>;
+  return <code>{sampleString(useStrings(), name)}</code>;
 }
 
 mountLab(
@@ -187,7 +187,7 @@ mountLab(
           source === 'default' ? (
             <Glyph icon={glyphCatalog[glyph]} />
           ) : (
-            <UiProvider icons={replacedGlyphs}>
+            <UiProvider glyphs={replacedGlyphs}>
               <Glyph icon={glyphCatalog[glyph]} />
             </UiProvider>
           )

@@ -1,4 +1,4 @@
-import type { useUiStrings } from '../../core/provider.js';
+import type { useStrings } from '../../core/provider.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import type { LinkedLineChartProps } from './linked-line-chart.js';
 
@@ -8,7 +8,7 @@ const writeCell = (n: number | null | undefined) =>
 export function toCaptureTable(
   channels: readonly LinkedChartChannel[],
   axisLabel: string,
-  strings: ReturnType<typeof useUiStrings>,
+  strings: ReturnType<typeof useStrings>,
 ) {
   return {
     columns: [
@@ -41,7 +41,7 @@ export function chartSummary(
     formatX = String,
     xReferences = [],
   }: Pick<LinkedLineChartProps, 'channels' | 'summary' | 'formatX' | 'xReferences'>,
-  strings: ReturnType<typeof useUiStrings>,
+  strings: ReturnType<typeof useStrings>,
 ) {
   const parts = [
     summary ?? channels.map((channel) => channel.label).join(', '),

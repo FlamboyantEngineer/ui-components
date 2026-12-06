@@ -14,7 +14,7 @@ import {
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Collection,
   GridList,
@@ -195,7 +195,7 @@ function useListDragAndDrop(
 function ListViewRows<T extends object>(
   props: Pick<ListViewProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoading'>,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { items, children, dependencies, onLoadMore, isLoading = false } = props;
   return (
     <>

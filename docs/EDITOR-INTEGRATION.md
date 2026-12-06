@@ -1,6 +1,6 @@
 # Editor integration
 
-Use one installation of `@flamboyantengineer/ui-components` for the editor controls and the surrounding interface. Place them beneath the same `UiProvider` when they share messages, locale, icons, links or storage. Do not bundle a private copy of the provider into an adapter. `react`, `react-dom` and the rich-text peers also belong to the consumer's shared dependency graph.
+Use one installation of `@flamboyantengineer/ui-components` for the editor controls and the surrounding interface. Place them beneath the same `UiProvider` when they share messages, locale, glyphs, links or storage. Do not bundle a private copy of the provider into an adapter. `react`, `react-dom` and the rich-text peers also belong to the consumer's shared dependency graph.
 
 ## Supported dependency set
 

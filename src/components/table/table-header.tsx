@@ -3,7 +3,7 @@
 import { type ReactNode, useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { SortDescriptor } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Checkbox as AriaCheckbox,
   Column,
@@ -213,7 +213,7 @@ function getHeaderState<T>(
  * the actions column.
  */
 export function TableHeader<T>(props: TableHeaderProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const headerRef = useScrollRegionHeaderRef();
   const { structure, model } = props;
   const hasGroups = hasGroupRow(model.groups);

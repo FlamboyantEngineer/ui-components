@@ -6,7 +6,7 @@ import { type ReactElement, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Collection,
   GridLayout,
@@ -95,7 +95,7 @@ function toVirtualLayout(layout: CardGridLayout, { width, height }: CardGridItem
 function CardGridCards<T extends object>(
   props: Pick<CardGridProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoading'>,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { items, children, dependencies, onLoadMore, isLoading = false } = props;
   return (
     <>

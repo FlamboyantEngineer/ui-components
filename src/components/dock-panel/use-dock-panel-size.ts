@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useRef } from 'react';
-import { useUiStorage } from '../../core/provider.js';
+import { useStorage } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { numberCodec } from '../../utils/json-codec.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
@@ -69,7 +69,7 @@ export function useDockPanelSize(options: DockPanelSizeOptions): DockPanelSize {
   });
   const sizeOwner = useShallowStable({
     persistKey: options.persistKey,
-    storage: useUiStorage(),
+    storage: useStorage(),
     minSize,
     maxSize,
   });

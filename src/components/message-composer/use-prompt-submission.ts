@@ -2,7 +2,7 @@
 
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import type { CallbackResult } from '../../core/props.js';
-import type { PersistCodec } from '../../core/provider.js';
+import type { PersistentStateCodec } from '../../core/provider.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { matchesComposerSubmitKey, useComposerKeys } from './composer-keys.js';
 
@@ -34,7 +34,7 @@ export interface PromptSubmission {
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
 }
 
-const textCodec: PersistCodec<string> = {
+const textCodec: PersistentStateCodec<string> = {
   parse: (text) => text,
   stringify: (text) => text,
 };

@@ -2,7 +2,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CallbackResult } from '../../core/props.js';
-import { createDialogController, type DialogController, DialogHost } from './controller.js';
+import { createDialogController, type DialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 type Close = (
   controller: DialogController,

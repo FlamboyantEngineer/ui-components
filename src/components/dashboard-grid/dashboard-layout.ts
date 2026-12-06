@@ -2,7 +2,7 @@
 // columns (specs/DASHBOARD-GRID.md).
 
 import type { Key } from '../../core/props.js';
-import type { PersistCodec } from '../../core/provider.js';
+import type { PersistentStateCodec } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { isKey } from '../../utils/is-key.js';
 import { createListCodec } from '../../utils/json-codec.js';
@@ -34,7 +34,7 @@ function isDashboardGridItem(value: unknown): value is DashboardGridItem {
 }
 
 /** A stored layout; one entry that is not a layout item refuses the whole layout. */
-export const dashboardLayoutCodec: PersistCodec<DashboardGridItem[]> =
+export const dashboardLayoutCodec: PersistentStateCodec<DashboardGridItem[]> =
   createListCodec(isDashboardGridItem);
 
 function toWhole(value: number, fallback: number): number {

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Chart, type ChartProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
@@ -145,7 +145,7 @@ export function EventChart({
   className,
   ...rest
 }: EventChartProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { width, frameRef } = useChartFrame(ref);
   const valid = useMemo(() => orderEvents(events), [events]);
   const drawable = useMemo(

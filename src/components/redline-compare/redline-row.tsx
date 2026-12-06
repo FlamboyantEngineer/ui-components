@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { BlockChange, ComparedBlockRow } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -46,7 +46,7 @@ function RedlineCell({ row, side }: { row: ComparedBlockRow; side: RedlineSide }
 
 /** The notes under a row: a changed kind, changed formatting, and a moved block's jump button. */
 function RedlineNotes({ row, onJump }: Pick<RedlineRowProps, 'row' | 'onJump'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { oldBlock, newBlock } = row;
   const notes: ReactNode[] = [];
   if (row.isTypeChanged && oldBlock && newBlock) {
@@ -88,7 +88,7 @@ function RedlineActions(props: {
   labelId: string;
   onResolve: (decision: RedlineDecision) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const choices = [
     { decision: 'accepted', slot: 'accept', label: strings.redlineAccept },
     { decision: 'rejected', slot: 'reject', label: strings.redlineReject },
@@ -125,7 +125,7 @@ export function RedlineRow({
   onResolve,
   onJump,
 }: RedlineRowProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const labelId = `${rowId}-label`;
   const label = strings.redlineRow(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row without a move has a change other than moved
