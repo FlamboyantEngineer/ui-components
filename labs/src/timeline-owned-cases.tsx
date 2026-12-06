@@ -7,7 +7,6 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import {
   Timeline,
   type TimelineItem,
-  type TimelineItemChange,
   type TimelineRow,
   type TimelineView,
 } from '../../src/components/timeline/index.js';
@@ -100,7 +99,8 @@ export function ControlledExpansion() {
         dependencies={dependencies}
         scale="day"
         range={range}
-        today="2026-03-10"
+        getNow={() => new Date('2026-03-10T12:00:00Z')}
+        timeZone="UTC"
         view={view}
         expandedKeys={keys}
         onExpandedChange={setExpanded}
@@ -124,8 +124,8 @@ const modes = { none: 'None (default)', single: 'Single', multiple: 'Multiple' }
 const isMode = (value: unknown): value is SelectionMode =>
   typeof value === 'string' && Object.hasOwn(modes, value);
 
-function applyChange(items: readonly TimelineItem[], change: TimelineItemChange) {
-  return items.map((item) => (item.id === change.id ? { ...item, ...change } : item));
+function applyChange(items: readonly TimelineItem[], next: TimelineItem) {
+  return items.map((item) => (item.id === next.id ? next : item));
 }
 
 /**
@@ -174,7 +174,8 @@ export function RowHeightAndSelection() {
         dependencies={dependencies}
         scale="day"
         range={range}
-        today="2026-03-10"
+        getNow={() => new Date('2026-03-10T12:00:00Z')}
+        timeZone="UTC"
         rowHeight={height === 'tall' ? 52 : undefined}
         rowColumns={['duration', 'dependencies']}
         selectionMode={mode}
@@ -182,7 +183,7 @@ export function RowHeightAndSelection() {
         onSelectionChange={(keys) =>
           setSelected(new Set(keys === 'all' ? items.map((item) => item.id) : keys))
         }
-        onItemChange={(change) => setItems((current) => applyChange(current, change))}
+        onItemChange={(next) => setItems((current) => applyChange(current, next))}
       />
       <p>
         Selected: <output data-lab-output="row-height-selected">{formatKeys(selected)}</output>

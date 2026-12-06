@@ -9,13 +9,16 @@ import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { TimelineChart, type TimelineChartActions } from './timeline-chart.js';
-import type {
-  TimelineDependency,
-  TimelineItem,
-  TimelineItemChange,
-  TimelineRange,
-  TimelineScale,
+import {
+  applyItemDays,
+  type ItemDays,
+  type TimelineDependency,
+  type TimelineItem,
+  type TimelineItemChange,
+  type TimelineRange,
+  type TimelineScale,
 } from './timeline-geometry.js';
 import { timelineHooks as hooks } from './timeline-hooks.js';
 import type { TimelineItemMenu } from './timeline-item-menu.js';
@@ -66,16 +69,27 @@ export interface TimelineProps
   /** The days shown. Defaults to the items' days widened to whole units of the scale, plus one on each side. */
   range?: TimelineRange | undefined;
   /**
-   * The day the today marker marks (`YYYY-MM-DD`). Defaults to the current day in the provider's
-   * time zone, else the browser's; a server render and its hydration draw no marker.
+   * The clock that decides today, which the today marker marks. Defaults to the provider's, else
+   * the current time; a server render and its hydration draw no marker.
    */
-  today?: string | undefined;
+  getNow?: (() => Date) | undefined;
+  /** The time zone that decides which day today is. Defaults to the provider's, else the browser's. */
+  timeZone?: string | undefined;
   /** The chart or the table view. Defaults to `chart`. */
   view?: TimelineView | undefined;
   /** The height of every row, in pixels. Defaults to 36. */
   rowHeight?: number | undefined;
-  /** Called with an item's new days after a drag or a key moves or resizes it; without it items stay put. */
-  onItemChange?: ((change: TimelineItemChange) => void) | undefined;
+  /**
+   * Called with an item moved or resized by a drag or a key, and the item as it was. The host owns
+   * the items: the chart shows the change once `items` holds it. Without it, or for an item marked
+   * `isReadOnly`, items stay put. A milestone's new item has no `end`.
+   */
+  onItemChange?: ((next: TimelineItem, previous: TimelineItem) => void) | undefined;
+  /**
+   * Whether the reader may `move` an item or `resize` a bar from one end. Asked only while
+   * `onItemChange` is given, for items not marked `isReadOnly`. Defaults to allowing both.
+   */
+  canChangeItem?: ((item: TimelineItem, change: TimelineItemChange) => boolean) | undefined;
   /**
    * The entries of an item's context menu in the chart, or a function of the item that returns
    * them. An item without entries keeps the browser's menu. Pair an Edit entry with
@@ -186,22 +200,44 @@ function useRowExpansion(props: ExpansionProps, rows: readonly TimelineRow[]) {
 const noColumns: readonly TimelineRowColumnEntry[] = [];
 const noDependencies: readonly TimelineDependency[] = [];
 
-/** How the chart selects, edits and expands, from the timeline's state and callbacks. */
-function toChartActions(
+/**
+ * How the chart selects, edits and expands. The callbacks keep their identity across renders and
+ * read the latest state and host callbacks, so items that did not change need not render again.
+ */
+function useChartActions(
+  props: Pick<TimelineProps, 'onItemChange' | 'canChangeItem' | 'itemMenu' | 'onItemMenuAction'> &
+    Pick<TimelineChartActions, 'onDraft'>,
   selection: ReturnType<typeof useItemSelection>,
   onExpandedChange: TimelineChartActions['onExpandedChange'],
-  edits: Pick<TimelineChartActions, 'onDraft' | 'itemMenu'> & Pick<TimelineProps, 'onItemChange'>,
 ): TimelineChartActions {
-  const { onItemChange, onDraft, itemMenu } = edits;
+  const { onItemChange, canChangeItem, itemMenu, onDraft } = props;
+  const latest = useLatest({ props, toggle: selection.toggle, onExpandedChange });
+  const stable = useMemo(
+    () => ({
+      onToggleSelection: (id: Key) => latest.current.toggle(id),
+      onCommit: (item: TimelineItem, days: ItemDays) =>
+        latest.current.props.onItemChange?.(applyItemDays(item, days), item),
+      onExpandedChange: (id: Key, isExpanded: boolean) =>
+        latest.current.onExpandedChange(id, isExpanded),
+      onMenuAction: (key: Key, item: TimelineItem) =>
+        latest.current.props.onItemMenuAction?.(key, item),
+    }),
+    [latest],
+  );
+  const menu = useMemo(
+    () => ({ entries: itemMenu, onAction: stable.onMenuAction }),
+    [itemMenu, stable],
+  );
   return {
     isSelectable: selection.selectionMode !== 'none',
     selectedKeys: selection.selected,
-    onToggleSelection: selection.toggle,
-    isEditable: (item) => onItemChange !== undefined && !item.isReadOnly,
+    onToggleSelection: stable.onToggleSelection,
+    canChange: (item, change) =>
+      onItemChange !== undefined && !item.isReadOnly && (canChangeItem?.(item, change) ?? true),
     onDraft,
-    onCommit: (change) => onItemChange?.(change),
-    onExpandedChange,
-    itemMenu,
+    onCommit: stable.onCommit,
+    onExpandedChange: stable.onExpandedChange,
+    itemMenu: menu,
   };
 }
 
@@ -216,10 +252,12 @@ export function Timeline({
   dependencies = noDependencies,
   scale = 'week',
   range,
-  today,
+  getNow,
+  timeZone,
   view = 'chart',
   rowHeight = 36,
   onItemChange,
+  canChangeItem,
   itemMenu,
   onItemMenuAction,
   rowColumns = noColumns,
@@ -235,15 +273,11 @@ export function Timeline({
     rest;
   const selection = useItemSelection(rest, items);
   const expansion = useRowExpansion({ expandedKeys, defaultExpandedKeys, onExpandedChange }, rows);
-  const [draft, setDraft] = useState<TimelineItemChange | null>(null);
-  const currentDay = useToday();
-  const day = today ?? currentDay;
+  const [draft, setDraft] = useState<ItemDays | null>(null);
+  const day = useToday(timeZone, getNow);
   const named = rest['aria-label'] !== undefined || rest['aria-labelledby'] !== undefined;
-  const actions = toChartActions(selection, expansion.change, {
-    onItemChange,
-    onDraft: setDraft,
-    itemMenu: { entries: itemMenu, onAction: onItemMenuAction },
-  });
+  const edits = { onItemChange, canChangeItem, itemMenu, onItemMenuAction, onDraft: setDraft };
+  const actions = useChartActions(edits, selection, expansion.change);
   const chart = useTimelineChart({
     view,
     rows,

@@ -3,7 +3,6 @@ import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import {
   Timeline,
   type TimelineItem,
-  type TimelineItemChange,
   type TimelineRow,
   type TimelineRowColumnEntry,
 } from '../../src/components/timeline/index.js';
@@ -64,10 +63,8 @@ export function RowPropertiesDemo() {
     const c = choice;
     return [c.column];
   });
-  const onItemChange = (change: TimelineItemChange) =>
-    setItems((current) =>
-      current.map((item) => (item.id === change.id ? { ...item, ...change } : item)),
-    );
+  const onItemChange = (next: TimelineItem) =>
+    setItems((current) => current.map((item) => (item.id === next.id ? next : item)));
   return (
     <div data-lab-demo="row-properties">
       <div style={{ display: 'flex', gap: 16, marginBottom: 12 }}>
@@ -88,7 +85,8 @@ export function RowPropertiesDemo() {
         dependencies={dependencies}
         scale="day"
         range={{ start: '2026-03-01', end: '2026-03-24' }}
-        today="2026-03-05"
+        getNow={() => new Date('2026-03-05T12:00:00Z')}
+        timeZone="UTC"
         rowColumns={columns}
         onItemChange={onItemChange}
       />
