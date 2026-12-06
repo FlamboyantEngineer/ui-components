@@ -458,8 +458,10 @@ Verification: `src/components/chart/linked-overlay.test.tsx`, `src/components/ch
 
 `yRanges`, `defaultYRanges` and `onYRangesChange` hold the visible ranges as a map from axis id, the shared `yAxis` of an overlay axis or otherwise the channel id, to a range in source units. A range replaces its axis's full range until the reader zooms or resets. Invalid ranges, such as nonpositive limits on a logarithmic axis, are ignored. `onYRangesChange(ranges)` reports every zoomed axis after each change, leaving out axes back at their full range. The plot menu's Reset vertical zoom (`chartResetYZoom`) clears every range and is disabled while no axis is zoomed. A host resets a controlled chart by passing an empty map.
 
-Implementation: `src/components/chart/use-y-zoom.ts`, `src/components/chart/y-zoom.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/use-plot-pointer.ts`, `labs/src/chart-overlay-cases.tsx`
-Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/use-y-zoom.test.tsx`, `e2e/chart-overlay.spec.ts`
+A channel's samples shall be ordered, and its home extent found, once per `channels`: a y zoom step or a height change builds the axes again from those extents without sorting or scanning any sample, and measuring a view reuses the channel's ordered band.
+
+Implementation: `src/components/chart/use-y-zoom.ts`, `src/components/chart/y-zoom.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/linked-channel.ts`, `src/components/chart/linked-line-chart.tsx`, `src/components/chart/use-plot-pointer.ts`, `labs/src/chart-overlay-cases.tsx`
+Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/use-y-zoom.test.tsx`, `src/components/chart/linked-channel.test.ts`, `e2e/chart-overlay.spec.ts`
 
 ## UIC-CHART-16 - Event chart
 

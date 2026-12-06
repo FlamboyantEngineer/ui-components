@@ -24,6 +24,7 @@ import {
   drawChannel,
   getCaptureDomain,
   type LinkedChartLayout,
+  orderChannels,
   prepareChannels,
   readCursors,
 } from './linked-model.js';
@@ -143,9 +144,11 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const surfaceSize = useElementSize(layout === 'overlay' ? surface : null);
   const width = surfaceSize && surfaceSize.width > 0 ? Math.floor(surfaceSize.width) : frameWidth;
   const { ranges, actions: yZoom } = useYRanges(props);
+  // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
+  const ordered = useMemo(() => orderChannels(channels), [channels]);
   const prepared = useMemo(
-    () => prepareChannels(channels, { height, layout, ranges }),
-    [channels, height, layout, ranges],
+    () => prepareChannels(ordered, { height, layout, ranges }),
+    [ordered, height, layout, ranges],
   );
   const { extent, hasData } = useMemo(() => getCaptureDomain(channels, xScale), [channels, xScale]);
   const labels = useMemo(
