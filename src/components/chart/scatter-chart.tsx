@@ -30,10 +30,10 @@ import { useChartFrame } from './use-chart-box.js';
 export type { ScatterChartPoint } from './scatter-geometry.js';
 
 /** An axis's fixed ends, low then high; an `undefined` end follows the data. */
-type ScatterChartRange = readonly [low: number | undefined, high: number | undefined];
+export type ScatterChartRange = readonly [low: number | undefined, high: number | undefined];
 
 /** A scatter chart's axis, for writing its values. */
-type ScatterChartAxis = 'x' | 'y';
+export type ScatterChartAxis = 'x' | 'y';
 
 /** A series of a scatter chart: its observations, each with its own id. */
 export interface ScatterChartSeries extends ChartSeries {

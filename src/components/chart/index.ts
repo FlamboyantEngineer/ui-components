@@ -55,7 +55,13 @@ export type { LinkedChartLayout, LinkedChartReading, LinkedChartReadout } from '
 export type { LinkedChartMark } from './mark-selection.js';
 export type { ChartAxisScale, ChartViewportProps } from './numeric-axis.js';
 export type { ChartLegendPlacement } from './plot-with-legend.js';
-export type { ScatterChartPoint, ScatterChartProps, ScatterChartSeries } from './scatter-chart.js';
+export type {
+  ScatterChartAxis,
+  ScatterChartPoint,
+  ScatterChartProps,
+  ScatterChartRange,
+  ScatterChartSeries,
+} from './scatter-chart.js';
 export { ScatterChart } from './scatter-chart.js';
 export type { SparklineMarker, SparklineProps, SparklineVariant } from './sparkline.js';
 export { Sparkline } from './sparkline.js';
