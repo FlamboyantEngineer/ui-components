@@ -99,7 +99,7 @@ describe('Dialog and an Escape its content handled', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     unmount();
 
-    render(<Page isKeyboardDismissDisabled onOpenChange={onOpenChange} />);
+    render(<Page isEscapeDismissDisabled onOpenChange={onOpenChange} />);
     note().focus();
     await user.keyboard('{Escape}');
     await user.keyboard('{Escape}');

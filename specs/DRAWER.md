@@ -13,7 +13,7 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-1.2 - Position
 
-`position` shall choose the viewport edge the panel rests against and slides in from: `end` (the default), `start`, `left`, `right`, `top` or `bottom`, with `start` and `end` the left and right edges in left-to-right text and the other way round in right-to-left text. The overlay, backdrop and panel publish the resolved edge in `data-position`.
+`side` shall choose the viewport edge the panel rests against and slides in from: `end` (the default), `start`, `left`, `right`, `top` or `bottom`, with `start` and `end` the left and right edges in left-to-right text and the other way round in right-to-left text. It takes the same values as [Sheet](DIALOG.md#uic-dialog-83---sheet)'s `side` (`OverlayEdge`). The overlay, backdrop and panel publish the resolved physical edge in `data-side`, as a sheet's overlay does; React Aria also writes the same edge in its own `data-position`.
 
 Implementation: `src/components/drawer/drawer.tsx`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
@@ -43,14 +43,14 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-2.1 - Escape
 
-Escape pressed in the drawer shall close it, unless `isKeyboardDismissDisabled` is set or a component inside the drawer handles it itself, by stopping it or by calling `preventDefault`, such as an editor cancelling its draft; the next Escape it leaves alone closes the drawer. With drawers nested, Escape closes only the topmost.
+Escape pressed in the drawer shall close it, unless `isEscapeDismissDisabled` is set or a component inside the drawer handles it itself, by stopping it or by calling `preventDefault`, such as an editor cancelling its draft; the next Escape it leaves alone closes the drawer. With drawers nested, Escape closes only the topmost.
 
 Implementation: `src/components/drawer/drawer.tsx`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-2.2 - Outside presses
 
-A press outside the panel, such as on the backdrop, shall close the drawer, unless `isDismissable` is false or `shouldCloseOnInteractOutside` returns false for the element pressed.
+A press outside the panel, such as on the backdrop, shall close the drawer, unless `isOutsideDismissDisabled` is set or `shouldCloseOnInteractOutside` returns false for the element pressed.
 
 Implementation: `src/components/drawer/drawer.tsx`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
@@ -121,23 +121,24 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ## Hooks
 
-| Hook                   | Kind      | Values                                                     | Description                                                         |
-| ---------------------- | --------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
-| `ui-drawer`            | root      | `drawer-overlay`                                           | The overlay covering the page.                                      |
-| `ui-drawer__backdrop`  | slot      |                                                            | The backdrop behind the panel.                                      |
-| `ui-drawer__panel`     | slot      | `drawer-content`                                           | The panel that slides in (React Aria `Sheet`).                      |
-| `ui-drawer__dialog`    | slot      | `drawer`                                                   | The `role="dialog"` element filling the panel.                      |
-| `ui-drawer__header`    | slot      | `drawer-header`                                            | The header row.                                                     |
-| `ui-drawer__title`     | slot      | `drawer-title`                                             | The `<h2>` title.                                                   |
-| `ui-drawer__close`     | slot      | `drawer-close`                                             | The header close button (also `ui-button`).                         |
-| `ui-drawer__body`      | slot      |                                                            | The body.                                                           |
-| `ui-drawer__footer`    | slot      | `drawer-footer`                                            | The footer.                                                         |
-| `data-size`            | attribute | `sm`, `md`, `lg`                                           | On the overlay, the panel's extent away from its edge.              |
-| `data-position`        | attribute | `top`, `bottom`, `left`, `right`                           | The resolved edge, on the overlay, backdrop and panel (React Aria). |
-| `data-swipe-direction` | attribute | `top`, `bottom`, `left`, `right`, `vertical`, `horizontal` | The resolved swipe direction, on the same elements (React Aria).    |
-| `data-stack-index`     | state     |                                                            | Its place among open drawers, from 0, on the same elements.         |
-| `data-has-descendants` | state     | `true`                                                     | Another drawer is open above it, on the same elements.              |
-| `data-expanded`        | state     | `true`                                                     | The panel is fully revealed, on the same elements (React Aria).     |
-| `data-entering`        | state     | `true`                                                     | While it slides in, on the overlay and backdrop (React Aria).       |
-| `data-exiting`         | state     | `true`                                                     | While it slides out, on the same elements (React Aria).             |
-| `data-sheet-content`   | state     | `true`                                                     | React Aria's sheet content marker, on the dialog; not for styling.  |
+| Hook                   | Kind      | Values                                                     | Description                                                        |
+| ---------------------- | --------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `ui-drawer`            | root      | `drawer-overlay`                                           | The overlay covering the page.                                     |
+| `ui-drawer__backdrop`  | slot      |                                                            | The backdrop behind the panel.                                     |
+| `ui-drawer__panel`     | slot      | `drawer-content`                                           | The panel that slides in (React Aria `Sheet`).                     |
+| `ui-drawer__dialog`    | slot      | `drawer`                                                   | The `role="dialog"` element filling the panel.                     |
+| `ui-drawer__header`    | slot      | `drawer-header`                                            | The header row.                                                    |
+| `ui-drawer__title`     | slot      | `drawer-title`                                             | The `<h2>` title.                                                  |
+| `ui-drawer__close`     | slot      | `drawer-close`                                             | The header close button (also `ui-button`).                        |
+| `ui-drawer__body`      | slot      |                                                            | The body.                                                          |
+| `ui-drawer__footer`    | slot      | `drawer-footer`                                            | The footer.                                                        |
+| `data-size`            | attribute | `sm`, `md`, `lg`                                           | On the overlay, the panel's extent away from its edge.             |
+| `data-side`            | attribute | `top`, `bottom`, `left`, `right`                           | The resolved edge, on the overlay, backdrop and panel.             |
+| `data-position`        | attribute | `top`, `bottom`, `left`, `right`                           | React Aria's copy of `data-side`, on the same elements.            |
+| `data-swipe-direction` | attribute | `top`, `bottom`, `left`, `right`, `vertical`, `horizontal` | The resolved swipe direction, on the same elements (React Aria).   |
+| `data-stack-index`     | state     |                                                            | Its place among open drawers, from 0, on the same elements.        |
+| `data-has-descendants` | state     | `true`                                                     | Another drawer is open above it, on the same elements.             |
+| `data-expanded`        | state     | `true`                                                     | The panel is fully revealed, on the same elements (React Aria).    |
+| `data-entering`        | state     | `true`                                                     | While it slides in, on the overlay and backdrop (React Aria).      |
+| `data-exiting`         | state     | `true`                                                     | While it slides out, on the same elements (React Aria).            |
+| `data-sheet-content`   | state     | `true`                                                     | React Aria's sheet content marker, on the dialog; not for styling. |

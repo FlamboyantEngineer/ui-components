@@ -4,9 +4,9 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
+import type { OverlayEdge } from '../../src/components/dialog/dialog.js';
 import {
   Drawer,
-  type DrawerPosition,
   type DrawerSwipeDirection,
   DrawerTrigger,
 } from '../../src/components/drawer/drawer.js';
@@ -78,23 +78,23 @@ function GuardedOutside() {
   );
 }
 
-const physicalPositions: readonly DrawerPosition[] = ['left', 'right', 'start', 'end'];
+const rtlSides: readonly OverlayEdge[] = ['left', 'right', 'start', 'end'];
 
 /** In a right-to-left page, start and end swap sides while left and right stay put. */
 function PhysicalSides() {
   return (
     <UiProvider locale="he-IL">
       <div dir="rtl" data-lab-demo="physical">
-        {physicalPositions.map((position) => (
-          <DrawerTrigger key={position}>
-            <Button size="sm">{position}</Button>
+        {rtlSides.map((side) => (
+          <DrawerTrigger key={side}>
+            <Button size="sm">{side}</Button>
             <Drawer
-              position={position}
-              title={`From ${position}`}
+              side={side}
+              title={`From ${side}`}
               showCloseButton
-              data-lab-drawer={`rtl-${position}`}
+              data-lab-drawer={`rtl-${side}`}
             >
-              <p>Position {position} in a right-to-left page.</p>
+              <p>Side {side} in a right-to-left page.</p>
             </Drawer>
           </DrawerTrigger>
         ))}
@@ -134,7 +134,7 @@ function SwipeChoices() {
       >
         <Button size="sm">Open the basket</Button>
         <Drawer
-          position="end"
+          side="end"
           swipeDirection={direction}
           title="Basket"
           showCloseButton

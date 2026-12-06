@@ -84,6 +84,26 @@ describe('autoUpdateOverlay', () => {
     expect(FakeResizeObserver.instances[0]?.disconnected).toBe(true);
   });
 
+  it('UIC-OVERLAY-POSITION-3.5 hears a scroller inside a shadow root around the anchor', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const scroller = document.createElement('div');
+    shadow.append(scroller);
+    const anchor = document.createElement('button');
+    scroller.append(anchor);
+    const update = vi.fn();
+    const stop = autoUpdateOverlay({ anchor, update });
+    expect(update).toHaveBeenCalledTimes(1);
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+    stop();
+    scroller.dispatchEvent(new Event('scroll'));
+    runFrame();
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
   it('UIC-OVERLAY-POSITION-3.5 follows an anchor that moves on its own with everyFrame', () => {
     const { anchor, overlay, update } = setup();
     let top = 10;

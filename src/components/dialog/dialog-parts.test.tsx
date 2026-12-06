@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import {
   AlertDialog,
@@ -116,5 +117,28 @@ describe('Dialog parts', () => {
     await user.click(overlay);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('UIC-DIALOG-8.3 rests a sheet at the reading end by default, with start and end following the direction', () => {
+    const cases = [
+      [undefined, 'en-US', 'right'],
+      [undefined, 'ar-EG', 'left'],
+      ['start', 'en-US', 'left'],
+      ['start', 'ar-EG', 'right'],
+      ['top', 'ar-EG', 'top'],
+      ['left', 'ar-EG', 'left'],
+    ] as const;
+    for (const [side, locale, edge] of cases) {
+      const { unmount } = render(
+        <UiProvider locale={locale}>
+          <Sheet isOpen side={side}>
+            <DialogTitle>Order summary</DialogTitle>
+          </Sheet>
+        </UiProvider>,
+      );
+      const dialog = screen.getByRole('dialog', { name: 'Order summary' });
+      expect(dialog.closest('.ui-dialog')).toHaveAttribute('data-side', edge);
+      unmount();
+    }
   });
 });

@@ -87,21 +87,21 @@ Verification: `e2e/dialog.spec.ts`, `e2e/dialog-tall-form.spec.ts`
 
 ### UIC-DIALOG-2.1 - Escape
 
-Escape pressed inside the modal shall close it, unless `isKeyboardDismissDisabled` is set. A component inside the modal that handles Escape itself (an open list, an editor), by stopping it or by calling `preventDefault`, shall keep it, leaving the modal open in every presentation (blocking, floating or anchored) without asking `shouldCloseOnEscape`; the next Escape it leaves alone closes the modal. With modals stacked, Escape shall close only the topmost. An Escape pressed while composing text belongs to the input method and closes nothing.
+Escape pressed inside the modal shall close it, unless `isEscapeDismissDisabled` is set. A component inside the modal that handles Escape itself (an open list, an editor), by stopping it or by calling `preventDefault`, shall keep it, leaving the modal open in every presentation (blocking, floating or anchored) without asking `shouldCloseOnEscape`; the next Escape it leaves alone closes the modal. With modals stacked, Escape shall close only the topmost. An Escape pressed while composing text belongs to the input method and closes nothing.
 
 Implementation: `src/components/dialog/dialog.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-2.2 - Outside presses
 
-An ordinary blocking or anchored `Dialog` shall close on a press that starts and ends outside it. A press that starts inside and ends outside shall leave it open. Set `isDismissable={false}` to keep draft or form content open on outside presses. `AlertDialog` defaults to outside dismissal disabled, and outside presses leave any dialog open while a built-in action is pending. With dialogs stacked, only the topmost responds.
+An ordinary blocking or anchored `Dialog` shall close on a press that starts and ends outside it. A press that starts inside and ends outside shall leave it open. Set `isOutsideDismissDisabled` to keep draft or form content open on outside presses. `AlertDialog` defaults `isOutsideDismissDisabled` to true (`isOutsideDismissDisabled={false}` lets an outside press close it), and outside presses leave any dialog open while a built-in action is pending. With dialogs stacked, only the topmost responds.
 
 Implementation: `src/components/dialog/dialog.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`, `e2e/dialog.spec.ts`
 
 ### UIC-DIALOG-2.3 - Refusing dismissal
 
-`isDismissDisabled` shall refuse every way of dismissing the modal at once: it disables Cancel and the close button and ignores Escape and outside presses, for an operation that cannot be cancelled. The actions can still close it.
+`isDismissDisabled` shall refuse every way of dismissing the modal at once: it disables Cancel and the close button and ignores Escape and outside presses, for an operation that cannot be cancelled. The actions can still close it. The dismissal props are named by what they refuse, as on [Drawer](DRAWER.md) and [Popover](POPOVER.md): `isOutsideDismissDisabled` (outside presses), `isEscapeDismissDisabled` (Escape) and `isDismissDisabled` (every way out), with `shouldCloseOnInteractOutside` and `shouldCloseOnEscape` asked each time an outside press or Escape would close.
 
 Implementation: `src/components/dialog/dialog.tsx`, `src/components/dialog/dialog-surface.tsx`
 Verification: `src/components/dialog/dialog.test.tsx`
@@ -269,7 +269,7 @@ Verification: `src/components/dialog/dialog-presentations.test.tsx`, `e2e/dialog
 
 ### UIC-DIALOG-8.3 - Sheet
 
-`Sheet` shall use the blocking dialog behavior, including the same trigger, parts, focus trapping and restoration, and dismissal. Its overlay publishes `data-side` for `top`, `right` (the default), `bottom` or `left`. The reference stylesheet places the panel flush with that viewport edge. Gesture interaction belongs to [Drawer](DRAWER.md).
+`Sheet` shall use the blocking dialog behavior, including the same trigger, parts, focus trapping and restoration, and dismissal. `side` chooses its viewport edge from the values a [Drawer](DRAWER.md#uic-drawer-12---position) takes (`OverlayEdge`): `end` (the default), `start`, `top`, `bottom`, `left` or `right`, with `start` and `end` following the reading direction, so a default sheet mirrors in right-to-left text. Its overlay publishes the resolved physical edge in `data-side` (`top`, `right`, `bottom` or `left`). The reference stylesheet places the panel flush with that viewport edge. Gesture interaction belongs to [Drawer](DRAWER.md).
 
 Implementation: `src/components/dialog/dialog.tsx`, `labs/reference/dialog.css`
 Verification: `src/components/dialog/dialog-parts.test.tsx`, `e2e/dialog.spec.ts`
@@ -322,7 +322,7 @@ Verification: `src/components/dialog/dialog-confirm.test.tsx`, `src/components/d
 
 ### UIC-DIALOG-21.2 - Outcomes
 
-Confirming shall run `onConfirm` and then close the dialog without calling `onCancel`. When `onConfirm` returns a promise the confirm action is pending until it settles; a rejection keeps the dialog open with the error in its footer ([UIC-DIALOG-5.3](DIALOG.md#uic-dialog-53---failed-actions)). Cancel and Escape shall close it and call `onCancel` once, including when a `DialogTrigger` holds the open state. With `isDismissable`, an outside press does the same once any pending action settles. Every close the dialog makes reports `onOpenChange(false)`.
+Confirming shall run `onConfirm` and then close the dialog without calling `onCancel`. When `onConfirm` returns a promise the confirm action is pending until it settles; a rejection keeps the dialog open with the error in its footer ([UIC-DIALOG-5.3](DIALOG.md#uic-dialog-53---failed-actions)). Cancel and Escape shall close it and call `onCancel` once, including when a `DialogTrigger` holds the open state. With `isOutsideDismissDisabled={false}`, an outside press does the same once any pending action settles. Every close the dialog makes reports `onOpenChange(false)`.
 
 Implementation: `src/components/dialog/dialog-confirm.tsx`
 Verification: `src/components/dialog/dialog-confirm.test.tsx`, `e2e/dialog-confirmation.spec.ts`
@@ -460,7 +460,7 @@ Verification: `src/components/dialog/dialog-controller.test.tsx`
 
 ### UIC-DIALOG-25.1 - Rendering
 
-`DialogHost` shall render every open modal of its controller, oldest first. Dialogs opened before it mounts shall appear when it mounts, in opening order, and closed modals shall leave.
+`DialogHost` shall render every open modal of its controller, oldest first. Dialogs opened before it mounts shall appear when it mounts, in opening order, and closed modals shall leave. A modal hides everything outside itself as it mounts, so the host shall mount newly listed modals one commit at a time, oldest first: it shows the modals it already mounted, tracked by id, and at most one more. Closing modals and opening as many others in one tick (`closeAll()` followed by two `open` calls) still mounts the new ones one after the other, so only the topmost is reachable.
 
 Implementation: `src/components/dialog/dialog-host.tsx`
 Verification: `src/components/dialog/dialog-controller.test.tsx`, `e2e/dialog-controller.spec.ts`
@@ -481,7 +481,7 @@ Verification: `src/components/dialog/dialog-host-replace.test.tsx`, `e2e/dialog-
 
 ### UIC-DIALOG-25.4 - Closing with an exit
 
-A modal the controller closes (by its handle, Cancel, Escape, an outside press, an action's `close` or `closeAll`) shall leave the controller's list and settle its `result` at once, while `DialogHost` keeps it on the page, closed, until its exit ends: the `Dialog` runs its exit and calls the entry's `onExitComplete` once, and focus returns as when a `Dialog` closes. A host unmounted while the modal is open tears it down without an exit or `onExitComplete`. A modal drawn by `render` leaves the page as soon as it closes.
+A modal the controller closes (by its handle, Cancel, Escape, an outside press, an action's `close` or `closeAll`) shall leave the controller's list and settle its `result` at once, while `DialogHost` keeps it on the page, closed, until its exit ends: the `Dialog` runs its exit and calls the entry's `onExitComplete` once, and focus returns as when a `Dialog` closes. A host unmounted while the modal is open tears it down without an exit or `onExitComplete`. A modal drawn by `render` (and so `confirm`, `alert` and `prompt`) has the same contract: once its entry closes it renders again with `isOpen` false and stays on the page until it calls the `onExitComplete` it received, which it passes to its modal's `onExitComplete`. A `render` that never calls it leaves its modal mounted, closed.
 
 Implementation: `src/components/dialog/dialog-host.tsx`
 Verification: `src/components/dialog/dialog-host-exit.test.tsx`, `e2e/dialog-controller.spec.ts`
@@ -514,7 +514,7 @@ Verification: `src/components/dialog/dialog-host-exit.test.tsx`, `e2e/dialog-con
 | `data-layer`                   | attribute | `modal`, `dropdown`                                                   | The overlay layer (`dropdown` when anchored); z-index set inline.         |
 | `data-tone`                    | attribute | `neutral`, `info`, `success`, `warning`, `danger`                     | On the overlay, emphasis; on the message, `danger` for an error.          |
 | `data-size`                    | attribute | `sm`, `md`, `lg`, `xl`, `full`                                        | Dialog width.                                                             |
-| `data-side`                    | attribute | `top`, `right`, `bottom`, `left`                                      | The viewport edge that holds a sheet.                                     |
+| `data-side`                    | attribute | `top`, `right`, `bottom`, `left`                                      | The resolved viewport edge that holds a sheet.                            |
 | `data-body-layout`             | attribute | `block`, `column`                                                     | Body layout.                                                              |
 | `data-entering`                | state     | `true`                                                                | On the overlay and panel while an entry animation runs (React Aria).      |
 | `data-exiting`                 | state     | `true`                                                                | On the overlay and panel while an exit animation runs (React Aria).       |

@@ -46,11 +46,14 @@ interface DialogPresentationProps {
   children: ReactNode;
 }
 
-/** How the dialog may be dismissed, already narrowed by `isDismissDisabled`. */
-type DialogDismissal = Required<
-  Pick<OverlayDismissProps, 'isDismissable' | 'isKeyboardDismissDisabled'>
-> &
-  Pick<OverlayDismissProps, 'shouldCloseOnInteractOutside'>;
+/**
+ * How the dialog may be dismissed, already narrowed by `isDismissDisabled`, in React Aria's terms:
+ * whether an outside press may close it and whether Escape may not.
+ */
+interface DialogDismissal extends Pick<OverlayDismissProps, 'shouldCloseOnInteractOutside'> {
+  isDismissable: boolean;
+  isKeyboardDismissDisabled: boolean;
+}
 
 interface BlockingDialogProps extends DialogPresentationProps, DialogDismissal {}
 
@@ -213,7 +216,7 @@ function AnchoredDialog({
       placement={placement}
       offset={POPOVER_OFFSET}
       containerPadding={DEFAULT_OVERLAY_GUTTER}
-      isKeyboardDismissDisabled={isKeyboardDismissDisabled}
+      isEscapeDismissDisabled={isKeyboardDismissDisabled}
       // A popover always closes on an outside press; a dialog only when dismissable.
       shouldCloseOnInteractOutside={(element) =>
         isDismissable && (shouldCloseOnInteractOutside?.(element) ?? true)

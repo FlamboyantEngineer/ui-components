@@ -14,9 +14,9 @@ export type {
   DialogRole,
   DialogSize,
   DialogTriggerProps,
+  OverlayEdge,
   PromptOptions,
   SheetProps,
-  SheetSide,
 } from './dialog.js';
 export {
   alert,

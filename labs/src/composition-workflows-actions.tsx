@@ -35,7 +35,7 @@ export function TransitionComposition() {
         />
       </Cluster>
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={open}
         onOpenChange={setOpen}
         title="Archive item"
@@ -172,7 +172,7 @@ export function SigningComposition() {
       >
         <Button>Add signature</Button>
         <Dialog
-          isDismissable={false}
+          isOutsideDismissDisabled
           title="Sign sample item"
           description="For this example, enter orchard to simulate verification."
           primaryAction={{

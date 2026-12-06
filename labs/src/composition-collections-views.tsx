@@ -76,7 +76,7 @@ export function ViewCollectionRecipe() {
         {dirty ? ' (unsaved)' : ''}
       </output>
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         title={
           dialog === 'delete'
             ? 'Delete saved view'

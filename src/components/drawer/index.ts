@@ -1,5 +1,4 @@
 export type {
-  DrawerPosition,
   DrawerProps,
   DrawerRenderProps,
   DrawerSize,

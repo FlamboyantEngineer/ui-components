@@ -78,8 +78,11 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
    * tabs. Defaults to `true`; `false` draws none.
    */
   showEdgeFades?: boolean | undefined;
-  /** Makes the tabs removable: a close mark on each and Delete or Backspace on the focused one. */
-  onRemove?: ((keys: Set<Key>) => void) | undefined;
+  /**
+   * Makes the tabs removable: a close mark on each and Delete or Backspace on the focused one. Called
+   * with the key of the tab to remove.
+   */
+  onRemove?: ((key: Key) => void) | undefined;
   /** Ordinary content after a tab, outside selection and panel keys. Null adds nothing. */
   renderAfterTab?: ((key: Key) => ReactNode) | undefined;
   /** Draws an add button after the tabs. */
@@ -161,7 +164,7 @@ function useListKeys({ state, listRef, actions: { onRemove, rename, reorder } }:
       // A chord, such as Alt+Backspace or Shift+Delete, is the browser's or the system's.
       if (!isFreeEditKey(event.nativeEvent) || event.shiftKey) return;
       event.preventDefault();
-      onRemove(new Set([key]));
+      onRemove(key);
     };
   }
   if (rename || onReorderKey) {
@@ -221,7 +224,7 @@ function useTabActions(
   const { remove, rename, reorder } = useMemo(() => {
     return {
       remove: canRemove
-        ? (keys: Set<Key>) => latest.current.onRemove?.(new Set([...keys].map(fromCollectionKey)))
+        ? (key: Key) => latest.current.onRemove?.(fromCollectionKey(key))
         : undefined,
       rename: createTabRename({
         shared,

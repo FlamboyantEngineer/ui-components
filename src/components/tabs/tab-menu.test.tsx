@@ -110,7 +110,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
 
     fireEvent.contextMenu(tab('Cherry'));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(onRemove).toHaveBeenCalledWith(new Set(['cherry']));
+    expect(onRemove).toHaveBeenCalledWith('cherry');
   });
 
   it('UIC-TABS-3.5 renames from the menu and opens it from the keyboard', async () => {

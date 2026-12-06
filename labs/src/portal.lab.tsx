@@ -110,7 +110,7 @@ function HostedOverlays() {
         </MenuTrigger>{' '}
         <DialogTrigger>
           <Button>Hosted dialog</Button>
-          <Dialog title="Hosted dialog" size="sm" isDismissable>
+          <Dialog title="Hosted dialog" size="sm" isOutsideDismissDisabled={false}>
             <p>This dialog renders in the portal host.</p>
           </Dialog>
         </DialogTrigger>
@@ -160,7 +160,7 @@ function ColorDialog() {
       <Dialog
         title="Color"
         size="sm"
-        isDismissable
+        isOutsideDismissDisabled={false}
         cancelAction={null}
         primaryAction={{ label: 'Done', onPress: (close) => close() }}
       >

@@ -16,6 +16,7 @@ import {
   SheetContent,
   SheetOverlay,
   SheetTrigger,
+  useLocale,
   useSlottedContext,
 } from '../../primitives/index.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
@@ -24,6 +25,7 @@ import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { FormBoundary } from '../../utils/form-boundary.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
@@ -42,11 +44,8 @@ export interface DrawerTriggerProps extends OpenStateProps {
   children: ReactNode;
 }
 
-/** The viewport edge the drawer slides in from; `start` and `end` follow the reading direction. */
-export type DrawerPosition = 'top' | 'bottom' | 'left' | 'right' | 'start' | 'end';
-
 /** The way a swipe dismisses the drawer: toward an edge, or either way along an axis. */
-export type DrawerSwipeDirection = DrawerPosition | 'vertical' | 'horizontal';
+export type DrawerSwipeDirection = OverlayEdge | 'vertical' | 'horizontal';
 
 /** The drawer's extent away from its edge, which the host stylesheet maps to a length. */
 export type DrawerSize = Extract<Size, 'sm' | 'md' | 'lg'>;
@@ -59,8 +58,11 @@ export interface DrawerRenderProps {
 // The overlay holds the sheet's swipe geometry, so its element is not swappable.
 export interface DrawerProps
   extends RefProps<HTMLDivElement>, OpenStateProps, OverlayDismissProps, BaseProps {
-  /** The edge it slides in from. Defaults to `end`. */
-  position?: DrawerPosition | undefined;
+  /**
+   * The viewport edge it slides in from; `start` and `end` follow the reading direction. Defaults
+   * to `end`.
+   */
+  side?: OverlayEdge | undefined;
   /** Defaults to `md`. */
   size?: DrawerSize | undefined;
   /** The heading, which names the dialog. */
@@ -71,7 +73,7 @@ export interface DrawerProps
   footer?: ReactNode;
   /** The body; a function receives `close`. */
   children?: ReactNode | ((renderProps: DrawerRenderProps) => ReactNode);
-  /** The direction a swipe dismisses it. Defaults to its `position`. */
+  /** The direction a swipe dismisses it. Defaults to its `side`. */
   swipeDirection?: DrawerSwipeDirection | undefined;
   /**
    * Amounts of the panel left visible that it rests at, opening at the first: pixels, or
@@ -174,6 +176,19 @@ function DrawerOpening({
 }
 
 /**
+ * The dialog's key handler. React Aria's sheet offers no keyboard-only refusal, so a refused Escape
+ * stops at the dialog, as does one the content already handled.
+ */
+function createEscapeRefusal(isEscapeDismissDisabled: boolean) {
+  return (event: KeyboardEvent<HTMLElement>) => {
+    if (stopConsumedEscape(event)) return;
+    if (event.key !== 'Escape' || !isEscapeDismissDisabled) return;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+}
+
+/**
  * A panel that slides in from an edge of the viewport over a page it blocks (React Aria `Sheet`):
  * a title, an optional close button, the body and a footer. Focus moves in once it has entered and
  * stays inside; Escape, an outside press and a swipe toward its edge close it, and focus returns to
@@ -181,14 +196,14 @@ function DrawerOpening({
  */
 export function Drawer({
   ref,
-  position = 'end',
+  side = 'end',
   size = 'md',
   title,
   showCloseButton = false,
   footer,
   children,
-  isDismissable = true,
-  isKeyboardDismissDisabled = false,
+  isOutsideDismissDisabled = false,
+  isEscapeDismissDisabled = false,
   shouldCloseOnInteractOutside,
   isDismissDisabled = false,
   snapPoints,
@@ -197,36 +212,30 @@ export function Drawer({
   className,
   ...rest
 }: DrawerProps) {
+  const physicalSide = resolveOverlayEdge(side, useLocale().direction);
   const overlayRef = useRef<HTMLDivElement>(null);
   const rootRefs = useMergedRefs(overlayRef, ref);
   const stackedLayer = useStackedLayer('drawer');
   const resolvedLayer = layer ?? stackedLayer;
   const zIndex = useLayerZIndex(resolvedLayer);
-  // React Aria's sheet offers no keyboard-only refusal, so a refused Escape stops at the dialog, as
-  // does one the content already handled.
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (stopConsumedEscape(event)) return;
-    if (event.key !== 'Escape' || !isKeyboardDismissDisabled) return;
-    event.stopPropagation();
-    event.preventDefault();
-  };
+  const onKeyDown = createEscapeRefusal(isEscapeDismissDisabled);
   return (
     <SheetOverlay
       {...rest}
-      {...hooks.root({ className, props: rest, data: { size } })}
-      position={position}
+      {...hooks.root({ className, props: rest, data: { size, side: physicalSide } })}
+      position={side}
       snapPoints={snapPoints ? [...snapPoints] : undefined}
       preventDismissal={isDismissDisabled}
       shouldCloseOnInteractOutside={(element) =>
-        isDismissable && (shouldCloseOnInteractOutside?.(element) ?? true)
+        !isOutsideDismissDisabled && (shouldCloseOnInteractOutside?.(element) ?? true)
       }
       style={{ zIndex, ...coverScrolledViewport }}
       ref={rootRefs}
     >
       {(sheet) => (
         <DrawerOpening overlayRef={overlayRef} sheet={sheet}>
-          <SheetBackdrop className={hooks.slotClass('backdrop')} />
-          <Sheet {...hooks.slot('panel')}>
+          <SheetBackdrop {...hooks.slot('backdrop', { side: physicalSide })} />
+          <Sheet {...hooks.slot('panel', { side: physicalSide })}>
             <SheetContent
               id={id}
               {...hooks.slot('dialog')}

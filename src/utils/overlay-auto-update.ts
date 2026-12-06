@@ -1,3 +1,4 @@
+import { isShadowRoot } from './is-element.js';
 import { isShallowEqual } from './is-shallow-equal.js';
 // Re-solving an overlay a component positions itself when its anchor or the page moves under it.
 
@@ -25,8 +26,20 @@ function snapshot(element: Element): BoxSnapshot {
 }
 
 /**
+ * Where the scrolls of every scroller around `node` can be heard: its window, and each shadow root
+ * between `node` and its document, since a scroll inside a shadow tree does not leave it.
+ */
+function scrollListenerTargets(node: Node, view: Window): EventTarget[] {
+  const targets: EventTarget[] = [view];
+  for (let root = node.getRootNode(); isShadowRoot(root); root = root.host.getRootNode()) {
+    targets.push(root);
+  }
+  return targets;
+}
+
+/**
  * Calls `update` at once, then again, at most once per animation frame, whenever any scroll
- * container in the anchor's document scrolls, its window resizes, or the anchor or overlay changes
+ * container around the anchor scrolls (in its document or in a shadow root holding it), its window resizes, or the anchor or overlay changes
  * size; with `everyFrame`, also whenever the anchor's box moves. Returns the function that stops.
  */
 export function autoUpdateOverlay({
@@ -62,7 +75,8 @@ export function autoUpdateOverlay({
     request();
   };
   const listening = { capture: true, passive: true } as const;
-  view.addEventListener('scroll', schedule, listening);
+  const scrollTargets = scrollListenerTargets(anchor, view);
+  for (const target of scrollTargets) target.addEventListener('scroll', schedule, listening);
   view.addEventListener('resize', schedule, { passive: true });
   const observer =
     typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
@@ -74,7 +88,7 @@ export function autoUpdateOverlay({
 
   return () => {
     active = false;
-    view.removeEventListener('scroll', schedule, listening);
+    for (const target of scrollTargets) target.removeEventListener('scroll', schedule, listening);
     view.removeEventListener('resize', schedule);
     observer?.disconnect();
     if (frame !== null) view.cancelAnimationFrame(frame);
