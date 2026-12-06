@@ -88,8 +88,10 @@ test.describe('Icon lab', () => {
       );
       const inks = await page.locator('[data-lab-dots] svg').evaluateAll(async (glyphs) => {
         /** The alpha channel of `glyph` drawn at its device size, with its path data `d`. */
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const draw = async (glyph: Element, d: string, width: number) => {
-          const clone = glyph.cloneNode(true) as Element;
+          const clone = glyph.cloneNode(true);
+          if (!(clone instanceof Element)) throw new Error('The glyph did not copy.');
           clone.setAttribute('width', String(width));
           clone.setAttribute('height', String(width));
           clone.setAttribute('stroke', getComputedStyle(glyph).color);
@@ -100,7 +102,8 @@ test.describe('Icon lab', () => {
           const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = width;
-          const context = canvas.getContext('2d') as CanvasRenderingContext2D;
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('The canvas has no 2D context.');
           context.drawImage(image, 0, 0);
           return context.getImageData(0, 0, width, width).data;
         };

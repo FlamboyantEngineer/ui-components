@@ -1,5 +1,6 @@
 import type { Key } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { DiagramPoint, DiagramPortSide, DiagramRect } from './edge-route.js';
 
@@ -201,10 +202,12 @@ export function spreadParallelEdges(edges: readonly DiagramEdge[]): Map<Key, num
     else groups.set(key, [edge]);
   }
   const offsets = new Map<Key, number>();
-  for (const [key, group] of groups) {
-    const [first, second] = JSON.parse(key) as [string, string];
+  for (const group of groups.values()) {
+    const sample = requireDefined(group[0]);
+    const [first, second] = [toKeyIdentity(sample.source), toKeyIdentity(sample.target)].sort();
+    const isLoop = first === second;
     group.forEach((edge, index) => {
-      if (first === second) {
+      if (isLoop) {
         offsets.set(edge.id, index * parallelSpacing);
         return;
       }

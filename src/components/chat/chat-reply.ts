@@ -3,7 +3,7 @@
 import type { ChatQueuedMessage } from './chat-controller-state.js';
 import type { ChatMessageData, ChatPart } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
-import type { ChatToolCallDecision } from './chat-tool-call.js';
+import type { ChatToolCallApproval, ChatToolCallDecision } from './chat-tool-call.js';
 
 /** The reader's decision on an approval request, as `waitFor` resolves it. */
 export interface ChatApprovalResponse {
@@ -80,11 +80,9 @@ function recordOnPart(part: ChatPart, response: ChatReaderResponse): ChatPart {
   }
   if (part.type !== 'tool-call') return part;
   const { decision, reason } = response;
-  return {
-    ...part,
-    status: decision === 'denied' ? 'denied' : 'running',
-    approval: { ...part.approval, decision, ...(reason === undefined ? {} : { reason }) },
-  };
+  const approval: ChatToolCallApproval = { ...part.approval, decision };
+  if (reason !== undefined) approval.reason = reason;
+  return { ...part, status: decision === 'denied' ? 'denied' : 'running', approval };
 }
 
 /**
@@ -114,7 +112,9 @@ export function createOutgoingMessage(
   const parts: ChatPart[] = [];
   if (attachments?.length) parts.push({ type: 'files', attachments });
   if (text) parts.push(tokens?.length ? { type: 'text', text, tokens } : { type: 'text', text });
-  return { id, ...author, parts, ...(replyTo === undefined ? {} : { replyTo }) };
+  const message: ChatMessageData = { id, ...author, parts };
+  if (replyTo !== undefined) message.replyTo = replyTo;
+  return message;
 }
 
 /** The text of every message the reader wrote, oldest first, for the composer's recall. */
@@ -122,10 +122,10 @@ export function listPrompts(
   messages: readonly ChatMessageData[],
   currentUserId: string,
 ): readonly string[] {
-  return messages
-    .filter((message) => message.authorId === currentUserId && !message.isDeleted)
-    .map((message) =>
-      message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n\n'),
-    )
-    .filter(Boolean);
+  return messages.flatMap((message) => {
+    if (message.authorId !== currentUserId || message.isDeleted) return [];
+    const texts = message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : []));
+    const text = texts.join('\n\n');
+    return text ? [text] : [];
+  });
 }

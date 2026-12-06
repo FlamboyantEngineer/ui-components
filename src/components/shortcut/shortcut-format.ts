@@ -42,14 +42,14 @@ export interface ShortcutTextOptions {
 
 type PhysicalModifier = Exclude<ShortcutModifier, 'primary'>;
 
-const aliases: Readonly<Record<string, ShortcutModifier>> = {
-  Ctrl: 'primary',
-  Control: 'control',
-  Alt: 'alt',
-  Shift: 'shift',
-  Meta: 'meta',
-  Cmd: 'meta',
-};
+const aliases = new Map<string, ShortcutModifier>([
+  ['Ctrl', 'primary'],
+  ['Control', 'control'],
+  ['Alt', 'alt'],
+  ['Shift', 'shift'],
+  ['Meta', 'meta'],
+  ['Cmd', 'meta'],
+]);
 const modifierPrefix = /^(Ctrl|Control|Alt|Shift|Meta|Cmd)\s*\+\s*/;
 const modifierOrder: readonly PhysicalModifier[] = ['control', 'alt', 'shift', 'meta'];
 const macPlatform = /mac|iphone|ipad|ipod/i;
@@ -72,31 +72,31 @@ const ariaModifiers: Readonly<Record<PhysicalModifier, string>> = {
   meta: 'Meta',
 };
 /** Keys `aria-keyshortcuts` names differently from how a chord writes them. */
-const ariaKeys: Readonly<Record<string, string>> = {
-  '+': 'Plus',
-  ' ': 'Space',
-  '↑': 'ArrowUp',
-  '↓': 'ArrowDown',
-  '←': 'ArrowLeft',
-  '→': 'ArrowRight',
-};
+const ariaKeys = new Map<string, string>([
+  ['+', 'Plus'],
+  [' ', 'Space'],
+  ['↑', 'ArrowUp'],
+  ['↓', 'ArrowDown'],
+  ['←', 'ArrowLeft'],
+  ['→', 'ArrowRight'],
+]);
 
 let detected: ShortcutPlatform | undefined;
 
 function getBrowserSource(): ShortcutPlatformSource | undefined {
-  return typeof navigator === 'undefined' ? undefined : (navigator as ShortcutPlatformSource);
+  return typeof navigator === 'undefined' ? undefined : navigator;
 }
 
 function isSequence(chord: ShortcutChord | ShortcutSequence): chord is ShortcutSequence {
   return Array.isArray(chord);
 }
 
-function parseChord(chord: ShortcutChord): { key: string; modifiers: readonly ShortcutModifier[] } {
+function parseChord(chord: ShortcutChord) {
   if (typeof chord !== 'string') return { key: chord.key, modifiers: chord.modifiers ?? [] };
   const modifiers: ShortcutModifier[] = [];
   let key = chord.trim();
   for (let match = modifierPrefix.exec(key); match; match = modifierPrefix.exec(key)) {
-    const alias = aliases[match[1] ?? ''];
+    const alias = aliases.get(match[1] ?? '');
     if (alias) modifiers.push(alias);
     key = key.slice(match[0].length);
   }
@@ -201,7 +201,7 @@ export function formatAriaKeyShortcuts(
 ): string {
   const { key, modifiers } = resolveChord(chord, platform);
   if (!key) return '';
-  const name = ariaKeys[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+  const name = ariaKeys.get(key) ?? (key.length === 1 ? key.toUpperCase() : key);
   return [...modifiers.map((modifier) => ariaModifiers[modifier]), name].join('+');
 }
 

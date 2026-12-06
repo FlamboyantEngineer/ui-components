@@ -120,14 +120,18 @@ test.describe('Merge View lab', () => {
     const merge = field(page, 'blank');
     await merge.scrollIntoViewIfNeeded();
     await merge.getByRole('button', { name: 'Take Ours' }).click();
-    await expect(output(page, 'blank-text')).toHaveText('"Morning rota\\n\\nCheck the stores"');
+    await expect(output(page, 'blank-text')).toHaveText(
+      String.raw`"Morning rota\n\nCheck the stores"`,
+    );
     const editor = merge.getByRole('textbox');
     await editor.fill('Lunch at 12');
     await expect(output(page, 'blank-text')).toHaveText(
-      '"Morning rota\\nLunch at 12\\nCheck the stores"',
+      String.raw`"Morning rota\nLunch at 12\nCheck the stores"`,
     );
     await editor.fill('');
-    await expect(output(page, 'blank-text')).toHaveText('"Morning rota\\nCheck the stores"');
+    await expect(output(page, 'blank-text')).toHaveText(
+      String.raw`"Morning rota\nCheck the stores"`,
+    );
   });
 
   test('UIC-MERGE-VIEW-1.3 scrolls every pane together', async ({ page, lab }) => {

@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
@@ -48,7 +49,7 @@ function rightClick(user: UserEvent, target: Element, clientX = 10, clientY = 10
   return user.pointer({ keys: '[MouseRight]', target, coords: { clientX, clientY } });
 }
 
-function FileMenu({ onAction }: { onAction?: (key: unknown) => void }) {
+function FileMenu({ onAction }: { onAction?: (key: Key) => void }) {
   return (
     <Menu onAction={onAction}>
       <MenuItem id="open">Open</MenuItem>
@@ -62,6 +63,28 @@ function FileMenu({ onAction }: { onAction?: (key: unknown) => void }) {
         </MenuPopover>
       </SubmenuTrigger>
     </Menu>
+  );
+}
+
+const stop = (event: React.KeyboardEvent) => event.stopPropagation();
+
+const menu = (isDisabled: boolean) => (
+  <ContextMenuTrigger isDisabled={isDisabled}>
+    <div tabIndex={0}>Report.pdf</div>
+    <FileMenu />
+  </ContextMenuTrigger>
+);
+
+function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => void }) {
+  return (
+    <StrictMode>
+      <ContextMenuTrigger>
+        <button type="button" ref={targetRef}>
+          Report.pdf
+        </button>
+        <FileMenu />
+      </ContextMenuTrigger>
+    </StrictMode>
   );
 }
 
@@ -118,7 +141,6 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.2 opens from the keys a control inside stopped, the innermost target only', async () => {
     const user = userEvent.setup();
-    const stop = (event: React.KeyboardEvent) => event.stopPropagation();
     render(
       <ContextMenuTrigger aria-label="Outer">
         <div>
@@ -243,7 +265,7 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.4 focuses the first item and returns focus to the target', async () => {
     const user = userEvent.setup();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     render(
       <>
         <button type="button">Before</button>
@@ -274,12 +296,6 @@ describe('ContextMenuTrigger', () => {
 
   it('UIC-CONTEXT-MENU-1.3 UIC-CONTEXT-MENU-1.5 cancels a resting touch when the trigger becomes disabled', async () => {
     const user = setupOnFakeClock();
-    const menu = (isDisabled: boolean) => (
-      <ContextMenuTrigger isDisabled={isDisabled}>
-        <div tabIndex={0}>Report.pdf</div>
-        <FileMenu />
-      </ContextMenuTrigger>
-    );
     const { rerender } = render(menu(false));
     const target = screen.getByText('Report.pdf');
     await user.pointer({ keys: '[TouchA>]', target });
@@ -395,18 +411,6 @@ describe('ContextMenuTrigger', () => {
       attached.push(node);
       return cleanups;
     };
-    function Target({ targetRef }: { targetRef: (node: HTMLElement | null) => () => void }) {
-      return (
-        <StrictMode>
-          <ContextMenuTrigger>
-            <button type="button" ref={targetRef}>
-              Report.pdf
-            </button>
-            <FileMenu />
-          </ContextMenuTrigger>
-        </StrictMode>
-      );
-    }
     const { rerender, unmount } = render(<Target targetRef={callbackRef} />);
     const target = screen.getByRole('button', { name: 'Report.pdf' });
     expect(attached.length).toBeGreaterThan(0);

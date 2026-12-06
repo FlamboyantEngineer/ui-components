@@ -22,7 +22,7 @@ import {
 } from '../../src/core/glyphs.js';
 import type { Selection } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 import { useOverlayGeometry } from './overlay-geometry-controls.js';
 
@@ -215,7 +215,7 @@ function describeIcon(action: CrateAction): string {
 
 /** A built-in action menu whose icons are resolved against the host's map. */
 function ActionIcons() {
-  const actions = Object.keys(defaultIcons) as CrateAction[];
+  const actions = namesOf(defaultIcons);
   return (
     <div data-lab-demo="action-icons">
       <Menu

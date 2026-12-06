@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { DescriptionList, DescriptionRow, type DescriptionRowSpan } from './description-list.js';
@@ -22,7 +23,7 @@ function Sample(props: { layout?: 'inline' | 'stacked'; columns?: 1 | 2 }) {
 describe('DescriptionList', () => {
   it('UIC-DESCRIPTION-LIST-1.1 groups each term and its definitions in a native list', () => {
     const { container } = render(<Sample />);
-    const list = container.querySelector('dl') as HTMLElement;
+    const list = htmlElement(container.querySelector('dl'));
     expect(list).toHaveClass('ui-description-list');
     expect(
       [...list.children].map((row) => [
@@ -274,7 +275,7 @@ describe('DescriptionList', () => {
         <DescriptionRow label="Name">Ada</DescriptionRow>
       </DescriptionList>,
     );
-    expect((container.querySelector('dl') as HTMLElement).hidden).toBe(true);
+    expect(htmlElement(container.querySelector('dl')).hidden).toBe(true);
   });
 
   it('UIC-DESCRIPTION-LIST-2.2 adds no roles, tab stops or live regions and takes a name', () => {

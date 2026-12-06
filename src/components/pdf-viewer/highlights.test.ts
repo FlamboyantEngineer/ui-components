@@ -42,7 +42,7 @@ describe('highlightTextRuns', () => {
   });
 
   it('UIC-PDF-VIEWER-5.1 highlights many matches in one run and restores its text', () => {
-    const count = 1_000;
+    const count = 1000;
     const text = 'a '.repeat(count);
     const [run] = createRuns([text]);
     expect(run).toBeDefined();

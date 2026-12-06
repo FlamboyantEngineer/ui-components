@@ -146,16 +146,25 @@ Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-ari
 
 ### UIC-TREE-4.5 - Virtualization
 
-`virtualized` shall render the tree through React Aria's `Virtualizer` with its list layout and publish `data-virtualized` on the tree: only the visible rows in view of the tree, plus a small buffer, are in the document, at `rowHeight` pixels each (28, 32 or 40 by default at size `sm`, `md` or `lg`), and scrolling the tree reaches the last row. The stylesheet bounds the tree's height.
+`virtualized` shall render the tree through React Aria's `Virtualizer` with its list layout and publish `data-virtualized` on the tree: only the visible rows in view of the tree, plus a small buffer, are in the document, at `rowHeight` pixels each (28, 32 or 40 by default at size `sm`, `md` or `lg`), and scrolling the tree reaches the last row. The stylesheet bounds the tree's height; without a bounded height the tree grows to its rows and follows the page's scroll.
 
-Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `labs/reference/tree.css`
-Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
+Without `virtualized`, a tree shall virtualize by itself when it holds more than 100 items at any depth, open or not, unless it wraps its labels (`wrap`) or renames in place (`onRename`), whose rows take the height their content needs. Such a tree measures its rows instead of fixing their height and publishes `data-measured-rows`, so its rows keep the heights the stylesheet gives them: a row takes the size's default height until it is drawn and measured, so the page's scroll length settles as rows are drawn. `rowHeight` fixes the rows of such a tree too. Counting stops past 100 items, and a tree that loads children ([UIC-TREE-2.4](#uic-tree-24---loading-children-on-demand)) counts by the index it already holds, so no item is read twice. `virtualized={false}` keeps every row drawn and `virtualized` forces virtualizing at a fixed row height. Crossing the threshold mounts React Aria's tree afresh and keeps focus and selection ([UIC-TREE-4.6](#uic-tree-46---presentation-changes)). A 1,000-row tree mounts in about a fiftieth of the time it takes to draw every row.
+
+Implementation: `src/components/tree/tree.tsx`, `src/components/tree/tree-virtualization.ts`, `src/components/tree/use-tree-model.ts`, `labs/reference/tree.css`
+Verification: `src/components/tree/tree.test.tsx`, `src/components/tree/tree-virtualization.test.tsx`, `e2e/tree.spec.ts`, `e2e/tree-options.spec.ts`
 
 ### UIC-TREE-4.6 - Presentation changes
 
 Turning `virtualized` on or off, or `filterText` going between `undefined` and a string, shall keep an uncontrolled selection without calling `onSelectionChange`, and keep focus on the row that held it, unless focus had moved elsewhere. The tree holds the selection above React Aria and always draws its text-match provider, which passes the outer one through without a filter.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-selection.ts`, `src/utils/use-carried-focus.ts`
+Verification: `src/components/tree/tree.test.tsx`
+
+### UIC-TREE-4.7 - Unchanged props render nothing
+
+`Tree` shall be memoized: when its parent renders again with props that are each the same value as before (`items` and callbacks keep their identity), no row renders again. An array or Set prop changed in place since the last render, such as a selected key array, counts as changed ([UIC-COMPOSITION-4.1](COMPOSITION.md#uic-composition-41---library-owned-keyed-siblings)). Measured in a production labs build, 500 open rows: rendering the parent again went from 130 to 155 ms to 0.1 ms.
+
+Implementation: `src/components/tree/tree.tsx`, `src/utils/memoize-collection.tsx`
 Verification: `src/components/tree/tree.test.tsx`
 
 ## UIC-TREE-5 - Checkbox selection
@@ -286,6 +295,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 | `data-new-mark`           | attribute | `dot`, `caret`                              | The glyph of a new row.                                                        |
 | `data-wrap`               | state     | `true`                                      | Labels may wrap.                                                               |
 | `data-virtualized`        | state     | `true`                                      | Only the rows in view render.                                                  |
+| `data-measured-rows`      | state     | `true`                                      | A tree that virtualizes by itself measures each row's height.                  |
 | `data-reordering`         | state     | `true`                                      | The tree reorders its rows now (`reorder` is set).                             |
 | `data-sectioned`          | state     | `true`                                      | Top-level rows are grouped in category sections (`getSection` is set).         |
 | `data-invalid`            | state     | `true`                                      | The inline rename was refused (React Aria Input).                              |

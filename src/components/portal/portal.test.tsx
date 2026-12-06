@@ -4,8 +4,10 @@ import { createContext, type ReactNode, useContext, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog, Modal, ModalOverlay } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Dialog as LibraryModal } from '../dialog/dialog.js';
 import { Menu, MenuPopover, MenuTrigger } from '../menu/menu.js';
@@ -28,6 +30,42 @@ function appendToBody<T extends Element>(element: T): T {
 afterEach(() => {
   for (const element of appended.splice(0)) element.remove();
 });
+
+function HostedPage({ open }: { open: boolean }) {
+  return open ? (
+    <PortalHost id="page-host">
+      <p>Page content</p>
+      <Portal layer="tooltip">Tip</Portal>
+      <Portal layer="modal">Dialog</Portal>
+      <PortalHost id="nested-host">
+        <Portal layer="toast">Saved</Portal>
+      </PortalHost>
+    </PortalHost>
+  ) : null;
+}
+
+function ToastApp() {
+  return (
+    <main>
+      <h2>Cities</h2>
+      <Portal layer="toast">Oslo</Portal>
+    </main>
+  );
+}
+
+function SuggestionsBeside({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Suggest
+      </button>
+      {open ? children : null}
+    </>
+  );
+}
+
+const buttonNamed = (name: string) => screen.getByRole('button', { name });
 
 describe('Portal', () => {
   it('UIC-PORTAL-1.1 renders its children in a wrapper appended to the document body', () => {
@@ -144,20 +182,8 @@ describe('Portal', () => {
   });
 
   it('UIC-PORTAL-1.3 a portal host renders its container after its children and owns its portals', () => {
-    function Page({ open }: { open: boolean }) {
-      return open ? (
-        <PortalHost id="page-host">
-          <p>Page content</p>
-          <Portal layer="tooltip">Tip</Portal>
-          <Portal layer="modal">Dialog</Portal>
-          <PortalHost id="nested-host">
-            <Portal layer="toast">Saved</Portal>
-          </PortalHost>
-        </PortalHost>
-      ) : null;
-    }
-    const { container, rerender } = render(<Page open />);
-    const host = document.getElementById('page-host') as HTMLElement;
+    const { container, rerender } = render(<HostedPage open />);
+    const host = htmlElement(document.getElementById('page-host'));
     const nested = document.getElementById('nested-host');
     expect(host).toHaveClass('ui-portal-host');
     expect(host.parentElement).toBe(container);
@@ -168,22 +194,14 @@ describe('Portal', () => {
     expect(document.body.querySelector(':scope > .ui-portal')).toBeNull();
     expectHooksMatchSpec(container, 'PORTAL');
 
-    rerender(<Page open={false} />);
+    rerender(<HostedPage open={false} />);
     expect(document.querySelector('.ui-portal-host')).toBeNull();
     expect(wrappers()).toHaveLength(0);
   });
 
   it('UIC-PORTAL-1.4 renders nothing on the server and mounts after hydration', async () => {
-    function App() {
-      return (
-        <main>
-          <h2>Cities</h2>
-          <Portal layer="toast">Oslo</Portal>
-        </main>
-      );
-    }
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
-    const markup = renderToString(<App />);
+    const markup = renderToString(<ToastApp />);
     expect(markup).not.toContain('ui-portal');
     expect(renderToString(<Portal>Alone</Portal>)).toBe('');
 
@@ -193,7 +211,7 @@ describe('Portal', () => {
     const hydrateErrors: unknown[] = [];
     let app: ReturnType<typeof hydrateRoot> | undefined;
     await act(async () => {
-      app = hydrateRoot(root, <App />, {
+      app = hydrateRoot(root, <ToastApp />, {
         onRecoverableError: (error) => hydrateErrors.push(error),
       });
     });
@@ -258,7 +276,7 @@ describe('Portal', () => {
     expect(zIndexes).toEqual(overlayLayers.map((layer) => defaultLayerZIndex[layer]));
     const [firstToast, secondToast] = byLayer.get('toast') ?? [];
     expect(secondToast?.style.zIndex).toBe(firstToast?.style.zIndex);
-    expect(firstToast?.compareDocumentPosition(secondToast as Node)).toBe(
+    expect(firstToast?.compareDocumentPosition(requireDefined(secondToast))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -266,6 +284,7 @@ describe('Portal', () => {
   it('UIC-PORTAL-2.2 lets providers replace layer z-indexes and reports them', () => {
     const seen: Record<string, number> = {};
     function Probe({ layer, name }: { layer: OverlayLayer; name: string }) {
+      // eslint-disable-next-line react-hooks/immutability -- records the z-index each render reads, which this test asserts
       seen[name] = useLayerZIndex(layer);
       return null;
     }
@@ -326,17 +345,6 @@ describe('Portal', () => {
 
   it('UIC-PORTAL-3.2 stays usable while a React Aria modal is open', async () => {
     const onOpenChange = vi.fn();
-    function Suggestions({ children }: { children: ReactNode }) {
-      const [open, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Suggest
-          </button>
-          {open ? children : null}
-        </>
-      );
-    }
     render(
       <>
         <Portal layer="backdrop">
@@ -345,14 +353,14 @@ describe('Portal', () => {
         <ModalOverlay isOpen isDismissable onOpenChange={onOpenChange}>
           <Modal>
             <Dialog aria-label="Pick a color">
-              <Suggestions>
+              <SuggestionsBeside>
                 <Portal>
                   <button type="button">Teal</button>
                 </Portal>
                 <Portal layer="dropdown" topLayer={false}>
                   <button type="button">Plum</button>
                 </Portal>
-              </Suggestions>
+              </SuggestionsBeside>
             </Dialog>
           </Modal>
         </ModalOverlay>
@@ -440,23 +448,22 @@ describe('Portal', () => {
         <button type="button">After</button>
       </>,
     );
-    const button = (name: string) => screen.getByRole('button', { name });
     expect(wrappers()[0]?.parentElement).toBe(document.body);
 
-    button('Before').focus();
+    buttonNamed('Before').focus();
     await user.tab();
-    expect(button('Plum')).toHaveFocus();
+    expect(buttonNamed('Plum')).toHaveFocus();
     await user.tab();
-    expect(button('Fig')).toHaveFocus();
+    expect(buttonNamed('Fig')).toHaveFocus();
     await user.tab();
-    expect(button('After')).toHaveFocus();
+    expect(buttonNamed('After')).toHaveFocus();
 
     await user.tab({ shift: true });
-    expect(button('Fig')).toHaveFocus();
+    expect(buttonNamed('Fig')).toHaveFocus();
     await user.tab({ shift: true });
-    expect(button('Plum')).toHaveFocus();
+    expect(buttonNamed('Plum')).toHaveFocus();
     await user.tab({ shift: true });
-    expect(button('Before')).toHaveFocus();
+    expect(buttonNamed('Before')).toHaveFocus();
   });
 
   it('UIC-PORTAL-3.4 tabs through content mounted in a nested portal host', async () => {

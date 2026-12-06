@@ -2,25 +2,18 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Portal, PortalContainerProvider } from '../portal/portal.js';
 import { Section, SectionHeader } from '../section-header/section-header.js';
 import { Dialog, type DialogProps, DialogTrigger } from './dialog.js';
 import { isDialogPrimaryShortcut } from './dialog-shortcut.js';
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 type HarnessProps = Omit<DialogProps, 'isOpen' | 'title'> & {
   title?: ReactNode;
@@ -66,6 +59,51 @@ async function openHarness(props: HarnessProps = {}) {
 }
 
 const overlay = () => document.querySelector<HTMLElement>('.ui-dialog');
+
+const shortcut = () =>
+  new KeyboardEvent('keydown', {
+    key: 'Enter',
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+
+const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) => (
+  <input
+    aria-label="Name"
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) runPrimaryAction();
+    }}
+  />
+);
+
+function Nested() {
+  const [inner, setInner] = useState(false);
+  return (
+    <Dialog title="Outer" isOpen>
+      <button type="button" onClick={() => setInner(true)}>
+        More
+      </button>
+      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner} cancelAction={{}}>
+        Inner body
+      </Dialog>
+    </Dialog>
+  );
+}
+function NestedDialogs() {
+  const [inner, setInner] = useState(false);
+  return (
+    <Dialog title="Outer" isOpen>
+      <button type="button" onClick={() => setInner(true)}>
+        More
+      </button>
+      <Dialog title="Inner" isOpen={inner} onOpenChange={setInner}>
+        <Portal layer="toast">Saved</Portal>
+        <Portal layer="tooltip">Hint</Portal>
+      </Dialog>
+    </Dialog>
+  );
+}
 
 describe('Dialog', () => {
   describe('overlay', () => {
@@ -181,26 +219,13 @@ describe('Dialog', () => {
     it('UIC-DIALOG-1.2 stacks a modal opened from a modal above it, below the tooltip and toast layers', async () => {
       const user = userEvent.setup();
 
-      function Nested() {
-        const [inner, setInner] = useState(false);
-        return (
-          <Dialog title="Outer" isOpen>
-            <button type="button" onClick={() => setInner(true)}>
-              More
-            </button>
-            <Dialog title="Inner" isOpen={inner} onOpenChange={setInner}>
-              <Portal layer="toast">Saved</Portal>
-              <Portal layer="tooltip">Hint</Portal>
-            </Dialog>
-          </Dialog>
-        );
-      }
-      render(<Nested />);
+      render(<NestedDialogs />);
       await user.click(screen.getByRole('button', { name: 'More' }));
       await screen.findByRole('dialog', { name: 'Inner' });
       const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];
       expect(overlays).toHaveLength(2);
-      const [outer, inner] = overlays as [HTMLElement, HTMLElement];
+      const outer = requireDefined(overlays[0]);
+      const inner = requireDefined(overlays[1]);
       expect(within(outer).getByRole('heading', { hidden: true })).toHaveTextContent('Outer');
       expect(within(inner).getByRole('heading')).toHaveTextContent('Inner');
       expect(outer.compareDocumentPosition(inner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -308,7 +333,7 @@ describe('Dialog', () => {
           Body
         </Dialog>,
       );
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       unmount();
 
@@ -320,10 +345,10 @@ describe('Dialog', () => {
       const dialog = screen.getByRole('dialog');
       await user.pointer([
         { keys: '[MouseLeft>]', target: dialog },
-        { keys: '[/MouseLeft]', target: overlay() as HTMLElement },
+        { keys: '[/MouseLeft]', target: htmlElement(overlay()) },
       ]);
       expect(onOpenChange).not.toHaveBeenCalled();
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).toHaveBeenCalledTimes(1);
       expect(onOpenChange).toHaveBeenCalledWith(false);
     });
@@ -348,7 +373,7 @@ describe('Dialog', () => {
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
       await user.keyboard('{Escape}');
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       await user.click(screen.getByRole('button', { name: 'Finish' }));
       expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -379,7 +404,7 @@ describe('Dialog', () => {
       );
       await user.keyboard('{Escape}');
       expect(shouldCloseOnEscape).toHaveBeenCalledTimes(1);
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(shouldCloseOnInteractOutside).toHaveBeenCalledWith(overlay());
       expect(onOpenChange).not.toHaveBeenCalled();
       keep = false;
@@ -425,7 +450,6 @@ describe('Dialog', () => {
       expect(removed).not.toHaveBeenCalled();
     });
   });
-
   describe('focus', () => {
     it('UIC-DIALOG-3.1 focuses the first body field, else the footer, else the dialog', async () => {
       const first = await openHarness({
@@ -502,27 +526,12 @@ describe('Dialog', () => {
       act(() => trigger.focus());
       expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     });
-
     it('UIC-DIALOG-3.3 returns focus to the trigger on close, and into the modal beneath', async () => {
       const user = userEvent.setup();
 
       const { trigger } = await openHarness({ primaryAction: { label: 'Save' } });
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(trigger).toHaveFocus());
-
-      function Nested() {
-        const [inner, setInner] = useState(false);
-        return (
-          <Dialog title="Outer" isOpen>
-            <button type="button" onClick={() => setInner(true)}>
-              More
-            </button>
-            <Dialog title="Inner" isOpen={inner} onOpenChange={setInner} cancelAction={{}}>
-              Inner body
-            </Dialog>
-          </Dialog>
-        );
-      }
       render(<Nested />);
       const more = screen.getByRole('button', { name: 'More' });
       await user.click(more);
@@ -619,7 +628,7 @@ describe('Dialog', () => {
           </Dialog>
         </UiProvider>,
       );
-      const header = document.querySelector('.ui-dialog__header') as HTMLElement;
+      const header = htmlElement(document.querySelector('.ui-dialog__header'));
       expect([...header.children].map((child) => child.className)).toEqual([
         'ui-dialog__heading',
         'ui-dialog__header-actions',
@@ -674,10 +683,12 @@ describe('Dialog', () => {
         </Dialog>,
       );
       const buttons = within(
-        document.querySelector('.ui-dialog__actions') as HTMLElement,
+        htmlElement(document.querySelector('.ui-dialog__actions')),
       ).getAllByRole('button');
       expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Discard', 'Save']);
-      const [cancel, discard, save] = buttons as [HTMLElement, HTMLElement, HTMLElement];
+      const cancel = requireDefined(buttons[0]);
+      const discard = requireDefined(buttons[1]);
+      const save = requireDefined(buttons[2]);
       expect(cancel).toHaveClass('ui-button', 'ui-dialog__cancel', 'caller-cancel');
       expect(cancel).toHaveAttribute('data-variant', 'secondary');
       expect(cancel).toHaveAttribute('id', 'cancel-action');
@@ -741,7 +752,7 @@ describe('Dialog', () => {
           cancelAction={{ label: 'Close' }}
         />,
       );
-      const footer = document.querySelector('.ui-dialog__footer') as HTMLElement;
+      const footer = htmlElement(document.querySelector('.ui-dialog__footer'));
       expect(
         within(footer)
           .getAllByRole('button')
@@ -794,7 +805,7 @@ describe('Dialog', () => {
       expect(screen.getByRole('button', { name: 'Draft' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
       expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-busy');
-      await user.click(overlay() as HTMLElement);
+      await user.click(htmlElement(overlay()));
       expect(onOpenChange).not.toHaveBeenCalled();
       await act(async () => {
         task.resolve();
@@ -809,13 +820,6 @@ describe('Dialog', () => {
       render(<Dialog title="Save" isOpen primaryAction={{ label: 'Save', onPress }} />);
       const save = screen.getByRole('button', { name: 'Save' });
       const dialog = screen.getByRole('dialog');
-      const shortcut = () =>
-        new KeyboardEvent('keydown', {
-          key: 'Enter',
-          ctrlKey: true,
-          bubbles: true,
-          cancelable: true,
-        });
       // All three requests land in one turn, before React renders the pending state, which user-event
       // cannot do: it awaits between events.
       act(() => {
@@ -881,6 +885,7 @@ describe('Dialog', () => {
       expect(attempts).toBe(2);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
+      // oxlint-disable-next-line quality/no-known-value-widening -- the action rejects with a value that is not an Error on purpose
       const offline: unknown = 'offline';
       rerender(
         <UiProvider messages={{ actionFailed: 'Something went wrong.' }}>
@@ -918,7 +923,7 @@ describe('Dialog', () => {
               primaryAction={{
                 label: 'Save',
                 onPress: (close) => {
-                  const request = requests[attempts] as ReturnType<typeof deferred>;
+                  const request = requireDefined(requests[attempts]);
                   attempts += 1;
                   return request.promise.then(close);
                 },
@@ -938,7 +943,7 @@ describe('Dialog', () => {
       await user.click(save);
       expect(attempts).toBe(2);
       await act(async () => {
-        (requests[0] as ReturnType<typeof deferred>).reject(new Error('Old save refused.'));
+        requireDefined(requests[0]).reject(new Error('Old save refused.'));
         await Promise.resolve();
       });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -947,7 +952,7 @@ describe('Dialog', () => {
       expect(attempts).toBe(2);
       expect(onOpenChange).not.toHaveBeenCalled();
       await act(async () => {
-        (requests[1] as ReturnType<typeof deferred>).resolve();
+        requireDefined(requests[1]).resolve();
         await Promise.resolve();
       });
       expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -1079,7 +1084,7 @@ describe('Dialog', () => {
       const user = userEvent.setup();
 
       const onPress = vi.fn();
-      const onKeyDown = vi.fn();
+      const onKeyDown = vi.fn<(event: { key: string }) => void>();
       render(
         <Dialog
           title="Name"
@@ -1102,14 +1107,6 @@ describe('Dialog', () => {
       const user = userEvent.setup();
       const save = deferred();
       const onPress = vi.fn(() => save.promise);
-      const runFromField = ({ runPrimaryAction }: { runPrimaryAction: () => void }) => (
-        <input
-          aria-label="Name"
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) runPrimaryAction();
-          }}
-        />
-      );
       const { rerender } = render(
         <Dialog title="Name" isOpen primaryAction={{ label: 'Create', onPress }}>
           {runFromField}

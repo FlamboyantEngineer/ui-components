@@ -20,9 +20,10 @@ export interface PdfViewerSidebarProps<
   /** The open document as the reader turned it. */
   view: LoadedPdf<V, C>;
   currentPage: number;
-  onPageChange(pageIndex: number): void;
+  onPageChange: (pageIndex: number) => void;
   /** Sends the reader to a destination of the document. */
-  followDestination(destination: unknown): void;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
+  followDestination: (destination: unknown) => void;
 }
 
 /** An outline entry as a tree row: its id is its path of positions, unique in the tree. */
@@ -59,7 +60,8 @@ function PdfViewerOutline({
   followDestination,
 }: {
   outline: readonly PdfOutlineNode[];
-  followDestination(destination: unknown): void;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
+  followDestination: (destination: unknown) => void;
 }) {
   const strings = useUiStrings();
   const tree = useMemo(() => buildOutlineTree(outline), [outline]);

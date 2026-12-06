@@ -14,6 +14,7 @@ import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import {
   ContextMenu,
@@ -65,6 +66,14 @@ export interface RelationMatrixAxisAction {
   action: 'move-before' | 'move-after' | 'insert-before' | 'insert-after' | 'remove';
 }
 
+const axisActions: ReadonlyArray<RelationMatrixAxisAction['action']> = [
+  'move-before',
+  'move-after',
+  'insert-before',
+  'insert-after',
+  'remove',
+];
+
 /**
  * The built-in actions of the matrix's menus: a header's moves, inserts and removal, and a cell's
  * Remove relation. A cell's kinds take the kind's `glyph`.
@@ -105,6 +114,8 @@ function offeredKinds(kinds: readonly RelationMatrixKind[] | undefined, strings:
   return kinds?.length ? kinds : [{ id: '', label: strings.related }];
 }
 
+const relationKind = (relation: RelationMatrixRelation | null) => relation?.kind ?? '';
+
 /**
  * A cell's menu: one check item per kind, checked for the cell's own (choosing it again removes
  * the relation), then Remove relation, unavailable on an empty cell.
@@ -117,12 +128,11 @@ function cellMenu(
   const { row, column } = { row: target.row.id, column: target.column.id };
   const relation = options.index.get(row, column) ?? null;
   const kinds = offeredKinds(options.kinds, strings);
-  const kindOf = (relation: RelationMatrixRelation | null) => relation?.kind ?? '';
   const entries: MenuEntry[] = kinds.map((kind) => ({
     id: `kind:${kind.id}`,
     label: kind.label,
     icon: ('glyph' in kind ? kind.glyph : undefined) ?? CheckGlyph,
-    isSelected: relation !== null && kindOf(relation) === kind.id,
+    isSelected: relation !== null && relationKind(relation) === kind.id,
   }));
   entries.push(separator('cell-separator'), {
     id: 'remove',
@@ -132,9 +142,9 @@ function cellMenu(
   });
   const onAction = (key: Key) => {
     const kind = String(key).slice('kind:'.length);
-    const isSame = relation !== null && kindOf(relation) === kind;
-    const next: RelationMatrixRelation | null =
-      key === 'remove' || isSame ? null : { row, column, ...(kind ? { kind } : {}) };
+    const isSame = relation !== null && relationKind(relation) === kind;
+    const next: RelationMatrixRelation | null = key === 'remove' || isSame ? null : { row, column };
+    if (next && kind) next.kind = kind;
     options.onRelationChange?.({ row, column, relation: next });
   };
   return {
@@ -193,12 +203,10 @@ function axisMenu(
   const entries = groups.flatMap((group, at) =>
     at === 0 ? group : [separator(`separator-${at}`), ...group],
   );
-  const onAction = (key: Key) =>
-    options.onAxisAction?.({
-      axis: target.axis,
-      item: target.item.id,
-      action: key as RelationMatrixAxisAction['action'],
-    });
+  const onAction = (key: Key) => {
+    if (!isOneOf(axisActions, key)) return;
+    options.onAxisAction?.({ axis: target.axis, item: target.item.id, action: key });
+  };
   return { label: strings.relationItemActions(target.item.label), entries, onAction };
 }
 
@@ -287,7 +295,7 @@ export function useMatrixMenu(
     isDisabled,
     accepts: (node) => findTarget(node, options) !== null,
     own: {
-      ref: grid.ownRef as (node: HTMLElement | null) => void,
+      ref: grid.ownRef,
       onContextMenu: (event) => {
         const next = findTarget(event.target, options);
         if (!next) return;

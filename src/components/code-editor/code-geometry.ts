@@ -2,6 +2,7 @@
 // text area: the rectangle of a range, the offset under a point, and scrolling a range into view.
 
 import { measureScale } from '../../utils/element-scale.js';
+import { isText } from '../../utils/is-element.js';
 import type { CodeRange } from './code-ranges.js';
 
 interface TextPoint {
@@ -23,9 +24,10 @@ export function readCopyText(root: Node): CopyText {
   const starts: number[] = [];
   let length = 0;
   for (let node = walker?.nextNode(); node; node = walker?.nextNode()) {
-    nodes.push(node as Text);
+    if (!isText(node)) continue;
+    nodes.push(node);
     starts.push(length);
-    length += (node as Text).data.length;
+    length += node.data.length;
   }
   return { nodes, starts, length };
 }

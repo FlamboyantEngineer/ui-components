@@ -43,9 +43,12 @@ export function MappingCollectionRecipe() {
   });
   const chosen = Object.values(mapping).filter((value) => value !== null);
   const duplicate = (target: string | null | undefined) =>
-    target != null && chosen.filter((value) => value === target).length > 1;
+    target !== null &&
+    target !== undefined &&
+    chosen.filter((value) => value === target).length > 1;
   const complete = mappingRows.every(
-    (row) => mapping[row.id] != null && !duplicate(mapping[row.id]),
+    (row) =>
+      mapping[row.id] !== null && mapping[row.id] !== undefined && !duplicate(mapping[row.id]),
   );
   return (
     <Stack space="md">
@@ -97,9 +100,7 @@ const accessRows = [
 ];
 const rights = ['read', 'write'] as const;
 const editableGrants = accessRows.flatMap((row) =>
-  rights
-    .filter((right) => !(row.inherited && right === 'read'))
-    .map((right) => `${row.id}:${right}`),
+  rights.flatMap((right) => (!(row.inherited && right === 'read') ? [`${row.id}:${right}`] : [])),
 );
 
 /** Inherited grants and group toggles are host policy over independently accessible checkboxes. */

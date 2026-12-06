@@ -102,7 +102,7 @@ export function resolveMatrixFocus(
   focus: MatrixFocus,
   rowIds: readonly string[],
   columnIds: readonly string[],
-): { position: MatrixPosition; isLost: boolean } {
+) {
   const row = resolveAxis(focus.row, rowIds, focus.at.row);
   const column = resolveAxis(focus.column, columnIds, focus.at.column);
   return {

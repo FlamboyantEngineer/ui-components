@@ -509,8 +509,8 @@ test.describe('Field lab', () => {
       const control = area.getByRole('textbox', { name, exact: true });
       const valueOf = () =>
         control.evaluate(
-          (node, kind) =>
-            kind === 'value' ? (node as HTMLInputElement).value : (node.textContent ?? ''),
+          (node: HTMLInputElement, kind) =>
+            kind === 'value' ? node.value : (node.textContent ?? ''),
           read,
         );
       await control.click();

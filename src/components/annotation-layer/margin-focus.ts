@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react';
 import { getComposedActiveElement } from '../../utils/composed-focus.js';
+import { isElement } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
 
 /** Whether the element is a button that opens a menu or another popup. */
@@ -23,8 +24,8 @@ function isPopupButton(element: Element): boolean {
  * offers completions is not such a button: focus in it activates the entry.
  */
 function isActivatingFocus(event: FocusEvent<HTMLElement>): boolean {
-  const target = event.target as Element;
-  if (!event.currentTarget.contains(target)) return false;
+  const target = event.target;
+  if (!isElement(target) || !event.currentTarget.contains(target)) return false;
   return target === event.currentTarget || !isPopupButton(target);
 }
 

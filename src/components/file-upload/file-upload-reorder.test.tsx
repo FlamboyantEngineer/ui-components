@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
+import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import {
@@ -56,6 +58,8 @@ function names() {
     .map((row) => row.querySelector('.ui-file-upload__file-name')?.textContent);
 }
 
+const ids = (moved: FileUploadItem[]) => moved.map(({ id }) => id);
+
 describe('FileUpload reordering', () => {
   beforeEach(() => vi.stubGlobal('DataTransfer', undefined));
 
@@ -90,7 +94,7 @@ describe('FileUpload reordering', () => {
       screen.getByRole('list', { name: 'Attachments' }),
     ).getAllByRole('listitem');
     expect(three).toHaveAttribute('data-status', 'error');
-    expect(within(three as HTMLElement).getByRole('alert')).toHaveTextContent('Refused');
+    expect(within(htmlElement(three)).getByRole('alert')).toHaveTextContent('Refused');
     expect(one).toHaveAttribute('data-status', 'selected');
     expect(textOne).toHaveAttribute('data-status', 'uploading');
     expect(textOne?.querySelector('.ui-file-upload__file-preview')).not.toBeNull();
@@ -103,11 +107,11 @@ describe('FileUpload reordering', () => {
     screen.getByRole('button', { name: 'Move One.txt' }).focus();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    const form = screen.getByRole('form', { name: 'Documents' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Documents' }), 'HTMLFormElement');
     const formData = new FormData(form);
     // jsdom never fires the browser's formdata event.
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-    expect(formData.getAll('docs').map((file) => (file as File).name)).toEqual([
+    expect(fileEntries(formData, 'docs').map((file) => file.name)).toEqual([
       'Three.txt',
       'One.txt',
     ]);
@@ -137,7 +141,6 @@ describe('FileUpload reordering', () => {
 
   it('UIC-FILE-UPLOAD-3.10 applies a move to a list, leaving it unchanged for unknown files', () => {
     const files = list();
-    const ids = (moved: FileUploadItem[]) => moved.map(({ id }) => id);
     expect(
       ids(moveFileUploadItem(files, { id: 'three', targetId: 1, position: 'before' })),
     ).toEqual(['three', 1, '1']);

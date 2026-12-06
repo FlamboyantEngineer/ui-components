@@ -113,15 +113,22 @@ export function useToastStackPosition(
 
 /** Whether a point lies in the box around the region and its toasts, where they are drawn now. */
 function isOverStack(region: Element, x: number, y: number): boolean {
-  const boxes = [region, ...region.querySelectorAll('[role="alertdialog"]')]
-    .map((element) => element.getBoundingClientRect())
-    .filter((box) => box.width > 0 && box.height > 0);
+  const boxes = [region, ...region.querySelectorAll('[role="alertdialog"]')].flatMap((element) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 ? [box] : [];
+  });
   if (boxes.length === 0) return false;
   const left = Math.min(...boxes.map((box) => box.left));
   const right = Math.max(...boxes.map((box) => box.right));
   const top = Math.min(...boxes.map((box) => box.top));
   const bottom = Math.max(...boxes.map((box) => box.bottom));
   return x >= left && x <= right && y >= top && y <= bottom;
+}
+
+/** Whether the pointer is over the stack, and the hover end handler that keeps it so. */
+interface StackPointer {
+  isOver: boolean;
+  onHoverEnd: () => void;
 }
 
 /**
@@ -134,7 +141,7 @@ function isOverStack(region: Element, x: number, y: number): boolean {
 function useStackPointer(
   region: RefObject<HTMLElement | null>,
   { hasToasts, isHovered }: { hasToasts: boolean; isHovered: boolean },
-): { isOver: boolean; onHoverEnd: () => void } {
+): StackPointer {
   const [isOver, setOver] = useState(false);
   // Where the last move went, before or after the hover ended; a hover starts over the region.
   const isLastOver = useRef(true);
@@ -172,6 +179,12 @@ function useStackPointer(
   };
 }
 
+/** Whether the stack shows expanded, and the props for its region. */
+interface StackExpansion {
+  isExpanded: boolean;
+  regionProps: HTMLAttributes<HTMLElement> & { ref: RefObject<HTMLElement | null> };
+}
+
 /**
  * Whether the pointer is over the region or focus is inside it, on the region itself included: the
  * stack is expanded and its timers pause. The pointer counts as over the region anywhere in the box
@@ -179,10 +192,7 @@ function useStackPointer(
  * also end when a toast under the pointer or holding focus leaves and the pointer or focus moves on;
  * a region left without toasts has neither. `regionProps` go on the region element.
  */
-export function useStackExpanded(hasToasts: boolean): {
-  isExpanded: boolean;
-  regionProps: HTMLAttributes<HTMLElement> & { ref: RefObject<HTMLElement | null> };
-} {
+export function useStackExpanded(hasToasts: boolean): StackExpansion {
   const ref = useRef<HTMLElement>(null);
   const [isFocused, setFocused] = useState(false);
   const [isHovered, setHovered] = useState(false);

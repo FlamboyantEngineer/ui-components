@@ -142,16 +142,22 @@ export function useMatrixNavigation({
     if (event.defaultPrevented || event.altKey || isComposingKey(event.nativeEvent)) return;
     const from = readPosition(event.target);
     if (from === null) return;
-    const pageSize = measurePage(event.currentTarget, event.target as Element);
+    const pageSize = measurePage(
+      event.currentTarget,
+      isElement(event.target) ? event.target : null,
+    );
     if (actionKeys.has(event.key) && from.row >= 0 && from.column >= 0) {
       event.preventDefault();
       onCellAction(from);
       return;
     }
     const next = moveMatrixFocus(from, {
-      ...{ key: event.key, isPrimaryModifier: event.ctrlKey || event.metaKey },
-      ...{ isRightToLeft: direction === 'rtl', pageSize },
-      ...{ rowCount: rowIds.length, columnCount: columnIds.length },
+      key: event.key,
+      isPrimaryModifier: event.ctrlKey || event.metaKey,
+      isRightToLeft: direction === 'rtl',
+      pageSize,
+      rowCount: rowIds.length,
+      columnCount: columnIds.length,
     });
     if (!next) return;
     event.preventDefault();

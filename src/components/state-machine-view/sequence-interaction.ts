@@ -125,7 +125,7 @@ export function useReleaseMissingSelection(
   useEffect(() => {
     const previous = wasAvailable.current;
     wasAvailable.current = { key, isAvailable };
-    if (key == null || isAvailable) return;
+    if (key === null || key === undefined || isAvailable) return;
     if (previous.key === key && previous.isAvailable) latest.current?.(null);
   }, [key, isAvailable, latest]);
 }

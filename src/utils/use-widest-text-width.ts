@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
+import { isOneOf } from './is-one-of.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
 import { useStableArray } from './use-stable-array.js';
 
@@ -20,14 +21,14 @@ const stretchKeywords: ReadonlyArray<readonly [number, CanvasFontStretch]> = [
 ];
 
 /** The `font-variant-caps` values a canvas takes besides `normal`. */
-const variantCaps = new Set<string>([
+const variantCaps: readonly CanvasFontVariantCaps[] = [
   'small-caps',
   'all-small-caps',
   'petite-caps',
   'all-petite-caps',
   'unicase',
   'titling-caps',
-]);
+];
 
 /** The canvas keyword nearest to a computed `font-stretch`, which browsers give as a percentage. */
 function toStretchKeyword(stretch: string): CanvasFontStretch {
@@ -58,7 +59,7 @@ function toKerning(kerning: string): CanvasFontKerning {
 }
 
 function toVariantCaps(caps: string): CanvasFontVariantCaps {
-  return variantCaps.has(caps) ? (caps as CanvasFontVariantCaps) : 'normal';
+  return isOneOf(variantCaps, caps) ? caps : 'normal';
 }
 
 /** The text as `text-transform` draws it: upper case, lower case or each word capitalized. */
@@ -66,39 +67,111 @@ function transformText(text: string, transform: string): string {
   if (transform === 'uppercase') return text.toLocaleUpperCase();
   if (transform === 'lowercase') return text.toLocaleLowerCase();
   if (transform === 'capitalize') {
-    return text.replace(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) =>
+    return text.replaceAll(/(^|\s)(\p{L})/gu, (_, space: string, letter: string) =>
       space.concat(letter.toLocaleUpperCase()),
     );
   }
   return text;
 }
 
+/**
+ * The canvas every measurement shares, made again only when the platform's canvas changes, with
+ * the widths it measured by font and text.
+ */
+let shared: {
+  owner: typeof OffscreenCanvas;
+  canvas: TextContext | null;
+  widths: Map<string, Map<string, number>>;
+} | null = null;
+/** The documents whose font loads clear the widths. */
+const watchedFonts = new WeakSet<FontFaceSet>();
+/** Past this many fonts the widths start over, so they cannot grow without bound. */
+const fontLimit = 64;
+
+function sharedMeasurer() {
+  if (typeof OffscreenCanvas === 'undefined') return null;
+  if (shared?.owner !== OffscreenCanvas) {
+    const canvas = new OffscreenCanvas(1, 1).getContext('2d');
+    shared = { owner: OffscreenCanvas, canvas, widths: new Map() };
+  }
+  return shared.canvas ? { canvas: shared.canvas, widths: shared.widths } : null;
+}
+
+/**
+ * The widths measured in a font, kept while the document's fonts are loaded; `null` while fonts
+ * load, when a text's width may still change. A font that finishes loading clears them all.
+ */
+function widthsIn(
+  widths: Map<string, Map<string, number>>,
+  font: string,
+  fonts: FontFaceSet | undefined,
+): Map<string, number> | null {
+  if (fonts) {
+    if (!watchedFonts.has(fonts)) {
+      watchedFonts.add(fonts);
+      fonts.addEventListener('loadingdone', () => widths.clear());
+    }
+    if (fonts.status !== 'loaded') return null;
+  }
+  let inFont = widths.get(font);
+  if (!inFont) {
+    if (widths.size >= fontLimit) widths.clear();
+    inFont = new Map();
+    widths.set(font, inFont);
+  }
+  return inFont;
+}
+
+/** Everything in a computed style that changes how wide a text is drawn. */
+function fontSignature(style: CSSStyleDeclaration): string {
+  return [
+    style.fontStyle,
+    style.fontWeight,
+    style.fontSize,
+    style.fontFamily,
+    style.letterSpacing,
+    style.wordSpacing,
+    style.fontStretch,
+    style.fontKerning,
+    style.fontVariantCaps,
+    style.textTransform,
+  ].join('|');
+}
+
 function widestText(element: Element, texts: readonly string[]): number | null {
-  const canvas =
-    typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
+  const measurer = sharedMeasurer();
   const view = element.ownerDocument.defaultView;
-  if (!canvas || !view) return null;
+  if (!measurer || !view) return null;
+  const { canvas } = measurer;
   const style = view.getComputedStyle(element);
-  applyTextStyle(canvas, style);
-  const transform = style.textTransform;
-  return Math.ceil(
-    texts.reduce(
-      (widest, text) => Math.max(widest, canvas.measureText(transformText(text, transform)).width),
-      0,
-    ),
-  );
+  const font = fontSignature(style);
+  const known = widthsIn(measurer.widths, font, element.ownerDocument.fonts);
+  let isStyled = false;
+  let widest = 0;
+  for (const text of texts) {
+    let width = known?.get(text);
+    if (width === undefined) {
+      if (!isStyled) applyTextStyle(canvas, style);
+      isStyled = true;
+      width = canvas.measureText(transformText(text, style.textTransform)).width;
+      known?.set(text, width);
+    }
+    widest = Math.max(widest, width);
+  }
+  return Math.ceil(widest);
 }
 
 /**
  * The width, in pixels, of the widest of `texts` in the font of `ref`'s element, measured on a
  * canvas once per set of texts, again when `fontKey` changes (a value that changes when the
  * element's font may have, such as a choice a stylesheet draws in its own font), again when the
- * document's fonts are ready, and again whenever fonts finish loading in the element's document
- * later on. `null` where no canvas is available.
+ * document's fonts are ready if they were still loading, and again whenever fonts finish loading
+ * in the element's document later on. `null` where no canvas is available.
  */
 export function useWidestTextWidth(
   ref: RefObject<Element | null>,
   texts: readonly string[],
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
   fontKey?: unknown,
 ): number | null {
   const [width, setWidth] = useState<number | null>(null);
@@ -111,7 +184,8 @@ export function useWidestTextWidth(
       if (active) setWidth(widestText(element, lines));
     };
     measure();
-    void element.ownerDocument.fonts?.ready.then(measure);
+    const fonts = element.ownerDocument.fonts as FontFaceSet | undefined;
+    if (fonts && fonts.status !== 'loaded') void fonts.ready.then(measure);
     // A font that loads later, through a stylesheet or a FontFace added after mount, measures again.
     const stopListening = listenFontsLoaded(element, measure);
     return () => {

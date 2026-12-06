@@ -13,6 +13,31 @@ function editor() {
   return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Settings' });
 }
 
+const tree = (props: { isReadOnly?: boolean; language?: 'json' | 'text' }) => (
+  <CodeEditor
+    language="json"
+    label="Settings"
+    defaultValue="[1]"
+    toolbar={
+      <>
+        <strong>Settings</strong>
+        <button type="button">Count</button>
+      </>
+    }
+    {...props}
+  />
+);
+
+const parse = (firstLineNumber: number) => (
+  <CodeEditor
+    language="json"
+    label="Settings"
+    firstLineNumber={firstLineNumber}
+    defaultValue={'{\n  "a": ,\n}'}
+    diagnostics={[{ message: 'Caller note.', line: 102, severity: 'warning' }]}
+  />
+);
+
 describe('CodeEditor', () => {
   it('UIC-CODE-EDITOR-8.1 is a field whose control is a numbered code editor named by the label', () => {
     const { container } = render(
@@ -141,20 +166,6 @@ describe('CodeEditor', () => {
 
   it('UIC-CODE-EDITOR-10.1 keeps the caller toolbar as the button comes and goes', async () => {
     const user = userEvent.setup();
-    const tree = (props: { isReadOnly?: boolean; language?: 'json' | 'text' }) => (
-      <CodeEditor
-        language="json"
-        label="Settings"
-        defaultValue="[1]"
-        toolbar={
-          <>
-            <strong>Settings</strong>
-            <button type="button">Count</button>
-          </>
-        }
-        {...props}
-      />
-    );
     const { rerender } = render(tree({}));
     const count = screen.getByRole('button', { name: 'Count' });
     await user.click(count);
@@ -257,15 +268,6 @@ describe('CodeEditor', () => {
 
   it('UIC-CODE-EDITOR-2.3 UIC-CODE-EDITOR-9.3 numbers its own problems from the first line number', async () => {
     const user = userEvent.setup();
-    const parse = (firstLineNumber: number) => (
-      <CodeEditor
-        language="json"
-        label="Settings"
-        firstLineNumber={firstLineNumber}
-        defaultValue={'{\n  "a": ,\n}'}
-        diagnostics={[{ message: 'Caller note.', line: 102, severity: 'warning' }]}
-      />
-    );
     const { container, rerender } = render(parse(100));
     const severities = () =>
       [...container.querySelectorAll('.ui-code-editor__line')].map((line) =>

@@ -59,10 +59,7 @@ function resolveDistance(value: number | undefined, fallback: number): number {
   return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
 }
 
-function placeStates(
-  input: LayoutInput,
-  gap: number,
-): { states: SequenceStatePosition[]; height: number } {
+function placeStates(input: LayoutInput, gap: number) {
   const [minimumWidth, minimumHeight] = stateSizes[input.size ?? 'md'][input.density ?? 'default'];
   const sizes = input.states.map((state) => input.measurements.states.get(toKeyIdentity(state.id)));
   const width = Math.max(

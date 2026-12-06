@@ -29,6 +29,16 @@ const cities: CompletionListItem[] = [
   { id: 'oslo', label: 'Oslo', description: 'Norway', kind: 'city' },
 ];
 
+// Cities by country, each country a group the list heads.
+const groupedCities: CompletionListItem[] = [
+  { id: 'porto', label: 'Porto', group: 'Portugal' },
+  { id: 'lisbon', label: 'Lisbon', group: 'Portugal' },
+  { id: 'lyon', label: 'Lyon', group: 'France' },
+  { id: 'paris', label: 'Paris', group: 'France' },
+  { id: 'nice', label: 'Nice', group: 'France' },
+  { id: 'oslo', label: 'Oslo', group: 'Norway' },
+];
+
 const typedItems: CompletionListItem[] = [
   { id: 1, label: 'Numeric option' },
   { id: '1', label: 'Textual option' },
@@ -110,6 +120,8 @@ function extraOptions(extra: (typeof extras)[number], count: number): ListOption
   return {};
 }
 
+const isInserting = (key: string) => key === 'Enter' || key === 'Tab';
+
 /**
  * An input that owns its list: it filters the items, moves the active option with the arrow keys,
  * names it in `aria-activedescendant` and inserts it on Enter or Tab, as any editor does. It asks
@@ -144,7 +156,6 @@ function DemoEditor({
     if (item) setValue(item.label);
     setIsOpen(false);
   };
-  const isInserting = (key: string) => key === 'Enter' || key === 'Tab';
   const onKeyDown = (event: KeyboardEvent) => {
     const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (isInserting(event.key)) {
@@ -228,6 +239,12 @@ mountLab(
       <DemoEditor label="Primitive keys" items={typedItems} options={{}} cell="typed" />
     </LabSection>
     <LabSection
+      title="Groups"
+      description="Neighbouring options of a group show under its heading; typing filters across the groups, and a group with no match leaves the list."
+    >
+      <DemoEditor label="City by country" items={groupedCities} options={{}} cell="groups" />
+    </LabSection>
+    <LabSection
       title="Content and extras"
       description="Focus an input to open its list: labels alone, with descriptions, with the active option's documentation, or drawn by the caller; with a footer, a busy line while a source looks options up, or an empty state for a filter that matches nothing."
     >
@@ -241,10 +258,11 @@ mountLab(
             <DemoEditor
               label={`City (${content}, ${extra})`}
               items={items}
-              options={(count) => ({
-                ...extraOptions(extra, count),
-                ...(content === 'drawn' ? { renderItem: drawCity } : {}),
-              })}
+              options={(count) => {
+                const listOptions = extraOptions(extra, count);
+                if (content === 'drawn') listOptions.renderItem = drawCity;
+                return listOptions;
+              }}
               cell={cell}
             />
           );

@@ -110,7 +110,7 @@ describe('ContextMenu', () => {
   it('UIC-CONTEXT-MENU-2.2 anchors to an element and shows its Menu child', async () => {
     const user = userEvent.setup();
     const controller = createMenuController();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     render(
       <>
         <button type="button">Cell</button>

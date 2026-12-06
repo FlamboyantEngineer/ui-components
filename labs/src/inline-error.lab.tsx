@@ -5,7 +5,10 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { HistoryGlyph, RefreshGlyph } from '../../src/core/glyphs.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 const outcomes = {
   succeeds: 'Succeeds',

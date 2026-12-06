@@ -330,31 +330,31 @@ test.describe('Chat Message Actions lab', () => {
     }
   });
 });
+const picker = (page: Page) => page.getByRole('dialog', { name: 'Emoji picker' });
+const demo = (page: Page) =>
+  matrix(page, 'chat-message-actions').locator('[data-lab-demo="emoji-options"]');
+const openFromMenu = async (page: Page) => {
+  await message(page, 'emoji')
+    .getByText('Meet at the station at eight.')
+    .click({ button: 'right' });
+  await page
+    .getByRole('menu', { name: 'Message actions' })
+    .getByRole('menuitem', { name: 'Add reaction' })
+    .click();
+  await expect(picker(page)).toBeVisible();
+};
+const openFromBar = async (page: Page) => {
+  const entry = message(page, 'emoji');
+  await entry.scrollIntoViewIfNeeded();
+  await entry.hover();
+  await entry
+    .locator('.ui-chat-message-actions')
+    .getByRole('button', { name: 'Add reaction' })
+    .click();
+  await expect(picker(page)).toBeVisible();
+};
+const output = (page: Page, name: string) => demo(page).locator(`[data-lab-output="${name}"]`);
 test.describe('Chat Message Actions lab: emoji options', () => {
-  const demo = (page: Page) =>
-    matrix(page, 'chat-message-actions').locator('[data-lab-demo="emoji-options"]');
-  const output = (page: Page, name: string) => demo(page).locator(`[data-lab-output="${name}"]`);
-  const picker = (page: Page) => page.getByRole('dialog', { name: 'Emoji picker' });
-  const openFromBar = async (page: Page) => {
-    const entry = message(page, 'emoji');
-    await entry.scrollIntoViewIfNeeded();
-    await entry.hover();
-    await entry
-      .locator('.ui-chat-message-actions')
-      .getByRole('button', { name: 'Add reaction' })
-      .click();
-    await expect(picker(page)).toBeVisible();
-  };
-  const openFromMenu = async (page: Page) => {
-    await message(page, 'emoji')
-      .getByText('Meet at the station at eight.')
-      .click({ button: 'right' });
-    await page
-      .getByRole('menu', { name: 'Message actions' })
-      .getByRole('menuitem', { name: 'Add reaction' })
-      .click();
-    await expect(picker(page)).toBeVisible();
-  };
   test('UIC-CHAT-20.2 offers the host’s custom and recent emoji from the bar and the menu', async ({
     page,
     lab,

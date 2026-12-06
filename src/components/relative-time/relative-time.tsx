@@ -102,7 +102,7 @@ function LiveTime({
       placeholder,
       capitalize,
       className,
-      ref: ref as Ref<HTMLSpanElement> | undefined,
+      ref,
     };
     return <EmptyTime {...empty} />;
   }
@@ -110,6 +110,7 @@ function LiveTime({
   const timeProps = {
     ...rest,
     ...hooks.root({ className, data }),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLTimeElement> | undefined,
     dateTime: value,
   };
@@ -148,7 +149,7 @@ function StableTime({
       placeholder,
       capitalize,
       className,
-      ref: ref as Ref<HTMLSpanElement> | undefined,
+      ref,
     };
     return <EmptyTime {...empty} />;
   }
@@ -157,6 +158,7 @@ function StableTime({
     <time
       {...rest}
       {...hooks.root({ className, data })}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
       ref={ref as Ref<HTMLTimeElement> | undefined}
       dateTime={value}
     >

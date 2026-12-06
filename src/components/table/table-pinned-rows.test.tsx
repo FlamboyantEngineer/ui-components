@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
@@ -105,11 +106,11 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
     renderPinned({
       selectionMode: 'multiple',
       onSelectionChange,
-      onCellsChange: onCellsChange,
+      onCellsChange,
       onRowAction,
       reorder: { onMove: vi.fn(), dragTrigger: 'handle' },
     });
-    await user.click(row('Cherry').querySelector('.ui-table__checkbox') as HTMLElement);
+    await user.click(htmlElement(row('Cherry').querySelector('.ui-table__checkbox')));
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['c']));
     const cell = within(row('Apple')).getByRole('rowheader');
     await user.dblClick(cell);

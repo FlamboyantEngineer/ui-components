@@ -254,4 +254,27 @@ test.describe('Virtualized measured rows', () => {
     await page.keyboard.press('ArrowUp');
     await expect(notesRow(root, 'Note 1000')).toBeInViewport();
   });
+
+  test('UIC-TABLE-7.3 virtualizes a table of more than 100 rows by itself and follows the page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const root = section(page, 'auto-virtualized');
+    const table = root.locator('.ui-table');
+    const grid = root.getByRole('grid', { name: 'Readings, 300 rows' });
+    await expect(table).toHaveAttribute('data-virtualized', 'true');
+    expect(await grid.getByRole('row').count()).toBeLessThan(80);
+    const height = (await box(table)).height;
+    // The table grows to its rows and the page scrolls it: far rows are drawn as they come into view.
+    await grid.evaluate((node) => {
+      const top = node.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top + node.getBoundingClientRect().height - window.innerHeight });
+    });
+    await expect(grid.getByRole('row', { name: /Reading 300\b/ })).toBeInViewport();
+    await root.getByRole('button', { name: 'Pin the Name column' }).click();
+    await expect(table).not.toHaveAttribute('data-virtualized');
+    await expect(grid.getByRole('row')).toHaveCount(302);
+    expect((await box(table)).height).toBe(height);
+  });
 });

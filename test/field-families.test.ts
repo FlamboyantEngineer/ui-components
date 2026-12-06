@@ -1,4 +1,5 @@
 import { expectTypeOf, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Api from '../src/index.js';
 import type {
   ChoiceGroup,

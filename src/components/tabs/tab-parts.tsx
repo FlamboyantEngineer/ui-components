@@ -39,26 +39,27 @@ export function TabCount({ id, count, countMax, countLabel, countVariant }: TabC
   );
 }
 
+const stopPropagation = (event: PointerEvent | MouseEvent) => event.stopPropagation();
+
 /**
  * The close mark of a removable tab. It takes pointer presses only, without selecting the tab;
  * keyboard users press Delete on the focused tab, which the tab announces in `aria-keyshortcuts`.
  */
 export function TabRemoveMark({ onRemove }: { onRemove: () => void }) {
-  const stop = (event: PointerEvent | MouseEvent) => event.stopPropagation();
   return (
     <span
       {...hooks.slot('remove')}
       aria-hidden="true"
-      onPointerDown={stop}
-      onPointerUp={stop}
-      onDoubleClick={stop}
+      onPointerDown={stopPropagation}
+      onPointerUp={stopPropagation}
+      onDoubleClick={stopPropagation}
       onMouseDown={(event) => {
         // Closing a tab neither selects nor focuses it.
         event.preventDefault();
-        stop(event);
+        stopPropagation(event);
       }}
       onClick={(event) => {
-        stop(event);
+        stopPropagation(event);
         onRemove();
       }}
     >

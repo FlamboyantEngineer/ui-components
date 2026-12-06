@@ -18,7 +18,7 @@ import { packTarball, runNpm } from '../tooling/lib/npm.mjs';
 import { reportProblems } from '../tooling/lib/script.mjs';
 import { root } from './lib/root.mjs';
 
-const NEXT_VERSION = '16.4.3';
+const NEXT_VERSION = '16.5.0';
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const reactVersion = JSON.parse(
   readFileSync(join(root, 'node_modules', 'react', 'package.json'), 'utf8'),
@@ -253,8 +253,10 @@ function write(path, text) {
 function freePort() {
   return new Promise((done) => {
     const probe = createServer().listen(0, () => {
-      const { port } = /** @type {import('node:net').AddressInfo} */ (probe.address());
-      probe.close(() => done(port));
+      const address = probe.address();
+      if (address === null || typeof address === 'string')
+        throw new Error('The probe took no port.');
+      probe.close(() => done(address.port));
     });
   });
 }
@@ -267,7 +269,9 @@ async function waitForServer(url) {
     } catch {
       // The server is still starting.
     }
-    await new Promise((done) => setTimeout(done, 200));
+    await new Promise((done) => {
+      setTimeout(done, 200);
+    });
   }
   throw new Error(`${url} did not answer`);
 }

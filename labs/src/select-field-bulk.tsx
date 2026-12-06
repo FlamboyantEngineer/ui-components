@@ -20,27 +20,25 @@ const records = [
   { name: 'Second', memberships: ['apple'] },
 ];
 const baseline = {
-  selectedKeys: options
-    .filter((option) => records.every((record) => record.memberships.includes(String(option.id))))
-    .map((option) => option.id),
-  partialKeys: options
-    .filter(
-      (option) =>
-        records.some((record) => record.memberships.includes(String(option.id))) &&
-        !records.every((record) => record.memberships.includes(String(option.id))),
-    )
-    .map((option) => option.id),
+  selectedKeys: options.flatMap((option) =>
+    records.every((record) => record.memberships.includes(String(option.id))) ? [option.id] : [],
+  ),
+  partialKeys: options.flatMap((option) =>
+    records.some((record) => record.memberships.includes(String(option.id))) &&
+    !records.every((record) => record.memberships.includes(String(option.id)))
+      ? [option.id]
+      : [],
+  ),
 };
 
 /** Applies the intent the way a host would: added and removed keys change, retained ones stay. */
 function applyChanges(memberships: readonly string[], changes: SelectMembershipChanges) {
-  return options
-    .filter(
-      (option) =>
-        changes.added.includes(option.id) ||
-        (!changes.removed.includes(option.id) && memberships.includes(String(option.id))),
-    )
-    .map((option) => option.id);
+  return options.flatMap((option) =>
+    changes.added.includes(option.id) ||
+    (!changes.removed.includes(option.id) && memberships.includes(String(option.id)))
+      ? [option.id]
+      : [],
+  );
 }
 
 /** `useSelectMembership` turns picks into add, remove and retain intent for two records. */

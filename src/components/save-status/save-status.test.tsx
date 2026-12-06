@@ -1,12 +1,14 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { SaveStatus } from './save-status.js';
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 const label = (container: HTMLElement) => container.querySelector('.ui-save-status__label');
@@ -126,25 +128,29 @@ describe('SaveStatus', () => {
 
   it('UIC-SAVE-STATUS-1.4 publishes the exit while the stylesheet animates it', async () => {
     vi.useFakeTimers();
-    let finish: () => void = () => {};
+    let finish!: () => void;
     const finished = new Promise<void>((resolve) => {
       finish = resolve;
     });
     const getAnimations = vi.spyOn(Element.prototype, 'getAnimations').mockImplementation(function (
       this: Element,
     ) {
-      return this.classList.contains('ui-save-status')
-        ? [{ finished } as unknown as Animation]
-        : [];
+      return this.classList.contains('ui-save-status') ? [new AnimationStub({ finished })] : [];
     });
     const { container } = render(<SaveStatus phase="saved" hideSavedAfter={500} />);
     expect(root(container)).toHaveAttribute('data-entering', 'true');
+    // The enter animations are read a frame later, not before the first paint.
+    expect(getAnimations).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+    expect(getAnimations).toHaveBeenCalledTimes(1);
     await act(async () => {
       finish();
       await finished;
     });
     expect(root(container)).not.toHaveAttribute('data-entering');
-    getAnimations.mockReturnValue([{ finished: new Promise(() => {}) } as unknown as Animation]);
+    getAnimations.mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
     await act(async () => {
       vi.advanceTimersByTime(500);
     });

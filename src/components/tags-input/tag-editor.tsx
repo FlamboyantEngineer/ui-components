@@ -12,6 +12,7 @@ import {
 import { useUiStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import type { FieldIssue } from '../field/field.js';
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
@@ -31,7 +32,7 @@ export interface TagEditing {
   issue: FieldIssue | null;
   /** Opens the tag at `index` for editing; `false` when editing is off or there is no such tag. */
   open(index: number): boolean;
-  changeDraft(draft: string): void;
+  changeDraft: (draft: string) => void;
   /**
    * Ends the open edit: with `accept` the draft replaces the tag, unless the field refuses it, when
    * a `keepOpen` edit stays open with its refusal. `true` once the edit has ended.
@@ -41,9 +42,9 @@ export interface TagEditing {
 
 interface TagEditorProps {
   edit: TagEdit;
-  onDraftChange(draft: string): void;
+  onDraftChange: (draft: string) => void;
   /** Ends the edit, `byKey` for Enter and Escape; `true` once it has ended. */
-  onFinish(options: { accept: boolean; byKey: boolean }): boolean;
+  onFinish: (options: { accept: boolean; byKey: boolean }) => boolean;
   isInvalid: boolean;
   /** The field's description and message ids, which describe the editor too. */
   describedBy: string | undefined;
@@ -158,6 +159,7 @@ export function useTagEditorControl(options: {
     [control['aria-describedby'], control['aria-errormessage']].filter(Boolean).join(' ') ||
     undefined;
   const focusIndexRef = useRef<number | null>(null);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- an edited tag gets its new key a commit later, so every commit checks for a pending focus.
   useEffect(() => {
     const index = focusIndexRef.current;
     if (index === null) return;
@@ -172,9 +174,10 @@ export function useTagEditorControl(options: {
     return () => view.cancelAnimationFrame(frame);
   });
   const open = (row: Element | null) =>
-    row !== null && editing !== null && editing.open(readRows().indexOf(row as HTMLElement));
+    row !== null && editing !== null && isHTMLElement(row) && editing.open(readRows().indexOf(row));
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const target = event.target as Element;
+    const target = event.target;
+    if (!isElement(target)) return;
     const isEditKey = event.key === 'Enter' || event.key === 'F2';
     if (!isEditKey || !target.matches('[role="row"]') || !open(target)) {
       onTagKeyDownCapture(event);
@@ -184,7 +187,7 @@ export function useTagEditorControl(options: {
     event.stopPropagation();
   };
   const onDoubleClick = (event: MouseEvent<HTMLElement>) => {
-    open((event.target as Element).closest('[role="row"]'));
+    open(isElement(event.target) ? event.target.closest('[role="row"]') : null);
   };
   const edit = editing?.edit ?? null;
   const renderEditor =

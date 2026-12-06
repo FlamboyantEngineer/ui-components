@@ -14,6 +14,7 @@ export function createLruCache<K, V>(capacity: number): LruCache<K, V> {
       const value = entries.get(key);
       if (value !== undefined || entries.has(key)) {
         entries.delete(key);
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the key is present, so the read value is its stored V
         entries.set(key, value as V);
       }
       return value;

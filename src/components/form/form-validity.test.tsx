@@ -37,6 +37,8 @@ function SaveBar({ onSave }: { onSave: () => void }) {
   );
 }
 
+const verdictStatus = () => screen.getByRole('status', { name: 'Verdict' });
+
 function renderForm(fields: ReactNode, onSave = vi.fn(), onSubmit = vi.fn()) {
   const view = render(
     <UiProvider locale="en-US">
@@ -46,11 +48,24 @@ function renderForm(fields: ReactNode, onSave = vi.fn(), onSubmit = vi.fn()) {
       </Form>
     </UiProvider>,
   );
-  const verdict = () => screen.getByRole('status', { name: 'Verdict' });
-  return { ...view, verdict, onSave, onSubmit };
+  return { ...view, verdict: verdictStatus, onSave, onSubmit };
 }
 
 const segment = (name: RegExp) => screen.getAllByRole('spinbutton', { name })[0];
+
+function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }> }) {
+  const source = requireDefined(useFormProblems());
+  useImperativeHandle(
+    ref,
+    () => ({ problems: () => source.getProblems().map((problem) => problem.label) }),
+    [source],
+  );
+  return null;
+}
+
+const checkCode = (): Promise<null> => {
+  throw new Error('Invalid endpoint');
+};
 
 describe('Form validity', () => {
   it('UIC-FORM-2.1 UIC-FORM-2.2 UIC-DATE-TIME-FIELD-4.5 blocks on a date typed in part, without revealing or changing anything', async () => {
@@ -105,9 +120,12 @@ describe('Form validity', () => {
   });
 
   it('UIC-FORM-2.2 follows required, pending and warning checks, disabled fields and unmount', async () => {
-    let finish: (issues: null) => void = () => undefined;
+    let finish!: (issues: null) => void;
     // A stable validator: a new function would be a new validator, checking the value again.
-    const checkCode = () => new Promise<null>((resolve) => (finish = resolve));
+    const checkCode = () =>
+      new Promise<null>((resolve) => {
+        finish = resolve;
+      });
     function Fields() {
       const [isDisabled, setDisabled] = useState(false);
       const [isShown, setShown] = useState(true);
@@ -142,7 +160,10 @@ describe('Form validity', () => {
 
   it('UIC-FORM-2.2 UIC-FIELD-3.8 blocks Save while a value checked before is checked again', async () => {
     const pending: Array<(issues: null) => void> = [];
-    const checkCode = () => new Promise<null>((resolve) => pending.push(resolve));
+    const checkCode = () =>
+      new Promise<null>((resolve) => {
+        pending.push(resolve);
+      });
     const user = userEvent.setup();
     const { verdict, onSave } = renderForm(
       <TextField label="Code" defaultValue="A" validateAsync={checkCode} />,
@@ -166,9 +187,6 @@ describe('Form validity', () => {
 
   it('UIC-FORM-2.2 UIC-FIELD-3.8 stops blocking once a check throws before returning its promise', async () => {
     const user = userEvent.setup();
-    const checkCode = (): Promise<null> => {
-      throw new Error('Invalid endpoint');
-    };
     const { verdict, onSave } = renderForm(
       <TextField label="Code" defaultValue="A" validateAsync={checkCode} />,
     );
@@ -230,15 +248,6 @@ describe('Form validity', () => {
   it('UIC-FORM-2.2 keeps problems and blockers in document order when keyed fields move', async () => {
     const onValidityChange = vi.fn<(blockers: readonly FormBlocker[]) => void>();
     const reader = createRef<{ problems: () => readonly string[] }>();
-    function ProblemReader({ ref }: { ref: Ref<{ problems: () => readonly string[] }> }) {
-      const source = requireDefined(useFormProblems());
-      useImperativeHandle(
-        ref,
-        () => ({ problems: () => source.getProblems().map((problem) => problem.label) }),
-        [source],
-      );
-      return null;
-    }
     const problems = () => requireDefined(reader.current).problems();
     const view = (names: readonly string[]) => (
       <Form aria-label="Record" validationMode="immediate" onValidityChange={onValidityChange}>

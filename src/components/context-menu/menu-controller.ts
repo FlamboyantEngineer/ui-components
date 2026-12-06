@@ -36,11 +36,11 @@ export interface MenuController {
   move(anchor: MenuAnchor): void;
   /** Replaces the entries of the menu, open or not. */
   setItems(items: readonly MenuEntry[] | undefined): void;
-  close(): void;
+  close: () => void;
   isOpen(): boolean;
-  getSnapshot(): MenuControllerSnapshot;
+  getSnapshot: () => MenuControllerSnapshot;
   /** Calls `listener` after every change; returns the unsubscribe function. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 const closedSnapshot: MenuControllerSnapshot = Object.freeze({
@@ -63,7 +63,7 @@ export function createMenuController(): MenuController {
       return;
     }
     snapshot = Object.freeze(next);
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   return {

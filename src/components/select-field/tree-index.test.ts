@@ -114,7 +114,9 @@ describe('tree index', () => {
             reads++;
             return target.get(key);
           };
-        return Reflect.get(target, name, target);
+        // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
+        const value: unknown = Reflect.get(target, name, target);
+        return value;
       },
     }) as TreeIndex<Place>;
     const chosen = [...entries.keys()].slice().reverse();

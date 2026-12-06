@@ -25,10 +25,10 @@ const reasoningStates = [
 const stepsStates = ['running', 'reader-closed', 'finished', 'reader-opened', 'one-step'] as const;
 
 /** The reader's choice each state starts from, standing in for a press (`defaultExpanded`). */
-const readerChoices: Partial<Record<string, boolean>> = {
-  'reader-opened': true,
-  'reader-closed': false,
-};
+const readerChoices = new Map<string, boolean>([
+  ['reader-opened', true],
+  ['reader-closed', false],
+]);
 
 const reasoningDurations: Partial<Record<(typeof reasoningStates)[number], number>> = {
   complete: 4400,
@@ -49,7 +49,7 @@ function ReasoningCell({
       status={isStreaming ? 'streaming' : 'complete'}
       durationMs={reasoningDurations[state]}
       format={format}
-      defaultExpanded={readerChoices[state]}
+      defaultExpanded={readerChoices.get(state)}
     />
   );
 }
@@ -70,7 +70,7 @@ function StepsCell({ state }: { state: (typeof stepsStates)[number] }) {
         { kind: 'search', count: 1 },
         { kind: 'read', count: 1 },
       ]}
-      defaultExpanded={readerChoices[state]}
+      defaultExpanded={readerChoices.get(state)}
     >
       <ChatReasoning text={reasoningText} status="complete" durationMs={2000} />
       <LabToolCall label="Searched trains to Porto" />

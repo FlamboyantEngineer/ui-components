@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import {
   aggregateCellValues,
@@ -11,7 +12,7 @@ import {
   resolveGroupings,
   type TableBodyNode,
 } from './table-groups.js';
-import type { TableColumn } from './table-rows.js';
+import type { TableCellValue, TableColumn } from './table-rows.js';
 import { buildTableNodes } from './table-tree.js';
 
 interface Item {
@@ -98,6 +99,7 @@ describe('table grouping helpers', () => {
       [{ id: 'on', label: 'On', getValue: (row) => row.on, direction: 'ascending' }],
       { locale: 'en-US' },
     );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
     expect(describe2(grouped as never)).toEqual([
       { 'ui-table-group:on=2024-05-01:date': ['late', 'morning'], count: 2 },
       { 'ui-table-group:on=': ['broken', 'none'], count: 2 },
@@ -170,7 +172,7 @@ describe('table grouping helpers', () => {
       { id: 'city', label: 'City', direction: 'descending' },
       { id: 'heavy', label: 'Heavy', direction: 'ascending' },
     ]);
-    expect(groupings[0]?.getValue(items[0] as Item)).toBe('Oslo');
+    expect(groupings[0]?.getValue(requireDefined(items[0]))).toBe('Oslo');
   });
 
   it('UIC-TABLE-13.1 UIC-TABLE-13.5 groups rows by value in order, empty values last, rows kept in order', () => {
@@ -198,7 +200,7 @@ describe('table grouping helpers', () => {
       id: 'kind',
       label: 'Kind',
       getValue: (row: Item) => row.kind,
-      compareValues: (left: unknown, right: unknown) =>
+      compareValues: (left: TableCellValue, right: TableCellValue) =>
         order.indexOf(String(left)) - order.indexOf(String(right)),
     };
     const tree = groupTableNodes(nodes, resolveGroupings([grouping], columns, []), {

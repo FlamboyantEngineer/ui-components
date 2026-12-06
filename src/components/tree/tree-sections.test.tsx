@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { Selection } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Tree } from './tree.js';
 import type { TreeProps, TreeSectionData } from './tree-props.js';
 
@@ -12,12 +14,12 @@ interface Entry {
   children?: Entry[];
 }
 
-const GROUPS: Record<string, TreeSectionData> = {
-  plans: { id: 'plans', label: 'Plans' },
-  notes: { id: 'notes', label: 'Notes' },
+const GROUPS = new Map<string, TreeSectionData>([
+  ['plans', { id: 'plans', label: 'Plans' }],
+  ['notes', { id: 'notes', label: 'Notes' }],
   // Another section with the same label as `notes`.
-  archive: { id: 'archive', label: 'Notes' },
-};
+  ['archive', { id: 'archive', label: 'Notes' }],
+]);
 
 const ENTRIES: Entry[] = [
   {
@@ -31,7 +33,7 @@ const ENTRIES: Entry[] = [
   { id: 'drafts', name: 'Drafts', group: 'archive' },
 ];
 
-const getSection = (entry: Entry) => (entry.group ? GROUPS[entry.group] : undefined);
+const getSection = (entry: Entry) => (entry.group ? GROUPS.get(entry.group) : undefined);
 
 function SectionTree(props: Partial<TreeProps<Entry>>) {
   return (
@@ -106,7 +108,7 @@ describe('Tree category sections', () => {
 
   it('UIC-TREE-8.1 never selects or activates a heading, and selecting all reaches every section', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const onAction = vi.fn();
     render(
       <SectionTree
@@ -120,7 +122,7 @@ describe('Tree category sections', () => {
     expect(onAction).not.toHaveBeenCalled();
     await user.click(screen.getByRole('row', { name: 'Minutes' }));
     await user.keyboard('{Control>}a{/Control}');
-    const keys = onSelectionChange.mock.lastCall?.[0] as Set<string> | 'all';
+    const keys = requireDefined(onSelectionChange.mock.lastCall)[0];
     const selected = screen
       .getAllByRole('row')
       .filter((row) => row.getAttribute('aria-selected') === 'true')

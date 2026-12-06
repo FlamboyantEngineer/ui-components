@@ -3,12 +3,15 @@
 import { memo } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { Button } from '../button/button.js';
 import { SegmentedChoice } from '../segmented-choice/segmented-choice.js';
 import { ConditionActions, ConditionMenuTarget } from './condition-actions.js';
 import { conditionBuilderHooks as hooks, useConditionBuilder } from './condition-context.js';
 import { ConditionRuleRow } from './condition-rule.js';
 import type { ConditionCombinator, ConditionGroup } from './condition-tree.js';
+
+const combinators: readonly ConditionCombinator[] = ['and', 'or'];
 
 interface ConditionGroupViewProps {
   group: ConditionGroup;
@@ -83,8 +86,7 @@ export const ConditionGroupView = memo(function ConditionGroupView({
           ]}
           value={group.combinator}
           onChange={(combinator) => {
-            if (combinator)
-              actions.update({ ...group, combinator: combinator as ConditionCombinator });
+            if (isOneOf(combinators, combinator)) actions.update({ ...group, combinator });
           }}
         />
         {isRoot || !showActionButtons ? null : (

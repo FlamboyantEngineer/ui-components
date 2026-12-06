@@ -76,10 +76,9 @@ function listDetours(from: OrthogonalEnd, to: OrthogonalEnd, context: Orthogonal
   const turn = findTurn(from, to, context.shift);
   const start = step(from.point, from.normal);
   const end = step(to.point, to.normal);
-  const [upper, lower] = [...boxes].sort((first, second) => first.y - second.y) as [
-    DiagramRect,
-    DiagramRect,
-  ];
+  const sorted = [...boxes].sort((first, second) => first.y - second.y);
+  const upper = requireDefined(sorted[0]);
+  const lower = requireDefined(sorted[1]);
   const lanes = [
     (from.point.y + to.point.y) / 2,
     (upper.y + upper.height + lower.y) / 2,

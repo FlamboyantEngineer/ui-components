@@ -31,7 +31,7 @@ interface BoardLaneGroupProps<T> {
 }
 
 /** One cell per column of a lane, or of a board without lanes. */
-export function BoardCells<T extends { id: Key }>({
+function BoardCells<T extends { id: Key }>({
   model,
   lane,
   laneTitleId,
@@ -58,7 +58,7 @@ export function BoardCells<T extends { id: Key }>({
  * A lane: a group named by its header (collapse toggle, title, card count) holding one cell per
  * column, which a collapsed lane hides.
  */
-export function BoardLaneGroup<T extends { id: Key }>({
+function BoardLaneGroup<T extends { id: Key }>({
   model,
   lane,
   index,
@@ -94,4 +94,26 @@ export function BoardLaneGroup<T extends { id: Key }>({
       )}
     </div>
   );
+}
+
+/** The board's lanes, or its one row of cells on a board without lanes. */
+export function BoardLanes<T extends { id: Key }>({
+  model,
+  lanes,
+  options,
+}: {
+  model: BoardModel<T>;
+  lanes: readonly BoardLane[] | undefined;
+  options: BoardCellOptions<T>;
+}) {
+  if (!lanes) return <BoardCells model={model} lane={null} options={options} />;
+  return lanes.map((lane, index) => (
+    <BoardLaneGroup
+      key={toKeyIdentity(lane.id)}
+      model={model}
+      lane={lane}
+      index={index}
+      options={options}
+    />
+  ));
 }

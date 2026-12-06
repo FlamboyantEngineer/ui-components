@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ProseTable } from './prose-table.js';
@@ -28,7 +29,7 @@ const rows = [
 describe('ProseTable', () => {
   it('UIC-PROSE-TABLE-1.1 renders column headings and body rows with their content', () => {
     const { container } = render(<ProseTable header={header} rows={rows} />);
-    const table = container.querySelector('table') as HTMLElement;
+    const table = htmlElement(container.querySelector('table'));
     expect(table).toHaveClass('ui-prose-table');
     const headings = [...table.querySelectorAll('thead > tr > th')];
     expect(headings.map((heading) => heading.textContent)).toEqual(['Fruit', 'Color']);

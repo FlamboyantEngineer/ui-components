@@ -279,8 +279,13 @@ export function FindBar({
     (keys) => onSelectedOptionsChange?.(new Set(keys)),
   );
   const replace = {
-    ...{ replacement: currentReplacement, setReplacement, onReplace, onReplaceAll },
-    ...{ isReplaceDisabled, isReplaceAllDisabled, replacementInputRef },
+    replacement: currentReplacement,
+    setReplacement,
+    onReplace,
+    onReplaceAll,
+    isReplaceDisabled,
+    isReplaceAllDisabled,
+    replacementInputRef,
   };
   const hasMatches = (matchCount ?? 0) > 0;
   return (

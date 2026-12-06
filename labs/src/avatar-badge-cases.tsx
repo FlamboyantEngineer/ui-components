@@ -4,7 +4,7 @@ import { Card } from '../../src/components/card/card.js';
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';
 import { StarGlyph } from '../../src/core/glyphs.js';
 import { Glyph } from '../../src/core/provider.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { samplePicture } from './people-samples.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
@@ -67,7 +67,7 @@ export function AvatarBadgeCases() {
       >
         <StateMatrix
           axes={{
-            badge: Object.keys(badges) as Array<keyof typeof badges>,
+            badge: namesOf(badges),
             content: ['picture', 'initials', 'group'],
             shape: ['circle', 'rounded', 'square'],
             variant: ['filled', 'outlined'],

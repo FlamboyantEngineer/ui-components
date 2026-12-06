@@ -146,7 +146,10 @@ export function RelationColumns<T extends { id: Key }>({
   useColumnFocusRecovery(columnsRef);
   const trail = listRelationTrail(columns);
   const context: RelationColumnContext<T> = {
-    ...{ getRelated, getTextValue, renderItem, onAction },
+    getRelated,
+    getTextValue,
+    renderItem,
+    onAction,
     onSelect: (column, key) => {
       if (column.direction === 'item') return;
       setPath(chooseRelation(current, { direction: column.direction, depth: column.depth, key }));

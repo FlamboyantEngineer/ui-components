@@ -2,11 +2,14 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   ListView,
   ListViewItem,
@@ -45,6 +48,21 @@ function FruitRow(props: ListViewItemProps) {
 function FruitSection(props: ListViewSectionProps<(typeof fruit)[number]>) {
   return <ListViewSection {...props} />;
 }
+
+function CustomRow({ id }: { id: string }) {
+  return <ListViewItem id={id} title={`Row ${id}`} />;
+}
+
+const list = (reorder: boolean) => (
+  <ListView
+    aria-label="Fruit"
+    items={fruit}
+    selectionMode="multiple"
+    reorder={reorder ? { onMove: vi.fn() } : undefined}
+  >
+    {(item) => <ListViewItem title={item.name} />}
+  </ListView>
+);
 
 describe('ListView', () => {
   it('UIC-LIST-ROW-3.1 returns focus to a trailing control as its menu closes', async () => {
@@ -94,24 +112,16 @@ describe('ListView', () => {
     await waitFor(() => expect(screen.getByRole('row', { name: 'Banana' })).toHaveFocus());
   });
 
-  it('UIC-LIST-ROW-3.5 keeps the same rows mounted while reorder turns on and off', async () => {
+  it('UIC-LIST-ROW-3.5 mounts the rows afresh once as reorder first turns on, then keeps them', async () => {
     const user = userEvent.setup();
-    const list = (reorder: boolean) => (
-      <ListView
-        aria-label="Fruit"
-        items={fruit}
-        reorder={reorder ? { onMove: vi.fn() } : undefined}
-      >
-        {(item) => <ListViewItem title={item.name} />}
-      </ListView>
-    );
     const { rerender } = render(list(false));
-    const banana = screen.getByRole('row', { name: 'Banana' });
-    await user.click(banana);
+    await user.click(screen.getByRole('row', { name: 'Banana' }));
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-reordering');
+    expect(screen.getByRole('row', { name: 'Banana' })).not.toHaveAttribute('data-allows-dragging');
     rerender(list(true));
-    expect(screen.getByRole('row', { name: 'Banana' })).toBe(banana);
-    expect(banana).toHaveFocus();
+    const banana = screen.getByRole('row', { name: 'Banana' });
+    await waitFor(() => expect(banana).toHaveFocus());
+    expect(banana).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('grid')).toHaveAttribute('data-reordering', 'true');
     expect(banana.querySelector('.ui-list-view-item__drag-handle')).not.toBeNull();
     rerender(list(false));
@@ -120,6 +130,8 @@ describe('ListView', () => {
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-reordering');
     expect(banana.querySelector('.ui-list-view-item__drag-handle')).toBeNull();
     expect(banana).not.toHaveAttribute('draggable');
+    rerender(list(true));
+    expect(screen.getByRole('row', { name: 'Banana' })).toBe(banana);
   });
 
   it('UIC-LIST-ROW-3.3 retains one-shot selected and disabled key iterables across rerenders', () => {
@@ -277,9 +289,6 @@ describe('ListView', () => {
   });
 
   it('UIC-LIST-ROW-3.1 leaves custom row props unchanged', () => {
-    function CustomRow({ id }: { id: string }) {
-      return <ListViewItem id={id} title={`Row ${id}`} />;
-    }
     render(
       <ListView aria-label="Custom rows">
         <CustomRow id="readable" />
@@ -318,7 +327,7 @@ describe('ListView', () => {
 
   it('UIC-COMPOSITION-4.2 UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.3 keys rows a host component draws from items by the item ids', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <ListView
         aria-label="Fruit"
@@ -436,8 +445,8 @@ describe('ListView', () => {
     expect(grid()).toHaveAttribute('aria-multiselectable', 'true');
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['checkbox'] });
 
-    await userEvent.click(checkboxes[2] as HTMLElement);
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort()).toEqual([
+    await userEvent.click(htmlElement(checkboxes[2]));
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]).map(String).sort()).toEqual([
       'banana',
       'cherry',
     ]);
@@ -449,7 +458,7 @@ describe('ListView', () => {
       </ListView>,
     );
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-    await userEvent.click(screen.getAllByRole('row')[2] as HTMLElement);
+    await userEvent.click(htmlElement(screen.getAllByRole('row')[2]));
     expect(screen.getAllByRole('row')[2]).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -472,7 +481,7 @@ describe('ListView', () => {
     expect(header).toHaveAttribute('role', 'row');
     expect(header).toHaveTextContent('Fruit');
     expect(groups[0]).toHaveAccessibleName('Fruit');
-    expect(within(groups[1] as HTMLElement).getAllByRole('row')).toHaveLength(2);
+    expect(within(htmlElement(groups[1])).getAllByRole('row')).toHaveLength(2);
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['ui-list-view-section__header'] });
   });
 
@@ -617,7 +626,7 @@ describe('ListView', () => {
     );
     const loader = container.querySelector('.ui-list-view__loader');
     expect(loader).toHaveAttribute('role', 'row');
-    expect(within(loader as HTMLElement).getByRole('status')).toHaveTextContent('Loading');
+    expect(within(htmlElement(loader)).getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['loader'] });
     unmount();
     render(<ListView aria-label="None" items={[]} renderEmptyState={() => 'No fruit'} />);

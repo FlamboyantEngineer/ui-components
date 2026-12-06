@@ -48,7 +48,6 @@ describe('Collection selection identity', () => {
   it('UIC-TREE-3.2 encodes a mutated caller selection without changing the original event object', () => {
     const primitive = new Set([toCollectionKey(1)]);
     const decoded = fromCollectionSelection(primitive);
-    if (decoded === 'all') throw new Error('Expected explicit keys');
     decoded.delete(1);
     decoded.add('1');
     expect(toCollectionSelection(decoded)).toEqual(new Set([toCollectionKey('1')]));

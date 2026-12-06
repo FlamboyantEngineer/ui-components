@@ -38,7 +38,7 @@ describe('Table picker controls', () => {
             { id: 'banana', name: 'Banana' },
           ]}
         />
-        <button>After table</button>
+        <button type="button">After table</button>
       </>,
     );
     const table = screen.getByRole('grid', { name: 'Fruit sizes' });

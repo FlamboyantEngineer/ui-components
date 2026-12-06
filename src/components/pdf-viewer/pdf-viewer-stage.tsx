@@ -32,14 +32,14 @@ interface PdfViewerStageProps<
   pagesRef: RefObject<HTMLDivElement | null>;
   menu: {
     controller: ContextMenuProps['controller'];
-    onContextMenu(event: MouseEvent<HTMLElement>): void;
+    onContextMenu: (event: MouseEvent<HTMLElement>) => void;
   };
   /** Reports a primary click on a page. */
-  onPageClick(event: MouseEvent<HTMLElement>): void;
+  onPageClick: (event: MouseEvent<HTMLElement>) => void;
   links: Pick<PdfLinks, 'linkService' | 'followDestination' | 'goToPage'>;
   isSidebarOpen: boolean;
-  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
-  onScrollerKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  onScrollerKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   renderOverlay?: ((page: PdfPageGeometry<V>) => ReactNode) | undefined;
   onPageError?: ((pageIndex: number, error: Error) => void) | undefined;
 }

@@ -2,9 +2,11 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { RelationColumns, type RelationColumnsProps } from './relation-columns.js';
 import type { RelationColumnsPath, RelationDirection } from './relation-columns-model.js';
 
@@ -13,28 +15,31 @@ interface Entry {
   title: string;
 }
 
-const entries: Record<string, Entry> = {
-  goal: { id: 'goal', title: 'Faster checkout' },
-  need: { id: 'need', title: 'Requirement 12' },
-  spec: { id: 'spec', title: 'Design 4' },
-  plan: { id: 'plan', title: 'Design 5' },
-  test: { id: 'test', title: 'Test 7' },
-};
-const links: Record<string, Partial<Record<RelationDirection, string[]>>> = {
-  goal: { downstream: ['need'] },
-  need: { upstream: ['goal'], downstream: ['spec', 'plan'] },
-  spec: { upstream: ['need'], downstream: ['test'] },
-  plan: { upstream: ['need'] },
-  test: { upstream: ['spec'] },
-};
+const entries = new Map<string, Entry>(
+  [
+    { id: 'goal', title: 'Faster checkout' },
+    { id: 'need', title: 'Requirement 12' },
+    { id: 'spec', title: 'Design 4' },
+    { id: 'plan', title: 'Design 5' },
+    { id: 'test', title: 'Test 7' },
+  ].map((item) => [item.id, item]),
+);
+const entryOf = (id: string) => requireDefined(entries.get(id));
+const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
+  ['goal', { downstream: ['need'] }],
+  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
+  ['spec', { upstream: ['need'], downstream: ['test'] }],
+  ['plan', { upstream: ['need'] }],
+  ['test', { upstream: ['spec'] }],
+]);
 const getRelated = (entry: Entry, direction: RelationDirection) =>
-  (links[entry.id]?.[direction] ?? []).map((id) => entries[id] as Entry);
+  (links.get(entry.id)?.[direction] ?? []).map((id) => entryOf(id));
 
 function Walk(props: Partial<RelationColumnsProps<Entry>>) {
   return (
     <RelationColumns
       aria-label="Trace"
-      item={entries.need as Entry}
+      item={entryOf('need')}
       getRelated={getRelated}
       getTextValue={(entry) => entry.title}
       {...props}
@@ -46,7 +51,7 @@ function Recentring({ onPathChange }: { onPathChange: (path: RelationColumnsPath
   const [key, setKey] = useState('need');
   return (
     <Walk
-      item={entries[key] as Entry}
+      item={entryOf(key)}
       onPathChange={onPathChange}
       onAction={(next: Key) => setKey(String(next))}
     />
@@ -54,12 +59,38 @@ function Recentring({ onPathChange }: { onPathChange: (path: RelationColumnsPath
 }
 
 const column = (name: string) => screen.getByRole('grid', { name });
+
+type Typed = { id: Key; title: string };
 const rowNames = (name: string) =>
   within(column(name))
     .queryAllByRole('row')
     .map((row) => row.querySelector('.ui-list-row-content__title')?.textContent ?? row.textContent);
 const crumbs = () =>
   [...document.querySelectorAll('.ui-relation-columns__path li')].map((crumb) => crumb.textContent);
+
+const walkTo = (downstream: string[]) => <Walk path={{ upstream: [], downstream }} />;
+
+const walkBesideButton = (downstream: string[]) => (
+  <>
+    <Walk path={{ upstream: [], downstream }} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
+const typedEntry = (id: Key): Typed => ({ id, title: `Item ${String(id)}` });
+
+const relatedTyped = (entry: Typed, direction: RelationDirection) =>
+  direction === 'downstream' && entry.id === 1 ? [typedEntry(2)] : [];
+
+const walkTyped = (id: Key) => (
+  <RelationColumns<Typed>
+    aria-label="Typed"
+    item={typedEntry(id)}
+    getRelated={relatedTyped}
+    getTextValue={(entry) => entry.title}
+    defaultPath={{ upstream: [], downstream: [2] }}
+  />
+);
 
 describe('RelationColumns', () => {
   it('UIC-RELATION-COLUMNS-1.4 names the trail by the caller labelling elements, or by its own name alone', () => {
@@ -124,13 +155,13 @@ describe('RelationColumns', () => {
       .closest('.ui-relation-columns__column')
       ?.querySelector('.ui-relation-columns__column-count');
     expect(header).toHaveTextContent('22 items');
-    const design = within(column('Downstream of Requirement 12')).getAllByRole(
-      'row',
-    )[0] as HTMLElement;
+    const design = htmlElement(
+      within(column('Downstream of Requirement 12')).getAllByRole('row')[0],
+    );
     expect(design.querySelector('.ui-relation-columns__item-count')).toHaveTextContent(
       '11 downstream',
     );
-    const goal = within(column('Upstream of Requirement 12')).getAllByRole('row')[0] as HTMLElement;
+    const goal = htmlElement(within(column('Upstream of Requirement 12')).getAllByRole('row')[0]);
     expect(goal.querySelector('.ui-relation-columns__item-count')).toHaveTextContent('00 upstream');
   });
 
@@ -181,10 +212,10 @@ describe('RelationColumns', () => {
     const deep = { upstream: [], downstream: ['spec', 'test'] };
     const { rerender } = render(<Walk defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12', 'Design 4', 'Test 7']);
-    const renamed = { ...(entries.need as Entry), title: 'Requirement 12b' };
+    const renamed = { ...entryOf('need'), title: 'Requirement 12b' };
     rerender(<Walk item={renamed} defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12b', 'Design 4', 'Test 7']);
-    rerender(<Walk item={entries.goal} defaultPath={deep} onPathChange={onPathChange} />);
+    rerender(<Walk item={entryOf('goal')} defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Faster checkout']);
     rerender(<Walk defaultPath={deep} onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12']);
@@ -193,35 +224,22 @@ describe('RelationColumns', () => {
       within(column('Downstream of Requirement 12')).getByRole('row', { name: /Design 5/ }),
     );
     expect(onPathChange).toHaveBeenLastCalledWith({ upstream: [], downstream: ['plan'] });
-    rerender(<Walk item={entries.goal} onPathChange={onPathChange} />);
+    rerender(<Walk item={entryOf('goal')} onPathChange={onPathChange} />);
     rerender(<Walk onPathChange={onPathChange} />);
     expect(crumbs()).toEqual(['Requirement 12']);
   });
 
   it('UIC-RELATION-COLUMNS-1.3 tells numeric and text item keys apart', () => {
-    type Typed = { id: Key; title: string };
-    const typed = (id: Key): Typed => ({ id, title: `Item ${String(id)}` });
-    const typedRelated = (entry: Typed, direction: RelationDirection) =>
-      direction === 'downstream' && entry.id === 1 ? [typed(2)] : [];
-    const walk = (id: Key) => (
-      <RelationColumns<Typed>
-        aria-label="Typed"
-        item={typed(id)}
-        getRelated={typedRelated}
-        getTextValue={(entry) => entry.title}
-        defaultPath={{ upstream: [], downstream: [2] }}
-      />
-    );
-    const { rerender } = render(walk(1));
+    const { rerender } = render(walkTyped(1));
     expect(crumbs()).toEqual(['Item 1', 'Item 2']);
-    rerender(walk('1'));
-    rerender(walk(1));
+    rerender(walkTyped('1'));
+    rerender(walkTyped(1));
     expect(crumbs()).toEqual(['Item 1']);
   });
 
   it('UIC-RELATION-COLUMNS-1.3 keeps a numeric NaN key in the path and as the current item', () => {
     const fruit = { id: 1, title: 'Fruit' };
-    const unknown = { id: NaN, title: 'Unknown' };
+    const unknown = { id: Number.NaN, title: 'Unknown' };
     const walk = (item: typeof fruit) => (
       <RelationColumns
         aria-label="Produce"
@@ -230,7 +248,7 @@ describe('RelationColumns', () => {
         getRelated={(entry, direction) =>
           entry.id === 1 && direction === 'downstream' ? [unknown] : []
         }
-        defaultPath={{ upstream: [], downstream: [NaN] }}
+        defaultPath={{ upstream: [], downstream: [Number.NaN] }}
       />
     );
     const { rerender, unmount } = render(walk(unknown));
@@ -244,7 +262,7 @@ describe('RelationColumns', () => {
   it('UIC-RELATION-COLUMNS-1.3 keeps a controlled path across a change of item', () => {
     const controlled = { upstream: [], downstream: ['plan'] };
     const { rerender } = render(<Walk path={controlled} />);
-    rerender(<Walk item={entries.goal} path={controlled} />);
+    rerender(<Walk item={entryOf('goal')} path={controlled} />);
     rerender(<Walk path={controlled} />);
     expect(crumbs()).toEqual(['Requirement 12', 'Design 5']);
   });
@@ -293,14 +311,13 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-2.1 moves focus to the deepest column left when the path shortens', () => {
-    const walk = (downstream: string[]) => <Walk path={{ upstream: [], downstream }} />;
-    const { rerender } = render(walk(['spec']));
+    const { rerender } = render(walkTo(['spec']));
     act(() =>
       within(column('Downstream of Design 4'))
         .getByRole('row', { name: /Test 7/ })
         .focus(),
     );
-    rerender(walk([]));
+    rerender(walkTo([]));
     expect(screen.queryByRole('grid', { name: 'Downstream of Design 4' })).not.toBeInTheDocument();
     expect(
       within(column('Downstream of Requirement 12')).getByRole('row', { name: /Design 4/ }),
@@ -308,20 +325,14 @@ describe('RelationColumns', () => {
   });
 
   it('UIC-RELATION-COLUMNS-2.1 leaves focus elsewhere when the path shortens', async () => {
-    const walk = (downstream: string[]) => (
-      <>
-        <Walk path={{ upstream: [], downstream }} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const { rerender } = render(walk(['spec']));
+    const { rerender } = render(walkBesideButton(['spec']));
     act(() =>
       within(column('Downstream of Design 4'))
         .getByRole('row', { name: /Test 7/ })
         .focus(),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
-    rerender(walk([]));
+    rerender(walkBesideButton([]));
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 

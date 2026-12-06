@@ -7,6 +7,7 @@ import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
+import { isElement } from '../../utils/is-element.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
@@ -239,8 +240,9 @@ export function ViewportSurface({
   const { selection, active, drag } = useViewportDrag(view, startMark);
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (isContextMenuKey(event)) {
-      const target = event.target as Element;
-      const value = target.closest('[data-coordinate]')?.getAttribute('data-coordinate');
+      const value = isElement(event.target)
+        ? event.target.closest('[data-coordinate]')?.getAttribute('data-coordinate')
+        : undefined;
       locate(
         event.target,
         value && startMark?.(event.target)?.axis !== 'y' ? Number(value) : middle,

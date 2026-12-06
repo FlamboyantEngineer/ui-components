@@ -1,6 +1,13 @@
 'use client';
 
-import { type JSX, type KeyboardEvent, type ReactNode, useContext, useMemo } from 'react';
+import {
+  type JSX,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useMemo,
+} from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
 import {
@@ -12,10 +19,12 @@ import {
   useSlottedContext,
 } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { type TabActions, TabActionsContext, TabsSharedContext } from './tab-actions.js';
 import { TabBar } from './tab-bar.js';
@@ -29,12 +38,7 @@ import {
   withTabActionEvents,
 } from './tab-list-parts.js';
 import { type TabMenuIcons, type TabMenuItems, TabMenuOverlay, useTabMenu } from './tab-menu.js';
-import {
-  createTabRename,
-  type TabNameValidate,
-  type TabRename,
-  TabRenameOverlay,
-} from './tab-rename.js';
+import { createTabRename, type TabNameValidate, TabRenameOverlay } from './tab-rename.js';
 import { createTabReorder, type TabMove, useTabReorderKeys } from './tab-reorder.js';
 
 export type { TabMenuAction, TabMenuIcons, TabMenuItems } from './tab-menu.js';
@@ -103,19 +107,23 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
 
 interface ListKeyOptions {
   state: TabListState<object> | null;
-  onRemove: TabsListProps['onRemove'];
-  rename: TabRename | null;
-  onReorderKey: ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
+  listRef: RefObject<HTMLElement | null>;
+  actions: Pick<ReturnType<typeof useTabActions>, 'onRemove' | 'rename' | 'reorder'>;
 }
 
 type ListKeyHandlers = Pick<JSX.IntrinsicElements['div'], 'onKeyDown' | 'onKeyDownCapture'>;
 
-/** Adds the list's keys to its element, which React Aria keeps its own keyboard handling on. */
+/**
+ * Adds the list's keys to its element, which React Aria keeps its own keyboard handling on. A
+ * list with neither keys nor actions keeps `render` as it is.
+ */
 function renderListKeys(
   render: TabsListProps['render'],
-  handlers: ListKeyHandlers,
-  hasActions = false,
+  keys: ListKeyHandlers | null,
+  hasActions: boolean,
 ): TabsListProps['render'] {
+  if (!keys && !hasActions) return render;
+  const handlers = keys ?? {};
   return (props, state) => {
     const merged = mergeProps(props, handlers);
     if (hasActions) {
@@ -127,17 +135,20 @@ function renderListKeys(
   };
 }
 
+const indicatorSelector = `.${hooks.slotClass('indicator')}`;
+
 /** Whether a key went to a tab, rather than to a field inside one. */
 function isTabKey(event: KeyboardEvent<HTMLElement>) {
-  return (event.target as Element).getAttribute('role') === 'tab';
+  return isElement(event.target) && event.target.getAttribute('role') === 'tab';
 }
 
 /**
  * The list's keys on its focused tab: Delete and Backspace remove it, F2 renames it and Alt+Arrow
  * moves it, each while the owner takes that action.
  */
-function useListKeys({ state, onRemove, rename, onReorderKey }: ListKeyOptions) {
+function useListKeys({ state, listRef, actions: { onRemove, rename, reorder } }: ListKeyOptions) {
   const { isDisabled } = useContext(TabsSharedContext);
+  const onReorderKey = useTabReorderKeys({ state, listRef, reorder });
   const focusedKey = () => {
     const key = state?.selectionManager.focusedKey ?? null;
     return key === null || isDisabled || state?.selectionManager.isDisabled(key) ? null : key;
@@ -293,23 +304,26 @@ export function TabsList({
   const shape = resolveTabListParts({ orientation, overflow, scrollButtons, showEdgeFades });
   const { isMenu, isStrip, hasButtons, hasFades, hasEdges } = shape;
   const [listRef, setListRef] = useForwardedRef(ref);
-  const { editingKey } = useContext(TabsSharedContext);
+  useIndicatorRelease(listRef, indicatorSelector);
   const parts = useTabListParts(state, renderAfterTab);
   const { menuMode, menu, scroll, elementRef, overflowing } = useTabListLayout(listRef, {
-    ...{ state, editingKey, parts, setListRef },
-    ...{ orientation, isMenu, isStrip },
+    state,
+    parts,
+    setListRef,
+    orientation,
+    isMenu,
+    isStrip,
   });
   const actions = useTabActions({
-    ...{ onRemove, onRename, validateName },
-    ...{ onReorder, onDuplicate, getMenuItems, menuIcons },
+    onRemove,
+    onRename,
+    validateName,
+    onReorder,
+    onDuplicate,
+    getMenuItems,
+    menuIcons,
   });
-  const onReorderKey = useTabReorderKeys({ state, listRef, reorder: actions.reorder });
-  const keys = useListKeys({
-    state,
-    onRemove: actions.onRemove,
-    rename: actions.rename,
-    onReorderKey,
-  });
+  const keys = useListKeys({ state, listRef, actions });
   // React Aria builds the collection from a hidden render of the list, which draws no parts.
   if (!state) return <TabListCollection {...rest} actions={actions} />;
 
@@ -323,9 +337,7 @@ export function TabsList({
     >
       <AriaTabList
         {...mergeProps(rest, { onScroll: hasEdges ? scroll.syncOverflow : undefined })}
-        render={
-          keys || parts ? renderListKeys(rest.render, keys ?? {}, Boolean(parts)) : rest.render
-        }
+        render={renderListKeys(rest.render, keys, Boolean(parts))}
         ref={elementRef}
         {...hooks.slot('list', { overflowing, variant }, className)}
       />
@@ -337,8 +349,7 @@ export function TabsList({
     <TabActionsContext value={actions}>
       {isMenu || hasEdges || onAdd ? (
         <TabBar
-          {...{ state, orientation, hasButtons, hasFades, menu, onAdd }}
-          scroll={scroll}
+          {...{ state, orientation, hasButtons, hasFades, menu, onAdd, scroll }}
           isMenu={menuMode}
           hasActions={Boolean(parts)}
         >
@@ -347,7 +358,7 @@ export function TabsList({
       ) : (
         list
       )}
-      <TabListStateSync state={state} />
+      <TabListStateSync state={state} listRef={listRef} />
       <TabRenameOverlay rename={actions.rename} state={state} listRef={listRef} />
       <TabMenuOverlay menu={actions.menu} state={state} />
     </TabActionsContext>

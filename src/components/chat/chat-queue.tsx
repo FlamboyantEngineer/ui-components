@@ -119,6 +119,7 @@ export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
           try {
             const result = onQueueChange(removals.without(next));
             if (isThenable(result))
+              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
               void Promise.resolve(result).catch((error: unknown) => {
                 if (!options.onSendError) throw error;
                 options.onSendError(error);

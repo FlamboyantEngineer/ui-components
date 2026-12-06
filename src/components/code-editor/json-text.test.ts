@@ -33,8 +33,8 @@ describe('tokenizeJson', () => {
   });
 
   it('UIC-CODE-EDITOR-8.2 keeps escaped quotes inside strings and covers unterminated text', () => {
-    const escaped = '"say \\"hi\\"" :';
-    expect(tokenizeJson(escaped)[0]).toEqual({ text: '"say \\"hi\\""', type: 'key' });
+    const escaped = String.raw`"say \"hi\"" :`;
+    expect(tokenizeJson(escaped)[0]).toEqual({ text: String.raw`"say \"hi\""`, type: 'key' });
     const open = '["unterminated';
     expect(tokenizeJson(open).map(({ text }) => text)).toEqual(['[', '"unterminated']);
     expect(tokenizeJson('')).toEqual([]);
@@ -65,7 +65,7 @@ describe('JSON parse checks', () => {
   });
 
   it("UIC-CODE-EDITOR-9.2 falls back to the parser's place when the grammar holds", () => {
-    const error = findJsonError('["a\\q"]');
+    const error = findJsonError(String.raw`["a\q"]`);
     expect(error).not.toBeNull();
     expect(error?.location === null || error?.location?.line === 1).toBe(true);
   });
@@ -101,12 +101,11 @@ describe('formatJson', () => {
     const source = '['.repeat(20_000) + '1' + ']'.repeat(20_000);
     expect(formatJson(source, 0)).toBe(source);
     expect(formatJson('{ "id" : 9007199254740993 }', 2)).toBe('{\n  "id": 9007199254740993\n}');
-    const sample =
-      '{"20":-0,"2":1e400,"r":1.0000000000000001,"a":1,"a":2,"__proto__":{"x":"\\u00e9\\\\"},"empty":[],"o":{}}';
+    const sample = String.raw`{"20":-0,"2":1e400,"r":1.0000000000000001,"a":1,"a":2,"__proto__":{"x":"\u00e9\\"},"empty":[],"o":{}}`;
     const layout = '{"20":0,"2":1,"r":1,"a":1,"b":2,"c":{"x":"y"},"empty":[],"o":{}}';
     for (const indent of [0, 2, 4, 20, -1, 1.5]) {
       const formatted = formatJson(sample, indent);
-      expect(formatted?.replace(/\s+/g, '')).toBe(sample);
+      expect(formatted?.replaceAll(/\s+/g, '')).toBe(sample);
       const shape = JSON.stringify(JSON.parse(layout), null, indent);
       expect(formatted?.split('\n').map((line) => line.length - line.trimStart().length)).toEqual(
         shape.split('\n').map((line) => line.length - line.trimStart().length),

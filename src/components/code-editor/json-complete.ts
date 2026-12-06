@@ -3,29 +3,30 @@
 
 import type {
   Completion,
+  CompletionContext,
   CompletionResult,
-  CompletionSource,
 } from '../completion-list/completion-list.js';
 import { findSubschema, type JsonSchema, listSchemaTypes } from './json-schema.js';
+import { parseJsonString } from './json-text.js';
 import { findJsonContext, type JsonCaretContext } from './json-tree.js';
 import { stringifyJsonValue } from './json-value.js';
 
 /** What a value of each type starts as when its key is inserted; `${…}` is the field to fill. */
-const valueTemplates: Readonly<Record<string, string>> = {
-  string: '"${}"',
-  number: '${0}',
-  integer: '${0}',
-  boolean: '${false}',
-  null: 'null',
-  object: '{${}}',
-  array: '[${}]',
-};
+const valueTemplates = new Map<string, string>([
+  ['string', '"${}"'],
+  ['number', '${0}'],
+  ['integer', '${0}'],
+  ['boolean', '${false}'],
+  ['null', 'null'],
+  ['object', '{${}}'],
+  ['array', '[${}]'],
+]);
 
 function readKey(text: string): string {
   try {
-    return JSON.parse(text) as string;
+    return parseJsonString(text);
   } catch {
-    return text.replace(/^"|"$/g, '');
+    return text.replaceAll(/^"|"$/g, '');
   }
 }
 
@@ -34,7 +35,7 @@ function describeTypes(schema: JsonSchema): string | undefined {
 }
 
 function escapeSnippet(text: string): string {
-  return text.replace(/[\\$}]/g, '\\$&');
+  return text.replaceAll(/[\\$}]/g, String.raw`\$&`);
 }
 
 function templateOf(schema: JsonSchema): string {
@@ -42,7 +43,7 @@ function templateOf(schema: JsonSchema): string {
   if (values?.length) return `\${${escapeSnippet(stringifyJsonValue(values[0]))}}`;
   if (schema.default !== undefined)
     return `\${${escapeSnippet(stringifyJsonValue(schema.default))}}`;
-  return valueTemplates[listSchemaTypes(schema)[0] ?? ''] ?? '${}';
+  return valueTemplates.get(listSchemaTypes(schema)[0] ?? '') ?? '${}';
 }
 
 function keyOptions(schema: JsonSchema, context: JsonCaretContext, rest: string): Completion[] {
@@ -80,12 +81,15 @@ function isWanted(context: JsonCaretContext, before: string, isExplicit: boolean
   return context.position === 'value' && before.trimEnd().endsWith(':');
 }
 
+/** A completion source that answers at once, as the JSON schema completions do. */
+type ImmediateCompletionSource = (context: CompletionContext) => CompletionResult | [];
+
 /**
  * A completion source for JSON text that follows `schema`: at a key, the properties the object
  * does not have yet (inserted with a starting value); at a value, the values the schema lists or
  * allows. It answers while a key or value is typed, after a colon, and on request.
  */
-export function createJsonCompletion(schema: JsonSchema): CompletionSource {
+export function createJsonCompletion(schema: JsonSchema): ImmediateCompletionSource {
   return ({ value, caret, isExplicit }): CompletionResult | [] => {
     const context = findJsonContext(value, caret);
     if (!context || !isWanted(context, value.slice(0, caret), isExplicit)) return [];

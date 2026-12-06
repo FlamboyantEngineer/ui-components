@@ -1,11 +1,13 @@
 'use client';
 
-import { type CSSProperties, memo } from 'react';
+import { type CSSProperties, memo, useCallback, useMemo } from 'react';
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { MatrixPosition } from './matrix-navigation.js';
 import type { MatrixColumnTracks } from './matrix-window.js';
@@ -30,6 +32,36 @@ export interface RelationMatrixRowContext {
   onCellPress: (position: MatrixPosition) => void;
   virtualized: boolean;
   rowHeight: number;
+}
+
+/**
+ * The context every row shares. It keeps its identity while focus moves and while a scroll keeps
+ * the same columns; a press goes to the latest `onCellPress`.
+ */
+export function useRowContext(
+  { columns: indices, tracks }: { columns: readonly number[]; tracks: MatrixColumnTracks },
+  options: Omit<RelationMatrixRowContext, 'indices' | 'tracks'>,
+): RelationMatrixRowContext {
+  const { columns, index, kinds, isActionable, virtualized, rowHeight } = options;
+  const latestPress = useLatest(options.onCellPress);
+  const onCellPress = useCallback(
+    (position: MatrixPosition) => latestPress.current(position),
+    [latestPress],
+  );
+  return useMemo(
+    () => ({
+      columns,
+      indices,
+      tracks,
+      index,
+      kinds,
+      isActionable,
+      onCellPress,
+      virtualized,
+      rowHeight,
+    }),
+    [columns, indices, tracks, index, kinds, isActionable, onCellPress, virtualized, rowHeight],
+  );
 }
 
 interface RelationMatrixRowProps {
@@ -136,7 +168,7 @@ export const RelationMatrixRow = memo(function RelationMatrixRow({
         <RelationCount count={count} slot="row-count" />
       </div>
       {indices.map((columnIndex) => {
-        const column = columns[columnIndex] as RelationMatrixItem;
+        const column = requireDefined(columns[columnIndex]);
         return (
           <RelationMatrixCell
             key={toKeyIdentity(column.id)}

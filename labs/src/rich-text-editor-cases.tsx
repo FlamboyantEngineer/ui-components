@@ -11,6 +11,7 @@ import {
   type RichTextBlockMarker,
   type RichTextDocument,
   RichTextEditor,
+  type RichTextNode,
   SelectionToolbar,
   serializeRichTextHtml,
   serializeRichTextText,
@@ -18,12 +19,12 @@ import {
 } from '../../src/components/rich-text-editor/index.js';
 import { StarGlyph } from '../../src/core/glyphs.js';
 
-const text = (value: string, marks?: RichTextDocument['marks']) => ({
-  type: 'text',
-  text: value,
-  ...(marks ? { marks } : {}),
-});
-const paragraph = (...content: ReturnType<typeof text>[]) => ({ type: 'paragraph', content });
+function text(value: string, marks?: RichTextNode['marks']): RichTextNode {
+  const node: RichTextNode = { type: 'text', text: value };
+  if (marks) node.marks = marks;
+  return node;
+}
+const paragraph = (...content: RichTextNode[]) => ({ type: 'paragraph', content });
 
 const recipe: RichTextDocument = {
   type: 'doc',
@@ -563,20 +564,20 @@ export function RequiredEditor() {
 const longLine =
   'Rows of plums, figs and quinces ripen in turn along the orchard wall, one week apart. ';
 /** Notes some rows carry, which the host's check below reports. */
-const rowNotes: Record<number, string> = {
-  120: ' Blight on the plums.',
-  481: ' Blight on the figs.',
-  482: ' Blight spreading to the quinces.',
-  750: ' Frost expected.',
-  990: ' Frost expected.',
-};
+const rowNotes = new Map<number, string>([
+  [120, ' Blight on the plums.'],
+  [481, ' Blight on the figs.'],
+  [482, ' Blight spreading to the quinces.'],
+  [750, ' Frost expected.'],
+  [990, ' Frost expected.'],
+]);
 
 /** A thousand paragraphs of about 200 characters each, a few with notes. */
 const longDocument: RichTextDocument = {
   type: 'doc',
   content: Array.from({ length: 1000 }, (_, index) =>
     paragraph(
-      text(`${index + 1}. ${longLine.repeat(3).slice(0, 195)}${rowNotes[index + 1] ?? ''}`),
+      text(`${index + 1}. ${longLine.repeat(3).slice(0, 195)}${rowNotes.get(index + 1) ?? ''}`),
     ),
   ),
 };

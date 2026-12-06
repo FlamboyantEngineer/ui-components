@@ -1,0 +1,48 @@
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
+import { CommandPalette, type CommandPaletteEntry } from './command-palette.js';
+
+function commands(count: number): CommandPaletteEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `c${index}`,
+    label: `Command ${index}`,
+  }));
+}
+
+function list() {
+  return within(screen.getByRole('dialog')).getByRole('menu');
+}
+
+describe('CommandPalette long lists', () => {
+  // A 560 by 320 list whose rows measure 32 pixels, as React Aria's virtualizer reads them. Which
+  // rows a virtualized list draws is checked in the browser (`e2e/command-palette.spec.ts`).
+  beforeEach(() => {
+    stubElementSize(560, 320);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(560);
+  });
+
+  it('UIC-COMMAND-PALETTE-2.9 virtualizes a page of more than 100 commands while the text narrows it', async () => {
+    const user = userEvent.setup();
+    render(<CommandPalette defaultOpen items={commands(150)} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    const menu = list();
+    await user.keyboard('Command 12');
+    // The same list narrows: Command 12 and 120 to 129 as a phrase, then Command 112 by its words.
+    expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    expect(list()).toBe(menu);
+    expect(within(menu).getAllByRole('menuitem')).toHaveLength(12);
+  });
+
+  it('UIC-COMMAND-PALETTE-2.9 renders every command at 100 or with virtualized={false}', () => {
+    const { unmount } = render(<CommandPalette defaultOpen items={commands(100)} />);
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('data-virtualized');
+    expect(within(list()).getAllByRole('menuitem')).toHaveLength(100);
+    unmount();
+    render(<CommandPalette defaultOpen items={commands(300)} virtualized={false} />);
+    expect(within(list()).getAllByRole('menuitem')).toHaveLength(300);
+  });
+});

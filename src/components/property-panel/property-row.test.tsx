@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PropertyRow } from './property-row.js';
 
@@ -21,7 +22,7 @@ describe('PropertyRow', () => {
         <input aria-label="Width value" />
       </PropertyRow>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-property-row');
     expect(Array.from(root.children, (child) => child.className)).toEqual([
       'ui-property-row__label',
@@ -29,7 +30,7 @@ describe('PropertyRow', () => {
       'ui-property-row__description',
       'ui-property-row__actions',
     ]);
-    const control = container.querySelector('.ui-property-row__control') as HTMLElement;
+    const control = htmlElement(container.querySelector('.ui-property-row__control'));
     expect(Array.from(control.children, (child) => child.className || child.tagName)).toEqual([
       'INPUT',
       'ui-property-row__unit',
@@ -47,7 +48,7 @@ describe('PropertyRow', () => {
         <span>Value</span>
       </PropertyRow>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.children).toHaveLength(2);
     expect(screen.getByText('Bold label').tagName).toBe('STRONG');
     expect(container.querySelector('.ui-property-row__unit, .ui-property-row__hint')).toBeNull();
@@ -59,7 +60,7 @@ describe('PropertyRow', () => {
         <input id="title-input" />
       </PropertyRow>,
     );
-    const label = document.getElementById('title-row-label') as HTMLElement;
+    const label = htmlElement(document.getElementById('title-row-label'));
     expect(label.tagName).toBe('LABEL');
     expect(label).toHaveAttribute('for', 'title-input');
     const input = screen.getByRole('textbox', { name: 'Title' });
@@ -74,7 +75,7 @@ describe('PropertyRow', () => {
         <input aria-label="Radius" />
       </PropertyRow>,
     );
-    const label = container.querySelector('.ui-property-row__label') as HTMLElement;
+    const label = htmlElement(container.querySelector('.ui-property-row__label'));
     expect(label.tagName).toBe('DIV');
     expect(label.id).toMatch(/-label$/);
     expect(screen.getByRole('group', { name: 'Corners' })).toHaveClass('ui-property-row__control');
@@ -86,7 +87,7 @@ describe('PropertyRow', () => {
         <textarea aria-label="Name value" />
       </PropertyRow>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-required', 'true');
     expect(root).toHaveAttribute('data-wide', 'true');
     expect(root).toHaveAttribute('data-overridden', 'true');

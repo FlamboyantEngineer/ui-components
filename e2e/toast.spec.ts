@@ -28,7 +28,9 @@ test.describe('Toast lab', () => {
     await expect(toast).not.toHaveAttribute('data-entering');
     const offsets = await toast.evaluate((node) => {
       const middle = (selector: string) => {
-        const box = (node.querySelector(selector) as Element).getBoundingClientRect();
+        const part = node.querySelector(selector);
+        if (!part) throw new Error(`The toast has no ${selector}.`);
+        const box = part.getBoundingClientRect();
         return box.top + box.height / 2;
       };
       const content = middle('.ui-toast__content');

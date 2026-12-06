@@ -162,8 +162,8 @@ const toolTrigger: MessageComposerTrigger = {
   character: '$',
   label: 'Tools',
   getCompletions: (query) =>
-    TOOLS.filter((tool) => tool.label.toLowerCase().includes(query.toLowerCase())).map(
-      ({ glyph, ...tool }) => ({ ...tool, icon: glyph }),
+    TOOLS.flatMap(({ glyph, ...tool }) =>
+      tool.label.toLowerCase().includes(query.toLowerCase()) ? [{ ...tool, icon: glyph }] : [],
     ),
   getIcon: (token) => TOOLS.find((tool) => tool.id === token.id)?.glyph,
 };
@@ -190,13 +190,19 @@ const fileTrigger: MessageComposerTrigger = {
             return;
           }
           resolve(
-            FILES.filter((path) => path.includes(query)).map((path) => ({
-              id: path,
-              label: path.split('/').at(-1) ?? path,
-              text: `#${path}`,
-              description: path,
-              icon: path.startsWith('photos') ? FolderGlyph : FileGlyph,
-            })),
+            FILES.flatMap((path) =>
+              path.includes(query)
+                ? [
+                    {
+                      id: path,
+                      label: path.split('/').at(-1) ?? path,
+                      text: `#${path}`,
+                      description: path,
+                      icon: path.startsWith('photos') ? FolderGlyph : FileGlyph,
+                    },
+                  ]
+                : [],
+            ),
           );
         },
         // Shorter queries answer later, so out-of-order answers happen while typing.

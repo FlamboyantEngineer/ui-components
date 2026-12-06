@@ -1,7 +1,8 @@
+import type { CallbackResult } from '../../core/props.js';
 // The registrations of one unsaved changes guard (specs/UNSAVED-CHANGES-GUARD.md).
 
 /** An action a registration runs when the reader saves or discards; a promise keeps it pending. */
-export type UnsavedChangesAction = () => void | Promise<unknown>;
+export type UnsavedChangesAction = () => CallbackResult;
 
 /** One registered source of changes, or a nested guard standing for its own sources. */
 export interface UnsavedChangesEntry {
@@ -29,20 +30,21 @@ export interface UnsavedChangesStore {
   /** Removes the registration under `key`, and only it. */
   delete(key: string): void;
   /** The same object until the summary changes. */
-  getSummary(): UnsavedChangesSummary;
-  subscribe(listener: () => void): () => void;
+  getSummary: () => UnsavedChangesSummary;
+  subscribe: (listener: () => void) => () => void;
   /**
    * Saves every dirty source, one after another; rejects with the first failure, or with an error
    * `isUnsavable` recognizes at a dirty source that cannot save.
    */
-  save(): Promise<void>;
+  save: () => Promise<void>;
   /** Discards every dirty source, one after another. */
-  discard(): Promise<void>;
+  discard: () => Promise<void>;
 }
 
 const unsavable = Symbol('unsavable');
 
 /** Whether Save stopped at a dirty source without `onSave`; nothing after it ran. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any thrown value may be asked about; only the marked ones match.
 export function isUnsavable(error: unknown): boolean {
   return error instanceof Error && error.cause === unsavable;
 }
@@ -81,7 +83,7 @@ function isSameSummary(a: UnsavedChangesSummary, b: UnsavedChangesSummary): bool
  */
 async function runInTurn(
   entries: ReadonlyMap<string, UnsavedChangesEntry>,
-  run: (entry: UnsavedChangesEntry) => void | Promise<unknown>,
+  run: (entry: UnsavedChangesEntry) => CallbackResult,
 ) {
   const done = new Set<string>();
   for (;;) {

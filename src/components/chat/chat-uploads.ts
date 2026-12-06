@@ -36,6 +36,7 @@ function startUpload(engine: ChatEngineContext, id: string, file: File) {
       isSettled = true;
       patchAttachment(engine, id, { ...data, id, status: 'complete', progress: undefined });
     },
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
     (error: unknown) => {
       if (!isCurrent()) return;
       isSettled = true;

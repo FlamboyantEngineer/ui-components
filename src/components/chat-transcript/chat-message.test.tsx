@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { entriesOf } from '../../../test/records.js';
 import { ChatMessage, type ChatMessageDelivery } from './chat-message.js';
 
 const getNow = () => new Date('2026-04-20T10:30:00');
@@ -88,11 +90,11 @@ describe('ChatMessage name, presence and grouping', () => {
           time={time}
           getNow={getNow}
           groupPosition="middle"
-          actions={<button>Copy</button>}
+          actions={<button type="button">Copy</button>}
         >
           Two crates were cold.
         </ChatMessage>
-        <button>After</button>
+        <button type="button">After</button>
       </>,
     );
     const message = messageElement(container);
@@ -111,6 +113,9 @@ describe('ChatMessage name, presence and grouping', () => {
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT');
   });
 });
+
+const footer = (message: HTMLElement | undefined) =>
+  message?.querySelector('.ui-chat-message__footer');
 
 describe('ChatMessage avatar, name and background', () => {
   it('UIC-CHAT-TRANSCRIPT-2.13 hides the avatar and the name while keeping the message named', () => {
@@ -239,8 +244,6 @@ describe('ChatMessage avatar, name and background', () => {
       </>,
     );
     const [timeOnly, marked, collapsed] = screen.getAllByRole('article');
-    const footer = (message: HTMLElement | undefined) =>
-      message?.querySelector('.ui-chat-message__footer');
     expect(footer(timeOnly)).toHaveAttribute('data-time-only', 'true');
     expect(footer(marked)).not.toHaveAttribute('data-time-only');
     expect(timeOnly).not.toHaveAttribute('data-collapse-footer-time');
@@ -351,9 +354,9 @@ describe('ChatMessage status, delivery and errors', () => {
       read: ['Read', 'eye'],
       failed: ['Not sent', 'error'],
     };
-    for (const [delivery, [label, glyph]] of Object.entries(labels)) {
+    for (const [delivery, [label, glyph]] of entriesOf(labels)) {
       const { container, unmount } = render(
-        <ChatMessage origin="sent" delivery={delivery as ChatMessageDelivery}>
+        <ChatMessage origin="sent" delivery={delivery}>
           On my way.
         </ChatMessage>,
       );
@@ -380,7 +383,7 @@ describe('ChatMessage status, delivery and errors', () => {
       </ChatMessage>,
     );
     const footer = container.querySelector<HTMLElement>('.ui-chat-message__footer');
-    await user.click(within(footer as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await user.click(within(htmlElement(footer)).getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['retry'] });
   });
@@ -396,7 +399,7 @@ describe('ChatMessage status, delivery and errors', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The network dropped.');
     const error = container.querySelector<HTMLElement>('.ui-chat-message__error');
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1);
-    await user.click(within(error as HTMLElement).getByRole('button', { name: 'Retry' }));
+    await user.click(within(htmlElement(error)).getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     const { container: plain } = render(<ChatMessage error="No reply came back.">Hi</ChatMessage>);
     expect(plain.querySelector('.ui-chat-message__error')).toHaveTextContent('No reply came back.');
@@ -426,7 +429,7 @@ describe('ChatMessage markers, quote and slots', () => {
         quote={{ authorName: 'Ana Lopez', excerpt: 'Lunch?' }}
         reactions={<span>👍 2</span>}
         readers={<span>Seen by Ana</span>}
-        actions={<button>Copy</button>}
+        actions={<button type="button">Copy</button>}
       >
         The secret plan.
       </ChatMessage>,
@@ -478,7 +481,7 @@ describe('ChatMessage markers, quote and slots', () => {
       <ChatMessage
         reactions={<span>👍 2</span>}
         readers={<span>Seen by Ana</span>}
-        actions={<button>Copy</button>}
+        actions={<button type="button">Copy</button>}
       >
         Done.
       </ChatMessage>,
@@ -497,7 +500,7 @@ describe('ChatMessage markers, quote and slots', () => {
       'ui-bubble__content',
       'ui-chat-message__actions',
     ]);
-    expect(within(bubble as HTMLElement).getByRole('button', { name: 'Copy' })).toBeVisible();
+    expect(within(htmlElement(bubble)).getByRole('button', { name: 'Copy' })).toBeVisible();
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT', { slots: ['reactions', 'readers'] });
     const { container: bare } = render(<ChatMessage>Done.</ChatMessage>);
     expect(bare.querySelector('.ui-chat-message__reactions')).toBeNull();
@@ -505,22 +508,23 @@ describe('ChatMessage markers, quote and slots', () => {
   });
 });
 
+const caretOf = (props: Parameters<typeof ChatMessage>[0]) => {
+  const { container, unmount } = render(
+    <ChatMessage author={maria} time={time} getNow={getNow} {...props}>
+      Saturday suits
+    </ChatMessage>,
+  );
+  const message = messageElement(container);
+  const result = {
+    caret: message.hasAttribute('data-streaming-caret'),
+    busy: message.getAttribute('aria-busy'),
+  };
+  unmount();
+  return result;
+};
+
 describe('ChatMessage streaming caret', () => {
   it('UIC-CHAT-TRANSCRIPT-2.13 publishes the caret only when asked, on a received message that streams', () => {
-    const caretOf = (props: Parameters<typeof ChatMessage>[0]) => {
-      const { container, unmount } = render(
-        <ChatMessage author={maria} time={time} getNow={getNow} {...props}>
-          Saturday suits
-        </ChatMessage>,
-      );
-      const message = messageElement(container);
-      const result = {
-        caret: message.hasAttribute('data-streaming-caret'),
-        busy: message.getAttribute('aria-busy'),
-      };
-      unmount();
-      return result;
-    };
     expect(caretOf({ status: 'streaming' })).toEqual({ caret: false, busy: 'true' });
     expect(caretOf({ status: 'streaming', streamingCaret: true })).toEqual({
       caret: true,

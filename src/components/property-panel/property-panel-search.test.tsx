@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { PropertyPanel, PropertyRow, PropertySection } from './property-panel.js';
@@ -23,7 +24,7 @@ function Fruit(props: Partial<Parameters<typeof PropertyPanel>[0]>) {
 }
 
 function rowOf(text: string) {
-  return screen.getByText(text).closest('.ui-property-row') as HTMLElement;
+  return htmlElement(screen.getByText(text).closest('.ui-property-row'));
 }
 
 /** The row whose label reads `label`, whatever marks split its text. */
@@ -39,8 +40,8 @@ describe('PropertyPanel', () => {
     const { container } = render(<Fruit />);
     const panel = screen.getByRole('region', { name: 'Fruit Settings' });
     expect(panel).toHaveClass('ui-property-panel');
-    const header = panel.querySelector('.ui-property-panel__header') as HTMLElement;
-    const search = header.querySelector('.ui-property-panel__search') as HTMLElement;
+    const header = htmlElement(panel.querySelector('.ui-property-panel__header'));
+    const search = htmlElement(header.querySelector('.ui-property-panel__search'));
     expect(search).toHaveClass('ui-search-field');
     expect(search).toHaveAttribute('data-empty', 'true');
     const input = within(header).getByRole('searchbox', { name: 'Filter fruit settings' });
@@ -99,7 +100,7 @@ describe('PropertyPanel', () => {
     const { container } = render(
       <Fruit className="caller" id="fruit" data-probe="filter" labelLayout="inline" />,
     );
-    const panel = container.firstElementChild as HTMLElement;
+    const panel = htmlElement(container.firstElementChild);
     expect(panel).toHaveClass('ui-property-panel', 'caller');
     expect(panel).toHaveAttribute('id', 'fruit');
     expect(panel).toHaveAttribute('data-probe', 'filter');
@@ -169,11 +170,12 @@ it('UIC-PROPERTY-PANEL-5.4 supports a host-owned query without drawing a built-i
 
 it('UIC-PROPERTY-PANEL-5.4 keeps its rows mounted while search comes and goes', async () => {
   const user = userEvent.setup();
-  const onMount = vi.fn();
+  const onMount = vi.fn<() => void>();
   function Draft() {
     useState(() => onMount());
     return <input aria-label="Note" />;
   }
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Draft, a component local to this test (a JSX use the rule does not count)
   function Toggle() {
     const [searchable, setSearchable] = useState(false);
     return (

@@ -85,7 +85,7 @@ it('UIC-INPUT-GROUP-2.1 leaves bare Enter as a newline with a coarse pointer', a
 
 it('UIC-INPUT-GROUP-2.2 sends once while a promise is pending and keeps later edits', async () => {
   const user = userEvent.setup();
-  let accept: () => void = () => undefined;
+  let accept!: () => void;
   const submission = new Promise<void>((resolve) => {
     accept = resolve;
   });

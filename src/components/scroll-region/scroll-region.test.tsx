@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -149,6 +151,25 @@ function table(): ReactNode {
   );
 }
 
+/** A viewport with these scroll metrics, laid out in `direction`. */
+function element(scrollLeft: number, direction: string) {
+  const node = document.createElement('div');
+  node.style.direction = direction;
+  Object.defineProperties(node, {
+    scrollTop: { value: 0 },
+    scrollLeft: { value: scrollLeft },
+    scrollWidth: { value: 300 },
+    clientWidth: { value: 100 },
+    scrollHeight: { value: 50 },
+    clientHeight: { value: 50 },
+  });
+  return node;
+}
+
+const region = () => (
+  <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />
+);
+
 describe('ScrollRegion', () => {
   it('UIC-SCROLL-REGION-1.1 frames a viewport that takes native props while the root takes hooks', () => {
     const ref = createRef<HTMLDivElement>();
@@ -189,7 +210,7 @@ describe('ScrollRegion', () => {
       </ScrollRegion>,
     );
     expect(requireDefined(container.firstElementChild).firstElementChild).toBe(viewport);
-    expect((container.firstElementChild as HTMLElement).hidden).toBe(true);
+    expect(htmlElement(container.firstElementChild).hidden).toBe(true);
   });
 
   it('UIC-SCROLL-REGION-1.2 publishes its axis, scroll chaining, scrollbar mode, containment and grid', () => {
@@ -270,9 +291,7 @@ describe('ScrollRegion', () => {
     expect(vertical.style.top).toBe('0px');
     expect(vertical.style.height).toBe('26.666666666666668px');
     expect(thumb('region', 'horizontal')).toBeNull();
-    expect((root as HTMLElement).style.getPropertyValue('--ui-scroll-region-header-size')).toBe(
-      '0px',
-    );
+    expect(htmlElement(root).style.getPropertyValue('--ui-scroll-region-header-size')).toBe('0px');
     expectHooksMatchSpec(container, 'SCROLL-REGION', { slots: ['viewport', 'track', 'thumb'] });
   });
 
@@ -319,7 +338,7 @@ describe('ScrollRegion', () => {
       });
       vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockImplementation(
         function (this: HTMLTableSectionElement) {
-          return { height: this.rows.length * 20 } as DOMRect;
+          return boxRect({ height: this.rows.length * 20 });
         },
       );
       const nativeTable = (
@@ -345,7 +364,7 @@ describe('ScrollRegion', () => {
       await screen.findByRole('columnheader', { name: 'City' });
       flushFrames();
       flushFrames();
-      const root = requireDefined(container.firstElementChild) as HTMLElement;
+      const root = htmlElement(requireDefined(container.firstElementChild));
       const measuredHeader = () => root.style.getPropertyValue('--ui-scroll-region-header-size');
       expect(measuredHeader()).toBe(grouped ? '40px' : '20px');
       expect(thumb('catalog')).toHaveAttribute('aria-valuemax', '200');
@@ -379,9 +398,11 @@ describe('ScrollRegion', () => {
       clientWidth: 120,
       scrollWidth: 120,
     });
-    vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      height: 20,
-    } as DOMRect);
+    vi.spyOn(HTMLTableSectionElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      boxRect({
+        height: 20,
+      }),
+    );
     const { container } = render(
       <UiProvider messages={{ scrollVertically: 'Faire défiler' }}>
         <ScrollRegion id="first" scrollbar="overlay" scrollbarInset="header">
@@ -396,7 +417,7 @@ describe('ScrollRegion', () => {
     flushFrames();
     const first = requireDefined(document.getElementById('first'));
     const second = requireDefined(document.getElementById('second'));
-    const firstRoot = container.children[0] as HTMLElement;
+    const firstRoot = htmlElement(container.children[0]);
     expect(firstRoot.style.getPropertyValue('--ui-scroll-region-header-size')).toBe('20px');
     const vertical = requireDefined(thumb('first'));
     expect(vertical).toHaveAccessibleName('Faire défiler');
@@ -491,6 +512,7 @@ describe('ScrollRegion', () => {
     flushFrames();
     const viewport = requireDefined(document.getElementById('region'));
     trackScrollTop(viewport);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the fake takes the options form, the only one the code calls
     viewport.scrollBy = vi.fn(({ top = 0 }: ScrollToOptions) => {
       viewport.scrollTop += top;
     }) as typeof viewport.scrollBy;
@@ -572,13 +594,13 @@ describe('ScrollRegion', () => {
       </ScrollRegion>,
     );
     const viewport = requireDefined(document.getElementById('region'));
-    viewport.getBoundingClientRect = () => ({ top: 50, bottom: 450, height: 400 }) as DOMRect;
+    viewport.getBoundingClientRect = () => boxRect({ top: 50, bottom: 450, height: 400 });
     screen.getByText('Three rows').getBoundingClientRect = () =>
-      ({ top: 50, bottom: 200, height: 150 }) as DOMRect;
+      boxRect({ top: 50, bottom: 200, height: 150 });
     fireEvent.scroll(viewport);
     flushFrames();
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(thumb('region', 'horizontal')).not.toBeNull();
     expect(thumb('region')).toBeNull();
     expect(root.style.getPropertyValue('--ui-scroll-region-content-lift')).toBe('250px');
@@ -715,7 +737,7 @@ describe('ScrollRegion', () => {
     const markers = [{ top: 500, height: 10, color: 'red', priority: 0 }];
     const { container, rerender } = render(<ScrollRegion id="notes" overview={markers} />);
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('notes'));
     expect(root).toHaveAttribute('data-overview', 'true');
     const image = root.style.getPropertyValue('--ui-scroll-region-overview-image');
@@ -763,12 +785,9 @@ describe('ScrollRegion', () => {
         },
       }),
     );
-    const region = () => (
-      <ScrollRegion id="inline" overview={[{ top: 500, height: 10, color: 'red', priority: 0 }]} />
-    );
     const { container, rerender } = render(region());
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const image = root.style.getPropertyValue('--ui-scroll-region-overview-image');
     const before = reads;
     for (let index = 0; index < 5; index += 1) rerender(region());
@@ -806,7 +825,7 @@ describe('ScrollRegion', () => {
     );
     flushFrames();
     flushFrames();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overview', 'true');
     expect(root.style.getPropertyValue('--ui-scroll-region-overview-image')).toContain('blue');
     const layer = requireDefined(
@@ -831,7 +850,7 @@ describe('ScrollRegion', () => {
     const { container } = render(<ScrollRegion id="notes" overviewLayers={layers} />);
     flushFrames();
     expect(
-      (container.firstElementChild as HTMLElement).style.getPropertyValue(
+      htmlElement(container.firstElementChild).style.getPropertyValue(
         '--ui-scroll-region-overview-image',
       ),
     ).toContain('color-mix(in srgb, red 50%, blue) 0% 2%');
@@ -971,12 +990,20 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-2.8 keeps a leaving track mounted through its exit animation', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    let finish = () => {};
+    let finish!: () => void;
     let animate = false;
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
       value: () =>
-        animate ? [{ finished: new Promise<void>((resolve) => (finish = resolve)) }] : [],
+        animate
+          ? [
+              {
+                finished: new Promise<void>((resolve) => {
+                  finish = resolve;
+                }),
+              },
+            ]
+          : [],
     });
     try {
       viewports.set('feed', {
@@ -1052,7 +1079,7 @@ describe('ScrollRegion', () => {
     trackScrollTop(viewport);
     const track = requireDefined(container.querySelector<HTMLElement>('.ui-scroll-region__track'));
     const vertical = requireDefined(thumb('long'));
-    vertical.getBoundingClientRect = () => ({ top: 40, left: 0, bottom: 60 }) as DOMRect;
+    vertical.getBoundingClientRect = () => boxRect({ top: 40, left: 0, bottom: 60 });
     const press = (target: HTMLElement, clientY: number, keys = '[MouseLeft]') =>
       user.pointer({ keys, target, coords: { clientY } });
     await press(track, 90);
@@ -1076,7 +1103,7 @@ describe('ScrollRegion', () => {
       scrollWidth: 120,
     });
     const { container, rerender } = render(<ScrollRegion id="edges">Rows</ScrollRegion>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('edges'));
     trackScrollTop(viewport);
     expect(root).not.toHaveAttribute('data-overflow-y-start');
@@ -1104,7 +1131,7 @@ describe('ScrollRegion', () => {
 
   it('UIC-SCROLL-REGION-4.6 asks for edge fades by default on a scrolling region', () => {
     const { container, rerender } = render(<ScrollRegion showEdgeFades={false}>Rows</ScrollRegion>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).not.toHaveAttribute('data-edge-fades');
     rerender(<ScrollRegion>Rows</ScrollRegion>);
     expect(root).toHaveAttribute('data-edge-fades', 'true');
@@ -1127,7 +1154,7 @@ describe('ScrollRegion', () => {
     });
     try {
       const { container } = render(<ScrollRegion id="folded">Rows</ScrollRegion>);
-      const root = container.firstElementChild as HTMLElement;
+      const root = htmlElement(container.firstElementChild);
       expect(root).not.toHaveAttribute('data-overflow-y-end');
       isDrawn = true;
       resizeAll();
@@ -1139,16 +1166,6 @@ describe('ScrollRegion', () => {
   });
 
   it('UIC-SCROLL-REGION-4.1 measures horizontal edges from the inline start', () => {
-    const element = (scrollLeft: number, direction: string) =>
-      ({
-        scrollTop: 0,
-        scrollLeft,
-        scrollWidth: 300,
-        clientWidth: 100,
-        scrollHeight: 50,
-        clientHeight: 50,
-        ownerDocument: { defaultView: { getComputedStyle: () => ({ direction }) } },
-      }) as unknown as HTMLElement;
     expect(readScrollEdges(element(50, 'ltr'))).toEqual({
       yStart: 0,
       yEnd: 0,
@@ -1305,7 +1322,7 @@ describe('ScrollRegion', () => {
         </div>
       </ScrollRegion>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const viewport = requireDefined(document.getElementById('log'));
     trackScrollTop(viewport);
     resizeAll();

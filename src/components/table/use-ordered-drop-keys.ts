@@ -29,6 +29,7 @@ function createOrderedDelegate<T>(
  */
 export function useOrderedDropKeys<H extends object>(hooks: H): H {
   return useMemo(() => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hooks come from useDragAndDrop, which returns DragAndDropHooks
     const given = hooks as DragAndDropHooks<unknown>;
     const { useDroppableCollection } = given;
     if (!useDroppableCollection) return hooks;
@@ -46,6 +47,7 @@ export function useOrderedDropKeys<H extends object>(hooks: H): H {
         return useDroppableCollection({ ...props, keyboardDelegate }, state, ref);
       },
     };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the copy keeps every hook and wraps one, so it has the given hooks' type
     return ordered as H;
   }, [hooks]);
 }

@@ -86,6 +86,7 @@ export function PortalContainerProvider({
   // Any element, an iframe's body too, or `null`, which React Aria renders nothing into. No realm's
   // `HTMLElement` is assumed or even read, so the server, where it does not exist, renders this too.
   return (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria types the container as HTMLElement but renders into any element; checking would read a realm's HTMLElement (see above).
     <AriaPortalProvider getContainer={() => container as HTMLElement | null}>
       {provided}
     </AriaPortalProvider>

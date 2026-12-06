@@ -4,6 +4,7 @@ import type { RefObject } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount } from '../../utils/count.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { TruncationTooltip } from '../tooltip/tooltip.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -21,7 +22,8 @@ interface RelationMatrixHeaderProps {
   indices: readonly number[];
   tracks: MatrixColumnTracks;
   index: RelationMatrixIndex;
-  rowsLabel: string;
+  /** Names the row headers' column; defaults to the `relationItems` string. */
+  rowsLabel: string | undefined;
   focus: MatrixPosition;
   /** Whether focus is in the grid, which marks the focused cell's column header current. */
   isFocusWithin: boolean;
@@ -61,6 +63,7 @@ export function RelationMatrixHeader({
   focus,
   isFocusWithin,
 }: RelationMatrixHeaderProps) {
+  const strings = useUiStrings();
   return (
     <div
       ref={headerRef}
@@ -83,10 +86,10 @@ export function RelationMatrixHeader({
         {...hooks.slot('corner')}
         style={{ position: 'sticky', insetInlineStart: 0, zIndex: 1, gridColumn: 1 }}
       >
-        {rowsLabel}
+        {rowsLabel ?? strings.relationItems}
       </div>
       {indices.map((columnIndex) => {
-        const column = columns[columnIndex] as RelationMatrixItem;
+        const column = requireDefined(columns[columnIndex]);
         const count = index.countColumn(column.id);
         const isFocused = focus.row === -1 && focus.column === columnIndex;
         const isCurrent = isFocusWithin && focus.column === columnIndex;

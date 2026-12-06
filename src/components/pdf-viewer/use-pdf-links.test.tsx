@@ -12,13 +12,13 @@ import {
 } from '../../../test/pdf-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
-const links: Record<number, TestLink[]> = {
+const links = {
   0: [
     { rect: [46, 388, 202, 404], dest: 'markets' },
     { rect: [46, 366, 205, 382], url: 'https://example.com/' },
     { rect: [46, 344, 205, 360], action: 'NextPage' },
   ],
-};
+} satisfies Record<number, TestLink[]>;
 
 describe('PdfViewer links', () => {
   afterEach(() => {

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -49,6 +50,8 @@ function Controlled(
     />
   );
 }
+
+const bar = (value: FilterCondition[]) => <FilterBar fields={fields} value={value} />;
 
 describe('FilterBar', () => {
   it('UIC-FILTER-BAR-2.1 UIC-FILTER-BAR-4.1 reads each condition on a chip in a named group', () => {
@@ -120,7 +123,6 @@ describe('FilterBar', () => {
 
   it('UIC-FILTER-BAR-2.2 keeps the editor closed when the host replaces the open condition', async () => {
     const user = userEvent.setup();
-    const bar = (value: FilterCondition[]) => <FilterBar fields={fields} value={value} />;
     const { rerender } = render(bar([genre, pages]));
     await user.click(screen.getByRole('button', { name: 'Pages is at least' }));
     await screen.findByRole('dialog', { name: 'Pages' });
@@ -222,7 +224,7 @@ describe('FilterBar', () => {
     const search = bar.firstElementChild;
     expect(search).toHaveClass('ui-filter-bar__search');
     expect(
-      within(search as HTMLElement).getByRole('searchbox', { name: 'Search books' }),
+      within(htmlElement(search)).getByRole('searchbox', { name: 'Search books' }),
     ).toBeInTheDocument();
     expectHooksMatchSpec(document.body, 'FILTER-BAR', {
       slots: ['search', 'add'],

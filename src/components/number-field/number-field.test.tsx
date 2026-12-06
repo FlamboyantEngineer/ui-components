@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -97,7 +98,7 @@ describe('NumberField', () => {
           expect(screen.getByRole(role, { name: 'Count' })).toHaveValue('');
           expect(root(container)).not.toHaveAttribute('data-filled');
           expect(root(container)).toHaveAttribute('data-validation', 'invalid');
-          const form = screen.getByRole('form', { name: 'Order' }) as HTMLFormElement;
+          const form = elementOf(screen.getByRole('form', { name: 'Order' }), 'HTMLFormElement');
           expect(new FormData(form).getAll('count').filter(Boolean)).toEqual([]);
           unmount();
         }
@@ -267,11 +268,11 @@ describe('NumberField', () => {
   });
 
   it.each([
-    { value: 113620.68, step: 0.01 },
-    { value: 5000000.01, step: 0.01 },
-    { value: 999999.99, step: 0.01 },
+    { value: 113_620.68, step: 0.01 },
+    { value: 5_000_000.01, step: 0.01 },
+    { value: 999_999.99, step: 0.01 },
     { value: 0.7, step: 0.2, minValue: 0.1 },
-    { value: 9007199254740990, step: 5 },
+    { value: 9_007_199_254_740_990, step: 5 },
   ])('UIC-NUMBER-FIELD-2.2 takes $value as on the step of $step', ({ value, ...rules }) => {
     const { container } = render(<NumberField label="Amount" defaultValue={value} {...rules} />);
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
@@ -280,7 +281,7 @@ describe('NumberField', () => {
 
   it('UIC-NUMBER-FIELD-2.2 reports a large value off the step', () => {
     const { container } = render(
-      <NumberField label="Amount" defaultValue={113620.685} step={0.01} />,
+      <NumberField label="Amount" defaultValue={113_620.685} step={0.01} />,
     );
     expect(message(container)).toBe('Enter a value in steps of 0.01.');
   });
@@ -628,7 +629,7 @@ describe('NumberField', () => {
     render(
       <NumberField
         label="Count"
-        defaultValue={4503599627370496}
+        defaultValue={4_503_599_627_370_496}
         step={1}
         onChange={onChange}
         onCommit={onCommit}
@@ -675,7 +676,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     const input = screen.getByRole('textbox');
     // Two notches before a render still make two steps.
     expect(fireEvent.wheel(scrubber, { deltaY: -100 })).toBe(false);
@@ -743,7 +744,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     expect(scrubber).toHaveAttribute('aria-hidden', 'true');
     expect(scrubber.querySelector('[data-glyph="scrub"]')).not.toBeNull();
     const input = screen.getByRole('textbox');
@@ -777,7 +778,7 @@ describe('NumberField', () => {
       const onCommit = vi.fn();
       const props = { label: 'Weight', defaultValue: 4, showScrubber: true, onChange, onCommit };
       const { container, rerender } = render(<NumberField {...props} />);
-      const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+      const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
       const input = screen.getByRole('textbox');
       await user.pointer([
         { keys: '[MouseLeft>]', target: scrubber, coords: { clientX: 100 } },
@@ -814,7 +815,7 @@ describe('NumberField', () => {
         onCommit={onCommit}
       />,
     );
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     const input = screen.getByRole('textbox');
     pointer('pointerDown', scrubber, 100);
     pointer('pointerMove', scrubber, 112);
@@ -839,7 +840,7 @@ describe('NumberField', () => {
     const onCommit = vi.fn();
     const props = { label: 'Weight', showScrubber: true, onChange, onCommit };
     const { container, rerender } = render(<NumberField {...props} value={4} />);
-    const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
     pointer('pointerDown', scrubber, 100);
     pointer('pointerMove', scrubber, 104);
     expect(onChange).toHaveBeenLastCalledWith(5);
@@ -862,7 +863,7 @@ describe('NumberField', () => {
       const onCommit = vi.fn();
       const props = { label: 'Weight', showScrubber: true, onChange, onCommit };
       const { container, rerender } = render(<NumberField {...props} value={10} />);
-      const scrubber = container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+      const scrubber = htmlElement(container.querySelector('.ui-number-field__scrubber'));
       pointer('pointerDown', scrubber, 100);
       pointer('pointerMove', scrubber, 112);
       expect(onChange).toHaveBeenLastCalledWith(13);
@@ -887,7 +888,7 @@ describe('NumberField', () => {
         />
       </UiProvider>,
     );
-    const scrubber = () => container.querySelector('.ui-number-field__scrubber') as HTMLElement;
+    const scrubber = () => htmlElement(container.querySelector('.ui-number-field__scrubber'));
     await user.pointer([
       { keys: '[MouseLeft>]', target: scrubber(), coords: { clientX: 100 } },
       { coords: { clientX: 92 } },

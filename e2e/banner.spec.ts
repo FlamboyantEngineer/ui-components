@@ -161,8 +161,11 @@ test.describe('Banner lab', () => {
     // Measure every part in one frame, after the enter animation, so the banner cannot move between reads.
     await expect(banner).not.toHaveAttribute('data-entering');
     const { height, offsets } = await banner.evaluate((node) => {
-      const box = (selector: string) =>
-        (node.querySelector(selector) as Element).getBoundingClientRect();
+      const box = (selector: string) => {
+        const part = node.querySelector(selector);
+        if (!part) throw new Error(`The banner has no ${selector}.`);
+        return part.getBoundingClientRect();
+      };
       const content = box('.ui-banner__content');
       const middle = content.top + content.height / 2;
       return {

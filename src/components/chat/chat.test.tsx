@@ -9,6 +9,7 @@ import {
   message,
   renderChat,
 } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { collectImports, collectPackages } from '../../../test/module-imports.js';
@@ -61,6 +62,44 @@ function askingReply(question: string, labels: [string, string]): ChatMessageDat
   };
 }
 
+const toggle = () => screen.queryByRole('button', { name: 'Thought for 4 s' });
+
+const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
+  {
+    type: 'reasoning',
+    id: 'plan',
+    text: 'Trains first.',
+    status: 'complete',
+    durationMs: 1000,
+  },
+  {
+    type: 'tool-call',
+    id: 'trains',
+    name: 'search_trains',
+    label: 'Search trains',
+    status: 'succeeded',
+    durationMs: 1000,
+  },
+  {
+    type: 'tool-call',
+    id: 'hotels',
+    name: 'search_hotels',
+    label: 'Search hotels',
+    status: hotels,
+    error: hotels === 'failed' ? 'The hotel service timed out.' : undefined,
+  },
+];
+
+const group = () => within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
+
+const error = () => within(article('w1')).getByText('The hotel service timed out.');
+
+const indicator = () => htmlElement(document.querySelector('.ui-chat__typing'));
+
+const line = () => article('r').querySelector('.ui-chat__status');
+
+const hotels = () => within(article('w1')).getByRole('button', { name: /^Search hotels/ });
+
 describe('Chat', () => {
   it('UIC-CHAT-1.1 ships from its own entry point and stays out of the package root', () => {
     const root = [...collectImports(join(process.cwd(), 'src/index.ts'))];
@@ -85,7 +124,7 @@ describe('Chat', () => {
       queue: [{ id: 'q1', text: 'And lunch?' }],
       onQueueChange: () => undefined,
     });
-    const root = container.querySelector('.ui-chat') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat'));
     expect(root).toHaveAttribute('id', 'team');
     expect(root).toHaveClass('caller');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -113,8 +152,8 @@ describe('Chat', () => {
   it("UIC-CHAT-1.9 draws the caller's disclaimer last, under the composer and outside the feed", () => {
     const note = 'AI can make mistakes. Check important information.';
     const { container } = renderChat({ ...assistantChat, disclaimer: note });
-    const root = container.querySelector('.ui-chat') as HTMLElement;
-    const last = root.lastElementChild as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat'));
+    const last = htmlElement(root.lastElementChild);
     expect(last).toHaveClass('ui-chat__disclaimer');
     expect(last).toHaveTextContent(note);
     expect(last.previousElementSibling).toHaveClass('ui-chat__compose');
@@ -149,7 +188,7 @@ describe('Chat', () => {
       emptyState: 'Ask anything',
       disclaimer: <a href="#terms">How answers are made</a>,
     });
-    const disclaimer = container.querySelector('.ui-chat__disclaimer') as HTMLElement;
+    const disclaimer = htmlElement(container.querySelector('.ui-chat__disclaimer'));
     expect(within(disclaimer).getByRole('link', { name: 'How answers are made' })).toBeVisible();
   });
 
@@ -202,6 +241,7 @@ describe('Chat', () => {
   it('UIC-CHAT-1.5 awaits answers through onAnswerQuestion and keeps cards to their conversation', async () => {
     const accepted = new Promise<void>(() => {});
     const onAnswerQuestion = vi
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       .fn<(id: string, answers: unknown) => Promise<void>>()
       .mockRejectedValueOnce(new Error('The helper is offline.'))
       .mockReturnValueOnce(accepted)
@@ -242,8 +282,7 @@ describe('Chat', () => {
       ],
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [thought] });
-    const toggle = () => screen.queryByRole('button', { name: 'Thought for 4 s' });
-    await user.click(toggle() as HTMLElement);
+    await user.click(htmlElement(toggle()));
     expect(toggle()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [] });
     expect(toggle()).toBeNull();
@@ -252,31 +291,6 @@ describe('Chat', () => {
   });
 
   it('UIC-CHAT-1.5 UIC-CHAT-29.4 keeps a failed call a collapsed row as the final answer arrives', async () => {
-    const steps = (hotels: 'running' | 'failed'): ChatPart[] => [
-      {
-        type: 'reasoning',
-        id: 'plan',
-        text: 'Trains first.',
-        status: 'complete',
-        durationMs: 1000,
-      },
-      {
-        type: 'tool-call',
-        id: 'trains',
-        name: 'search_trains',
-        label: 'Search trains',
-        status: 'succeeded',
-        durationMs: 1000,
-      },
-      {
-        type: 'tool-call',
-        id: 'hotels',
-        name: 'search_hotels',
-        label: 'Search hotels',
-        status: hotels,
-        error: hotels === 'failed' ? 'The hotel service timed out.' : undefined,
-      },
-    ];
     const running = {
       ...message('w1', 'helper'),
       status: 'streaming' as const,
@@ -288,10 +302,6 @@ describe('Chat', () => {
       parts: [...steps('failed'), { type: 'text', text: 'Take the 8:05; no hotel answered.' }],
     };
     const { user, rerenderWith } = renderChat({ ...assistantChat, messages: [running] });
-    const group = () =>
-      within(article('w1')).getByRole('button', { name: /^(Working…|Used tools)$/ });
-    const hotels = () => within(article('w1')).getByRole('button', { name: /^Search hotels/ });
-    const error = () => within(article('w1')).getByText('The hotel service timed out.');
     expect(group()).toHaveAccessibleName('Working…');
     expect(group()).toHaveAttribute('aria-expanded', 'true');
     rerenderWith({ ...assistantChat, messages: [final] });
@@ -345,7 +355,7 @@ describe('Chat', () => {
       isLoadingOlder: true,
       virtualized: true,
     });
-    const transcript = container.querySelector('.ui-chat__transcript') as HTMLElement;
+    const transcript = htmlElement(container.querySelector('.ui-chat__transcript'));
     expect(container.querySelector('.ui-chat-transcript__spacer')).toBeNull();
     expect(transcript).toHaveAttribute('data-virtualized', 'true');
     expect(transcript).toHaveAttribute('data-presentation', 'framed');
@@ -359,7 +369,6 @@ describe('Chat', () => {
 
   it('UIC-CHAT-4.1 shows who is typing, also while the assistant thinks', () => {
     const { rerenderWith } = renderChat({ typingIds: ['ana', 'sam'] });
-    const indicator = () => document.querySelector('.ui-chat__typing') as HTMLElement;
     expect(indicator()).toHaveTextContent('Ana Lopez is typing…');
     expect(indicator()).not.toHaveAttribute('data-variant');
     const thinking = { ...message('r', 'helper'), parts: [], status: 'streaming' as const };
@@ -370,7 +379,6 @@ describe('Chat', () => {
   it('UIC-CHAT-4.2 shows the assistant thinking inside its reply until the text streams in', () => {
     const thinking: ChatMessageData = { ...message('r', 'helper'), parts: [], status: 'streaming' };
     const { rerenderWith } = renderChat({ ...assistantChat, messages: [thinking] });
-    const line = () => article('r').querySelector('.ui-chat__status');
     expect(line()).toHaveClass('ui-chat-status-line');
     expect(line()).toHaveTextContent('Thinking…');
     expect(line()?.querySelector('.ui-chat-status-line__spinner')).not.toBeNull();
@@ -407,7 +415,6 @@ describe('Chat', () => {
       thinkingUntil: 'content',
       expandsActivity: false,
     });
-    const line = () => article('r').querySelector('.ui-chat__status');
     expect(line()).toBeNull();
     expect(screen.getByRole('button', { name: 'Thinking…' })).toHaveAttribute(
       'aria-expanded',
@@ -451,7 +458,7 @@ describe('Chat', () => {
       typingIds: ['ben'],
       headerActions: <button type="button">Mute</button>,
     });
-    const header = container.querySelector('.ui-chat-header') as HTMLElement;
+    const header = htmlElement(container.querySelector('.ui-chat-header'));
     expect(header.querySelector('.ui-chat-header__status')).toHaveTextContent(
       'Ben Carter is typing…',
     );

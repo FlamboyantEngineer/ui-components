@@ -39,6 +39,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function advanceFrames(count: number) {
+  for (let frame = 0; frame < count; frame += 1) {
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+  }
+}
+
+const rowNamed = (name: string) => screen.getByRole('row', { name });
+
+function renderLists() {
+  render(
+    <div>
+      <div role="grid" aria-label="Source">
+        <div role="row" tabIndex={-1} aria-label="Moved" />
+        <div role="row" tabIndex={-1} aria-label="Sibling" />
+      </div>
+      <div role="grid" aria-label="Destination">
+        <div role="row" tabIndex={-1} aria-label="Arrived" />
+        <div role="row" tabIndex={-1} aria-label="Neighbour" />
+      </div>
+      <button type="button">Handle</button>
+      <div role="dialog" aria-label="Details">
+        <button type="button">Close</button>
+      </div>
+    </div>,
+  );
+  return { row: rowNamed, arrived: rowNamed('Arrived') };
+}
 describe('useFocusRequest', () => {
   it('UIC-STEP-LIST-EDITOR-4.2 focuses the requested element after the render that draws it', () => {
     render(<Editor />);
@@ -154,10 +183,12 @@ describe('useFocusRequest', () => {
   });
 
   it('UIC-STEP-LIST-EDITOR-4.2 uses the focused element document for frames and user cancellation', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = requireDefined(frame.contentDocument);
     const view = requireDefined(frame.contentWindow);
-    const input = owner.body.appendChild(owner.createElement('input'));
+    const input = owner.createElement('input');
+    owner.body.append(input);
     const requestFrame = vi.fn(() => 0);
     const cancelFrame = vi.fn();
     Object.defineProperty(view, 'requestAnimationFrame', { value: requestFrame });
@@ -194,37 +225,7 @@ describe('useFocusRequest', () => {
     expect(deepActive()).toBe(input);
     expect(focus).toHaveBeenCalledOnce();
   });
-
   describe('ownership after the target takes focus', () => {
-    function advanceFrames(count: number) {
-      for (let frame = 0; frame < count; frame += 1) {
-        act(() => {
-          vi.advanceTimersToNextFrame();
-        });
-      }
-    }
-
-    function renderLists() {
-      render(
-        <div>
-          <div role="grid" aria-label="Source">
-            <div role="row" tabIndex={-1} aria-label="Moved" />
-            <div role="row" tabIndex={-1} aria-label="Sibling" />
-          </div>
-          <div role="grid" aria-label="Destination">
-            <div role="row" tabIndex={-1} aria-label="Arrived" />
-            <div role="row" tabIndex={-1} aria-label="Neighbour" />
-          </div>
-          <button type="button">Handle</button>
-          <div role="dialog" aria-label="Details">
-            <button type="button">Close</button>
-          </div>
-        </div>,
-      );
-      const row = (name: string) => screen.getByRole('row', { name });
-      return { row, arrived: row('Arrived') };
-    }
-
     it('UIC-STEP-LIST-EDITOR-4.2 yields to the application focusing another control', () => {
       vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
       const { row, arrived } = renderLists();

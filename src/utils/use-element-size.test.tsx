@@ -1,6 +1,8 @@
 import { act, createElement, type ReactElement, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { appendElement, htmlElement } from '../../test/elements.js';
+import { resizeEntry } from '../../test/observers.js';
 import { requireDefined } from './require-defined.js';
 import { type ElementSize, type ElementSizeOptions, useElementSize } from './use-element-size.js';
 
@@ -9,7 +11,7 @@ interface Size {
   height: number;
 }
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   readonly targets: Array<{ element: Element; options: ResizeObserverOptions | undefined }> = [];
   disconnected = false;
@@ -32,14 +34,7 @@ class FakeObserver {
     element = requireDefined(this.targets[0]).element,
     border: Size = { width: content.width + 4, height: content.height + 4 },
   ): void {
-    const entry = {
-      target: element,
-      contentRect: { width: content.width, height: content.height },
-      borderBoxSize: [{ inlineSize: border.width, blockSize: border.height }],
-      contentBoxSize: [{ inlineSize: content.width, blockSize: content.height }],
-      devicePixelContentBoxSize: [],
-    } as unknown as ResizeObserverEntry;
-    this.callback([entry], this as unknown as ResizeObserver);
+    this.callback([resizeEntry(element, content, border)], this);
   }
 }
 
@@ -76,9 +71,11 @@ function installFrames(view: Window): Frames {
 
 // Saved as values and written back: the fakes are written through the window's own setters, which
 // a restored property descriptor would not undo for the files that run after this one.
-const saved = ['ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame'].map(
-  (key) => [key, (window as unknown as Record<string, unknown>)[key]] as const,
-);
+const saved = new Map<string, object | undefined>([
+  ['ResizeObserver', window.ResizeObserver],
+  ['requestAnimationFrame', window.requestAnimationFrame],
+  ['cancelAnimationFrame', window.cancelAnimationFrame],
+]);
 const roots: Root[] = [];
 const sizes: Array<ElementSize | null> = [];
 let frames: Frames;
@@ -87,7 +84,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   FakeObserver.instances = [];
   sizes.length = 0;
-  (window as unknown as Record<string, unknown>).ResizeObserver = FakeObserver;
+  window.ResizeObserver = FakeObserver;
   frames = installFrames(window);
 });
 
@@ -125,7 +122,7 @@ async function render(root: Root, options?: ElementSizeOptions): Promise<void> {
 
 async function mount(
   options?: ElementSizeOptions,
-  container: HTMLElement = document.body.appendChild(document.createElement('div')),
+  container: HTMLElement = appendElement(document.body, 'div'),
 ): Promise<Root> {
   const root = createRoot(container);
   roots.push(root);
@@ -133,7 +130,7 @@ async function mount(
   return root;
 }
 
-const latest = () => sizes[sizes.length - 1] ?? null;
+const latest = () => sizes.at(-1) ?? null;
 
 test('UIC-MEASUREMENT-2.1 is null until measured, applies the first report at once and coalesces later ones per frame', async () => {
   await mount();
@@ -171,7 +168,8 @@ test('UIC-MEASUREMENT-2.2 measures the border box, the client box or the parent'
   await act(async () => border.report({ width: 100, height: 20 }));
   expect(latest()).toEqual({ width: 104, height: 24 });
 
-  const container = document.body.appendChild(document.createElement('div'));
+  const container = document.createElement('div');
+  document.body.append(container);
   await mount({ box: 'client', parent: true }, container);
   const client = requireDefined(FakeObserver.instances[1]);
   const row = requireDefined(container.querySelector<HTMLElement>('[data-row="true"]'));
@@ -200,7 +198,7 @@ test('UIC-MEASUREMENT-2.2 measures the scrollbar-free box, which a scrollbar lea
   await mount({ box: 'scrollbar-free' });
   const border = requireDefined(FakeObserver.instances[0]);
   const content = requireDefined(FakeObserver.instances[1]);
-  const element = requireDefined(border.targets[0]).element as HTMLElement;
+  const element = htmlElement(requireDefined(border.targets[0]).element);
   expect(border.targets[0]?.options).toEqual({ box: 'border-box' });
   expect(content.targets).toEqual([{ element, options: { box: 'content-box' } }]);
   Object.assign(element.style, {
@@ -253,15 +251,16 @@ test('UIC-MEASUREMENT-2.3 is null while disabled or unsupported, and stopping ca
 });
 
 test('UIC-MEASUREMENT-2.4 measures iframe content with the iframe window observer and frames', async () => {
-  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
   const frameWindow = requireDefined(iframe.contentWindow);
   const frameDocument = requireDefined(iframe.contentDocument);
   class FrameObserver extends FakeObserver {}
-  (frameWindow as unknown as Record<string, unknown>).ResizeObserver = FrameObserver;
+  Object.assign(frameWindow, { ResizeObserver: FrameObserver });
   const innerFrames = installFrames(frameWindow);
   Reflect.deleteProperty(window, 'ResizeObserver');
 
-  await mount(undefined, frameDocument.body.appendChild(frameDocument.createElement('div')));
+  await mount(undefined, appendElement(frameDocument.body, 'div'));
   const observer = requireDefined(FakeObserver.instances[0]);
   expect(observer).toBeInstanceOf(FrameObserver);
   await act(async () => {
@@ -288,13 +287,13 @@ test('UIC-MEASUREMENT-2.2 switching from the client to the border box rereads th
   expect(latest()).toEqual({ width: 104, height: 24 });
 });
 
+function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  sizes.push(useElementSize(element));
+  return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
+}
 test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts and reset when replaced', async () => {
-  function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
-    const [element, setElement] = useState<HTMLDivElement | null>(null);
-    sizes.push(useElementSize(element));
-    return elementKey === null ? null : createElement('div', { ref: setElement, key: elementKey });
-  }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>
     commit(root, createElement(Panel, { elementKey }));
@@ -323,16 +322,17 @@ test('UIC-MEASUREMENT-2.5 an element held in state is measured when it mounts an
   expect(observer.disconnected).toBe(true);
 });
 
+function LateRefPanel({ elementKey }: { elementKey: string | null }): ReactElement | null {
+  const ref = useRef<HTMLDivElement>(null);
+  sizes.push(useElementSize(ref));
+  return elementKey === null ? null : <div ref={ref} key={elementKey} />;
+}
+
 test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or replaces the last', async () => {
-  function Panel({ elementKey }: { elementKey: string | null }): ReactElement | null {
-    const ref = useRef<HTMLDivElement>(null);
-    sizes.push(useElementSize(ref));
-    return elementKey === null ? null : <div ref={ref} key={elementKey} />;
-  }
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   const renderPanel = (elementKey: string | null) =>
-    commit(root, createElement(Panel, { elementKey }));
+    commit(root, createElement(LateRefPanel, { elementKey }));
 
   await renderPanel(null);
   expect(FakeObserver.instances).toHaveLength(0);
@@ -355,23 +355,31 @@ test('UIC-MEASUREMENT-2.5 follows a stable ref to an element that mounts late or
   expect(observer.disconnected).toBe(true);
 });
 
+function StatePanel({
+  visible,
+  rowKey,
+}: {
+  visible: boolean;
+  rowKey: string;
+}): ReactElement | null {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  sizes.push(useElementSize(element, { parent: true, box: 'border-box' }));
+  return visible
+    ? createElement(
+        'section',
+        { key: rowKey, 'data-row': rowKey },
+        createElement('div', { ref: setElement }),
+      )
+    : null;
+}
+
 test('UIC-MEASUREMENT-2.5 follows the parent of an element held in state and keeps the object across commits', async () => {
-  function Panel({ visible, rowKey }: { visible: boolean; rowKey: string }): ReactElement | null {
-    const [element, setElement] = useState<HTMLDivElement | null>(null);
-    sizes.push(useElementSize(element, { parent: true, box: 'border-box' }));
-    return visible
-      ? createElement(
-          'section',
-          { key: rowKey, 'data-row': rowKey },
-          createElement('div', { ref: setElement }),
-        )
-      : null;
-  }
-  const host = document.body.appendChild(document.createElement('div'));
+  const host = document.createElement('div');
+  document.body.append(host);
   const root = createRoot(host);
   roots.push(root);
   const renderPanel = (visible: boolean, rowKey = 'first') =>
-    commit(root, createElement(Panel, { visible, rowKey }));
+    commit(root, createElement(StatePanel, { visible, rowKey }));
 
   await renderPanel(true);
   const observer = requireDefined(FakeObserver.instances[0]);

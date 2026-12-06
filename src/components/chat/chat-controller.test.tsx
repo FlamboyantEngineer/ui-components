@@ -10,7 +10,6 @@ import {
 import { requireDefined } from '../../utils/require-defined.js';
 import { ChatMessage, ChatTranscript } from '../chat-transcript/chat-transcript.js';
 import {
-  type ChatSendContext,
   type ChatSendFunction,
   type ChatStreamEvent,
   useChatController,
@@ -18,6 +17,17 @@ import {
 import { ChatToolCall } from './chat-tool-call.js';
 
 afterEach(() => vi.useRealTimers());
+
+const silent: ChatSendFunction = () => {
+  // oxlint-disable-next-line quality/no-known-value-widening -- the sender throws a value that is not an Error on purpose
+  const thrown: unknown = 'nope';
+  throw thrown;
+};
+
+const failing: ChatSendFunction = async function* () {
+  yield { type: 'text-delta', text: 'Sure' };
+  throw new Error('Network down.');
+};
 
 describe('useChatController runs', () => {
   it('UIC-CHAT-12.5 admits pending follow-ups directly to the queue without a transient transcript message', () => {
@@ -85,8 +95,10 @@ describe('useChatController runs', () => {
   it.each(['resolves', 'throws'])(
     'UIC-CHAT-12.1 completes the reply at finish while the stream cleanup %s later',
     async (cleanupOutcome) => {
-      let endCleanup: () => void = () => {};
-      const cleanup = new Promise<void>((resolve) => (endCleanup = resolve));
+      let endCleanup!: () => void;
+      const cleanup = new Promise<void>((resolve) => {
+        endCleanup = resolve;
+      });
       const finished: string[] = [];
       // A stream whose cleanup (`return`, as a generator's finally runs it) takes time, then
       // settles or fails.
@@ -181,19 +193,10 @@ describe('useChatController runs', () => {
   });
 
   it('UIC-CHAT-12.4 marks the reply failed when send throws', async () => {
-    const failing: ChatSendFunction = async function* () {
-      yield { type: 'text-delta', text: 'Sure' };
-      throw new Error('Network down.');
-    };
     const { result } = renderController({ send: failing });
     act(() => result.current.send('Plan dinner'));
     await settle();
     expect(result.current.messages[1]).toMatchObject({ status: 'error', error: 'Network down.' });
-
-    const silent: ChatSendFunction = () => {
-      const thrown: unknown = 'nope';
-      throw thrown;
-    };
     const view = renderController({ send: silent });
     act(() => view.result.current.send('Plan dinner'));
     await settle();
@@ -380,22 +383,22 @@ describe('useChatController runs', () => {
   });
 
   it('UIC-CHAT-12.7 times reasoning and tool calls the stream leaves untimed, by the provider clock', async () => {
-    let now = 1_000;
+    let now = 1000;
     // The provider clock times them, and dates the messages.
     const { result, at } = renderController({}, () => new Date(now));
     act(() => result.current.send('Plan dinner'));
     expect(result.current.messages.map((message) => message.createdAt)).toEqual([
-      new Date(1_000).toISOString(),
-      new Date(1_000).toISOString(),
+      new Date(1000).toISOString(),
+      new Date(1000).toISOString(),
     ]);
     await push(at(), { type: 'reasoning-delta', id: 'r1', text: 'Hmm' });
-    now = 3_500;
+    now = 3500;
     await push(at(), { type: 'tool-call', id: 'call-1', name: 'search_recipes' });
-    now = 4_700;
+    now = 4700;
     await push(at(), { type: 'tool-result', id: 'call-1', result: [] }, { type: 'finish' });
     expect(result.current.messages[1]?.parts).toMatchObject([
-      { type: 'reasoning', status: 'complete', durationMs: 2_500 },
-      { type: 'tool-call', status: 'succeeded', durationMs: 1_200 },
+      { type: 'reasoning', status: 'complete', durationMs: 2500 },
+      { type: 'tool-call', status: 'succeeded', durationMs: 1200 },
     ]);
   });
 
@@ -406,6 +409,45 @@ describe('useChatController runs', () => {
     expect(at().context.signal.aborted).toBe(true);
   });
 });
+
+const agent: ChatSendFunction = async function* (_messages, { waitFor }) {
+  yield { type: 'tool-call', id: 'call-1', name: 'delete_draft', label: 'Delete the draft' };
+  yield { type: 'approval-request', id: 'call-1', await: true };
+  const response = await waitFor('call-1');
+  yield {
+    type: 'text-delta',
+    text: `The reader chose ${response.type === 'approval' ? response.decision : ''}.`,
+  };
+  yield { type: 'finish' };
+};
+
+function Conversation() {
+  const { props } = useChatController({
+    send: agent,
+    currentUserId: 'ana',
+    assistantId: 'helper',
+  });
+  return (
+    <>
+      <ChatTranscript>
+        {props.messages.map((message) => (
+          <ChatMessage key={message.id} id={message.id} status={message.status}>
+            {message.parts.map((part, index) =>
+              part.type === 'tool-call' ? (
+                <ChatToolCall key={part.id} {...part} onApprove={() => props.onApprove(part.id)} />
+              ) : part.type === 'text' ? (
+                <p key={index}>{part.text}</p>
+              ) : null,
+            )}
+          </ChatMessage>
+        ))}
+      </ChatTranscript>
+      <button type="button" onClick={() => props.onSend('Clean up my drafts')}>
+        Send
+      </button>
+    </>
+  );
+}
 
 describe('useChatController props', () => {
   it('UIC-CHAT-15.1 hands a chat everything it needs, with stable callbacks', () => {
@@ -467,8 +509,10 @@ describe('useChatController props', () => {
   });
 
   it('UIC-CHAT-15.3 resets the conversation, dropping the old reply and its queue', async () => {
-    let finish = () => {};
-    const gate = new Promise<void>((resolve) => (finish = resolve));
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     const send = vi.fn<ChatSendFunction>(async function* () {
       // A host stream that ignores its signal and finishes late.
       await gate;
@@ -478,7 +522,7 @@ describe('useChatController props', () => {
     const { result } = renderController({ send });
     act(() => result.current.send('First'));
     act(() => result.current.send('Queued follow-up'));
-    const [[, context]] = send.mock.calls as unknown as [[unknown, ChatSendContext]];
+    const [, context] = requireDefined(send.mock.calls[0]);
     const conversation = [textMessage('b1', 'ana', 'Another conversation')];
     act(() => result.current.resetConversation(conversation));
     expect(context.signal.aborted).toBe(true);
@@ -538,47 +582,6 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.1 drives a rendered approval through the props', async () => {
     const user = userEvent.setup();
-    const agent: ChatSendFunction = async function* (_messages, { waitFor }) {
-      yield { type: 'tool-call', id: 'call-1', name: 'delete_draft', label: 'Delete the draft' };
-      yield { type: 'approval-request', id: 'call-1', await: true };
-      const response = await waitFor('call-1');
-      yield {
-        type: 'text-delta',
-        text: `The reader chose ${response.type === 'approval' ? response.decision : ''}.`,
-      };
-      yield { type: 'finish' };
-    };
-    function Conversation() {
-      const { props } = useChatController({
-        send: agent,
-        currentUserId: 'ana',
-        assistantId: 'helper',
-      });
-      return (
-        <>
-          <ChatTranscript>
-            {props.messages.map((message) => (
-              <ChatMessage key={message.id} id={message.id} status={message.status}>
-                {message.parts.map((part, index) =>
-                  part.type === 'tool-call' ? (
-                    <ChatToolCall
-                      key={part.id}
-                      {...part}
-                      onApprove={() => props.onApprove(part.id)}
-                    />
-                  ) : part.type === 'text' ? (
-                    <p key={index}>{part.text}</p>
-                  ) : null,
-                )}
-              </ChatMessage>
-            ))}
-          </ChatTranscript>
-          <button type="button" onClick={() => props.onSend('Clean up my drafts')}>
-            Send
-          </button>
-        </>
-      );
-    }
     render(<Conversation />);
     await user.click(screen.getByRole('button', { name: 'Send' }));
     const approval = await screen.findByRole('group', { name: 'Allow “Delete the draft”?' });

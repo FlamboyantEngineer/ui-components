@@ -16,6 +16,16 @@ const ids = (segments: ReturnType<typeof layoutWeek>['segments']) =>
 
 const rounded = (value: number) => Math.round(value * 1000) / 1000;
 
+const at = (blocks: ReturnType<typeof layoutDay>) =>
+  blocks.map((block) => [block.placed.event.id, block.placed.isPreview, block.left, block.width]);
+
+const event = (id: string, start: string, end: string): CalendarViewEvent => ({
+  id,
+  title: id,
+  start: `2026-11-01T${start}`,
+  end: `2026-11-01T${end}`,
+});
+
 describe('calendar layout', () => {
   it('UIC-CALENDAR-VIEW-1.7 packs one day of bars, an event past it spanning the day alone', () => {
     const placed = readEvents(
@@ -214,13 +224,6 @@ describe('calendar layout', () => {
     expect(ids(dragging.segments)).toEqual(ids(week.segments));
     expect(dragging.laneCount).toBe(week.laneCount);
     expect(ids(dragging.previews)).toEqual([['trip', 2, 3, 0]]);
-    const at = (blocks: ReturnType<typeof layoutDay>) =>
-      blocks.map((block) => [
-        block.placed.event.id,
-        block.placed.isPreview,
-        block.left,
-        block.width,
-      ]);
     const options = { timeZone: 'UTC', minMinutes: 0 };
     const blocks = layoutDay(day('2026-03-18'), [...settled, ...preview(review)], options);
     expect(at(blocks)).toEqual([
@@ -286,12 +289,6 @@ describe('calendar layout', () => {
 
   it('UIC-CALENDAR-VIEW-2.5 packs the passes of a repeated hour by their place on the ruler', () => {
     const timeZone = 'America/New_York';
-    const event = (id: string, start: string, end: string): CalendarViewEvent => ({
-      id,
-      title: id,
-      start: `2026-11-01T${start}`,
-      end: `2026-11-01T${end}`,
-    });
     const lanes = (events: CalendarViewEvent[]) =>
       layoutDay(day('2026-11-01'), readEvents(events, timeZone), { timeZone, minMinutes: 0 }).map(
         (block) => [block.placed.event.id, rounded(block.left), rounded(block.width)],

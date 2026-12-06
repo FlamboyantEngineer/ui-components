@@ -47,13 +47,14 @@ function collectTargets(targets: ResizeObserverTargets): Wanted {
   for (const target of typeof targets === 'function' ? targets() : targets) {
     if (!target) continue;
     const [element, box] = resolveTarget(target);
-    const view = element?.ownerDocument.defaultView as OwnerWindow | null | undefined;
+    const view = element?.ownerDocument.defaultView;
     if (!element || !view || typeof view.ResizeObserver !== 'function') continue;
-    getOrCreate(
-      getOrCreate(wanted, view, () => new Map()),
-      box,
-      () => new Set(),
-    ).add(element);
+    const boxes = getOrCreate(
+      wanted,
+      view,
+      () => new Map<ResizeObserverBoxOptions, Set<Element>>(),
+    );
+    getOrCreate(boxes, box, () => new Set<Element>()).add(element);
   }
   return wanted;
 }
@@ -120,7 +121,11 @@ function observeWanted(
   callback: RefObject<ResizeObserverCallback>,
 ): void {
   for (const [view, boxes] of wanted) {
-    const byBox = getOrCreate(current, view, () => new Map());
+    const byBox = getOrCreate(
+      current,
+      view,
+      () => new Map<ResizeObserverBoxOptions, Observation>(),
+    );
     for (const [box, elements] of boxes) {
       const observation = getOrCreate(byBox, box, () => createObservation(view, callback));
       observeMissing(observation, elements, box);

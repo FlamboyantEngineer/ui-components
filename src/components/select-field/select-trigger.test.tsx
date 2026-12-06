@@ -34,6 +34,35 @@ it('UIC-SELECT-FIELD-2.1 UIC-SELECT-FIELD-2.2 reveals a cut label without openin
   await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
 });
 
+it('UIC-SELECT-FIELD-2.2 UIC-TOOLTIP-3.2 reads no layout while the trigger mounts', async () => {
+  const user = userEvent.setup();
+  const widths = vi.spyOn(Element.prototype, 'scrollWidth', 'get');
+  const heights = vi.spyOn(Element.prototype, 'scrollHeight', 'get');
+  try {
+    const { rerender } = render(<SelectField label="Fruit" options={fruit} defaultValue="apple" />);
+    rerender(<SelectField label="Fruit" options={fruit} defaultValue="apple" />);
+    expect(widths).not.toHaveBeenCalled();
+    expect(heights).not.toHaveBeenCalled();
+    // Pointing at the label, when its hint could show, measures it.
+    await user.hover(screen.getByText('Apple', { selector: '.ui-select-field__value-label' }));
+    await waitFor(() => expect(widths).toHaveBeenCalled());
+  } finally {
+    widths.mockRestore();
+    heights.mockRestore();
+  }
+});
+
+it('UIC-SELECT-FIELD-1.1 UIC-SELECT-FIELD-6.1 renders no hidden native select and submits its own value', () => {
+  render(
+    <form aria-label="Order">
+      <SelectField label="Fruit" name="fruit" options={fruit} defaultValue="pear" />
+    </form>,
+  );
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Order' });
+  expect(form.querySelector('select')).toBeNull();
+  expect(new FormData(form).getAll('fruit')).toEqual(['pear']);
+});
+
 describe('SelectField clear button', () => {
   it('UIC-SELECT-FIELD-8.1 clears a single value in one press and focuses the trigger', async () => {
     const user = userEvent.setup();

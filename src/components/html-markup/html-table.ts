@@ -127,8 +127,8 @@ export function fosterElement(stack: Stack, element: RawElement): boolean {
     return true;
   }
   if (current.tag === 'colgroup') clearBackTo(stack, findOpen(stack, ['colgroup']) - 1);
-  const parent = stack.elements[table - 1] as RawElement;
-  const tableElement = stack.elements[table] as RawElement;
+  const parent = requireDefined(stack.elements[table - 1]);
+  const tableElement = requireDefined(stack.elements[table]);
   parent.children.splice(parent.children.lastIndexOf(tableElement), 0, element);
   return true;
 }

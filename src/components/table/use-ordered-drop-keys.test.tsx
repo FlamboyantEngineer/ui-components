@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { boxRect } from '../../../test/rects.js';
 import { Table } from './table.js';
 
 interface Bed {
@@ -27,16 +28,7 @@ function drawRows(table: string, tops: number[]) {
       reads += 1;
       if (reads > 1000) throw new Error('Keyboard drop navigation does not end');
       const top = tops[index] ?? 0;
-      return {
-        top,
-        bottom: top + 20,
-        left: 0,
-        right: 200,
-        width: 200,
-        height: 20,
-        x: 0,
-        y: top,
-      } as DOMRect;
+      return boxRect({ top, left: 0, width: 200, height: 20 });
     });
   });
 }

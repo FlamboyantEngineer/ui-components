@@ -2,7 +2,9 @@ import { act, render, renderHook, screen, waitFor, within } from '@testing-libra
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { Tree } from './tree.js';
 import { useTreeLoads } from './use-tree-loads.js';
@@ -20,15 +22,10 @@ const START: Place[] = [
 ];
 
 /** Reports every observed loading sentinel as in view at once: jsdom has no layout. */
-class VisibleObserver {
-  constructor(private readonly callback: IntersectionObserverCallback) {}
-  observe(target: Element) {
-    this.callback(
-      [{ isIntersecting: true, target } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+class VisibleObserver extends IntersectionObserverStub {
+  override observe(target: Element) {
+    this.callback([intersectionEntry(target)], this);
   }
-  disconnect() {}
 }
 
 function Places({ onLoad }: { onLoad: (place: Place) => Promise<Place[]> }) {
@@ -56,8 +53,9 @@ describe('Tree loading children', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('UIC-TREE-2.4 asks for an opened branch’s children and shows them once loaded', async () => {
-    let resolve: (children: Place[]) => void = () => {};
-    const onLoad = vi.fn(() => new Promise<Place[]>((done) => (resolve = done)));
+    const load = deferred<Place[]>();
+    const resolve = load.resolve;
+    const onLoad = vi.fn(() => load.promise);
     render(<Places onLoad={onLoad} />);
     expect(onLoad).not.toHaveBeenCalled();
     await userEvent.click(within(row('Europe')).getByRole('button', { name: 'Expand Europe' }));
@@ -172,31 +170,31 @@ describe('Tree loading children', () => {
   });
 });
 
+/** Lets the hook's requests start, a microtask after `load`. */
+const settled = () => act(() => Promise.resolve());
+
+const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
+
+function setup() {
+  const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
+  const onLoad = vi.fn(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        requests.push({ resolve, reject });
+      }),
+  );
+  const view = renderHook(({ isListed }) => useTreeLoads(onLoad, isListed), {
+    initialProps: { isListed: listedWith(['branch']) },
+  });
+  const list = (keys: Key[]) => view.rerender({ isListed: listedWith(keys) });
+  const request = (index: number) => {
+    const entry = requests[index];
+    if (!entry) throw new Error(`no request ${String(index)}`);
+    return entry;
+  };
+  return { view, onLoad, list, request };
+}
 describe('Tree loads of branches that leave the items', () => {
-  /** Lets the hook's requests start, a microtask after `load`. */
-  const settled = () => act(() => Promise.resolve());
-
-  function setup() {
-    const requests: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
-    const onLoad = vi.fn(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          requests.push({ resolve, reject });
-        }),
-    );
-    const listedWith = (keys: Key[]) => (key: Key) => keys.includes(key);
-    const view = renderHook(({ isListed }) => useTreeLoads(onLoad, isListed), {
-      initialProps: { isListed: listedWith(['branch']) },
-    });
-    const list = (keys: Key[]) => view.rerender({ isListed: listedWith(keys) });
-    const request = (index: number) => {
-      const entry = requests[index];
-      if (!entry) throw new Error(`no request ${String(index)}`);
-      return entry;
-    };
-    return { view, onLoad, list, request };
-  }
-
   it.each(['resolve', 'reject'] as const)(
     'UIC-TREE-2.4 ignores a request that settles (%s) while its branch is gone',
     async (outcome) => {

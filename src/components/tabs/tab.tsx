@@ -16,6 +16,7 @@ import type { BaseProps, Key, NativeProps, RefProps, SelectableState } from '../
 import { SelectionIndicator, Tab as AriaTab } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
@@ -87,15 +88,13 @@ function useIsTabDisabled(key: Key | undefined, isDisabled: boolean | undefined)
 }
 
 /** Merges the props a list adds into the tab's element, handing the result to the caller's `render`. */
+// oxlint-disable-next-line quality/no-object-parameters -- the props a React Aria list adds, merged without reading them
 function renderWithProps(render: TabRender | undefined, extra: object): TabRender {
   return (props, state) => {
     const merged = mergeProps(props, extra);
     if (render) return render(merged, state);
-    return 'href' in merged ? (
-      <a {...(merged as NativeProps<'a'>)} />
-    ) : (
-      <div {...(merged as NativeProps<'div'>)} />
-    );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- merged props with href are link props for the anchor
+    return 'href' in merged ? <a {...(merged as NativeProps<'a'>)} /> : <div {...merged} />;
   };
 }
 
@@ -108,6 +107,7 @@ function readTabText(textValue: string | undefined, children: ReactNode): string
 function toTabRender(render: TabRender | undefined) {
   return render
     ? (props: TabElementProps, state: SelectableState) =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands tab props for the div a custom render draws
         render(props as JSX.IntrinsicElements['div'], state)
     : undefined;
 }
@@ -174,7 +174,7 @@ function TabItem({
   return (
     <AriaTab
       {...rest}
-      {...(text as object)}
+      {...text}
       {...dataAttributes({
         dragging: drag?.isDragging,
         dropPosition: drag?.dropPosition,
@@ -223,12 +223,29 @@ function MovableTab({ reorder, ...props }: TabItemProps & { reorder: TabReorder;
   return <TabItem {...props} drag={{ ...drag, ref }} />;
 }
 
+/** A label of text pieces, such as JSX's `Tab {name}`, which is a new array on every render. */
+function isSameText(before: ReactNode, now: ReactNode): boolean {
+  if (Object.is(before, now)) return true;
+  if (!Array.isArray(before) || !Array.isArray(now) || before.length !== now.length) return false;
+  return now.every(
+    (piece, index) =>
+      (typeof piece === 'string' || typeof piece === 'number') && Object.is(piece, before[index]),
+  );
+}
+
+/** Equal props, with a label of the same text pieces counting as the same label. */
+function areTabPropsEqual(before: TabsTriggerProps, now: TabsTriggerProps): boolean {
+  const { children, ...rest } = now;
+  const { children: previous, ...earlier } = before;
+  return isSameText(previous, children) && isShallowEqual(earlier, rest);
+}
+
 /**
  * One tab. With `href` it renders a link that navigates through the provider's router
  * (`UiProvider` `navigate`) when selected. In a list that takes them it draws a close mark, renames
  * in place, drags and opens a menu of its actions. A tab drawn again with equal props renders
- * nothing: React Aria rebuilds its collection, and commits once more, for every collection item
- * that renders with a new props object.
+ * nothing, also for a label of text pieces made again: React Aria rebuilds its collection, and
+ * commits once more, for every collection item that renders with a new props object.
  */
 export const TabsTrigger = memo(function TabsTrigger({
   id,
@@ -243,4 +260,4 @@ export const TabsTrigger = memo(function TabsTrigger({
   ) : (
     <TabItem {...props} id={key} actions={actions} />
   );
-});
+}, areTabPropsEqual);

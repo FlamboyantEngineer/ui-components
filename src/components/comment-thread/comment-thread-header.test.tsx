@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { LinkGlyph } from '../../core/glyphs.js';
 import { CommentThread } from './comment-thread.js';
@@ -38,7 +39,7 @@ describe('CommentThread header', () => {
       />,
     );
     const header = container.querySelector('.ui-comment-thread__header');
-    expect(within(header as HTMLElement).getByRole('button', { name: 'Accept' })).toBeVisible();
+    expect(within(htmlElement(header)).getByRole('button', { name: 'Accept' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expectHooksMatchSpec(container, 'COMMENT-THREAD', {

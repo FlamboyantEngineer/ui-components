@@ -85,12 +85,15 @@ test.describe('Number Field display choices', () => {
     const cells = page.locator('table[data-lab-matrix="quantity placement size"] td');
     await expect(cells).toHaveCount(40);
     const mismatches = await cells.evaluateAll((nodes) => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const centre = (rect: DOMRect) => rect.top + rect.height / 2;
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const textRect = (node: Element) => {
         const range = document.createRange();
         range.selectNodeContents(node);
         return range.getBoundingClientRect();
       };
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const type = (node: Element) => {
         const style = getComputedStyle(node);
         return [
@@ -180,9 +183,9 @@ test.describe('Number Field typed units', () => {
         await outside.scrollIntoViewIfNeeded();
         await page.evaluate(
           () =>
-            new Promise<void>((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-            ),
+            new Promise<void>((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+            }),
         );
         await outside.click();
       } else {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { type RefObject, startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '../../core/clock.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
 import {
   SelectField,
@@ -18,6 +19,7 @@ import {
   listPlatformZones,
   sortZones,
   type TimeZoneEntry,
+  warmZoneFormats,
 } from './time-zones.js';
 
 const timeZoneFieldHooks = createHooks('time-zone-field', []);
@@ -63,10 +65,11 @@ function toOption(entry: TimeZoneEntry): SelectFieldOption {
 }
 
 /**
- * The options: until the list first opens only the chosen zone, so a field that stays closed
- * describes one zone; then every offered zone, described at the reference instant (read to the
- * quarter hour, which every offset change falls on) and in offset order. The offered zones are
- * described once for the list, and a change of the chosen zone describes that zone alone.
+ * The options: until the list first opens only the chosen zone, by its identifier alone, so a
+ * field that stays closed describes no zone; then every offered zone, described at the reference
+ * instant (read to the quarter hour, which every offset change falls on) and in offset order. The
+ * offered zones are described once for the list, and a change of the chosen zone describes that
+ * zone alone.
  */
 function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFieldOption[] {
   const { locale } = useLocale();
@@ -76,18 +79,50 @@ function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFie
     at !== undefined && Number.isFinite(at) ? Math.floor(at / quarterHour) * quarterHour : null;
   const chosen = props.value ?? props.defaultValue ?? null;
   const { zones } = props;
+  // The list's formats are made while the page is idle, so the first open only formats.
+  useEffect(() => warmZoneFormats(zones ?? listPlatformZones(), locale), [zones, locale]);
   const offered = useMemo(() => {
     const ids = isOpened ? (zones ?? listPlatformZones()) : [];
     return describeZones(ids, locale, instant === null ? null : new Date(instant));
   }, [isOpened, zones, locale, instant]);
   return useMemo(() => {
+    if (!isOpened) {
+      // The trigger shows the identifier alone; a value that is no zone shows as itself.
+      return chosen !== null && isTimeZone(chosen)
+        ? [toOption({ ...undescribed, id: chosen })]
+        : [];
+    }
     const isOffered = chosen === null || offered.some((entry) => entry.id === chosen);
     const extra = isOffered
       ? []
       : describeZones([chosen], locale, instant === null ? null : new Date(instant));
     return sortZones([...offered, ...extra]).map(toOption);
-  }, [offered, chosen, locale, instant]);
+  }, [isOpened, offered, chosen, locale, instant]);
 }
+
+/**
+ * Marks the list prepared, in a transition, once the pointer enters or focus reaches the trigger:
+ * the list is likely to open next, and building it then keeps the open itself quick.
+ */
+function usePrepareOnIntent(
+  triggerRef: RefObject<HTMLElement | null>,
+  isPrepared: boolean,
+  setPrepared: (isPrepared: true) => void,
+) {
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (isPrepared || !trigger) return undefined;
+    const prepare = () => startTransition(() => setPrepared(true));
+    trigger.addEventListener('pointerenter', prepare);
+    trigger.addEventListener('focus', prepare);
+    return () => {
+      trigger.removeEventListener('pointerenter', prepare);
+      trigger.removeEventListener('focus', prepare);
+    };
+  }, [triggerRef, isPrepared, setPrepared]);
+}
+
+const undescribed: TimeZoneEntry = { id: '', offset: null, offsetText: '', name: '' };
 
 /**
  * A field that chooses an IANA time zone from a searchable, virtualized list: each zone by its
@@ -98,10 +133,15 @@ function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFie
 export function TimeZoneField(props: TimeZoneFieldProps) {
   const { zones: _zones, referenceDate: _reference, className, onOpenChange, ...rest } = props;
   const [isOpened, setOpened] = useState(Boolean(props.isOpen ?? props.defaultOpen));
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const mergedTriggerRef = useMergedRefs(triggerRef, props.triggerRef);
+  // The list is built in a transition when the trigger is pointed at or focused, ahead of the open.
+  usePrepareOnIntent(triggerRef, isOpened, setOpened);
   const options = useZoneOptions(props, isOpened || props.isOpen === true);
   const strings = useUiStrings();
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit
   const select = rest as SelectListProps;
   return (
     <SelectField
@@ -109,6 +149,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
       virtualized
       {...select}
       className={mergeClassNames(timeZoneFieldHooks.className, className)}
+      triggerRef={mergedTriggerRef}
       options={options}
       validate={(value) =>
         value !== null && !isTimeZone(String(value))

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Card } from '../card/card.js';
@@ -12,7 +13,7 @@ const fiveMinutesAgo = new Date(2026, 4, 23, 10, 25).toISOString();
 const maria = { name: 'Maria Santos', colorKey: 'user-1' };
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 describe('Attribution', () => {

@@ -32,6 +32,14 @@ function SuggestingField({ onInput }: { onInput: TextFieldControlProps['onInput'
   );
 }
 
+const field = (multiline: boolean, isBusy: boolean) => (
+  <TextField
+    label="Person"
+    multiline={multiline}
+    controlProps={{ role: 'combobox', 'aria-haspopup': 'dialog', 'aria-busy': isBusy }}
+  />
+);
+
 describe('TextField control access', () => {
   it('UIC-TEXT-FIELD-6.1 hands the input to an object ref that focuses and selects its text', async () => {
     const user = userEvent.setup();
@@ -143,13 +151,6 @@ describe('TextField control access', () => {
   });
 
   it('UIC-TEXT-FIELD-6.2 puts a dialog popup and a toggled busy state on the input and the text area', () => {
-    const field = (multiline: boolean, isBusy: boolean) => (
-      <TextField
-        label="Person"
-        multiline={multiline}
-        controlProps={{ role: 'combobox', 'aria-haspopup': 'dialog', 'aria-busy': isBusy }}
-      />
-    );
     const { container, rerender } = render(field(false, true));
     const input = screen.getByRole('combobox', { name: 'Person' });
     expect(input.tagName).toBe('INPUT');

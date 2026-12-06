@@ -14,6 +14,9 @@ function output(page: Page, name: string): Locator {
   return page.locator(`[data-lab-output="${name}"]`);
 }
 
+const hexLabelIn = (dialog: ReturnType<Page['getByRole']>) =>
+  dialog.locator('.ui-color-field__hex .ui-color-field__channel-label');
+
 test.describe('Color Field lab', () => {
   test('UIC-COLOR-FIELD-1.2 shows a swatch and the color text for each state and format', async ({
     page,
@@ -292,13 +295,11 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await lab.open('color-field');
-    const label = (dialog: ReturnType<Page['getByRole']>) =>
-      dialog.locator('.ui-color-field__hex .ui-color-field__channel-label');
     // Opaque without transparency: no opacity, no # row, and the hex input sits at the top.
     await field(page, 'opaque').locator('.ui-color-field__trigger').click();
     let dialog = page.getByRole('dialog', { name: 'Stroke' });
     await expect(dialog.getByRole('textbox', { name: 'Hex color' })).toHaveValue('#336699');
-    await expect(label(dialog)).toHaveCount(0);
+    await expect(hexLabelIn(dialog)).toHaveCount(0);
     const [hex, input] = await Promise.all([
       dialog.locator('.ui-color-field__hex').boundingBox(),
       dialog.locator('.ui-color-field__hex .ui-color-field__input').boundingBox(),
@@ -310,7 +311,7 @@ test.describe('Color Field lab', () => {
     await shade.click();
     dialog = page.getByRole('dialog', { name: 'Shade' });
     await expect(dialog.getByRole('slider', { name: 'Alpha' })).toBeVisible();
-    await expect(label(dialog)).toHaveText('#Hex color');
+    await expect(hexLabelIn(dialog)).toHaveText('#Hex color');
     const [hexInput, alphaInput] = await Promise.all([
       dialog.getByRole('textbox', { name: 'Hex color' }).boundingBox(),
       dialog.getByRole('textbox', { name: 'Alpha' }).boundingBox(),
@@ -332,7 +333,7 @@ test.describe('Color Field lab', () => {
     dialog = page.getByRole('dialog', { name: 'Shade' });
     await expect(dialog.getByRole('slider', { name: 'Hue' })).toBeVisible();
     await expect(dialog.getByRole('slider', { name: 'Alpha' })).toHaveCount(0);
-    await expect(label(dialog)).toHaveCount(0);
+    await expect(hexLabelIn(dialog)).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
 
@@ -476,6 +477,7 @@ test.describe('Color Field lab', () => {
   }) => {
     await page.addInitScript(() => {
       Object.assign(window, {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         EyeDropper: function EyeDropper() {
           return { open: () => Promise.resolve({ sRGBHex: '#e69500' }) };
         },
@@ -563,7 +565,7 @@ test.describe('Color Field lab', () => {
     lab,
   }) => {
     await page.addInitScript(() => {
-      delete (window as { EyeDropper?: unknown }).EyeDropper;
+      Reflect.deleteProperty(window, 'EyeDropper');
     });
     await lab.open('color-field');
     await expect(output(page, 'Eye dropper')).toHaveText(/^unavailable: /);
@@ -606,7 +608,10 @@ test.describe('Color Field lab', () => {
         labSamples: samples,
         EyeDropper: function EyeDropper() {
           return {
-            open: () => new Promise((resolve) => samples.push((hex) => resolve({ sRGBHex: hex }))),
+            open: () =>
+              new Promise((resolve) => {
+                samples.push((hex) => resolve({ sRGBHex: hex }));
+              }),
           };
         },
       });
@@ -619,8 +624,7 @@ test.describe('Color Field lab', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await page.evaluate(() => {
-      const { labSamples } = window as unknown as { labSamples: Array<(hex: string) => void> };
-      labSamples[0]?.('#ff0000');
+      window.labSamples?.[0]?.('#ff0000');
     });
     await trigger.click();
     await expect(dialog).toBeVisible();

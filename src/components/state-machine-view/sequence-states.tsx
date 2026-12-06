@@ -54,10 +54,10 @@ function pickTabStop(
   states: readonly StateMachineState[],
   candidates: readonly (Key | null | undefined)[],
 ): string | undefined {
-  const enabled = new Set(states.filter((state) => !state.isDisabled).map((state) => state.id));
-  const chosen = candidates.find((key) => key != null && enabled.has(key));
+  const enabled = new Set(states.flatMap((state) => (!state.isDisabled ? [state.id] : [])));
+  const chosen = candidates.find((key) => key !== null && key !== undefined && enabled.has(key));
   const first = states.find((state) => !state.isDisabled);
-  if (chosen != null) return toKeyIdentity(chosen);
+  if (chosen !== null && chosen !== undefined) return toKeyIdentity(chosen);
   return first ? toKeyIdentity(first.id) : undefined;
 }
 
@@ -226,7 +226,7 @@ function SequenceState({
     strings,
   );
   const hint = props.getStateTooltip?.(state);
-  const isDescribed = Boolean(description) || hint != null;
+  const isDescribed = Boolean(description) || (hint !== null && hint !== undefined);
   const id = `${descriptionId}-${index}`;
   return (
     <div
@@ -242,7 +242,7 @@ function SequenceState({
     >
       <Tooltip
         content={hint}
-        isDisabled={hint == null}
+        isDisabled={hint === null || hint === undefined}
         placement={props.stateTooltipPlacement ?? 'top'}
       >
         <Button
@@ -286,7 +286,7 @@ export function SequenceStates({ props, layout, rootRef, focus }: SequenceStates
   const tabStop = pickTabStop(props.states, [focusedKey, props.selectedKey, props.currentKey]);
   const moveFocus = (event: { key: string; currentTarget: EventTarget | null }) => {
     const buttons = listEnabledStates(rootRef.current);
-    const index = buttons.findIndex((button) => button === event.currentTarget);
+    const index = isHTMLElement(event.currentTarget) ? buttons.indexOf(event.currentTarget) : -1;
     const next = findNextIndex(event.key, index, buttons.length);
     if (index < 0 || next === undefined) return false;
     buttons[next]?.focus();

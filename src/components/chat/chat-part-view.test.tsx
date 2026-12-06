@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -35,6 +36,12 @@ const question: ChatQuestionPart = {
 };
 
 const toolCard = (container: HTMLElement) => container.querySelector('.ui-chat-tool-call');
+
+const view = (messageId: string) => (
+  <ChatParts messageId={messageId} parts={[approvalCall, question]} />
+);
+
+const call = (id: string): ChatPart => ({ ...approvalCall, id });
 
 describe('ChatParts part views', () => {
   it('UIC-CHAT-27.1 renders reasoning, streaming its Markdown', () => {
@@ -118,16 +125,13 @@ describe('ChatParts part views', () => {
   });
 
   it('UIC-CHAT-25.2 accepts opaque message ids with isolated UTF-16 code units without collisions', () => {
-    const view = (messageId: string) => (
-      <ChatParts messageId={messageId} parts={[approvalCall, question]} />
-    );
     const { container, rerender } = render(view('📄-1'));
     expect(toolCard(container)).toHaveAttribute(
       'id',
       expect.stringMatching(/-%F0%9F%93%84%2D1-call-1$/),
     );
     const controls = new Set<string | undefined>();
-    for (const id of ['\ud800', '\ud801', '\udc00', '\ufffd', '%uD800', '\\ud800']) {
+    for (const id of ['\ud800', '\ud801', '\udc00', '\ufffd', '%uD800', String.raw`\ud800`]) {
       rerender(view(id));
       const tool = toolCard(container);
       const card = container.querySelector('.ui-chat-question');
@@ -139,7 +143,6 @@ describe('ChatParts part views', () => {
   });
 
   it('UIC-CHAT-25.2 keeps the DOM ids of two messages apart whatever hyphens their ids hold', () => {
-    const call = (id: string): ChatPart => ({ ...approvalCall, id });
     const { container } = render(
       <>
         <ChatParts parts={[call('p')]} messageId="m-1" />
@@ -161,7 +164,10 @@ describe('ChatParts part views', () => {
     const onApprove = vi.fn();
     const render_ = vi.fn<ChatToolRenderer['render']>((call, handlers) => (
       <button type="button" onClick={() => handlers.onApprove?.()}>
-        Keep {String((call.args as { draft: string }).draft)}
+        Keep{' '}
+        {typeof call.args === 'object' && call.args !== null && 'draft' in call.args
+          ? String(call.args.draft)
+          : ''}
       </button>
     ));
     const { container } = render(
@@ -172,7 +178,7 @@ describe('ChatParts part views', () => {
         expandedParts={{ 'steps:call-1': true }}
       />,
     );
-    const card = toolCard(container) as HTMLElement;
+    const card = htmlElement(toolCard(container));
     await user.click(within(card).getByRole('button', { name: /Delete the old draft/ }));
     await user.click(within(card).getByRole('button', { name: 'Keep menu-v1' }));
     expect(onApprove).toHaveBeenCalledWith('call-1');

@@ -2,12 +2,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as outlinePaths from './glyph-paths.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphStrokes from './glyph-strokes.js';
-import type { GlyphComponent } from './glyph-types.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as core from './index.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as tabularGlyphPaths from './tabular-glyph-paths.js';
 
+const byText = (a = '', b = '') => a.localeCompare(b);
 const glyphPaths = { ...outlinePaths, ...tabularGlyphPaths };
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -26,11 +30,25 @@ function typeNames() {
   return [...union.matchAll(/'([^']+)'/g)].map(([, name]) => name);
 }
 
+/** A value the core entry exports. */
+type CoreExport = (typeof core)[keyof typeof core];
+
+/** The glyph name a core export carries, when it is a glyph component. */
+function glyphNameOf(value: CoreExport | undefined): string | undefined {
+  return typeof value === 'function' && 'glyphName' in value && typeof value.glyphName === 'string'
+    ? value.glyphName
+    : undefined;
+}
+
+/** The core entry's exports by name. */
+const coreExports = new Map<string, CoreExport>(Object.entries(core));
+
 /** The names of the glyph components the core entry exports. */
 function exportedNames() {
-  return Object.values(core)
-    .map((value) => (value as Partial<GlyphComponent>).glyphName)
-    .filter((name) => name !== undefined);
+  return Object.values(core).flatMap((value) => {
+    const name = glyphNameOf(value);
+    return name === undefined ? [] : [name];
+  });
 }
 
 describe('built-in glyph names', () => {
@@ -38,14 +56,14 @@ describe('built-in glyph names', () => {
     const names = typeNames();
     expect(names.length).toBeGreaterThan(100);
     expect(new Set(names).size).toBe(names.length);
-    expect(specNames().sort()).toEqual([...names].sort());
-    expect(exportedNames().sort()).toEqual([...names].sort());
+    expect(specNames().sort(byText)).toEqual([...names].sort(byText));
+    expect(exportedNames().sort(byText)).toEqual([...names].sort(byText));
   });
 });
 
 describe('tabular formatting glyphs', () => {
   it('UIC-PROVIDER-2.1 exports each formatting glyph under its provider key', () => {
-    const exports: Record<string, string> = {
+    const exports = {
       FontFamilyGlyph: 'font-family',
       FontSizeGlyph: 'font-size',
       NumberFormatGlyph: 'number-format',
@@ -82,10 +100,9 @@ describe('tabular formatting glyphs', () => {
       TextAlignRightGlyph: 'text-align-right',
       TextAlignJustifyGlyph: 'text-align-justify',
       BookOpenGlyph: 'book-open',
-    };
-    const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
+    } satisfies Record<string, string>;
     for (const [name, key] of Object.entries(exports)) {
-      expect(entry[name]?.glyphName, name).toBe(key);
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }
   });
 
@@ -98,9 +115,9 @@ describe('tabular formatting glyphs', () => {
       ['increaseDecimalsPath', 'decreaseDecimalsPath', 'plusPath', 'minusPath'],
       ['cellAlignmentPath', 'alignMiddleCenterPath'],
     ];
-    const paths = glyphPaths as Record<string, string>;
+    const paths = new Map<string, string>(Object.entries(glyphPaths));
     for (const group of groups) {
-      const drawn = group.map((name) => paths[name]);
+      const drawn = group.map((name) => paths.get(name));
       expect(drawn.every(Boolean), group.join()).toBe(true);
       expect(new Set(drawn).size, group.join()).toBe(group.length);
     }
@@ -111,15 +128,14 @@ describe('tabular formatting glyphs', () => {
 
 describe('text color and size glyphs', () => {
   it('UIC-PROVIDER-2.1 exports each text color and size glyph under its provider key', () => {
-    const exports: Record<string, string> = {
+    const exports = {
       FontColorGlyph: 'font-color',
       BackgroundColorGlyph: 'background-color',
       IncreaseFontSizeGlyph: 'increase-font-size',
       DecreaseFontSizeGlyph: 'decrease-font-size',
-    };
-    const entry = core as unknown as Record<string, Partial<GlyphComponent> | undefined>;
+    } satisfies Record<string, string>;
     for (const [name, key] of Object.entries(exports)) {
-      expect(entry[name]?.glyphName, name).toBe(key);
+      expect(glyphNameOf(coreExports.get(name)), name).toBe(key);
     }
   });
 

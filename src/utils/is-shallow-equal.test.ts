@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { isShallowEqual } from './is-shallow-equal.js';
 
+const onPress = () => undefined;
+
 describe('isShallowEqual', () => {
   it('compares own fields with Object.is', () => {
-    const onPress = () => undefined;
     expect(isShallowEqual({ width: 1, onPress }, { width: 1, onPress })).toBe(true);
     expect(isShallowEqual({ width: 1 }, { width: 2 })).toBe(false);
     expect(isShallowEqual({ width: Number.NaN }, { width: Number.NaN })).toBe(true);

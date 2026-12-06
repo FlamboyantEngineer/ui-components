@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   createEngine,
@@ -116,7 +117,7 @@ describe('PdfViewer', () => {
     // The reader zooms the browser: the ratio doubles and the resolution query reports it.
     vi.stubGlobal('devicePixelRatio', 2);
     act(() => {
-      for (const listener of [...queries]) listener();
+      for (const listener of Array.from(queries)) listener();
     });
     expect(canvas).toHaveAttribute('width', '1120');
     await waitFor(() => expect(engine.render.mock.calls.length).toBeGreaterThan(drawn));
@@ -124,9 +125,9 @@ describe('PdfViewer', () => {
   });
 
   it('UIC-PDF-VIEWER-2.5 leaves annotations and links out while they are switched off', async () => {
-    const links: Record<number, TestLink[]> = {
+    const links = {
       0: [{ rect: [46, 388, 202, 404], url: 'https://example.com/' }],
-    };
+    } satisfies Record<number, TestLink[]>;
     const engine = createEngine({ links });
     const { container, update } = await renderReady({ showAnnotations: false }, engine);
     const canvas = container.querySelector('canvas');
@@ -172,7 +173,7 @@ describe('PdfViewer', () => {
         viewport: expect.objectContaining({ scale: 2 }),
       }),
     );
-    expect(within(layer as HTMLElement).getByText('The apple harvest began')).toBeInTheDocument();
+    expect(within(htmlElement(layer)).getByText('The apple harvest began')).toBeInTheDocument();
     expect(root.style.getPropertyValue('--ui-pdf-viewer-scale')).toBe('2');
   });
 
@@ -331,8 +332,12 @@ describe('PdfViewer', () => {
     async () => {
       const download = vi.fn();
       await renderReady({
-        actions: <button onClick={download}>Download</button>,
-        leadingActions: <button>Outline</button>,
+        actions: (
+          <button type="button" onClick={download}>
+            Download
+          </button>
+        ),
+        leadingActions: <button type="button">Outline</button>,
         renderPageOverlay: () => null,
         defaultSidebarOpen: true,
       });
@@ -358,7 +363,7 @@ describe('PdfViewer', () => {
       expect(field).toHaveFocus();
       await userEvent.keyboard('{ArrowLeft}');
       expect(field).toHaveFocus();
-      expect((field as HTMLInputElement).selectionStart).toBe(3);
+      expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(3);
       await userEvent.keyboard('{Home}{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
       await userEvent.click(screen.getByRole('button', { name: 'Download' }));

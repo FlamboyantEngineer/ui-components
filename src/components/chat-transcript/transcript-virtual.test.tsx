@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   distanceToBottom,
@@ -87,7 +88,7 @@ describe('ChatTranscript virtualized', () => {
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
     expect(viewport.scrollHeight).toBe(7500);
     expect(viewport.scrollTop).toBe(3000);
-    expect(offsetInViewport(article('m61') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m61')))).toBe(0);
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.6 releases a large arrival batch after measuring it', () => {
@@ -97,12 +98,12 @@ describe('ChatTranscript virtualized', () => {
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
     expect(viewport.scrollHeight).toBe(10_000);
     expect(distanceToBottom(viewport)).toBe(0);
-    expect(offsetInViewport(article('m200') as HTMLElement)).toBe(150);
+    expect(offsetInViewport(htmlElement(article('m200')))).toBe(150);
     for (const top of [2500, 1000, 2500]) {
       scrollViewport(viewport, top);
       rerender(<LongHistory last={200} />);
       expect(screen.getAllByRole('article').length).toBeLessThan(40);
-      expect(offsetInViewport(article(`m${top / 50 + 1}`) as HTMLElement)).toBe(0);
+      expect(offsetInViewport(htmlElement(article(`m${top / 50 + 1}`)))).toBe(0);
       expect(viewport.scrollHeight).toBe(10_000);
       expect(article('m101')).toBeNull();
       expect(article('m199')).toBeInTheDocument();
@@ -115,7 +116,7 @@ describe('ChatTranscript virtualized', () => {
     const { rerender } = render(<LongHistory last={100} />);
     const viewport = getViewport();
     scrollViewport(viewport, 2510);
-    const focused = article('m51') as HTMLElement;
+    const focused = htmlElement(article('m51'));
     act(() => focused.focus());
     rerender(<LongHistory last={200} />);
     expect(focused).toHaveFocus();
@@ -133,13 +134,13 @@ describe('ChatTranscript virtualized', () => {
     const user = userEvent.setup();
     const { rerender } = render(<LongHistory last={100} scrollMode="anchor" />);
     rerender(<LongHistory last={200} sent={101} scrollMode="anchor" />);
-    expect(offsetInViewport(article('m101') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m101')))).toBe(0);
     expect(article('m150')).toBeNull();
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
     rerender(<LongHistory last={200} sent={101} scrollMode="anchor" highlightedMessageId="m150" />);
     expect(article('m150')).toHaveFocus();
     expect(article('m150')).toHaveAttribute('data-highlighted', 'true');
-    expect(offsetInViewport(article('m150') as HTMLElement)).toBe(75);
+    expect(offsetInViewport(htmlElement(article('m150')))).toBe(75);
     expect(article('m101')).toBeInTheDocument();
     await user.keyboard('{Home}');
     expect(article('m1')).toHaveFocus();
@@ -160,12 +161,12 @@ describe('ChatTranscript virtualized', () => {
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
     expect(viewport.scrollHeight).toBe(150_000);
     expect(distanceToBottom(viewport)).toBe(0);
-    expect(offsetInViewport(article('m3000') as HTMLElement)).toBe(150);
+    expect(offsetInViewport(htmlElement(article('m3000')))).toBe(150);
     expect(article('m3000')).toHaveAttribute('aria-posinset', '3000');
     expect(article('m1')).toBeNull();
     expectHooksMatchSpec(container, 'CHAT-TRANSCRIPT');
     scrollViewport(viewport, 75_000);
-    expect(offsetInViewport(article('m1501') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m1501')))).toBe(0);
     expect(screen.getAllByRole('article').length).toBeLessThan(40);
   });
 
@@ -199,7 +200,7 @@ describe('ChatTranscript virtualized', () => {
     const user = userEvent.setup();
     const { container } = render(<Days firstUnreadId="m101" />);
     expect(container.querySelector('.ui-chat-transcript__unread')).toHaveTextContent('200 unread');
-    const newest = article('m300') as HTMLElement;
+    const newest = htmlElement(article('m300'));
     expect(newest).toHaveAttribute('aria-posinset', '300');
     expect(newest).toHaveAttribute('aria-setsize', '300');
     act(() => newest.focus());
@@ -215,22 +216,22 @@ describe('ChatTranscript virtualized', () => {
     expect(distanceToBottom(viewport)).toBe(0);
     expect(article('m4001')).not.toBeNull();
     scrollViewport(viewport, 10_030);
-    expect(offsetInViewport(article('m1201') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m1201')))).toBe(0);
     rerender(<LongHistory first={1} last={4001} hasOlder />);
-    expect(offsetInViewport(article('m1201') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m1201')))).toBe(0);
     expect(viewport.scrollTop).toBe(60_030);
     rerender(<LongHistory first={1} last={4001} highlightedMessageId="m10" />);
     expect(article('m10')).toHaveFocus();
     expect(article('m10')).toHaveAttribute('data-highlighted', 'true');
-    expect(offsetInViewport(article('m10') as HTMLElement)).toBe(75);
+    expect(offsetInViewport(htmlElement(article('m10')))).toBe(75);
   });
 
   it('UIC-CHAT-TRANSCRIPT-1.6 anchors the reader’s message in a long history', () => {
     const { rerender } = render(<LongHistory scrollMode="anchor" />);
     rerender(<LongHistory scrollMode="anchor" last={3001} lastSent />);
-    expect(offsetInViewport(article('m3001') as HTMLElement)).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m3001')))).toBe(0);
     rerender(<LongHistory scrollMode="anchor" last={3002} />);
-    expect(offsetInViewport(article('m3001') as HTMLElement)).toBe(0);
-    expect(offsetInViewport(article('m3002') as HTMLElement)).toBe(50);
+    expect(offsetInViewport(htmlElement(article('m3001')))).toBe(0);
+    expect(offsetInViewport(htmlElement(article('m3002')))).toBe(50);
   });
 });

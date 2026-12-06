@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createHooks } from '../src/core/hooks.js';
+import { createHooks, measuredProperty } from '../src/core/hooks.js';
 import { expectHooksMatchSpec, parseHookTable, specRegistry } from './hooks.js';
 
 const spec = parseHookTable(
@@ -39,7 +39,7 @@ function Sample({
   return (
     <div
       {...hooks.root({ props: rest, data: { variant, busy, index: 3 } })}
-      style={{ '--ui-sample-width': '10px' } as React.CSSProperties}
+      style={measuredProperty('sample-width', '10px')}
     >
       <span {...hooks.slot('label')}>Label</span>
       {icon ? <span {...hooks.slot('icon')} /> : null}

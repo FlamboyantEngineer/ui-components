@@ -33,7 +33,8 @@ describe('chart tooltip of a value that goes', () => {
       <BarChart aria-label="Values" categories={categories} series={[alpha, blue([3, 4])]} />,
     );
     expect(tooltip()).toBeNull();
-    const field = document.body.appendChild(document.createElement('input'));
+    const field = document.createElement('input');
+    document.body.append(field);
     field.focus();
     await user.keyboard('{Escape}');
     expect(escape.reached).toHaveBeenCalledTimes(1);

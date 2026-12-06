@@ -553,9 +553,9 @@ export function NumberFieldSliderSections() {
             [
               'snapToStep(2251799813685248.5, { minValue: 0, maxValue: 4503599627370496, step: 2 })',
               String(
-                snapToStep(2251799813685248.5, {
+                snapToStep(2_251_799_813_685_248.5, {
                   minValue: 0,
-                  maxValue: 4503599627370496,
+                  maxValue: 4_503_599_627_370_496,
                   step: 2,
                 }),
               ),
@@ -563,9 +563,9 @@ export function NumberFieldSliderSections() {
             [
               'snapToStep(4503599627370495.5, { minValue: 0, maxValue: 4503599627370495.5, step: 2 })',
               String(
-                snapToStep(4503599627370495.5, {
+                snapToStep(4_503_599_627_370_495.5, {
                   minValue: 0,
-                  maxValue: 4503599627370495.5,
+                  maxValue: 4_503_599_627_370_495.5,
                   step: 2,
                 }),
               ),

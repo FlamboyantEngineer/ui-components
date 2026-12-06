@@ -43,7 +43,7 @@ function Calendar({
   );
 }
 
-const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string | null) => (text ?? '').replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const eventButton = (title: string) =>
   screen.getByRole('button', { name: (name) => plain(name).startsWith(`${title},`) });
 

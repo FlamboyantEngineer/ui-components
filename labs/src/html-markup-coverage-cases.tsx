@@ -12,7 +12,7 @@ import {
   sanitizeHtml,
 } from '../../src/components/html-markup/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 
 const startMarkup =
   '<p class="note" onclick="steal()">Ripe <a href="javascript:steal()">pears</a> and <a href="/plums" target="_blank">plums</a>.</p><script>steal()</script>';
@@ -42,7 +42,7 @@ function SanitizerOutput() {
     <div data-lab-demo="sanitizer">
       <TextField label="Markup to sanitize" multiline value={markup} onChange={setMarkup} />
       <div role="group" aria-label="Sanitizer policy">
-        {(Object.keys(policies) as PolicyName[]).map((name) => (
+        {namesOf(policies).map((name) => (
           <Button
             key={name}
             size="sm"

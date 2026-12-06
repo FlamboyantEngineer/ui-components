@@ -4,6 +4,27 @@ import { expect, test } from './fixtures.js';
 const editor = (page: Page, cell: string) => page.locator(`[data-lab-editor="${cell}"]`);
 
 test.describe('Completion List lab', () => {
+  test('UIC-COMPLETION-LIST-1.6 heads each group and filters across them', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('completion-list');
+    const field = editor(page, 'groups');
+    await field.focus();
+    const listbox = page.getByRole('listbox');
+    await expect(listbox.getByRole('group')).toHaveCount(3);
+    await expect(listbox.getByRole('group', { name: 'France' }).getByRole('option')).toHaveCount(3);
+    // Each heading sits above its group's first option, in the list's columns.
+    const header = await listbox.locator('.ui-completion-list__group-header').first().boundingBox();
+    const first = await listbox.getByRole('option', { name: 'Porto' }).boundingBox();
+    expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual((first?.y ?? 0) + 1);
+    await field.fill('o');
+    await expect(listbox.getByRole('group', { name: 'Norway' })).toHaveCount(1);
+    await field.fill('ly');
+    await expect(listbox.getByRole('group')).toHaveCount(1);
+    await expect(listbox.getByRole('option')).toHaveText(['Lyon']);
+  });
+
   test('UIC-COMPLETION-LIST-2.2 UIC-COMPLETION-LIST-2.4 stops suggesting when completions are removed', async ({
     page,
     lab,
@@ -121,9 +142,9 @@ test.describe('Completion List lab', () => {
     await input.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await input.focus();
     const list = page.getByRole('listbox', { name: 'Suggestions' });
@@ -194,9 +215,9 @@ test.describe('Completion List lab', () => {
     await expect(london).toBeVisible();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await expect(page.getByRole('option', { name: 'Lisbon', exact: true })).toHaveAttribute(
       'aria-selected',
@@ -212,9 +233,9 @@ test.describe('Completion List lab', () => {
     );
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const reopened = await london.boundingBox();
     if (!reopened) throw new Error('The reopened second completion has no bounds.');

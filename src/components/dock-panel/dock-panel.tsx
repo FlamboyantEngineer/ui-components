@@ -92,7 +92,7 @@ function createLaunch(state: DockPanelState, open: DockPanelOpenState, focus: Do
 }
 
 /** A key that changes each time the panel stops showing its pane, abandoning a drag then. */
-function useCollapseKey(isShown: boolean, owner: object) {
+function useCollapseKey(isShown: boolean, owner: WeakKey) {
   const [collapses, setCollapses] = useState({ count: 0, wasShown: isShown });
   if (collapses.wasShown !== isShown) {
     setCollapses({ count: collapses.count + (isShown ? 0 : 1), wasShown: isShown });
@@ -196,12 +196,20 @@ export function DockPanel({
   const rootRefs = useMergedRefs(rootRef, ref);
   const [isResizing, setResizing] = useState(false);
   const { isOverlay, isCollapseForced, largest } = useDockPanelBounds(rootRef, {
-    ...{ position, minSize, maxSize, minMainSize, overlayBelow, collapseBelow },
+    position,
+    minSize,
+    maxSize,
+    minMainSize,
+    overlayBelow,
+    collapseBelow,
   });
   const panes = readPanes(children);
   const state = useDockPanelState({
     ...rest,
-    ...{ rootRef, defaultExpanded, defaultSize, minSize },
+    rootRef,
+    defaultExpanded,
+    defaultSize,
+    minSize,
     enabledKeys: readEnabledKeys(panes),
     maxSize: largest,
   });

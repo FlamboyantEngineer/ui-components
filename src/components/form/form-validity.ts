@@ -28,9 +28,9 @@ export interface FormValidity {
   /** Whether a field blocks the form. */
   isBlocked(): boolean;
   /** The blocking fields in document order; the same array until the verdict changes. */
-  getBlockers(): readonly FormBlocker[];
+  getBlockers: () => readonly FormBlocker[];
   /** Calls `listener` after the verdict changes. Returns the function that unsubscribes. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /**
    * The deliberate check: shows every field's validation and focuses the first blocking field, as a
    * submit does, without submitting. Returns whether the form passes.
@@ -104,7 +104,7 @@ export function createFormValidityStore(fields: ReadonlySet<FieldRegistration>):
     notify() {
       if (getBlockers() === notified) return;
       notified = blockers;
-      for (const listener of [...listeners]) listener();
+      for (const listener of Array.from(listeners)) listener();
     },
   };
 }

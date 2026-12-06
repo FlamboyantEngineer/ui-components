@@ -72,12 +72,12 @@ const planSteps = [
   { id: 'save', label: 'Save the plan' },
 ];
 
-const statusOfStep: Record<string, string> = {
-  trains: 'Searching trains…',
-  hotel: 'Comparing hotels…',
-  list: 'Updating the packing list…',
-  save: 'Saving the plan…',
-};
+const statusOfStep = new Map<string, string>([
+  ['trains', 'Searching trains…'],
+  ['hotel', 'Comparing hotels…'],
+  ['list', 'Updating the packing list…'],
+  ['save', 'Saving the plan…'],
+]);
 
 /** Works through a plan with a live status line, then shows a diff and a terminal block. */
 export const planTrip: ChatSendFunction = async function* (_messages, { signal }) {
@@ -89,7 +89,7 @@ export const planTrip: ChatSendFunction = async function* (_messages, { signal }
     steps: planSteps.map((step) => ({ ...step, status: 'pending' as const })),
   };
   for (const step of planSteps) {
-    yield { type: 'status', text: statusOfStep[step.id] ?? '' };
+    yield { type: 'status', text: statusOfStep.get(step.id) ?? '' };
     yield { type: 'plan-step', planId, stepId: step.id, status: 'in-progress' };
     await sleep(agentTiming.word * 10, signal);
     yield { type: 'plan-step', planId, stepId: step.id, status: 'done' };

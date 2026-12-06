@@ -1,8 +1,8 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { type GlyphComponent, StarGlyph } from '../../core/glyphs.js';
-import type { ComponentHooks } from '../../core/hooks.js';
+import { type ComponentHooks, measuredProperty } from '../../core/hooks.js';
 import { Glyph } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 
@@ -56,7 +56,7 @@ export function RatingGlyphs({
     const fill = toFill(share);
     const style =
       fill === 'partial'
-        ? ({ '--ui-rating-fill': `${Math.round(share * 1000) / 10}%` } as CSSProperties)
+        ? measuredProperty('rating-fill', `${Math.round(share * 1000) / 10}%`)
         : undefined;
     return (
       <span key={position} {...hooks.slot('item', { fill })} style={style}>

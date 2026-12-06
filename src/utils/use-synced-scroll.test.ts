@@ -57,6 +57,7 @@ describe('mapScrollOffset', () => {
       new Proxy(anchors(offsets), {
         get(target, property, receiver) {
           if (property === 'flatMap' || property === 'map') reads(property);
+          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
           return Reflect.get(target, property, receiver) as unknown;
         },
       });
@@ -113,10 +114,9 @@ describe('useSyncedScroll', () => {
   it('UIC-SYNCED-SCROLL-1.3 stops when disabled, when a target is missing and on unmount', () => {
     const first = createContainer(300);
     const second = createContainer(500);
-    const { rerender, unmount } = renderHook(
-      ({ enabled, other }: { enabled: boolean; other: HTMLElement | null }) =>
-        useSyncedScroll([first, other], { enabled }),
-      { initialProps: { enabled: false, other: second as HTMLElement | null } },
+    const { rerender, unmount } = renderHook<void, { enabled: boolean; other: HTMLElement | null }>(
+      ({ enabled, other }) => useSyncedScroll([first, other], { enabled }),
+      { initialProps: { enabled: false, other: second } },
     );
     scrollTo(first, 100);
     expect(second.scrollTop).toBe(0);
@@ -199,6 +199,7 @@ describe('useSyncedScroll', () => {
     );
     const frame = document.createElement('iframe');
     document.body.append(frame);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin frame's window is a full window realm
     const view = requireDefined(frame.contentWindow) as Window & typeof globalThis;
     const observed: Element[] = [];
     view.ResizeObserver = class {

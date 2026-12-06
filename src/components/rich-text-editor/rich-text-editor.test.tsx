@@ -2,9 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { readRichTextJson } from '../../../test/lab-json.js';
 import { collectImports } from '../../../test/module-imports.js';
 import {
   getContent,
@@ -66,8 +68,9 @@ function createTaskDocument(text = 'Wash'): RichTextDocument {
 
 /** Exposes the editor's controller to the test. */
 function controllerProbe() {
-  const seen: { current: RichTextController | null } = { current: null };
+  const seen = createRef<RichTextController>();
   function Probe() {
+    // eslint-disable-next-line react-hooks/immutability -- hands the test the controller this render reads
     seen.current = useRichTextController();
     return null;
   }
@@ -76,6 +79,70 @@ function controllerProbe() {
 
 function blockTypes(document: RichTextDocument | undefined) {
   return document?.content?.map((block) => block.type);
+}
+
+const task = (checked: boolean, text: string) => ({
+  type: 'taskItem',
+  attrs: { checked },
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
+const boxes = () => screen.getAllByRole('checkbox', { name: 'Done' });
+
+const link = (text: string, href: string) => ({
+  type: 'text',
+  text,
+  marks: [{ type: 'link', attrs: { href, title: null } }],
+});
+
+const before = () => screen.getByRole('button', { name: 'Before' });
+
+const after = () => screen.getByRole('button', { name: 'After' });
+
+const guide = () => screen.getByRole('link', { name: 'Guide' });
+
+const notes = () => screen.getByRole('link', { name: 'Notes' });
+
+const blank = (content: RichTextDocument['content']): RichTextDocument => ({
+  type: 'doc',
+  content,
+});
+
+const validation = () => getContent().closest('.ui-field')?.getAttribute('data-validation');
+
+const filling = () => getContent().closest('.ui-field')?.getAttribute('data-filled');
+
+const field = () => getContent().closest('.ui-field');
+
+const revision = (number: number, text: string): RichTextDocument => ({
+  type: 'doc',
+  attrs: { revision: number },
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
+const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+
+function LoadableNotes() {
+  const [value, setValue] = useState(note);
+  return (
+    <>
+      <RichTextEditor label="Notes" value={value} onChange={setValue}>
+        <ViewProbe />
+      </RichTextEditor>
+      <button type="button" onClick={() => setValue(sampleDocument)}>
+        Load
+      </button>
+    </>
+  );
+}
+
+const submittedNotes = () =>
+  readRichTextJson(String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')));
+
+function submittedEntry(name: string) {
+  const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
+  const entry = new FormData(form).get(name);
+  return typeof entry === 'string' ? readRichTextJson(entry) : entry;
 }
 
 describe('RichTextEditor', () => {
@@ -111,7 +178,6 @@ describe('RichTextEditor', () => {
   });
 
   it("UIC-RICH-TEXT-EDITOR-12.1 UIC-RICH-TEXT-EDITOR-12.2 marks the host's blocks and keeps scrollbars beside the surface", () => {
-    const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] });
     const value: RichTextDocument = {
       type: 'doc',
       content: [paragraph('Plums'), paragraph('Figs'), paragraph('Pears')],
@@ -135,7 +201,7 @@ describe('RichTextEditor', () => {
     expect(blocks[2]).not.toHaveAttribute('data-severity');
     const body = container.querySelector('.ui-rich-text-editor__body');
     const surface = container.querySelector('.ui-rich-text-editor__surface');
-    expect(body).toContainElement(surface as HTMLElement);
+    expect(body).toContainElement(htmlElement(surface));
     expect(body?.querySelector(':scope > .ui-rich-text-editor__scrollbars')).toBeInTheDocument();
     // An unscrolled surface draws no track and no marks.
     expect(container.querySelector('.ui-rich-text-editor__scroll-marker')).toBeNull();
@@ -351,11 +417,6 @@ describe('RichTextEditor', () => {
 
   it("UIC-RICH-TEXT-EDITOR-2.3 UIC-RICH-TEXT-EDITOR-4.1 takes a disabled editor's task checkboxes out of the tab sequence", async () => {
     const user = userEvent.setup();
-    const task = (checked: boolean, text: string) => ({
-      type: 'taskItem',
-      attrs: { checked },
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-    });
     const tasks: RichTextDocument = {
       type: 'doc',
       content: [{ type: 'taskList', content: [task(true, 'Wash'), task(false, 'Peel')] }],
@@ -375,8 +436,7 @@ describe('RichTextEditor', () => {
       </form>
     );
     const { rerender } = render(page(false));
-    const boxes = () => screen.getAllByRole('checkbox', { name: 'Done' });
-    await user.click(boxes()[1] as HTMLElement);
+    await user.click(htmlElement(boxes()[1]));
     expect(changes.at(-1)?.content?.[0]?.content?.[1]?.attrs).toEqual({ checked: true });
     expect(boxes()[1]).toHaveFocus();
     rerender(page(true));
@@ -384,7 +444,7 @@ describe('RichTextEditor', () => {
       expect(box).toBeDisabled();
       expect(box).not.toHaveAttribute('aria-readonly');
     }
-    expect(boxes().map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
+    expect(boxes().map((box) => elementOf(box, 'HTMLInputElement').checked)).toEqual([true, true]);
     await user.click(screen.getByRole('button', { name: 'Before' }));
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
@@ -392,17 +452,12 @@ describe('RichTextEditor', () => {
     expect(new FormData(form).get('notes')).toBeNull();
     rerender(page(false));
     for (const box of boxes()) expect(box).toBeEnabled();
-    await user.click(boxes()[0] as HTMLElement);
+    await user.click(htmlElement(boxes()[0]));
     expect(changes.at(-1)?.content?.[0]?.content?.[0]?.attrs).toEqual({ checked: false });
   });
 
   it("UIC-RICH-TEXT-EDITOR-4.1 takes a disabled editor's links out of the tab sequence", async () => {
     const user = userEvent.setup();
-    const link = (text: string, href: string) => ({
-      type: 'text',
-      text,
-      marks: [{ type: 'link', attrs: { href, title: null } }],
-    });
     const linked: RichTextDocument = {
       type: 'doc',
       content: [
@@ -423,10 +478,6 @@ describe('RichTextEditor', () => {
         <button type="button">After</button>
       </>
     );
-    const before = () => screen.getByRole('button', { name: 'Before' });
-    const after = () => screen.getByRole('button', { name: 'After' });
-    const guide = () => screen.getByRole('link', { name: 'Guide' });
-    const notes = () => screen.getByRole('link', { name: 'Notes' });
     const { rerender } = render(page({ isDisabled: true }));
     expect(guide()).toHaveAttribute('href', 'https://example.com/guide');
     await user.click(before());
@@ -496,7 +547,7 @@ describe('RichTextEditor', () => {
     await user.keyboard('{Control>}a{/Control}{Backspace}123456789. ');
     expect(value()?.content?.[0]).toMatchObject({
       type: 'orderedList',
-      attrs: { start: 123456789 },
+      attrs: { start: 123_456_789 },
     });
   });
 
@@ -543,7 +594,7 @@ describe('RichTextEditor', () => {
       const { user, value } = renderEditor({ defaultValue: note, children: <ViewProbe /> });
       selectRange(1);
       const content = getContent();
-      const text = content.querySelector('p')?.firstChild as Node;
+      const text = requireDefined(content.querySelector('p')?.firstChild);
       // The browser moves the caret, and the engine commits a render (toggling bold for the next
       // text, twice) before the selection change reaches it.
       act(() => {
@@ -572,20 +623,7 @@ describe('RichTextEditor', () => {
 
   it('UIC-RICH-TEXT-EDITOR-3.4 UIC-FIELD-5.3 keeps one history for edits, outside changes and the field undo', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState(note);
-      return (
-        <>
-          <RichTextEditor label="Notes" value={value} onChange={setValue}>
-            <ViewProbe />
-          </RichTextEditor>
-          <button type="button" onClick={() => setValue(sampleDocument)}>
-            Load
-          </button>
-        </>
-      );
-    }
-    render(<Controlled />);
+    render(<LoadableNotes />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
     expect(getContent().querySelector('h1')).toHaveTextContent('Harvest notes');
     await user.click(getContent());
@@ -651,10 +689,6 @@ describe('RichTextEditor', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-4.1 counts a document of blank structure as empty, but not one with a divider or an atom', () => {
-    const blank = (content: RichTextDocument['content']): RichTextDocument => ({
-      type: 'doc',
-      content,
-    });
     const empty = { type: 'paragraph' };
     const spaces = { type: 'paragraph', content: [{ type: 'text', text: '  ' }] };
     const blanks = [
@@ -672,8 +706,6 @@ describe('RichTextEditor', () => {
       [blank([{ type: 'paragraph', content: [{ type: 'pin' }] }]), schema],
       [blank([empty, { type: 'paragraph', content: [{ type: 'text', text: ' a' }] }]), undefined],
     ];
-    const validation = () => getContent().closest('.ui-field')?.getAttribute('data-validation');
-    const filling = () => getContent().closest('.ui-field')?.getAttribute('data-filled');
     const { rerender } = render(<RichTextEditor label="Notes" isRequired />);
     expect(filling()).toBeNull();
     for (const [index, document] of blanks.entries()) {
@@ -708,7 +740,6 @@ describe('RichTextEditor', () => {
       </Form>
     );
     const { rerender } = render(page(true));
-    const field = () => getContent().closest('.ui-field');
     await user.click(getContent());
     await user.keyboard('{Enter}{Enter}');
     expect(getContent().querySelectorAll('p')).toHaveLength(3);
@@ -729,6 +760,7 @@ describe('RichTextEditor', () => {
   it('UIC-RICH-TEXT-EDITOR-4.2 replaces the document when the value changes from outside, as one undo step', async () => {
     const user = userEvent.setup();
     const { seen, Probe } = controllerProbe();
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe from this test's controllerProbe (a JSX use the rule does not count)
     function Controlled() {
       const [value, setValue] = useState(note);
       return (
@@ -852,11 +884,6 @@ describe('RichTextEditor', () => {
     const schema = createRichTextSchema({
       nodes: { doc: { content: 'block+', attrs: { revision: { default: 1 } } } },
     });
-    const revision = (number: number, text: string): RichTextDocument => ({
-      type: 'doc',
-      attrs: { revision: number },
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-    });
     const committed = revision(1, 'abc');
     const changes: RichTextDocument[] = [];
     function Controlled() {
@@ -883,17 +910,13 @@ describe('RichTextEditor', () => {
         </form>
       );
     }
-    const submitted = () =>
-      JSON.parse(
-        String(new FormData(screen.getByRole('form', { name: 'Plan' })).get('notes')),
-      ) as RichTextDocument;
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Load' }));
-    expect(submitted()).toEqual(revision(2, 'abc'));
+    expect(submittedNotes()).toEqual(revision(2, 'abc'));
     selectRange(4);
     await user.keyboard('!');
     expect(changes.at(-1)).toEqual(revision(2, 'abc!'));
-    expect(submitted()).toEqual(revision(2, 'abc!'));
+    expect(submittedNotes()).toEqual(revision(2, 'abc!'));
     await user.keyboard('{Control>}z{/Control}');
     expect(changes.at(-1)).toEqual(revision(2, 'abc'));
     await user.keyboard('{Control>}z{/Control}');
@@ -901,7 +924,7 @@ describe('RichTextEditor', () => {
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(changes.at(-1)).toEqual(revision(2, 'abc'));
     await user.click(screen.getByRole('button', { name: 'Restore Notes' }));
-    expect(submitted()).toEqual(revision(1, 'abc'));
+    expect(submittedNotes()).toEqual(revision(1, 'abc'));
     selectRange(4);
     await user.keyboard('?');
     expect(changes.at(-1)).toEqual(revision(1, 'abc?'));
@@ -935,12 +958,6 @@ describe('RichTextEditor', () => {
     );
   });
   describe('UIC-RICH-TEXT-EDITOR-4.3 form value', () => {
-    function submitted(name: string) {
-      const form = screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
-      const entry = new FormData(form).get(name);
-      return typeof entry === 'string' ? (JSON.parse(entry) as RichTextDocument) : entry;
-    }
-
     it('submits the document as JSON under its name, following edits, undo, restore and reset', async () => {
       const user = userEvent.setup();
       render(
@@ -957,22 +974,22 @@ describe('RichTextEditor', () => {
           <button type="reset">Reset</button>
         </form>,
       );
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       selectRange(11);
       await user.keyboard(' now');
-      expect(submitted('notes')).toEqual({
+      expect(submittedEntry('notes')).toEqual({
         type: 'doc',
         content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Pick pears now' }] }],
       });
       await user.keyboard('{Control>}z{/Control}');
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
       await user.click(screen.getByRole('button', { name: 'Restore Notes' }));
-      expect(submitted('notes')).toEqual(note);
+      expect(submittedEntry('notes')).toEqual(note);
       selectRange(11);
       await user.keyboard('!');
       await user.click(screen.getByRole('button', { name: 'Reset' }));
-      await waitFor(() => expect(submitted('notes')).toEqual(note));
+      await waitFor(() => expect(submittedEntry('notes')).toEqual(note));
     });
 
     it('keeps the structure of every block and mark', () => {
@@ -981,7 +998,7 @@ describe('RichTextEditor', () => {
           <RichTextEditor label="Notes" name="notes" defaultValue={sampleDocument} />
         </form>,
       );
-      expect(submitted('notes')).toEqual(sampleDocument);
+      expect(submittedEntry('notes')).toEqual(sampleDocument);
     });
 
     it('follows a value set from outside', async () => {
@@ -1005,7 +1022,7 @@ describe('RichTextEditor', () => {
       }
       render(<Controlled />);
       await user.click(screen.getByRole('button', { name: 'Replace' }));
-      expect(submitted('notes')).toEqual(other);
+      expect(submittedEntry('notes')).toEqual(other);
     });
 
     it('submits a read-only editor and leaves out a disabled or unnamed one', () => {

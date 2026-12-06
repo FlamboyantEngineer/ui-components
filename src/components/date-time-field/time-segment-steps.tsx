@@ -22,7 +22,7 @@ const timeUnits: ReadonlySet<string> = new Set<TimeUnit>(['hour', 'minute', 'sec
 
 /** Whether a segment's type is a part of the time. */
 export function isTimeUnit(type: string | null | undefined): type is TimeUnit {
-  return type != null && timeUnits.has(type);
+  return type !== null && type !== undefined && timeUnits.has(type);
 }
 
 /**

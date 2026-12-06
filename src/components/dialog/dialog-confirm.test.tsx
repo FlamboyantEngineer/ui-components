@@ -2,6 +2,8 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -13,14 +15,6 @@ import {
   type AlertDialogConfirmationProps,
   confirm,
 } from './dialog-confirm.js';
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 function Harness(
   props: Omit<AlertDialogConfirmationProps, 'isOpen' | 'title'> & { title?: string },
@@ -53,6 +47,10 @@ async function openHarness(props: Parameters<typeof Harness>[0] = {}) {
   await user.click(trigger);
   return { trigger, dialog: await screen.findByRole('alertdialog') };
 }
+
+const overlay = () => document.querySelector('.ui-dialog');
+
+const icon = () => document.querySelector('.ui-dialog__confirmation-icon');
 
 describe('AlertDialogConfirmation', () => {
   it('UIC-DIALOG-21.1 renders an alert dialog with its message and two actions', async () => {
@@ -124,7 +122,7 @@ describe('AlertDialogConfirmation', () => {
     await user.click(archive);
     expect(archive).toHaveAttribute('data-pending', 'true');
     expect(screen.getByRole('progressbar', { name: 'Archiving' })).toBeInTheDocument();
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
     await act(async () => {
       task.resolve();
@@ -153,10 +151,10 @@ describe('AlertDialogConfirmation', () => {
     const { rerender } = render(
       <AlertDialogConfirmation title="Discard?" isOpen onCancel={onCancel} />,
     );
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
     rerender(<AlertDialogConfirmation title="Discard?" isOpen isDismissable onCancel={onCancel} />);
-    await user.click(document.querySelector('.ui-dialog') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -228,8 +226,6 @@ describe('AlertDialogConfirmation', () => {
 
   it('UIC-DIALOG-21.7 draws the glyph of a news tone, or the caller icon, before the title', () => {
     const { rerender } = render(<AlertDialogConfirmation title="Saved" isOpen tone="success" />);
-    const overlay = () => document.querySelector('.ui-dialog');
-    const icon = () => document.querySelector('.ui-dialog__confirmation-icon');
     expect(overlay()).toHaveAttribute('data-tone', 'success');
     expect(icon()).toHaveAttribute('data-glyph', 'success');
     expect(icon()?.closest('h2')).toHaveClass('ui-dialog__title');

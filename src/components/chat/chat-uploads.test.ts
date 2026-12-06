@@ -10,7 +10,7 @@ function createTestUpload() {
     file: File;
     context: ChatUploadContext;
     resolve: (data: Partial<AttachmentData>) => void;
-    reject: (error: unknown) => void;
+    reject: (cause: unknown) => void;
   }> = [];
   const upload = vi.fn(
     (file: File, context: ChatUploadContext) =>

@@ -2,10 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField } from '../text-field/text-field.js';
 import { FormLayoutDesigner } from './form-layout-designer.js';
-import type { FormLayoutNode, FormLayoutValue } from './form-layout-tree.js';
+import type { FormLayoutValue } from './form-layout-tree.js';
 import type { FormLayoutTypes } from './form-layout-types.js';
 import type { FormLayoutPaletteEntry } from './use-form-layout-designer.js';
 
@@ -133,7 +134,7 @@ describe('FormLayoutDesigner', () => {
     expect(node('City')).toHaveAttribute('data-selected', 'true');
     expect(node('City')).toHaveAttribute('tabindex', '0');
     expect(node('Contact')).toHaveAttribute('tabindex', '-1');
-    await user.click(within(node('Place')).getAllByText('Place')[0] as HTMLElement);
+    await user.click(htmlElement(within(node('Place')).getAllByText('Place')[0]));
     expect(onSelectionChange).toHaveBeenLastCalledWith('place');
   });
 
@@ -263,7 +264,7 @@ describe('FormLayoutDesigner', () => {
             <TextField
               label="Label"
               value={selected.label ?? ''}
-              onChange={(label) => update({ ...selected, label } as FormLayoutNode)}
+              onChange={(label) => update({ ...selected, label })}
             />
           )}
         />
@@ -326,23 +327,21 @@ describe('FormLayoutDesigner', () => {
     const [locked, off, free] = container.querySelectorAll('.ui-form-layout-designer');
     expect(locked).toHaveAttribute('data-read-only', 'true');
     expect(off).toHaveAttribute('data-disabled', 'true');
-    expect(within(locked as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(htmlElement(locked)).queryByRole('button')).not.toBeInTheDocument();
     expect(
-      within(off as HTMLElement).queryByRole('button', { name: /^Move/ }),
+      within(htmlElement(off)).queryByRole('button', { name: /^Move/ }),
     ).not.toBeInTheDocument();
     expect(locked?.querySelector('.ui-form-layout-designer__slot')).toBeNull();
-    const name = within(locked as HTMLElement).getByRole('group', { name: 'Name' });
+    const name = within(htmlElement(locked)).getByRole('group', { name: 'Name' });
     name.focus();
     await user.keyboard('{Delete}{Alt>}{ArrowDown}{/Alt}');
     expect(onChange).not.toHaveBeenCalled();
     expect(name).toHaveAttribute('data-selected', 'true');
-    within(free as HTMLElement)
-      .getByRole('group', { name: 'Name' })
-      .focus();
+    within(htmlElement(free)).getByRole('group', { name: 'Name' }).focus();
     await user.keyboard('{Delete}');
     expect(
-      within(free as HTMLElement).queryByRole('group', { name: 'Name' }),
+      within(htmlElement(free)).queryByRole('group', { name: 'Name' }),
     ).not.toBeInTheDocument();
-    expect(within(locked as HTMLElement).getByRole('group', { name: 'Name' })).toBeInTheDocument();
+    expect(within(htmlElement(locked)).getByRole('group', { name: 'Name' })).toBeInTheDocument();
   });
 });

@@ -67,9 +67,9 @@ export interface DialogController {
   /** Dismisses every open modal, topmost first. */
   closeAll(): void;
   /** The open modals, oldest first. A new array whenever the list or an entry changes. */
-  getSnapshot(): readonly DialogEntry[];
+  getSnapshot: () => readonly DialogEntry[];
   /** Calls `listener` after every change; returns the unsubscribe function. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /**
@@ -82,7 +82,7 @@ export function createDialogController(): DialogController {
   let nextId = 0;
   const listeners = new Set<() => void>();
   const publish = () => {
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
 
   function open<T>(initial: DialogOpenOptions<T>): DialogHandle<T> {
@@ -122,7 +122,9 @@ export function createDialogController(): DialogController {
       ...entries,
       {
         id,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores options for any result; the host reads them back as unknown
         options: initial as DialogOpenOptions<never>,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entry stores a handle for any result; the host settles it with the dialog's own result
         handle: handle as DialogHandle<never>,
       },
     ];

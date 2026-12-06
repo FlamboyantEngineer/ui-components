@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ThumbsDownGlyph, ThumbsUpGlyph } from '../../core/glyphs.js';
@@ -25,6 +26,11 @@ function fills(container: HTMLElement) {
 
 function Quality(props: Partial<RatingFieldProps>) {
   return <RatingField label="Quality" {...props} />;
+}
+
+function Saved() {
+  const [value, setValue] = useState<number | null>(3);
+  return <Quality showRestoreButton value={value} onChange={setValue} committedValue={3} />;
 }
 
 describe('RatingField', () => {
@@ -85,6 +91,21 @@ describe('RatingField', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(1);
   });
 
+  it('UIC-RATING-FIELD-1.2 caps the maximum at 10 glyphs and warns in development', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(<Quality maxValue={1000} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(radio('10 out of 10')).toBeInTheDocument();
+    rerender(<Quality maxValue={1000} step={0.5} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(20);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/maxValue.*1000.*10/);
+    rerender(<Quality maxValue={10} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(10);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('UIC-RATING-FIELD-1.4 submits the picked rating under its name', async () => {
     const user = userEvent.setup();
     const submitted: Array<FormDataEntryValue | null> = [];
@@ -136,11 +157,11 @@ describe('RatingField', () => {
     const user = userEvent.setup();
     const { container } = render(<Quality defaultValue={2} />);
     const group = screen.getByRole('radiogroup');
-    await user.hover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.hover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'full', 'full', 'empty']);
     expect(group).toHaveAttribute('data-previewing', 'true');
     expect(radio('2 out of 5')).toBeChecked();
-    await user.unhover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.unhover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'empty', 'empty', 'empty']);
     expect(group).not.toHaveAttribute('data-previewing');
   });
@@ -148,7 +169,7 @@ describe('RatingField', () => {
   it('UIC-RATING-FIELD-2.1 previews nothing while read-only', async () => {
     const user = userEvent.setup();
     const { container } = render(<Quality defaultValue={2} isReadOnly />);
-    await user.hover(radio('4 out of 5').closest('label') as HTMLElement);
+    await user.hover(htmlElement(radio('4 out of 5').closest('label')));
     expect(fills(container)).toEqual(['full', 'full', 'empty', 'empty', 'empty']);
   });
 
@@ -203,10 +224,6 @@ describe('RatingField', () => {
 
   it('UIC-RATING-FIELD-3.1 validates a required rating, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    function Saved() {
-      const [value, setValue] = useState<number | null>(3);
-      return <Quality showRestoreButton value={value} onChange={setValue} committedValue={3} />;
-    }
     const { container } = render(<Saved />);
     await user.click(radio('5 out of 5'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');

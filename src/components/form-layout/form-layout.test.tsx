@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Form } from '../form/form.js';
 import { TextField } from '../text-field/text-field.js';
@@ -65,7 +66,7 @@ describe('FormLayout', () => {
     expect(screen.getByRole('group', { name: 'Extras' })).toBeInTheDocument();
     const grid = container.querySelector('[data-key="extra"] .ui-form-layout__children');
     expect(grid).toHaveAttribute('data-arrangement', 'grid');
-    expect((grid as HTMLElement).style.getPropertyValue('--ui-form-layout-columns')).toBe('2');
+    expect(htmlElement(grid).style.getPropertyValue('--ui-form-layout-columns')).toBe('2');
     expect(container.querySelector('[data-key="place"] .ui-form-layout__children')).toHaveAttribute(
       'data-arrangement',
       'row',
@@ -94,7 +95,7 @@ describe('FormLayout', () => {
     await user.type(screen.getByRole('textbox', { name: 'City' }), 'Lyon');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    const form = screen.getByRole('form', { name: 'Sample' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Sample' }), 'HTMLFormElement');
     expect(Object.fromEntries(new FormData(form))).toEqual({ name: 'Ada', city: 'Lyon', zip: '' });
   });
 });

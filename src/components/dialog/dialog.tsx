@@ -4,7 +4,14 @@ import type { ReactNode } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { KeyboardEventProps, OpenStateProps, OverlayDismissProps } from '../../core/events.js';
 import { splitDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, Placement, RefProps, Size, Tone } from '../../core/props.js';
+import type {
+  BaseProps,
+  CallbackResult,
+  Placement,
+  RefProps,
+  Size,
+  Tone,
+} from '../../core/props.js';
 import { DialogTrigger as AriaDialogTrigger } from '../../primitives/index.js';
 import type { ButtonProps, ButtonVariant } from '../button/button.js';
 import type { DialogFocusTarget } from './dialog-focus.js';
@@ -41,7 +48,7 @@ export interface DialogAction
   /** The button's label. */
   label: ReactNode;
   /** Runs with `close`; a returned promise keeps the button pending and a rejection shows its error. */
-  onPress?: ((close: () => void) => void | Promise<unknown>) | undefined;
+  onPress?: ((close: () => void) => CallbackResult) | undefined;
   /** Defaults to `primary` (`destructive` at danger tone) for the primary action, else `secondary`. */
   variant?: ButtonVariant | undefined;
 }

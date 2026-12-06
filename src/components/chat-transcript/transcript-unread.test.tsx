@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -50,7 +51,7 @@ function Thread({
   );
 }
 
-const article = (id: string) => document.getElementById(id) as HTMLElement;
+const article = (id: string) => htmlElement(document.getElementById(id));
 
 function scaleThread(viewport: HTMLElement, factor: number) {
   Object.defineProperty(viewport, 'offsetHeight', { value: viewport.clientHeight });

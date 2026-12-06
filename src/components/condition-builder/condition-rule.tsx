@@ -61,6 +61,7 @@ export const ConditionRuleRow = memo(function ConditionRuleRow({
             condition={rule}
             onChange={(condition) => actions.update({ ...rule, ...condition })}
             labelLayout="control-only"
+            // oxlint-disable-next-line typescript/unbound-method -- slotClass is a closure from createHooks, so it needs no `this`.
             slotClass={hooks.slotClass}
           />
         ) : null}

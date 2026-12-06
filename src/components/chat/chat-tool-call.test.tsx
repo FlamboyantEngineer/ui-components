@@ -3,7 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { getToolCallTrigger } from '../../../test/chat-tool-call-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { entriesOf } from '../../../test/records.js';
 import { SparklesGlyph } from '../../core/glyphs.js';
 import { ChatToolCall, type ChatToolCallStatus } from './chat-tool-call.js';
 
@@ -16,6 +18,20 @@ const statusTexts: Record<ChatToolCallStatus, [string, string]> = {
   denied: ['Denied', 'no-symbol'],
   cancelled: ['Cancelled', 'x-circle'],
 };
+
+function Controlled() {
+  const [isExpanded, setIsExpanded] = useState(false);
+  return (
+    <ChatToolCall
+      id="call"
+      name="delete_file"
+      status="succeeded"
+      result="Removed"
+      isExpanded={isExpanded}
+      onExpandedChange={setIsExpanded}
+    />
+  );
+}
 
 describe('ChatToolCall', () => {
   it('UIC-CHAT-39.8 publishes its variant, a card by default', () => {
@@ -45,7 +61,7 @@ describe('ChatToolCall', () => {
         defaultExpanded
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-tool-call', 'extra');
     expect(root).toHaveAttribute('id', 'call-1');
     expect(root).toHaveAttribute('data-testid', 'tool');
@@ -129,7 +145,7 @@ describe('ChatToolCall', () => {
         status="running"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-kind', 'read');
     const trigger = getToolCallTrigger(container);
     expect(trigger).toHaveAccessibleName('Read notes.txt Running');
@@ -144,14 +160,14 @@ describe('ChatToolCall', () => {
       fetch: 'globe',
       other: 'letter',
     } as const;
-    for (const [kind, name] of Object.entries(kindGlyphs)) {
+    for (const [kind, name] of entriesOf(kindGlyphs)) {
       rerender(
         <ChatToolCall
           id="call"
           name="read_file"
           label="Read"
           target="notes.txt"
-          kind={kind as keyof typeof kindGlyphs}
+          kind={kind}
           status="succeeded"
         />,
       );
@@ -218,11 +234,11 @@ describe('ChatToolCall', () => {
   });
 
   it('UIC-CHAT-39.3 publishes each status with its text and glyph, busy while running', () => {
-    for (const [status, [text, glyph]] of Object.entries(statusTexts)) {
+    for (const [status, [text, glyph]] of entriesOf(statusTexts)) {
       const { container, unmount } = render(
-        <ChatToolCall id="call" name="run_tests" status={status as ChatToolCallStatus} />,
+        <ChatToolCall id="call" name="run_tests" status={status} />,
       );
-      const root = container.firstElementChild as HTMLElement;
+      const root = htmlElement(container.firstElementChild);
       expect(root).toHaveAttribute('data-status', status);
       expect(root.querySelector('.ui-chat-tool-call__status')).toHaveTextContent(text);
       const statusGlyph = root.querySelector('.ui-chat-tool-call__status-glyph');
@@ -239,7 +255,7 @@ describe('ChatToolCall', () => {
     const { container, rerender } = render(
       <ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={350} />,
     );
-    const duration = () => container.querySelector('.ui-chat-tool-call__duration') as HTMLElement;
+    const duration = () => htmlElement(container.querySelector('.ui-chat-tool-call__duration'));
     expect(duration().querySelector('[aria-hidden="true"]')).toHaveTextContent('350 ms');
     expect(getToolCallTrigger(container)).toHaveAccessibleName('Run tests Done 350 milliseconds');
     rerender(<ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={1000} />);
@@ -253,7 +269,7 @@ describe('ChatToolCall', () => {
     expect(getToolCallTrigger(container)).toHaveAccessibleName('Run tests Done 1 minute');
     expect(duration().querySelector('[aria-hidden="true"]')).toHaveTextContent('1 min');
     rerender(<ChatToolCall id="call" name="run_tests" status="succeeded" />);
-    expect(duration()).toBeNull();
+    expect(container.querySelector('.ui-chat-tool-call__duration')).toBeNull();
   });
 
   it('UIC-CHAT-39.4 picks the unit from the rounded duration', () => {
@@ -261,7 +277,7 @@ describe('ChatToolCall', () => {
       <ChatToolCall id="call" name="run_tests" status="succeeded" durationMs={59_949} />,
     );
     const shown = () =>
-      container.querySelector('.ui-chat-tool-call__duration [aria-hidden="true"]') as HTMLElement;
+      htmlElement(container.querySelector('.ui-chat-tool-call__duration [aria-hidden="true"]'));
     expect(shown()).toHaveTextContent('59.9 s');
     for (const durationMs of [59_950, 59_999, 60_000]) {
       rerender(
@@ -441,19 +457,6 @@ describe('ChatToolCall', () => {
 
   it('UIC-CHAT-41.1 hands controlled state back to the caller', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [isExpanded, setIsExpanded] = useState(false);
-      return (
-        <ChatToolCall
-          id="call"
-          name="delete_file"
-          status="succeeded"
-          result="Removed"
-          isExpanded={isExpanded}
-          onExpandedChange={setIsExpanded}
-        />
-      );
-    }
     const { container } = render(<Controlled />);
     await user.click(getToolCallTrigger(container));
     expect(getToolCallTrigger(container)).toHaveAttribute('aria-expanded', 'true');

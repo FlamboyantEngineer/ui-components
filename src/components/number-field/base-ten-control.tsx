@@ -27,6 +27,7 @@ import {
   Stepper,
   toModifiedPressProps,
 } from './number-field-parts.js';
+import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
 
@@ -50,7 +51,10 @@ interface NumberEntryOptions {
   presets: readonly number[] | undefined;
 }
 
-const presetArrows: Readonly<Record<string, 1 | -1>> = { ArrowUp: 1, ArrowDown: -1 };
+const presetArrows = new Map<string, 1 | -1>([
+  ['ArrowUp', 1],
+  ['ArrowDown', -1],
+]);
 
 function hasModifierKey(event: KeyboardEvent): boolean {
   return event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
@@ -94,7 +98,7 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   const toInputProps = (input: NumberInputState) => ({
     // Plain Arrow Up and Arrow Down move through the presets, before React Aria steps by `step`.
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
-      const direction = presetArrows[event.key];
+      const direction = presetArrows.get(event.key);
       if (!presets || !direction || hasModifierKey(event)) return;
       if (isComposingKey(event.nativeEvent)) return;
       event.preventDefault();
@@ -175,7 +179,9 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
   const presets = useSortedPresets(stepValues, config.minValue, config.maxValue);
   const { inputRef, ...entry } = useNumberEntry(state, { commitBehavior, bounds, steps, presets });
   const ref = useMergedRefs(inputRef, control.ref);
-  useDotDecimal(inputRef, useLocale().locale);
+  const { locale } = useLocale();
+  useDotDecimal(inputRef, locale);
+  const refusal = useRefusedGrouping(inputRef, state, locale);
   const formOwner = useFieldFormOwner();
   return (
     <AriaNumberField
@@ -187,10 +193,11 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       // The wheel would step by `step`, past the presets.
       isWheelDisabled={presets ? true : undefined}
       value={state.value ?? Number.NaN}
-      onChange={entry.commit}
+      onChange={refusal.guard(entry.commit)}
     >
       {({ state: inputState }) => (
-        <Group {...hooks.slot('group')}>
+        <Group {...hooks.slot('group')} {...refusal.inputProps}>
+          <RefusedText inputState={inputState} text={refusal.refusedText} />
           {showStepper ? (
             <Stepper
               slot="decrement"

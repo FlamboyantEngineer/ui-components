@@ -3,6 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
+import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -13,7 +15,11 @@ import {
 } from './dashboard-grid.js';
 import { DashboardTile } from './dashboard-tile.js';
 
-const titles: Record<string, string> = { visitors: 'Visitors', sales: 'Sales', notes: 'Notes' };
+const titles = new Map<Key, string>([
+  ['visitors', 'Visitors'],
+  ['sales', 'Sales'],
+  ['notes', 'Notes'],
+]);
 
 const layout: DashboardGridItem[] = [
   { id: 'sales', x: 6, y: 0, w: 6, h: 2 },
@@ -39,8 +45,8 @@ function Board(props: {
       minColumnWidth={props.minColumnWidth}
     >
       {(item) => (
-        <DashboardTile label={requireDefined(titles[item.id])} minRowSpan={2}>
-          <p>{titles[item.id]} content</p>
+        <DashboardTile label={requireDefined(titles.get(item.id))} minRowSpan={2}>
+          <p>{titles.get(item.id)} content</p>
         </DashboardTile>
       )}
     </DashboardGrid>
@@ -56,13 +62,10 @@ const status = () => document.querySelector('.ui-dashboard-grid__status');
 function stubGridWidth(width: number) {
   vi.stubGlobal(
     'ResizeObserver',
-    class {
+    class implements ResizeObserver {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(target: Element) {
-        this.callback(
-          [{ target, contentRect: { width, height: 0 } } as ResizeObserverEntry],
-          this as unknown as ResizeObserver,
-        );
+        this.callback([resizeEntry(target, { width })], this);
       }
       unobserve() {}
       disconnect() {}
@@ -138,7 +141,7 @@ describe('DashboardGrid', () => {
   );
   it('UIC-DASHBOARD-GRID-1.2 UIC-DASHBOARD-GRID-2.6 keeps numeric and text tile content and handles through reordering', async () => {
     const user = userEvent.setup();
-    const onLayoutChange = vi.fn();
+    const onLayoutChange = vi.fn<(layout: DashboardGridItem[]) => void>();
     const typedLayout = [
       { id: 1, x: 0, y: 0, w: 6, h: 1 },
       { id: '1', x: 6, y: 0, w: 6, h: 1 },
@@ -164,9 +167,7 @@ describe('DashboardGrid', () => {
     screen.getByRole('button', { name: 'Move Numeric tile' }).focus();
     await user.keyboard('{ArrowDown}');
     expect(onLayoutChange).toHaveBeenCalledOnce();
-    expect(
-      onLayoutChange.mock.calls[0]?.[0].find((entry: DashboardGridItem) => entry.id === 1)?.y,
-    ).toBe(1);
+    expect(onLayoutChange.mock.calls[0]?.[0].find((entry) => entry.id === 1)?.y).toBe(1);
     expect(screen.getByRole('button', { name: 'Move Numeric tile' })).toHaveFocus();
   });
   it('UIC-DASHBOARD-GRID-1.1 UIC-DASHBOARD-GRID-4.1 places named tiles on its tracks in reading order', () => {
@@ -348,7 +349,7 @@ describe('DashboardGrid', () => {
       <UiProvider storage={storage}>
         <DashboardGrid aria-label="Saved" defaultLayout={layout} persistKey="overview" isEditing>
           {(item) => (
-            <DashboardTile label={requireDefined(titles[item.id])}>{item.id}</DashboardTile>
+            <DashboardTile label={requireDefined(titles.get(item.id))}>{item.id}</DashboardTile>
           )}
         </DashboardGrid>
       </UiProvider>
@@ -384,7 +385,7 @@ describe('DashboardGrid', () => {
         <UiProvider storage={storage}>
           <DashboardGrid aria-label="Saved" defaultLayout={layout} persistKey="saved" isEditing>
             {(item) => (
-              <DashboardTile label={requireDefined(titles[item.id])}>{item.id}</DashboardTile>
+              <DashboardTile label={requireDefined(titles.get(item.id))}>{item.id}</DashboardTile>
             )}
           </DashboardGrid>
         </UiProvider>,
@@ -460,7 +461,7 @@ describe('DashboardGrid', () => {
       DOMRect.fromRect({ width: 1200, height: 400 }),
     );
     const renderTile = vi.fn((item: DashboardGridItem) => (
-      <DashboardTile label={requireDefined(titles[item.id])}>{item.id}</DashboardTile>
+      <DashboardTile label={requireDefined(titles.get(item.id))}>{item.id}</DashboardTile>
     ));
     render(
       <DashboardGrid aria-label="Overview" defaultLayout={layout} isEditing>
@@ -586,7 +587,7 @@ describe('DashboardGrid', () => {
         {(item) => {
           const id = String(item.id);
           draws.set(id, (draws.get(id) ?? 0) + 1);
-          return <DashboardTile label={requireDefined(titles[id])} />;
+          return <DashboardTile label={requireDefined(titles.get(id))} />;
         }}
       </DashboardGrid>,
     );

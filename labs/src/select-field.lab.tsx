@@ -138,18 +138,21 @@ function MatrixField({
   const [value, setValue] = useState<Key | Key[] | null>(
     mode === 'single' ? 'apple' : ['apple', 'fig'],
   );
+  const single = stateProps<Key | null>(state, 'apple', 'pear');
+  const multiple = stateProps<Key[]>(state, ['apple', 'fig'], ['apple', 'pear']);
+  if (state === 'dirty') {
+    if (Array.isArray(value)) {
+      multiple.value = value;
+      multiple.onChange = setValue;
+    } else {
+      single.value = value;
+      single.onChange = setValue;
+    }
+  }
   const selection =
     mode === 'single'
-      ? {
-          selectionMode: 'single' as const,
-          ...stateProps<Key | null>(state, 'apple', 'pear'),
-          ...(state === 'dirty' && !Array.isArray(value) ? { value, onChange: setValue } : {}),
-        }
-      : {
-          selectionMode: 'multiple' as const,
-          ...stateProps<Key[]>(state, ['apple', 'fig'], ['apple', 'pear']),
-          ...(state === 'dirty' && Array.isArray(value) ? { value, onChange: setValue } : {}),
-        };
+      ? { selectionMode: 'single' as const, ...single }
+      : { selectionMode: 'multiple' as const, ...multiple };
   return (
     <SelectField
       label="Fruit"
@@ -219,7 +222,9 @@ function Search() {
   // its own counter update would then create another, searching forever.
   const loadItems = useCallback(async (query: string) => {
     setCalls((count) => count + 1);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
     return cities.filter((city) => city.label.toLowerCase().includes(query.toLowerCase()));
   }, []);
   return (
@@ -486,11 +491,7 @@ mountLab(
         <StateMatrix
           axes={{ state: fieldStates, mode: ['single', 'multiple', 'chips-inside'] }}
           render={({ state, mode }) => (
-            <MatrixField
-              state={state}
-              mode={mode as SelectFieldSelectionMode | 'chips-inside'}
-              layout="label-control"
-            />
+            <MatrixField state={state} mode={mode} layout="label-control" />
           )}
         />
       </LabSection>
@@ -603,12 +604,11 @@ mountLab(
       </LabSection>
       <LabSection
         title="Virtualized"
-        description="5,000 options; only those in view render, and the arrow keys, Home and End reach any."
+        description="5,000 options, virtualized by themselves above 100: only those in view render, and the arrow keys, Home and End reach any."
       >
         <SelectField
           label="Number"
           options={numbered}
-          virtualized
           filterable={false}
           defaultValue="item-1"
           data-lab-field="virtualized"

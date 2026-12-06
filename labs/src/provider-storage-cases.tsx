@@ -114,7 +114,8 @@ export function HydratedStorage() {
   useEffect(() => {
     const frame = hostRef.current;
     if (!frame) return;
-    const host = frame.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    frame.append(host);
     const app = (storage: ReturnType<typeof createMemoryStorage>) => (
       <UiProvider locale="en-US" storage={storage}>
         <StoredZoom />

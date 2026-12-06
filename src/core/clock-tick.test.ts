@@ -100,7 +100,7 @@ describe('relative time clock', () => {
   });
 
   it('UIC-RELATIVE-TIME-2.2 cancels a large batch sharing the earliest moment', () => {
-    const wake = vi.fn();
+    const wake = vi.fn<() => void>();
     const at = Date.now() + 1000;
     const stops = Array.from({ length: 150_000 }, () => subscribeClock(at, () => wake()));
     stops.forEach((stop) => stop());

@@ -4,10 +4,12 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { usePdfPages } from './use-pdf-pages.js';
 
 function createScroller() {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   const owner = requireDefined(frame.contentDocument);
   const view = requireDefined(frame.contentWindow);
-  const scroller = owner.body.appendChild(owner.createElement('div'));
+  const scroller = owner.createElement('div');
+  owner.body.append(scroller);
   scroller.getBoundingClientRect = () => DOMRect.fromRect({ width: 100, height: 100 });
   Object.defineProperties(scroller, {
     clientWidth: { value: 100 },

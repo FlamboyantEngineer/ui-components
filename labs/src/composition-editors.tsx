@@ -14,6 +14,7 @@ import { Switch } from '../../src/components/switch/index.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { Timeline, type TimelineItem } from '../../src/components/timeline/index.js';
 import { DeleteGlyph, PlusGlyph } from '../../src/core/glyphs.js';
+import { namesOf, readChoice } from './chrome/index.js';
 
 /** The host owns draft validation and saves; the calendar owns date geometry and navigation. */
 export function CalendarEditorComposition() {
@@ -297,8 +298,8 @@ export function FieldRowsComposition() {
                     else triggers.current.delete(step.id);
                   }}
                   onChange={(key) => {
-                    const kind = key as SequenceKind | null;
-                    if (kind && kind !== step.kind)
+                    const kind = readChoice(namesOf(sequenceKinds), key, step.kind);
+                    if (kind !== step.kind)
                       update({ ...step, kind, amount: sequenceKinds[kind].initial });
                   }}
                 />

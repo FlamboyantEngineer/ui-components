@@ -44,7 +44,7 @@ function applyEdits(rows: readonly Plant[], edits: readonly TableCellEdit<Plant>
   return rows.map((row) =>
     edits
       .filter((edit) => edit.row.id === row.id)
-      .reduce((next, edit) => ({ ...next, [edit.columnId]: edit.value }), row),
+      .reduce((next, edit) => Object.assign(next, { [edit.columnId]: edit.value }), { ...row }),
   );
 }
 

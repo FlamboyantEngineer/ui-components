@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
@@ -39,7 +40,7 @@ function renderGrid(
 }
 
 function cell(name: string) {
-  return screen.getAllByRole('row', { name })[0] as HTMLElement;
+  return htmlElement(screen.getAllByRole('row', { name })[0]);
 }
 
 function headings(container: HTMLElement) {
@@ -47,6 +48,14 @@ function headings(container: HTMLElement) {
     (node) => node.textContent,
   );
 }
+
+const recentCells = (container: HTMLElement) => {
+  const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
+  return within(recent)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => row.textContent);
+};
 
 describe('CharacterGrid', () => {
   it('UIC-CHARACTER-GRID-1.1 keeps category identities distinct when their IDs differ only by whitespace', async () => {
@@ -132,7 +141,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-1.3 is one tab stop moved with the arrows, Home and End, keeping its keys', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key?: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <CharacterGrid categories={categories} onSelect={() => {}} />
@@ -201,7 +210,7 @@ describe('CharacterGrid', () => {
     const characters = Array.from({ length: 60 }, (_, index) => {
       const name = `Mark ${index}`;
       return {
-        char: String.fromCodePoint(0x2600 + index),
+        char: String.fromCodePoint(0x26_00 + index),
         get name() {
           nameReads += 1;
           return name;
@@ -272,7 +281,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.1 lets Escape in the empty search reach the surface around it', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key?: string) => void>();
     render(
       <div onKeyDown={(event) => (event.key === 'Escape' ? outer() : undefined)}>
         <CharacterGrid categories={categories} onSelect={() => {}} autoFocus />
@@ -303,7 +312,7 @@ describe('CharacterGrid', () => {
     await user.click(cell('Rightwards arrow'));
     await user.click(cell('Euro sign'));
     expect(headings(container)).toEqual(['Recently used', 'Arrows', 'Currency']);
-    const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
+    const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
     expect(
       within(recent)
         .getAllByRole('row')
@@ -319,7 +328,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.2 keeps at most 16, drops characters no longer offered and survives bad values', async () => {
     const user = userEvent.setup();
-    const many = Array.from({ length: 20 }, (_, index) => String.fromCodePoint(0x2460 + index));
+    const many = Array.from({ length: 20 }, (_, index) => String.fromCodePoint(0x24_60 + index));
     const storage = createMemoryStorage({
       full: JSON.stringify(many),
       broken: '{oops',
@@ -358,7 +367,7 @@ describe('CharacterGrid', () => {
         <CharacterGrid categories={wide} onSelect={() => {}} persistKey="gone" />
       </UiProvider>,
     );
-    const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
+    const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
     expect(
       within(recent)
         .getAllByRole('row')
@@ -368,7 +377,7 @@ describe('CharacterGrid', () => {
 
   it('UIC-CHARACTER-GRID-2.2 reads any stored list as known characters, once each, at most 16', async () => {
     const user = userEvent.setup();
-    const many = Array.from({ length: 40 }, (_, index) => String.fromCodePoint(0x2460 + index));
+    const many = Array.from({ length: 40 }, (_, index) => String.fromCodePoint(0x24_60 + index));
     const wide: CharacterGridCategory[] = [
       ...categories,
       {
@@ -378,22 +387,15 @@ describe('CharacterGrid', () => {
       },
     ];
     // A store that loses every write, as a full browser store does, still renders what it holds.
-    const values: Record<string, string> = {
-      repeated: '["€","€","£"]',
-      unknownFirst: '["☃","☃","¥","☃","€"]',
-      oversized: JSON.stringify(many),
-    };
+    const values = new Map<string, string>([
+      ['repeated', '["€","€","£"]'],
+      ['unknownFirst', '["☃","☃","¥","☃","€"]'],
+      ['oversized', JSON.stringify(many)],
+    ]);
     const storage: UiStorage = {
-      getItem: (key) => values[key] ?? null,
+      getItem: (key) => values.get(key) ?? null,
       setItem: () => {},
       removeItem: () => {},
-    };
-    const recentCells = (container: HTMLElement) => {
-      const recent = container.querySelector('.ui-character-grid__section') as HTMLElement;
-      return within(recent)
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => row.textContent);
     };
     const grid = (persistKey: string, offered = wide) => (
       <UiProvider storage={storage}>
@@ -441,7 +443,7 @@ describe('CharacterGrid', () => {
         id: 'letters',
         label: 'Letters',
         characters: Array.from({ length: 300 }, (_, index) => ({
-          char: String.fromCodePoint(0x4e00 + index),
+          char: String.fromCodePoint(0x4e_00 + index),
           name: `Ideograph ${index}`,
         })),
       },

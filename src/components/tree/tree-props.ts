@@ -98,6 +98,7 @@ export interface TreeProps<T extends TreeItemData>
    * in view. While a returned promise is pending the row shows as loading; a rejection shows its
    * message with a retry in the row.
    */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its loading state and reads nothing from it; any function the host has fits
   onLoadChildren?: ((item: T) => unknown) | undefined;
   /** Makes the row itself a link. Navigation goes through the provider's `navigate` when set. */
   getHref?: ((item: T) => string | undefined) | undefined;
@@ -131,7 +132,10 @@ export interface TreeProps<T extends TreeItemData>
   wrap?: boolean | undefined;
   /** Opt-in reordering by drag and drop and Alt+Arrow keys. Turning it on or off keeps the rows mounted. */
   reorder?: TreeReorderOptions<T> | undefined;
-  /** Renders only the rows in view; the stylesheet must bound the tree's height. */
+  /**
+   * Renders only the rows in view. Unset, a tree with more than 100 items does so unless its labels
+   * wrap or it renames in place; `false` always draws every row.
+   */
   virtualized?: boolean | undefined;
   /** Row height in pixels for a virtualized tree. Defaults to 28, 32 or 40 by size. */
   rowHeight?: number | undefined;
@@ -149,6 +153,7 @@ export interface TreeProps<T extends TreeItemData>
   /** Whether a text value matches `filterText`. Defaults to holding each of its terms. */
   filter?: ((textValue: string, filterText: string) => boolean) | undefined;
   /** Renames a row from its F2 field; a promise keeps the draft pending and a rejection shows its error. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its pending state and reads nothing from it; any function the host has fits
   onRename?: ((item: T, name: string) => unknown) | undefined;
   /** Whether F2 may rename a row. Defaults to every row. */
   canRename?: ((item: T) => boolean) | undefined;

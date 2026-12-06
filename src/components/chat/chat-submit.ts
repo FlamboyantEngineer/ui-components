@@ -1,3 +1,4 @@
+import type { CallbackResult } from '../../core/props.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { isSameMessage } from '../message-composer/composer-message.js';
 import type { RichMessageComposerProps } from '../message-composer/rich/rich-message-composer.js';
@@ -25,7 +26,7 @@ interface SubmitReaders {
 }
 
 /** Runs `onAccepted` once the host accepts: at once, or when its promise resolves. */
-function whenAccepted(result: void | Promise<unknown>, onAccepted: () => void) {
+function whenAccepted(result: CallbackResult, onAccepted: () => void) {
   if (isThenable(result)) return Promise.resolve(result).then(onAccepted);
   onAccepted();
   return undefined;
@@ -42,7 +43,7 @@ function submitMessage(
   { options, state }: ChatComposerProps,
   message: ComposerMessage,
   { submission, readShown, readQueue }: SubmitReaders & { submission: RegularSubmission },
-): void | Promise<unknown> {
+): CallbackResult {
   const { session } = state;
   const { text, tokens: composerTokens } = message;
   const tokens = toDisplayTokens(composerTokens);
@@ -79,7 +80,7 @@ function sendMessageNow(
   { options, state }: ChatComposerProps,
   message: ComposerMessage,
   readShown: () => ComposerMessage | undefined,
-): void | Promise<unknown> {
+): CallbackResult {
   const { replyingId, session } = state;
   const result = options.onSendNow?.(
     message.text,
@@ -117,7 +118,7 @@ export function sendFromComposer(
   props: ChatComposerProps,
   message: ComposerMessage,
   { submission, track, ...readers }: SendContext,
-): void | Promise<unknown> {
+): CallbackResult {
   const result =
     submission.action === 'steer'
       ? sendMessageNow(props, message, readers.readShown)

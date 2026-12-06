@@ -31,7 +31,7 @@ describe('testing pickers', () => {
       { id: '\ud800', label: 'High half' },
       { id: '\udc00', label: 'Low half' },
       { id: '\ufffd', label: 'Replacement' },
-      { id: '\\ud800', label: 'Literal escape' },
+      { id: String.raw`\ud800`, label: 'Literal escape' },
     ];
     const { container } = render(
       <SelectField label="Symbols" options={options} onChange={onChange} />,

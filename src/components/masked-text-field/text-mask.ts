@@ -2,6 +2,8 @@
 // separators between them. The raw value holds the accepted characters only; the formatted text
 // writes them into the pattern, with each literal shown once a slot after it is filled.
 
+import { toAsciiDigit } from '../../utils/ascii-digits.js';
+
 /** What one slot of a mask takes. */
 export interface MaskToken {
   /** Tests one character. */
@@ -14,12 +16,12 @@ export interface MaskToken {
  * The tokens a mask pattern reads: `9` a digit, `a` a letter, `A` a letter written in upper case,
  * and `*` a letter or a digit. Every other character is a literal; `\` makes the next one literal.
  */
-export const defaultMaskTokens: Readonly<Record<string, MaskToken>> = {
+export const defaultMaskTokens = {
   '9': { pattern: /^\d$/ },
   a: { pattern: /^\p{L}$/u },
   A: { pattern: /^\p{L}$/u, transform: (character) => character.toLocaleUpperCase() },
   '*': { pattern: /^[\p{L}\d]$/u },
-};
+} satisfies Readonly<Record<string, MaskToken>>;
 
 /** One place of a mask: a slot with its token, or a literal character. */
 type MaskPart = { token: MaskToken } | { literal: string };
@@ -37,7 +39,7 @@ export function parseTextMask(
   tokens: Readonly<Record<string, MaskToken>> = defaultMaskTokens,
 ): TextMask {
   const parts: MaskPart[] = [];
-  const characters = [...pattern];
+  const characters = Array.from(pattern);
   for (let index = 0; index < characters.length; index++) {
     const character = characters[index] ?? '';
     const token = tokens[character];
@@ -55,31 +57,72 @@ export function parseTextMask(
   return { parts, size: parts.filter((part) => 'token' in part).length };
 }
 
+/** What reading a text through the mask gives: its raw value, and the accepted characters it had. */
+interface MaskReading {
+  raw: string;
+  /** The characters the slots took, and after the last slot those any slot of the mask would take. */
+  accepted: number;
+}
+
+/** Whether any slot of the mask takes a character. */
+function isTakenByAnySlot(character: string, mask: TextMask): boolean {
+  return mask.parts.some((part) => 'token' in part && character.search(part.token.pattern) !== -1);
+}
+
 /**
- * The raw value a text spells through the mask: each character that is the literal at its place
- * passes over it, each one the next slot accepts fills that slot, and any other is dropped. A
- * formatted text reads back to its raw value, and so does the raw value itself.
+ * Reads a text through the mask as `unmaskText` describes, and counts the characters past the last
+ * slot that a slot would take, so an edit can tell whether it brought more than the mask holds.
  */
-export function unmaskText(text: string, mask: TextMask): string {
+function readThroughMask(text: string, mask: TextMask): MaskReading {
   let place = 0;
   let raw = '';
-  for (const character of text) {
+  let accepted = 0;
+  for (const typed of text) {
+    const character = toAsciiDigit(typed);
     const part = mask.parts[place];
-    if (!part) break;
-    if ('literal' in part && part.literal === character) {
+    if (part && 'literal' in part && part.literal === character) {
       place++;
       continue;
     }
     let slot = place;
     while (slot < mask.parts.length && 'literal' in (mask.parts[slot] ?? {})) slot++;
     const target = mask.parts[slot];
-    if (!target || !('token' in target)) break;
-    if (character.search(target.token.pattern) !== -1) {
+    if (!target || !('token' in target)) {
+      if (isTakenByAnySlot(character, mask)) accepted++;
+      place = mask.parts.length;
+    } else if (character.search(target.token.pattern) !== -1) {
       raw += target.token.transform?.(character) ?? character;
+      accepted++;
       place = slot + 1;
     }
   }
-  return raw;
+  return { raw, accepted };
+}
+
+/**
+ * The raw value a text spells through the mask: each character that is the literal at its place
+ * passes over it, each one the next slot accepts fills that slot, and any other is dropped. A
+ * decimal digit of any script reads as its ASCII digit. A formatted text reads back to its raw
+ * value, and so does the raw value itself.
+ */
+export function unmaskText(text: string, mask: TextMask): string {
+  return readThroughMask(text, mask).raw;
+}
+
+/**
+ * Whether inserting `inserted` in place of the selection between `before` and `after` brings more
+ * accepted characters than the slots left free (UIC-MASKED-TEXT-FIELD-2.1): such an edit is refused
+ * whole rather than cut. An insertion with no accepted character brings none.
+ */
+export function overfillsMask(
+  edit: { before: string; inserted: string; after: string },
+  mask: TextMask,
+): boolean {
+  const { before, inserted, after } = edit;
+  const kept = Array.from(unmaskText(before + after, mask)).length;
+  const brought =
+    readThroughMask(before + inserted, mask).accepted - Array.from(unmaskText(before, mask)).length;
+  return brought > 0 && kept + brought > mask.size;
 }
 
 /**
@@ -88,11 +131,12 @@ export function unmaskText(text: string, mask: TextMask): string {
  * literal that a slot also accepts, as `I` in `ID-AAA`, so stays a character of a raw value.
  */
 export function readMaskValue(value: string, mask: TextMask): string {
-  const characters = [...value];
+  const characters = Array.from(value);
   if (characters.length <= mask.size) {
     const tokens = mask.parts.flatMap((part) => ('token' in part ? [part.token] : []));
     let raw = '';
-    const isRaw = characters.every((character, index) => {
+    const isRaw = characters.every((given, index) => {
+      const character = toAsciiDigit(given);
       const token = tokens[index];
       if (!token || character.search(token.pattern) === -1) return false;
       raw += token.transform?.(character) ?? character;
@@ -108,7 +152,7 @@ export function readMaskValue(value: string, mask: TextMask): string {
  * a slot after it holds a character. Characters past the last slot are dropped.
  */
 export function maskText(raw: string, mask: TextMask): string {
-  const characters = [...readMaskValue(raw, mask)];
+  const characters = Array.from(readMaskValue(raw, mask));
   let text = '';
   let pending = '';
   let filled = 0;
@@ -131,7 +175,7 @@ export function maskPlaceholder(mask: TextMask, character = '_'): string {
 
 /** Whether a raw value fills every slot. */
 export function isMaskComplete(raw: string, mask: TextMask): boolean {
-  return [...raw].length === mask.size;
+  return Array.from(raw).length === mask.size;
 }
 
 /** Whether a token takes a digit and no letter, probed with a few characters. */
@@ -148,9 +192,10 @@ export function isNumericMask(mask: TextMask): boolean {
 }
 
 /**
- * The formatted text and caret after Backspace (`direction` -1) or Delete (1) at a collapsed caret
- * next to literals: the key removes the nearest slot character past them, not a literal, which
- * would only come back. `null` when the key has a character to remove itself or nothing at all.
+ * The formatted text and caret after Backspace (`direction` -1) next to literals, or Delete (1), at
+ * a collapsed caret. Either key removes the nearest slot character past the literals, never a
+ * literal, which would only come back. Delete leaves the caret where it was, since the text before
+ * it stays. `null` when Backspace has a slot character to remove itself, or a key nothing at all.
  */
 export function deleteAcrossLiterals(
   text: string,
@@ -159,14 +204,15 @@ export function deleteAcrossLiterals(
 ): { raw: string; caret: number } | null {
   const isLiteralAt = (index: number) => 'literal' in (mask.parts[index] ?? { token: null });
   // The control counts UTF-16 code units, while one mask part holds one Unicode code point.
-  const characters = [...text];
-  const place = [...text.slice(0, caret)].length;
+  const characters = Array.from(text);
+  const place = Array.from(text.slice(0, caret)).length;
   let index = direction === -1 ? place - 1 : place;
-  if (index < 0 || index >= characters.length || !isLiteralAt(index)) return null;
+  if (index < 0 || index >= characters.length) return null;
+  if (direction === -1 && !isLiteralAt(index)) return null;
   while (index >= 0 && index < characters.length && isLiteralAt(index)) index += direction;
   if (index < 0 || index >= characters.length) return null;
   const prefix = characters.slice(0, index).join('');
   const raw = unmaskText(prefix + characters.slice(index + 1).join(''), mask);
-  const before = unmaskText(prefix, mask);
-  return { raw, caret: maskText(before, mask).length };
+  if (direction === 1) return { raw, caret: Math.min(caret, maskText(raw, mask).length) };
+  return { raw, caret: maskText(unmaskText(prefix, mask), mask).length };
 }

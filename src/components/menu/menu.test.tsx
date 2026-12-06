@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { Autocomplete } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { TextMatch, TextMatchProvider } from '../text-match/text-match.js';
@@ -22,23 +23,8 @@ import {
 
 /** Stubs IntersectionObserver and returns a function that reports the first observed element in view. */
 function stubIntersections() {
-  const observed: Element[] = [];
-  let report: IntersectionObserverCallback = () => {};
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      constructor(callback: IntersectionObserverCallback) {
-        report = callback;
-      }
-      observe(element: Element) {
-        observed.push(element);
-      }
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-  return () =>
-    act(() => report([{ isIntersecting: true, target: observed[0] } as never], {} as never));
+  const intersections = recordIntersections();
+  return () => act(() => intersections.reportInView(intersections.observed[0]));
 }
 
 const cityNames = ['Paris', 'Lima', 'Oslo', 'Lisbon', 'Cairo'];
@@ -51,6 +37,15 @@ function Choice(props: MenuItemProps) {
 
 function ChoiceGroup(props: MenuSectionProps) {
   return <MenuSection {...props} />;
+}
+
+function Fruit(props: Partial<MenuProps>) {
+  return (
+    <Menu aria-label="Fruit" selectionMode="multiple" {...props}>
+      <MenuItem id="apple">Apple</MenuItem>
+      <MenuItem id="banana">Banana</MenuItem>
+    </Menu>
+  );
 }
 
 describe('Menu', () => {
@@ -639,15 +634,6 @@ describe('Menu', () => {
       { virtualized: true },
       { 'aria-label': 'Fruit to buy' },
     ] as const;
-
-    function Fruit(props: Partial<MenuProps>) {
-      return (
-        <Menu aria-label="Fruit" selectionMode="multiple" {...props}>
-          <MenuItem id="apple">Apple</MenuItem>
-          <MenuItem id="banana">Banana</MenuItem>
-        </Menu>
-      );
-    }
 
     it.each(presentations)(
       'UIC-MENU-3.3 keeps an uncontrolled selection when %o turns on and off',

@@ -45,7 +45,7 @@ describe('field values', () => {
   });
 
   it('UIC-FIELD-2.3 keeps non-finite numbers distinct from one another and null', () => {
-    const choices = [null, NaN, Infinity, -Infinity];
+    const choices = [null, Number.NaN, Infinity, -Infinity];
     for (const left of choices) {
       for (const right of choices) {
         expect(isFieldValueEqual({ amount: left }, { amount: right })).toBe(Object.is(left, right));
@@ -78,7 +78,7 @@ describe('field values', () => {
     expect(isFieldValueEqual(value, { content: [{ text: 'one' }], type: 'doc' })).toBe(true);
     expect(isFieldValueEqual(value, { type: 'doc', content: [] })).toBe(false);
     expect(toFieldValueKey(value)).toBe(key);
-    const walks = (target: object) => entries.mock.calls.filter(([arg]) => arg === target).length;
+    const walks = (target: WeakKey) => entries.mock.calls.filter(([arg]) => arg === target).length;
     expect(walks(value)).toBe(1);
     expect(walks(nested)).toBe(1);
   });

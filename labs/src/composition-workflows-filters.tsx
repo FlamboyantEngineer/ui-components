@@ -46,7 +46,9 @@ export function FilterComposition() {
             ]}
             value={value}
             onChange={async (next) => {
-              await new Promise<void>((resolve) => window.setTimeout(resolve, 150));
+              await new Promise<void>((resolve) => {
+                window.setTimeout(resolve, 150);
+              });
               if (fail) {
                 setError('Filter request failed. Retry when ready.');
                 throw new Error('Filter request failed');

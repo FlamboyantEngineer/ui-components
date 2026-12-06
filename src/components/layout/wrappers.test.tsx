@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Contents, EmbeddedFrame, InlineContents } from './wrappers.js';
@@ -23,7 +24,7 @@ describe('Wrappers', () => {
         <InlineContents hidden>Kiwi</InlineContents>
       </>,
     );
-    const [contents, inline] = Array.from(container.children) as HTMLElement[];
+    const [contents, inline] = Array.from(container.children, htmlElement);
     expect(requireDefined(contents).hidden).toBe(true);
     expect(requireDefined(inline).hidden).toBe(true);
     expect(container.querySelector('input')).toBe(input);

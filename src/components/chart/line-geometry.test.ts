@@ -14,6 +14,17 @@ const base = {
   locale: 'en-US',
 } satisfies Partial<LineGeometryInput>;
 
+// 100 pixels wide: 201 points is dense, 200 is not.
+const run = (count: number) =>
+  Array.from({ length: count }, (_, x) => ({ x: x / count, y: (x * 7) % 11 }));
+
+const lay = (count: number, downsample?: boolean) =>
+  resolveLineGeometry({
+    ...base,
+    downsample,
+    series: [{ series: 0, id: 's', points: run(count) }],
+  }).lines[0]?.points ?? [];
+
 describe('resolveLineGeometry', () => {
   it('UIC-CHART-6.3 spans a large series without a function-argument limit', () => {
     const input = {
@@ -260,10 +271,43 @@ describe('resolveLineGeometry', () => {
       },
       y: index,
     }));
-    const geometry = resolveLineGeometry({ ...base, series: [{ series: 0, id: 0, points }] });
+    const geometry = resolveLineGeometry({
+      ...base,
+      downsample: false,
+      series: [{ series: 0, id: 0, points }],
+    });
     expect(geometry.lines[0]?.points.map(({ at }) => at)).toEqual(
       Array.from({ length: count }, (_, x) => x),
     );
     expect(reads).toBeLessThanOrEqual(count * 4);
+  });
+  it('UIC-CHART-6.6 by itself draws a dense run within four points per pixel column, keeping identities', () => {
+    expect(lay(200)).toHaveLength(200);
+    expect(lay(20_000).length).toBeLessThanOrEqual(4 * 101);
+    expect(lay(20_000, false)).toHaveLength(20_000);
+    const kept = lay(20_000);
+    const every = new Map(lay(20_000, false).map((point) => [point.key, point.at]));
+    expect(kept.every((point) => every.get(point.key) === point.at)).toBe(true);
+    expect(kept.map((point) => point.index)).toEqual(kept.map((_, index) => index));
+  });
+
+  it('UIC-CHART-6.6 names repeated x values in order, sorted or not', () => {
+    const points = [
+      { x: 2, y: 1 },
+      { x: 1, y: 2 },
+      { x: 2, y: 3 },
+      { x: 1, y: 4 },
+    ];
+    const keys = (input: typeof points) =>
+      resolveLineGeometry({
+        ...base,
+        series: [{ series: 0, id: 's', points: input }],
+      }).lines[0]?.points.map((point) => `${point.key} ${point.value}`);
+    expect(keys(points)).toEqual([
+      '["string","s"]|[1,0] 2',
+      '["string","s"]|[1,1] 4',
+      '["string","s"]|[2,0] 1',
+      '["string","s"]|[2,1] 3',
+    ]);
   });
 });

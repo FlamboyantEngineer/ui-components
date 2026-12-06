@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Markdown } from './markdown.js';
 import { parseMarkdown } from './parse-markdown.js';
@@ -16,7 +17,7 @@ describe('Markdown wide tables', () => {
       const width = 128;
       const header = Array.from({ length: width }, (_, column) => `Column ${column + 1}`);
       const row = Array.from({ length: width }, (_, column) => `Value ${column + 1}`);
-      row[0] = 'A\\|B';
+      row[0] = String.raw`A\|B`;
       row[width - 1] = '`c\\|d`';
       const text = [
         `|${header.join('|')}|`,
@@ -53,7 +54,7 @@ describe('Markdown wide tables', () => {
     const user = userEvent.setup();
     const source = '| Day | Place |\n| --- | --- |\n| Friday | Harbour |';
     const { container, rerender } = render(<Markdown source={source} />);
-    const frame = container.querySelector('.ui-markdown__table') as HTMLElement;
+    const frame = htmlElement(container.querySelector('.ui-markdown__table'));
     expect(frame).toContainElement(screen.getByRole('table'));
     expect(frame).not.toHaveAttribute('tabindex');
     expect(frame).not.toHaveAttribute('data-overflowing');

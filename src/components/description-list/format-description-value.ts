@@ -41,6 +41,12 @@ const defaultDateOptions: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
 type DateValue = string | DescriptionRange<string>;
 
+function isNumberRange(
+  range: DescriptionRange<number> | DescriptionRange<string>,
+): range is DescriptionRange<number> {
+  return typeof range.start === 'number';
+}
+
 function isRange(
   value: DescriptionValue,
 ): value is DescriptionRange<number> | DescriptionRange<string> {
@@ -55,7 +61,7 @@ function formatDate(
   value: DateValue,
   { locale, timeZone, formatOptions, joinRange }: DescriptionFormatInput,
 ) {
-  const options = (formatOptions as Intl.DateTimeFormatOptions | undefined) ?? defaultDateOptions;
+  const options: Intl.DateTimeFormatOptions = formatOptions ?? defaultDateOptions;
   const format = getDateTimeFormat(locale, { ...options, timeZone: options.timeZone ?? timeZone });
   const zone = format.resolvedOptions().timeZone;
   const read = (date: string) => readTimeInstant(date, zone);
@@ -74,6 +80,7 @@ function formatNumber(
   value: number | DescriptionRange<number>,
   { locale, formatOptions, joinRange }: DescriptionFormatInput,
 ) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- number values take number format options (DescriptionFormatInput docs)
   const format = getNumberFormat(locale, formatOptions as Intl.NumberFormatOptions | undefined);
   if (typeof value === 'number') return format.format(value);
   const { start, end } = value;
@@ -96,10 +103,9 @@ export function formatDescriptionValue(
   if (typeof value === 'number') return formatNumber(value, input);
   if (typeof value === 'string') return formatDate(value, input);
   if (isRange(value)) {
-    return typeof value.start === 'number'
-      ? formatNumber(value as DescriptionRange<number>, input)
-      : formatDate(value as DescriptionRange<string>, input);
+    return isNumberRange(value) ? formatNumber(value, input) : formatDate(value, input);
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- list values take list format options (DescriptionFormatInput docs)
   const options = input.formatOptions as Intl.ListFormatOptions | undefined;
   return getListFormat(input.locale, options ?? { type: 'conjunction' }).format(value);
 }

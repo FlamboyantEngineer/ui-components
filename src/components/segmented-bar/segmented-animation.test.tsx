@@ -1,24 +1,24 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { SegmentedBar, type SegmentedBarShape } from './segmented-bar.js';
 
-class VisibilityObserver {
+class VisibilityObserver extends IntersectionObserverStub {
   static instances: VisibilityObserver[] = [];
   target: Element | null = null;
-  constructor(private readonly callback: IntersectionObserverCallback) {
+  constructor(callback: IntersectionObserverCallback) {
+    super(callback);
     VisibilityObserver.instances.push(this);
   }
-  observe(target: Element) {
+  override observe(target: Element) {
     this.target = target;
   }
-  disconnect() {}
   report(isIntersecting: boolean) {
-    this.callback(
-      [{ target: this.target, isIntersecting } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+    if (this.target) this.callback([intersectionEntry(this.target, isIntersecting)], this);
   }
 }
 
@@ -35,16 +35,15 @@ function latestObserver() {
 }
 
 function pendingAnimation() {
-  let finish = () => {};
-  let cancel = () => {};
-  const finished = new Promise<void>((resolve, reject) => {
-    finish = resolve;
-    cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
-  });
+  const run = deferred();
   const read = vi
     .spyOn(Element.prototype, 'getAnimations')
-    .mockReturnValue([{ finished } as unknown as Animation]);
-  return { finish, cancel, read };
+    .mockReturnValue([new AnimationStub({ finished: run.promise })]);
+  return {
+    finish: () => run.resolve(),
+    cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
+    read,
+  };
 }
 
 beforeEach(() => {

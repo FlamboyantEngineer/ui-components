@@ -36,7 +36,7 @@ function OpenOnMount() {
         <DialogTrigger defaultOpen onOpenChange={log('trigger')}>
           <Button size="sm">Tips</Button>
           <Dialog title="Tips" showCloseButton>
-            Opened by the trigger's defaultOpen when it mounted.
+            Opened by the trigger&apos;s defaultOpen when it mounted.
           </Dialog>
         </DialogTrigger>
       ) : null}
@@ -124,7 +124,9 @@ function HelperChoices() {
             onConfirm: async () => {
               attempt += 1;
               add(`ship attempt ${String(attempt)}`);
-              await new Promise((resolve) => setTimeout(resolve, 400));
+              await new Promise((resolve) => {
+                setTimeout(resolve, 400);
+              });
               if (attempt === 1) throw new Error('The van is full. Try again.');
             },
           });

@@ -141,13 +141,19 @@ export function useFormLayoutNodeDrag(options: FormLayoutNodeDragOptions) {
   };
 }
 
+/** A slot's drop target: the props for its element and whether a drag is over it. */
+interface FormLayoutSlotDrop {
+  dropProps: HTMLAttributes<HTMLElement>;
+  isDropTarget: boolean;
+}
+
 /** The drop target at the end of a container (the top level when `parentId` is null). */
 export function useFormLayoutSlotDrop(options: {
   ref: RefObject<HTMLDivElement | null>;
   parentId: string | null;
   index: number;
   drag: FormLayoutDrag | null;
-}): { dropProps: HTMLAttributes<HTMLElement>; isDropTarget: boolean } {
+}): FormLayoutSlotDrop {
   const { ref, parentId, index, drag } = options;
   const [isDropTarget, setDropTarget] = useState(false);
   const resolve = () => drag?.resolve({ parentId, index }) ?? null;
@@ -167,12 +173,18 @@ export function useFormLayoutSlotDrop(options: {
   return { dropProps, isDropTarget };
 }
 
+/** An entry's drag source: the props for its handle and whether it is being dragged. */
+interface FormLayoutEntryDrag {
+  dragProps: HTMLAttributes<HTMLElement>;
+  isDragging: boolean;
+}
+
 /** A palette entry's drag: it drags a new node of its type into the canvas. */
 export function useFormLayoutEntryDrag(options: {
   entryKey: string;
   label: string;
   drag: FormLayoutDrag | null;
-}): { dragProps: HTMLAttributes<HTMLElement>; isDragging: boolean } {
+}): FormLayoutEntryDrag {
   const { entryKey, label, drag } = options;
   const { dragProps, isDragging } = useDrag({
     // The entry's own press adds its node; a keyboard or virtual press never starts a drag.

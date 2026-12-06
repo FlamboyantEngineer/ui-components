@@ -15,7 +15,9 @@ const tabStops = 12;
  */
 async function focusWithoutOutline(): Promise<string | null> {
   // Focus-visible state arrives with the next render.
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
   const host = document.activeElement;
   if (!host || !document.querySelector('#lab-root')?.contains(host)) return null;
   let focused = host;
@@ -39,12 +41,13 @@ for (const name of labNames) {
       root.tabIndex = -1;
       root.focus();
     });
-    const missing = new Set<string>();
     for (let stop = 0; stop < tabStops; stop += 1) {
       await page.keyboard.press('Tab');
-      const problem = await page.evaluate(focusWithoutOutline);
-      if (problem) missing.add(problem);
+      // A ring can arrive after focus: a frame learns of focus inside it from a message its
+      // document posts, so each stop waits for its ring rather than reading it once.
+      await expect
+        .poll(() => page.evaluate(focusWithoutOutline), { message: `tab stop ${stop + 1}` })
+        .toBeNull();
     }
-    expect([...missing]).toEqual([]);
   });
 }

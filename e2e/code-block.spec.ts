@@ -242,7 +242,7 @@ test.describe('Code Block lab', () => {
       (line) => line.getClientRects().length > 0 && line.getBoundingClientRect().height,
     );
     const lineHeight = await first.evaluate((line) =>
-      parseFloat(getComputedStyle(line).lineHeight),
+      Number.parseFloat(getComputedStyle(line).lineHeight),
     );
     expect(Number(rows)).toBeGreaterThan(lineHeight * 2);
     await expect(first.locator('.ui-code-block__line-number')).toHaveCount(1);
@@ -313,13 +313,13 @@ test.describe('Code Block lab', () => {
   }) => {
     await lab.open('code-block');
     const demo = page.locator('[data-lab-demo="highlighted-languages"]');
-    const expected: Record<string, string[]> = {
+    const expected = {
       'shelves.ts': ['keyword', 'comment', 'number'],
       'basket.json': ['key', 'string', 'number', 'literal'],
       'card.css': ['comment', 'keyword', 'number'],
       'labels.py': ['comment', 'keyword', 'string', 'number'],
       'restock.sh': ['comment', 'keyword', 'string', 'number'],
-    };
+    } satisfies Record<string, string[]>;
     for (const [title, types] of Object.entries(expected)) {
       const block = demo.getByRole('group', { name: title });
       for (const type of types) {

@@ -59,9 +59,9 @@ export interface CodeHoverModel {
   showAt(range: CodeRange): void;
   onPointerMove(event: PointerEvent<HTMLTextAreaElement>): void;
   /** Hides the tip shortly, unless the pointer moves into it. */
-  onPointerLeave(): void;
+  onPointerLeave: () => void;
   /** Keeps the tip open while the pointer is over it. */
-  hold(): void;
+  hold: () => void;
   close(): void;
 }
 
@@ -74,9 +74,9 @@ interface CodeHoverTooltipProps {
 const leaveDelay = 200;
 
 function diagnosticsAt(marked: readonly MarkedDiagnostic[], offset: number) {
-  return marked
-    .filter(({ range }) => offset >= range.start && offset < range.end)
-    .map(({ diagnostic }) => diagnostic);
+  return marked.flatMap(({ range, diagnostic }) =>
+    offset >= range.start && offset < range.end ? [diagnostic] : [],
+  );
 }
 
 /**

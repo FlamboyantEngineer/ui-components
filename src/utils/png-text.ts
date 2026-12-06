@@ -12,12 +12,12 @@ function crc32(bytes: Uint8Array): number {
   crcTable ??= Uint32Array.from({ length: 256 }, (_, index) => {
     let value = index;
     for (let bit = 0; bit < 8; bit += 1)
-      value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+      value = value & 1 ? 0xed_b8_83_20 ^ (value >>> 1) : value >>> 1;
     return value;
   });
-  let crc = 0xffffffff;
+  let crc = 0xff_ff_ff_ff;
   for (const byte of bytes) crc = (crcTable[(crc ^ byte) & 0xff] ?? 0) ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
+  return (crc ^ 0xff_ff_ff_ff) >>> 0;
 }
 
 /** An `iTXt` chunk: keyword, no compression, no language or translated keyword, UTF-8 text. */
@@ -47,7 +47,7 @@ export async function withPngText(png: Blob, entries: Record<string, string>): P
   const head = new Uint8Array(await png.slice(0, HEADER_END).arrayBuffer());
   if (head.length < HEADER_END || !isPng(head)) return png;
   const chunks = Object.entries(entries)
-    .filter(([keyword]) => /^[\x20-\x7e]{1,79}$/.test(keyword))
+    .filter(([keyword]) => /^[ -~]{1,79}$/.test(keyword))
     .map(([keyword, text]) => textChunk(keyword, text));
   return new Blob([head, ...chunks, png.slice(HEADER_END)], { type: 'image/png' });
 }

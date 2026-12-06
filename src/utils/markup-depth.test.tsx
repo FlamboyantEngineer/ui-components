@@ -18,11 +18,10 @@ function depthBelow(root: Element): number {
   return deepest;
 }
 
-const deepHtml =
-  '<div><b>'.repeat(2_500) + 'Deepest<br>text' + '</b></div>'.repeat(2_500) + ' After';
-const deepSvg = '<svg>' + '<g>'.repeat(5_000) + '<circle r="1"/><text>Deepest</text>';
-const deepQuotes = '>'.repeat(2_000) + ' Deepest quote';
-const deepEmphasis = '*a '.repeat(2_000) + 'b*'.repeat(2_000);
+const deepHtml = '<div><b>'.repeat(2500) + 'Deepest<br>text' + '</b></div>'.repeat(2500) + ' After';
+const deepSvg = '<svg>' + '<g>'.repeat(5000) + '<circle r="1"/><text>Deepest</text>';
+const deepQuotes = '>'.repeat(2000) + ' Deepest quote';
+const deepEmphasis = '*a '.repeat(2000) + 'b*'.repeat(2000);
 
 describe('Markup nesting depth', () => {
   it('UIC-MARKUP-1.6 draws deeply nested HTML on the server and the client, keeping its content', () => {
@@ -49,7 +48,7 @@ describe('Markup nesting depth', () => {
     expect(depthBelow(view.container)).toBeLessThanOrEqual(maxMarkupDepth + 3);
     view.unmount();
     const { container } = render(<Markdown source={deepEmphasis} />);
-    expect(container.textContent?.replace(/\s+/g, '')).toBe('a'.repeat(2_000) + 'b'.repeat(2_000));
+    expect(container.textContent?.replaceAll(/\s+/g, '')).toBe('a'.repeat(2000) + 'b'.repeat(2000));
     expect(depthBelow(container)).toBeLessThanOrEqual(maxMarkupDepth + 3);
   });
 });

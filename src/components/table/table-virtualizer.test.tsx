@@ -33,6 +33,19 @@ function renderNotes(props: Partial<TableProps<Note>> = {}) {
 // cell as 44 pixels tall here.
 const sizes = { clientWidth: 600, clientHeight: 200, scrollHeight: 44 };
 
+// Each drawn item is placed relative to its parent, so the row's top sums its ancestors'.
+const first = () => {
+  let offset = 0;
+  for (
+    let node: HTMLElement | null = screen.getByRole('row', { name: /^Note 1\b/ });
+    node;
+    node = node.parentElement
+  ) {
+    offset += Number.parseFloat(node.style.top || '0');
+  }
+  return offset;
+};
+
 describe('Table virtual layout', { timeout: 15_000 }, () => {
   it('UIC-TABLE-7.4 reaches no protected member of React Aria’s table layout', () => {
     for (const member of [
@@ -51,18 +64,6 @@ describe('Table virtual layout', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-7.4 UIC-TABLE-8.7 lowers the rows when a group header row appears or goes', () => {
     const { rerender } = renderNotes({ virtualized: true, rowHeight: 36 });
-    // Each drawn item is placed relative to its parent, so the row's top sums its ancestors'.
-    const first = () => {
-      let offset = 0;
-      for (
-        let node: HTMLElement | null = screen.getByRole('row', { name: /^Note 1\b/ });
-        node;
-        node = node.parentElement
-      ) {
-        offset += Number.parseFloat(node.style.top || '0');
-      }
-      return offset;
-    };
     const ungrouped = first();
     rerender(
       <Table
@@ -96,7 +97,15 @@ describe('Table measured rows', { timeout: 15_000 }, () => {
     const { container, rerender } = renderNotes({ virtualized: true, rowHeight: 'auto' });
     const root = container.querySelector('.ui-table');
     expect(root).toHaveAttribute('data-measured-rows', 'true');
-    rerender(<Table aria-label="Notes" rows={notes} columns={columns} rowHeight="auto" />);
+    rerender(
+      <Table
+        aria-label="Notes"
+        rows={notes}
+        columns={columns}
+        rowHeight="auto"
+        virtualized={false}
+      />,
+    );
     expect(root).not.toHaveAttribute('data-measured-rows');
   });
 

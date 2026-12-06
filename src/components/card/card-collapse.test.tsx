@@ -3,31 +3,39 @@ import { userEvent } from '@testing-library/user-event';
 import { type SVGProps, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry, ResizeObserverStub } from '../../../test/observers.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Board } from '../board/board.js';
 import { Card, CardGrid, CardGridItem, CardTitle, CardTitleAction } from './index.js';
 
+/** A resize observer that remembers the elements it observes. */
+class ElementSetObserver extends ResizeObserverStub {
+  readonly elements = new Set<Element>();
+
+  override observe(element: Element): void {
+    this.elements.add(element);
+  }
+
+  override unobserve(element: Element): void {
+    this.elements.delete(element);
+  }
+}
+
 /** A fake `ResizeObserver` whose `resize` reports a new border box for an observed element. */
 function installResizeObserver() {
-  const observers = new Set<{ callback: ResizeObserverCallback; elements: Set<Element> }>();
+  const observers = new Set<ElementSetObserver>();
   vi.stubGlobal(
     'ResizeObserver',
-    class {
-      private readonly entry: { callback: ResizeObserverCallback; elements: Set<Element> };
+    class extends ElementSetObserver {
       constructor(callback: ResizeObserverCallback) {
-        this.entry = { callback, elements: new Set() };
-        observers.add(this.entry);
+        super(callback);
+        observers.add(this);
       }
-      observe(element: Element) {
-        this.entry.elements.add(element);
-      }
-      unobserve(element: Element) {
-        this.entry.elements.delete(element);
-      }
-      disconnect() {
-        observers.delete(this.entry);
+
+      override disconnect(): void {
+        observers.delete(this);
       }
     },
   );
@@ -37,18 +45,16 @@ function installResizeObserver() {
   vi.stubGlobal('cancelAnimationFrame', (frame: number) => clearTimeout(frame));
   // Reports the size, then waits for the frame that commits it.
   return async (element: Element, width: number, height = 200) => {
-    const entry = {
-      target: element,
-      borderBoxSize: [{ inlineSize: width, blockSize: height }],
-      contentRect: { width, height },
-    } as unknown as ResizeObserverEntry;
+    const entry = resizeEntry(element, { width, height });
     await act(async () => {
       for (const observer of observers) {
         if (observer.elements.has(element)) {
-          observer.callback([entry], observer as unknown as ResizeObserver);
+          observer.callback([entry], observer);
         }
       }
-      await new Promise((done) => setTimeout(done, 0));
+      await new Promise((done) => {
+        setTimeout(done, 0);
+      });
     });
   };
 }
@@ -78,6 +84,18 @@ function RecordCard(props: Partial<Parameters<typeof Card>[0]>) {
         Notes <input />
       </label>
     </Card>
+  );
+}
+
+function Owner() {
+  const [isExpanded, setExpanded] = useState(true);
+  return (
+    <>
+      <RecordCard isExpanded={isExpanded} onExpandedChange={setExpanded} />
+      <button type="button" onClick={() => setExpanded(false)}>
+        Collapse all
+      </button>
+    </>
   );
 }
 
@@ -133,17 +151,6 @@ describe('Card collapse', () => {
 
   it('UIC-CARD-6.2 moves focus to the toggle when an outside change hides the focused element', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [isExpanded, setExpanded] = useState(true);
-      return (
-        <>
-          <RecordCard isExpanded={isExpanded} onExpandedChange={setExpanded} />
-          <button type="button" onClick={() => setExpanded(false)}>
-            Collapse all
-          </button>
-        </>
-      );
-    }
     render(<Owner />);
     await user.click(screen.getByRole('textbox', { name: 'Notes' }));
     const collapseAll = screen.getByRole('button', { name: 'Collapse all' });
@@ -228,6 +235,11 @@ describe('Card header row', () => {
 });
 
 const steps = { compact: { width: 320 }, minimal: { width: 120 } };
+
+const glyph = (name: string) =>
+  function Glyph(props: SVGProps<SVGSVGElement>) {
+    return <svg {...props} data-glyph={name} />;
+  };
 
 describe('Card adaptive presentation', () => {
   it('UIC-CARD-7.1 picks the presentation from the host breakpoints, with a band before it grows back', async () => {
@@ -329,10 +341,6 @@ describe('Card adaptive presentation', () => {
 
   it('UIC-CARD-7.2 draws More as a plus that turns into a minus, named Show more', async () => {
     const user = userEvent.setup();
-    const glyph = (name: string) =>
-      function Glyph(props: SVGProps<SVGSVGElement>) {
-        return <svg {...props} data-glyph={name} />;
-      };
     render(
       <UiProvider icons={{ plus: glyph('plus'), minus: glyph('minus') }}>
         <RecordCard presentationSteps={steps} />

@@ -3,6 +3,7 @@
 // How much of an adaptive card shows, from the space its container gives it (UIC-CARD-7.1).
 
 import { useState } from 'react';
+import { requireDefined } from '../../utils/require-defined.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 
 /**
@@ -44,7 +45,7 @@ function presentationFor(
   if (order.indexOf(target) <= order.indexOf(current)) return target;
   // Growing: show more only once the size clears the breakpoint it is leaving by the band.
   const needed = current === 'minimal' ? thresholds.minimal : thresholds.compact;
-  const next = order[order.indexOf(current) + 1] as CardPresentation;
+  const next = requireDefined(order[order.indexOf(current) + 1]);
   return size >= needed + hysteresis ? presentationFor(size, thresholds, next) : current;
 }
 

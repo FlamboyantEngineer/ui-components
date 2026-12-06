@@ -23,6 +23,7 @@ type EyeDropperConstructor = new () => EyeDropperInstance;
 /* eslint-disable no-restricted-globals */
 function findEyeDropper(): EyeDropperConstructor | null {
   if (typeof window === 'undefined' || !('EyeDropper' in window)) return null;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a browser that has EyeDropper exposes the constructor this type describes
   return (window as unknown as { EyeDropper: EyeDropperConstructor }).EyeDropper;
 }
 /* eslint-enable no-restricted-globals */

@@ -5,7 +5,9 @@ import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import type { TableColumnPin } from './table-rows.js';
 
 /** How far each pinned column sits from its edge, in pixels, by column key. */
-export type TablePinOffsets = Readonly<Record<string, number>>;
+export interface TablePinOffsets {
+  readonly [key: string]: number;
+}
 
 /** A drawn column's key, width in pixels and pin, in display order. */
 interface PinnedColumnWidth {
@@ -24,6 +26,7 @@ const noOffsets: TablePinOffsets = {};
 
 function sumWidths(columns: readonly PinnedColumnWidth[], pin: TableColumnPin) {
   // No prototype: a column key such as `__proto__` is a key like any other.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const offsets = Object.create(null) as Record<string, number>;
   let offset = 0;
   for (const column of columns) {

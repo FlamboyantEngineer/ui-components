@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb.js';
 
 const trail: BreadcrumbItem[] = [
@@ -46,6 +47,8 @@ async function press(from: HTMLElement, key: string): Promise<string | null> {
   await userEvent.keyboard(key);
   return document.activeElement?.textContent ?? null;
 }
+
+const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
 describe('Breadcrumb', () => {
   it('UIC-BREADCRUMB-1.1 renders a navigation landmark around an ordered list of crumbs', () => {
@@ -291,11 +294,12 @@ describe('Breadcrumb', () => {
       const labels = Array.from(document.querySelectorAll<HTMLElement>('.ui-breadcrumb__label'));
       expect(labels.map((label) => label.textContent)).toEqual(['Home', long, current]);
       for (const label of labels) expect(label).toHaveClass('ui-truncation-tooltip');
-      const [home, seasonal, last] = labels as [HTMLElement, HTMLElement, HTMLElement];
+      const home = requireDefined(labels[0]);
+      const seasonal = requireDefined(labels[1]);
+      const last = requireDefined(labels[2]);
       setBox(home, { cut: false });
       setBox(seasonal, { cut: true });
       setBox(last, { cut: true });
-      const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
 
       await rest(user, home);
       expect(tooltip()).toBeNull();
@@ -415,7 +419,7 @@ describe('Breadcrumb', () => {
       <Breadcrumb
         onAction={onAction}
         items={[
-          trail[0] as BreadcrumbItem,
+          requireDefined(trail[0]),
           {
             label: 'Recipes',
             href: '/recipes',
@@ -424,7 +428,7 @@ describe('Breadcrumb', () => {
               { id: 'menus', label: 'Menus' },
             ],
           },
-          trail[2] as BreadcrumbItem,
+          requireDefined(trail[2]),
         ]}
       />,
     );
@@ -472,9 +476,9 @@ describe('Breadcrumb', () => {
       <Breadcrumb
         isDisabled
         items={[
-          trail[0] as BreadcrumbItem,
+          requireDefined(trail[0]),
           { label: 'Recipes', href: '/recipes', menu: [{ id: 'drinks', label: 'Drinks' }] },
-          trail[2] as BreadcrumbItem,
+          requireDefined(trail[2]),
         ]}
       />,
     );

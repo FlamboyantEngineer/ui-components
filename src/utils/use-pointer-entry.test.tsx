@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { DOMAttributes } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- spies on one of the module's exports, which needs the module object
 import * as primitives from '../primitives/index.js';
 import { usePointerEntry } from './use-pointer-entry.js';
 
@@ -12,7 +13,11 @@ function Trigger({
   props: DOMAttributes<Element>;
   isDisabled?: boolean;
 }) {
-  return <button {...usePointerEntry(props, isDisabled)}>Preview</button>;
+  return (
+    <button type="button" {...usePointerEntry(props, isDisabled)}>
+      Preview
+    </button>
+  );
 }
 
 afterEach(() => vi.restoreAllMocks());

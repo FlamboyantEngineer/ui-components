@@ -13,6 +13,7 @@ import { useRemovalFocus } from '../../utils/use-removal-focus.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { formatMetaLine } from '../meta-line/meta-line-text.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
+import { nameFileKinds } from './file-kinds.js';
 import type { FileRejection, FileRules } from './file-rules.js';
 import { ButtonCommand, type CommandProps, DropZoneCommand } from './file-upload-drop.js';
 import {
@@ -51,7 +52,7 @@ export interface FileUploadProps
   /** Receives the chosen or dropped files that were refused, and why. */
   onReject?: ((rejections: FileRejection[]) => void) | undefined;
   /** Receives a dropped file or folder read failure; the offer is abandoned and its error shown. */
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
   isDisabled?: boolean | undefined;
   /** Files to list below the command, with their upload progress or error. */
   files?: readonly FileUploadItem[] | undefined;
@@ -87,19 +88,38 @@ export interface FileUploadProps
 function defaultDescription(rules: FileRules, strings: UiStrings, locale: string): string {
   const size = rules.maxSize ? strings.fileSizeLimit(formatBytes(rules.maxSize, locale)) : '';
   const count = rules.maxFiles ? strings.fileCountLimit(rules.maxFiles) : '';
-  return formatMetaLine([rules.acceptedFileTypes?.join(', '), size, count]);
+  return formatMetaLine([nameFileKinds(rules.acceptedFileTypes, strings), size, count]);
 }
 
+/** The most refused files the message names; more are counted by reason. */
+const namedRefusals = 3;
+
+/** Each counted reason, with its provider string and its key in `rejectedFileNamed`. */
+const countedReasons = [
+  ['type', 'type', 'rejectedFileType'],
+  ['size', 'size', 'rejectedFileSize'],
+  ['min-size', 'small', 'rejectedFileSmall'],
+  ['count', 'count', 'rejectedFileCount'],
+  ['unchecked', 'unchecked', 'rejectedFileUnchecked'],
+] as const;
+
+/**
+ * The refusal message: each reason's files by name when three or fewer were refused, else their
+ * count, then each file the owner's check refused with its message.
+ */
 function rejectionMessage(rejections: readonly FileRejection[], strings: UiStrings): string {
-  const counted = (reason: FileRejection['reason']) =>
-    rejections.filter((rejection) => rejection.reason === reason).length;
-  const counts = [
-    counted('type') && strings.rejectedFileType(counted('type')),
-    counted('size') && strings.rejectedFileSize(counted('size')),
-    counted('min-size') && strings.rejectedFileSmall(counted('min-size')),
-    counted('count') && strings.rejectedFileCount(counted('count')),
-    counted('unchecked') && strings.rejectedFileUnchecked(counted('unchecked')),
-  ];
+  const named = rejections.length <= namedRefusals;
+  const counts = countedReasons.map(([reason, key, countString]) => {
+    const names = rejections.flatMap((entry) => {
+      if (!(entry.reason === reason)) return [];
+      const { file } = entry;
+      return [file.name];
+    });
+    if (names.length === 0) return '';
+    return named
+      ? strings.rejectedFileNamed(names, names.length, key)
+      : strings[countString](names.length);
+  });
   const reasons = rejections.flatMap(({ file, reason, message }) =>
     reason === 'invalid' ? [strings.rejectedFileReason(file.name, message ?? '')] : [],
   );

@@ -78,6 +78,11 @@ function Fruits({ onCellsChange, disabledKeys }: FruitsProps) {
 const cell = (text: string) => screen.getByRole('gridcell', { name: text });
 const rowHeader = (text: string) => screen.getByRole('rowheader', { name: text });
 
+const valueCell = (name: string) =>
+  requireDefined(
+    screen.getByRole('row', { name }).querySelector<HTMLElement>('[data-column="value"]'),
+  );
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table cell editing', { timeout: 15_000 }, () => {
   it('UIC-TABLE-11.1 UIC-TABLE-11.2 edits and refocuses the row with the correct key type', async () => {
@@ -280,10 +285,6 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
         onCellsChange={onCellsChange}
       />,
     );
-    const valueCell = (name: string) =>
-      requireDefined(
-        screen.getByRole('row', { name }).querySelector<HTMLElement>('[data-column="value"]'),
-      );
     await user.dblClick(valueCell('Yes'));
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('true');
     await user.keyboard('{Enter}');

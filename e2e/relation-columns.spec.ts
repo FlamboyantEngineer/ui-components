@@ -4,6 +4,8 @@ import { expect, matrixCell, test } from './fixtures.js';
 const demo = (page: Page, name: string) => page.locator(`[data-lab-demo="${name}"]`);
 const column = (scope: Locator, name: string) => scope.getByRole('grid', { name, exact: true });
 
+const titles = (scope: Locator) =>
+  scope.locator('.ui-relation-columns__column-title').allTextContents();
 test.describe('Relation Columns lab', () => {
   test('UIC-RELATION-COLUMNS-1.1 UIC-RELATION-COLUMNS-1.2 UIC-RELATION-COLUMNS-1.4 UIC-RELATION-COLUMNS-3.1 shows the columns of each path', async ({
     page,
@@ -11,8 +13,6 @@ test.describe('Relation Columns lab', () => {
   }) => {
     await lab.open('relation-columns');
     const cell = (path: string) => matrixCell(page, `path=${path} locale=en-US`);
-    const titles = (scope: Locator) =>
-      scope.locator('.ui-relation-columns__column-title').allTextContents();
     expect(await titles(cell('start'))).toEqual([
       'Upstream of Requirement 13: One-page payment',
       'Item',

@@ -4,6 +4,7 @@
 // first step past the edit that starts where an old step started, since every step from there on
 // reads the same text and so comes out the same.
 
+import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
 
 /** Reads the token at `offset`: never empty, and as long as the text it covers. */
@@ -84,7 +85,8 @@ function replaceRange<T>(
   const length = list.length;
   const grown = items.length - count;
   // Grown by pushing, not by its length, which would leave holes and slow every later read.
-  for (let index = 0; index < grown; index++) list.push(items[0] as T);
+  const filler = items.slice(0, 1);
+  for (let index = 0; index < grown; index++) list.push(...filler);
   list.copyWithin(at + items.length, at + count, length);
   if (grown < 0) list.length = length + grown;
   items.forEach((item, index) => {
@@ -147,7 +149,7 @@ export function tokensBetween(scan: CodeScan, from: number, to: number): CodeTok
   for (let index = lastAtOrBefore(scan.starts, from); index < scan.starts.length; index++) {
     const start = scan.starts[index] ?? 0;
     if (start >= to) break;
-    const token = scan.tokens[index] as CodeToken;
+    const token = requireDefined(scan.tokens[index]);
     const text = token.text.slice(Math.max(0, from - start), to - start);
     if (!text) continue;
     const last = pieces.at(-1);

@@ -8,6 +8,7 @@ function Probe({
   onOwn,
 }: {
   forwarded?: Ref<HTMLDivElement>;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
   onOwn: (node: unknown) => void;
 }) {
   const [own, setRef] = useForwardedRef(forwarded);
@@ -19,6 +20,11 @@ function Probe({
       }}
     />
   );
+}
+
+function Box({ forwarded }: { forwarded: Ref<HTMLDivElement> }) {
+  const [, setRef] = useForwardedRef(forwarded);
+  return <div ref={setRef} />;
 }
 
 describe('useForwardedRef', () => {
@@ -43,10 +49,6 @@ describe('useForwardedRef', () => {
       void node;
       return cleanup;
     });
-    function Box({ forwarded }: { forwarded: Ref<HTMLDivElement> }) {
-      const [, setRef] = useForwardedRef(forwarded);
-      return <div ref={setRef} />;
-    }
     const { unmount } = render(<Box forwarded={setup} />);
     expect(setup).toHaveBeenCalledTimes(1);
     unmount();

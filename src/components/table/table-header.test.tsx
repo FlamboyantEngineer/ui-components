@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { TableColumn, TableColumnGroup } from './index.js';
@@ -38,7 +39,7 @@ describe('Table column groups', { timeout: 15_000 }, () => {
       hidden: true,
     });
     expect(rows).toHaveLength(2);
-    const cells = [...requireDefined(rows[0]).children] as HTMLElement[];
+    const cells = Array.from(requireDefined(rows[0]).children, htmlElement);
     expect(
       cells.map((cell) => [cell.tagName, cell.textContent, cell.getAttribute('colspan')]),
     ).toEqual([

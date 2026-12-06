@@ -3,6 +3,7 @@
 import { type ReactNode, useId } from 'react';
 import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
 import { useUiStrings } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { TranscriptItemContext } from './transcript-context.js';
@@ -46,7 +47,7 @@ export function renderTranscriptItems(
   let next = 0;
   for (const index of mounted) {
     pushGap(next, index);
-    nodes.push(renderItem(items[index] as TranscriptItem));
+    nodes.push(renderItem(requireDefined(items[index])));
     next = index + 1;
   }
   pushGap(next, items.length);

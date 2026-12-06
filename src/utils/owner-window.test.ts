@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { appendElement, elementOf } from '../../test/elements.js';
 import {
   getElementByIdFrom,
   getElementByIdWithin,
@@ -6,6 +7,7 @@ import {
   getOwnerWindow,
   getTreeRoot,
 } from './owner-window.js';
+import { requireDefined } from './require-defined.js';
 
 function frameWindow(): Window {
   const frame = document.createElement('iframe');
@@ -45,28 +47,25 @@ describe('owner document and window', () => {
 
   it('UIC-PORTAL-1.7 finds an id inside a container in its shadow root, never outside it', () => {
     document.body.innerHTML = '<p id="row">Outside</p>';
-    const shadow = document.body
-      .appendChild(document.createElement('div'))
-      .attachShadow({ mode: 'open' });
+    const shadow = appendElement(document.body, 'div').attachShadow({ mode: 'open' });
     shadow.innerHTML = '<section><p id="row">Inside</p></section><p id="beside">Beside</p>';
     const section = shadow.querySelector('section');
     expect(getElementByIdWithin(section, 'row')?.textContent).toBe('Inside');
     expect(getElementByIdWithin(section, 'beside')).toBeNull();
-    const light = document.body.appendChild(document.createElement('section'));
+    const light = document.createElement('section');
+    document.body.append(light);
     expect(getElementByIdWithin(light, 'row')).toBeNull();
     expect(getElementByIdWithin(null, 'row')).toBeNull();
   });
 
   it('UIC-FIELD-2.6 takes the shadow root a node is in as its tree root, else its document', () => {
-    const shadow = document.body
-      .appendChild(document.createElement('div'))
-      .attachShadow({ mode: 'open' });
+    const shadow = appendElement(document.body, 'div').attachShadow({ mode: 'open' });
     shadow.innerHTML = '<form><div></div></form>';
-    const inner = shadow.querySelector('div') as HTMLDivElement;
+    const inner = requireDefined(shadow.querySelector('div'));
     const nested = inner.attachShadow({ mode: 'open' });
     nested.innerHTML = '<input>';
     expect(getTreeRoot(inner)).toBe(shadow);
-    expect(getTreeRoot(nested.querySelector('input') as Element)).toBe(nested);
+    expect(getTreeRoot(elementOf(nested.querySelector('input'), 'Element'))).toBe(nested);
     expect(getTreeRoot(document.body)).toBe(document);
     expect(getTreeRoot(document.createElement('p'))).toBe(document);
   });

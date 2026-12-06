@@ -1,7 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
 import { MessageComposerMenuButton } from '../composer-menu.js';
@@ -41,7 +43,7 @@ const chips = () => [
 
 /** A rich composer whose menu inserts the trip and the note as references. */
 function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
-  const onSubmit = vi.fn<(message: MessageComposerMessage) => void | Promise<unknown>>();
+  const onSubmit = vi.fn<(message: MessageComposerMessage) => CallbackResult>();
   const user = userEvent.setup();
   const view = render(
     <RichMessageComposer
@@ -83,7 +85,7 @@ describe('RichMessageComposer references', () => {
       recordType: 'itinerary',
     });
     expect(first).toHaveAttribute('contenteditable', 'false');
-    expect(within(first as HTMLElement).getByRole('link')).toHaveAttribute('href', '/trips/4');
+    expect(within(htmlElement(first)).getByRole('link')).toHaveAttribute('href', '/trips/4');
     expect(first).toHaveTextContent('TRIP-4 Lisbon weekend Itinerary');
     expect(second).toHaveTextContent('Missing item');
     expect(box()).toHaveTextContent(/^Please review TRIP-4.* and Missing item first$/);

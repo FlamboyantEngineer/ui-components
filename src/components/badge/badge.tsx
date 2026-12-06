@@ -208,7 +208,7 @@ function resolveLabelName({
   role: 'status' | undefined;
   ariaLabel: string | undefined;
   ariaHidden: NativeProps<'span'>['aria-hidden'];
-}): { name: string | undefined; hiddenText: string | undefined } {
+}) {
   if (role) return { name: ariaLabel, hiddenText: undefined };
   const isSpoken = Boolean(ariaLabel) && !isAriaHidden(ariaHidden);
   return { name: undefined, hiddenText: isSpoken ? ariaLabel : undefined };
@@ -235,7 +235,7 @@ function LabelBadge({
   ...rest
 }: BadgeLabelProps) {
   const labelRef = useRef<HTMLSpanElement>(null);
-  const isCollapsed = useBadgeCollapse(labelRef, collapse);
+  const { isCollapsed, watch } = useBadgeCollapse(labelRef, collapse);
   const isStatus = variant === 'status';
   const role = isStatus && announce ? 'status' : undefined;
   const { name, hiddenText } = resolveLabelName({
@@ -264,6 +264,7 @@ function LabelBadge({
       </TruncationTooltip>
       {renderLabelIcon(endIcon, 'end-icon')}
       {hiddenText === undefined ? null : <AccessibleLabel>{hiddenText}</AccessibleLabel>}
+      {watch}
     </span>
   );
 }

@@ -42,6 +42,16 @@ export const CONFIG_FILE = 'tooling.config.mjs';
  *   the installed package file they copy (`'labs/vendor/x.js': 'x/dist/x.js'`) instead of scanned.
  * @property {{ entries?: string[] }} [exports] Library modules, besides those the package `exports`
  *   map points at, whose exports count as public in `check-exports`.
+ * @property {MutationConfig} [mutation] The `Mutation freshness` check (`mutation-freshness`).
+ */
+
+/**
+ * @typedef {object} MutationConfig
+ * @property {string} workflow The workflow file under `.github/workflows/`, such as `mutation.yml`.
+ * @property {string} job The name of its job that runs StrykerJS.
+ * @property {string[]} policyFiles The files whose content is the mutation policy: the mutated
+ *   scope, the runner settings and the floor.
+ * @property {string} [report] StrykerJS's JSON report (`reports/mutation/mutation.json`).
  */
 
 /**
@@ -52,6 +62,7 @@ export const CONFIG_FILE = 'tooling.config.mjs';
 export async function loadConfig(dir) {
   const file = join(dir, CONFIG_FILE);
   if (!existsSync(file)) throw new Error(`${CONFIG_FILE} is missing at the repository root ${dir}`);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the config file default-exports a ToolingConfig (defineConfig types it)
   const module = /** @type {{ default: ToolingConfig }} */ (await import(pathToFileURL(file).href));
   return module.default;
 }

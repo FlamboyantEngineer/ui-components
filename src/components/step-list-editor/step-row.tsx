@@ -8,6 +8,8 @@ import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
+import { nodeOf } from '../../utils/is-element.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -26,7 +28,9 @@ export interface StepListEditorColumn {
 }
 
 /** A step menu's actions. */
-export type StepAction = 'insert-above' | 'insert-below' | 'duplicate' | 'up' | 'down' | 'delete';
+export type StepAction = (typeof stepActions)[number];
+
+const stepActions = ['insert-above', 'insert-below', 'duplicate', 'up', 'down', 'delete'] as const;
 
 interface StepRowProps {
   step: StepListEditorStep;
@@ -61,7 +65,10 @@ export const stepListEditorHooks = createHooks('step-list-editor', [
 
 const hooks = stepListEditorHooks;
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 type StepMenuProps = Pick<StepRowProps, 'index' | 'count' | 'number' | 'onAction'> & { id: string };
 
@@ -98,7 +105,9 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
         { id: 'delete', label: strings.delete },
       ]}
       disabledKeys={disabledKeys}
-      onAction={(key) => onAction(key as StepAction, id)}
+      onAction={(key) => {
+        if (isOneOf(stepActions, key)) onAction(key, id);
+      }}
     />
   );
 }
@@ -114,10 +123,10 @@ export function StepRow(props: StepRowProps) {
   const row = useStepRowDrag({ id: step.id, label, drag: isReadOnly ? null : drag });
   const { ref, props: rowProps, handleProps, isDragging, dropPosition } = row;
   const onKeyDownCapture = (event: KeyboardEvent<HTMLLIElement>) => {
-    const delta = moveKeys[event.key];
+    const delta = moveKeys.get(event.key);
     // Keys from an open menu reach the step through its portal; only the step's own keys move it,
     // and never while an input method in a field owns them.
-    const isOwn = event.currentTarget.contains(event.target as Node);
+    const isOwn = event.currentTarget.contains(nodeOf(event.target));
     if (!delta || !isMoveChord(event) || !isOwn || isComposingKey(event.nativeEvent)) return;
     // A step's text field keeps the chord for its caret (Option+Arrow moves by paragraph).
     if (isEditableTarget(event.target)) return;

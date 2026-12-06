@@ -24,6 +24,8 @@ const at = (
 ) =>
   `${year}-${pad(month + 1)}-${pad(day)}T${pad(hour)}:${pad(minute)}${second === undefined ? '' : `:${pad(second)}`}`;
 
+const plain = (text: string | undefined) => text?.replaceAll(/\s/g, ' ');
+
 describe('relative date', () => {
   it('UIC-RELATIVE-DATE-FIELD-1.2 reads dates in calendar days and falls back to the absolute date', () => {
     expect(describeRelativeDate('2026-05-23', options)).toMatchObject({
@@ -52,7 +54,6 @@ describe('relative date', () => {
   });
 
   it('UIC-RELATIVE-DATE-FIELD-1.2 reads date-times within a day as Now, minutes and hours', () => {
-    const plain = (text: string | undefined) => text?.replace(/\s/g, ' ');
     expect(describeRelativeDate(at(2026, 4, 23, 10, 29, 50), options)?.relative).toBe('Now');
     expect(describeRelativeDate(at(2026, 4, 23, 10, 25), options)?.relative).toBe('5 minutes ago');
     const instant = new Date(2026, 4, 23, 10, 25).toISOString();

@@ -10,10 +10,10 @@ import { isPlainRecord } from '../../utils/is-plain-record.js';
 const objectKeys = new WeakMap<object, string>();
 
 /** Numbers for objects compared by identity, as their entries say nothing of their content. */
-const identities = new WeakMap<object, number>();
+const identities = new WeakMap<WeakKey, number>();
 let identityCount = 0;
 
-function toIdentityKey(value: object): string {
+function toIdentityKey(value: WeakKey): string {
   let identity = identities.get(value);
   if (identity === undefined) {
     identityCount += 1;
@@ -28,6 +28,7 @@ const walking = new Set<object>();
 /** How many times a walk came back to an object it was inside. */
 let cycleCount = 0;
 
+// oxlint-disable-next-line quality/no-object-parameters -- keys any object a field holds by its entries or identity
 function toObjectKey(value: object): string {
   if (walking.has(value)) {
     cycleCount += 1;
@@ -58,6 +59,7 @@ function toStructureKey(value: object): string {
  * count for arrays and plain objects. Other objects (a map, a set, a file) and functions are equal
  * only to themselves, and a value that holds itself is read up to the point it comes back to.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function toFieldValueKey(value: unknown): string {
   if (value === undefined) return 'undefined';
   if (typeof value === 'number') return String(value);
@@ -77,6 +79,7 @@ export function toFieldValueKey(value: unknown): string {
 }
 
 /** Whether two field values are equal by structure: key order and object identity do not count. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function isFieldValueEqual(left: unknown, right: unknown): boolean {
   return Object.is(left, right) || toFieldValueKey(left) === toFieldValueKey(right);
 }

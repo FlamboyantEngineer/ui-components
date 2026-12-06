@@ -25,6 +25,7 @@ export interface MiniAppError {
  * clone) and returns, or resolves to, a value the browser can clone back. A throw or rejection
  * rejects the mini-app's call with the error's message.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- the host's own value, passed through unread.
 export type MiniAppCapability = (args: unknown) => unknown;
 
 interface MiniAppSessionOptions {
@@ -45,12 +46,25 @@ type FrameMessage =
 
 const invalidStateMessage = 'The mini-app saved a state that is not a JSON value; it was dropped.';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/** The fields of a posted message the bridge reads, each checked before use. */
+interface PostedFields {
+  type?: unknown;
+  height?: unknown;
+  value?: unknown;
+  message?: unknown;
+  visible?: unknown;
+  id?: unknown;
+  name?: unknown;
+  args?: unknown;
+}
+
+const isPosted = (value: unknown): value is PostedFields =>
   typeof value === 'object' && value !== null;
 
 /** The message a frame posted, or `undefined` when it is not one the bridge sends. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readFrameMessage(data: unknown): FrameMessage | undefined {
-  if (!isRecord(data)) return undefined;
+  if (!isPosted(data)) return undefined;
   switch (data.type) {
     case 'ready':
       return { type: 'ready' };
@@ -86,7 +100,10 @@ const frameEdges = ['border-top-width', 'border-bottom-width', 'padding-top', 'p
 function measureFrameEdges(frame: HTMLIFrameElement | null): number {
   const style = frame?.ownerDocument.defaultView?.getComputedStyle(frame);
   if (style?.boxSizing !== 'border-box') return 0;
-  return frameEdges.reduce((sum, edge) => sum + (parseFloat(style.getPropertyValue(edge)) || 0), 0);
+  return frameEdges.reduce(
+    (sum, edge) => sum + (Number.parseFloat(style.getPropertyValue(edge)) || 0),
+    0,
+  );
 }
 
 /**
@@ -96,13 +113,13 @@ function measureFrameEdges(frame: HTMLIFrameElement | null): number {
 function isFrameCapped(frame: HTMLIFrameElement, content: number): boolean {
   const style = frame.ownerDocument.defaultView?.getComputedStyle(frame);
   const padding = style
-    ? (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
+    ? (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0)
     : 0;
   return frame.clientHeight - padding + 0.5 < content;
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function describeError(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 /** Runs a capability and posts its result or failure back on `port`. */
@@ -171,6 +188,7 @@ interface BridgePortOptions {
   frameRef: RefObject<HTMLIFrameElement | null>;
   portRef: RefObject<MessagePort | null>;
   /** Reads what arrives on the port taken. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
   onPortMessage: RefObject<(port: MessagePort, data: unknown) => void>;
 }
 
@@ -189,7 +207,7 @@ function useBridgePort({ frameRef, portRef, onPortMessage }: BridgePortOptions) 
     const onMessage = (event: MessageEvent) => {
       if (portRef.current || event.source !== frame.contentWindow) return;
       const port = event.ports[0];
-      if (!port || !isRecord(event.data) || event.data.type !== 'ui-mini-app:connect') return;
+      if (!port || !isPosted(event.data) || event.data.type !== 'ui-mini-app:connect') return;
       port.onmessage = (message) => onPortMessage.current(port, message.data);
       portRef.current = port;
     };
@@ -254,6 +272,7 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
     }
   };
 
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
   const onPortMessage = useLatest((port: MessagePort, data: unknown) => {
     const read = readFrameMessage(data);
     if (read) receive(port, read);

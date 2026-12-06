@@ -1,6 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { OpenStateProps } from '../../core/events.js';
@@ -13,11 +20,13 @@ import {
   Autocomplete,
   Dialog,
   Input,
+  ListLayout,
   MenuContext,
   Modal as AriaModal,
   ModalOverlay,
   SearchField,
   useFilter,
+  Virtualizer,
 } from '../../primitives/index.js';
 import { getDeepActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -79,7 +88,19 @@ export interface CommandPaletteProps
   placeholder?: string | undefined;
   /** Row density of the commands. Defaults to `md`. */
   size?: MenuSize | undefined;
+  /**
+   * Renders only the commands in view as the panel scrolls. Defaults to doing so
+   * on a page of more than 100 commands of `items`; `false` always renders every command, `true`
+   * always virtualizes (commands given as children too).
+   */
+  virtualized?: boolean | undefined;
 }
+
+/** Above this many commands on a page, a palette virtualizes its list unless told otherwise. */
+const virtualizeAbove = 100;
+
+/** A row's height before it is measured, in pixels; rows and headings then measure themselves. */
+const estimatedRowHeight = 32;
 
 type CommandPaletteDialogProps = Omit<
   CommandPaletteProps,
@@ -95,6 +116,21 @@ const commandSlotNames = prefixMenuDataSlots({
   to: 'command',
   parts: { content: 'list', label: null },
 });
+
+/**
+ * Returns the dialog's ref. Closing while the content the palette was opened from loads, focus
+ * waits on that content's boundary.
+ */
+function useOpenerFocusHold() {
+  const dialogRef = useRef<HTMLElement>(null);
+  const container = usePortalContainer();
+  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
+  useHoldFocusOnLeave(
+    () => dialogRef.current,
+    () => (isHTMLElement(opener) ? opener : null),
+  );
+  return dialogRef;
+}
 
 /**
  * The dialog: a search field over a menu of commands (React Aria `Autocomplete`). Focus stays in
@@ -118,6 +154,7 @@ function CommandPaletteDialog({
   defaultPath,
   onPathChange,
   onAction,
+  virtualized,
   ...menu
 }: CommandPaletteDialogProps) {
   const strings = useUiStrings();
@@ -128,27 +165,29 @@ function CommandPaletteDialog({
     onInputChange,
   );
   const pages = useCommandPages({
-    ...{ items, path, defaultPath, onPathChange, query, setQuery, filter, onAction },
+    items,
+    path,
+    defaultPath,
+    onPathChange,
+    query,
+    setQuery,
+    filter,
+    onAction,
   });
   const hint = placeholder ?? strings.searchCommands;
-  const dialogRef = useRef<HTMLElement>(null);
+  const dialogRef = useOpenerFocusHold();
   const inputRef = usePageFocus(pages.pages.length);
-  const container = usePortalContainer();
-  const [opener] = useState(() => getDeepActiveElement(getOwnerDocument(container)));
-  // Closing while the content it was opened from loads, focus waits on that content's boundary.
-  useHoldFocusOnLeave(
-    () => dialogRef.current,
-    () => (isHTMLElement(opener) ? opener : null),
-  );
   const menuContext = useMemo(() => ({ onClose: close }), [close]);
   const onKeyDownCapture = createDialogKeys({ isOpen, shortcut, close, pages });
-  const pageLabel = pages.pages.at(-1)?.label;
+  // Decided by the page, not the matches: a list that switched while the reader types would mount
+  // a new menu under the field.
+  const isVirtualized = virtualized ?? pages.commandCount > virtualizeAbove;
   return (
     <Dialog
       ref={dialogRef}
       id={id}
       aria-label={label ?? strings.commandPalette}
-      {...hooks.slot('dialog')}
+      {...hooks.slot('dialog', { virtualized: isVirtualized })}
       render={(props) => <section {...props} onKeyDownCapture={onKeyDownCapture} />}
     >
       {/* Its own place to work while the page beneath loads. */}
@@ -164,22 +203,68 @@ function CommandPaletteDialog({
             <Input ref={inputRef} {...hooks.slot('search-input')} placeholder={hint} />
           </SearchField>
           <MenuContext value={menuContext}>
-            <DataSlotNames names={commandSlotNames}>
-              <Menu
-                {...menu}
-                aria-label={pageLabel}
-                items={pages.menuItems}
-                onAction={pages.onAction}
-                highlightMatches
-                renderEmptyState={() => (
-                  <span {...hooks.slot('empty')}>{renderEmptyState?.() ?? strings.noResults}</span>
-                )}
-              />
-            </DataSlotNames>
+            <CommandList
+              menu={menu}
+              pages={pages}
+              renderEmptyState={renderEmptyState}
+              isVirtualized={isVirtualized}
+            />
           </MenuContext>
         </Autocomplete>
       </AvailableLoadingBoundary>
     </Dialog>
+  );
+}
+
+/** The commands of the open page, as cmdk names its parts, all of them or those in view. */
+function CommandList({
+  menu,
+  pages,
+  renderEmptyState,
+  isVirtualized,
+}: {
+  menu: Omit<MenuProps, 'items' | 'onAction' | 'renderEmptyState'>;
+  pages: ReturnType<typeof useCommandPages>;
+  renderEmptyState: CommandPaletteProps['renderEmptyState'];
+  isVirtualized: boolean;
+}) {
+  const strings = useUiStrings();
+  const list = (
+    <Menu
+      {...menu}
+      aria-label={pages.pages.at(-1)?.label}
+      items={pages.menuItems}
+      onAction={pages.onAction}
+      highlightMatches
+      renderEmptyState={() => (
+        <span {...hooks.slot('empty')}>{renderEmptyState?.() ?? strings.noResults}</span>
+      )}
+    />
+  );
+  return (
+    <DataSlotNames names={commandSlotNames}>
+      {isVirtualized ? <CommandListVirtualizer>{list}</CommandListVirtualizer> : list}
+    </DataSlotNames>
+  );
+}
+
+/**
+ * Renders only the commands in view (React Aria `Virtualizer` with a list layout). Rows, section
+ * headings and separators measure themselves, so commands with descriptions and every stylesheet's
+ * row height fit.
+ */
+function CommandListVirtualizer({ children }: { children: ReactElement }) {
+  return (
+    <Virtualizer
+      layout={ListLayout}
+      layoutOptions={{
+        estimatedRowHeight,
+        estimatedHeadingHeight: estimatedRowHeight,
+        loaderHeight: estimatedRowHeight,
+      }}
+    >
+      {children}
+    </Virtualizer>
   );
 }
 

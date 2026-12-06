@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { CopyButton } from './copy-button.js';
@@ -8,6 +9,8 @@ import { CopyButton } from './copy-button.js';
 afterEach(() => {
   vi.useRealTimers();
 });
+
+const announcement = () => screen.getByRole('status').textContent;
 
 describe('CopyButton', () => {
   it('UIC-COPY-BUTTON-1.1 copies its value and shows and announces the outcome', async () => {
@@ -18,7 +21,7 @@ describe('CopyButton', () => {
       <CopyButton value="  Report.pdf " onCopy={onCopy} timeout={1000} />,
     );
     const button = screen.getByRole('button', { name: 'Copy' });
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-copy-button');
     expect(button).toHaveClass('ui-copy-button__button', 'ui-button');
     expect(button.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'copy');
@@ -69,7 +72,7 @@ describe('CopyButton', () => {
     const { container } = render(<CopyButton value="Secret" onCopy={onCopy} />);
     await user.click(screen.getByRole('button'));
     expect(onCopy).toHaveBeenCalledWith(false);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-failed', 'true');
     expect(root.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'error');
     expect(screen.getByRole('status')).toHaveTextContent('Copy failed');
@@ -81,7 +84,10 @@ describe('CopyButton', () => {
     let refuseEarlier: ((error: Error) => void) | undefined;
     vi.spyOn(navigator.clipboard, 'writeText')
       .mockImplementationOnce(
-        () => new Promise<void>((_resolve, reject) => (refuseEarlier = reject)),
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            refuseEarlier = reject;
+          }),
       )
       .mockResolvedValueOnce();
     const onCopy = vi.fn();
@@ -104,7 +110,10 @@ describe('CopyButton', () => {
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockImplementationOnce(
-        () => new Promise<void>((_resolve, reject) => (refuseEarlier = reject)),
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            refuseEarlier = reject;
+          }),
       )
       .mockResolvedValueOnce();
     const onCopy = vi.fn();
@@ -113,7 +122,6 @@ describe('CopyButton', () => {
     rerender(<CopyButton value="new record" onCopy={onCopy} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
     expect(writeText.mock.calls).toEqual([['old record'], ['new record']]);
-    const announcement = () => screen.getByRole('status').textContent;
     const announced = announcement();
     expect(announced).toContain('Copied');
     await act(async () => refuseEarlier?.(new Error('Denied')));
@@ -160,7 +168,7 @@ describe('CopyButton', () => {
     expect(button).toBeDisabled();
     await user.click(button);
     expect(onCopy).not.toHaveBeenCalled();
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-copy-button', 'caller');
     expect(root).toHaveAttribute('id', 'copy-city');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -172,7 +180,7 @@ describe('CopyButton', () => {
     const { container, rerender } = render(
       <CopyButton value="Oslo" data-size="lg" data-variant="primary" data-disabled="true" />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const button = screen.getByRole('button');
     // The defaults are stated, on the root as on the button, whatever the caller wrote.
     for (const element of [root, button]) {

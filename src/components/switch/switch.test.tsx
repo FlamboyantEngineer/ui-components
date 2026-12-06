@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import { Switch } from './switch.js';
@@ -56,7 +57,7 @@ describe('Switch', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<Switch onChange={onChange}>Dark mode</Switch>);
-    await user.click(container.querySelector('.ui-switch__track') as Element);
+    await user.click(elementOf(container.querySelector('.ui-switch__track'), 'Element'));
     expect(onChange).toHaveBeenLastCalledWith(true);
     await user.click(screen.getByText('Dark mode'));
     expect(onChange).toHaveBeenLastCalledWith(false);

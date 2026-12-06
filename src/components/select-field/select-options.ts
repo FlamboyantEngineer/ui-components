@@ -22,10 +22,14 @@ export interface ChosenSelectOption extends SelectFieldOption {
   isMissing: boolean;
 }
 
+function isKeyList(value: Key | readonly Key[]): value is readonly Key[] {
+  return Array.isArray(value);
+}
+
 /** The chosen keys of a single (`Key | null`) or multiple (`Key[]`) value, without repeats. */
 export function toSelectKeys(value: Key | readonly Key[] | null | undefined): Key[] {
   if (value === null || value === undefined || value === '') return [];
-  const keys = Array.isArray(value) ? value : [value as Key];
+  const keys = isKeyList(value) ? value : [value];
   return [...new Set(keys)];
 }
 
@@ -55,17 +59,26 @@ export function orderSelectKeys(
   options: readonly SelectFieldOption[],
 ): Key[] {
   const chosen = new Set(keys);
-  const ordered = options.map((option) => option.id).filter((key) => chosen.has(key));
+  const ordered = options.flatMap((option) => {
+    const key = option.id;
+    return chosen.has(key) ? [key] : [];
+  });
   const known = new Set(ordered);
   return [...ordered, ...keys.filter((key) => !known.has(key))];
+}
+
+/** The options by their keys, for `resolveSelectOptions`. */
+export function indexSelectOptions(
+  options: readonly SelectFieldOption[],
+): ReadonlyMap<Key, SelectFieldOption> {
+  return new Map(options.map((option) => [option.id, option]));
 }
 
 /** The option of each chosen key, or a stand-in labelled with the key when no option names it. */
 export function resolveSelectOptions(
   keys: readonly Key[],
-  options: readonly SelectFieldOption[],
+  byKey: ReadonlyMap<Key, SelectFieldOption>,
 ): ChosenSelectOption[] {
-  const byKey = new Map(options.map((option) => [option.id, option]));
   return keys.map((key) => {
     const option = byKey.get(key);
     return option
@@ -75,10 +88,7 @@ export function resolveSelectOptions(
 }
 
 /** The keys a value added to, and removed from, the committed value. */
-export function diffSelectKeys(
-  keys: readonly Key[],
-  committedKeys: readonly Key[],
-): { added: Set<Key>; removed: Key[] } {
+export function diffSelectKeys(keys: readonly Key[], committedKeys: readonly Key[]) {
   const current = new Set(keys);
   const committed = new Set(committedKeys);
   return {

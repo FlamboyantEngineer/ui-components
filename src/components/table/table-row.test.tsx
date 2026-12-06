@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Table, type TableProps } from './table.js';
 import type { TableColumn } from './table-rows.js';
@@ -115,7 +116,7 @@ describe('Table nested and detail rows', { timeout: 15_000 }, () => {
       within(row('Iceland')).queryByRole('button', { name: /^Expand/ }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Expand Portugal' }));
-    const detail = container.querySelector('.ui-table__detail-row') as HTMLElement;
+    const detail = htmlElement(container.querySelector('.ui-table__detail-row'));
     expect(detail).toHaveAttribute('aria-level', '2');
     const cell = detail.querySelector('.ui-table__detail-cell');
     expect(cell).toHaveAttribute('colspan', '3');

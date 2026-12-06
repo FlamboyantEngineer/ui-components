@@ -92,11 +92,11 @@ type Resize = ReturnType<typeof useResize>;
  * Enter, Escape, Space, Tab or leaving the resizer end it. While it lasts, the grid's arrow keys
  * resize instead of moving focus.
  */
-function useResizeKeys(resize: Resize, owner: object) {
+function useResizeKeys(resize: Resize, owner: WeakKey) {
   const table = useContext(TableStateContext);
   const isRtl = useLocale().direction === 'rtl';
   // The owner a keyboard resize began for, while one lasts.
-  const [session, setSession] = useState<object | null>(null);
+  const [session, setSession] = useState<WeakKey | null>(null);
   // A keyboard resize begun for another owner is over.
   const isResizing = session === owner;
   const setMode = (next: boolean) => {

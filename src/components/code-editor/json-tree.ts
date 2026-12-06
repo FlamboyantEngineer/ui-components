@@ -2,7 +2,12 @@
 // parse yet: the path of the value it is in and whether it is at a key or a value.
 
 import { requireDefined } from '../../utils/require-defined.js';
-import { type PlacedJsonToken, placeJsonTokens } from './json-text.js';
+import {
+  parseJsonScalar,
+  parseJsonString,
+  type PlacedJsonToken,
+  placeJsonTokens,
+} from './json-text.js';
 
 /** A JSON value and where its text is. */
 export type JsonNode =
@@ -56,7 +61,7 @@ function appendNode(node: JsonNode, frame: ReadFrame | undefined) {
   else {
     const key = requireDefined(frame.key);
     frame.node.properties.push({
-      key: JSON.parse(key.text) as string,
+      key: parseJsonString(key.text),
       start: key.offset,
       end: key.offset + key.text.length,
       value: node,
@@ -90,7 +95,7 @@ function readTree(tokens: readonly PlacedJsonToken[]): JsonNode | null {
               kind: 'scalar',
               start: token.offset,
               end: token.offset + token.text.length,
-              value: JSON.parse(token.text) as string,
+              value: parseJsonScalar(token.text),
             };
     root ??= node;
     appendNode(node, frame);
@@ -113,7 +118,7 @@ export function parseJsonTree(source: string): JsonNode | null {
 /** A key's text without its quotes, also while it is still being typed. */
 function unquote(text: string): string {
   try {
-    return JSON.parse(text) as string;
+    return parseJsonString(text);
   } catch {
     return text.slice(1).replace(/"$/, '');
   }

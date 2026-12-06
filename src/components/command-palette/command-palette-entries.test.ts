@@ -7,7 +7,7 @@ import {
   toMenuEntries,
 } from './command-palette-entries.js';
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const fold = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 const match: CommandMatcher = {
   startsWith: (text, query) => fold(text).startsWith(fold(query)),
   contains: (text, query) => fold(text).includes(fold(query)),
@@ -40,6 +40,8 @@ const entries: CommandPaletteEntry[] = [
   },
 ];
 
+const exact = (text: string, input: string) => text === input;
+
 describe('command palette entries', () => {
   it('UIC-COMMAND-PALETTE-2.7 finds a command by a keyword it does not show', () => {
     expect(labels(rankCommands(entries, { query: 'appear', match }))).toEqual(['Change theme']);
@@ -59,6 +61,29 @@ describe('command palette entries', () => {
     expect(rankCommands(entries, { query: 'zzz', match })).toEqual([]);
   });
 
+  it('UIC-COMMAND-PALETTE-2.7 matches every typed word in any order, after the whole phrase', () => {
+    const words: CommandPaletteEntry[] = [
+      { id: 'c5', label: 'Command 5 copy item' },
+      { id: 'c12', label: 'Command 12 paste item' },
+      { id: 'copy', label: 'Copy 5 lines', keywords: ['duplicate'] },
+      { id: 'dark', label: 'Change theme', keywords: ['dark mode'] },
+    ];
+    expect(labels(rankCommands(words, { query: 'copy 5', match }))).toEqual([
+      'Copy 5 lines',
+      'Command 5 copy item',
+    ]);
+    expect(labels(rankCommands(words, { query: '5 copy', match }))).toEqual([
+      'Command 5 copy item',
+      'Copy 5 lines',
+    ]);
+    expect(labels(rankCommands(words, { query: 'command  12', match }))).toEqual([
+      'Command 12 paste item',
+    ]);
+    // A word may match a keyword while another matches the label.
+    expect(labels(rankCommands(words, { query: 'theme DARK', match }))).toEqual(['Change theme']);
+    expect(labels(rankCommands(words, { query: 'copy zzz', match }))).toEqual([]);
+  });
+
   it('UIC-COMMAND-PALETTE-2.7 retains the order of a large run of matching commands', () => {
     const many = Array.from({ length: 600_000 }, (_, id) => ({ id, label: 'Edit' }));
     const result = rankCommands(many, { query: 'Edit', match, filter: () => true });
@@ -68,7 +93,6 @@ describe('command palette entries', () => {
   });
 
   it('UIC-COMMAND-PALETTE-2.7 lets a filter keep or drop by label and keywords, in the given order', () => {
-    const exact = (text: string, input: string) => text === input;
     expect(labels(rankCommands(entries, { query: 'appearance', match, filter: exact }))).toEqual([
       'Change theme',
     ]);

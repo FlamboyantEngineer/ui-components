@@ -189,7 +189,10 @@ const bookingRenderer: ChatToolRenderer = {
 export function ToolRenderers() {
   const [booking, setBooking] = useState(bookingCall);
   const decideBooking = (decision: 'approved' | 'denied') =>
-    setBooking((call) => decide(decision)(call) as ChatToolCallPart);
+    setBooking((call) => {
+      const next = decide(decision)(call);
+      return next.type === 'tool-call' ? next : call;
+    });
   return (
     <Stack space="sm" data-lab-demo="tool-renderers">
       <ChatParts

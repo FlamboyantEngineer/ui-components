@@ -2,8 +2,10 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isOneOf } from '../src/utils/is-one-of.js';
 
-export type HookKind = 'root' | 'slot' | 'attribute' | 'state' | 'property';
+const HOOK_KINDS = ['root', 'slot', 'attribute', 'state', 'property'] as const;
+export type HookKind = (typeof HOOK_KINDS)[number];
 
 export interface SpecHook {
   hook: string;
@@ -51,6 +53,7 @@ const specsDir = join(process.cwd(), 'specs');
 // Test files share their worker's globals but reset its modules (test/setup.ts), so the parsed
 // specs live on a global to be read once per worker rather than once per file.
 const registryKey = Symbol.for('ui-components.test.spec-hook-registry');
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the registry slot is this module's own global: only this module writes it, always with that map
 const registryHolder = globalThis as { [registryKey]?: Map<string, SpecHooks> };
 
 function isClassHook(entry: SpecHook): boolean {
@@ -130,6 +133,15 @@ function checkAttribute(attribute: Attr, allowed: Map<string, string[] | null>, 
   return null;
 }
 
+/** An HTML or SVG element's inline style; none for other elements. */
+function inlineStyle(element: Element): CSSStyleDeclaration | undefined {
+  const view = element.ownerDocument.defaultView;
+  if (!view) return undefined;
+  return element instanceof view.HTMLElement || element instanceof view.SVGElement
+    ? element.style
+    : undefined;
+}
+
 function checkElement(element: Element, context: CheckContext): void {
   const hookClasses = [...element.classList].filter((token) => token.startsWith('ui-'));
   if (hookClasses.length === 0) return;
@@ -143,7 +155,7 @@ function checkElement(element: Element, context: CheckContext): void {
     const problem = checkAttribute(attribute, allowed, label);
     if (problem) context.problems.push(problem);
   }
-  const style = (element as HTMLElement).style;
+  const style = inlineStyle(element);
   for (let index = 0; style && index < style.length; index += 1) {
     const property = style.item(index);
     if (property.startsWith('--ui-') && !allowed.has(property)) {
@@ -181,8 +193,10 @@ export function parseHookTable(name: string, markdown: string): SpecHooks {
       .map((cell) => cell.trim());
     const hook = hookCell.match(/`([^`]+)`/)?.[1];
     if (!hook) continue;
-    const values = [...valuesCell.matchAll(/`([^`]+)`/g)].map((match) => match[1] as string);
-    hooks.push({ hook, kind: kind as HookKind, values: values.length > 0 ? values : null });
+    const values = [...valuesCell.matchAll(/`([^`]+)`/g)].flatMap((match) => match[1] ?? []);
+    if (!isOneOf(HOOK_KINDS, kind))
+      throw new Error(`${name}: ${hook} has an unknown hook kind "${kind}"`);
+    hooks.push({ hook, kind, values: values.length > 0 ? values : null });
   }
   return { name, hooks };
 }
@@ -224,8 +238,11 @@ export function expectHooksMatchSpec(
   const callerAttributes = new Set(expectations.callerAttributes ?? []);
   const dataSlots = expectations.dataSlots ?? {};
   const context: CheckContext = {
-    ...{ owners, callerAttributes, dataSlots },
-    ...{ problems: [], seen: new Set<string>() },
+    owners,
+    callerAttributes,
+    dataSlots,
+    problems: [],
+    seen: new Set<string>(),
   };
   for (const element of [container, ...container.querySelectorAll('*')]) {
     checkElement(element, context);

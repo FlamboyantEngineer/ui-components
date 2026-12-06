@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { deepActive, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
+import { isShadowRoot } from '../../utils/is-element.js';
 import { LoadingRegion } from './loading-overlay.js';
 
 // Focus around a blocked region reaches into shadow roots (UIC-LOADING-OVERLAY-3.3).
@@ -34,69 +36,71 @@ function findRegion(node: Node): Element | null {
   while (current) {
     if (current instanceof Element && current.classList.contains('ui-loading-region'))
       return current;
-    current = current.parentNode ?? (current as Partial<ShadowRoot>).host ?? null;
+    current = current.parentNode ?? (isShadowRoot(current) ? current.host : null);
   }
   return null;
 }
 
+const shadowedRegion = (isLoading: boolean) => (
+  <ShadowHost name="outer">{region(isLoading, <input aria-label="City" />)}</ShadowHost>
+);
+
+const nestedShadowRegion = (isLoading: boolean) => (
+  <ShadowHost name="outer">
+    {region(
+      isLoading,
+      <ShadowHost name="inner">
+        <input aria-label="City" />
+      </ShadowHost>,
+    )}
+  </ShadowHost>
+);
+
+const regionAroundShadowHost = (isLoading: boolean) =>
+  region(
+    isLoading,
+    <ShadowHost name="field">
+      <input aria-label="City" />
+    </ShadowHost>,
+  );
+
+const shadowedRegionBesideButton = (isLoading: boolean) => (
+  <>
+    <ShadowHost name="outer">{region(isLoading, <input aria-label="City" />)}</ShadowHost>
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('LoadingRegion focus in shadow roots', () => {
   it('UIC-LOADING-OVERLAY-3.3 returns focus to an input of a region inside a shadow root', () => {
-    const tree = (isLoading: boolean) => (
-      <ShadowHost name="outer">{region(isLoading, <input aria-label="City" />)}</ShadowHost>
-    );
-    const field = expectFocusReturns(
-      tree,
-      () => host('outer').querySelector('input') as HTMLElement,
+    const field = expectFocusReturns(shadowedRegion, () =>
+      htmlElement(host('outer').querySelector('input')),
     );
     expect(deepActive()).toBe(field);
   });
 
   it('UIC-LOADING-OVERLAY-3.3 returns focus through nested shadow roots', () => {
-    const tree = (isLoading: boolean) => (
-      <ShadowHost name="outer">
-        {region(
-          isLoading,
-          <ShadowHost name="inner">
-            <input aria-label="City" />
-          </ShadowHost>,
-        )}
-      </ShadowHost>
-    );
-    const field = expectFocusReturns(tree, () => {
+    const field = expectFocusReturns(nestedShadowRegion, () => {
       const inner = shadowRootOf('inner', host('outer'));
-      return inner?.querySelector('input') as HTMLElement;
+      return htmlElement(inner?.querySelector('input'));
     });
     expect(deepActive()).toBe(field);
   });
 
   it('UIC-LOADING-OVERLAY-3.3 returns focus into a shadow host inside ordinary content', () => {
-    const tree = (isLoading: boolean) =>
-      region(
-        isLoading,
-        <ShadowHost name="field">
-          <input aria-label="City" />
-        </ShadowHost>,
-      );
-    const field = expectFocusReturns(
-      tree,
-      () => host('field').querySelector('input') as HTMLElement,
+    const field = expectFocusReturns(regionAroundShadowHost, () =>
+      htmlElement(host('field').querySelector('input')),
     );
     expect(deepActive()).toBe(field);
   });
 
   it('UIC-LOADING-OVERLAY-3.3 leaves focus the reader moved elsewhere', () => {
-    const tree = (isLoading: boolean) => (
-      <>
-        <ShadowHost name="outer">{region(isLoading, <input aria-label="City" />)}</ShadowHost>
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const { rerender } = render(tree(false));
+    const { rerender } = render(shadowedRegionBesideButton(false));
     host('outer').querySelector('input')?.focus();
-    rerender(tree(true));
-    const elsewhere = document.querySelector('button') as HTMLElement;
+    rerender(shadowedRegionBesideButton(true));
+    const elsewhere = htmlElement(document.querySelector('button'));
     elsewhere.focus();
-    rerender(tree(false));
+    rerender(shadowedRegionBesideButton(false));
     expect(elsewhere).toHaveFocus();
   });
 });

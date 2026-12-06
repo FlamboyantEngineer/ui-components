@@ -72,6 +72,7 @@ const agUiMappers: AgUiMappers = {
 export async function* fromAgUi(events: AsyncIterable<AgUiEvent>): AsyncGenerator<ChatStreamEvent> {
   const state: AgUiState = { calls: new Map(), thinking: 0 };
   for await (const event of events) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each mapper is keyed by the event type it reads, so the looked-up mapper accepts this event
     const map = agUiMappers[event.type] as
       ((event: AgUiEvent, state: AgUiState) => ChatStreamEvent | undefined) | undefined;
     const mapped = map?.(event, state);
@@ -136,7 +137,9 @@ export async function* fromUiMessageStream(
 /** Emits `items` one after another, `pause` milliseconds apart, until the signal aborts. */
 async function* paced<T>(items: readonly T[], signal: AbortSignal, pause = 120) {
   for (const item of items) {
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    await new Promise((resolve) => {
+      setTimeout(resolve, pause);
+    });
     if (signal.aborted) return;
     yield item;
   }

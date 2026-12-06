@@ -2,6 +2,8 @@ import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { article, renderChat } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatProps } from './chat.js';
 
@@ -15,20 +17,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: Error) => void = () => undefined;
-  const promise = new Promise<void>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
-}
-
 const box = () => screen.getByRole('textbox', { name: 'Message' });
-const line = () => document.querySelector('.ui-chat__progress') as HTMLElement;
-const action = () => document.querySelector('.ui-message-composer__action') as HTMLElement;
+const line = () => htmlElement(document.querySelector('.ui-chat__progress'));
+const action = () => htmlElement(document.querySelector('.ui-message-composer__action'));
 
 function setup(props: Partial<ChatProps>) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -50,6 +41,13 @@ async function settle(run: () => void) {
     await Promise.resolve();
   });
 }
+
+const steers = () => screen.getAllByRole('button', { name: /^Steer with queued message/ });
+
+const marked = () =>
+  [...document.querySelectorAll('.ui-chat__queue-item')].map((item) =>
+    item.hasAttribute('data-steering'),
+  );
 
 describe('Chat progress', () => {
   it('UIC-CHAT-3.13 UIC-MESSAGE-COMPOSER-3.9 shows a slow send in the line and the send button after 400 ms', async () => {
@@ -190,12 +188,7 @@ describe('Chat progress', () => {
     ];
     const props = { queue, onQueueChange: vi.fn(), onSteer: () => steering.promise };
     const { user, rerenderWith } = setup({ ...props, conversationId: 'a' });
-    const steers = () => screen.getAllByRole('button', { name: /^Steer with queued message/ });
-    const marked = () =>
-      [...document.querySelectorAll('.ui-chat__queue-item')].map((item) =>
-        item.hasAttribute('data-steering'),
-      );
-    await user.click(steers()[0] as HTMLElement);
+    await user.click(htmlElement(steers()[0]));
     expect(marked()).toEqual([true, false]);
     expect(steers()[1]).toBeDisabled();
     rerenderWith({ ...props, conversationId: 'b' });

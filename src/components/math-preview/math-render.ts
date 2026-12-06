@@ -45,7 +45,7 @@ export interface MathPreviewState {
 }
 
 /** The longest source the preview typesets, in characters. */
-export const DEFAULT_MATH_MAX_LENGTH = 10000;
+export const DEFAULT_MATH_MAX_LENGTH = 10_000;
 
 /**
  * The preview of `source`: typeset by `renderer`, latest source wins. While a newer source is
@@ -78,6 +78,7 @@ export function useMathRender(options: {
               : { generation, math: null, message: answer.message },
           );
         },
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         (error: unknown) => {
           if (isCurrent) {
             setTypeset({

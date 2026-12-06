@@ -19,19 +19,19 @@ export interface TestStream {
   end: () => void;
 }
 
-function createTestStream(
-  messages: readonly ChatMessageData[],
-  context: ChatSendContext,
-): { stream: TestStream; events: AsyncIterable<ChatStreamEvent> } {
+function createTestStream(messages: readonly ChatMessageData[], context: ChatSendContext) {
   const pending: ChatStreamEvent[] = [];
   let isDone = false;
-  let wake = () => {};
+  let wake: (() => void) | undefined;
   async function* iterate() {
     for (;;) {
       const next = pending.shift();
       if (next) yield next;
       else if (isDone) return;
-      else await new Promise<void>((resolve) => (wake = resolve));
+      else
+        await new Promise<void>((resolve) => {
+          wake = resolve;
+        });
     }
   }
   const stream: TestStream = {
@@ -39,11 +39,11 @@ function createTestStream(
     context,
     push: (...events) => {
       pending.push(...events);
-      wake();
+      wake?.();
     },
     end: () => {
       isDone = true;
-      wake();
+      wake?.();
     },
   };
   context.signal.addEventListener('abort', stream.end);
@@ -70,9 +70,13 @@ export function createTestSend() {
 /** Lets pending promises and the events they stream settle, inside `act`. */
 export function settle(): Promise<void> {
   return act(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     // The controller writes streamed events to the conversation once per frame.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
   });
 }
 

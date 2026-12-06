@@ -8,6 +8,8 @@ import {
   renderChat,
   TestChat,
 } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -18,15 +20,6 @@ installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const banner = (container: HTMLElement) => container.querySelector('.ui-chat__banner');
-
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  const promise = new Promise<void>((onResolve) => {
-    resolve = onResolve;
-  });
-  return { promise, resolve };
-}
 
 const assistantChat: ChatProps['messages'] = [
   message('q1', 'sam', { text: 'Which trains run on Sunday?' }),
@@ -135,8 +128,8 @@ describe('Chat sending', () => {
       shortcuts: { send: 'Ctrl+Enter' },
       allowsEmptySubmit: true,
     });
-    const start = container.querySelector('.ui-message-composer__start') as HTMLElement;
-    const end = container.querySelector('.ui-message-composer__end') as HTMLElement;
+    const start = htmlElement(container.querySelector('.ui-message-composer__start'));
+    const end = htmlElement(container.querySelector('.ui-message-composer__end'));
     const checkbox = within(start).getByRole('checkbox', { name: 'Allow changes' });
     expect(within(start).queryByRole('button')).not.toBeInTheDocument();
     expect(
@@ -159,7 +152,7 @@ describe('Chat sending', () => {
 
   it('UIC-CHAT-3.8 starts the row with the attach button and, between people, the emoji button', () => {
     const { container, rerenderWith } = renderChat({ onAttach: vi.fn() });
-    const start = () => container.querySelector('.ui-message-composer__start') as HTMLElement;
+    const start = () => htmlElement(container.querySelector('.ui-message-composer__start'));
     const names = () =>
       within(start())
         .getAllByRole('button')

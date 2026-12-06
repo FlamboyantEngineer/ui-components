@@ -17,13 +17,13 @@ export function useIsClockReadable(): boolean {
 }
 
 /** The clock to read at an event: the given one, else the provider's. */
-export function useGetNow(getNow?: (() => Date) | undefined): () => Date {
+export function useGetNow(getNow?: () => Date): () => Date {
   const clock = useUiClock();
   return getNow ?? clock.getNow;
 }
 
 /** Now from the given clock or the provider's, or null on the server and while hydrating. */
-export function useNow(getNow?: (() => Date) | undefined): Date | null {
+export function useNow(getNow?: () => Date): Date | null {
   const read = useGetNow(getNow);
   return useIsClockReadable() ? read() : null;
 }
@@ -32,7 +32,7 @@ export function useNow(getNow?: (() => Date) | undefined): Date | null {
  * The time zone to read days in: the given one, else the provider's, else the device's once it may
  * be read and UTC before.
  */
-export function useTimeZone(timeZone?: string | undefined): string {
+export function useTimeZone(timeZone?: string): string {
   const clock = useUiClock();
   const isReadable = useIsClockReadable();
   const provided = timeZone ?? clock.timeZone;
@@ -43,7 +43,7 @@ export function useTimeZone(timeZone?: string | undefined): string {
  * Today as `YYYY-MM-DD` in the time zone (`useTimeZone`) by the clock (`useGetNow`), or null on the
  * server and while hydrating.
  */
-export function useToday(timeZone?: string | undefined, getNow?: (() => Date) | undefined) {
+export function useToday(timeZone?: string, getNow?: () => Date) {
   const zone = useTimeZone(timeZone);
   const now = useNow(getNow);
   return now ? toCalendarDate(fromDate(now, zone)).toString() : null;

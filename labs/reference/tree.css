@@ -234,15 +234,15 @@
   padding-inline: 6px;
 }
 
-/* A virtualized tree scrolls itself, so it needs a bounded height. */
+/* A virtualized tree fills the height its container bounds; without one it follows the page's scroll. */
 .ui-tree[data-virtualized] {
   display: block;
-  height: 240px;
+  max-height: 100%;
   overflow: auto;
 }
 
-/* A virtualized row fills the row height the layout gives it (rowHeight). */
-.ui-tree[data-virtualized] .ui-tree__item {
+/* A virtualized row fills the row height the layout gives it (rowHeight), unless it is measured. */
+.ui-tree[data-virtualized]:not([data-measured-rows]) .ui-tree__item {
   height: 100%;
 }
 
@@ -294,8 +294,8 @@
   padding-block-start: 2px;
 }
 
-/* A virtualized heading fills the row height the layout gives it. */
-.ui-tree[data-virtualized] .ui-tree__section-header {
+/* A virtualized heading fills the row height the layout gives it, unless it is measured. */
+.ui-tree[data-virtualized]:not([data-measured-rows]) .ui-tree__section-header {
   height: 100%;
   padding-block: 0 2px;
 }

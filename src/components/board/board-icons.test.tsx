@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { CalendarGlyph } from '../../core/glyphs.js';
 import { Board, type BoardColumn, type BoardLane } from './board.js';
 import { applyColumnMove } from './board-moves.js';
@@ -77,12 +78,12 @@ describe('Board header icons', () => {
     const user = userEvent.setup();
     const { container } = render(<CollapsingBoard />);
     const [todo, done] = [...container.querySelectorAll<HTMLElement>('.ui-board__column')];
-    const toggle = within(todo as HTMLElement).getByRole('button', { name: 'Expand To do' });
+    const toggle = within(htmlElement(todo)).getByRole('button', { name: 'Expand To do' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveClass('ui-board__column-toggle');
     expect(toggle.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('.ui-board__column-icon')).toBeNull();
-    expect(within(todo as HTMLElement).getAllByRole('button')).toEqual([toggle]);
+    expect(within(htmlElement(todo)).getAllByRole('button')).toEqual([toggle]);
     expect(container.querySelector('.ui-board__column-handle')).toBeNull();
     // The title and count stay in the page, visually hidden, keeping the id that names the cells.
     const title = todo?.querySelector('.ui-board__column-title');
@@ -90,7 +91,7 @@ describe('Board header icons', () => {
     expect(title?.id).not.toBe('');
     expect(todo).toHaveTextContent('1 card');
     // A column without an icon keeps the chevron.
-    const plain = within(done as HTMLElement).getByRole('button', { name: 'Expand Done' });
+    const plain = within(htmlElement(done)).getByRole('button', { name: 'Expand Done' });
     expect(plain.querySelector('svg')).not.toBeNull();
 
     await user.tab();

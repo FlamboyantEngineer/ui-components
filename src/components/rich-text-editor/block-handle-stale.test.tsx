@@ -1,5 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import {
   getContent,
   installEditorDom,
@@ -31,7 +32,7 @@ function renderControlled(value: RichTextDocument) {
 }
 
 function startDrag() {
-  const grip = document.querySelector('.ui-block-handle__grip') as HTMLElement;
+  const grip = htmlElement(document.querySelector('.ui-block-handle__grip'));
   const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), dropEffect: 'none' };
   fireEvent.dragStart(grip, { dataTransfer });
   return { grip, dataTransfer };

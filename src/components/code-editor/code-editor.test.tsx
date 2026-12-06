@@ -8,6 +8,7 @@ import {
   expectReplacedValueDropsCompletions,
 } from '../../../test/completion-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import {
   type Completion,
   type Completions,
@@ -64,6 +65,8 @@ function root(container: HTMLElement) {
 function highlight(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-code-editor__highlight');
 }
+
+const active = () => screen.getByRole('option', { selected: true }).textContent;
 
 describe('CodeEditor', () => {
   it('UIC-CODE-EDITOR-1.1 keeps a rejected edit’s caret out of a replacement source', async () => {
@@ -310,11 +313,10 @@ describe('CodeEditor', () => {
 
   it("UIC-CODE-EDITOR-2.2 gives the gutter the input's text width so wrapped lines keep one number", () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(320);
-    class ReportingObserver {
+    class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
-        const entry = { target: element, contentRect: { width: 320, height: 80 } };
-        this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+        this.callback([resizeEntry(element, { width: 320, height: 80 })], this);
       }
       unobserve() {}
       disconnect() {}
@@ -619,7 +621,6 @@ describe('CodeEditor', () => {
     await user.type(input, 'fruit.');
     await screen.findByRole('listbox');
     onKeyDown.mockClear();
-    const active = () => screen.getByRole('option', { selected: true }).textContent;
     expect(active()).toContain('fruit.apple');
     await user.keyboard('{ArrowDown}');
     expect(active()).toBe('fruit.apricot');

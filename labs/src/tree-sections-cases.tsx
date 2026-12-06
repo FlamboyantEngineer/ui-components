@@ -10,23 +10,26 @@ interface Shelf {
   children?: Shelf[];
 }
 
-const SECTIONS: Record<string, TreeSectionData> = {
-  pinned: { id: 'pinned', label: 'Pinned' },
-  recent: {
-    id: 'recent',
-    label: 'Recently opened in the last few weeks, across every shared space',
-  },
-  shared: { id: 'shared', label: 'Shared' },
+const SECTIONS = new Map<string, TreeSectionData>([
+  ['pinned', { id: 'pinned', label: 'Pinned' }],
+  [
+    'recent',
+    {
+      id: 'recent',
+      label: 'Recently opened in the last few weeks, across every shared space',
+    },
+  ],
+  ['shared', { id: 'shared', label: 'Shared' }],
   // The same label as `shared`, a different section.
-  'shared-old': { id: 'shared-old', label: 'Shared' },
-};
+  ['shared-old', { id: 'shared-old', label: 'Shared' }],
+]);
 
-const shelf = (id: string, name: string, section?: string, children?: Shelf[]): Shelf => ({
-  id,
-  name,
-  ...(section ? { section } : {}),
-  ...(children ? { children } : {}),
-});
+function shelf(id: string, name: string, section?: string, children?: Shelf[]): Shelf {
+  const made: Shelf = { id, name };
+  if (section) made.section = section;
+  if (children) made.children = children;
+  return made;
+}
 
 const SHELVES: Shelf[] = [
   shelf('start', 'Start here'),
@@ -47,7 +50,7 @@ const SHELVES: Shelf[] = [
 ];
 
 const name = (entry: Shelf) => entry.name;
-const getSection = (entry: Shelf) => (entry.section ? SECTIONS[entry.section] : undefined);
+const getSection = (entry: Shelf) => (entry.section ? SECTIONS.get(entry.section) : undefined);
 
 /** Sections under heading rows, with a filter, selection, a current row and row actions. */
 export function SectionsTree() {
@@ -100,13 +103,15 @@ const getManySection = (entry: Shelf): TreeSectionData => {
 /** A virtualized sectioned tree: heading rows take the row height. */
 export function VirtualSectionsTree() {
   return (
-    <Tree
-      aria-label="Grouped entries"
-      items={MANY}
-      getTextValue={name}
-      getSection={getManySection}
-      virtualized
-      data-lab-tree="virtualized-sections"
-    />
+    <div style={{ height: 240 }}>
+      <Tree
+        aria-label="Grouped entries"
+        items={MANY}
+        getTextValue={name}
+        getSection={getManySection}
+        virtualized
+        data-lab-tree="virtualized-sections"
+      />
+    </div>
   );
 }

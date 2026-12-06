@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { message, people } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import {
@@ -85,14 +86,14 @@ it('UIC-CHAT-1.3 UIC-CHAT-2.2 UIC-CHAT-2.4 UIC-CHAT-5.3 UIC-CHAT-TRANSCRIPT-3.7 
   const ids = [...container.querySelectorAll('[id]')].map((element) => element.id);
   expect(new Set(ids).size).toBe(ids.length);
   expectHooksMatchSpec(container, 'CHAT');
-  await user.click(within(firstMessage as HTMLElement).getByRole('button', { name: 'Copy' }));
+  await user.click(within(htmlElement(firstMessage)).getByRole('button', { name: 'Copy' }));
   await waitFor(() => expect(firstCopy).toHaveBeenCalledWith('same'));
   expect(secondCopy).not.toHaveBeenCalled();
   await user.click(within(second).getByRole('button', { name: /^Quote from Sam Reed/ }));
   expect(secondMessage).toHaveAttribute('data-highlighted', 'true');
   expect(firstMessage).not.toHaveAttribute('data-highlighted');
   await waitFor(() => expect(secondMessage).toHaveFocus());
-  const secondChat = second.closest('.ui-chat') as HTMLElement;
+  const secondChat = htmlElement(second.closest('.ui-chat'));
   await user.click(within(secondChat).getByRole('button', { name: 'Search this conversation' }));
   await user.type(
     within(secondChat).getByRole('searchbox', { name: 'Search this conversation' }),
@@ -134,7 +135,7 @@ it('UIC-CHAT-25.2 gives equal part identities independent DOM namespaces and raw
     expect.stringMatching(/-same%2Dmessage-same-call$/),
     expect.stringMatching(/-same%2Dmessage-same-call$/),
   ]);
-  await user.click(within(cards[1] as HTMLElement).getByRole('button', { name: 'Approve' }));
+  await user.click(within(htmlElement(cards[1])).getByRole('button', { name: 'Approve' }));
   expect(second).toHaveBeenCalledWith('same-call');
   expect(first).not.toHaveBeenCalled();
   rerender(

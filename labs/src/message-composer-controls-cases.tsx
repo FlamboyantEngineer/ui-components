@@ -25,7 +25,7 @@ import {
   LockGlyph,
 } from '../../src/core/glyphs.js';
 import { describeModelChoice, labEfforts, labModels } from './chat-model-samples.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 import { createLabComposerMenu } from './message-composer-menu-cases.js';
 
 export const labApprovalModes: MessageComposerSelectOption[] = [
@@ -77,6 +77,7 @@ function RenderCount() {
   const output = useRef<HTMLSpanElement>(null);
   const renders = useRef(0);
   // Counted as each render commits, and written straight to the element, so counting renders nothing.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- counts every commit, which is what the lab shows.
   useEffect(() => {
     renders.current += 1;
     if (output.current) output.current.textContent = `Rendered ${renders.current} times`;
@@ -132,7 +133,7 @@ function ControlRows() {
   const [sent, setSent] = useState('nothing');
   return (
     <>
-      {(Object.keys(widths) as Array<keyof typeof widths>).map((width) => (
+      {namesOf(widths).map((width) => (
         <div
           key={width}
           data-lab-row={width}

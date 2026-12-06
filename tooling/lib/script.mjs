@@ -52,6 +52,7 @@ export function option(name, fallback, args = process.argv.slice(2)) {
   const inline = args.find((arg) => arg.startsWith(`--${name}=`));
   if (inline) return inline.slice(name.length + 3);
   const value = args[args.indexOf(`--${name}`) + 1];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a caller that leaves out the fallback reads `undefined` as its T
   return args.includes(`--${name}`) && value !== undefined ? value : /** @type {T} */ (fallback);
 }
 

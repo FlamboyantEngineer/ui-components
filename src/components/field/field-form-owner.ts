@@ -3,6 +3,7 @@
 // The form a field's native inputs name in their `form` attribute, given to every input it renders.
 
 import { createContext, useContext } from 'react';
+import { isHTMLElement } from '../../utils/is-element.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 
 /** The id of the form the field's inputs belong to, when the field names one. */
@@ -19,5 +20,5 @@ export function useFieldFormOwner(): string | undefined {
  */
 export function findFormById(node: Node, id: string): HTMLFormElement | null {
   const element = getElementByIdFrom(node, id);
-  return element?.localName === 'form' ? (element as HTMLFormElement) : null;
+  return isHTMLElement(element, 'form') ? element : null;
 }

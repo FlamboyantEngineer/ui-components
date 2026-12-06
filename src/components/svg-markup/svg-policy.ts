@@ -1,5 +1,6 @@
 // The allowlist that decides which SVG elements, attributes and values survive parsing
 // (specs/SVG-MARKUP.md, UIC-SVG-MARKUP-1.2). Markup is untrusted: anything not listed is dropped.
+import type { MarkupAttributes } from '../../utils/markup.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const xlinkNamespace = 'http://www.w3.org/1999/xlink';
@@ -235,8 +236,8 @@ export function isRefusedAnimation(tag: string, attributes: Readonly<Record<stri
 export function filterSvgAttributes(
   tag: string,
   attributes: Readonly<Record<string, string>>,
-): Record<string, string> {
-  const kept: Record<string, string> = {};
+): MarkupAttributes {
+  const kept: MarkupAttributes = {};
   for (const [written, value] of Object.entries(attributes)) {
     const name = toKeptName(written);
     if (name === null || Object.hasOwn(kept, name)) continue;

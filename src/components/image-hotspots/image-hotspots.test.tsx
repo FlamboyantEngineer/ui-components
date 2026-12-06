@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   ImageHotspots,
   type ImageHotspotsItem,
@@ -322,7 +323,7 @@ describe('ImageHotspots', () => {
     const first = screen.getByRole('img');
     fireEvent.load(first);
     expect(root).toHaveAttribute('data-status', 'loaded');
-    const next = { ...hotspots[0], id: 'light', label: 'Signal light' } as ImageHotspotsItem;
+    const next = { ...requireDefined(hotspots[0]), id: 'light', label: 'Signal light' };
     rerender(
       <ImageHotspots
         aria-label="Front panel"

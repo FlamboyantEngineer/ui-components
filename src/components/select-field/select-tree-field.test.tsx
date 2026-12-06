@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import type { Key } from '../../core/props.js';
 import { SelectField } from './select-field.js';
 
@@ -35,15 +36,10 @@ const places: Place[] = [
 const getTextValue = (place: Place) => place.name;
 
 /** Reports every observed loading sentinel as in view at once: jsdom has no layout. */
-class VisibleObserver {
-  constructor(private readonly callback: IntersectionObserverCallback) {}
-  observe(target: Element) {
-    this.callback(
-      [{ isIntersecting: true, target } as IntersectionObserverEntry],
-      this as unknown as IntersectionObserver,
-    );
+class VisibleObserver extends IntersectionObserverStub {
+  override observe(target: Element) {
+    this.callback([intersectionEntry(target)], this);
   }
-  disconnect() {}
 }
 
 afterEach(() => {
@@ -61,6 +57,42 @@ function tree() {
 function row(name: string) {
   return within(tree()).getByRole('row', { name });
 }
+
+const wide = (length: number): Place[] =>
+  Array.from({ length }, (_, index) => ({ id: `place-${index}`, name: `Place ${index}` }));
+
+function Lazy() {
+  const [items, setItems] = useState<Place[]>([{ id: 'asia', name: 'Asia', hasChildren: true }]);
+  return (
+    <SelectField
+      mode="tree"
+      label="Place"
+      items={items}
+      getTextValue={getTextValue}
+      hasChildItems={(place) => Boolean(place.hasChildren)}
+      onLoadChildren={() => {
+        setItems([{ id: 'asia', name: 'Asia', children: [{ id: 'nepal', name: 'Nepal' }] }]);
+      }}
+      defaultValue="nepal"
+    />
+  );
+}
+
+function Controlled() {
+  const [value, setValue] = useState<Key | null>('peru');
+  return (
+    <SelectField
+      mode="tree"
+      label="Place"
+      items={places}
+      getTextValue={getTextValue}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
+const treeUnderParent = (children: Place[]): Place[] => [{ id: 'p', name: 'Parent', children }];
 
 describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.6 preserves hidden inputs for numeric and text keys when reordered', () => {
@@ -163,19 +195,6 @@ describe('SelectTreeField', () => {
 
   it('UIC-SELECT-FIELD-9.2 starts every opening with an empty search, open at the value', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState<Key | null>('peru');
-      return (
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={places}
-          getTextValue={getTextValue}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    }
     render(<Controlled />);
     await user.click(trigger('Place Peru'));
     await user.keyboard('ber');
@@ -203,6 +222,28 @@ describe('SelectTreeField', () => {
       <SelectField mode="tree" label="Place" items={places} getTextValue={getTextValue} isOpen />,
     );
     expect(screen.getByRole('dialog', { name: 'Place' })).toBeInTheDocument();
+  });
+
+  it('UIC-SELECT-FIELD-9.2 renders a tree over 100 nodes virtualized unless told not to', () => {
+    const cases = [
+      { items: wide(100), virtualized: undefined, isVirtual: false },
+      { items: wide(101), virtualized: undefined, isVirtual: true },
+      { items: wide(101), virtualized: false, isVirtual: false },
+    ];
+    for (const { items, virtualized, isVirtual } of cases) {
+      const { unmount } = render(
+        <SelectField
+          mode="tree"
+          label="Place"
+          items={items}
+          getTextValue={getTextValue}
+          virtualized={virtualized}
+          isOpen
+        />,
+      );
+      expect(tree().dataset.virtualized !== undefined, `${items.length} nodes`).toBe(isVirtual);
+      unmount();
+    }
   });
 
   it('UIC-SELECT-FIELD-9.3 chooses a row by press or keyboard, commits and closes', async () => {
@@ -523,7 +564,6 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.2 settles a chosen branch against children loaded or removed later', () => {
     const onChange = vi.fn();
     const onCommit = vi.fn();
-    const tree = (children: Place[]): Place[] => [{ id: 'p', name: 'Parent', children }];
     const props = {
       mode: 'tree' as const,
       label: 'Place',
@@ -534,12 +574,12 @@ describe('SelectTreeField', () => {
       defaultValue: ['p', 'a'],
     };
     const { rerender } = render(
-      <SelectField {...props} items={tree([{ id: 'a', name: 'Alpha' }])} />,
+      <SelectField {...props} items={treeUnderParent([{ id: 'a', name: 'Alpha' }])} />,
     );
     rerender(
       <SelectField
         {...props}
-        items={tree([
+        items={treeUnderParent([
           { id: 'a', name: 'Alpha' },
           { id: 'b', name: 'Blue' },
         ])}
@@ -551,7 +591,11 @@ describe('SelectTreeField', () => {
     onChange.mockClear();
     // A partial choice under an unchosen branch is left as it is.
     rerender(
-      <SelectField {...props} value={['a', 'gone']} items={tree([{ id: 'a', name: 'Alpha' }])} />,
+      <SelectField
+        {...props}
+        value={['a', 'gone']}
+        items={treeUnderParent([{ id: 'a', name: 'Alpha' }])}
+      />,
     );
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -637,24 +681,6 @@ describe('SelectTreeField', () => {
   it('UIC-SELECT-FIELD-10.4 loads a branch lazily and reindexes the grown items', async () => {
     vi.stubGlobal('IntersectionObserver', VisibleObserver);
     const user = userEvent.setup();
-    function Lazy() {
-      const [items, setItems] = useState<Place[]>([
-        { id: 'asia', name: 'Asia', hasChildren: true },
-      ]);
-      return (
-        <SelectField
-          mode="tree"
-          label="Place"
-          items={items}
-          getTextValue={getTextValue}
-          hasChildItems={(place) => Boolean(place.hasChildren)}
-          onLoadChildren={() => {
-            setItems([{ id: 'asia', name: 'Asia', children: [{ id: 'nepal', name: 'Nepal' }] }]);
-          }}
-          defaultValue="nepal"
-        />
-      );
-    }
     const { container } = render(<Lazy />);
     expect(container.querySelector('.ui-select-field__value')).toHaveTextContent('nepal');
     await user.click(trigger('Place nepal'));

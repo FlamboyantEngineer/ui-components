@@ -93,32 +93,52 @@ interface LineChartModelInput {
 }
 
 /** The props that shape what a line chart draws and writes, apart from its frame. */
-type LineChartOptions = Pick<LineChartProps, (typeof optionKeys)[number]>;
+type LineChartOptions = Pick<LineChartProps, OptionKey>;
 
-const optionKeys = [
-  'minValue',
-  'maxValue',
-  'formatOptions',
-  'connectsMissing',
-  'downsample',
-  'references',
-  'xReferences',
-  'formatValue',
-  'formatAxisValue',
-  'renderTooltip',
-] as const;
+type OptionKey =
+  | 'minValue'
+  | 'maxValue'
+  | 'formatOptions'
+  | 'connectsMissing'
+  | 'downsample'
+  | 'references'
+  | 'xReferences'
+  | 'formatValue'
+  | 'formatAxisValue'
+  | 'renderTooltip';
 
 /** A line chart's props split into its drawing options and the rest. */
 export function splitLineChartOptions(
   props: LineChartProps,
-): [LineChartOptions, Omit<LineChartProps, (typeof optionKeys)[number]>] {
-  const rest: Record<string, unknown> = { ...props };
-  const options: Record<string, unknown> = {};
-  for (const key of optionKeys) {
-    options[key] = props[key];
-    delete rest[key];
-  }
-  return [options as LineChartOptions, rest as Omit<LineChartProps, (typeof optionKeys)[number]>];
+): [LineChartOptions, Omit<LineChartProps, OptionKey>] {
+  const {
+    minValue,
+    maxValue,
+    formatOptions,
+    connectsMissing,
+    downsample,
+    references,
+    xReferences,
+    formatValue,
+    formatAxisValue,
+    renderTooltip,
+    ...rest
+  } = props;
+  return [
+    {
+      minValue,
+      maxValue,
+      formatOptions,
+      connectsMissing,
+      downsample,
+      references,
+      xReferences,
+      formatValue,
+      formatAxisValue,
+      renderTooltip,
+    },
+    rest,
+  ];
 }
 
 /** The shown series laid out, their values, the references placed and described, and the summary. */

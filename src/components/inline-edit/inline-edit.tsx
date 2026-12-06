@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, useId } from 'react';
 import { CheckGlyph, CloseGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
@@ -43,7 +43,7 @@ export interface InlineEditProps<T = string> extends RefProps<HTMLDivElement>, B
    * Saves a changed value. A returned promise keeps the editor open and pending until it settles;
    * a rejection keeps it open with the rejection's message.
    */
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   /** Names the value: the read view reads as "Edit" and the label, and it names the editor. */
   label: string;
   /** Draws the value in the read view. Defaults to the value as text. */
@@ -80,9 +80,13 @@ const hooks = createHooks('inline-edit', [
   'error',
 ]);
 
-/** The default editor: a one-line text field named by the label. */
-function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
+/**
+ * The default editor: a one-line text field named by the label. While a save runs it is busy with
+ * the provider's saving text, not the field's checking text (UIC-INLINE-EDIT-1.6).
+ */
+function TextEditor<T>(props: InlineEditEditorProps<T>) {
   const { value, onChange, label, isPending, isDisabled } = props;
+  const strings = useUiStrings();
   const text = String(value ?? '');
   return (
     <TextField
@@ -91,11 +95,19 @@ function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
       value={text}
       // The draft is the field's value; the editor tracks changes, not the field.
       tracksChanges={false}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the default editor stands in for text values (renderEditor docs); other value types draw their own editor
       onChange={(next) => onChange(next as T)}
       isPending={isPending}
+      renderMessage={(validation) =>
+        validation.status === 'pending' ? strings.saving : validation.message
+      }
       isDisabled={isDisabled}
     />
   );
+}
+
+function renderTextEditor<T>(props: InlineEditEditorProps<T>) {
+  return <TextEditor {...props} />;
 }
 
 /** The save and cancel buttons after the editor. */
@@ -216,10 +228,10 @@ export function InlineEdit<T = string>(props: InlineEditProps<T>) {
             {renderEditor({
               value: edited,
               onChange: setEdited,
-              commit: commit,
-              cancel: cancel,
+              commit,
+              cancel,
               label,
-              isPending: isPending,
+              isPending,
               isDisabled,
             })}
           </div>

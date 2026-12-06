@@ -270,14 +270,15 @@ function StartingExpansion() {
   );
 }
 
+const create = (): CompareTreeNode[] => {
+  let nodes: CompareTreeNode[] = [];
+  for (let id = 99; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
+  return nodes;
+};
+
 /** Equal deeply nested data can be rebuilt while the visible rows keep their expansion. */
 function RebuiltDeepTree() {
   const [refreshes, setRefreshes] = useState(0);
-  const create = (): CompareTreeNode[] => {
-    let nodes: CompareTreeNode[] = [];
-    for (let id = 99; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
-    return nodes;
-  };
   return (
     <div data-lab-demo="rebuilt-deep-tree">
       <Button onPress={() => setRefreshes((count) => count + 1)}>Reload the deep hierarchy</Button>

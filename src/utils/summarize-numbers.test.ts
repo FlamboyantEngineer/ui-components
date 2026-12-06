@@ -3,7 +3,7 @@ import { summarizeNumbers } from './summarize-numbers.js';
 
 describe('summarizeNumbers', () => {
   it('UIC-TABLE-13.5 UIC-PIVOT-TABLE-1.2 reads finite numbers without coercing missing values', () => {
-    expect(summarizeNumbers([3, null, '', '4', NaN, Infinity, -Infinity, -2, 0])).toEqual({
+    expect(summarizeNumbers([3, null, '', '4', Number.NaN, Infinity, -Infinity, -2, 0])).toEqual({
       count: 3,
       sum: 1,
       min: -2,

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -110,7 +111,7 @@ describe('ChatSources', () => {
         defaultExpanded
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-sources', 'caller');
     expect(root).toHaveAttribute('id', 'answer-sources');
     expect(root).toHaveAttribute('data-probe', 'sources');
@@ -124,7 +125,7 @@ describe('ChatSources', () => {
     const { container } = render(
       <ChatSources sources={sources} onExpandedChange={onExpandedChange} />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Sources (3)' });
     expect(trigger).toHaveClass('ui-chat-sources__trigger');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');

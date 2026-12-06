@@ -20,11 +20,11 @@ import { createRichTextSchema } from './rich-text-schema.js';
 
 const schema = getEngineSchema(createRichTextSchema());
 
-const text = (value: string, marks?: RichTextNode['marks']): RichTextNode => ({
-  type: 'text',
-  text: value,
-  ...(marks ? { marks } : {}),
-});
+function text(value: string, marks?: RichTextNode['marks']): RichTextNode {
+  const node: RichTextNode = { type: 'text', text: value };
+  if (marks) node.marks = marks;
+  return node;
+}
 const p = (...content: RichTextNode[]): RichTextNode =>
   content.length > 0 ? { type: 'paragraph', content } : { type: 'paragraph' };
 const h = (level: number, value: string): RichTextNode => ({
@@ -52,6 +52,7 @@ function run(state: EditorState, command: RichTextCommand): EditorState | null {
 }
 
 function blocks(state: EditorState | null | undefined) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ProseMirror's toJSON is untyped; its content is the document's JSON nodes
   return state?.doc.toJSON().content as RichTextNode[];
 }
 

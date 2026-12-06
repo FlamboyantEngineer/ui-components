@@ -1,3 +1,4 @@
+import { htmlElementOf } from './dom-checks.js';
 import { getReferencedElement } from './tree-scope.js';
 
 const slotClassPattern = /^ui-[a-z0-9]+(?:-[a-z0-9]+)*__([a-z0-9]+(?:-[a-z0-9]+)*)$/;
@@ -35,7 +36,7 @@ export function getHookElement(root: Element, component: string, slot?: string):
   const hook = slot === undefined ? `ui-${component}` : `ui-${component}__${slot}`;
   const element = root.classList.contains(hook) ? root : root.querySelector(`.${hook}`);
   if (!element) throw new Error(`No element with the hook class ${hook} is rendered.`);
-  return element as HTMLElement;
+  return htmlElementOf(element);
 }
 
 /**

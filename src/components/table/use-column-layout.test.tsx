@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
@@ -42,7 +43,7 @@ describe('Table column layout', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onColumnLayoutChange = vi.fn();
     const { container } = renderCities({ onColumnLayoutChange });
-    const toolbar = container.querySelector('.ui-table__toolbar') as HTMLElement;
+    const toolbar = htmlElement(container.querySelector('.ui-table__toolbar'));
     const trigger = within(toolbar).getByRole('button', { name: 'Columns' });
     expect(trigger).toHaveClass('ui-table__columns-menu');
     expectHooksMatchSpec(container, 'TABLE', { slots: ['toolbar', 'columns-menu'] });

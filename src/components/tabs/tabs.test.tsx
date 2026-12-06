@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Profiler, useState } from 'react';
+import { type ComponentProps, Profiler, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -50,6 +51,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function Forced() {
+  const [key, setKey] = useState<Key>('apple');
+  return (
+    <Tabs selectedKey={key} onSelectionChange={setKey}>
+      <TabsList aria-label="Fruit">
+        <TabsTrigger id="apple">Apple</TabsTrigger>
+        <TabsTrigger id="banana">Banana</TabsTrigger>
+      </TabsList>
+      <TabsContent id="apple">Apples</TabsContent>
+      <TabsContent id="banana" shouldForceMount>
+        Bananas
+      </TabsContent>
+    </Tabs>
+  );
+}
+
 describe('Tabs', () => {
   it('UIC-TABS-2.2 UIC-COMPOSITION-4.1 updates disabled tabs when the caller mutates its set', () => {
     const keys = new Set(['banana']);
@@ -77,6 +94,96 @@ describe('Tabs', () => {
     expectHooksMatchSpec(container, 'TABS', {
       slots: ['list', 'tab', 'indicator', 'label', 'panel'],
     });
+  });
+
+  it('UIC-TABS-1.3 reads no layout when selected tab lists unmount', () => {
+    const lists = Array.from({ length: 200 }, (_, index) => (
+      <Fruit key={index} listLabel={`Fruit ${index}`} />
+    ));
+    const { unmount } = render(<>{lists}</>);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    unmount();
+    expect(style).not.toHaveBeenCalled();
+    expect(box).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-1.3 measures the indicator it leaves so the next one slides from there', async () => {
+    const user = userEvent.setup();
+    render(<Fruit />);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    const indicators = style.mock.calls.filter(([element]) =>
+      element.classList.contains('ui-tabs__indicator'),
+    );
+    expect(indicators.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-exiting]')).toBeNull();
+  });
+
+  it('UIC-TABS-2.1 reports only the selections the reader makes', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const { unmount } = render(<Fruit onSelectionChange={onSelectionChange} />);
+    expect(selected()).toHaveTextContent('Apple');
+    await user.click(screen.getByRole('tab', { name: 'Apple' }));
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    await user.click(screen.getByRole('tab', { name: 'Cherry' }));
+    await user.keyboard('{Enter} ');
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('cherry');
+    await user.keyboard('{ArrowLeft}');
+    expect(onSelectionChange).toHaveBeenLastCalledWith('banana');
+    unmount();
+
+    onSelectionChange.mockClear();
+    render(<Fruit onSelectionChange={onSelectionChange} disabledKeys={['apple']} />);
+    expect(selected()).toHaveTextContent('Banana');
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-2.1 reports nothing for a controlled key that names no tab', async () => {
+    const onSelectionChange = vi.fn();
+    render(<Fruit selectedKey="kiwi" onSelectionChange={onSelectionChange} />);
+    await act(() => Promise.resolve());
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-1.1 draws no tab again for a parent render with equal props', async () => {
+    const user = userEvent.setup();
+    const drawn: string[] = [];
+    const draw = (name: string) =>
+      function Drawn(props: ComponentProps<'div'>) {
+        drawn.push(name);
+        return <div {...props} />;
+      };
+    const names = ['One', 'Two', 'Three', 'Four'];
+    const renders = names.map((name) => draw(name));
+    const tabs = () => (
+      <Tabs>
+        <TabsList aria-label="Sections">
+          {names.map((name, index) => (
+            // A label of text pieces is a new array on every render.
+            <TabsTrigger key={name} id={name} render={renders[index]}>
+              Section {name}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {names.map((name) => (
+          <TabsContent key={name} id={name}>
+            About {name}
+          </TabsContent>
+        ))}
+      </Tabs>
+    );
+    const { rerender } = render(tabs());
+    await act(() => Promise.resolve());
+    drawn.length = 0;
+    rerender(tabs());
+    rerender(tabs());
+    expect(drawn).toEqual([]);
+    await user.click(screen.getByRole('tab', { name: 'Section Three' }));
+    expect(drawn).toContain('Three');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('About Three');
   });
 
   it('UIC-TABS-1.1 commits once when its tab list is drawn again unchanged', () => {
@@ -226,7 +333,7 @@ describe('Tabs', () => {
 
   it('UIC-TABS-1.4 publishes size and orientation with defaults', () => {
     const { container, rerender } = render(<Fruit />);
-    const root = container.querySelector('.ui-tabs') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-tabs'));
     expect(root).toHaveClass('ui-tabs');
     expect(root).toHaveAttribute('data-size', 'md');
     expect(root).toHaveAttribute('data-orientation', 'horizontal');
@@ -402,13 +509,13 @@ describe('Tabs', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
-      const boxes: Record<string, [number, number]> = {
-        Apple: [0, 150],
-        Banana: [150, 150],
-        Cherry: [300, 300],
-      };
+      const boxes = new Map<string, [number, number]>([
+        ['Apple', [0, 150]],
+        ['Banana', [150, 150]],
+        ['Cherry', [300, 300]],
+      ]);
       if (this.getAttribute('role') === 'tablist') return new DOMRect(0, 0, 200, 30);
-      const [left, width] = boxes[this.textContent ?? ''] ?? [0, 0];
+      const [left, width] = boxes.get(this.textContent ?? '') ?? [0, 0];
       return new DOMRect(left - (this.parentElement?.scrollLeft ?? 0), 0, width, 30);
     });
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
@@ -435,17 +542,14 @@ describe('Tabs', () => {
         expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' }),
       );
 
-      vi.stubGlobal(
-        'matchMedia',
-        (query: string) => ({ matches: query.includes('reduce') }) as MediaQueryList,
-      );
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
       await userEvent.click(screen.getByRole('tab', { name: 'Banana' }));
       await waitFor(() =>
         expect(scrollTo).toHaveBeenLastCalledWith({ left: 125, behavior: 'auto' }),
       );
     } finally {
       vi.unstubAllGlobals();
-      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollTo');
     }
   });
 
@@ -494,7 +598,9 @@ describe('Tabs', () => {
     try {
       render(<Fruit defaultSelectedKey="cherry" />);
       expect(screen.getByRole('tablist')).not.toHaveAttribute('data-overflowing');
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
       expect(scrollTo).not.toHaveBeenCalled();
     } finally {
       delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
@@ -502,21 +608,6 @@ describe('Tabs', () => {
   });
 
   it('UIC-TABS-2.5 publishes hover, press and focus states on tabs, root and panels', async () => {
-    function Forced() {
-      const [key, setKey] = useState<Key>('apple');
-      return (
-        <Tabs selectedKey={key} onSelectionChange={setKey}>
-          <TabsList aria-label="Fruit">
-            <TabsTrigger id="apple">Apple</TabsTrigger>
-            <TabsTrigger id="banana">Banana</TabsTrigger>
-          </TabsList>
-          <TabsContent id="apple">Apples</TabsContent>
-          <TabsContent id="banana" shouldForceMount>
-            Bananas
-          </TabsContent>
-        </Tabs>
-      );
-    }
     const view = render(<Forced />);
     let container = view.container;
     const hidden = container.querySelector('.ui-tabs__panel[data-inert]');
@@ -535,11 +626,11 @@ describe('Tabs', () => {
     // A fresh render keeps the pointer sequence above from moving focus during the keyboard checks.
     container = render(<Forced />).container;
     await userEvent.tab();
-    const focused = document.activeElement as HTMLElement;
+    const focused = htmlElement(document.activeElement);
     expect(focused).toHaveAttribute('role', 'tab');
     expect(focused).toHaveAttribute('data-focus-visible', 'true');
     expect(focused).toHaveAttribute('data-focused', 'true');
-    const root = container.querySelector('.ui-tabs') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-tabs'));
     expect(root).toHaveAttribute('data-focused', 'true');
     expect(root).toHaveAttribute('data-focus-visible', 'true');
     expect(focused).toHaveAttribute('data-selected', 'true');
@@ -550,15 +641,17 @@ describe('Tabs', () => {
   });
 });
 
+const element = (storage: ReturnType<typeof createMemoryStorage>) => (
+  <UiProvider locale="en-US" storage={storage}>
+    <Fruit persistKey="fruit-tab" defaultSelectedKey="banana" />
+  </UiProvider>
+);
+
 describe('Tabs remembered selection', () => {
   it('UIC-TABS-3.7 hydrates the default tab, then restores the stored one', async () => {
-    const element = (storage: ReturnType<typeof createMemoryStorage>) => (
-      <UiProvider locale="en-US" storage={storage}>
-        <Fruit persistKey="fruit-tab" defaultSelectedKey="banana" />
-      </UiProvider>
-    );
     const client = createMemoryStorage({ 'fruit-tab': '"cherry"' });
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(element(createMemoryStorage()));
     expect(host).toHaveTextContent('Bananas are soft.');
     const recoverable: unknown[] = [];
@@ -611,10 +704,10 @@ describe('Tabs remembered selection', () => {
       </UiProvider>,
     );
     const lists = screen.getAllByRole('tablist');
-    expect(within(lists[0] as HTMLElement).getByRole('tab', { selected: true })).toHaveTextContent(
+    expect(within(htmlElement(lists[0])).getByRole('tab', { selected: true })).toHaveTextContent(
       'Cherry',
     );
-    expect(within(lists[1] as HTMLElement).getByRole('tab', { selected: true })).toHaveTextContent(
+    expect(within(htmlElement(lists[1])).getByRole('tab', { selected: true })).toHaveTextContent(
       'Banana',
     );
     unmount();

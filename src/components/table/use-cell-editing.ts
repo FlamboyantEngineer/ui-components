@@ -80,7 +80,8 @@ function findEditableCell<T>(
   const columnId = element.dataset['column'];
   const rowKey = element.closest('[role="row"]')?.getAttribute('data-key');
   const column = columns.find((candidate) => candidate.id === columnId);
-  if (!column?.allowsEditing || columnId === undefined || rowKey == null) return null;
+  if (!column?.allowsEditing || columnId === undefined || rowKey === null || rowKey === undefined)
+    return null;
   return { rowKey, columnId };
 }
 

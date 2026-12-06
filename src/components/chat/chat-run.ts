@@ -160,7 +160,8 @@ export function endRun(engine: ChatEngineContext, run: ChatRun, outcome: ChatRep
   engine.run = undefined;
   const isComplete = outcome.status === 'complete';
   if (!isComplete) run.controller.abort();
-  const reason = run.controller.signal.reason ?? new DOMException('The reply ended.', 'AbortError');
+  const reason: unknown =
+    run.controller.signal.reason ?? new DOMException('The reply ended.', 'AbortError');
   for (const waiter of run.waiters.values()) waiter.reject(reason);
   const context = readContext(engine, run, engine.getConfig().getNow().getTime());
   updateMessage(engine, run.replyId, (message) => endChatReply(message, outcome, context));

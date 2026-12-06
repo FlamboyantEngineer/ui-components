@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Badge } from '../badge/badge.js';
 import { CopyButton } from '../copy-button/copy-button.js';
@@ -8,7 +9,7 @@ import { Shortcut } from '../shortcut/shortcut.js';
 import { VisuallyHidden } from './visually-hidden.js';
 
 function isHidden(element: Element): boolean {
-  const style = (element as HTMLElement).style;
+  const style = htmlElement(element).style;
   return style.position === 'absolute' && style.width === '1px' && style.overflow === 'hidden';
 }
 
@@ -20,7 +21,7 @@ describe('VisuallyHidden', () => {
         <VisuallyHidden>Remove Lemon tart</VisuallyHidden>
       </button>,
     );
-    const hidden = container.querySelector('.ui-visually-hidden') as HTMLElement;
+    const hidden = htmlElement(container.querySelector('.ui-visually-hidden'));
     expect(hidden.tagName).toBe('DIV');
     expect(isHidden(hidden)).toBe(true);
     expect(hidden).toHaveTextContent('Remove Lemon tart');
@@ -36,7 +37,7 @@ describe('VisuallyHidden', () => {
         12 kg <VisuallyHidden as="span">of apples</VisuallyHidden>
       </p>,
     );
-    const hidden = container.querySelector('.ui-visually-hidden') as HTMLElement;
+    const hidden = htmlElement(container.querySelector('.ui-visually-hidden'));
     expect(hidden.tagName).toBe('SPAN');
     expect(isHidden(hidden)).toBe(true);
     expect(container.querySelector('p')).toHaveTextContent('12 kg of apples');
@@ -74,7 +75,7 @@ describe('VisuallyHidden', () => {
         <button type="button">Next</button>
       </>,
     );
-    const hidden = container.querySelector('.ui-visually-hidden') as HTMLElement;
+    const hidden = htmlElement(container.querySelector('.ui-visually-hidden'));
     expect(isHidden(hidden)).toBe(true);
     await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Skip to recipes' })).toHaveFocus();
@@ -94,7 +95,7 @@ describe('VisuallyHidden', () => {
       </VisuallyHidden>,
     );
     act(() => screen.getByRole('link').focus());
-    const hidden = container.querySelector('.ui-visually-hidden') as HTMLElement;
+    const hidden = htmlElement(container.querySelector('.ui-visually-hidden'));
     expect(isHidden(hidden)).toBe(true);
     expect(hidden).not.toHaveAttribute('data-focus-within');
   });
@@ -147,7 +148,7 @@ describe('VisuallyHidden', () => {
     ];
     for (const element of hidden) {
       expect(element).toHaveClass('ui-visually-hidden');
-      expect(isHidden(element as Element)).toBe(true);
+      expect(isHidden(elementOf(element, 'Element'))).toBe(true);
     }
   });
 });

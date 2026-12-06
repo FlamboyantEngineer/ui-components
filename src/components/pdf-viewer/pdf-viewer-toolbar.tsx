@@ -27,8 +27,8 @@ import type { PdfZoomState } from './use-pdf-zoom.js';
 /** The document commands of the toolbar's menu. */
 export interface PdfCommands {
   rotate(degrees: 90 | -90): void;
-  print(): void;
-  download(): void;
+  print: () => void;
+  download: () => void;
 }
 
 interface PdfViewerToolbarProps {
@@ -44,7 +44,7 @@ interface PdfViewerToolbarProps {
   sidebar: { isOpen: boolean; setOpen(isOpen: boolean): void };
   commands: PdfCommands;
   /** The viewer's keyboard shortcuts. */
-  onKeyDown(event: KeyboardEvent<HTMLElement>): void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   actions?: ReactNode;
   leadingActions?: ReactNode;
   /** Draws the find controls in place of the viewer's own. */

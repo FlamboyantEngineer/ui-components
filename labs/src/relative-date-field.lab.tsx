@@ -63,10 +63,11 @@ function Presets() {
   );
 }
 
+const pad = (part: number) => String(part).padStart(2, '0');
+
 /** The last day of the clock's month, as `YYYY-MM-DD`. */
 function endOfMonth(now: Date): string {
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  const pad = (part: number) => String(part).padStart(2, '0');
   return `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`;
 }
 

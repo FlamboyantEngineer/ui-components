@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { keysOf } from '../../../test/selection.js';
 import type { Key, Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -47,6 +48,8 @@ function FruitTag(props: TagProps) {
   return <Tag {...props} />;
 }
 
+const renderTag = (item: Fruit) => <Tag id={item.id}>{item.name}</Tag>;
+
 describe('TagGroup', () => {
   it('UIC-TAG-GROUP-1.1 UIC-TAG-GROUP-2.2 takes a free button in a tag and keeps its remove button', async () => {
     const user = userEvent.setup();
@@ -77,7 +80,6 @@ describe('TagGroup', () => {
       yield 'pear';
     })();
     const props = { items: fruit, selectionMode: 'multiple' as const, selectedKeys, disabledKeys };
-    const renderTag = (item: Fruit) => <Tag id={item.id}>{item.name}</Tag>;
     const { rerender } = render(
       <TagGroup {...props} aria-label="Fruit">
         {renderTag}
@@ -470,17 +472,14 @@ describe('TagGroup', () => {
     expect(tag('Apple')).toHaveAttribute('aria-selected', 'true');
     expect(tag('Apple')).toHaveAttribute('data-selected', 'true');
     await user.click(tag('Pear'));
-    expect([...(onSelectionChange.mock.results.at(-1)?.value as Set<Key>)]).toEqual([
-      'apple',
-      'pear',
-    ]);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['apple', 'pear']);
     expect(tag('Pear')).toHaveAttribute('data-selection-mode', 'multiple');
     expectHooksMatchSpec(container, 'TAG-GROUP');
   });
 
   it('UIC-TAG-GROUP-2.4 controls the selection and can keep one tag selected', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <TagGroup
         aria-label="Basket"
@@ -498,7 +497,7 @@ describe('TagGroup', () => {
     expect(onSelectionChange).not.toHaveBeenCalled();
     expect(tag('Pear')).toHaveAttribute('aria-selected', 'true');
     await user.click(tag('Apple'));
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<Key>)]).toEqual(['apple']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['apple']);
     expect(tag('Pear')).toHaveAttribute('aria-selected', 'true');
   });
 });

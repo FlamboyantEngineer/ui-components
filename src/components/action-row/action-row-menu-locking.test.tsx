@@ -25,7 +25,7 @@ describe('ActionRow menus while locking', () => {
           items: [{ id: 'archive', label: 'Archive' }],
           onAction,
           ...extra,
-        } as ActionRowAction,
+        },
       ];
       const { rerender } = render(<ActionRow actions={more({})} />);
       await user.click(screen.getByRole('button', { name: 'More' }));

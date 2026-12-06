@@ -46,6 +46,7 @@ function readDestinationPoint(destination: readonly unknown[]): UserSpacePoint {
 /** The page an explicit destination's first entry names: a page reference or a page index. */
 async function readPageIndex<V extends PdfViewport, C extends PdfTextContent>(
   loaded: LoadedPdf<V, C>,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   target: unknown,
 ): Promise<number> {
   if (isRef(target)) return loaded.document.getPageIndex(target);
@@ -85,6 +86,7 @@ export function toDisplayedPoint(
  */
 export async function resolveDestination<V extends PdfViewport, C extends PdfTextContent>(
   loaded: LoadedPdf<V, C>,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   destination: unknown,
 ): Promise<PdfTarget | null> {
   try {

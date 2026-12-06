@@ -1,7 +1,10 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useState } from 'react';
+import { createElement, type ReactElement, type RefObject, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { getSegmenter } from '../../utils/intl-format.js';
+import { isOverflowing } from '../../utils/is-overflowing.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import { useLayoutChanges } from '../../utils/use-layout-changes.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import { useWidestTextWidth } from '../../utils/use-widest-text-width.js';
@@ -37,26 +40,22 @@ function measureOpenRoom(label: HTMLElement): number {
 }
 
 /**
- * Whether a label badge has collapsed to a dot: the room its label gets with the badge drawn whole
- * is narrower than the label's first letter followed by an ellipsis, measured in the label's own
- * font. It measures again when the label changes and when the badge's host or the host's container
- * resizes, so the badge opens again once the room comes back. `false` when collapse is `none`,
- * when no canvas can measure the text, or before the first measurement.
+ * Whether a cut label badge has collapsed to a dot: the room its label gets with the badge drawn
+ * whole is narrower than the label's first letter followed by an ellipsis, measured in the label's
+ * own font. It measures again when the label changes and when the badge's host or the host's
+ * container resizes, so the badge opens again once the room comes back. `false` when no canvas can
+ * measure the text, or before the first measurement.
  */
-export function useBadgeCollapse(
-  labelRef: RefObject<HTMLElement | null>,
-  collapse: BadgeCollapse,
-): boolean {
+function useCutBadgeCollapse(labelRef: RefObject<HTMLElement | null>): boolean {
   const [text, setText] = useState('');
   const [isCollapsed, setCollapsed] = useState(false);
-  const isEnabled = collapse === 'dot';
-  const first = isEnabled ? firstGrapheme(text) : '';
+  const first = firstGrapheme(text);
   const minWidth = useWidestTextWidth(labelRef, first ? [first + ELLIPSIS] : []);
   /** Reads the label's text, then whether the whole badge's label still fits a letter and "…". */
   const update = () => {
     const label = labelRef.current;
     setText(label?.textContent ?? '');
-    const fits = !isEnabled || !label || !minWidth || measureOpenRoom(label) + 0.5 >= minWidth;
+    const fits = !label || !minWidth || measureOpenRoom(label) + 0.5 >= minWidth;
     setCollapsed(!fits);
   };
   useLayoutEffect(update);
@@ -64,7 +63,101 @@ export function useBadgeCollapse(
   useLayoutChanges(labelRef, update);
   useResizeObserver(() => {
     const host = labelRef.current?.parentElement?.parentElement;
-    return isEnabled ? [host, host?.parentElement] : [];
+    return [host, host?.parentElement];
   }, update);
   return isCollapsed;
+}
+
+interface CutWatch {
+  observer: ResizeObserver;
+  onCut: Map<Element, () => void>;
+}
+
+/** One observer for every whole label in a window. */
+const cutWatches = new WeakMap<Window, CutWatch>();
+
+/**
+ * Calls `onCut` once the label's text no longer fits its box. One observer serves every badge of
+ * the window, and its callback runs after layout, so a label that fits costs no measuring at all:
+ * no layout read of its own, no canvas and no render. A label resizes when its text, its font or
+ * its room changes, which is when it may become cut.
+ */
+function watchForCut(label: HTMLElement, onCut: () => void): () => void {
+  const view = getOwnerWindow(label);
+  let watch = cutWatches.get(view);
+  if (!watch) {
+    const callbacks = new Map<Element, () => void>();
+    const observer = new view.ResizeObserver((entries) => {
+      const cut = entries
+        .filter((entry) => isOverflowing(entry.target, 'horizontal'))
+        .map((entry) => callbacks.get(entry.target));
+      // Before paint, so a badge too narrow for its letter never draws its cut label first.
+      if (cut.length > 0) flushSync(() => cut.forEach((call) => call?.()));
+    });
+    watch = { observer, onCut: callbacks };
+    cutWatches.set(view, watch);
+  }
+  const { observer, onCut: callbacks } = watch;
+  callbacks.set(label, onCut);
+  observer.observe(label);
+  return () => {
+    callbacks.delete(label);
+    observer.unobserve(label);
+  };
+}
+
+/** Whether a label badge's label is cut, watched by the shared observer until it is. */
+function useIsLabelCut(labelRef: RefObject<HTMLElement | null>, collapse: BadgeCollapse): boolean {
+  const [isCut, setCut] = useState(false);
+  const isWatched = collapse === 'dot' && !isCut;
+  // Observing reads no layout; doing it before paint lets a badge that is cut at once collapse
+  // before it is first drawn.
+  useLayoutEffect(() => {
+    const label = labelRef.current;
+    if (!isWatched || !label || !('ResizeObserver' in getOwnerWindow(label))) return undefined;
+    return watchForCut(label, () => setCut(true));
+  }, [labelRef, isWatched]);
+  return collapse === 'dot' && isCut;
+}
+
+/**
+ * Measures whether a cut label badge collapses to a dot and reports it. Rendered only once the
+ * label is cut, so a badge whose label fits mounts none of its observers.
+ */
+function CollapseWatch({
+  labelRef,
+  onCollapsedChange,
+}: {
+  labelRef: RefObject<HTMLElement | null>;
+  onCollapsedChange: (isCollapsed: boolean) => void;
+}) {
+  const isCollapsed = useCutBadgeCollapse(labelRef);
+  useLayoutEffect(() => {
+    onCollapsedChange(isCollapsed);
+  }, [isCollapsed, onCollapsedChange]);
+  return null;
+}
+
+/** Whether the badge shows collapsed, and the element that watches its label while it can. */
+interface BadgeCollapseState {
+  isCollapsed: boolean;
+  watch: ReactElement | null;
+}
+
+/**
+ * Whether a label badge has collapsed to a dot, and the element that measures it: nothing while
+ * its label fits (UIC-BADGE-1.10), `CollapseWatch` once it is cut. The badge renders the element.
+ */
+export function useBadgeCollapse(
+  labelRef: RefObject<HTMLElement | null>,
+  collapse: BadgeCollapse,
+): BadgeCollapseState {
+  const isCut = useIsLabelCut(labelRef, collapse);
+  const [isCollapsed, setCollapsed] = useState(false);
+  return {
+    isCollapsed: isCut && isCollapsed,
+    watch: isCut
+      ? createElement(CollapseWatch, { labelRef, onCollapsedChange: setCollapsed })
+      : null,
+  };
 }

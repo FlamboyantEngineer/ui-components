@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { Combobox, type ComboboxLoader, type ComboboxPage } from './combobox.js';
 
 type Observed = (entries: Array<{ isIntersecting: boolean }>) => void;
@@ -14,7 +15,7 @@ function stubObservers(): Observed[] {
   return observers;
 }
 
-const input = () => screen.getByRole('combobox') as HTMLInputElement;
+const input = () => elementOf(screen.getByRole('combobox'), 'HTMLInputElement');
 const optionLabels = () => screen.queryAllByRole('option').map((option) => option.textContent);
 const page = (labels: string[], cursor?: string): ComboboxPage => ({
   items: labels.map((label) => ({ id: label, label })),
@@ -28,34 +29,35 @@ async function replaceText(user: UserEvent, text: string) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const loadItems: ComboboxLoader = async (_query, _signal, cursor) =>
+  cursor === undefined
+    ? {
+        items: [
+          { id: 1, label: 'Numeric one' },
+          { id: '1', label: 'Section', options: [{ id: '1', label: 'Text one' }] },
+        ],
+        cursor: 'next',
+      }
+    : {
+        items: [
+          {
+            id: '1',
+            label: 'Latest section',
+            options: [
+              { id: '1', label: 'Updated text one' },
+              { id: 1, label: 'Updated numeric one' },
+              { id: 2, label: 'Numeric two' },
+            ],
+          },
+          { id: '2', label: 'Text two' },
+        ],
+      };
+
 describe('Combobox pages of replaced searches', () => {
   it('UIC-COMBOBOX-5.3 merges overlapping pages at the first positions of typed options and sections', async () => {
     const observers = stubObservers();
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const loadItems: ComboboxLoader = async (_query, _signal, cursor) =>
-      cursor === undefined
-        ? {
-            items: [
-              { id: 1, label: 'Numeric one' },
-              { id: '1', label: 'Section', options: [{ id: '1', label: 'Text one' }] },
-            ],
-            cursor: 'next',
-          }
-        : {
-            items: [
-              {
-                id: '1',
-                label: 'Latest section',
-                options: [
-                  { id: '1', label: 'Updated text one' },
-                  { id: 1, label: 'Updated numeric one' },
-                  { id: 2, label: 'Numeric two' },
-                ],
-              },
-              { id: '2', label: 'Text two' },
-            ],
-          };
     render(
       <Combobox
         label="Word"
@@ -109,7 +111,9 @@ describe('Combobox pages of replaced searches', () => {
     const pending = new Map<string, (result: ComboboxPage) => void>();
     const loadItems = vi.fn<ComboboxLoader>(
       (query, _signal, cursor) =>
-        new Promise((resolve) => pending.set(`${query} ${cursor ?? 'first'}`, resolve)),
+        new Promise((resolve) => {
+          pending.set(`${query} ${cursor ?? 'first'}`, resolve);
+        }),
     );
     render(<Combobox label="Word" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());

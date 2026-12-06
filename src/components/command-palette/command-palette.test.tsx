@@ -2,6 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../../test/animations.js';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -62,16 +65,11 @@ function pressShortcut(init: KeyboardEventInit = { key: 'k', ctrlKey: true }) {
  * animation would, so a closed palette stays mounted while it leaves.
  */
 function stubExitAnimation() {
-  let end = () => {};
-  const finished = new Promise<void>((resolve) => {
-    end = resolve;
-  });
+  const exit = deferred();
   vi.stubGlobal('CSSTransition', class {});
-  Element.prototype.getAnimations = () => [
-    { playState: 'running', finished } as unknown as Animation,
-  ];
+  Element.prototype.getAnimations = () => [new AnimationStub({ finished: exit.promise })];
   return {
-    end: () => end(),
+    end: () => exit.resolve(),
     restore: () => {
       Reflect.deleteProperty(Element.prototype, 'getAnimations');
       vi.unstubAllGlobals();
@@ -89,6 +87,17 @@ function Opener(props: Omit<CommandPaletteProps, 'isOpen' | 'onOpenChange'>) {
       <CommandPalette {...props} isOpen={isOpen} onOpenChange={setOpen} />
     </>
   );
+}
+
+const startsWith = (text: string, input: string) =>
+  text.toLowerCase().startsWith(input.toLowerCase());
+
+function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: boolean }) {
+  return <CommandPalette items={entries} isOpen={isOpen} defaultPath={[]} />;
+}
+
+function items() {
+  return screen.getAllByRole('menuitem').map((item) => item.textContent);
 }
 
 describe('CommandPalette', () => {
@@ -115,7 +124,7 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('searchbox', { name: 'Search commands' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     await user.pointer({ keys: '[MouseLeft]', target: overlay });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('closed');
@@ -130,7 +139,7 @@ describe('CommandPalette', () => {
         <CommandPalette items={commands} defaultOpen />
       </>,
     );
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     expect(overlay).toHaveAttribute('data-layer', 'modal');
     expect(overlay.style.position).toBe('fixed');
     expect(overlay.style.inset).toBe('0px');
@@ -320,8 +329,6 @@ describe('CommandPalette', () => {
 
   it('UIC-COMMAND-PALETTE-2.2 takes a custom filter, or none', async () => {
     const user = userEvent.setup();
-    const startsWith = (text: string, input: string) =>
-      text.toLowerCase().startsWith(input.toLowerCase());
     const { unmount } = render(<CommandPalette items={commands} defaultOpen filter={startsWith} />);
     await user.keyboard('l');
     expect(names(screen.getAllByRole('menuitem'))).toEqual(['Lock file', 'Lima']);
@@ -518,7 +525,7 @@ describe('CommandPalette', () => {
         data-layer="caller"
       />,
     );
-    const overlay = document.querySelector('.ui-command-palette') as HTMLElement;
+    const overlay = htmlElement(document.querySelector('.ui-command-palette'));
     expect(overlay).toHaveClass('ui-command-palette', 'host-palette');
     expect(overlay).toHaveAttribute('data-testid', 'palette');
     expect(overlay).toHaveAttribute('data-layer', 'modal');
@@ -542,10 +549,6 @@ describe('CommandPalette', () => {
         ],
       },
     ];
-
-    function items() {
-      return screen.getAllByRole('menuitem').map((item) => item.textContent);
-    }
 
     it('UIC-COMMAND-PALETTE-2.7 finds a command by its keyword without changing its name', async () => {
       const user = userEvent.setup();
@@ -649,9 +652,6 @@ describe('CommandPalette', () => {
 
     it('UIC-COMMAND-PALETTE-2.8 leaves composing keys alone, follows a removed page and starts each opening afresh', async () => {
       const user = userEvent.setup();
-      function Palette({ entries, isOpen }: { entries: CommandPaletteEntry[]; isOpen: boolean }) {
-        return <CommandPalette items={entries} isOpen={isOpen} defaultPath={[]} />;
-      }
       const { rerender } = render(<Palette entries={settings} isOpen />);
       await user.keyboard('disp{Enter}');
       const search = screen.getByRole('searchbox');

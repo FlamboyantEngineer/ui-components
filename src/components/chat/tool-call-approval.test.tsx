@@ -7,6 +7,7 @@ import {
   renderPendingToolCall,
   toolCallBase,
 } from '../../../test/chat-tool-call-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChatToolCall } from './chat-tool-call.js';
 
@@ -38,9 +39,9 @@ describe('ChatToolCall approval', () => {
         'ui-chat-tool-call__decision',
       ],
     });
-    await user.click(buttons[0] as HTMLElement);
+    await user.click(htmlElement(buttons[0]));
     expect(onApprove).toHaveBeenCalledTimes(1);
-    await user.click(buttons[2] as HTMLElement);
+    await user.click(htmlElement(buttons[2]));
     expect(onAlwaysAllow).toHaveBeenCalledTimes(1);
     expect(onDeny).not.toHaveBeenCalled();
   });

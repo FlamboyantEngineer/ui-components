@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { autoUpdateOverlay } from './overlay-auto-update.js';
+import { requireDefined } from './require-defined.js';
 
 let frames = new Map<number, FrameRequestCallback>();
 let nextFrame = 1;
@@ -10,7 +11,7 @@ function runFrame() {
   for (const callback of pending) callback(0);
 }
 
-class FakeResizeObserver {
+class FakeResizeObserver implements ResizeObserver {
   static instances: FakeResizeObserver[] = [];
   readonly elements: Element[] = [];
   disconnected = false;
@@ -27,9 +28,12 @@ class FakeResizeObserver {
 }
 
 function setup() {
-  const anchor = document.body.appendChild(document.createElement('button'));
-  const overlay = document.body.appendChild(document.createElement('div'));
-  const scroller = document.body.appendChild(document.createElement('div'));
+  const anchor = document.createElement('button');
+  document.body.append(anchor);
+  const overlay = document.createElement('div');
+  document.body.append(overlay);
+  const scroller = document.createElement('div');
+  document.body.append(scroller);
   const update = vi.fn();
   return { anchor, overlay, scroller, update };
 }
@@ -51,6 +55,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/** Tells the first resize observer that what it watches changed size. */
+function reportResize() {
+  const observer = requireDefined(FakeResizeObserver.instances[0]);
+  observer.callback([], observer);
+}
+
 describe('autoUpdateOverlay', () => {
   it('UIC-OVERLAY-POSITION-3.5 solves at once, then once per frame after scrolls and resizes', () => {
     const { anchor, overlay, scroller, update } = setup();
@@ -60,7 +70,7 @@ describe('autoUpdateOverlay', () => {
 
     scroller.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('resize'));
-    FakeResizeObserver.instances[0]?.callback([], {} as ResizeObserver);
+    reportResize();
     expect(update).toHaveBeenCalledTimes(1);
     runFrame();
     expect(update).toHaveBeenCalledTimes(2);
@@ -102,7 +112,7 @@ describe('autoUpdateOverlay', () => {
     top = 30;
     scroller.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('resize'));
-    FakeResizeObserver.instances[0]?.callback([], {} as ResizeObserver);
+    reportResize();
     expect(frames.size).toBe(1);
     runFrame();
     expect(update).toHaveBeenCalledTimes(2);
@@ -128,7 +138,7 @@ describe('autoUpdateOverlay', () => {
     runFrame();
     expect(calls).toBe(2);
     expect(frames.size).toBe(0);
-    FakeResizeObserver.instances[0]?.callback([], {} as ResizeObserver);
+    reportResize();
     runFrame();
     expect(calls).toBe(2);
     expect(frames.size).toBe(0);

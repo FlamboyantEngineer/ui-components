@@ -9,6 +9,7 @@ import {
   renderChat,
   TestChat,
 } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
@@ -21,6 +22,24 @@ installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const ana = { kind: 'mention', id: 'ana' } as const;
+
+const getReference = (reference: { id: string }) =>
+  reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
+
+function QueueHost() {
+  const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
+    { id: 'q1', text: 'First' },
+    { id: 'q2', text: 'Second' },
+  ]);
+  return (
+    <TestChat
+      participants={assistantPeople}
+      onSend={() => undefined}
+      queue={queue}
+      onQueueChange={setQueue}
+    />
+  );
+}
 
 describe('Chat composer', () => {
   it('UIC-CHAT-3.1 UIC-CHAT-3.2 sends the text with its tokens labelled as their pills show', async () => {
@@ -120,7 +139,7 @@ describe('Chat composer', () => {
     const { user, onReply, onSend, container } = renderChat();
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
-    const banner = container.querySelector('.ui-chat__banner') as HTMLElement;
+    const banner = htmlElement(container.querySelector('.ui-chat__banner'));
     expect(banner).toHaveTextContent('Replying to');
     expect(within(banner).getByText('Ana Lopez')).toBeVisible();
     await waitFor(() => expect(box()).toHaveFocus());
@@ -190,8 +209,6 @@ describe('Chat composer', () => {
     const note = { kind: 'reference', id: 'note-uuid', label: 'NOTE-12' } as const;
     const own = message('r1', 'sam');
     own.parts = [{ type: 'text', text: 'Review TRIP-4', tokens: [{ start: 7, end: 13, ...trip }] }];
-    const getReference = (reference: { id: string }) =>
-      reference.id === 'trip-uuid' ? { name: 'Lisbon weekend', href: '/trips/4' } : undefined;
     const menu = (
       <MessageComposerMenuButton
         sections={[
@@ -455,20 +472,6 @@ describe('Chat composer', () => {
 
   it('UIC-CHAT-3.4 keeps focus in the queue as messages are removed, then moves it to the composer', async () => {
     const user = userEvent.setup();
-    function QueueHost() {
-      const [queue, setQueue] = useState<readonly ChatQueuedMessage[]>([
-        { id: 'q1', text: 'First' },
-        { id: 'q2', text: 'Second' },
-      ]);
-      return (
-        <TestChat
-          participants={assistantPeople}
-          onSend={() => undefined}
-          queue={queue}
-          onQueueChange={setQueue}
-        />
-      );
-    }
     render(<QueueHost />);
     await user.click(screen.getByRole('button', { name: 'Remove queued message 1' }));
     await waitFor(() =>
@@ -588,13 +591,13 @@ describe('Chat composer', () => {
       <ChatModelPicker models={models} onModelChange={onModelChange} isDisabled={isDisabled} />
     );
     const { user, container, rerenderWith } = renderChat({ composerEndControls: picker() });
-    const end = container.querySelector('.ui-message-composer__end') as HTMLElement;
+    const end = htmlElement(container.querySelector('.ui-message-composer__end'));
     const controls = within(end).getAllByRole('button');
     expect(controls.map((control) => control.getAttribute('aria-label'))).toEqual([
       'Model: Swift',
       'Send',
     ]);
-    await user.click(controls[0] as HTMLElement);
+    await user.click(htmlElement(controls[0]));
     const menu = await screen.findByRole('menu');
     await user.click(within(menu).getByRole('menuitemradio', { name: 'Deep' }));
     expect(onModelChange).toHaveBeenCalledWith('deep');

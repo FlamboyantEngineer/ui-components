@@ -4,9 +4,8 @@ import type { Key } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
 import type { LinearScale, ScaleTick } from '../../utils/linear-scale.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { summarizeNumbers } from '../../utils/summarize-numbers.js';
 import { withAxisFormat } from './chart-format.js';
-import { createPlaceIdentities, toValueIdentity } from './chart-identity.js';
+import { toPlaceIdentity, toValueIdentity } from './chart-identity.js';
 import {
   type ChartBox,
   type ChartMargin,
@@ -15,7 +14,7 @@ import {
   resolvePlotBox,
   roundCoordinate,
 } from './chart-layout.js';
-import { sampleRun } from './line-sampling.js';
+import { isDenseRun, sampleRun } from './line-sampling.js';
 import {
   createLineXAxis,
   createLineXReader,
@@ -56,7 +55,10 @@ export interface LineGeometryInput {
   formatAxisValue?: ((value: number) => string) | undefined;
   /** Draws the line and area straight across missing values instead of breaking them there. */
   connectsMissing?: boolean | undefined;
-  /** Draws, per pixel column, only each run's first, lowest, highest and last value. */
+  /**
+   * Draws, per pixel column, only each run's first, lowest, highest and last value: every run with
+   * `true`, none with `false`, and unset only a run with more points than twice the plot's width.
+   */
   downsample?: boolean | undefined;
 }
 
@@ -101,17 +103,20 @@ const yTickSpacing = 40;
 
 /** The automatic value extent covers only points drawn: those whose x the axis can read. */
 function findValueDomain(input: LineGeometryInput): [number, number] {
-  const points = input.series.flatMap((entry) => entry.points);
-  // Each x is read once.
-  const xs = points.map((point) => point.x);
-  const read = createLineXReader(xs, input.timeZone);
-  const summary = summarizeNumbers(
-    points
-      .filter((_, index) => Number.isFinite(read(requireDefined(xs[index]))))
-      .map((point) => point.y),
-  );
-  const low = input.minValue ?? Math.min(0, summary.min);
-  const high = input.maxValue ?? Math.max(0, summary.max);
+  const first = input.series.find(({ points }) => points.length > 0)?.points[0];
+  const read = createLineXReader(first ? [first.x] : [], input.timeZone);
+  // One pass, each x read once, with no copy of the points.
+  let min = 0;
+  let max = 0;
+  for (const { points } of input.series) {
+    for (const { x, y } of points) {
+      if (y === null || !Number.isFinite(y) || !Number.isFinite(read(x))) continue;
+      min = Math.min(min, y);
+      max = Math.max(max, y);
+    }
+  }
+  const low = input.minValue ?? min;
+  const high = input.maxValue ?? max;
   return low === high ? [low, low + 1] : [low, high];
 }
 
@@ -129,55 +134,82 @@ function toPaths(runs: readonly LinePoint[][], baseline: number) {
   return { line, area };
 }
 
-/** One series laid out: its readable points in x order, split into runs at missing values. */
-function layOutSeries(
-  { series, id, points }: LineGeometrySeries,
-  scales: {
-    xAxis: LineXAxis;
-    y: (value: number) => number;
-    connectsMissing: boolean;
-    downsample: boolean;
-  },
-): { runs: LinePoint[][]; points: LinePoint[]; values: number[] } {
-  // Each x is read once before the sort, not again in the comparator.
-  const ordered = points
+/** A value placed on the plot, before it is kept or named. */
+type PlacedValue = Omit<LinePoint, 'key' | 'index'> & { repeat: number };
+
+/** A series' readable values in x order, split into runs at missing values, with every value. */
+function placeSeries(
+  { series, points }: LineGeometrySeries,
+  scales: { xAxis: LineXAxis; y: (value: number) => number; connectsMissing: boolean },
+) {
+  // Each x is read once before the sort, not again in the comparator; points already in x order,
+  // as dense series usually are, skip the sort.
+  const read = points
     .map((point) => {
       const { x } = point;
       return { point, x, at: scales.xAxis.read(x) };
     })
-    .filter(({ at }) => Number.isFinite(at))
-    .sort((a, b) => a.at - b.at);
-  const runs: LinePoint[][] = [[]];
-  const drawn: LinePoint[] = [];
-  const placeOf = createPlaceIdentities();
+    .filter(({ at }) => Number.isFinite(at));
+  const isOrdered = read.every(
+    (entry, index) => index === 0 || (read[index - 1]?.at ?? entry.at) <= entry.at,
+  );
+  const ordered = isOrdered ? read : read.sort((a, b) => a.at - b.at);
+  const runs: PlacedValue[][] = [[]];
+  const values: number[] = [];
+  // The sort is stable and equal places sit together, so a repeat counts on from the one before.
+  let repeat = 0;
+  let previous = Number.NaN;
   for (const { point, x, at } of ordered) {
-    const place = placeOf(at);
+    repeat = at === previous ? repeat + 1 : 0;
+    previous = at;
     const value = point.y;
     if (value === null || !Number.isFinite(value)) {
       if (!scales.connectsMissing) runs.push([]);
       continue;
     }
-    const laid = {
-      key: toValueIdentity(id, place),
+    values.push(value);
+    requireDefined(runs.at(-1)).push({
       series,
-      index: drawn.length,
+      repeat,
       position: at,
       at: x,
       value,
       x: roundCoordinate(scales.xAxis.map(x)),
       y: roundCoordinate(scales.y(value)),
-    };
-    drawn.push(laid);
-    requireDefined(runs.at(-1)).push(laid);
+    });
   }
-  const filled = runs.filter((run) => run.length > 0);
-  const values = drawn.map((point) => point.value);
-  if (!scales.downsample) return { runs: filled, points: drawn, values };
-  // Kept points are renumbered along the series, so the arrow keys step through them.
-  const sampled = filled.map((run) => sampleRun(run));
+  return { runs: runs.filter((run) => run.length > 0), values };
+}
+
+/**
+ * One series laid out: its placed runs, downsampled where asked or dense, then named and numbered
+ * along the series, so the arrow keys step through the kept points. Only kept values are named.
+ */
+function layOutSeries(
+  entry: LineGeometrySeries,
+  scales: {
+    xAxis: LineXAxis;
+    y: (value: number) => number;
+    connectsMissing: boolean;
+    downsample: boolean | undefined;
+    plotWidth: number;
+  },
+) {
+  const { runs, values } = placeSeries(entry, scales);
+  // Unset, only a run with more points than twice the plot's width is sampled.
+  const { downsample, plotWidth } = scales;
+  const kept = runs.map((run) =>
+    (downsample ?? isDenseRun(run, plotWidth)) ? sampleRun(run) : run,
+  );
   let index = 0;
-  const renumbered = sampled.map((run) => run.map((point) => ({ ...point, index: index++ })));
-  return { runs: renumbered, points: renumbered.flat(), values };
+  const named = kept.map((run) =>
+    run.map(({ repeat, ...placed }) => ({
+      ...placed,
+      key: toValueIdentity(entry.id, toPlaceIdentity(placed.position, repeat)),
+      index: index++,
+    })),
+  );
+  return { runs: named, points: named.flat(), values };
 }
 
 /** The value axis, also used to measure tick labels before laying out paths. */
@@ -226,7 +258,8 @@ export function resolveLineGeometry(
       xAxis,
       y: values.map,
       connectsMissing: input.connectsMissing ?? false,
-      downsample: input.downsample ?? false,
+      downsample: input.downsample,
+      plotWidth: plot.right - plot.left,
     });
     return {
       key: toValueIdentity(entry.id),

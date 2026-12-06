@@ -61,6 +61,10 @@ function createLoader() {
   return { loadChildren, calls };
 }
 
+const loadChildren: CascaderLoader = () => {
+  throw new Error('No loader yet');
+};
+
 describe('CascaderField', () => {
   it('UIC-CASCADER-FIELD-1.1 draws a trigger named by the label and the chosen path', async () => {
     const user = userEvent.setup();
@@ -221,9 +225,6 @@ describe('CascaderField', () => {
 
   it('UIC-CASCADER-FIELD-3.1 fails a load whose loader throws at once', async () => {
     const user = userEvent.setup();
-    const loadChildren: CascaderLoader = () => {
-      throw new Error('No loader yet');
-    };
     render(
       <CascaderField
         label="Place"
@@ -350,7 +351,12 @@ describe('CascaderField', () => {
     expect(trigger()).toHaveAccessibleName('Place Select an option');
     act(() => form?.reset());
     // The field resets once the form's reset event has passed.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        }),
+    );
     expect(trigger()).toHaveAccessibleName('Place North / Hills / Oak Rise');
     rerender(
       <form>

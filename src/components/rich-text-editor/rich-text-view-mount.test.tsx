@@ -43,7 +43,8 @@ function createState(...texts: string[]) {
 
 describe('mountRichTextView', () => {
   it('UIC-RICH-TEXT-EDITOR-14.7 draws a state with React node views before it returns', () => {
-    const element = document.body.appendChild(document.createElement('div'));
+    const element = document.createElement('div');
+    document.body.append(element);
     const mounted = mountRichTextView(element, {
       state: createState('Apples', 'Pears'),
       nodeViews: { note: NoteView },

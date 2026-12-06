@@ -255,15 +255,19 @@ test('UIC-OVERFLOW-LIST-1.5 UIC-OVERFLOW-LIST-1.6 keeps priorities and a minimum
   await expect(kept).toContainText('Sent');
   await expect(hidden).toContainText('Trash');
 
-  await page.locator('[data-lab-demo="overflow-items"] [data-lab-frame]').evaluate((node) => {
-    (node as HTMLElement).style.width = '40px';
-  });
+  await page
+    .locator('[data-lab-demo="overflow-items"] [data-lab-frame]')
+    .evaluate((node: HTMLElement) => {
+      node.style.width = '40px';
+    });
   await expect(kept).toHaveText('none');
   await choose('Minimum visible', '2');
   await expect(kept).toHaveText(/^\w+, \w+$/);
-  await page.locator('[data-lab-demo="overflow-items"] [data-lab-frame]').evaluate((node) => {
-    (node as HTMLElement).style.width = '';
-  });
+  await page
+    .locator('[data-lab-demo="overflow-items"] [data-lab-frame]')
+    .evaluate((node: HTMLElement) => {
+      node.style.width = '';
+    });
 
   await choose('Width', 'medium');
   await choose('Layout', 'Placed indicator');

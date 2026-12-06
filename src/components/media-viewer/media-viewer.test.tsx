@@ -2,7 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { MediaViewer, type MediaViewerItem, type MediaViewerProps } from './media-viewer.js';
@@ -33,15 +35,10 @@ function title() {
 function stubViewportSize(width: number, height: number) {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height);
-  class ReportingObserver {
+  class ReportingObserver implements ResizeObserver {
     constructor(readonly callback: ResizeObserverCallback) {}
     observe(element: Element) {
-      const entry = {
-        target: element,
-        contentRect: { width, height },
-        borderBoxSize: [{ inlineSize: width, blockSize: height }],
-      };
-      this.callback([entry as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
+      this.callback([resizeEntry(element, { width, height })], this);
     }
     unobserve() {}
     disconnect() {}
@@ -63,6 +60,28 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+const pick = (ids: string[]) =>
+  ids.map((id) => requireDefined(items.find((item) => item.id === id)));
+
+const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
+
+function Draft({ item }: { item: MediaViewerItem }) {
+  const [draft, setDraft] = useState(item.name);
+  return (
+    <input
+      aria-label={`Draft of ${String(item.id)}`}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+    />
+  );
+}
+
+const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
+
+function stage() {
+  return document.querySelector('.ui-media-viewer__stage');
+}
 
 describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.2 UIC-MEDIA-VIEWER-1.3 keeps numeric and text thumbnail identities and selections', async () => {
@@ -120,8 +139,6 @@ describe('MediaViewer', () => {
 
   it('UIC-MEDIA-VIEWER-1.2 keeps the first item shown by id when items arrive, are added or reordered', () => {
     const onSelectionChange = vi.fn();
-    const pick = (ids: string[]) =>
-      ids.map((id) => requireDefined(items.find((item) => item.id === id)));
     const { rerender } = render(<Viewer items={[]} onSelectionChange={onSelectionChange} />);
     rerender(<Viewer items={pick(['harbour', 'bridge'])} onSelectionChange={onSelectionChange} />);
     expect(title()).toBe('Harbour.jpg');
@@ -192,7 +209,7 @@ describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.2 follows a controlled key and hides the set controls for one item', () => {
     const { rerender } = render(<Viewer selectedKey="guide" />);
     expect(title()).toBe('Guide.pdf');
-    rerender(<MediaViewer items={[items[0] as MediaViewerItem]} isOpen />);
+    rerender(<MediaViewer items={[requireDefined(items[0])]} isOpen />);
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
     expect(document.querySelector('.ui-media-viewer__counter')).toBeNull();
     expect(document.querySelector('.ui-media-viewer__thumbnails')).toBeNull();
@@ -212,7 +229,7 @@ describe('MediaViewer', () => {
     expect(buttons[0]?.querySelector('img')).toHaveAttribute('src', '/media/harbour-small.jpg');
     expect(buttons[1]?.querySelector('img')).toHaveAttribute('src', '/media/bridge.png');
     expect(buttons[2]?.querySelector('[data-glyph="file"]')).not.toBeNull();
-    await user.click(buttons[2] as HTMLElement);
+    await user.click(htmlElement(buttons[2]));
     expect(title()).toBe('Guide.pdf');
     expect(buttons[2]).toHaveAttribute('aria-current', 'true');
     expect(buttons[0]).not.toHaveAttribute('aria-current');
@@ -225,7 +242,7 @@ describe('MediaViewer', () => {
     render(<Viewer />);
     const strip = screen.getByRole('group', { name: 'Thumbnails' });
     const harbour = within(strip).getByRole('button', { name: 'Harbour.jpg' });
-    const image = harbour.querySelector('img') as HTMLImageElement;
+    const image = elementOf(harbour.querySelector('img'), 'HTMLImageElement');
     expect(image).toHaveAttribute('loading', 'lazy');
     fireEvent.error(image);
     expect(harbour.querySelector('img')).toBeNull();
@@ -237,7 +254,6 @@ describe('MediaViewer', () => {
   it('UIC-MEDIA-VIEWER-1.4 moves with the arrow keys and zooms with + and -', async () => {
     const user = userEvent.setup();
     render(<Viewer />);
-    const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
     loadImage(800, 600);
     await user.keyboard('+');
     expect(zoomValue()).toBe('125%');
@@ -370,19 +386,6 @@ describe('MediaViewer', () => {
       { id: 'c', src: '/c.pdf', name: 'Third file', type: 'application/pdf' },
     ];
 
-    function Draft({ item }: { item: MediaViewerItem }) {
-      const [draft, setDraft] = useState(item.name);
-      return (
-        <input
-          aria-label={`Draft of ${String(item.id)}`}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-      );
-    }
-
-    const renderDraft = (item: MediaViewerItem) => <Draft item={item} />;
-
     it('UIC-MEDIA-VIEWER-3.1 gives each typed id its own rendering state', async () => {
       const user = userEvent.setup();
       const { rerender } = render(<Viewer items={files} renderItem={renderDraft} />);
@@ -493,10 +496,6 @@ describe('MediaViewer', () => {
   });
 
   describe('image loading', () => {
-    function stage() {
-      return document.querySelector('.ui-media-viewer__stage');
-    }
-
     it('UIC-MEDIA-VIEWER-2.4 shows loading, disables image controls and enables them once loaded', async () => {
       const user = userEvent.setup();
       render(<Viewer />);
@@ -517,7 +516,9 @@ describe('MediaViewer', () => {
       const user = userEvent.setup();
       const onImageError = vi.fn();
       const { rerender } = render(<Viewer onImageError={onImageError} />);
-      fireEvent.error(document.querySelector('.ui-media-viewer__image') as HTMLImageElement);
+      fireEvent.error(
+        elementOf(document.querySelector('.ui-media-viewer__image'), 'HTMLImageElement'),
+      );
       expect(stage()).toHaveAttribute('data-status', 'failed');
       expect(screen.getByRole('alert')).toHaveTextContent('“Harbour.jpg” could not be loaded.');
       expect(onImageError).toHaveBeenCalledWith(items[0]);
@@ -545,7 +546,10 @@ describe('MediaViewer', () => {
       const user = userEvent.setup();
       const onImageError = vi.fn();
       render(<Viewer onImageError={onImageError} />);
-      const first = document.querySelector('.ui-media-viewer__image') as HTMLImageElement;
+      const first = elementOf(
+        document.querySelector('.ui-media-viewer__image'),
+        'HTMLImageElement',
+      );
       await user.click(screen.getByRole('button', { name: 'Next' }));
       fireEvent.error(first);
       expect(onImageError).not.toHaveBeenCalled();
@@ -611,18 +615,15 @@ describe('MediaViewer', () => {
   });
 });
 
+function viewport() {
+  return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
+}
+
+function wheel(init: WheelEventInit) {
+  return fireEvent.wheel(viewport(), init);
+}
+
 describe('MediaViewer zoom', () => {
-  const zoomValue = () => document.querySelector('.ui-zoom-control__value')?.textContent;
-
-  function viewport() {
-    return requireDefined(document.querySelector<HTMLElement>('.ui-media-viewer__viewport'));
-  }
-
-  /** Rolls the wheel over the viewport; returns whether the viewer let the browser handle it. */
-  function wheel(init: WheelEventInit) {
-    return fireEvent.wheel(viewport(), init);
-  }
-
   it('UIC-MEDIA-VIEWER-2.1 leaves the reset button out unless asked for, and resets to defaultZoom', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<Viewer />);

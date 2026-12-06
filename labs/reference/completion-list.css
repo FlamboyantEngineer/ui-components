@@ -46,6 +46,28 @@
 }
 
 /*
+ * A group spans the list's columns and passes them on to its options, under a small muted heading
+ * like a menu section's; a group after another starts with a little room.
+ */
+.ui-completion-list__group {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.ui-completion-list__group + .ui-completion-list__group {
+  margin-top: 4px;
+}
+
+.ui-completion-list__group-header {
+  grid-column: 1 / -1;
+  padding: 4px 6px 2px;
+  color: var(--ref-muted);
+  font-size: var(--ref-font-size-xs);
+  font-weight: var(--ref-font-weight-strong);
+}
+
+/*
  * Custom content (`renderItem`) is centred in the row. Options with a label line their kind tag,
  * label and description up on the first line's baseline, so a short label, a wrapped one and the
  * smaller tag and description text all sit on one line, and a single line is centred in the row.

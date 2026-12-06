@@ -24,7 +24,6 @@ import {
   getEmojiKey,
   type NativeEmoji,
   resolveEmojiKeys,
-  searchEmoji,
   type SkinTone,
   toEmojiSelection,
 } from './emoji-catalog.js';
@@ -32,6 +31,7 @@ import { filterNativeEmoji } from './emoji-filter.js';
 import type { EmojiGridOptions } from './emoji-grid.js';
 import { loadEmojiData, resolveEmojiLocale } from './emoji-locale.js';
 import { EmojiPickerDismissContext } from './emoji-picker-context.js';
+import { indexEmoji, searchEmojiIndex } from './emoji-search.js';
 import { useEmojiSupport } from './emoji-support.js';
 
 interface EmojiData {
@@ -89,7 +89,7 @@ interface EmojiSearchState {
   isSearching: boolean;
   /** The best matches for the query. */
   results: EmojiEntry[];
-  setQuery(query: string): void;
+  setQuery: (query: string) => void;
 }
 
 interface ChooseEmojiOptions extends EmojiChoiceHandlers, Pick<EmojiSources, 'recentEmoji'> {
@@ -104,22 +104,22 @@ export interface EmojiPickerState {
   tabs: EmojiTab[];
   /** The selected category tab. */
   tab: EmojiTab | undefined;
-  setTabId(id: string): void;
+  setTabId: (id: string) => void;
   /** The options every grid shares. */
   grid: EmojiGridOptions;
   /** The grid shown, which Down in the search field moves to. */
   gridRef: RefObject<HTMLDivElement | null>;
   /** Moves focus to the first emoji of the grid shown, mounted or not; nothing without a grid. */
-  enterGrid(): void;
+  enterGrid: () => void;
   tone: SkinTone;
-  setTone(tone: SkinTone): void;
+  setTone: (tone: SkinTone) => void;
   /**
    * The emoji last hovered or focused, in a store of its own, so a hover re-renders only the parts
    * that show it.
    */
   activeEmoji: ValueStore<EmojiEntry | null>;
   /** Chooses the first emoji shown, for Enter in the search field; nothing while none is shown. */
-  chooseFirst(): void;
+  chooseFirst: () => void;
   autoFocus: boolean | undefined;
 }
 
@@ -135,7 +135,10 @@ export interface EmojiPickerStateOptions
   loadEmoji?: (() => Promise<readonly NativeEmoji[]>) | undefined;
   /** Draws a standard emoji's glyph, such as an image from an emoji font, in place of the text. */
   renderEmoji?: ((unicode: string) => ReactNode) | undefined;
-  /** Renders only the emoji in view of each grid, which then scrolls itself. */
+  /**
+   * Renders only the emoji in view of each grid, which then scrolls itself. Defaults to `true`;
+   * `false` renders every emoji of the grid shown, and the section scrolls.
+   */
   virtualized?: boolean | undefined;
   /** The picker element, whose font the platform support is measured in. */
   rootRef: RefObject<HTMLElement | null>;
@@ -208,7 +211,9 @@ function useEmojiSearch(
   onSearchChange: ((value: string) => void) | undefined,
 ): EmojiSearchState {
   const [query, setQuery] = useState('');
-  const results = useMemo(() => searchEmoji(entries, query, searchLimit), [entries, query]);
+  // The index is built as the picker opens (and its emoji arrive), not on the first key.
+  const index = useMemo(() => indexEmoji(entries), [entries]);
+  const results = useMemo(() => searchEmojiIndex(index, query, searchLimit), [index, query]);
   return {
     query,
     isSearching: query.trim() !== '',

@@ -33,10 +33,7 @@ export function measureScale(element: Element | null | undefined): ElementScale 
 }
 
 /** A viewport point as layout pixels from `element`'s top left corner. */
-export function toLocalPoint(
-  element: Element | null | undefined,
-  point: { x: number; y: number },
-): { x: number; y: number } {
+export function toLocalPoint(element: Element | null | undefined, point: { x: number; y: number }) {
   if (!element) return point;
   const box = element.getBoundingClientRect();
   const scale = measureScale(element);

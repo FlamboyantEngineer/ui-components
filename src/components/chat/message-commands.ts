@@ -2,6 +2,7 @@
 
 import { type RefObject, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { CallbackResult } from '../../core/props.js';
 import { type CopyStatus, useClipboard } from '../../utils/use-clipboard.js';
 import { useLatestSettledCount } from '../../utils/use-latest-settled-count.js';
 import type { EmojiPickerProps } from '../emoji-picker/emoji-picker.js';
@@ -47,7 +48,7 @@ export interface ChatMessageCommandProps extends Pick<
   /** Starts editing the message. Shows Edit. */
   onEdit?: (() => void) | undefined;
   /** Runs once the reader confirms; a returned promise keeps the confirmation pending. Shows Delete. */
-  onDelete?: (() => void | Promise<unknown>) | undefined;
+  onDelete?: (() => CallbackResult) | undefined;
 }
 
 /** An overlay a command opens: the feedback details, the emoji picker or the delete confirmation. */
@@ -191,11 +192,9 @@ export function useMessageCommands(commands: ChatMessageCommandProps): MessageCo
       if (open?.overlay !== 'feedback' || !open.rating) return;
       const comment = details?.comment.trim();
       setOpen(null);
-      report({
-        rating: open.rating,
-        reasons: details?.reasons ?? [],
-        ...(comment ? { comment } : {}),
-      });
+      const feedback: ChatFeedback = { rating: open.rating, reasons: details?.reasons ?? [] };
+      if (comment) feedback.comment = comment;
+      report(feedback);
     },
     openOverlay: (overlay, anchor) => setOpen({ overlay, anchor }),
     closeOverlay: () => setOpen(null),

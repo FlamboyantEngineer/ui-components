@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { helper, message, people } from '../../../test/chat-fixtures.js';
 import { type ChatCommandContext, toMessageCommands } from './chat-commands.js';
 import { indexParticipants } from './chat-model.js';
+import type { ChatMessageCommandProps } from './message-commands.js';
 
 /** A context with every handler, recording their calls. */
 function createContext(overrides: Partial<ChatCommandContext> = {}) {
@@ -24,7 +25,7 @@ function createContext(overrides: Partial<ChatCommandContext> = {}) {
   return { context, handlers };
 }
 
-const offered = (commands: object) =>
+const offered = (commands: ChatMessageCommandProps) =>
   Object.entries(commands)
     .filter(([, value]) => value !== undefined)
     .map(([key]) => key)

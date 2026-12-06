@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
+import { fileEntries } from '../../../test/form-data.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { UiProvider } from '../../core/provider.js';
@@ -66,6 +68,45 @@ function ListingOwner(props: Omit<FileUploadProps, 'onSelect' | 'files' | 'label
   );
 }
 
+function Owner() {
+  const [listed, setListed] = useState(items.slice(0, 3));
+  return (
+    <FileUpload
+      label="Attach"
+      files={listed}
+      onSelect={() => {}}
+      onRemove={(id) => setListed((current) => current.filter((item) => item.id !== id))}
+    />
+  );
+}
+
+const fileItem = (entry: File): DroppedFile => ({
+  kind: 'file',
+  type: entry.type,
+  name: entry.name,
+  getFile: async () => entry,
+});
+
+// jsdom builds form data without its event, so the browser's event is played here.
+const submitted = (name: string) => {
+  const form = elementOf(screen.getByRole('form', { name }), 'HTMLFormElement');
+  const formData = new FormData(form);
+  const event = Object.assign(new Event('formdata'), { formData });
+  form.dispatchEvent(event);
+  return formData.getAll('docs');
+};
+
+const requireWide = async (candidate: File) =>
+  candidate.name.startsWith('wide') ? null : 'Images must be at least 200 pixels wide.';
+
+const acceptLater = () =>
+  new Promise<null>((resolve) => {
+    setTimeout(() => resolve(null), 20);
+  });
+
+const failOffline = (candidate: File) =>
+  candidate.name === 'broken.txt' ? Promise.reject(new Error('offline')) : Promise.resolve(null);
+
 describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-3.1 preserves distinct numeric and text file rows when reordered', () => {
     const files = [
@@ -129,9 +170,9 @@ describe('FileUpload', () => {
       />,
     );
     const description = container.querySelector('.ui-file-upload__description');
-    expect(description).toHaveTextContent('.pdf, image/* · Up to 5.0 MB');
+    expect(description).toHaveTextContent('PDF, images · Up to 5.0 MB');
     expect(screen.getByRole('button', { name: 'Attach' })).toHaveAccessibleDescription(
-      '.pdf, image/* · Up to 5.0 MB',
+      'PDF, images · Up to 5.0 MB',
     );
     rerender(
       <FileUpload label="Attach" description="CSV exports only" maxSize={10} onSelect={() => {}} />,
@@ -143,6 +184,37 @@ describe('FileUpload', () => {
     expect(container.querySelector('.ui-file-upload__description')).toBeNull();
     expect(screen.getByRole('button', { name: 'Attach' })).not.toHaveAttribute('aria-describedby');
     expectHooksMatchSpec(container, 'FILE-UPLOAD');
+  });
+
+  it.each([
+    [['text/csv', 'application/pdf'], 'CSV, PDF'],
+    [['.csv', 'text/csv', 'application/vnd.ms-excel'], 'CSV, XLS'],
+    [['image/png', 'image/jpeg', '.JPG', 'image/svg+xml'], 'PNG, JPEG, JPG, SVG'],
+    [['video/*', 'audio/*', 'text/*', 'font/*'], 'videos, audio files, text files, font files'],
+    [
+      [
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/x-zip-compressed',
+        'model/gltf+json',
+      ],
+      'DOCX, ZIP, model/gltf+json',
+    ],
+  ])('UIC-FILE-UPLOAD-1.2 names accepted %j as kinds a reader knows', (types, hint) => {
+    const { container } = render(
+      <FileUpload label="Attach" acceptedFileTypes={types} onSelect={() => {}} />,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(hint);
+  });
+
+  it('UIC-FILE-UPLOAD-1.2 names the accepted families in the locale', () => {
+    const { container } = render(
+      <UiProvider locale="fr-FR">
+        <FileUpload label="Joindre" acceptedFileTypes={['image/*', '.pdf']} onSelect={() => {}} />
+      </UiProvider>,
+    );
+    expect(container.querySelector('.ui-file-upload__description')).toHaveTextContent(
+      'images, PDF',
+    );
   });
 
   it('UIC-FILE-UPLOAD-1.2 writes the size limit in the locale', () => {
@@ -269,7 +341,9 @@ describe('FileUpload', () => {
       );
       expect(onSelect).not.toHaveBeenCalled();
       expect(validate).not.toHaveBeenCalled();
-      expect(screen.getByRole('alert')).toHaveTextContent('2 files are over the file limit.');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'First.pdf and Second.txt are over the file limit.',
+      );
       expect(
         [...container.querySelectorAll('.ui-file-upload__file-name')].map(
           (node) => node.textContent,
@@ -350,10 +424,14 @@ describe('FileUpload', () => {
     ]);
     const message = screen.getByRole('alert');
     expect(message.parentElement).toHaveClass('ui-file-upload__rejections', 'ui-inline-error');
-    expect(message).toHaveTextContent('1 file is not an accepted type. 2 files are too large.');
+    expect(message).toHaveTextContent(
+      'notes.txt is not an accepted type. large.png and huge.png are too large.',
+    );
     expectHooksMatchSpec(container, 'FILE-UPLOAD', { slots: ['rejections'] });
-    await user.upload(chooser(container), [notes, notes]);
-    expect(screen.getByRole('alert')).toHaveTextContent('2 files are not an accepted type.');
+    await user.upload(chooser(container), [notes, large, huge, notes]);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '2 files are not an accepted type. 2 files are too large.',
+    );
     await user.upload(chooser(container), [small]);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalledWith([]);
@@ -462,17 +540,6 @@ describe('FileUpload', () => {
   });
 
   it('UIC-FILE-UPLOAD-3.4 keeps keyboard focus in the upload inside a shadow root', async () => {
-    function Owner() {
-      const [listed, setListed] = useState(items.slice(0, 3));
-      return (
-        <FileUpload
-          label="Attach"
-          files={listed}
-          onSelect={() => {}}
-          onRemove={(id) => setListed((current) => current.filter((item) => item.id !== id))}
-        />
-      );
-    }
     render(
       <ShadowHost name="upload">
         <Owner />
@@ -538,12 +605,6 @@ describe('FileUpload', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const c = file('c.txt', 'text/plain');
-    const fileItem = (entry: File): DroppedFile => ({
-      kind: 'file',
-      type: entry.type,
-      name: entry.name,
-      getFile: async () => entry,
-    });
     async function* inner(): AsyncGenerator<DroppedFile | DroppedDirectory> {
       yield fileItem(c);
     }
@@ -594,15 +655,17 @@ describe('FileUpload', () => {
       />,
     );
     const tiny = file('tiny.txt', 'text/plain', 1);
-    const [a, b, c] = ['a.txt', 'b.txt', 'c.txt'].map((name) => file(name, 'text/plain'));
-    await user.upload(chooser(container), [tiny, a, b, c] as File[]);
+    const a = file('a.txt', 'text/plain');
+    const b = file('b.txt', 'text/plain');
+    const c = file('c.txt', 'text/plain');
+    await user.upload(chooser(container), [tiny, a, b, c]);
     expect(onSelect).toHaveBeenCalledWith([a, b]);
     expect(onReject).toHaveBeenCalledWith([
       { file: tiny, reason: 'min-size' },
       { file: c, reason: 'count' },
     ]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '1 file is too small. 1 file is over the file limit.',
+      'tiny.txt is too small. c.txt is over the file limit.',
     );
   });
 
@@ -610,13 +673,11 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    const validate = async (candidate: File) =>
-      candidate.name.startsWith('wide') ? null : 'Images must be at least 200 pixels wide.';
     const { container } = render(
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validate={requireWide}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -636,9 +697,8 @@ describe('FileUpload', () => {
   it('UIC-FILE-UPLOAD-2.6 UIC-FILE-UPLOAD-2.7 keeps overlapping offers with a later check within the count limit', async () => {
     const user = userEvent.setup();
     const onReject = vi.fn();
-    const validate = () => new Promise<null>((resolve) => setTimeout(() => resolve(null), 20));
     const { container } = render(
-      <ListingOwner maxFiles={1} validate={validate} onReject={onReject} />,
+      <ListingOwner maxFiles={1} validate={acceptLater} onReject={onReject} />,
     );
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
@@ -647,7 +707,7 @@ describe('FileUpload', () => {
     await waitFor(() => expect(onReject).toHaveBeenCalledWith([{ file: b, reason: 'count' }]));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getByRole('list')).toHaveTextContent('a.txt');
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('b.txt is over the file limit.');
   });
 
   it('UIC-FILE-UPLOAD-2.6 counts handed-on files through its own renders until the owner gives a new list', async () => {
@@ -682,7 +742,7 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer: (message: null) => void = () => undefined;
+      let answer!: (message: null) => void;
       const validate = vi.fn((candidate: File) =>
         candidate.name === 'pending.txt'
           ? new Promise<null>((resolve) => {
@@ -737,7 +797,7 @@ describe('FileUpload', () => {
       const user = userEvent.setup();
       const onSelect = vi.fn();
       const onReject = vi.fn();
-      let answer: (message: null) => void = () => undefined;
+      let answer!: (message: null) => void;
       const validate = vi.fn((candidate: File) =>
         candidate.name === 'pending.txt'
           ? new Promise<null>((resolve) => {
@@ -769,10 +829,12 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = (candidate: File) => {
       if (candidate.name === 'slow.txt')
-        return new Promise<string | null>((resolve) => (answer = resolve));
+        return new Promise<string | null>((resolve) => {
+          answer = resolve;
+        });
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
       return null;
     };
@@ -790,7 +852,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), [broken, fine]);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith([fine]);
     expect(onReject).toHaveBeenCalledExactlyOnceWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file could not be checked.');
+    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
 
     const slow = file('slow.txt', 'text/plain');
     await user.upload(chooser(container), slow);
@@ -806,10 +868,12 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
+    let answer!: (message: string | null) => void;
     const validate = (candidate: File) => {
       if (candidate.name === 'broken.txt') throw new Error('Check failed');
-      return new Promise<string | null>((resolve) => (answer = resolve));
+      return new Promise<string | null>((resolve) => {
+        answer = resolve;
+      });
     };
     const { container, unmount } = render(
       <FileUpload label="Attach" validate={validate} onSelect={onSelect} onReject={onReject} />,
@@ -826,8 +890,13 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    let answer: (message: string | null) => void = () => undefined;
-    const validate = vi.fn(() => new Promise<string | null>((resolve) => (answer = resolve)));
+    let answer!: (message: string | null) => void;
+    const validate = vi.fn(
+      () =>
+        new Promise<string | null>((resolve) => {
+          answer = resolve;
+        }),
+    );
     const { container, unmount } = render(
       <FileUpload
         label="Attach"
@@ -855,7 +924,10 @@ describe('FileUpload', () => {
       const onSelect = vi.fn();
       const onReject = vi.fn();
       const answers: Array<(message: string | null) => void> = [];
-      const validate = () => new Promise<string | null>((resolve) => answers.push(resolve));
+      const validate = () =>
+        new Promise<string | null>((resolve) => {
+          answers.push(resolve);
+        });
       const props = { label: 'Attach', allowsMultiple: true, validate, onSelect, onReject };
       const { container, rerender } = render(<FileUpload {...props} />);
       await user.upload(chooser(container), [
@@ -881,8 +953,11 @@ describe('FileUpload', () => {
 
   it('UIC-FILE-UPLOAD-2.7 hands an answer to the callbacks the upload renders with now', async () => {
     const user = userEvent.setup();
-    let answer: (message: string | null) => void = () => undefined;
-    const validate = () => new Promise<string | null>((resolve) => (answer = resolve));
+    let answer!: (message: string | null) => void;
+    const validate = () =>
+      new Promise<string | null>((resolve) => {
+        answer = resolve;
+      });
     const first = vi.fn();
     const second = vi.fn();
     const { container, rerender } = render(
@@ -900,15 +975,11 @@ describe('FileUpload', () => {
     const user = userEvent.setup({ applyAccept: false });
     const onSelect = vi.fn();
     const onReject = vi.fn();
-    const validate = (candidate: File) =>
-      candidate.name === 'broken.txt'
-        ? Promise.reject(new Error('offline'))
-        : Promise.resolve(null);
     const { container } = render(
       <FileUpload
         label="Attach"
         allowsMultiple
-        validate={validate}
+        validate={failOffline}
         onSelect={onSelect}
         onReject={onReject}
       />,
@@ -918,7 +989,7 @@ describe('FileUpload', () => {
     await user.upload(chooser(container), [broken, fine]);
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith([fine]));
     expect(onReject).toHaveBeenCalledWith([{ file: broken, reason: 'unchecked' }]);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file could not be checked.');
+    expect(screen.getByRole('alert')).toHaveTextContent('broken.txt could not be checked.');
   });
 
   it('UIC-FILE-UPLOAD-2.8 checks the first file even when the drag starts with text', () => {
@@ -974,7 +1045,7 @@ describe('FileUpload', () => {
 
     it('UIC-FILE-UPLOAD-3.5 shows image thumbnails and revokes their temporary URLs', async () => {
       const createObjectURL = vi.fn(() => 'blob:photo');
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const photo = file('photo.png', 'image/png');
       const listed: FileUploadItem[] = [
@@ -1006,7 +1077,10 @@ describe('FileUpload', () => {
       const { container, rerender } = render(
         <FileUpload label="Attachments" files={listed} onSelect={() => {}} />,
       );
-      const preview = container.querySelector('.ui-file-upload__file-preview') as HTMLImageElement;
+      const preview = elementOf(
+        container.querySelector('.ui-file-upload__file-preview'),
+        'HTMLImageElement',
+      );
       expect(preview).toHaveAttribute('loading', 'lazy');
       expect(preview).toHaveAttribute('decoding', 'async');
       fireEvent.error(preview);
@@ -1034,7 +1108,7 @@ describe('FileUpload', () => {
         created += 1;
         return `blob:photo-${created}`;
       });
-      const revokeObjectURL = vi.fn();
+      const revokeObjectURL = vi.fn<(url: string) => void>();
       vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
       const listed: FileUploadItem[] = [
         { id: 'photo', name: 'photo.png', file: file('photo.png', 'image/png') },
@@ -1049,8 +1123,9 @@ describe('FileUpload', () => {
       expect(revokeObjectURL).not.toHaveBeenCalledWith(shown);
       unmount();
       // Each address made after a commit is released by that effect's cleanup, none left behind.
-      const urls = createObjectURL.mock.results.map((result) => result.value as string);
-      expect(revokeObjectURL.mock.calls.map(([url]) => url as string).sort()).toEqual(urls.sort());
+      const urls = Array.from({ length: created }, (_, index) => `blob:photo-${index + 1}`);
+      expect(new Set(revokeObjectURL.mock.calls.map(([url]) => url))).toEqual(new Set(urls));
+      expect(revokeObjectURL).toHaveBeenCalledTimes(created);
     });
   });
 
@@ -1058,7 +1133,7 @@ describe('FileUpload', () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
     const { container, rerender } = render(
-      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <FileUpload label="Attach" name="attachments" isRequired onSelect={() => {}} />
         <button type="submit">Send</button>
       </form>,
@@ -1124,7 +1199,7 @@ describe('FileUpload', () => {
     expect(screen.getByRole('form', { name: 'Disabled' })).toBeValid();
     const withFiles = screen.getByRole('form', { name: 'Disabled with files' });
     expect(withFiles.querySelector('input[name="docs"]')).toBeDisabled();
-    expect(new FormData(withFiles as HTMLFormElement).getAll('docs')).toEqual([]);
+    expect(new FormData(elementOf(withFiles, 'HTMLFormElement')).getAll('docs')).toEqual([]);
     expect(screen.getByRole('form', { name: 'Read-only' })).toBeValid();
   });
 
@@ -1140,14 +1215,6 @@ describe('FileUpload', () => {
         <form id="second-owner" aria-label="Second" />
       </>,
     );
-    // jsdom builds form data without its event, so the browser's event is played here.
-    const submitted = (name: string) => {
-      const form = screen.getByRole('form', { name }) as HTMLFormElement;
-      const formData = new FormData(form);
-      const event = Object.assign(new Event('formdata'), { formData });
-      form.dispatchEvent(event);
-      return formData.getAll('docs');
-    };
     expect(submitted('First')).toHaveLength(1);
     document.querySelector('input[name="docs"]')?.setAttribute('form', 'second-owner');
     expect(submitted('First')).toEqual([]);
@@ -1165,10 +1232,10 @@ describe('FileUpload', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     const formData = new FormData(form);
     form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
-    expect((formData.get('attachment') as File).name).toBe('sample.txt');
+    expect(fileEntries(formData, 'attachment').map((file) => file.name)).toEqual(['sample.txt']);
     vi.unstubAllGlobals();
   });
 
@@ -1189,6 +1256,7 @@ describe('FileUpload', () => {
     vi.spyOn(HTMLInputElement.prototype, 'files', 'get').mockImplementation(function (
       this: HTMLInputElement,
     ) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stand-in list holds the files the input was given, read by index and length as a FileList
       return (assigned.get(this) ?? []) as FileList;
     });
     vi.spyOn(HTMLInputElement.prototype, 'files', 'set').mockImplementation(function (

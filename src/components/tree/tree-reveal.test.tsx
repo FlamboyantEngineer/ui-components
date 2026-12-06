@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isElement } from '../../utils/is-element.js';
 import { Tree, type TreeHandle, type TreeProps } from './tree.js';
 import { useTreeHandle } from './tree-reveal.js';
 
@@ -60,7 +61,10 @@ function renderTree(props: Partial<TreeProps<Node>> = {}) {
 }
 
 /** The element the last reveal scrolled into view. */
-const scrolled = () => scrollIntoView.mock.contexts.at(-1) as HTMLElement | undefined;
+const scrolled = () => {
+  const element: unknown = scrollIntoView.mock.contexts.at(-1);
+  return isElement(element) ? element : undefined;
+};
 
 describe('Tree handle', () => {
   it('UIC-TREE-9.1 reveals a row by id without moving focus, and focuses it on request', async () => {

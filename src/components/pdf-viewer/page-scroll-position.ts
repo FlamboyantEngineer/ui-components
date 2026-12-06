@@ -18,7 +18,7 @@ interface PageRangeOptions {
 
 interface PageRangeQuery extends PageRangeOptions {
   view: DOMRect;
-  read(pageIndex: number): PageMeasurement | undefined;
+  read: (pageIndex: number) => PageMeasurement | undefined;
 }
 
 /**

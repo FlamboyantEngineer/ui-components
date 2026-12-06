@@ -58,7 +58,7 @@ for (const virtualized of [false, true]) {
     if (virtualized)
       await demo.getByRole('button', { name: 'Use virtualized layout', exact: true }).click();
     const name = demo.getByRole('columnheader', { name: /^Name/ });
-    const layoutWidth = () => name.evaluate((cell) => (cell as HTMLElement).offsetWidth);
+    const layoutWidth = () => name.evaluate((cell: HTMLElement) => cell.offsetWidth);
     await expect.poll(layoutWidth).toBeGreaterThanOrEqual(80);
     const settled = await layoutWidth();
     for (const [label, factor] of [

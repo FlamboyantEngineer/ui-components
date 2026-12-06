@@ -46,6 +46,13 @@ Verification: `src/components/pagination/pagination.test.tsx`
 Implementation: `src/components/pagination/pagination.tsx`
 Verification: `src/components/pagination/pagination.test.tsx`
 
+### UIC-PAGINATION-1.7 - Render cost
+
+`Pagination` shall be memoized: a parent render with the same props renders none of its buttons.
+
+Implementation: `src/components/pagination/pagination.tsx`
+Verification: `src/components/pagination/pagination-renders.test.tsx`
+
 ## Hooks
 
 | Hook                      | Kind  | Values                | Description                                                         |

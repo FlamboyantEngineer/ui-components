@@ -1,10 +1,9 @@
 import type { Locator } from '@playwright/test';
+import { readIdListJson } from '../test/lab-json.js';
 import { expect, test } from './fixtures.js';
 
 const stepOrder = async (demo: Locator) =>
-  JSON.parse((await demo.locator('[data-lab-value]').textContent()) ?? '[]').map(
-    (step: { id: string }) => step.id,
-  );
+  readIdListJson((await demo.locator('[data-lab-value]').textContent()) ?? '[]');
 
 test.describe('Step List Editor lab', () => {
   test('UIC-STEP-LIST-EDITOR-1.1 UIC-STEP-LIST-EDITOR-1.2 UIC-STEP-LIST-EDITOR-3.1 UIC-STEP-LIST-EDITOR-3.2 draws numbered steps, dirty marks and read-only lists', async ({

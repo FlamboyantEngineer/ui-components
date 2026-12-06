@@ -7,7 +7,7 @@ import {
 } from '../../src/components/number-field/index.js';
 import type { ControlSize } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[];
@@ -30,7 +30,7 @@ const displays = {
   },
 } as const satisfies Record<string, Partial<NumberEntryFieldProps>>;
 
-const displayNames = Object.keys(displays) as (keyof typeof displays)[];
+const displayNames = namesOf(displays);
 
 function UnitAfterValue() {
   const [committed, setCommitted] = useState<number | null>(12.5);
@@ -229,12 +229,12 @@ export function NumberFieldUnitTypeSection() {
 const quantities = {
   negative: { defaultValue: -12.5, endAdornment: '°C' },
   decimal: { defaultValue: 0.375, endAdornment: 'mm', formatOptions: { maximumFractionDigits: 3 } },
-  long: { defaultValue: 1234567.89, endAdornment: 'kg' },
+  long: { defaultValue: 1_234_567.89, endAdornment: 'kg' },
   'read-only': { defaultValue: 42, endAdornment: 'kg', isReadOnly: true },
   disabled: { defaultValue: 42, endAdornment: 'kg', isDisabled: true },
 } as const satisfies Record<string, Partial<NumberEntryFieldProps>>;
 
-const quantityNames = Object.keys(quantities) as (keyof typeof quantities)[];
+const quantityNames = namesOf(quantities);
 const placements = ['value', 'edge'] as const;
 
 /** Units in the number's own type and baseline, after the number and at the frame's edge. */

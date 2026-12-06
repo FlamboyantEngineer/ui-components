@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { toErrorMessage } from '../../utils/to-error-message.js';
@@ -19,7 +20,7 @@ interface QuestionRequest {
 }
 
 /** A host callback; a returned promise keeps its request running until it settles. */
-type QuestionAction = () => void | Promise<unknown>;
+type QuestionAction = () => CallbackResult;
 
 interface RequestState {
   /** The card the state is about: its id while it is pending. */
@@ -85,6 +86,7 @@ export function useQuestionRequest(scope: string | undefined): QuestionRequest {
     setState({ ...current, attempt, running: kind, failure: null });
     result.then(
       () => settle(null),
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => settle(toErrorMessage(error, fallback)),
     );
   };

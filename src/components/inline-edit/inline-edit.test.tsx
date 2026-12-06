@@ -3,15 +3,17 @@ import { userEvent } from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
+import type { CallbackResult } from '../../core/props.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { NumberField } from '../number-field/number-field.js';
 import { InlineEdit, type InlineEditProps } from './inline-edit.js';
 
 function deferred() {
   let resolve!: () => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (cause: unknown) => void;
   const promise = new Promise<void>((done, fail) => {
     resolve = done;
     reject = fail;
@@ -29,6 +31,47 @@ function Saved(props: Omit<InlineEditProps, 'value' | 'onSave'> & { initial?: st
 const read = () => screen.getByRole('button', { name: /^Edit Title/ });
 const textbox = () => screen.getByRole('textbox', { name: 'Title' });
 
+/** A custom editor whose buttons commit chosen values and change the value being edited. */
+function ChoiceEditor({
+  onSave,
+  value = 'start',
+}: {
+  onSave: (next: string | null) => CallbackResult;
+  value?: string | null;
+}) {
+  return (
+    <InlineEdit<string | null>
+      label="Title"
+      value={value}
+      onSave={onSave}
+      defaultEditing
+      renderValue={(saved) => saved ?? 'none'}
+      renderEditor={({ value: current, onChange, commit }) => (
+        <>
+          <output aria-label="Draft">{String(current)}</output>
+          <button type="button" onClick={() => commit('first')}>
+            Commit first
+          </button>
+          <button type="button" onClick={() => commit('second')}>
+            Commit second
+          </button>
+          <button type="button" onClick={() => commit(null)}>
+            Commit none
+          </button>
+          <button type="button" onClick={() => commit()}>
+            Commit draft
+          </button>
+          <button type="button" onClick={() => onChange('third')}>
+            Type third
+          </button>
+        </>
+      )}
+    />
+  );
+}
+
+const draft = () => screen.getByRole('status', { name: 'Draft' });
+
 describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.1 UIC-INLINE-EDIT-1.9 shows the value in a read view button', () => {
     const { container, rerender } = render(
@@ -41,7 +84,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
         data-lab="title"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(root).toHaveClass('ui-inline-edit', 'extra');
     expect(root).toHaveAttribute('id', 'title');
@@ -78,14 +121,14 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onEditingChange = vi.fn();
     const { container } = render(<Saved label="Title" onEditingChange={onEditingChange} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.click(read());
     expect(root).toHaveAttribute('data-editing', 'true');
     expect(onEditingChange).toHaveBeenLastCalledWith(true);
     expect(textbox()).toHaveFocus();
     expect(textbox()).toHaveValue('Rye loaf');
-    expect((textbox() as HTMLInputElement).selectionStart).toBe(0);
-    expect((textbox() as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(textbox(), 'HTMLInputElement').selectionEnd).toBe(8);
     expect(container.querySelector('.ui-inline-edit__control')).toContainElement(textbox());
     expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-dirty');
     expectHooksMatchSpec(container, 'INLINE-EDIT', { slots: ['editor', 'control'] });
@@ -113,8 +156,8 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     fireEvent.keyDown(button, { key: 'F2' });
     const field = await inShadow('edit').findByRole('textbox', { name: 'Title' });
     expect(deepActive()).toBe(field);
-    expect((field as HTMLInputElement).selectionStart).toBe(0);
-    expect((field as HTMLInputElement).selectionEnd).toBe(8);
+    expect(elementOf(field, 'HTMLInputElement').selectionStart).toBe(0);
+    expect(elementOf(field, 'HTMLInputElement').selectionEnd).toBe(8);
   });
 
   it('UIC-INLINE-EDIT-1.2 opens under control without taking focus on mount', async () => {
@@ -220,6 +263,23 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await user.keyboard('{Enter}');
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(read()).toHaveFocus();
+  });
+
+  it('UIC-INLINE-EDIT-1.4 saves the value at Enter, not keys typed right after it', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onSave = vi.fn();
+    render(<InlineEdit label="Title" value="Rye loaf" onSave={onSave} />);
+    await user.click(read());
+    await user.clear(textbox());
+    await user.keyboard('Abc{Enter}def');
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 10);
+        }),
+    );
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith('Abc');
   });
 
   it('UIC-INLINE-EDIT-1.4 UIC-INLINE-EDIT-1.5 leaves Enter and Escape to an input method while it composes', async () => {
@@ -392,7 +452,9 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
     rerender(view(false));
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
     });
     expect(onSave).not.toHaveBeenCalled();
     rerender(view(true));
@@ -403,7 +465,9 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     rerender(view(false));
     rerender(view(true));
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
     });
     expect(onSave).not.toHaveBeenCalled();
     // The reopened editor stays open: the earlier session's save neither saves nor closes it.
@@ -417,7 +481,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.5 cancels on Escape without saving and stops the key', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <InlineEdit label="Title" value="Rye loaf" onSave={onSave} />
@@ -438,10 +502,12 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     let save = deferred();
     const onSave = vi.fn(() => save.promise);
     const { container } = render(<InlineEdit label="Title" value="Rye loaf" onSave={onSave} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.click(read());
     await user.keyboard('Seeded rye{Enter}');
     expect(root).toHaveAttribute('data-pending', 'true');
+    expect(textbox()).toHaveAccessibleDescription('Saving');
+    expect(root).not.toHaveTextContent('Validating');
     await user.keyboard('{Escape}{Enter}');
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(textbox()).toBeInTheDocument();
@@ -507,37 +573,6 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     expect(read()).toHaveTextContent('first edit extra more');
     expect(read()).toHaveFocus();
   });
-
-  /** A custom editor whose buttons commit chosen values and change the value being edited. */
-  function ChoiceEditor({
-    onSave,
-    value = 'start',
-  }: {
-    onSave: (next: string | null) => Promise<unknown> | undefined;
-    value?: string | null;
-  }) {
-    return (
-      <InlineEdit<string | null>
-        label="Title"
-        value={value}
-        onSave={onSave}
-        defaultEditing
-        renderValue={(saved) => saved ?? 'none'}
-        renderEditor={({ value: current, onChange, commit }) => (
-          <>
-            <output aria-label="Draft">{String(current)}</output>
-            <button onClick={() => commit('first')}>Commit first</button>
-            <button onClick={() => commit('second')}>Commit second</button>
-            <button onClick={() => commit(null)}>Commit none</button>
-            <button onClick={() => commit()}>Commit draft</button>
-            <button onClick={() => onChange('third')}>Type third</button>
-          </>
-        )}
-      />
-    );
-  }
-
-  const draft = () => screen.getByRole('status', { name: 'Draft' });
 
   it('UIC-INLINE-EDIT-1.6 keeps an edit made after a queued commit when the queue runs', async () => {
     const user = userEvent.setup();
@@ -617,7 +652,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     const first = deferred();
     const saveA = vi.fn(() => first.promise);
     const saveB = vi.fn(() => Promise.reject(new Error('Locked by another editor.')));
-    let commitNext: (value: string) => void = () => {};
+    let commitNext!: (value: string) => void;
     const view = (onSave: (value: string) => Promise<void>) => (
       <InlineEdit
         label="Title"
@@ -711,18 +746,28 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
       fireEvent.pointerDown(target);
       act(() => textbox().blur());
       // A press lasts longer than the editor's wait before it saves on leaving.
-      await act(async () => new Promise((done) => setTimeout(done, 10)));
+      await act(
+        async () =>
+          new Promise((done) => {
+            setTimeout(done, 10);
+          }),
+      );
       fireEvent.pointerUp(target);
       fireEvent.click(target);
       /* eslint-enable testing-library/prefer-user-event */
-      await act(async () => new Promise((done) => setTimeout(done, 10)));
+      await act(
+        async () =>
+          new Promise((done) => {
+            setTimeout(done, 10);
+          }),
+      );
     };
     await pressWithoutFocus(screen.getByRole('button', { name: 'Cancel' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(read()).toBeInTheDocument();
     await user.click(read());
     await user.keyboard('{Control>}a{/Control}Changed');
-    await pressWithoutFocus(textbox().closest('.ui-inline-edit__editor') as HTMLElement);
+    await pressWithoutFocus(htmlElement(textbox().closest('.ui-inline-edit__editor')));
     expect(onSave).toHaveBeenCalledWith('Changed');
   });
 
@@ -796,7 +841,9 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.blur(textbox());
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
     });
     expect(onSave).not.toHaveBeenCalled();
     expect(textbox()).toHaveValue('Draft');
@@ -810,7 +857,7 @@ describe('InlineEdit', { timeout: 15_000 }, () => {
   it('UIC-INLINE-EDIT-1.8 lets a running save finish but starts no queued save once disabled', async () => {
     const first = deferred();
     const onSave = vi.fn(() => first.promise);
-    let commitNext: (value: string) => void = () => {};
+    let commitNext!: (value: string) => void;
     const view = (isDisabled: boolean) => (
       <InlineEdit
         label="Title"

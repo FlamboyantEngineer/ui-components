@@ -8,3 +8,5 @@ package-lock.json
 CHANGELOG.md
 .changeset/*.md
 labs/*.html
+reports/
+.stryker-tmp/

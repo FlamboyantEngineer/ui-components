@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField, type DateTimeFieldProps } from './date-time-field.js';
@@ -53,7 +54,7 @@ describe('DateTimeField visible months', () => {
     // The focused day moves from April's last day into May's grid.
     await user.keyboard('{ArrowRight}');
     expect(
-      within(grids[2] as HTMLElement).getByRole('button', { name: /May 1, 2026/ }),
+      within(htmlElement(grids[2])).getByRole('button', { name: /May 1, 2026/ }),
     ).toHaveFocus();
   });
 

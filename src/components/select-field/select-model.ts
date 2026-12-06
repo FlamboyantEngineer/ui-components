@@ -4,12 +4,15 @@ import { type KeyboardEvent, type Ref, useId, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { BaseProps, Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { type FieldState, flattenPickerItems } from '../field/field.js';
 import type { SelectFieldOptionRenderer } from './select-option.js';
 import {
   type ChosenSelectOption,
   diffSelectKeys,
+  indexSelectOptions,
   mergeSelectOptions,
   orderSelectKeys,
   resolveSelectOptions,
@@ -49,11 +52,17 @@ function isSeedKey(event: KeyboardEvent<HTMLElement>): boolean {
   if (event.key.length !== 1 || event.key === ' ') return false;
   if (event.ctrlKey || event.metaKey || event.altKey || isComposingKey(event.nativeEvent))
     return false;
-  return event.currentTarget.contains(event.target as Node);
+  return event.currentTarget.contains(nodeOf(event.target));
 }
 
 // One empty set for every list that blocks nothing, so the rows that depend on it stay cached.
 const noBlockedKeys: ReadonlySet<Key> = new Set();
+
+const noKeys: readonly Key[] = [];
+const noDiff = {
+  added: new Set(),
+  removed: [],
+} satisfies { added: ReadonlySet<Key>; removed: readonly Key[] };
 
 function isAtSelectionLimit(count: number, maxValues = Infinity): boolean {
   return count >= maxValues;
@@ -67,7 +76,12 @@ function findBlockedKeys(
 ): ReadonlySet<Key> {
   if (!isAtSelectionLimit(keys.length, maxValues)) return noBlockedKeys;
   const chosen = new Set(keys);
-  return new Set(known.map((option) => option.id).filter((key) => !chosen.has(key)));
+  return new Set(
+    known.flatMap((option) => {
+      const key = option.id;
+      return !chosen.has(key) ? [key] : [];
+    }),
+  );
 }
 
 /** The chosen keys; `''` stands for no value, as a native select's, unless an option has that id. */
@@ -86,24 +100,35 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
   const remote = search?.isRemote ? search : null;
   // The latest loader result of an option wins over earlier ones and over the seed `options`, so a
   // row, the trigger and a chip draw the same version of it.
-  const known = useMemo(
-    () => mergeSelectOptions(seen ?? [], flattenPickerItems(options)),
-    [seen, options],
+  const flat = useMemo(() => flattenPickerItems(options), [options]);
+  const known = useMemo(() => mergeSelectOptions(seen ?? [], flat), [seen, flat]);
+  const byKey = useMemo(() => indexSelectOptions(known), [known]);
+  // The keys keep their identity while they hold the same values, so the chosen options, the
+  // diff and the chips drawn from them are not rebuilt by a render that changes no choice.
+  const keys = useStableArray(toChosenKeys(state.value, known));
+  const committedKeys = useStableArray(
+    state.isDirty ? toChosenKeys(state.committedValue, known) : noKeys,
   );
-  const keys = toChosenKeys(state.value, known);
-  const chosen = resolveSelectOptions(keys, known);
-  const diff = state.isDirty
-    ? diffSelectKeys(keys, toChosenKeys(state.committedValue, known))
-    : { added: new Set<Key>(), removed: [] };
-  const empty: ChosenSelectOption | null =
-    config.emptyLabel && !isMultiple
-      ? { id: emptyKey, label: config.emptyLabel, isMissing: false }
-      : null;
-  const listed = remote ? mergeSelectOptions(chosen, remote.results) : options;
-  const removed = resolveSelectOptions(diff.removed, known);
+  const chosen = useMemo(() => resolveSelectOptions(keys, byKey), [keys, byKey]);
+  const diff = useMemo(
+    () => (committedKeys === noKeys ? noDiff : diffSelectKeys(keys, committedKeys)),
+    [keys, committedKeys],
+  );
+  const { emptyLabel } = config;
+  const empty: ChosenSelectOption | null = useMemo(
+    () =>
+      emptyLabel && !isMultiple ? { id: emptyKey, label: emptyLabel, isMissing: false } : null,
+    [emptyLabel, isMultiple, emptyKey],
+  );
+  const remoteListed = remote ? mergeSelectOptions(chosen, remote.results) : null;
+  // Without a remote search the listed items keep their identity, so the list is not rebuilt.
+  const localListed = useMemo(() => (empty ? [empty, ...options] : options), [empty, options]);
+  const removed = useMemo(() => resolveSelectOptions(diff.removed, byKey), [diff, byKey]);
   const blockedKeys = isMultiple ? findBlockedKeys(keys, known, config.maxValues) : noBlockedKeys;
   return {
     search: remote,
+    /** The `options` with their groups flattened. */
+    flat,
     known,
     keys,
     chosen,
@@ -113,7 +138,7 @@ export function useSelectModel({ state, isMultiple, ...config }: SelectModelProp
     blockedKeys,
     /** A multiple select holds `maxValues` keys or more, whatever options are known. */
     isFull: isMultiple && isAtSelectionLimit(keys.length, config.maxValues),
-    listed: empty ? [empty, ...listed] : listed,
+    listed: remoteListed ? (empty ? [empty, ...remoteListed] : remoteListed) : localListed,
     /** A single select's chosen option, the empty option standing for no value. */
     single: isMultiple ? null : (chosen[0] ?? empty),
     /** The committed option a single select's edit replaced. */
@@ -164,11 +189,11 @@ export function useSelectActions(
     filterText,
     changeFilter,
     commitKeys,
-    changeOpen(next: boolean) {
+    changeOpen: (next: boolean) => {
       if (!next) changeFilter('');
       setOpen(next);
     },
-    seedFilter(event: KeyboardEvent<HTMLElement>) {
+    seedFilter: (event: KeyboardEvent<HTMLElement>) => {
       const isEditable = !state.isReadOnly && !state.isDisabled;
       if (!isFilterable || isOpen || !isEditable || !isSeedKey(event)) return;
       event.preventDefault();

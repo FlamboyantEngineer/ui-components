@@ -18,13 +18,13 @@ import { useUiStorage } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 
-const titles: Record<string, string> = {
-  visitors: 'Visitors',
-  orders: 'Orders',
-  crates: 'Crates by quarter',
-  results: 'Run results',
-  notes: 'Notes',
-};
+const titles = new Map<string, string>([
+  ['visitors', 'Visitors'],
+  ['orders', 'Orders'],
+  ['crates', 'Crates by quarter'],
+  ['results', 'Run results'],
+  ['notes', 'Notes'],
+]);
 
 const overview: DashboardGridItem[] = [
   { id: 'visitors', x: 0, y: 0, w: 3, h: 1 },
@@ -118,7 +118,7 @@ const tileIcons: DashboardTileMenuIcons = { move: MoveGlyph, remove: DeleteGlyph
 
 /** A tile's title: the sample's, or the added note's. */
 const titleOf = (id: string) =>
-  id.startsWith('note-') ? `Note ${id.slice(5)}` : requireDefined(titles[id]);
+  id.startsWith('note-') ? `Note ${id.slice(5)}` : requireDefined(titles.get(id));
 
 /**
  * An editable overview: an edit toggle, tile and empty space menus that change the layout, and

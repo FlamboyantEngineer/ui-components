@@ -140,6 +140,7 @@ export function getCellValue<T extends TableRow>(
   column: TableValueColumn<T>,
 ): TableCellValue {
   if (column.getValue) return column.getValue(row);
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion, quality/no-unsafe-dictionary-type -- value columns name row fields; isCellValue checks what is read
   const value = (row as unknown as Record<string, unknown>)[column.id];
   return isCellValue(value) ? value : undefined;
 }
@@ -170,7 +171,10 @@ export function getRowText<T extends TableRow>(
   row: T,
   columns: readonly TableValueColumn<T>[],
 ): string {
-  const parts = columns.map((column) => getCellValue(row, column)).filter(isTextValue);
+  const parts = columns.flatMap((column) => {
+    const value = getCellValue(row, column);
+    return isTextValue(value) ? [value] : [];
+  });
   return parts.length > 0 ? parts.join(' ') : String(row.id);
 }
 
@@ -201,8 +205,10 @@ export function isEffectiveTableMove(
 ): boolean {
   const target = positions.get(move.targetKey);
   const moved = [...new Set(move.keys)]
-    .map((key) => positions.get(key))
-    .filter((position) => position !== undefined)
+    .flatMap((key) => {
+      const position = positions.get(key);
+      return position !== undefined ? [position] : [];
+    })
     .sort((left, right) => left - right);
   const first = moved[0];
   const last = moved.at(-1);

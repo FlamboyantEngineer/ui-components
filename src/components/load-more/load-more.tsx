@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, ControlSize, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, ControlSize, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { normalizeCount } from '../../utils/count.js';
@@ -24,7 +24,7 @@ export interface LoadMoreProps
    * Requests the next page. The caller owns cursors, requests and errors. When it returns a promise,
    * the control is pending until the promise settles.
    */
-  onLoadMore?: (() => void | Promise<unknown>) | undefined;
+  onLoadMore?: (() => CallbackResult) | undefined;
   /** An authoritative count of entries left to load, shown as "(N remaining)". Omit when unknown. */
   remainingCount?: number | undefined;
   /** Names the collection after the visible text in the accessible name, e.g. "messages". */

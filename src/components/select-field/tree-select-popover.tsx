@@ -5,7 +5,9 @@ import type { Key, Selection } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Dialog } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
+import { usePickerVirtualized } from '../field/field.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { triggerWidthProperty } from '../portal/portal.js';
 import { SearchField } from '../search-field/search-field.js';
@@ -17,7 +19,7 @@ import { collectAncestorKeys, type TreeIndex } from './tree-index.js';
 
 interface TreeSelectPopoverProps<T extends TreeItemData> extends Pick<
   SelectTreeFieldProps<T, 'single' | 'multiple'>,
-  'items' | 'getTextValue' | 'hasChildItems' | 'onLoadChildren' | 'popoverProps'
+  'items' | 'getTextValue' | 'hasChildItems' | 'onLoadChildren' | 'popoverProps' | 'virtualized'
 > {
   /** The field's label, which names the dialog, the search and the tree. */
   label: string;
@@ -87,7 +89,8 @@ function handleDialogKey(
   onClose: () => void,
 ) {
   if (isComposingKey(event.nativeEvent)) return;
-  const isInSearch = (event.target as Element).closest(`.${hooks.slotClass('search')}`) !== null;
+  const isInSearch =
+    isElement(event.target) && event.target.closest(`.${hooks.slotClass('search')}`) !== null;
   if (event.key === 'ArrowDown' && isInSearch) {
     event.preventDefault();
     tree?.querySelector<HTMLElement>('[role="row"]')?.focus();
@@ -110,6 +113,7 @@ function TreeSelectDialog<T extends TreeItemData>({
   getChildren,
   hasChildItems,
   onLoadChildren,
+  virtualized,
   isMultiple,
   keys,
   index,
@@ -121,6 +125,7 @@ function TreeSelectDialog<T extends TreeItemData>({
   const strings = useUiStrings();
   const [filterText, setFilterText] = useState('');
   const treeRef = useRef<HTMLDivElement>(null);
+  const isVirtualized = usePickerVirtualized(virtualized, index.size);
   const [expanded] = useState(() => collectAncestorKeys(index, keys));
   const { branchPress, choose, act, onItemKeyDown } = useTreeChoosing({
     index,
@@ -175,6 +180,7 @@ function TreeSelectDialog<T extends TreeItemData>({
         selectionPropagation={cascade}
         defaultExpandedKeys={expanded}
         filterText={filterText}
+        virtualized={isVirtualized}
         emptyMessage={filterText.trim() ? strings.noResults : strings.noItems}
       />
     </Dialog>

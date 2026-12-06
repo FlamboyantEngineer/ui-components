@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { CommentThread, type CommentThreadProps } from './comment-thread.js';
 import { CommentThreadReply } from './comment-thread-reply.js';
@@ -19,14 +20,6 @@ function reply(index: number) {
       text={`Comment ${index + 1}`}
     />
   );
-}
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
 }
 
 type ThreadProps = Pick<

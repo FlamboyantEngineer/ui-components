@@ -51,7 +51,7 @@ function definedIds(tree: SvgElementNode): ReadonlySet<string> {
  * `url()` and holds none of the `.`, `+`, `-` and `\` that split a timing value.
  */
 function toPrefix(instanceId: string): string {
-  return `${instanceId.replace(/\W/g, '_')}_`;
+  return `${instanceId.replaceAll(/\W/g, '_')}_`;
 }
 
 /**
@@ -72,7 +72,7 @@ export function createSvgReferenceScope(
   /** The value with its `url()` references scoped, or null when one leaves the drawing. */
   const scopeUrls = (value: string): string | null => {
     let isEscaping = false;
-    const rewritten = value.replace(urlReference, (_, ...groups: Array<string | undefined>) => {
+    const rewritten = value.replaceAll(urlReference, (_, ...groups: Array<string | undefined>) => {
       const [quote = '', quotedId, bareId] = groups;
       const target = scoped(quotedId ?? bareId ?? '');
       if (target === null) isEscaping = true;

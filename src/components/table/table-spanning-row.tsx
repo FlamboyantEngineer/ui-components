@@ -35,8 +35,9 @@ function TableCellElement({
   // A text control in the cell keeps its caret keys from the grid's navigation and typeahead.
   const keyed = keepTextControlKeys(props);
   return isVirtualized ? (
-    <div {...(keyed as JSX.IntrinsicElements['div'])} onFocus={onFocus} />
+    <div {...keyed} onFocus={onFocus} />
   ) : (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands cell props for the td this branch renders
     <td {...(keyed as JSX.IntrinsicElements['td'])} onFocus={onFocus} />
   );
 }
@@ -55,8 +56,9 @@ export function renderCellElement(isVirtualized: boolean, elementId?: string) {
 export function renderLabelledRow(isVirtualized: boolean, labelId: string) {
   return (props: JSX.IntrinsicElements['tr' | 'div']) =>
     isVirtualized ? (
-      <div {...(props as JSX.IntrinsicElements['div'])} aria-labelledby={labelId} />
+      <div {...props} aria-labelledby={labelId} />
     ) : (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
       <tr {...(props as JSX.IntrinsicElements['tr'])} aria-labelledby={labelId} />
     );
 }
@@ -68,8 +70,9 @@ export function renderLabelledRow(isVirtualized: boolean, labelId: string) {
 export function renderNamedRow(isVirtualized: boolean, name: string) {
   return ({ 'aria-labelledby': _labelledBy, ...props }: JSX.IntrinsicElements['tr' | 'div']) =>
     isVirtualized ? (
-      <div {...(props as JSX.IntrinsicElements['div'])} aria-label={name} />
+      <div {...props} aria-label={name} />
     ) : (
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row props for the tr this branch renders
       <tr {...(props as JSX.IntrinsicElements['tr'])} aria-label={name} />
     );
 }

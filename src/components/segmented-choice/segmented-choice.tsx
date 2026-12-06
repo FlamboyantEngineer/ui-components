@@ -1,5 +1,6 @@
 'use client';
 
+import type { KeyboardEvent } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -9,8 +10,11 @@ import type {
   ValueSelectionModeProps,
 } from '../../core/props.js';
 import { ToggleButtonGroup } from '../../primitives/index.js';
+import { getComposedActiveElement } from '../../utils/composed-focus.js';
+import { mergeProps } from '../../utils/merge-props.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useIndicatorRelease } from '../../utils/use-indicator-release.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import type { BadgeCountVariant } from '../badge/badge.js';
 import { FieldFormValue, useScopedDisabled } from '../field/field.js';
@@ -124,31 +128,84 @@ interface GroupState {
   isReadOnly: boolean;
   isInvalid: boolean;
   isPending: boolean;
+  /** Picks the segment an arrow key moved focus to, as a radio group does. */
+  onArrowPick: (value: string) => void;
+}
+
+const arrowKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+
+/**
+ * After the building block's own capture handler moves focus for an arrow key, picks the segment
+ * that took focus, so one choice behaves as every radio group does.
+ */
+function pickOnArrow(onArrowPick: (value: string) => void) {
+  return (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!arrowKeys.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const focused = getComposedActiveElement(event.currentTarget);
+    const value =
+      focused && event.currentTarget.contains(focused) ? focused.getAttribute('data-value') : null;
+    if (value !== null) onArrowPick(value);
+  };
 }
 
 /**
  * `aria-readonly`, `aria-invalid` and `aria-busy` on the group, which the building block does not
- * set. A multiple-selection `toolbar` or `group` allows no `aria-readonly`, so only a `radiogroup`
- * states it.
+ * set, and arrow keys that pick in a single choice. A multiple-selection `toolbar` or `group`
+ * allows no `aria-readonly`, so only a `radiogroup` states it.
  */
 function renderGroupState(
-  { isSingle, isReadOnly, isInvalid, isPending }: GroupState,
+  { isSingle, isReadOnly, isInvalid, isPending, onArrowPick }: GroupState,
   render: SegmentedChoiceProps['render'],
 ): Pick<SegmentedChoiceProps, 'render'> {
   const statesReadOnly = isSingle && isReadOnly;
-  if (!statesReadOnly && !isInvalid && !isPending) return render ? { render } : {};
+  if (!isSingle && !isInvalid && !isPending) return render ? { render } : {};
   return {
     render: (props, state) => {
-      const merged = {
-        ...props,
-        'aria-readonly': statesReadOnly || undefined,
-        'aria-invalid': isInvalid || undefined,
-        'aria-busy': isPending || undefined,
-      };
+      const merged = mergeProps(
+        {
+          ...props,
+          'aria-readonly': statesReadOnly || undefined,
+          'aria-invalid': isInvalid || undefined,
+          'aria-busy': isPending || undefined,
+        },
+        { onKeyDownCapture: isSingle ? pickOnArrow(onArrowPick) : undefined },
+      );
       return render ? render(merged, state) : <div {...merged} />;
     },
   };
 }
+
+/** The group's state, whose arrow pick replaces the selection unless the segment is picked. */
+function toGroupState(
+  selection: ChoiceSelection,
+  { isReadOnly, isInvalid }: Pick<GroupState, 'isReadOnly' | 'isInvalid'>,
+): GroupState {
+  return {
+    isSingle: selection.selectionMode === 'single',
+    isReadOnly,
+    isInvalid,
+    isPending: selection.isPending,
+    onArrowPick: (picked) => {
+      if (!selection.selectedKeys.includes(picked)) selection.onSelectionChange(new Set([picked]));
+    },
+  };
+}
+
+/**
+ * The one segment Tab reaches in a single choice: the picked one, as in a radio group, while it is
+ * enabled. Otherwise every segment stays in the tab order and Tab reaches the first.
+ */
+function findTabStop(
+  { selectionMode, selectedKeys }: Pick<ChoiceSelection, 'selectionMode' | 'selectedKeys'>,
+  options: readonly SegmentedChoiceOption[],
+): string | null {
+  const [picked] = selectedKeys;
+  if (selectionMode !== 'single' || picked === undefined) return null;
+  const option = options.find((candidate) => candidate.value === picked);
+  return option && !option.isDisabled ? picked : null;
+}
+
+const indicatorSelector = `.${hooks.slotClass('indicator')}`;
 
 /** The selection props the building block takes from the choice selection. */
 function toGroupSelection({
@@ -200,10 +257,11 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
     isReadOnly,
   });
   const [group, setGroup] = useForwardedRef(ref);
+  useIndicatorRelease(group, indicatorSelector);
   useNativeReset(group, selection.reset);
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const showsIcons = useSegmentIcons(group, iconOnly, options);
-  const look = { variant, spacing, size, sizing };
+  const tabStop = findTabStop(selection, options);
 
   return (
     <ToggleButtonGroup
@@ -214,7 +272,10 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
         className,
         props: rest,
         data: {
-          ...look,
+          variant,
+          spacing,
+          size,
+          sizing,
           selectionMode: selection.selectionMode,
           iconOnly: showsIcons,
           inherited: isInherited,
@@ -224,20 +285,13 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
         },
       })}
       {...toGroupSelection(selection)}
-      {...renderGroupState(
-        {
-          isSingle: selection.selectionMode === 'single',
-          isReadOnly,
-          isInvalid,
-          isPending: selection.isPending,
-        },
-        render,
-      )}
+      {...renderGroupState(toGroupState(selection, { isReadOnly, isInvalid }), render)}
     >
       {options.map((option) => (
         <Segment
           key={option.value}
           option={option}
+          isOutOfTabOrder={tabStop !== null && option.value !== tabStop}
           {...{ size, countMax, showZero, countVariant, iconOnly: showsIcons }}
         />
       ))}

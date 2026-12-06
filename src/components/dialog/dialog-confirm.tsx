@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId, useRef } from 'react';
 import { InfoGlyph, SuccessGlyph, WarningGlyph } from '../../core/glyphs.js';
-import type { BaseProps, RefProps, Tone } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps, Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
@@ -36,9 +36,9 @@ export interface AlertDialogConfirmationProps
   /** Labels a third action between Cancel and the confirm action, such as "Don't save". */
   secondaryActionLabel?: ReactNode;
   /** Runs on confirm; a returned promise keeps the dialog pending until it settles, open if it rejects. */
-  onConfirm?: (() => void | Promise<unknown>) | undefined;
+  onConfirm?: (() => CallbackResult) | undefined;
   /** Runs on the third action, then closes the dialog, like `onConfirm`. */
-  onSecondaryAction?: (() => void | Promise<unknown>) | undefined;
+  onSecondaryAction?: (() => CallbackResult) | undefined;
   /** Runs when the dialog closes without an action: Cancel, Escape or an outside press. */
   onCancel?: (() => void) | undefined;
   /** Focuses the confirm action on open instead of Cancel. */
@@ -70,16 +70,15 @@ function ConfirmTitle({ title, icon }: { title: ReactNode; icon: IconSource }) {
 /** Runs an action, then closes without reporting a cancel. */
 function useClosingAction() {
   const isClosingByAction = useRef(false);
-  const toAction =
-    (run: (() => void | Promise<unknown>) | undefined) => async (close: () => void) => {
-      await run?.();
-      isClosingByAction.current = true;
-      try {
-        close();
-      } finally {
-        isClosingByAction.current = false;
-      }
-    };
+  const toAction = (run: (() => CallbackResult) | undefined) => async (close: () => void) => {
+    await run?.();
+    isClosingByAction.current = true;
+    try {
+      close();
+    } finally {
+      isClosingByAction.current = false;
+    }
+  };
   return { isClosingByAction, toAction };
 }
 

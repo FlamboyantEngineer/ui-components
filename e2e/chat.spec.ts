@@ -725,7 +725,7 @@ test.describe('Chat lab', () => {
       .click();
     await expect(message(team, 'team-4')).toHaveAttribute('data-highlighted', 'true');
     await page.keyboard.press('Home');
-    await expect(message(team, 'team-older-3')).toBeAttached({ timeout: 5_000 });
+    await expect(message(team, 'team-older-3')).toBeAttached({ timeout: 5000 });
     await expect(team.locator('.ui-chat-date-separator').first()).toContainText('April 17');
   });
 
@@ -807,9 +807,8 @@ test.describe('Chat lab', () => {
   });
 });
 
+const everything = (page: Page) => section(page, 'Everything in one chat');
 test.describe('Chat lab, everything in one chat', () => {
-  const everything = (page: Page) => section(page, 'Everything in one chat');
-
   test('UIC-CHAT-1.6 UIC-CHAT-6.1 shows the team and the planner together, accessible in both themes', async ({
     page,
     lab,

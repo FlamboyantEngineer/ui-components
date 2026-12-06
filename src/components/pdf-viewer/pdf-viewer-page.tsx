@@ -40,7 +40,7 @@ interface UseMatchHighlightsOptions {
   textLayer: PdfTextLayer | null;
   ranges: readonly PdfMatchRange[];
   revealKey: number;
-  revealElement(element: HTMLElement): void;
+  revealElement: (element: HTMLElement) => void;
 }
 
 /** Marks the page's matches in its text layer and brings a newly current match into view. */

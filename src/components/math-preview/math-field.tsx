@@ -142,6 +142,7 @@ export function MathField(props: MathFieldProps) {
               wrap="soft"
               size="sm"
               value={state.value}
+              // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
               onChange={state.setValue}
               tokenize={tokenizeLatex}
               placeholder={rest.placeholder}

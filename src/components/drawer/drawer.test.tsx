@@ -2,8 +2,10 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Dialog, DialogTrigger } from '../dialog/dialog.js';
 import { PortalContainerProvider } from '../portal/portal.js';
@@ -39,7 +41,9 @@ async function settle() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 60);
+    });
   });
 }
 
@@ -81,6 +85,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const backdrop = () => document.querySelector('.ui-drawer__backdrop');
 
 describe('Drawer', () => {
   it('UIC-DRAWER-1.1 UIC-DRAWER-4.1 UIC-DRAWER-4.3 opens a titled dialog in a sliding panel', async () => {
@@ -217,7 +223,7 @@ describe('Drawer', () => {
     expect(modal?.style.zIndex).toBe('120');
     expect(overlay()?.style.zIndex).toBe('120');
     // Painted after the modal at the same z-index, so above it; a drawer inside it stays as high.
-    expect(modal?.compareDocumentPosition(overlay() as Node)).toBe(
+    expect(modal?.compareDocumentPosition(requireDefined(overlay()))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     await user.click(screen.getByRole('button', { name: 'More' }));
@@ -235,7 +241,6 @@ describe('Drawer', () => {
   it('UIC-DRAWER-1.5 publishes entering and exiting, staying mounted until it has left', async () => {
     render(<Page />);
     await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    const backdrop = () => document.querySelector('.ui-drawer__backdrop');
     expect(overlay()).toHaveAttribute('data-entering', 'true');
     expect(backdrop()).toHaveAttribute('data-entering', 'true');
     await settle();
@@ -293,14 +298,14 @@ describe('Drawer', () => {
   it('UIC-DRAWER-2.2 closes on outside presses unless not dismissable', async () => {
     const { unmount } = render(<Page />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).toBeNull();
     unmount();
 
     const { unmount: unmountRefused } = render(<Page isDismissable={false} />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).not.toBeNull();
     unmountRefused();
@@ -308,7 +313,7 @@ describe('Drawer', () => {
     const shouldClose = vi.fn(() => false);
     render(<Page shouldCloseOnInteractOutside={shouldClose} />);
     await open();
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(shouldClose).toHaveBeenCalled();
     expect(overlay()).not.toBeNull();
@@ -361,7 +366,7 @@ describe('Drawer', () => {
     await open();
     expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
     await userEvent.keyboard('{Escape}');
-    await userEvent.click(document.querySelector('.ui-drawer__backdrop') as HTMLElement);
+    await userEvent.click(htmlElement(document.querySelector('.ui-drawer__backdrop')));
     await settle();
     expect(overlay()).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));

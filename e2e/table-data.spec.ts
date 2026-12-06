@@ -2,9 +2,8 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 const output = (scope: Locator, name: string) => scope.locator(`[data-lab-output="${name}"]`);
 
+const heights = (grid: Locator) => grid.locator('.ui-table__cell[data-column="height"]');
 test.describe('Table lab, edit history', () => {
-  const heights = (grid: Locator) => grid.locator('.ui-table__cell[data-column="height"]');
-
   test('UIC-TABLE-17.1 UIC-TABLE-17.2 undoes a cell edit from the keyboard and the buttons', async ({
     page,
     lab,
@@ -49,9 +48,8 @@ test.describe('Table lab, edit history', () => {
   });
 });
 
+const rowNamed = (grid: Locator, name: string) => grid.getByRole('row', { name, exact: true });
 test.describe('Table lab, pinned rows', () => {
-  const rowNamed = (grid: Locator, name: string) => grid.getByRole('row', { name, exact: true });
-
   test('UIC-TABLE-18.1 UIC-TABLE-18.4 keeps pinned rows at their edges while the body scrolls', async ({
     page,
     lab,

@@ -26,10 +26,7 @@ const hooks = createHooks('inline-text-diff', ['removed', 'added']);
 
 /** The text after the change, from the segments: the unchanged and added runs in order. */
 function joinFinalText(segments: readonly InlineTextDiffSegment[]): string {
-  return segments
-    .filter((segment) => segment.kind !== 'removed')
-    .map((segment) => segment.text)
-    .join('');
+  return segments.flatMap((segment) => (segment.kind !== 'removed' ? [segment.text] : [])).join('');
 }
 
 /**

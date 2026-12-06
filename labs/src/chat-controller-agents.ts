@@ -225,7 +225,9 @@ const slowCleanup: ChatSendFunction = async function* (_messages, { signal }) {
     yield* streamWords('The beans are ready to serve.', signal);
     yield { type: 'finish' };
   } finally {
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 3000);
+    });
     // The lab's own transport failing as it closes, after the reply finished.
     // eslint-disable-next-line no-unsafe-finally
     throw new Error('The connection closed badly.');

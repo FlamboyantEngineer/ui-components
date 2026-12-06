@@ -8,6 +8,7 @@ interface TreeRenameRequest {
   pending: boolean;
   error: string | null;
   reset: () => void;
+  // oxlint-disable-next-line quality/no-unknown-returns -- the host's rename runs here; a returned promise is awaited and its value unread
   run: (action: () => unknown, onSuccess: () => void) => void;
 }
 
@@ -16,7 +17,7 @@ export function useTreeRenameRequest(): TreeRenameRequest {
   const strings = useUiStrings();
   const token = useRef<symbol | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   useLayoutEffect(
     () => () => {
       token.current = null;
@@ -26,22 +27,24 @@ export function useTreeRenameRequest(): TreeRenameRequest {
   return useMemo(
     () => ({
       pending,
-      error,
+      error: errorMessage,
       reset() {
         token.current = null;
         setPending(false);
-        setError(null);
+        setErrorMessage(null);
       },
+      // oxlint-disable-next-line quality/no-unknown-returns -- the host's rename runs here; a returned promise is awaited and its value unread
       run(action: () => unknown, onSuccess: () => void) {
         if (token.current !== null) return;
         const request = Symbol();
         token.current = request;
-        setError(null);
+        setErrorMessage(null);
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         const settle = (failure?: unknown) => {
           if (token.current !== request) return;
           token.current = null;
           setPending(false);
-          if (failure !== undefined) setError(toErrorMessage(failure, strings.actionFailed));
+          if (failure !== undefined) setErrorMessage(toErrorMessage(failure, strings.actionFailed));
           else onSuccess();
         };
         try {
@@ -55,14 +58,15 @@ export function useTreeRenameRequest(): TreeRenameRequest {
             setPending(true);
             Promise.resolve(result).then(
               () => settle(),
-              (failure: unknown) => settle(failure ?? new Error(strings.actionFailed)),
+              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
+              (error: unknown) => settle(error ?? new Error(strings.actionFailed)),
             );
           } else settle();
-        } catch (failure) {
-          settle(failure ?? new Error(strings.actionFailed));
+        } catch (error) {
+          settle(error ?? new Error(strings.actionFailed));
         }
       },
     }),
-    [pending, error, strings.actionFailed],
+    [pending, errorMessage, strings.actionFailed],
   );
 }

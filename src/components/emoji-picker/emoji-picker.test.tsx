@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -50,14 +53,51 @@ beforeAll(() => {
   }
 });
 
+const failing = () => Promise.reject(new Error('offline'));
+
+const throwing = (): Promise<readonly NativeEmoji[]> => {
+  throw new Error('offline');
+};
+
+const filterEmoji = (emoji: NativeEmoji) => !emoji.keywords.includes('fruit');
+
+function Active() {
+  const active = useActiveEmoji();
+  if (!active) return <output>none</output>;
+  return (
+    <output>
+      {active.kind === 'native'
+        ? `${active.unicode} ${active.emoji.label}`
+        : active.emoji.shortcode}
+    </output>
+  );
+}
+
+function Host({ custom }: { custom: CustomEmoji[] }) {
+  const [recent, setRecent] = useState<string[]>([]);
+  return (
+    <EmojiPicker
+      loadEmoji={loadFixture}
+      customEmoji={custom}
+      recentEmoji={recent}
+      onRecentEmojiChange={setRecent}
+    />
+  );
+}
+
 // The bundled sets are large modules, so loading them is slow on a busy machine.
 describe('EmojiPicker', { timeout: 15_000 }, () => {
+  // The grids are virtualized by default: a tall picker draws every emoji of a test's small sets.
+  beforeEach(() => stubElementSize(304, 4000));
+
   it('UIC-EMOJI-PICKER-1.1 shows the loading state until the emoji load, and a failure', async () => {
-    let resolve: (emoji: readonly NativeEmoji[]) => void = () => {};
-    const pending = new Promise<readonly NativeEmoji[]>((done) => (resolve = done));
+    let resolve!: (emoji: readonly NativeEmoji[]) => void;
+    const pending = new Promise<readonly NativeEmoji[]>((done) => {
+      resolve = done;
+    });
     const loadEmoji = () => pending;
     const { container, unmount } = render(<EmojiPicker loadEmoji={loadEmoji} />);
-    const root = container.querySelector('.ui-emoji-picker') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-emoji-picker'));
     expect(root).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'EMOJI-PICKER', { slots: ['message', 'search'] });
@@ -65,8 +105,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(root).not.toHaveAttribute('data-loading');
     expect(screen.getByRole('grid')).toBeInTheDocument();
     unmount();
-
-    const failing = () => Promise.reject(new Error('offline'));
     const view = render(<EmojiPicker loadEmoji={failing} />);
     expect(await screen.findByText('Emoji could not be loaded.')).toHaveClass(
       'ui-emoji-picker__message',
@@ -75,9 +113,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-1.1 shows the failure for a loader that throws before it answers', async () => {
-    const throwing = (): Promise<readonly NativeEmoji[]> => {
-      throw new Error('offline');
-    };
     render(<EmojiPicker loadEmoji={throwing} />);
     expect(await screen.findByText('Emoji could not be loaded.')).toHaveClass(
       'ui-emoji-picker__message',
@@ -106,17 +141,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
 
   it('UIC-EMOJI-PICKER-1.2 keeps the first category shown when custom and recent tabs arrive', async () => {
     const user = userEvent.setup();
-    function Host({ custom }: { custom: CustomEmoji[] }) {
-      const [recent, setRecent] = useState<string[]>([]);
-      return (
-        <EmojiPicker
-          loadEmoji={loadFixture}
-          customEmoji={custom}
-          recentEmoji={recent}
-          onRecentEmojiChange={setRecent}
-        />
-      );
-    }
     const { rerender } = render(<Host custom={[]} />);
     const grid = await screen.findByRole('grid', { name: 'Smileys & Emotion' });
     const grinning = within(grid).getByRole('row', { name: 'grinning face' });
@@ -160,7 +184,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(container.querySelector('.ui-emoji-picker__categories')).toHaveClass('ui-tabs');
     expect(cells(screen.getByRole('grid', { name: 'Recently used' }))).toEqual(['red apple']);
-    await userEvent.click(tabs[3] as HTMLElement);
+    await userEvent.click(htmlElement(tabs[3]));
     expect(cells(screen.getByRole('grid', { name: 'People & Body' }))).toEqual([
       'waving hand',
       'thumbs up',
@@ -202,7 +226,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     const cell = within(screen.getByRole('grid', { name: 'Recently used' })).getByRole('row', {
       name: 'Happy otter',
     });
-    const image = cell.querySelector('img') as HTMLImageElement;
+    const image = elementOf(cell.querySelector('img'), 'HTMLImageElement');
     expect(image).toHaveAttribute('loading', 'lazy');
     fireEvent.error(image);
     expect(cell.querySelector('img')).toBeNull();
@@ -317,7 +341,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
 
   it('UIC-EMOJI-PICKER-1.5 previews the hovered or focused emoji', async () => {
     const { container } = await renderPicker({ recentEmoji: [':otter:'], customEmoji: [otter] });
-    const preview = container.querySelector('.ui-emoji-picker__preview') as HTMLElement;
+    const preview = htmlElement(container.querySelector('.ui-emoji-picker__preview'));
     expect(preview).toHaveAttribute('aria-hidden', 'true');
     expect(preview).toBeEmptyDOMElement();
     await userEvent.click(screen.getByRole('tab', { name: 'Smileys & Emotion' }));
@@ -342,7 +366,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
         'smileys',
         ...Array.from(
           { length: 40 },
-          (_, index) => `${String.fromCodePoint(0x1f600 + index)}||face ${index}|face_${index}|`,
+          (_, index) => `${String.fromCodePoint(0x1_f6_00 + index)}||face ${index}|face_${index}|`,
         ),
       ].join('\n'),
     );
@@ -375,7 +399,9 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     await userEvent.clear(search);
     await userEvent.type(search, 'zzz');
     expect(container.querySelector('.ui-emoji-picker__message')).toHaveTextContent('No results');
-    await userEvent.click(container.querySelector('.ui-emoji-picker__search-clear') as Element);
+    await userEvent.click(
+      elementOf(container.querySelector('.ui-emoji-picker__search-clear'), 'Element'),
+    );
     expect(search).toHaveValue('');
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     expectHooksMatchSpec(container, 'EMOJI-PICKER', {
@@ -434,7 +460,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   it('UIC-EMOJI-PICKER-2.1 chooses nothing on Enter while the emoji load or failed to', async () => {
     const onSelect = vi.fn();
     const onRecentEmojiChange = vi.fn();
-    let finish: (data: NativeEmoji[]) => void = () => {};
+    let finish!: (data: NativeEmoji[]) => void;
     const pending = () =>
       new Promise<NativeEmoji[]>((resolve) => {
         finish = resolve;
@@ -546,6 +572,21 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     ]);
   });
 
+  it.each([[true], [false]])(
+    'UIC-EMOJI-PICKER-2.4 redraws only the cells drawn now for a new skin tone (virtualized %s)',
+    async (virtualized) => {
+      const user = userEvent.setup();
+      render(<EmojiPicker loadEmoji={loadFixture} virtualized={virtualized} />);
+      const cells = await screen.findAllByRole('gridcell');
+      const counts = await countCommits(() =>
+        user.click(screen.getByRole('radio', { name: 'Dark' })),
+      );
+      // React Aria keeps the grid's collection: no cell is built again, each drawn emoji redraws.
+      expect(counts.drawn.GridListItem).toBeUndefined();
+      expect(counts.drawn.EmojiCellContent).toBe(cells.length);
+    },
+  );
+
   it('UIC-EMOJI-PICKER-2.4 chooses a skin tone, controlled or not, and can hide the choice', async () => {
     const onSkinToneChange = vi.fn();
     const { container, rerender } = await renderPicker({
@@ -564,7 +605,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     ]);
     expect(radios[0]).toBeChecked();
     expect(group.querySelectorAll('.ui-emoji-picker__skin-tone')[2]).toHaveTextContent('✋🏼');
-    await userEvent.click(radios[1] as HTMLElement);
+    await userEvent.click(htmlElement(radios[1]));
     expect(onSkinToneChange).toHaveBeenCalledWith('light');
     expect(screen.getByRole('row', { name: 'waving hand' })).toHaveTextContent('👋🏻');
     expectHooksMatchSpec(container, 'EMOJI-PICKER', { slots: ['skin-tones', 'skin-tone'] });
@@ -654,7 +695,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
       id: 'picker-1',
       'data-testid': 'probe',
     });
-    const root = container.querySelector('.ui-emoji-picker') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-emoji-picker'));
     expect(root).toHaveClass('ui-emoji-picker', 'caller');
     expect(root).toHaveAttribute('id', 'picker-1');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -691,7 +732,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-5.4 leaves filtered emoji out of the categories, search and recent emoji', async () => {
-    const filterEmoji = (emoji: NativeEmoji) => !emoji.keywords.includes('fruit');
     await renderPicker({ filterEmoji, recentEmoji: ['🍎', '😀'], customEmoji: [parrot] });
     expect(cells(screen.getByRole('grid', { name: 'Recently used' }))).toEqual(['grinning face']);
     expect(screen.queryByRole('tab', { name: 'Food & Drink' })).not.toBeInTheDocument();
@@ -712,7 +752,7 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
       </EmojiPicker>,
     );
     await screen.findByRole('grid');
-    const root = container.querySelector('.ui-emoji-picker') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-emoji-picker'));
     const parts = Array.from(root.querySelectorAll(':scope > [class*="ui-emoji-picker__"]'));
     expect(parts[0]).toHaveClass('ui-emoji-picker__skin-tones', 'tones');
     expect(parts[0]).toHaveAttribute('data-part', 'tones');
@@ -749,17 +789,6 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
   });
 
   it('UIC-EMOJI-PICKER-6.2 reports the active emoji to a part of the caller', async () => {
-    function Active() {
-      const active = useActiveEmoji();
-      if (!active) return <output>none</output>;
-      return (
-        <output>
-          {active.kind === 'native'
-            ? `${active.unicode} ${active.emoji.label}`
-            : active.emoji.shortcode}
-        </output>
-      );
-    }
     render(
       <EmojiPicker loadEmoji={loadFixture} recentEmoji={['👋']} skinTone="dark">
         <EmojiPickerBody />

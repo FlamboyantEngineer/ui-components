@@ -31,18 +31,15 @@ function sideOf(hunks: LineDiffHunk[], side: 'old' | 'new'): string[] {
 
 function textOf(hunks: WordDiffHunk[], side: 'old' | 'new'): string {
   const skipped = side === 'old' ? 'insert' : 'delete';
-  return hunks
-    .filter((hunk) => hunk.kind !== skipped)
-    .map((hunk) => hunk.text)
-    .join('');
+  return hunks.flatMap((hunk) => (hunk.kind !== skipped ? [hunk.text] : [])).join('');
 }
 
 /** A small deterministic pseudo-random generator, so the property checks are repeatable. */
 function createRandom(seed: number) {
   let state = seed;
   return () => {
-    state = (state * 1103515245 + 12345) % 2147483648;
-    return state / 2147483648;
+    state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return state / 2_147_483_648;
   };
 }
 
@@ -108,7 +105,7 @@ describe('diffLines', () => {
   });
 
   it('UIC-DIFF-1.3 stays fast on long texts with scattered changes', () => {
-    const oldLines = Array.from({ length: 20000 }, (_, index) => `Line ${index}`);
+    const oldLines = Array.from({ length: 20_000 }, (_, index) => `Line ${index}`);
     const newLines = oldLines.map((line, index) => (index % 1000 === 0 ? `${line} edited` : line));
     const started = performance.now();
     const hunks = diffLines(oldLines.join('\n'), newLines.join('\n'));
@@ -116,9 +113,9 @@ describe('diffLines', () => {
     expect(hunks.filter((hunk) => hunk.kind === 'insert')).toHaveLength(20);
     expect(hunks.at(-1)).toEqual({
       kind: 'equal',
-      lines: oldLines.slice(19001),
-      oldStart: 19002,
-      newStart: 19002,
+      lines: oldLines.slice(19_001),
+      oldStart: 19_002,
+      newStart: 19_002,
     });
     const unrelated = diffLines(
       Array.from({ length: 3000 }, (_, index) => `old ${index}`).join('\n'),

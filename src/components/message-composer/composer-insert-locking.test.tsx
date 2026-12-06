@@ -13,6 +13,11 @@ function Probe({ onValue }: { onValue: (value: ComposerControlsValue) => void })
   return null;
 }
 
+/** The text a plain composer's text area holds, or a rich composer's editable shows. */
+function shownText(box: HTMLElement): string {
+  return box instanceof HTMLTextAreaElement ? box.value : (box.textContent ?? '');
+}
+
 describe('Composer insertion while disabled', () => {
   it.each([
     ['plain', MessageComposer],
@@ -42,14 +47,15 @@ describe('Composer insertion while disabled', () => {
       );
       act(() => {
         controls?.insertText('🙂');
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
         controls?.insertPill({ kind: 'mention', label: 'Ana', id: 'ana' } as never);
       });
-      expect(box.textContent || (box as HTMLTextAreaElement).value || '').toBe('');
+      expect(shownText(box)).toBe('');
       rerender(<Composer aria-label="Message" onSubmit={() => undefined} startControls={probe} />);
       act(() => {
         controls?.insertText('🙂');
       });
-      expect(box.textContent || (box as HTMLTextAreaElement).value).toBe('🙂');
+      expect(shownText(box)).toBe('🙂');
     },
   );
 });

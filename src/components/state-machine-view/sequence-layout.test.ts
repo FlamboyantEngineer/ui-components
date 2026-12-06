@@ -181,7 +181,7 @@ describe('sequence geometry', () => {
     expect(route.arrow).not.toContain('Z');
     expect(flat.stateGap).toBe(5);
     expect(
-      layout([], { geometry: { lanePitch: NaN, rowSpacer: -1, stateGap: Infinity } }),
+      layout([], { geometry: { lanePitch: Number.NaN, rowSpacer: -1, stateGap: Infinity } }),
     ).toMatchObject({ lanePitch: 26, rowSpacer: 15, stateGap: 0 });
   });
 

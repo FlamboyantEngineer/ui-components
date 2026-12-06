@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { containsComposed, getComposedActiveElement, isFocused } from './focus-target.js';
-import { isElement } from './is-element.js';
+import { isElement, isShadowRoot } from './is-element.js';
 
 /** Finds the element a focus request moves focus to, once the edit that asked for it has rendered. */
 type FocusRequestTarget = () => HTMLElement | null | undefined;
@@ -22,7 +22,8 @@ function findCollection(element: Element | null): Element | null {
   while (current) {
     const found = current.closest(collectionSelector);
     if (found) return found;
-    current = (current.getRootNode() as Partial<ShadowRoot>).host ?? null;
+    const root = current.getRootNode();
+    current = isShadowRoot(root) ? root.host : null;
   }
   return null;
 }

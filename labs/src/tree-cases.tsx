@@ -11,11 +11,11 @@ interface Place {
   children?: Place[];
 }
 
-const place = (id: string, name: string, children?: Place[]): Place => ({
-  id,
-  name,
-  ...(children ? { children } : {}),
-});
+function place(id: string, name: string, children?: Place[]): Place {
+  const made: Place = { id, name };
+  if (children) made.children = children;
+  return made;
+}
 
 const ATLAS: Place[] = [
   place('europe', 'Europe', [
@@ -213,7 +213,9 @@ export function LoadingTree() {
     }
     if (region.id === 'east') {
       setEastRequests((count) => count + 1);
-      await new Promise<void>((resolve) => waiting.current.push(resolve));
+      await new Promise<void>((resolve) => {
+        waiting.current.push(resolve);
+      });
     }
     const children = towns(region);
     setRegions((current) =>
@@ -255,11 +257,12 @@ export function LoadingTree() {
 }
 
 function renamePlace(entries: readonly Place[], id: Key, newName: string): Place[] {
-  return entries.map((entry) => ({
-    ...entry,
-    ...(entry.id === id ? { name: newName } : {}),
-    ...(entry.children ? { children: renamePlace(entry.children, id, newName) } : {}),
-  }));
+  return entries.map((entry) => {
+    const renamed: Place = { ...entry };
+    if (entry.id === id) renamed.name = newName;
+    if (entry.children) renamed.children = renamePlace(entry.children, id, newName);
+    return renamed;
+  });
 }
 
 /** F2 renames a row in place; continents keep their names. */

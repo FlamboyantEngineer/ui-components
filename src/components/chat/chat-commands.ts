@@ -44,17 +44,17 @@ function toReplyCommands(
   if ((message.status ?? 'complete') !== 'complete') return {};
   const text = readMessageText(message);
   const isAssistant = context.participants.get(message.authorId ?? '')?.kind === 'assistant';
-  const canRate = feedback !== undefined && isAssistant;
-  return {
-    ...(copy && text ? { copyText: text, onCopy: () => copy(id) } : {}),
-    ...(canRate
-      ? {
-          feedback: message.feedback,
-          feedbackReasons: context.feedbackReasons,
-          onFeedback: (rating: ChatFeedback) => feedback(id, rating),
-        }
-      : {}),
-  };
+  const commands: ChatMessageCommandProps = {};
+  if (copy && text) {
+    commands.copyText = text;
+    commands.onCopy = () => copy(id);
+  }
+  if (feedback !== undefined && isAssistant) {
+    commands.feedback = message.feedback;
+    commands.feedbackReasons = context.feedbackReasons;
+    commands.onFeedback = (rating: ChatFeedback) => feedback(id, rating);
+  }
+  return commands;
 }
 
 /** Reply and React on any message, Edit and Delete on the reader's own: in chats between people. */
@@ -65,18 +65,17 @@ function toPeopleCommands(
   const { reply, react, edit, delete: remove } = context.handlers;
   const id = message.id;
   const isOwn = message.authorId === context.currentUserId;
-  const canEdit = edit !== undefined && isOwnText(message, context.currentUserId);
-  return {
-    ...(reply ? { onReply: () => reply(id) } : {}),
-    ...(react
-      ? {
-          onReact: (emoji: string) =>
-            react(id, emoji, !isReactedWith(message, emoji, context.currentUserId)),
-        }
-      : {}),
-    ...(canEdit ? { onEdit: () => edit(id) } : {}),
-    ...(remove && isOwn ? { onDelete: () => remove(id) } : {}),
-  };
+  const commands: ChatMessageCommandProps = {};
+  if (reply) commands.onReply = () => reply(id);
+  if (react) {
+    commands.onReact = (emoji: string) =>
+      react(id, emoji, !isReactedWith(message, emoji, context.currentUserId));
+  }
+  if (edit !== undefined && isOwnText(message, context.currentUserId)) {
+    commands.onEdit = () => edit(id);
+  }
+  if (remove && isOwn) commands.onDelete = () => remove(id);
+  return commands;
 }
 
 /** Reply, quoting a finished message that has text: in chats with an assistant. */

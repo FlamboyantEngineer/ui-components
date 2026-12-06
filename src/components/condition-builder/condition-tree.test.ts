@@ -35,13 +35,17 @@ const tree: ConditionGroup = {
 const ids = (group: ConditionGroup): unknown[] =>
   group.rules.map((node) => (node.type === 'group' ? [node.id, ids(node)] : node.id));
 
+const getValue = (record: { due: string }) => record.due;
+
 describe('condition tree', () => {
   it('UIC-CONDITION-BUILDER-1.1 finds and replaces nodes at any depth', () => {
-    expect(findConditionNode(tree, 'c')).toBe((tree.rules[1] as ConditionGroup).rules[1]);
+    const inner = tree.rules[1];
+    if (inner?.type !== 'group') throw new Error('The second node is a group.');
+    expect(findConditionNode(tree, 'c')).toBe(inner.rules[1]);
     expect(findConditionNode(tree, 'root')).toBe(tree);
     expect(findConditionNode(tree, 'missing')).toBeUndefined();
     const next = replaceConditionNode(tree, 'c', rule('c', 9));
-    expect((findConditionNode(next, 'c') as ConditionRule).value).toBe(9);
+    expect(findConditionNode(next, 'c')).toMatchObject({ type: 'rule', value: 9 });
     expect(next.rules[0]).toBe(tree.rules[0]);
     expect(replaceConditionNode(tree, 'root', { ...tree, combinator: 'or' }).combinator).toBe('or');
   });
@@ -94,10 +98,11 @@ describe('condition tree', () => {
     };
     const options = {
       fields,
-      getValue: (book: (typeof books)[number], id: string) => book[id as keyof typeof book],
+      getValue: (book: (typeof books)[number], id: string) =>
+        new Map<string, string | number>(Object.entries(book)).get(id),
     };
     const titles = (group: ConditionGroup) =>
-      books.filter((book) => matchesConditionGroup(book, group, options)).map((book) => book.title);
+      books.flatMap((book) => (matchesConditionGroup(book, group, options) ? [book.title] : []));
     expect(titles(query)).toEqual(['Long history', 'Long travel']);
     expect(titles({ ...query, combinator: 'or' })).toEqual([
       'Short history',
@@ -118,6 +123,7 @@ describe('condition tree', () => {
       {
         get(target, property, receiver) {
           reads(property);
+          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
           return Reflect.get(target, property, receiver) as unknown;
         },
       },
@@ -145,12 +151,12 @@ describe('condition tree', () => {
       { title: 'Long travel', pages: 480, genre: 'travel' },
       { title: 'Short history', pages: 120, genre: 'history' },
     ];
-    const getValue = vi.fn(
-      (book: (typeof books)[number], id: string) => book[id as keyof typeof book],
+    const getValue = vi.fn((book: (typeof books)[number], id: string) =>
+      new Map<string, string | number>(Object.entries(book)).get(id),
     );
     const matches = createConditionMatcher({ group, fields, getValue });
     reads.mockClear();
-    expect(books.filter(matches).map((book) => book.title)).toEqual(['Long history']);
+    expect(books.flatMap((book) => (matches(book) ? [book.title] : []))).toEqual(['Long history']);
     expect(reads).not.toHaveBeenCalled();
     expect(new Set(getValue.mock.calls.map(([, id]) => id))).toEqual(new Set(['pages', 'genre']));
     const options = { fields, getValue };
@@ -159,5 +165,20 @@ describe('condition tree', () => {
     );
     const none = createConditionMatcher({ group: { ...group, rules: [] }, fields, getValue });
     expect(books.every(none)).toBe(true);
+  });
+
+  it('UIC-CONDITION-BUILDER-2.2 reads days in the given time zone', () => {
+    const group: ConditionGroup = {
+      type: 'group',
+      id: 'root',
+      combinator: 'and',
+      rules: [{ type: 'rule', id: 'day', field: 'due', operator: 'equals', value: '2024-03-03' }],
+    };
+    const fields: FilterField[] = [{ id: 'due', label: 'Due', type: 'date' }];
+    const late = { due: '2024-03-02T23:30:00Z' };
+    expect(createConditionMatcher({ group, fields, getValue, timeZone: 'Asia/Tokyo' })(late)).toBe(
+      true,
+    );
+    expect(matchesConditionGroup(late, group, { fields, getValue, timeZone: 'UTC' })).toBe(false);
   });
 });

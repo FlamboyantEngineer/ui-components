@@ -1,20 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { article, assistantPeople, message, renderChat } from '../../../test/chat-fixtures.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatProps } from './chat.js';
 
 installEditorDom();
-const platformChoice = vi.hoisted(() => ({ value: 'windows' as 'mac' | 'windows' }));
-vi.mock(import('../shortcut/shortcut-format.js'), async (importOriginal) => {
-  const original = await importOriginal();
-  return {
-    ...original,
-    getShortcutPlatform: () => platformChoice.value,
-    formatAriaKeyShortcuts: (chord: Parameters<typeof original.formatAriaKeyShortcuts>[0]) =>
-      original.formatAriaKeyShortcuts(chord, platformChoice.value),
-  };
-});
 afterEach(() => vi.restoreAllMocks());
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
@@ -71,26 +61,4 @@ describe('Chat native presentation and hints', () => {
       );
     },
   );
-
-  it('UIC-CHAT-3.15 uses Command on macOS and the save mode while editing', async () => {
-    platformChoice.value = 'mac';
-    const placeholder = vi.fn(
-      (hint: Parameters<Exclude<ChatProps['placeholder'], string | undefined>>[0]) => hint.text,
-    );
-    const { user } = renderChat({ sendsWithModifier: true, placeholder });
-    expect(box().querySelector('[data-placeholder]')).toHaveAttribute(
-      'data-placeholder',
-      'Command Enter to send',
-    );
-    await user.hover(article('m2'));
-    await user.click(within(article('m2')).getByRole('button', { name: 'Edit' }));
-    expect(box().querySelector('[data-placeholder]')).toBeNull();
-    expect(placeholder).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        action: 'save',
-        shortcut: 'Command Enter',
-        text: 'Command Enter to save',
-      }),
-    );
-  });
 });

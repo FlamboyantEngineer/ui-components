@@ -145,7 +145,7 @@ interface GroupLevel {
 }
 
 function encodeGroupPart(value: string): string {
-  return value.replace(/[%/=:]/g, encodeURIComponent);
+  return value.replaceAll(/[%/=:]/g, encodeURIComponent);
 }
 
 /** The kinds of group value that never share a group, in the order equal-looking groups follow. */
@@ -156,7 +156,8 @@ type GroupValueKind = (typeof groupValueKinds)[number];
 function getGroupValueKind(value: TableCellValue): GroupValueKind {
   if (isEmptyCellValue(value)) return 'empty';
   if (isDate(value)) return 'date';
-  return typeof value as 'string' | 'number' | 'boolean';
+  if (typeof value === 'string') return 'string';
+  return typeof value === 'number' ? 'number' : 'boolean';
 }
 
 interface GroupBucket<T> {

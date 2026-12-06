@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Combobox, type ComboboxLoader, type ComboboxOption } from './combobox.js';
@@ -25,7 +26,7 @@ function optionLabels() {
 
 /** Replaces the input's text in one input event, as a paste over a selection does. */
 async function setText(user: UserEvent, text: string) {
-  const field = input() as HTMLInputElement;
+  const field = elementOf(input(), 'HTMLInputElement');
   field.setSelectionRange(0, field.value.length);
   if (text === '') await user.clear(field);
   else await user.paste(text);
@@ -240,7 +241,7 @@ describe('Combobox remote search', () => {
       },
     );
     const user = userEvent.setup();
-    let releasePage: () => void = () => {};
+    let releasePage!: () => void;
     const loadItems = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
       if (cursor === undefined) return { items: cities.slice(0, 2), cursor: 'page-2' };
       await new Promise<void>((resolve) => {

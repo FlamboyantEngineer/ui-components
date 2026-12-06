@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boxRect } from '../../../test/rects.js';
 import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { getCompletionOptionId } from './completion-option-id.js';
@@ -41,6 +42,15 @@ function Harness({ activeKey, outer }: { activeKey: string; outer: boolean }) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const tree = (activeKey: string) => (
+  <>
+    <div id="cities" role="listbox" aria-label="Decoy" />
+    <ShadowHost name="completions">
+      <Harness activeKey={activeKey} outer={false} />
+    </ShadowHost>
+  </>
+);
+
 describe('useActiveCompletion', () => {
   it.each(['listbox', 'popover'] as const)(
     'UIC-COMPLETION-LIST-1.2 scrolls only the latest option within its %s scroll owner',
@@ -61,17 +71,17 @@ describe('useActiveCompletion', () => {
         scrollHeight: { value: 400 },
       });
       container.scrollTop = 50;
-      container.getBoundingClientRect = () => ({ top: 0, bottom: 100 }) as DOMRect;
+      container.getBoundingClientRect = () => boxRect({ top: 0, bottom: 100 });
       const first = screen.getByRole('option', { name: 'Amsterdam' });
       const last = screen.getByRole('option', { name: 'Zurich' });
       first.getBoundingClientRect = () =>
-        ({ top: -container.scrollTop, bottom: 20 - container.scrollTop, height: 20 }) as DOMRect;
+        boxRect({ top: -container.scrollTop, bottom: 20 - container.scrollTop, height: 20 });
       last.getBoundingClientRect = () =>
-        ({
+        boxRect({
           top: 280 - container.scrollTop,
           bottom: 300 - container.scrollTop,
           height: 20,
-        }) as DOMRect;
+        });
       rerender(<Harness activeKey="last" outer={outer} />);
       act(() => frames[0]?.(0));
       expect(container.scrollTop).toBe(50);
@@ -89,21 +99,13 @@ describe('useActiveCompletion', () => {
       return frames.length;
     });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
-    const tree = (activeKey: string) => (
-      <>
-        <div id="cities" role="listbox" aria-label="Decoy" />
-        <ShadowHost name="completions">
-          <Harness activeKey={activeKey} outer={false} />
-        </ShadowHost>
-      </>
-    );
     const { rerender } = render(tree('first'));
     const list = inShadow('completions').getByRole('listbox', { name: 'Cities' });
     Object.defineProperties(list, { clientHeight: { value: 100 }, scrollHeight: { value: 400 } });
-    list.getBoundingClientRect = () => ({ top: 0, bottom: 100 }) as DOMRect;
+    list.getBoundingClientRect = () => boxRect({ top: 0, bottom: 100 });
     const last = inShadow('completions').getByRole('option', { name: 'Zurich' });
     last.getBoundingClientRect = () =>
-      ({ top: 280 - list.scrollTop, bottom: 300 - list.scrollTop, height: 20 }) as DOMRect;
+      boxRect({ top: 280 - list.scrollTop, bottom: 300 - list.scrollTop, height: 20 });
     rerender(tree('last'));
     act(() => frames.at(-1)?.(0));
     expect(list.scrollTop).toBe(200);

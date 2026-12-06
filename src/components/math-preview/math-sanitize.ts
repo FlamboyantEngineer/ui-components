@@ -1,3 +1,5 @@
+import { isElement } from '../../utils/is-element.js';
+import type { MarkupAttributes } from '../../utils/markup.js';
 // The MathML allow-list, without React: MathML Core elements and their presentation attributes
 // are kept; everything else, links, styles, scripts and event handlers included, is dropped with its
 // content. Text stays text (specs/MATH-PREVIEW.md, UIC-MATH-PREVIEW-1.4 and 3.1).
@@ -81,8 +83,8 @@ const attributes = new Set([
 const colorValue = /^(#[\da-f]{3,8}|[a-z]+)$/i;
 
 /** The allowed presentation attributes of a MathML element, by lower-case name. */
-export function readMathAttributes(element: Element): Record<string, string> {
-  const props: Record<string, string> = {};
+export function readMathAttributes(element: Element): MarkupAttributes {
+  const props: MarkupAttributes = {};
   for (const { name, value } of element.attributes) {
     const lower = name.toLowerCase();
     if (!attributes.has(lower)) continue;
@@ -102,15 +104,15 @@ export function isMathElement(name: string): boolean {
 /** The `<math>` elements of markup parsed as an inert HTML document, or none without a parser. */
 export function parseMathElements(markup: string, ownerDocument?: Document): Element[] {
   const Parser = ownerDocument?.defaultView?.DOMParser ?? globalThis.DOMParser;
-  if (typeof Parser === 'undefined') return [];
+  if (Parser === undefined) return [];
   const parsed = new Parser().parseFromString(markup, 'text/html');
   return [...parsed.body.querySelectorAll('math')];
 }
 
 function copyAllowed(node: Node, ownerDocument: Document): Node | null {
   if (node.nodeType === 3) return ownerDocument.createTextNode(node.textContent ?? '');
-  if (node.nodeType !== 1) return null;
-  const source = node as Element;
+  if (!isElement(node)) return null;
+  const source = node;
   if (!elements.has(source.localName)) return null;
   const copy = ownerDocument.createElementNS(mathNamespace, source.localName);
   for (const [name, value] of Object.entries(readMathAttributes(source))) {
@@ -130,5 +132,6 @@ function copyAllowed(node: Node, ownerDocument: Document): Node | null {
 export function sanitizeMathMarkup(markup: string, ownerDocument: Document): Element | null {
   const [math] = parseMathElements(markup, ownerDocument);
   if (math === undefined) return null;
-  return copyAllowed(math, ownerDocument) as Element;
+  const copy = copyAllowed(math, ownerDocument);
+  return copy && isElement(copy) ? copy : null;
 }

@@ -53,10 +53,13 @@ test.describe('QR Code lab', () => {
   }) => {
     await lab.open('qr-code', { theme: 'dark' });
     const code = page.locator('[data-lab-code="editable"]');
-    const colors = await code.evaluate((element) => ({
-      ground: getComputedStyle(element).backgroundColor,
-      modules: getComputedStyle(element.querySelector('path') as Element).fill,
-    }));
+    const colors = {
+      ground: await code.evaluate((element) => getComputedStyle(element).backgroundColor),
+      modules: await code
+        .locator('path')
+        .first()
+        .evaluate((path) => getComputedStyle(path).fill),
+    };
     // Readers expect dark modules on a light ground, whatever the theme.
     expect(colors).toEqual({ ground: 'rgb(255, 255, 255)', modules: 'rgb(0, 0, 0)' });
     await lab.expectAccessible();

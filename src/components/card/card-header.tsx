@@ -17,6 +17,7 @@ import {
   type CardMore,
   MoreControl,
   type MovableRegion,
+  movableRegions,
   useMoreEscape,
   useRegions,
 } from './card-more.js';
@@ -241,7 +242,7 @@ function DefaultCardHeader(props: ManagedCardHeaderProps) {
     toggle: toggle !== null,
     heading: false,
   };
-  const present = (Object.keys(has) as MovableRegion[]).filter((region) => has[region]);
+  const present = movableRegions.filter((region) => has[region]);
   const hasHeading = !isEmptyNode(title) || has.description || has.meta;
   const hasSelection = !isEmptyNode(props.selection);
   if (!hasHeading && !hasSelection && present.length === 0 && !props.movedSummaryId) return null;

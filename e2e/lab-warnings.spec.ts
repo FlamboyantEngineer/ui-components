@@ -1,11 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
-import { listLabSources } from '../scripts/lib/labs.mjs';
 import { formatLabUrl, waitForLab } from './fixtures.js';
 
 /**
@@ -14,20 +12,20 @@ import { formatLabUrl, waitForLab } from './fixtures.js';
  */
 const knownMessages: readonly { lab?: string; message: RegExp; until: string }[] = [
   {
-    message: /Draggable items in a (GridList|Table|Tree) must contain a <Button slot="drag">/,
-    until: 'GRID-3: draggable rows without a drag button',
-  },
-  {
-    lab: 'chart',
-    message: /Encountered two children with the same key/,
-    until: 'CHART-2: duplicate infinite axis ticks',
+    lab: 'table',
+    message: /Draggable items in a Table must contain a <Button slot="drag">/,
+    until: 'the grouped reorder table: its group header rows and a fixed row with a hidden handle',
   },
 ];
 
 /** What the browser or a third-party engine logs, not React or React Aria. */
 const foreignMessages = [/^Failed to load resource/, /^Warning: Indexing all PDF objects/];
 
-const labs = (listLabSources() as string[]).filter((name) => !name.startsWith('zz-'));
+// Every lab source (`labs/src/<name>.lab.tsx`), as the lab build lists them.
+const labs = readdirSync('labs/src')
+  .filter((file) => file.endsWith('.lab.tsx') && !file.startsWith('zz-'))
+  .map((file) => file.slice(0, -'.lab.tsx'.length))
+  .sort();
 
 /**
  * Labs whose development build takes over a second per Tab on CI: each move between the table lab's

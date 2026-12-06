@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { TransferList, type TransferListItem } from './transfer-list.js';
 
 const cities: TransferListItem[] = [
@@ -40,6 +41,8 @@ function Controlled({ onChange }: { onChange?: (value: Key[]) => void }) {
     />
   );
 }
+
+const row = (name: string) => within(side('Available')).getByRole('row', { name });
 
 describe('TransferList', () => {
   it('UIC-TRANSFER-LIST-2.5 keeps iterator-disabled items in place after the options change', async () => {
@@ -172,7 +175,6 @@ describe('TransferList', () => {
           virtualized={virtualized}
         />,
       );
-      const row = (name: string) => within(side('Available')).getByRole('row', { name });
       const filter = screen.getByRole('searchbox', { name: 'Filter available' });
       await user.type(filter, 'al');
       await user.click(row('Alder'));
@@ -188,10 +190,11 @@ describe('TransferList', () => {
     },
   );
 
-  it("UIC-TRANSFER-LIST-1.3 describes each side's list by its count", () => {
+  it("UIC-TRANSFER-LIST-1.3 describes each side's list by its count", async () => {
     render(<TransferList aria-label="Cities" items={cities} defaultValue={['oslo']} />);
-    expect(side('Available')).toHaveAccessibleDescription('4 items');
-    expect(side('Chosen')).toHaveAccessibleDescription('1 item');
+    // The test window has touch events, so React Aria adds its long-press hint after the count.
+    await waitFor(() => expect(side('Available')).toHaveAccessibleDescription(/^4 items\b/));
+    expect(side('Chosen')).toHaveAccessibleDescription(/^1 item\b/);
   });
 
   it("UIC-TRANSFER-LIST-2.1 redraws no row of one side when the other side's selection changes", async () => {
@@ -401,7 +404,7 @@ describe('TransferList', () => {
         id: index,
         label: `Item ${index}`,
       }));
-      const onChange = vi.fn();
+      const onChange = vi.fn<(value: Key[]) => void>();
       try {
         const { container } = render(
           <TransferList
@@ -416,12 +419,14 @@ describe('TransferList', () => {
         expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
         const shown = within(side('Available')).getAllByRole('row');
         expect(shown.length).toBeLessThan(40);
-        expect(side('Available')).toHaveAccessibleDescription('1,999 items');
+        await waitFor(() =>
+          expect(side('Available')).toHaveAccessibleDescription(/^1,999 items\b/),
+        );
         await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
-        const value = onChange.mock.lastCall?.[0] as Key[];
+        const value = requireDefined(onChange.mock.lastCall)[0];
         expect(value).toHaveLength(2000);
         expect(value.slice(0, 2)).toEqual([1999, 0]);
-        expect(side('Chosen')).toHaveAccessibleDescription('2,000 items, 1,999 selected');
+        expect(side('Chosen')).toHaveAccessibleDescription(/^2,000 items, 1,999 selected\b/);
         expect(within(side('Chosen')).getAllByRole('row').length).toBeLessThan(40);
       } finally {
         for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);

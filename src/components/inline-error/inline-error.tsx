@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, NativeProps, RefProps, Tone } from '../../core/props.js';
+import type { BaseProps, CallbackResult, NativeProps, RefProps, Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import { Button } from '../button/button.js';
@@ -22,9 +22,9 @@ export interface InlineErrorAction {
   /** A glyph before the label. None by default. */
   icon?: IconSource;
   /** Runs the action. When it returns a promise, the link is pending until it settles. */
-  onAction: () => void | Promise<unknown>;
+  onAction: () => CallbackResult;
   /** Receives a rejected action's error. Without it the rejection is rethrown. */
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
   /** Refuse the action while it cannot run. */
   isDisabled?: boolean | undefined;
 }
@@ -34,9 +34,9 @@ export interface InlineErrorProps
   /** The failure or validation message: text, a paragraph or a list. */
   children: ReactNode;
   /** Draws a Retry link after the message. When it returns a promise, the link is pending until it settles. */
-  onRetry?: (() => void | Promise<unknown>) | undefined;
+  onRetry?: (() => CallbackResult) | undefined;
   /** Receives a rejected retry's error. Without it the rejection is rethrown. */
-  onRetryError?: ((error: unknown) => void) | undefined;
+  onRetryError?: ((cause: unknown) => void) | undefined;
   /** The Retry link's label. Defaults to the provider's `retry` string. */
   retryLabel?: string | undefined;
   /** A glyph before the Retry link's label. None by default. */

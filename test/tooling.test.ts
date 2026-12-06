@@ -8,8 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { ESLint, type Linter } from 'eslint';
 import { resolveConfig } from 'prettier';
 import { afterEach, describe, expect, it } from 'vitest';
-// @ts-expect-error The tooling is plain JavaScript modules without declarations.
 import { createBaseConfig } from '../tooling/eslint.mjs';
+import { readManifest } from './manifest.js';
 
 const repository = process.cwd();
 const bin = join(repository, 'tooling', 'bin.mjs');
@@ -37,15 +37,12 @@ afterEach(() => {
 
 describe('shared tooling', () => {
   it('UIC-TOOLING-1.1 ships the tooling folder and exports its configuration', () => {
-    const manifest = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')) as {
-      exports: Record<string, unknown>;
-      files: string[];
-      bin: Record<string, string>;
-    };
+    const manifest = readManifest(join(repository, 'package.json'));
     expect(manifest.files).toContain('tooling');
     expect(manifest.exports['./tooling/eslint']).toBe('./tooling/eslint.mjs');
     expect(manifest.exports['./tooling/prettier']).toBe('./tooling/prettier.json');
-    expect(manifest.bin['ui-components-tooling']).toBe('tooling/bin.mjs');
+    expect(manifest.exports['./tooling/oxlint']).toBe('./tooling/oxlint.mjs');
+    expect(manifest.bin?.['ui-components-tooling']).toBe('tooling/bin.mjs');
   });
 
   it('UIC-TOOLING-1.1 keeps library source and tooling apart', () => {
@@ -103,20 +100,26 @@ describe('shared tooling', () => {
       const result = spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' });
       expect(result.status).toBe(2);
       expect(result.stderr).toContain(
-        'Usage: ui-components-tooling <check-exports | check-references | check-specs | check-structure>',
+        'Usage: ui-components-tooling <check-exports | check-references | check-specs | check-structure | lint-oxlint | mutation-freshness>',
       );
     }
   });
 
   it('UIC-TOOLING-1.3 declares the tools it loads as optional peers', () => {
-    const manifest = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8')) as {
-      peerDependencies: Record<string, string>;
-      peerDependenciesMeta: Record<string, { optional?: boolean }>;
-    };
+    const manifest = readManifest(join(repository, 'package.json'));
     const tools = ['@eslint/js', 'eslint', 'eslint-plugin-simple-import-sort', 'globals'];
-    for (const name of [...tools, 'prettier', 'typescript', 'typescript-eslint']) {
+    const oxlint = ['@cloudflare/oxlint-config', '@oxlint/plugins', 'eslint-plugin-playwright'];
+    for (const name of [
+      ...tools,
+      ...oxlint,
+      'oxlint',
+      'tsrs',
+      'prettier',
+      'typescript',
+      'typescript-eslint',
+    ]) {
       expect(manifest.peerDependencies[name], name).toBeDefined();
-      expect(manifest.peerDependenciesMeta[name]?.optional, name).toBe(true);
+      expect(manifest.peerDependenciesMeta?.[name]?.optional, name).toBe(true);
     }
   });
 
@@ -279,16 +282,16 @@ describe('shared tooling', () => {
 
   it('UIC-TOOLING-3.1 gives every repository the shared rules and lets it allow components', async () => {
     const eslint = new ESLint({ cwd: repository });
-    const source = (await eslint.calculateConfigForFile('src/core/props.ts')) as Linter.Config;
+    const source: Linter.Config = await eslint.calculateConfigForFile('src/core/props.ts');
     expect(source.rules?.['max-lines-per-function']).toEqual([
       2,
       { max: 80, skipBlankLines: true, skipComments: true },
     ]);
     expect(source.rules?.['simple-import-sort/imports']).toEqual([
       2,
-      { groups: [['^\\u0000', '^node:', '^@?\\w', '^']] },
+      { groups: [[String.raw`^\u0000`, '^node:', String.raw`^@?\w`, '^']] },
     ]);
-    const script = (await eslint.calculateConfigForFile('tooling/bin.mjs')) as Linter.Config;
+    const script: Linter.Config = await eslint.calculateConfigForFile('tooling/bin.mjs');
     expect(script.languageOptions?.globals).toHaveProperty('process');
 
     const naming = (components: boolean) => {
@@ -299,16 +302,23 @@ describe('shared tooling', () => {
         sourceFiles: ['src/**/*.ts'],
         nodeFiles: ['scripts/**/*.mjs'],
         components,
-      }) as Linter.Config[];
+      });
       const rule = configs.find((config) => config.name === 'sample/source')?.rules?.[
         '@typescript-eslint/naming-convention'
-      ] as unknown[];
-      return rule.find((option) => (option as { selector?: string }).selector === 'function') as {
-        format: string[];
-      };
+      ];
+      const options: unknown[] = Array.isArray(rule) ? rule : [];
+      return options.find(
+        (option): option is { selector: 'function'; format: string[] } =>
+          typeof option === 'object' &&
+          option !== null &&
+          'selector' in option &&
+          option.selector === 'function' &&
+          'format' in option &&
+          Array.isArray(option.format),
+      );
     };
-    expect(naming(false).format).toEqual(['camelCase']);
-    expect(naming(true).format).toEqual(['camelCase', 'PascalCase']);
+    expect(naming(false)?.format).toEqual(['camelCase']);
+    expect(naming(true)?.format).toEqual(['camelCase', 'PascalCase']);
   });
 
   it('UIC-TOOLING-3.2 resolves the shared Prettier options through the repository file', async () => {

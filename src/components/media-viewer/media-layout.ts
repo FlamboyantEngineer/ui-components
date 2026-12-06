@@ -6,13 +6,13 @@ import { isEditableTarget } from '../../utils/is-editable-target.js';
 type MediaKeyCommand = 'previous' | 'next' | 'zoom-in' | 'zoom-out';
 
 /** Keys that ask the same of a media viewer in either text direction. */
-const fixedKeys: Readonly<Record<string, MediaKeyCommand>> = {
-  PageUp: 'previous',
-  PageDown: 'next',
-  '+': 'zoom-in',
-  '=': 'zoom-in',
-  '-': 'zoom-out',
-};
+const fixedKeys = new Map<string, MediaKeyCommand>([
+  ['PageUp', 'previous'],
+  ['PageDown', 'next'],
+  ['+', 'zoom-in'],
+  ['=', 'zoom-in'],
+  ['-', 'zoom-out'],
+]);
 
 /**
  * The command of a key press: Page Up and Page Down move to the previous or next item, and so do the
@@ -26,7 +26,7 @@ export function resolveMediaKey(
 ): MediaKeyCommand | null {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
   if (isEditableTarget(event.target, '[role="slider"]')) return null;
-  const fixed = fixedKeys[event.key];
+  const fixed = fixedKeys.get(event.key);
   if (fixed) return fixed;
   if (isPanning) return null;
   const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';

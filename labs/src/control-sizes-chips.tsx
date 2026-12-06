@@ -18,7 +18,7 @@ const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[]
 
 /** Badge and TagGroup come in sm, md and lg; xs controls carry sm chips. */
 function chipSize(size: ControlSize) {
-  return size === 'xs' ? 'sm' : (size as 'sm' | 'md' | 'lg');
+  return size === 'xs' ? 'sm' : size;
 }
 
 function ChipSample({ chip, size }: { chip: (typeof chips)[number]; size: ControlSize }) {

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Card } from '../card/card.js';
@@ -18,6 +19,8 @@ function HostHeading({ children }: { children: string }) {
 }
 
 const levels: HeadingLevel[] = [1, 2, 3, 4, 5, 6];
+
+const level = (name: string) => Number(screen.getByRole('heading', { name }).tagName.slice(1));
 
 describe('SectionHeader', () => {
   it('UIC-SECTION-HEADER-1.1 renders the title and description before the actions', () => {
@@ -294,7 +297,6 @@ describe('SectionHeader', () => {
         </Section>
       </Section>,
     );
-    const level = (name: string) => Number(screen.getByRole('heading', { name }).tagName.slice(1));
     expect(level('Garden')).toBe(3);
     expect(level('Orchard')).toBe(4);
     expect(level('Apples')).toBe(5);
@@ -357,7 +359,7 @@ describe('SectionHeader', () => {
       'data-glyph',
       'chevron-down',
     );
-    const panel = container.querySelector('.ui-section__panel') as HTMLElement;
+    const panel = htmlElement(container.querySelector('.ui-section__panel'));
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-controls', panel.id);
     expect(panel.firstElementChild).toHaveClass('ui-stack');

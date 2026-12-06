@@ -33,6 +33,9 @@ function problems(source: string, schema: JsonSchema = recipe) {
   ]);
 }
 
+/** A number inside any depth of one-item lists. */
+type NestedList = number | NestedList[];
+
 describe('JSON Schema subset', () => {
   it('UIC-CODE-EDITOR-13.1 accepts text that follows the schema', () => {
     expect(
@@ -118,7 +121,7 @@ describe('JSON Schema subset', () => {
   it('UIC-CODE-EDITOR-13.1 checks deep schemas and structured values without reserializing each subtree', () => {
     const depth = 20_000;
     let schema: JsonSchema = { type: 'integer', minimum: 1 };
-    let allowed: unknown = 0;
+    let allowed: NestedList = 0;
     for (let index = 0; index < depth; index += 1) {
       schema = { type: 'array', items: schema };
       allowed = [allowed];

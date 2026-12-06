@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys } from '../../../test/menu-fixtures.js';
+import type { Key } from '../../core/props.js';
 import { I18nProvider, type Selection } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { type MenuEntry, MenuItem, MenuSection } from '../menu/menu.js';
@@ -34,7 +35,7 @@ const viewEntries: MenuEntry[] = [
   },
 ];
 
-function Bar({ onAction, ...props }: MenubarProps & { onAction?: (key: unknown) => void }) {
+function Bar({ onAction, ...props }: MenubarProps & { onAction?: (key: Key) => void }) {
   return (
     <>
       <button type="button">Before</button>
@@ -59,6 +60,29 @@ function openMenus() {
 async function focusBar(user: ReturnType<typeof userEvent.setup>) {
   screen.getByRole('button', { name: 'Before' }).focus();
   await user.tab();
+}
+
+function Controlled() {
+  const [modes, setModes] = useState<Selection>(new Set(['light']));
+  return (
+    <>
+      <Menubar aria-label="Editor">
+        <MenubarMenu label="View" items={viewEntries} />
+        <MenubarMenu label="Theme">
+          <MenuSection
+            title="Theme"
+            selectionMode="single"
+            selectedKeys={modes}
+            onSelectionChange={setModes}
+          >
+            <MenuItem id="light">Light</MenuItem>
+            <MenuItem id="dark">Dark</MenuItem>
+          </MenuSection>
+        </MenubarMenu>
+      </Menubar>
+      <output>{Array.from(modes).join(',')}</output>
+    </>
+  );
 }
 
 describe('Menubar', () => {
@@ -440,28 +464,6 @@ describe('Menubar', () => {
 
   it('UIC-MENUBAR-2.5 draws menu content with selection, controlled or not, and keeps the page reachable', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [modes, setModes] = useState<Selection>(new Set(['light']));
-      return (
-        <>
-          <Menubar aria-label="Editor">
-            <MenubarMenu label="View" items={viewEntries} />
-            <MenubarMenu label="Theme">
-              <MenuSection
-                title="Theme"
-                selectionMode="single"
-                selectedKeys={modes}
-                onSelectionChange={setModes}
-              >
-                <MenuItem id="light">Light</MenuItem>
-                <MenuItem id="dark">Dark</MenuItem>
-              </MenuSection>
-            </MenubarMenu>
-          </Menubar>
-          <output>{[...modes].join(',')}</output>
-        </>
-      );
-    }
     render(<Controlled />);
     await user.click(top('View'));
     expect(screen.getByRole('group', { name: 'Panels' })).toBeInTheDocument();

@@ -17,9 +17,9 @@ test.describe('Hover Card lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const card = page.getByRole('dialog', { name: 'About Lisbon' });
     await trigger.hover();

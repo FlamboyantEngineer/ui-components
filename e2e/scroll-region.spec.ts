@@ -69,7 +69,7 @@ test.describe('Scroll Region lab', () => {
     const cell = axisCell(page, 'y', 'overlay');
     const viewport = cell.locator('.ui-scroll-region__viewport');
     const geometry = await metrics(viewport);
-    expect(await viewport.evaluate((node) => (node as HTMLElement).offsetWidth)).toBe(
+    expect(await viewport.evaluate((node: HTMLElement) => node.offsetWidth)).toBe(
       geometry.clientWidth,
     );
     const track = await box(cell.locator('.ui-scroll-region__track'));
@@ -148,7 +148,10 @@ test.describe('Scroll Region lab', () => {
     const thumb = region.locator('.ui-scroll-region__thumb[data-orientation="vertical"]');
     await region.scrollIntoViewIfNeeded();
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const before = await page.evaluate(() => window.scrollY);
     const start = await box(thumb);
@@ -250,10 +253,8 @@ test.describe('Scroll Region lab', () => {
     const header = region.locator('.ui-table__header');
     const vertical = region.getByRole('scrollbar', { name: 'Scroll vertically' });
     const inset = () =>
-      root.evaluate((node) =>
-        Number.parseFloat(
-          (node as HTMLElement).style.getPropertyValue('--ui-scroll-region-header-size'),
-        ),
+      root.evaluate((node: HTMLElement) =>
+        Number.parseFloat(node.style.getPropertyValue('--ui-scroll-region-header-size')),
       );
     let flatHeight = 0;
     for (const grouped of [false, true]) {
@@ -473,15 +474,15 @@ test.describe('Scroll Region lab', () => {
       await expect(root).toHaveAttribute('data-overflow-y-start', 'true');
       await expect
         .poll(() =>
-          root.evaluate((node) =>
-            (node as HTMLElement).style.getPropertyValue('--ui-scroll-region-overflow-y-start'),
+          root.evaluate((node: HTMLElement) =>
+            node.style.getPropertyValue('--ui-scroll-region-overflow-y-start'),
           ),
         )
         .toBe('30px');
       const { scrollHeight, clientHeight } = await metrics(viewport);
       expect(
-        await root.evaluate((node) =>
-          (node as HTMLElement).style.getPropertyValue('--ui-scroll-region-overflow-y-end'),
+        await root.evaluate((node: HTMLElement) =>
+          node.style.getPropertyValue('--ui-scroll-region-overflow-y-end'),
         ),
       ).toBe(`${scrollHeight - clientHeight - 30}px`);
       await viewport.evaluate((node) => {

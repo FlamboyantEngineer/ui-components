@@ -39,6 +39,8 @@ const hooks = createHooks('chat-sources', [
   'site',
   'snippet',
 ]);
+// oxlint-disable-next-line typescript/unbound-method -- slotClass is a closure from createHooks, so it needs no `this`.
+const slotClass = hooks.slotClass;
 
 function SourcesIndicator({ isExpanded }: { isExpanded: boolean }) {
   return <Glyph icon={useExpandGlyph(isExpanded)} className={hooks.slotClass('indicator')} />;
@@ -71,7 +73,7 @@ export function ChatSources({ ref, sources, className, id, ...rest }: ChatSource
             <ol {...hooks.slot('list')} aria-labelledby={labelId}>
               {sources.map((source) => (
                 <li key={source.id} {...hooks.slot('item')}>
-                  <ChatSourceSummary source={source} slotClass={hooks.slotClass} />
+                  <ChatSourceSummary source={source} slotClass={slotClass} />
                 </li>
               ))}
             </ol>

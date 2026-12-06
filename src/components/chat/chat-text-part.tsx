@@ -8,6 +8,7 @@ import { Markdown, type MarkdownNode } from '../markdown/markdown.js';
 import type { MarkdownNodePlace, MarkdownRenderNode } from '../markdown/markdown-place.js';
 import {
   MessageReference,
+  type MessageReferenceData,
   type MessageReferencePresentation,
   type MessageReferenceResolver,
 } from '../message-composer/message-composer.js';
@@ -61,16 +62,15 @@ function toPresentation(
  */
 function TokenPill({ token, getReference, isInteractivePlace = false }: TokenPillProps) {
   const { id, label, recordType } = token;
+  const reference: MessageReferenceData = { id, label };
+  if (recordType !== undefined) reference.recordType = recordType;
   return (
     <span {...hooks.slot('token', { kind: token.kind })}>
       {token.kind === 'reference' ? (
         <MessageReference
           label={label}
 
-          {...toPresentation(
-            getReference?.({ id, label, ...(recordType === undefined ? {} : { recordType }) }),
-            isInteractivePlace,
-          )}
+          {...toPresentation(getReference?.(reference), isInteractivePlace)}
         />
       ) : (
         <TextMatch>{label}</TextMatch>

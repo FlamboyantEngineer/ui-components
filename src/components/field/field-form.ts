@@ -184,6 +184,7 @@ export function useFieldFormBinding(
   }, [label, isBlocking, status, message, onValidityChange]);
 
   // Runs after every commit: the control element can change while the message stays the same.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the control element can change while the message stays the same, so every commit sets the validity.
   useEffect(() => {
     const control = slots.read('control');
     if (!isNative || !isValidatable(control)) return undefined;

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import { PlusGlyph } from '../../core/glyphs.js';
@@ -27,6 +28,8 @@ const fruit: ComboboxItem[] = [
 function input() {
   return screen.getByRole('combobox');
 }
+
+const fruitInput = () => screen.getByRole('combobox', { name: 'Fruit' });
 
 describe('Combobox', () => {
   it('UIC-COMBOBOX-2.4 UIC-COMBOBOX-2.8 keeps numeric and text selections distinct and submits original keys', async () => {
@@ -422,7 +425,6 @@ describe('Combobox', () => {
 
   it('UIC-COMBOBOX-5.5 lets text fields and selects in the list header keep focus', async () => {
     const user = userEvent.setup();
-    const fruitInput = () => screen.getByRole('combobox', { name: 'Fruit' });
     render(
       <Combobox
         label="Fruit"
@@ -529,7 +531,7 @@ describe('Combobox', () => {
     );
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     // React Aria hides the button from assistive technology while the list is open.
-    await user.click(container.querySelector('.ui-combobox__button') as HTMLElement);
+    await user.click(htmlElement(container.querySelector('.ui-combobox__button')));
     expect(onOpenChange).toHaveBeenLastCalledWith(false, { reason: 'dismiss' });
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });

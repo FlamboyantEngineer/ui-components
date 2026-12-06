@@ -116,6 +116,21 @@ test.describe('Number Field lab', () => {
     await expect(german).toHaveValue('2.000,5 km');
   });
 
+  test('UIC-NUMBER-FIELD-1.2 refuses a German 1.5 instead of reading 15', async ({ page, lab }) => {
+    await lab.open('number-field');
+    const german = field(page, 'german');
+    const input = german.getByRole('textbox');
+    await input.fill('1.5');
+    await input.press('Tab');
+    await expect(input).toHaveValue('1.5');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(german.locator('.ui-field__message')).toHaveText('Enter a number.');
+    await input.fill('1,5');
+    await input.press('Enter');
+    await expect(input).toHaveValue('1,5 km');
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   test('UIC-NUMBER-FIELD-1.2 reads a dot typed in French as the decimal comma', async ({
     page,
     lab,
@@ -250,7 +265,10 @@ test.describe('Number Field lab', () => {
     const scrubber = demo.locator('.ui-number-field__scrubber');
     await scrubber.scrollIntoViewIfNeeded();
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     const handle = await scrubber.boundingBox();
     if (!handle) throw new Error('not rendered');

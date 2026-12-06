@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { CallbackResult } from '../../core/props.js';
 import { CommentThread } from './comment-thread.js';
 import { CommentThreadReply, type CommentThreadReplyProps } from './comment-thread-reply.js';
 
@@ -13,16 +15,6 @@ beforeAll(() => {
     Element.prototype.getAnimations = () => [];
   }
 });
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 type ReplyProps = Partial<Pick<CommentThreadReplyProps, 'onEdit' | 'onDelete' | 'renderEditor'>>;
 
@@ -52,6 +44,8 @@ async function startDelete(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByRole('alertdialog', { name: 'Delete comment' });
 }
 
+const renderEditor = () => <input aria-label="Rich edit" />;
+
 describe('CommentThreadReply permissions', () => {
   it('UIC-COMMENT-THREAD-2.7 ends the editor when Edit is withdrawn, and keeps it ended', async () => {
     const user = userEvent.setup();
@@ -72,7 +66,6 @@ describe('CommentThreadReply permissions', () => {
   it('UIC-COMMENT-THREAD-2.7 ends a caller editor when the thread turns read-only and back', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    const renderEditor = () => <input aria-label="Rich edit" />;
     const { rerender } = render(<Reply onEdit={onEdit} renderEditor={renderEditor} />);
     await user.click(menuButton());
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
@@ -151,7 +144,7 @@ describe('CommentThreadReply mutations', () => {
     'UIC-COMMENT-THREAD-2.3 keeps the edited text and shows the failure when a save %s',
     async (_, failing) => {
       const user = userEvent.setup();
-      const onEdit = vi.fn<(text: string) => void | Promise<unknown>>(failing);
+      const onEdit = vi.fn<(text: string) => CallbackResult>(failing);
       const { container } = render(<Reply onEdit={onEdit} />);
       await startEdit(user);
       await user.click(screen.getByRole('button', { name: 'Save' }));

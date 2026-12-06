@@ -1,8 +1,9 @@
 'use client';
 
-import { Children, type CSSProperties, type KeyboardEvent, type ReactNode, useId } from 'react';
+import { Children, type KeyboardEvent, type ReactNode, useId } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
+import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
@@ -70,6 +71,18 @@ function resolveSlideKey(event: KeyboardEvent, direction: 'ltr' | 'rtl'): -1 | 1
   const forward = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
   const backward = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
   return event.key === forward ? 1 : event.key === backward ? -1 : 0;
+}
+
+/** Moves by a slide key with `step`, when the carousel can move. */
+function stepBySlideKey(
+  event: KeyboardEvent,
+  direction: 'ltr' | 'rtl',
+  step: ((delta: -1 | 1) => void) | null,
+) {
+  const delta = resolveSlideKey(event, direction);
+  if (delta === 0 || !step) return;
+  event.preventDefault();
+  step(delta);
 }
 
 /** The shown slides, kept within the pages, and the moves between pages. */
@@ -164,8 +177,17 @@ export function Carousel({
   const viewportId = useId();
   const slides = Children.toArray(children);
   const { paging, isNavigable, nav, swipe, rotation, starts, page } = useCarousel({
-    ...{ index, defaultIndex, onIndexChange, loop, autoplay, interval },
-    ...{ slidesPerPage, slidesPerMove, allowsSwiping, count: slides.length, direction },
+    index,
+    defaultIndex,
+    onIndexChange,
+    loop,
+    autoplay,
+    interval,
+    slidesPerPage,
+    slidesPerMove,
+    allowsSwiping,
+    count: slides.length,
+    direction,
   });
   return (
     <section
@@ -174,15 +196,10 @@ export function Carousel({
         className,
         data: { pagination, rotating: rotation.isRotating, swipeable: swipe.isEnabled },
       })}
-      style={{ '--ui-carousel-per-page': paging.perPage } as CSSProperties}
+      style={measuredProperty('carousel-per-page', String(paging.perPage))}
       aria-roledescription={strings.carousel}
       {...rotation.pauseHandlers}
-      onKeyDown={(event) => {
-        const delta = resolveSlideKey(event, direction);
-        if (delta === 0 || !isNavigable) return;
-        event.preventDefault();
-        nav.step(delta);
-      }}
+      onKeyDown={(event) => stepBySlideKey(event, direction, isNavigable ? nav.step : null)}
     >
       {isNavigable ? (
         <CarouselControls

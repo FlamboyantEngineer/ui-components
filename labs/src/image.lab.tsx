@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Image, type ImageLoadingStatus } from '../../src/components/image/index.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 /** A drawn landscape of the given size and label, as an SVG data URL. */
@@ -58,7 +58,7 @@ mountLab(
       description="An image that loads; one whose source fails and whose backup address loads; one that fails into its fallback, named by its alt text; one that also offers Reload image; and a decorative image, whose fallback is hidden from assistive technology. Each reserves a 160 by 100 box."
     >
       <StateMatrix
-        axes={{ source: Object.keys(sources) as Array<keyof typeof sources> }}
+        axes={{ source: namesOf(sources) }}
         render={({ source }) => (
           <Image {...sources[source]} width={160} height={100} fallback={fallback} />
         )}

@@ -10,6 +10,10 @@ const blue: BarChartSeries = { id: 'b', label: 'Blue', values: [3, 4, 5] };
 
 const focused = () => document.activeElement;
 
+const series = (points: LineChartSeries['points']): LineChartSeries[] => [
+  { id: 'level', label: 'Level', points },
+];
+
 describe('chart value identities', () => {
   it('UIC-CHART-4.3 keeps a focused bar on its series when the series reorder', () => {
     const { rerender } = render(
@@ -40,9 +44,6 @@ describe('chart value identities', () => {
   });
 
   it('UIC-CHART-4.3 keeps a focused line point through insertions before it', () => {
-    const series = (points: LineChartSeries['points']): LineChartSeries[] => [
-      { id: 'level', label: 'Level', points },
-    ];
     const { rerender } = render(
       <LineChart
         aria-label="Levels"

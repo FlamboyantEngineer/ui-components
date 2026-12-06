@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPart, ChatReasoningPart, ChatToolCallPart } from './chat-part.js';
@@ -28,7 +29,7 @@ const answer = (text: string): ChatPart => ({ type: 'text', text, status: 'strea
 
 const stepsTrigger = (container: HTMLElement) =>
   requireDefined(
-    within(container.querySelector('.ui-chat-steps') as HTMLElement).getAllByRole('button')[0],
+    within(htmlElement(container.querySelector('.ui-chat-steps'))).getAllByRole('button')[0],
   );
 
 const trains = call({ id: 'c1', label: 'Search trains', status: 'succeeded', durationMs: 800 });
@@ -45,6 +46,19 @@ const forecast = (status: ChatToolCallPart['status']) =>
 const done = (text: string): ChatPart => ({ type: 'text', text });
 const hotelsTrigger = () => screen.getByRole('button', { name: /^Search hotels/ });
 
+const hotelsError = () => screen.getByText('The hotel service timed out.');
+
+const view = (status: ChatToolCallPart['status'], isStreaming = true) => (
+  <ChatParts
+    parts={[
+      reasoning(),
+      call({ status, approval: status === 'succeeded' ? { decision: 'approved' } : {} }),
+    ]}
+    isStreaming={isStreaming}
+    onApprove={vi.fn()}
+  />
+);
+
 describe('ChatParts', () => {
   it('UIC-CHAT-25.1 UIC-CHAT-25.3 renders the parts in order in its root', () => {
     const { container } = render(
@@ -59,7 +73,7 @@ describe('ChatParts', () => {
         ]}
       />,
     );
-    const root = container.querySelector('.ui-chat-parts') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat-parts'));
     expect(root).toHaveClass('extra');
     expect(root).toHaveAttribute('id', 'parts-1');
     expect(root).toHaveAttribute('data-part', 'answer');
@@ -193,7 +207,7 @@ describe('ChatParts', () => {
         ]}
       />,
     );
-    const root = container.querySelector('.ui-chat-parts') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat-parts'));
     expect(
       [...root.children].map((child) =>
         ['ui-chat-steps', 'ui-markdown'].find((name) => child.classList.contains(name)),
@@ -239,16 +253,6 @@ describe('ChatParts', () => {
 
   it('UIC-CHAT-29.3 keeps a reopened group open once the reader decides', async () => {
     const user = userEvent.setup();
-    const view = (status: ChatToolCallPart['status'], isStreaming = true) => (
-      <ChatParts
-        parts={[
-          reasoning(),
-          call({ status, approval: status === 'succeeded' ? { decision: 'approved' } : {} }),
-        ]}
-        isStreaming={isStreaming}
-        onApprove={vi.fn()}
-      />
-    );
     const { container, rerender } = render(view('running'));
     await user.click(stepsTrigger(container));
     expect(stepsTrigger(container)).toHaveAttribute('aria-expanded', 'false');
@@ -314,8 +318,6 @@ describe('ChatParts', () => {
   });
 
   describe('failures in a group', () => {
-    const hotelsError = () => screen.getByText('The hotel service timed out.');
-
     it('UIC-CHAT-29.4 collapses a group around a failure once the answer follows, with the error closed', () => {
       const { container, rerender } = render(
         <ChatParts parts={[reasoning(), trains, hotels('running')]} isStreaming />,

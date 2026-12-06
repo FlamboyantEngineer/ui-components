@@ -1,0 +1,34 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { countCommits } from '../../../test/render-counts.js';
+import { ListView, ListViewItem } from './list-view.js';
+
+const fruit = [
+  { id: 'apple', name: 'Apple' },
+  { id: 'banana', name: 'Banana' },
+];
+
+const renderRow = (item: (typeof fruit)[number]) => <ListViewItem title={item.name} />;
+
+const element = (items: typeof fruit) => (
+  <ListView aria-label="Fruit" items={items}>
+    {renderRow}
+  </ListView>
+);
+
+describe('ListView memoization (UIC-LIST-ROW-3.7)', () => {
+  it('renders no row again when its parent renders with the same props', async () => {
+    const { rerender } = render(element(fruit));
+    const same = await countCommits(() => {
+      rerender(element(fruit));
+    });
+    expect(same.drawn.ListRowContent).toBeUndefined();
+    const changed = await countCommits(() => {
+      rerender(
+        element(fruit.map((item) => (item.id === 'apple' ? { ...item, name: 'Apricot' } : item))),
+      );
+    });
+    expect(changed.drawn.ListRowContent).toBeGreaterThan(0);
+    expect(screen.getByRole('row', { name: 'Apricot' })).toBeVisible();
+  });
+});

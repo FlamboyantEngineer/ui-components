@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   CodeBlock,
@@ -116,7 +117,7 @@ it('UIC-CODE-BLOCK-6.2 joins the tab order only while composed code overflows', 
       </CodeBlockContent>
     </CodeBlock>,
   );
-  const pre = container.querySelector('pre') as HTMLElement;
+  const pre = htmlElement(container.querySelector('pre'));
   expect(pre).not.toHaveAttribute('tabindex');
   expect(pre).not.toHaveAttribute('data-line-numbers');
   expect(container.querySelector('.ui-code-block__line-number')).toBeNull();

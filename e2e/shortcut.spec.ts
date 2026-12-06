@@ -1,5 +1,6 @@
 import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
+import { viewportBoxes } from './rects.js';
 
 test.describe('Shortcut lab', () => {
   test('UIC-SHORTCUT-1.2 UIC-SHORTCUT-2.1 draws each notation on one line, its keys in order', async ({
@@ -54,9 +55,9 @@ test.describe('Shortcut lab', () => {
     await expect(legend).toHaveClass(/ui-meta-line/);
     await expect(legend.locator('.ui-key-hints__hint')).toHaveCount(3);
     await expect(legend.locator('.ui-meta-line__separator')).toHaveCount(2);
-    const lineHeight = await legend.evaluate((node) =>
-      Number.parseFloat(getComputedStyle(node.parentElement as Element).lineHeight),
-    );
+    const lineHeight = await legend
+      .locator('..')
+      .evaluate((parent) => Number.parseFloat(getComputedStyle(parent).lineHeight));
     const box = await legend.boundingBox();
     expect(box?.height ?? 0).toBeLessThan(lineHeight * 1.8);
     expect(await legend.ariaSnapshot()).toContain('Up Arrow');
@@ -72,9 +73,7 @@ test.describe('Shortcut lab', () => {
       await expect(cell.locator('.ui-shortcut__keys')).toHaveText(text);
       const chords = cell.locator('.ui-shortcut__chord');
       await expect(chords).toHaveCount(2);
-      const [first, second] = await chords.evaluateAll((nodes) =>
-        nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect),
-      );
+      const [first, second] = await viewportBoxes(chords);
       expect(Math.round(requireDefined(first).top)).toBe(Math.round(requireDefined(second).top));
       expect(requireDefined(second).left - requireDefined(first).right).toBeGreaterThanOrEqual(4);
     }

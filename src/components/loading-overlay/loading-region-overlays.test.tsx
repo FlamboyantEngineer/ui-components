@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Key } from '../../core/props.js';
 import { Button } from '../button/button.js';
 import { CommandPalette } from '../command-palette/command-palette.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -13,7 +14,7 @@ import { LoadingRegion } from './loading-overlay.js';
 
 type Boundary = 'region' | 'skeleton';
 
-function Actions({ onAction }: { onAction?: (key: unknown) => void }) {
+function Actions({ onAction }: { onAction?: (key: Key) => void }) {
   return (
     <MenuTrigger>
       <Button>Actions</Button>
@@ -70,6 +71,27 @@ async function openRunAction(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Run action' })).toHaveFocus());
 }
 
+const field = (isLoading: boolean) => (
+  <LoadingRegion isLoading={isLoading} label="Refreshing">
+    <SelectField
+      label="Fruit"
+      options={[
+        { id: 'apple', label: 'Apple' },
+        { id: 'pear', label: 'Pear' },
+      ]}
+    />
+  </LoadingRegion>
+);
+
+const view = (isLoading: boolean) => (
+  <>
+    <Actions />
+    <LoadingRegion isLoading={isLoading} label="Refreshing">
+      <p>Content</p>
+    </LoadingRegion>
+  </>
+);
+
 describe('LoadingRegion and Skeleton suspend the overlays their content opened', () => {
   it.each<Boundary>(['region', 'skeleton'])(
     'UIC-LOADING-OVERLAY-3.5 UIC-SKELETON-2.3 closes a menu focused before %s loading starts, so Enter runs nothing',
@@ -107,17 +129,6 @@ describe('LoadingRegion and Skeleton suspend the overlays their content opened',
 
   it('UIC-LOADING-OVERLAY-3.5 closes a select field popup', async () => {
     const user = userEvent.setup();
-    const field = (isLoading: boolean) => (
-      <LoadingRegion isLoading={isLoading} label="Refreshing">
-        <SelectField
-          label="Fruit"
-          options={[
-            { id: 'apple', label: 'Apple' },
-            { id: 'pear', label: 'Pear' },
-          ]}
-        />
-      </LoadingRegion>
-    );
     const { rerender } = render(field(false));
     const trigger = screen.getByRole('button', { name: /Fruit$/ });
     await user.click(trigger);
@@ -154,14 +165,6 @@ describe('LoadingRegion and Skeleton suspend the overlays their content opened',
 
   it('UIC-LOADING-OVERLAY-3.5 leaves a menu opened outside the region open', async () => {
     const user = userEvent.setup();
-    const view = (isLoading: boolean) => (
-      <>
-        <Actions />
-        <LoadingRegion isLoading={isLoading} label="Refreshing">
-          <p>Content</p>
-        </LoadingRegion>
-      </>
-    );
     const { rerender } = render(view(false));
     await openRunAction(user);
     rerender(view(true));

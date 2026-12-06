@@ -85,7 +85,7 @@ function useSimulatedUploads(initial: readonly AttachmentData[]) {
   const added = useRef(0);
   return {
     attachments,
-    add() {
+    add: () => {
       added.current += 1;
       const name = `Notes ${added.current}.txt`;
       setAttachments((list) => [

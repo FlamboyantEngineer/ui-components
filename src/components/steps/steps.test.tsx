@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph, PlusGlyph, SaveGlyph, SearchGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -23,6 +24,13 @@ function itemOf(label: string): HTMLElement {
   if (!item) throw new Error(`No step ${label}`);
   return item;
 }
+
+const statuses = () =>
+  screen.getAllByRole('listitem').map((row) => row.getAttribute('data-status'));
+
+const label = (name: string) => htmlElement(itemOf(name).querySelector('.ui-steps__label'));
+
+const marker = (label: string) => itemOf(label).querySelector('.ui-steps__marker');
 
 describe('Steps', () => {
   it('UIC-STEPS-1.1 renders an ordered list with a marker, text and connector per step', () => {
@@ -46,8 +54,6 @@ describe('Steps', () => {
 
   it('UIC-STEPS-1.2 reads each status from the current step unless the step sets its own', () => {
     const { rerender } = render(<Steps items={items} currentKey="review" />);
-    const statuses = () =>
-      screen.getAllByRole('listitem').map((row) => row.getAttribute('data-status'));
     expect(statuses()).toEqual(['complete', 'complete', 'current', 'upcoming']);
     rerender(
       <Steps
@@ -119,7 +125,6 @@ describe('Steps', () => {
         />
       </I18nProvider>,
     );
-    const marker = (label: string) => itemOf(label).querySelector('.ui-steps__marker');
     expect(marker('Upload')?.querySelector('[data-glyph="check"]')).not.toBeNull();
     expect(marker('Prepare')?.querySelector('[data-glyph="error"]')).not.toBeNull();
     expect(marker('Review')?.querySelector('[data-glyph="minus"]')).not.toBeNull();
@@ -150,7 +155,6 @@ describe('Steps', () => {
     expect(list).toHaveAttribute('data-density', 'compact');
     expect(container.querySelector('.ui-steps__description')).toBeNull();
     expect(container.querySelector('.ui-steps__optional')).toBeNull();
-    const label = (name: string) => itemOf(name).querySelector('.ui-steps__label') as HTMLElement;
     expect(label('Prepare').parentElement).toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement).not.toHaveClass('ui-steps__text');
     expect(label('Upload').parentElement?.style.position).toBe('absolute');

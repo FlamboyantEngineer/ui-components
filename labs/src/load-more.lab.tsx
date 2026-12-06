@@ -43,8 +43,7 @@ function usePageRequest(onDeliver: () => void) {
       settle.current = { resolve, reject };
       setWaiting(true);
     });
-  const onError = (reason: unknown) =>
-    setError(reason instanceof Error ? reason.message : 'unknown');
+  const onError = (cause: unknown) => setError(cause instanceof Error ? cause.message : 'unknown');
   return { waiting, error, request, onError, answer };
 }
 

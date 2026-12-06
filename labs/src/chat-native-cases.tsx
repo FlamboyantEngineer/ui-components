@@ -46,9 +46,7 @@ function NativeDemo() {
       <Button
         size="sm"
         onPress={() =>
-          setMessages((current) =>
-            retainChatSnapshot(current, JSON.parse(JSON.stringify(current)) as ChatMessageData[]),
-          )
+          setMessages((current) => retainChatSnapshot(current, structuredClone(current)))
         }
       >
         Receive unchanged snapshot

@@ -50,14 +50,18 @@ export async function pickDate(user: TestUser, field: Element, isoDate: string) 
   if (!match || match[1] === '0000' || new Date(midnight).toJSON() !== midnight)
     throw new Error(`${isoDate} is not an ISO 8601 date (YYYY-MM-DD).`);
   const [, year = '', month = '', day = ''] = match;
-  const parts: Record<string, string> = { year, month: String(+month), day: String(+day) };
+  const parts = new Map([
+    ['year', year],
+    ['month', String(+month)],
+    ['day', String(+day)],
+  ]);
   const segments = [
     ...field.querySelectorAll<HTMLElement>('[role="spinbutton"][data-type]'),
-  ].filter((segment) => (segment.dataset.type ?? '') in parts);
+  ].filter((segment) => parts.has(segment.dataset.type ?? ''));
   if (segments.length === 0) throw new Error('No year, month or day segment is rendered.');
   for (const segment of segments) {
     await user.click(segment);
-    await user.keyboard(parts[segment.dataset.type ?? ''] ?? '');
+    await user.keyboard(parts.get(segment.dataset.type ?? '') ?? '');
   }
   // A typed date commits when the reader finishes it (UIC-DATE-TIME-FIELD-1.3).
   await user.keyboard('{Enter}');

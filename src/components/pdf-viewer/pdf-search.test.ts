@@ -75,12 +75,14 @@ describe('PDF search', () => {
       {
         get(target, key, receiver) {
           if (typeof key === 'string' && /^\d+$/.test(key)) reads += 1;
-          return Reflect.get(target, key, receiver);
+          // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
+          const value: unknown = Reflect.get(target, key, receiver);
+          return value;
         },
       },
     );
     const page = { text: 'a'.repeat(count), starts, lengths: Array<number>(count).fill(1) };
-    const matches = Array.from({ length: 1_000 }, (_, index) => ({
+    const matches = Array.from({ length: 1000 }, (_, index) => ({
       pageIndex: 0,
       start: index * 20,
       end: index * 20 + 1,

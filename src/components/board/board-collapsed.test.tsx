@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Key } from '../../core/props.js';
 import { Board, type BoardCardState, type BoardColumn } from './board.js';
 import { applyBoardMove } from './board-moves.js';
 
@@ -23,7 +24,7 @@ const tasks: Task[] = [
 ];
 
 interface CollapsingBoardProps {
-  onAction?: (key: unknown) => void;
+  onAction?: (key: Key) => void;
   onAddCard?: () => void;
   renderCard?: (task: Task, state: BoardCardState) => string;
 }

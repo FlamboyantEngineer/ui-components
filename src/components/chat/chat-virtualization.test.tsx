@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { message, renderChat } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import {
   installTranscriptLayout,
@@ -23,7 +24,7 @@ const history = (count: number) =>
   );
 
 const transcript = (container: HTMLElement) =>
-  container.querySelector('.ui-chat-transcript') as HTMLElement;
+  htmlElement(container.querySelector('.ui-chat-transcript'));
 
 describe('Chat virtualization', () => {
   it('UIC-CHAT-1.7 mounts only the messages near the view of a long conversation', () => {

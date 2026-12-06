@@ -106,5 +106,5 @@ const intlSpaces = /[ \u00a0\u2009\u202f]/g;
  * space that stands alone in an element from collapsing.
  */
 export function normalizeIntlSpaces(text: string, space: ' ' | ' ' = ' '): string {
-  return text.replace(intlSpaces, space);
+  return text.replaceAll(intlSpaces, space);
 }

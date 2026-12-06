@@ -2,7 +2,7 @@
 
 import { isValidElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { flattenChildren } from '../../utils/flatten-children.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -45,7 +45,7 @@ export interface CommentThreadProps
    * Offers Resolve and Reopen; called with the new state. A returned promise holds the button
    * pending, and the state flips once it resolves.
    */
-  onResolvedChange?: ((isResolved: boolean) => void | Promise<unknown>) | undefined;
+  onResolvedChange?: ((isResolved: boolean) => CallbackResult) | undefined;
   /** Shows Resolve and Reopen as icon buttons, named by their label, which their tooltip shows. */
   resolveIconOnly?: boolean | undefined;
   /**

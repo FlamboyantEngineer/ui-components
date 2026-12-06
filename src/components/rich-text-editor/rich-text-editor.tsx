@@ -64,8 +64,10 @@ export function RichTextEditor(props: RichTextEditorProps) {
   const editor = useSyncedEditorState({
     schema: engine,
     value: fieldControl.state.value,
+    // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
     onChange: fieldControl.state.setValue,
     parse: (value) => createEditorState(engine, value, plugins),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the engine's documents serialize to the rich text document shape
     serialize: (doc) => toRichTextJson(doc) as RichTextDocument,
     replace: replaceDocument,
   });
@@ -121,6 +123,7 @@ export type {
   RichTextExtensionMark,
   RichTextExtensionNode,
   RichTextPluginContribution,
+  RichTextViews,
 } from './rich-text-extension.js';
 export { createRichTextKit } from './rich-text-extension.js';
 export type {

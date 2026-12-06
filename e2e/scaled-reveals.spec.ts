@@ -6,8 +6,8 @@ import { expect, test } from './fixtures.js';
 
 /** Draws `target` at half size from its top-left corner, as a zoomed preview or canvas does. */
 async function scaleDown(target: Locator) {
-  await target.evaluate((element) => {
-    const style = (element as HTMLElement).style;
+  await target.evaluate((element: HTMLElement) => {
+    const style = element.style;
     style.transform = 'scale(0.5)';
     style.transformOrigin = '0 0';
   });
@@ -94,9 +94,9 @@ test.describe('Reveals under a scaled ancestor', () => {
       'xpath=ancestor::*[contains(@class,"ui-scroll-region__viewport")][1]',
     );
     // A short view, so that each message has to be scrolled to.
-    await viewport.evaluate((element) => {
-      (element as HTMLElement).style.height = '120px';
-      (element as HTMLElement).style.maxHeight = '120px';
+    await viewport.evaluate((element: HTMLElement) => {
+      element.style.height = '120px';
+      element.style.maxHeight = '120px';
     });
     await scaleDown(feed.locator('xpath=ancestor::*[contains(@class,"ui-scroll-region")][last()]'));
     await page.getByRole('textbox', { name: 'Message the planner' }).focus();
@@ -129,9 +129,10 @@ test.describe('Reveals under a scaled ancestor', () => {
     const viewport = demo.getByRole('region', { name: 'Guide text' });
     // Puts the heading `below` of the viewport's own pixels under its top; the outline tracks 40.
     const place = (below: number) =>
-      viewport.evaluate((element, below) => {
-        const view = element as HTMLElement;
-        const heading = view.querySelector('#guide-air') as HTMLElement;
+      viewport.evaluate((element: HTMLElement, below) => {
+        const view = element;
+        const heading = view.querySelector<HTMLElement>('#guide-air');
+        if (!heading) throw new Error('The guide has no air heading.');
         const scale = view.getBoundingClientRect().height / view.offsetHeight;
         const top =
           (heading.getBoundingClientRect().top - view.getBoundingClientRect().top) / scale +

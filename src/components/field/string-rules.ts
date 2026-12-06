@@ -33,7 +33,7 @@ const wholePatterns = new WeakMap<RegExp, RegExp>();
 function matchesWhole(pattern: RegExp, text: string): boolean {
   let whole = wholePatterns.get(pattern);
   if (!whole) {
-    const flags = pattern.flags.replace(/[gy]/g, '');
+    const flags = pattern.flags.replaceAll(/[gy]/g, '');
     whole = new RegExp(`(?<![\\s\\S])(?:${pattern.source})(?![\\s\\S])`, flags);
     wholePatterns.set(pattern, whole);
   }
@@ -46,7 +46,7 @@ function error(message: string, validity: FieldValidity): FieldIssue {
 
 /** A text's length in code points, so a single emoji counts once. */
 export function countCodePoints(text: string): number {
-  return [...text].length;
+  return Array.from(text).length;
 }
 
 /**

@@ -612,8 +612,8 @@ test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every wid
     if (width !== null) {
       const frame =
         demo === 'pane' ? root.locator('[data-lab-pane]') : root.locator('> div').last();
-      await frame.evaluate((node, next) => {
-        (node as HTMLElement).style.width = `${next}px`;
+      await frame.evaluate((node: HTMLElement, next) => {
+        node.style.width = `${next}px`;
       }, width);
     }
     await root.scrollIntoViewIfNeeded();
@@ -623,8 +623,11 @@ test('UIC-CARD-6.3 UIC-CARD-5.3 keeps the header row controls apart at every wid
       const boxes = await header.evaluate((node, selector) => {
         return [...node.querySelectorAll(selector)]
           .map((part) => part.getBoundingClientRect())
-          .filter((rect) => rect.width > 0)
-          .map(({ x, y, width: w, height }) => ({ x, y, width: w, height }));
+          .flatMap((rect) => {
+            if (!(rect.width > 0)) return [];
+            const { x, y, width: w, height } = rect;
+            return [{ x, y, width: w, height }];
+          });
       }, rowParts);
       expect(boxes.length, `${demo} at ${width}`).toBeGreaterThanOrEqual(1);
       for (const [index, box] of boxes.entries()) {
@@ -683,8 +686,10 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
   /** Each card's header controls that leave the card's box, and More's place among them. */
   const measure = (demo: string, width: number) =>
     page.locator(`[data-lab-demo="${demo}"]`).evaluate((root, next) => {
-      const frame = (root.querySelector('[data-lab-pane]') ??
-        root.querySelector(':scope > div:last-child')) as HTMLElement;
+      const frame =
+        root.querySelector<HTMLElement>('[data-lab-pane]') ??
+        root.querySelector<HTMLElement>(':scope > div:last-child');
+      if (!frame) throw new Error('The demo has no frame to resize.');
       frame.style.width = `${next}px`;
       const rtl = getComputedStyle(root).direction === 'rtl';
       return [...root.querySelectorAll('.ui-card')].map((card) => {
@@ -696,12 +701,10 @@ test('UIC-CARD-6.3 UIC-CARD-7.2 keeps the header controls inside the card and Mo
           ) ?? []),
         ].filter((part) => part.getBoundingClientRect().width > 0);
         // A 2px focus ring around each control stays inside the card too.
-        const outside = parts
-          .filter((part) => {
-            const rect = part.getBoundingClientRect();
-            return rect.left - 2 < box.left || rect.right + 2 > box.right;
-          })
-          .map((part) => part.className);
+        const outside = parts.flatMap((part) => {
+          const rect = part.getBoundingClientRect();
+          return rect.left - 2 < box.left || rect.right + 2 > box.right ? [part.className] : [];
+        });
         const more = header?.querySelector(':scope > .ui-card__more')?.getBoundingClientRect();
         const toggle = header?.querySelector(':scope > .ui-card__toggle')?.getBoundingClientRect();
         const isAtEnd =

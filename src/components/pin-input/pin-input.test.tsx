@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
-import { I18nProvider } from '../../primitives/index.js';
+import { UiProvider } from '../../core/provider.js';
 import { Form } from '../form/form.js';
 import { PinInput, type PinInputProps } from './pin-input.js';
 
@@ -22,7 +23,7 @@ function values() {
 }
 
 function focusedIndex() {
-  return cells().indexOf(document.activeElement as HTMLInputElement);
+  return cells().indexOf(elementOf(document.activeElement, 'HTMLInputElement'));
 }
 
 function message(container: HTMLElement) {
@@ -40,6 +41,21 @@ function SavedCode(props: Omit<PinInputProps, 'label' | 'length'>) {
   );
 }
 
+const masked = () => [...document.querySelectorAll<HTMLInputElement>('.ui-pin-input__cell')];
+
+function Upper() {
+  const [code, setCode] = useState('');
+  return (
+    <PinInput
+      label="Code"
+      length={3}
+      type="alphabetic"
+      value={code}
+      onChange={(next) => setCode(next.toUpperCase())}
+    />
+  );
+}
+
 describe('PinInput', () => {
   it('UIC-PIN-INPUT-1.1 is a field around a group of cells that starts empty', async () => {
     const user = userEvent.setup();
@@ -51,7 +67,7 @@ describe('PinInput', () => {
     expect(within(group).getAllByRole('textbox')).toHaveLength(4);
     expect(values()).toEqual(['', '', '', '']);
     expect(root(container)).not.toHaveAttribute('data-complete');
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('12');
     expect(onChange).toHaveBeenLastCalledWith('12');
     expect(cells().map((cell) => cell.hasAttribute('data-filled'))).toEqual([
@@ -97,18 +113,18 @@ describe('PinInput', () => {
     const user = userEvent.setup();
     const { unmount } = render(<PinInput label="Code" length={4} />);
     expect(cells()[0]).toHaveAttribute('inputmode', 'numeric');
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('a1-b2');
     expect(values()).toEqual(['1', '2', '', '']);
     unmount();
     const { unmount: next } = render(<PinInput label="Code" length={4} type="alphabetic" />);
     expect(cells()[0]).toHaveAttribute('inputmode', 'text');
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('a1B2');
     expect(values()).toEqual(['a', 'B', '', '']);
     next();
     render(<PinInput label="Code" length={4} type="alphanumeric" />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('a1-B');
     expect(values()).toEqual(['a', '1', 'B', '']);
   });
@@ -135,7 +151,7 @@ describe('PinInput', () => {
     );
     expect(order.join('')).toBe('ccc-ccc');
     expect(group.querySelector('.ui-pin-input__separator')).toHaveAttribute('aria-hidden', 'true');
-    await user.click(cells()[0] as HTMLInputElement);
+    await user.click(elementOf(cells()[0], 'HTMLInputElement'));
     await user.keyboard('123456');
     expect(values()).toEqual(['1', '2', '3', '4', '5', '6']);
     expectHooksMatchSpec(container, 'PIN-INPUT', { slots: ['separator'] });
@@ -158,7 +174,7 @@ describe('PinInput', () => {
       expect(cell).toHaveAttribute('autocorrect', 'off');
     }
     // eslint-disable-next-line testing-library/prefer-user-event -- autofill writes the whole value in one change event; user-event types per character and its paste reaches onPaste instead
-    fireEvent.change(cells()[0] as HTMLElement, { target: { value: '4821' } });
+    fireEvent.change(htmlElement(cells()[0]), { target: { value: '4821' } });
     expect(values()).toEqual(['4', '8', '2', '1']);
     expect(onComplete).toHaveBeenCalledWith('4821');
   });
@@ -179,7 +195,7 @@ describe('PinInput', () => {
     );
     const autofill = (index: number, value: string) =>
       // eslint-disable-next-line testing-library/prefer-user-event -- autofill replaces the cell's text in one input event with no typed data; user-event types per character
-      fireEvent.input(cells()[index] as HTMLElement, {
+      fireEvent.input(htmlElement(cells()[index]), {
         target: { value },
         inputType: 'insertReplacementText',
       });
@@ -200,12 +216,12 @@ describe('PinInput', () => {
     expect(onComplete).toHaveBeenLastCalledWith('45');
     // Typing with the caret before or after a cell's character writes only the typed one.
     rerender(<PinInput key="c" label="Code" length={2} defaultValue="11" />);
-    await user.type(cells()[0] as HTMLElement, '7', {
+    await user.type(htmlElement(cells()[0]), '7', {
       initialSelectionStart: 1,
       initialSelectionEnd: 1,
     });
     expect(values()).toEqual(['7', '1']);
-    await user.type(cells()[0] as HTMLElement, '8', {
+    await user.type(htmlElement(cells()[0]), '8', {
       initialSelectionStart: 0,
       initialSelectionEnd: 0,
     });
@@ -247,7 +263,7 @@ describe('PinInput', () => {
       </form>,
     );
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Verify' });
-    await user.click(cells()[1] as HTMLElement);
+    await user.click(htmlElement(cells()[1]));
     await user.keyboard('2');
     expect(new FormData(form).get('code')).toBe('12');
     await user.click(screen.getByRole('button', { name: 'Reset' }));
@@ -260,13 +276,13 @@ describe('PinInput', () => {
     const onChange = vi.fn();
     render(<PinInput label="Code" length={4} defaultValue="123" isReadOnly onChange={onChange} />);
     for (const cell of cells()) expect(cell).toHaveAttribute('readonly');
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('9{Backspace}');
     await user.paste('77');
     expect(values()).toEqual(['1', '2', '3', '']);
     expect(onChange).not.toHaveBeenCalled();
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing on a keydown
-    fireEvent.keyDown(cells()[0] as HTMLElement, { key: 'ArrowRight', isComposing: true });
+    fireEvent.keyDown(htmlElement(cells()[0]), { key: 'ArrowRight', isComposing: true });
     expect(focusedIndex()).toBe(0);
     await user.keyboard('{ArrowRight}');
     expect(focusedIndex()).toBe(1);
@@ -286,13 +302,13 @@ describe('PinInput', () => {
   it('UIC-PIN-INPUT-2.1 advances as characters are typed and replaces a focused character', async () => {
     const user = userEvent.setup();
     render(<PinInput label="Code" length={4} />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('1');
     expect(focusedIndex()).toBe(1);
     await user.keyboard('234');
     expect(values()).toEqual(['1', '2', '3', '4']);
     expect(focusedIndex()).toBe(3);
-    await user.click(cells()[1] as HTMLElement);
+    await user.click(htmlElement(cells()[1]));
     expect(cells()[1]?.selectionStart).toBe(0);
     expect(cells()[1]?.selectionEnd).toBe(1);
     await user.keyboard('9');
@@ -315,32 +331,20 @@ describe('PinInput', () => {
     const [first, second] = inShadow('page').getAllByRole('textbox');
     act(() => first?.focus());
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event's typing does not reach a React input inside a shadow root
-    fireEvent.change(first as HTMLElement, { target: { value: '1' } });
+    fireEvent.change(htmlElement(first), { target: { value: '1' } });
     expect(deepActive()).toBe(second);
   });
 
   it('UIC-PIN-INPUT-2.1 follows a value the caller changes and stays put when it refuses one', async () => {
     const user = userEvent.setup();
-    function Upper() {
-      const [code, setCode] = useState('');
-      return (
-        <PinInput
-          label="Code"
-          length={3}
-          type="alphabetic"
-          value={code}
-          onChange={(next) => setCode(next.toUpperCase())}
-        />
-      );
-    }
     const { unmount } = render(<Upper />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('ab');
     expect(values()).toEqual(['A', 'B', '']);
     expect(focusedIndex()).toBe(2);
     unmount();
     const { rerender } = render(<PinInput label="Code" length={3} value="" onChange={() => {}} />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('1');
     expect(values()).toEqual(['', '', '']);
     expect(focusedIndex()).toBe(0);
@@ -362,7 +366,7 @@ describe('PinInput', () => {
         onComplete={onComplete}
       />,
     );
-    const first = cells()[0] as HTMLElement;
+    const first = htmlElement(cells()[0]);
     await user.click(first);
 
     fireEvent.compositionStart(first);
@@ -390,12 +394,12 @@ describe('PinInput', () => {
   it('UIC-PIN-INPUT-2.2 erases and moves back with Backspace, closing gaps', async () => {
     const user = userEvent.setup();
     render(<PinInput label="Code" length={4} defaultValue="12" />);
-    await user.click(cells()[2] as HTMLElement);
+    await user.click(htmlElement(cells()[2]));
     await user.keyboard('{Backspace}');
     expect(values()).toEqual(['1', '', '', '']);
     expect(focusedIndex()).toBe(1);
     await user.keyboard('234');
-    await user.click(cells()[1] as HTMLElement);
+    await user.click(htmlElement(cells()[1]));
     await user.keyboard('{Backspace}');
     expect(values()).toEqual(['1', '3', '4', '']);
     expect(focusedIndex()).toBe(0);
@@ -421,17 +425,17 @@ describe('PinInput', () => {
       </form>,
     );
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Verify' });
-    await user.click(cells()[1] as HTMLElement);
+    await user.click(htmlElement(cells()[1]));
     await user.keyboard('{Delete}');
     expect(values()).toEqual(['1', '3', '4', '']);
     expect(onChange).toHaveBeenLastCalledWith('134');
     expect(new FormData(form).get('code')).toBe('134');
     expect(focusedIndex()).toBe(1);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.cut();
     expect(values()).toEqual(['3', '4', '', '']);
     expect(focusedIndex()).toBe(0);
-    await user.click(cells()[2] as HTMLElement);
+    await user.click(htmlElement(cells()[2]));
     expect(focusedIndex()).toBe(2);
     await user.keyboard('{Delete}');
     expect(values()).toEqual(['3', '4', '', '']);
@@ -442,15 +446,14 @@ describe('PinInput', () => {
   it('UIC-PIN-INPUT-2.8 deletes from masked cells, erases once with Backspace and refuses while read-only', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" mask />);
-    const masked = () => [...document.querySelectorAll<HTMLInputElement>('.ui-pin-input__cell')];
-    await user.click(masked()[3] as HTMLElement);
+    await user.click(htmlElement(masked()[3]));
     await user.keyboard('{Delete}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '2', '3', '']);
-    await user.click(masked()[1] as HTMLElement);
+    await user.click(htmlElement(masked()[1]));
     await user.keyboard('{Backspace}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '3', '', '']);
     rerender(<PinInput label="Code" length={4} defaultValue="1234" mask isReadOnly />);
-    await user.click(masked()[0] as HTMLElement);
+    await user.click(htmlElement(masked()[0]));
     await user.keyboard('{Delete}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '3', '', '']);
   });
@@ -465,7 +468,7 @@ describe('PinInput', () => {
       </>,
     );
     expect(cells().map((cell) => cell.tabIndex)).toEqual([-1, -1, 0, -1]);
-    await user.click(cells()[3] as HTMLElement);
+    await user.click(htmlElement(cells()[3]));
     expect(focusedIndex()).toBe(2);
     await user.keyboard('{ArrowLeft}{ArrowLeft}');
     expect(focusedIndex()).toBe(0);
@@ -483,24 +486,48 @@ describe('PinInput', () => {
     expect(focusedIndex()).toBe(2);
   });
 
-  it('UIC-PIN-INPUT-2.3 mirrors the arrow keys in a right-to-left locale', async () => {
+  it('UIC-PIN-INPUT-2.3 runs its cells and arrow keys left to right in a right-to-left page', async () => {
     const user = userEvent.setup();
     render(
-      <I18nProvider locale="he-IL">
-        <PinInput label="Code" length={4} defaultValue="123" />
-      </I18nProvider>,
+      <UiProvider locale="he-IL">
+        <div dir="rtl">
+          <PinInput label="Code" length={4} defaultValue="123" description="Sent by message" />
+        </div>
+      </UiProvider>,
     );
-    await user.click(cells()[0] as HTMLElement);
-    await user.keyboard('{ArrowLeft}');
-    expect(focusedIndex()).toBe(1);
+    expect(screen.getByRole('group', { name: 'Code' })).toHaveAttribute('dir', 'ltr');
+    const description = screen.getByText('Sent by message');
+    expect(description.closest('[dir="ltr"]')).toBeNull();
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('{ArrowRight}');
+    expect(focusedIndex()).toBe(1);
+    await user.keyboard('{ArrowLeft}');
     expect(focusedIndex()).toBe(0);
+  });
+
+  it('UIC-PIN-INPUT-1.3 takes decimal digits of every script as ASCII digits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <UiProvider locale="ar-EG">
+        <PinInput label="Code" length={6} onChange={onChange} />
+        <PinInput label="Second code" length={6} />
+      </UiProvider>,
+    );
+    await user.click(htmlElement(cells()[0]));
+    await user.keyboard('١٢٣');
+    await user.paste('４５６');
+    expect(values().slice(0, 6)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(onChange).toHaveBeenLastCalledWith('123456');
+    await user.click(htmlElement(cells()[6]));
+    await user.paste('١٢٣٤٥٦');
+    expect(values().slice(6)).toEqual(['1', '2', '3', '4', '5', '6']);
   });
 
   it('UIC-PIN-INPUT-2.4 fills the cells from the focused one with pasted characters', async () => {
     const user = userEvent.setup();
     render(<PinInput label="Code" length={6} defaultValue="123456" />);
-    await user.click(cells()[2] as HTMLElement);
+    await user.click(htmlElement(cells()[2]));
     await user.paste('9 9');
     expect(values()).toEqual(['1', '2', '9', '9', '5', '6']);
     expect(focusedIndex()).toBe(4);
@@ -511,32 +538,88 @@ describe('PinInput', () => {
     expect(values()).toEqual(['1', '2', '9', '9', '8', '7']);
   });
 
-  it('UIC-PIN-INPUT-2.5 commits and calls onComplete once per complete code', async () => {
+  it('UIC-PIN-INPUT-2.5 commits every full code and completes only a finished one', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
     const onCommit = vi.fn();
+    const onChange = vi.fn();
     render(
       <>
-        <PinInput label="Code" length={4} onComplete={onComplete} onCommit={onCommit} />
+        <PinInput
+          label="Code"
+          length={4}
+          onComplete={onComplete}
+          onCommit={onCommit}
+          onChange={onChange}
+        />
         <button type="button">After</button>
       </>,
     );
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('123');
     expect(onCommit).not.toHaveBeenCalled();
     await user.keyboard('4');
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete).toHaveBeenCalledWith('1234');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
     expect(onCommit).toHaveBeenLastCalledWith('1234');
     await user.keyboard('4');
     await user.paste('4');
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    // Overwriting a cell of a full code commits the new code without completing it.
     await user.keyboard('5');
-    expect(onComplete).toHaveBeenLastCalledWith('1235');
+    expect(onChange).toHaveBeenLastCalledWith('1235');
+    expect(onCommit).toHaveBeenLastCalledWith('1235');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    await user.click(htmlElement(cells()[1]));
+    await user.paste('7');
+    expect(values()).toEqual(['1', '7', '3', '5']);
+    expect(onCommit).toHaveBeenLastCalledWith('1735');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    // A whole code at once completes, even over a full code.
+    await user.click(htmlElement(cells()[0]));
+    await user.paste('9876');
+    expect(onComplete).toHaveBeenLastCalledWith('9876');
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    // Filling the last empty cell again finishes the code.
+    await user.keyboard('{End}{Backspace}');
+    await user.keyboard('{End}1');
+    expect(onComplete).toHaveBeenLastCalledWith('9871');
+    expect(onComplete).toHaveBeenCalledTimes(3);
     await user.keyboard('{Backspace}{Backspace}');
     await user.click(screen.getByRole('button', { name: 'After' }));
-    expect(onCommit).toHaveBeenLastCalledWith('12');
+    expect(onCommit).toHaveBeenLastCalledWith('98');
+    expect(onComplete).toHaveBeenCalledTimes(3);
+  });
+
+  it('UIC-PIN-INPUT-2.5 completes a full code on Enter and keeps the form submit', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    const onCommit = vi.fn();
+    const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault());
+    render(
+      <Form aria-label="Verify" onSubmit={onSubmit}>
+        <PinInput
+          label="Code"
+          name="code"
+          length={4}
+          defaultValue="12"
+          onComplete={onComplete}
+          onCommit={onCommit}
+        />
+        <button type="submit">Verify</button>
+      </Form>,
+    );
+    await user.click(htmlElement(cells()[0]));
+    await user.keyboard('{Enter}');
+    expect(onComplete).not.toHaveBeenCalled();
+    await user.keyboard('{End}34');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+    onSubmit.mockClear();
+    await user.click(htmlElement(cells()[1]));
+    await user.keyboard('{Enter}');
     expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onComplete).toHaveBeenLastCalledWith('1234');
+    expect(onCommit).toHaveBeenLastCalledWith('1234');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-PIN-INPUT-2.5 commits and completes with the code a caller changes', async () => {
@@ -558,7 +641,7 @@ describe('PinInput', () => {
       );
     }
     const { container } = render(<Upper />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('ab');
     expect(values()).toEqual(['A', 'B']);
     expect(onComplete).toHaveBeenCalledExactlyOnceWith('AB');
@@ -592,7 +675,7 @@ describe('PinInput', () => {
       );
     }
     const { rerender } = render(<Owned key="cut" accept={(next) => next.slice(0, 3)} />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.paste('1234');
     expect(values()).toEqual(['1', '2', '3', '']);
     expect(focusedIndex()).toBe(3);
@@ -605,18 +688,18 @@ describe('PinInput', () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('123');
 
     rerender(<Owned key="ignore" accept={() => null} />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.paste('1234');
     expect(values()).toEqual(['', '', '', '']);
     expect(focusedIndex()).toBe(0);
-    rerender(<Owned key="drop" accept={(next) => next.replace(/[0-9]/g, '')} />);
-    await user.click(cells()[0] as HTMLElement);
+    rerender(<Owned key="drop" accept={(next) => next.replaceAll(/[0-9]/g, '')} />);
+    await user.click(htmlElement(cells()[0]));
     await user.paste('1234');
     expect(values()).toEqual(['', '', '', '']);
     expect(onComplete).not.toHaveBeenCalled();
 
     rerender(<Owned key="pad" accept={(next) => next.padEnd(4, '0')} />);
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('5');
     expect(values()).toEqual(['5', '0', '0', '0']);
     expect(onComplete).toHaveBeenCalledExactlyOnceWith('5000');
@@ -633,7 +716,7 @@ describe('PinInput', () => {
         <button type="button">After</button>
       </>,
     );
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('12');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Restore Code' })).toHaveFocus();
@@ -641,6 +724,43 @@ describe('PinInput', () => {
     await user.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('12');
+  });
+
+  it('UIC-PIN-INPUT-2.9 selects every cell with Ctrl+A and empties them with Backspace or Delete', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PinInput label="Code" length={4} defaultValue="1234" onChange={onChange} />);
+    await user.click(htmlElement(cells()[2]));
+    await user.keyboard('{Control>}a{/Control}');
+    for (const cell of cells()) expect(cell).toHaveAttribute('data-selected', 'true');
+    await user.keyboard('{Backspace}');
+    expect(values()).toEqual(['', '', '', '']);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('');
+    expect(focusedIndex()).toBe(0);
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+
+    await user.keyboard('5678{Meta>}a{/Meta}{Delete}');
+    expect(values()).toEqual(['', '', '', '']);
+    expect(focusedIndex()).toBe(0);
+  });
+
+  it('UIC-PIN-INPUT-2.9 ends the whole selection on another key, a press or a locked field', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" />);
+    await user.click(htmlElement(cells()[3]));
+    await user.keyboard('{Control>}a{/Control}{ArrowLeft}');
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+    expect(focusedIndex()).toBe(2);
+    await user.keyboard('{Control>}a{/Control}');
+    await user.click(htmlElement(cells()[1]));
+    expect(cells()[0]).not.toHaveAttribute('data-selected');
+    await user.keyboard('{Backspace}');
+    expect(values()).toEqual(['1', '3', '4', '']);
+
+    rerender(<PinInput isReadOnly label="Code" length={4} defaultValue="1234" />);
+    await user.click(htmlElement(cells()[0]));
+    await user.keyboard('{Control>}a{/Control}{Delete}');
+    expect(values()).toEqual(['1', '3', '4', '']);
   });
 
   it('UIC-PIN-INPUT-2.6 reports a partly filled code', async () => {
@@ -655,7 +775,7 @@ describe('PinInput', () => {
       />,
     );
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
-    await user.click(cells()[0] as HTMLElement);
+    await user.click(htmlElement(cells()[0]));
     await user.keyboard('00');
     expect(message(container)).toBe('Use at least 4 characters.');
     await user.keyboard('00');
@@ -707,7 +827,7 @@ describe('PinInput', () => {
   it('UIC-PIN-INPUT-2.7 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
     const { container } = render(<SavedCode showRestoreButton />);
-    await user.click(cells()[3] as HTMLElement);
+    await user.click(htmlElement(cells()[3]));
     await user.keyboard('9');
     expect(screen.getByRole('status', { hidden: true })).toHaveTextContent('1239');
     await user.keyboard('{Backspace}');
@@ -719,7 +839,7 @@ describe('PinInput', () => {
     expect(values()).toEqual(['1', '2', '3', '']);
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(values()).toEqual(['1', '2', '3', '9']);
-    await chooseFieldMenuItem(user, cells()[0] as HTMLElement, 'Clear');
+    await chooseFieldMenuItem(user, htmlElement(cells()[0]), 'Clear');
     expect(values()).toEqual(['', '', '', '']);
   });
 });

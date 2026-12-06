@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,18 +7,18 @@ import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
 import { ToolbarRow } from '../components/toolbar-row/toolbar-row.js';
 
-const toolbars: Record<string, (children: ReactNode) => ReactNode> = {
-  ToolbarRow: (children) => <ToolbarRow aria-label="Tools">{children}</ToolbarRow>,
+const toolbars = {
+  ToolbarRow: (children: ReactNode) => <ToolbarRow aria-label="Tools">{children}</ToolbarRow>,
 };
 
 describe('text controls inside toolbars', () => {
-  it.each(Object.keys(toolbars))(
+  it.each(Object.entries(toolbars))(
     'UIC-TOOLBAR-ROW-1.1 keeps the caret keys of a text field in a %s until the caret reaches an end',
-    async (name) => {
+    async (_name, toolbar) => {
       const user = userEvent.setup();
       render(
         <>
-          {toolbars[name]?.(
+          {toolbar(
             <>
               <button type="button">Bold</button>
               <TextField label="Find" defaultValue="pear" />
@@ -107,7 +107,8 @@ describe('pickers inside toolbars', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('title');
-    expect(field).toHaveFocus();
+    // The closing popover hands focus back to the trigger in the next animation frame.
+    await waitFor(() => expect(field).toHaveFocus());
   });
 
   it('UIC-TOOLBAR-ROW-1.2 keeps Left and Right from a select across a vertical toolbar', async () => {

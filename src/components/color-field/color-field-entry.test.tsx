@@ -10,6 +10,18 @@ function input() {
   return screen.getByRole('textbox', { name: 'Accent' });
 }
 
+function Owner() {
+  const [value, setValue] = useState<string | null>('#123456');
+  return (
+    <>
+      <ColorField label="Accent" allowsTyping value={value} onChange={setValue} />
+      <button type="button" onClick={() => setValue('#ff0000')}>
+        Use red
+      </button>
+    </>
+  );
+}
+
 describe('ColorField typing', () => {
   it('UIC-COLOR-FIELD-4.3 draws a swatch button and a text input that carries the field', () => {
     const { container } = render(
@@ -256,17 +268,6 @@ describe('ColorField typing', () => {
     await user.paste('#aabbcc');
     expect(onChange).toHaveBeenLastCalledWith('#aabbcc');
     expect(input()).toHaveValue('#123456');
-    function Owner() {
-      const [value, setValue] = useState<string | null>('#123456');
-      return (
-        <>
-          <ColorField label="Accent" allowsTyping value={value} onChange={setValue} />
-          <button type="button" onClick={() => setValue('#ff0000')}>
-            Use red
-          </button>
-        </>
-      );
-    }
     rerender(<Owner />);
     await user.clear(input());
     await user.type(input(), '#aabbc');
@@ -275,6 +276,17 @@ describe('ColorField typing', () => {
     expect(input()).toHaveValue('#FF0000');
   });
 });
+
+const moveTo = (form: string) => {
+  for (const field of document.querySelectorAll('input')) field.setAttribute('form', form);
+};
+
+const reset = async (name: string) => {
+  act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
+  await new Promise((resolve) => {
+    setTimeout(resolve, 5);
+  });
+};
 
 describe('ColorField native reset', () => {
   it('UIC-COLOR-FIELD-4.3 UIC-FIELD-2.6 keeps typed text through a cancelled reset and drops it otherwise', async () => {
@@ -300,7 +312,9 @@ describe('ColorField native reset', () => {
     const form = screen.getByRole<HTMLFormElement>('form', { name: 'Lid' });
     const reset = async () => {
       act(() => form.reset());
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
     };
     await user.clear(input());
     await user.type(input(), '#12');
@@ -329,13 +343,6 @@ describe('ColorField native reset', () => {
         <ColorField label="Accent" name="accent" allowsTyping defaultValue="#336699" />
       </>,
     );
-    const moveTo = (form: string) => {
-      for (const field of document.querySelectorAll('input')) field.setAttribute('form', form);
-    };
-    const reset = async (name: string) => {
-      act(() => screen.getByRole<HTMLFormElement>('form', { name }).reset());
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    };
     moveTo('first-owner');
     await user.clear(input());
     await user.type(input(), '#12');

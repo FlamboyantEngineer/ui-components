@@ -106,7 +106,7 @@ describe('TextField completions', () => {
   it('UIC-TEXT-FIELD-5.2 inserts on Enter without committing and closes on Escape without reverting', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       <TextField
         label="City"

@@ -13,24 +13,30 @@ const header = [
   { key: 'season', content: 'Season' },
 ];
 
-const contents: Record<string, readonly ProseTableRow[]> = {
-  text: [row('apple', ['Apple', 'Red', 'Autumn']), row('pear', ['Pear', 'Green', 'Late summer'])],
-  'inline markup': [
-    row('apple', [
-      <strong key="b">Apple</strong>,
-      <em key="i">Red</em>,
-      <code key="c">autumn</code>,
-    ]),
-    row('pear', [
-      <a key="a" href="#pear">
-        Pear
-      </a>,
-      'Green',
-      'Late summer',
-    ]),
+const contents = new Map<string, readonly ProseTableRow[]>([
+  [
+    'text',
+    [row('apple', ['Apple', 'Red', 'Autumn']), row('pear', ['Pear', 'Green', 'Late summer'])],
   ],
-  'short rows': [row('apple', ['Apple', 'Red']), row('plum', ['Plum'])],
-};
+  [
+    'inline markup',
+    [
+      row('apple', [
+        <strong key="b">Apple</strong>,
+        <em key="i">Red</em>,
+        <code key="c">autumn</code>,
+      ]),
+      row('pear', [
+        <a key="a" href="#pear">
+          Pear
+        </a>,
+        'Green',
+        'Late summer',
+      ]),
+    ],
+  ],
+  ['short rows', [row('apple', ['Apple', 'Red']), row('plum', ['Plum'])]],
+]);
 
 const harvestHeader: readonly ProseTableColumn[] = [
   { key: 'fruit', content: 'Fruit', isRowHeader: true },
@@ -71,11 +77,11 @@ mountLab(
       description="Plain, rich and short rows inside a paragraph's typography, at body size and at a small size."
     >
       <StateMatrix
-        axes={{ content: Object.keys(contents), text: ['body', 'small'] }}
+        axes={{ content: [...contents.keys()], text: ['body', 'small'] }}
         render={({ content, text }) => (
           <div style={text === 'small' ? { fontSize: 12 } : undefined}>
             <p>The table below belongs to this paragraph.</p>
-            <ProseTable header={header} rows={contents[content] ?? []} />
+            <ProseTable header={header} rows={contents.get(content) ?? []} />
           </div>
         )}
       />

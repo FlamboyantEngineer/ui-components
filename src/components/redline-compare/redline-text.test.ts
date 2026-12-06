@@ -19,6 +19,14 @@ const newBlock: DocumentBlock = {
   marks: [{ type: 'italic', start: 9, end: 18 }],
 };
 
+const linksOf = (marks: DocumentBlock['marks']) =>
+  cutAtMarks('abcdef', { block: { type: 'paragraph', text: 'abcdef', marks }, start: 0 }).map(
+    (run) => [run.text, run.marks.map((mark) => mark.href ?? mark.type)],
+  );
+
+const link = (start: number, end: number, href: string) =>
+  ({ type: 'link', start, end, href }) as const;
+
 describe('cutAtMarks', () => {
   it('UIC-REDLINE-COMPARE-2.3 cuts text where marks start and end and keeps those over each cut', () => {
     const block: DocumentBlock = {
@@ -40,12 +48,6 @@ describe('cutAtMarks', () => {
   });
 
   it('UIC-REDLINE-COMPARE-2.3 keeps one link per run: the latest start, then the shortest, then the last', () => {
-    const linksOf = (marks: DocumentBlock['marks']) =>
-      cutAtMarks('abcdef', { block: { type: 'paragraph', text: 'abcdef', marks }, start: 0 }).map(
-        (run) => [run.text, run.marks.map((mark) => mark.href ?? mark.type)],
-      );
-    const link = (start: number, end: number, href: string) =>
-      ({ type: 'link', start, end, href }) as const;
     expect(linksOf([link(0, 4, '/a'), link(2, 6, '/b')])).toEqual([
       ['ab', ['/a']],
       ['cd', ['/b']],

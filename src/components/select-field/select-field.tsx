@@ -74,7 +74,10 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
   maxValues?: number | undefined;
   /** Draws each option's content in the list instead of its icon, label and description. */
   renderOption?: SelectFieldOptionRenderer | undefined;
-  /** Renders only the options in view, for very long lists. */
+  /**
+   * Renders only the options in view. Defaults to on once the list holds more than 100 options
+   * (and stays on); `false` or `true` forces either way.
+   */
   virtualized?: boolean | undefined;
   /** The form name the chosen ids are submitted under. */
   name?: string | undefined;
@@ -96,6 +99,7 @@ function SelectListField<M extends SelectFieldSelectionMode = 'single'>({
   ...props
 }: SelectListFieldProps<M>) {
   const isMultiple = props.selectionMode === 'multiple';
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectFieldValue<M> is a key array when M is 'multiple' and a key or null otherwise, as isMultiple says.
   const empty = (isMultiple ? [] : null) as SelectFieldValue<M>;
   const search = useSelectSearch({ loadItems, minSearchLength, searchDelay });
   const options = useMemo(() => flattenPickerItems(props.options), [props.options]);

@@ -2,11 +2,15 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
 import { MinusGlyph, MoreGlyph, PlusGlyph } from '../../core/glyphs.js';
+import type { Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Tree } from './tree.js';
 import type { TreeItemState, TreeProps } from './tree-props.js';
@@ -249,7 +253,7 @@ describe('Tree', () => {
         defaultExpandedKeys={['nuts']}
       />,
     );
-    const loader = container.querySelector('.ui-tree__loader') as HTMLElement;
+    const loader = htmlElement(container.querySelector('.ui-tree__loader'));
     expect(loader).toHaveAttribute('role', 'row');
     expect(loader).toHaveTextContent('Loading');
     expect(within(loader).getByRole('status')).toHaveClass('ui-empty-state');
@@ -311,7 +315,7 @@ describe('Tree', () => {
 
   it('UIC-TREE-3.2 selects rows and refuses disabled ones', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     const { container } = render(
       <FoodTree
         selectionMode="single"
@@ -322,7 +326,7 @@ describe('Tree', () => {
     await user.click(row('Vegetables'));
     expect(row('Vegetables')).toHaveAttribute('aria-selected', 'true');
     expect(row('Vegetables')).toHaveAttribute('data-selected', 'true');
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)]).toEqual(['vegetables']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['vegetables']);
     expect(row('Nuts')).toHaveAttribute('aria-disabled', 'true');
     expect(row('Nuts')).toHaveAttribute('data-disabled', 'true');
     await user.click(row('Nuts'));
@@ -688,5 +692,22 @@ describe('Tree', () => {
     } finally {
       for (const name of Object.keys(sizes)) Reflect.deleteProperty(HTMLElement.prototype, name);
     }
+  });
+});
+
+describe('Tree memoization (UIC-TREE-4.7)', () => {
+  it('renders no row again when its parent renders with the same props', () => {
+    const renderLabel = vi.fn((item: Food) => item.name);
+    const element = (items: Food[]) => (
+      <Tree aria-label="Food" items={items} getTextValue={name} renderLabel={renderLabel} />
+    );
+    const { rerender } = render(element(FOOD));
+    expect(renderLabel).toHaveBeenCalled();
+    renderLabel.mockClear();
+    rerender(element(FOOD));
+    expect(renderLabel).not.toHaveBeenCalled();
+    rerender(element(FOOD.slice(1)));
+    expect(renderLabel).toHaveBeenCalled();
+    expect(screen.queryByRole('row', { name: 'Fruit' })).not.toBeInTheDocument();
   });
 });

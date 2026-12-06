@@ -19,9 +19,14 @@ const questions = [
 ] as const;
 const answers = [{ questionId: 'q1', optionIds: ['black'] }];
 
+/** What a tracked `waitFor` settled with, once it has. */
+interface TrackedResponse {
+  value?: ChatReaderResponse;
+}
+
 /** Calls the stream's `waitFor(id)` and records what it settles with. */
 function track(stream: TestStream, id: string) {
-  const outcome: { value?: ChatReaderResponse } = {};
+  const outcome: TrackedResponse = {};
   void stream.context.waitFor(id).then((value) => (outcome.value = value));
   return outcome;
 }

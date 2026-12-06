@@ -10,6 +10,7 @@ function chooser(container: HTMLElement) {
 }
 
 /** A native directory whose entries fail before any file can be obtained. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
 function unreadableDirectory(error: unknown) {
   return {
     types: ['Files'],
@@ -23,7 +24,7 @@ function unreadableDirectory(error: unknown) {
           createReader: () => ({
             readEntries: (
               _resolve: (entries: object[]) => void,
-              reject: (error: unknown) => void,
+              reject: (cause: unknown) => void,
             ) => reject(error),
           }),
         }),
@@ -36,8 +37,8 @@ function unreadableDirectory(error: unknown) {
 describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 handles a queued read rejection while an earlier validator waits', async () => {
     const user = userEvent.setup();
-    const report = vi.fn();
-    let finishValidation: (value: null) => void = () => {};
+    const report = vi.fn<(result: readonly File[] | string) => void>();
+    let finishValidation!: (value: null) => void;
     const validate = () =>
       new Promise<null>((resolve) => {
         finishValidation = resolve;
@@ -71,9 +72,10 @@ describe('FileUpload asynchronous intake', () => {
     'UIC-FILE-UPLOAD-1.5 UIC-FILE-UPLOAD-2.7 processes a chooser offer after a pending directory read %s',
     async (outcome) => {
       const user = userEvent.setup();
-      const report = vi.fn();
-      let finishRead: (entries: object[]) => void = () => {};
-      let failRead: (error: unknown) => void = () => {};
+      const report = vi.fn<(result: readonly File[] | string) => void>();
+      let finishRead!: (entries: object[]) => void;
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
+      let failRead!: (error: unknown) => void;
       let hasRead = false;
       const first = new File(['first'], 'First.txt');
       const second = new File(['second'], 'Second.txt');
@@ -87,6 +89,7 @@ describe('FileUpload asynchronous intake', () => {
           createReader: () => ({
             readEntries: (
               resolve: (entries: object[]) => void,
+              // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
               reject: (error: unknown) => void,
             ) => {
               if (hasRead) return resolve([]);
@@ -126,8 +129,10 @@ describe('FileUpload asynchronous intake', () => {
   );
   it('UIC-FILE-UPLOAD-2.7 accepts validators that return a promise from another window', async () => {
     const user = userEvent.setup();
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     try {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a same-origin frame's window is a full window realm
       const owner = requireDefined(frame.contentWindow) as Window & typeof globalThis;
       const result = owner.Promise.resolve(null);
       expect(result).not.toBeInstanceOf(Promise);
@@ -200,7 +205,8 @@ describe('FileUpload asynchronous intake', () => {
   it('UIC-FILE-UPLOAD-1.5 abandons a folder read when the upload locks, even after it unlocks', async () => {
     const onSelect = vi.fn();
     const onError = vi.fn();
-    let rejectRead: (error: unknown) => void = () => {};
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
+    let rejectRead!: (error: unknown) => void;
     const transfer = unreadableDirectory(null);
     transfer.items[0] = {
       kind: 'file',
@@ -209,6 +215,7 @@ describe('FileUpload asynchronous intake', () => {
         isDirectory: true,
         name: 'Documents',
         createReader: () => ({
+          // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
           readEntries: (_resolve: unknown, reject: (error: unknown) => void) => {
             rejectRead = reject;
           },

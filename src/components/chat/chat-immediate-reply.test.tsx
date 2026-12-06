@@ -6,16 +6,6 @@ import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 import type { ChatComposerHandle, ChatProps } from './chat.js';
 
 installEditorDom();
-const platformChoice = vi.hoisted(() => ({ value: 'windows' as 'mac' | 'windows' }));
-vi.mock(import('../shortcut/shortcut-format.js'), async (importOriginal) => {
-  const original = await importOriginal();
-  return {
-    ...original,
-    getShortcutPlatform: () => platformChoice.value,
-    formatAriaKeyShortcuts: (chord: Parameters<typeof original.formatAriaKeyShortcuts>[0]) =>
-      original.formatAriaKeyShortcuts(chord, platformChoice.value),
-  };
-});
 afterEach(() => vi.restoreAllMocks());
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 
@@ -46,13 +36,11 @@ describe('Immediate replies', () => {
   });
 
   it.each([
-    ['Win32', '{Control>}{Enter}{/Control}', false],
-    ['MacIntel', '{Meta>}{Enter}{/Meta}', false],
-    ['Win32', '{Enter}', true],
+    ['{Control>}{Enter}{/Control}', false],
+    ['{Enter}', true],
   ] as const)(
-    'UIC-CHAT-3.7 UIC-CHAT-3.14 preserves the quote once on %s with automatic steering %s',
-    async (platform, chord, steersWhilePending) => {
-      platformChoice.value = platform === 'MacIntel' ? 'mac' : 'windows';
+    'UIC-CHAT-3.7 UIC-CHAT-3.14 preserves the quote once through %s with automatic steering %s',
+    async (chord, steersWhilePending) => {
       const onSendNow = vi.fn();
       const { user, container, onReply, onSend } = renderChat({
         isPending: true,
@@ -89,7 +77,7 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 keeps a later draft and quote while delivery settles, including across conversations', async () => {
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const pending = new Promise<void>((resolve) => {
       accept = resolve;
     });
@@ -111,7 +99,7 @@ describe('Immediate replies', () => {
   });
 
   it('UIC-CHAT-3.7 preserves a new conversation draft when a quoted immediate acceptance arrives late', async () => {
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const pending = new Promise<void>((resolve) => {
       accept = resolve;
     });

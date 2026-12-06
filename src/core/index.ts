@@ -247,6 +247,7 @@ export type { OverlayPresence } from './overlay-presence.js';
 export { useIsOverlayActive, useOverlayPresence } from './overlay-presence.js';
 export type {
   BaseProps,
+  CallbackResult,
   ContainerProps,
   ControlSize,
   DataAttributeValue,

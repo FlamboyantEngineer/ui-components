@@ -61,7 +61,7 @@ function renderText(text: string, context: InlineContext): ReactNode[] {
 
 /** The marker-free text of an inline node, for the code spans and images that show text alone. */
 function restoreText(text: string, mentions: readonly MentionSegment[]): string {
-  return text.replace(markerPattern, (marker, index: string) => {
+  return text.replaceAll(markerPattern, (marker, index: string) => {
     return mentions[Number(index)]?.text ?? marker;
   });
 }

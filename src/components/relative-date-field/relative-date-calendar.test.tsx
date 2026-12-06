@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeDateField } from './relative-date-field.js';
@@ -11,6 +12,9 @@ const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 function renderInLocale(element: ReactElement) {
   return render(<UiProvider locale="en-US">{element}</UiProvider>);
 }
+
+const fieldValidation = (label: string) =>
+  screen.getByRole('button', { name: new RegExp(`${label}$`) }).closest('.ui-relative-date-field');
 
 describe('RelativeDateField calendar', () => {
   it('UIC-RELATIVE-DATE-FIELD-2.1 picks any day from a calendar beside the presets', async () => {
@@ -27,8 +31,8 @@ describe('RelativeDateField calendar', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Tomorrow Due' }));
     const listbox = screen.getByRole('listbox');
-    const popover = listbox.closest('.ui-relative-date-field__popover') as HTMLElement;
-    const calendar = popover.querySelector('.ui-relative-date-field__calendar') as HTMLElement;
+    const popover = htmlElement(listbox.closest('.ui-relative-date-field__popover'));
+    const calendar = htmlElement(popover.querySelector('.ui-relative-date-field__calendar'));
     expect(calendar).not.toBeNull();
     expect(within(calendar).getByRole('grid', { name: /May 2026/ })).toHaveClass(
       'ui-date-time-field__calendar-grid',
@@ -82,10 +86,6 @@ describe('RelativeDateField calendar', () => {
   it('UIC-RELATIVE-DATE-FIELD-2.4 reads bounds and the selected day in the field zone', async () => {
     const user = userEvent.setup();
     const late = '2026-04-20T23:30:00Z';
-    const fieldValidation = (label: string) =>
-      screen
-        .getByRole('button', { name: new RegExp(`${label}$`) })
-        .closest('.ui-relative-date-field');
     const { rerender } = render(
       <UiProvider locale="en-US" timeZone="Asia/Tokyo">
         <RelativeDateField
@@ -117,7 +117,7 @@ describe('RelativeDateField calendar', () => {
     expect(fieldValidation('Early')).not.toHaveAttribute('data-validation', 'invalid');
     expect(fieldValidation('Zoned')).not.toHaveAttribute('data-validation', 'invalid');
     await user.click(screen.getByRole('button', { name: /Early$/ }));
-    const calendar = document.querySelector('.ui-relative-date-field__calendar') as HTMLElement;
+    const calendar = htmlElement(document.querySelector('.ui-relative-date-field__calendar'));
     expect(
       within(calendar)
         .getByRole('button', { name: /April 21, 2026/ })

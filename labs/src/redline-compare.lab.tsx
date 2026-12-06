@@ -7,7 +7,7 @@ import {
 } from '../../src/components/redline-compare/redline-compare.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import type { DocumentBlock } from '../../src/utils/compare-blocks.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LargeInputDemo } from './large-input-demo.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
@@ -110,7 +110,7 @@ const contents = {
   cleared: [short, []],
   unchanged: [short, short],
 } as const;
-const contentNames = Object.keys(contents) as Array<keyof typeof contents>;
+const contentNames = namesOf(contents);
 const typedBlocks: DocumentBlock[] = [
   { id: 1, type: 'paragraph', text: 'Numeric entry' },
   { id: '1', type: 'paragraph', text: 'Text entry' },

@@ -144,6 +144,7 @@ describe('mountLabBar', () => {
 
     const shadow = host.shadowRoot;
     if (!shadow) throw new Error('The lab bar renders in a shadow root');
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- queries run on the shadow root as on an element: within only calls querySelectorAll on it
     const dark = await within(shadow as unknown as HTMLElement).findByRole('radio', {
       name: 'Dark',
     });

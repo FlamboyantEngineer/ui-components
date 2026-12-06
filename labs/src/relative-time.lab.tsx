@@ -8,7 +8,7 @@ import {
   type RelativeTimeUnitStyle,
 } from '../../src/components/relative-time/relative-time.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import {
   getNearMidnightNow,
   nearMidnightDate,
@@ -142,7 +142,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          value: Object.keys(samples) as (keyof typeof samples)[],
+          value: namesOf(samples),
           casing: ['label', 'mid-sentence'],
         }}
         render={({ value, casing }) => (
@@ -156,7 +156,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          value: Object.keys(nearSamples) as (keyof typeof nearSamples)[],
+          value: namesOf(nearSamples),
           precision: precisions,
         }}
         render={({ value, precision }) => (
@@ -220,7 +220,7 @@ mountLab(
       description="Against 01:44 EDT on the night New York repeats an hour, each spelling of 01:30 EST keeps its instant: 45 minutes ahead. In other time zones the same instants read in local time."
     >
       <StateMatrix
-        axes={{ value: Object.keys(repeatedHour) as Array<keyof typeof repeatedHour> }}
+        axes={{ value: namesOf(repeatedHour) }}
         render={({ value }) => (
           <RelativeTime
             value={repeatedHour[value]}

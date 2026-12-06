@@ -1,4 +1,5 @@
 import { measureScale } from '../../utils/element-scale.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { readOffset } from './transcript-geometry.js';
 import { createTranscriptHeights, type TranscriptOrder } from './transcript-heights.js';
 
@@ -11,7 +12,7 @@ export interface WindowRange {
 /** Heights of the children a virtualized transcript has measured, and the window they give. */
 export interface WindowModel {
   /** Records the gap spacers it renders, so measuring skips them. */
-  spacerRef(element: HTMLElement | null): void;
+  spacerRef: (element: HTMLElement | null) => void;
   /** Whether an element is one of those gap spacers. */
   isSpacer(element: Element): boolean;
   /** Measures the mounted children, given their keys in order. */
@@ -53,11 +54,11 @@ function retainWindowRange(
   const oldFirst = previous === null ? undefined : indexOf.get(previous.first);
   const oldLast = previous === null ? undefined : indexOf.get(previous.last);
   if (oldFirst === undefined || oldLast === undefined) {
-    return { first: keys[first] as string, last: keys[last] as string };
+    return { first: requireDefined(keys[first]), last: requireDefined(keys[last]) };
   }
   return {
-    first: keys[Math.min(first, Math.max(oldFirst, outerFirst))] as string,
-    last: keys[Math.max(last, Math.min(oldLast, outerLast))] as string,
+    first: requireDefined(keys[Math.min(first, Math.max(oldFirst, outerFirst))]),
+    last: requireDefined(keys[Math.max(last, Math.min(oldLast, outerLast))]),
   };
 }
 
@@ -88,7 +89,7 @@ export function createWindowModel(): WindowModel {
       const style = feed.ownerDocument.defaultView?.getComputedStyle(feed);
       gap = Number.parseFloat(style?.rowGap ?? '') || 0;
       elements.forEach((element, index) => {
-        heights.set(mounted[index] as string, element.getBoundingClientRect().height / scale);
+        heights.set(requireDefined(mounted[index]), element.getBoundingClientRect().height / scale);
       });
     },
     range(viewport, feed, order) {

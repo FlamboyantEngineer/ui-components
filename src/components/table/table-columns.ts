@@ -43,6 +43,7 @@ function pinRank(column: PinnedColumn): number {
   return pinRanks[column.pin ?? 'none'];
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function readIds(source: unknown, known: ReadonlySet<string>): string[] | undefined {
   if (!Array.isArray(source)) return undefined;
   const ids = source.filter((id): id is string => typeof id === 'string' && known.has(id));
@@ -110,16 +111,19 @@ export function stepColumnMove(
  * A stored layout or set of widths, read as any JSON: `readColumnLayout` and `pickColumnWidths`
  * keep its usable parts, so one stale column does not discard the rest.
  */
+// oxlint-disable-next-line quality/no-unknown-returns -- the stored value is read back through the column-state parser, which checks it
 export const storedColumnsCodec = createJsonCodec((value): unknown => value);
 
 /** The usable part of a stored layout: arrays of known column ids, each listed once. */
 export function readColumnLayout(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   source: unknown,
   columns: readonly PinnedColumn[],
 ): TableColumnLayout {
   if (typeof source !== 'object' || source === null) return {};
   const known = new Set(columns.map((column) => column.id));
-  const { order, hidden } = source as Record<string, unknown>;
+  const order = 'order' in source ? source.order : undefined;
+  const hidden = 'hidden' in source ? source.hidden : undefined;
   return { order: readIds(order, known), hidden: readIds(hidden, known) };
 }
 

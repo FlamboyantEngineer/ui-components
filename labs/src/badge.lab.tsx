@@ -256,7 +256,7 @@ mountLab(
         axes={{ locale: ['en-US', 'fr-FR', 'ar-EG'] }}
         render={({ locale }) => (
           <UiProvider locale={locale}>
-            <Badge count={12345} /> <Badge count={120} max={99} tone="danger" />
+            <Badge count={12_345} /> <Badge count={120} max={99} tone="danger" />
           </UiProvider>
         )}
       />
@@ -277,7 +277,7 @@ mountLab(
           ['normalizeCount(-2)', String(normalizeCount(-2))],
           ["formatCount(128, 'en-US', { max: 99 })", formatCount(128, 'en-US', { max: 99 })],
           ["formatCount(12, 'en-US', { more: true })", formatCount(12, 'en-US', { more: true })],
-          ["formatCount(12345, 'fr-FR')", formatCount(12345, 'fr-FR')],
+          ["formatCount(12345, 'fr-FR')", formatCount(12_345, 'fr-FR')],
         ]}
       />
     </LabSection>

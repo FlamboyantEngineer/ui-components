@@ -30,10 +30,10 @@ describe('useControllableState', () => {
 
   it('UIC-COMPOSITION-5.1 reports no change when the new value is the current one', () => {
     const onChange = vi.fn();
-    const { result, rerender } = renderHook(
-      ({ value }: { value: string | undefined }) => useControllableState(value, 'a', onChange),
-      { initialProps: { value: 'a' as string | undefined } },
-    );
+    const { result, rerender } = renderHook<
+      ReturnType<typeof useControllableState<string>>,
+      { value: string | undefined }
+    >(({ value }) => useControllableState(value, 'a', onChange), { initialProps: { value: 'a' } });
     act(() => result.current[1]('a'));
     expect(onChange).not.toHaveBeenCalled();
     rerender({ value: undefined });

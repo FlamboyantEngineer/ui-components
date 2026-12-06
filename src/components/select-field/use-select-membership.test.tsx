@@ -37,12 +37,55 @@ function Membership({
   );
 }
 
-const changesOf = (label = 'Fruit') =>
-  JSON.parse(screen.getByLabelText(`${label} changes`).textContent ?? '') as Record<string, Key[]>;
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- boundary reader: it checks a list parsed from the probe's output
+function readKeys(value: unknown, field: string): Key[] {
+  if (!Array.isArray(value)) throw new TypeError(`${field} is not a list`);
+  const items: unknown[] = value;
+  return items.map((item) => {
+    if (typeof item === 'string' || typeof item === 'number') return item;
+    throw new TypeError(`${field} holds a value that is not a key`);
+  });
+}
+
+/** The membership changes the probe prints, read back with checks. */
+function changesOf(label = 'Fruit') {
+  const json: unknown = JSON.parse(screen.getByLabelText(`${label} changes`).textContent ?? '');
+  if (typeof json !== 'object' || json === null) throw new TypeError('No changes printed');
+  return {
+    added: readKeys('added' in json ? json.added : undefined, 'added'),
+    removed: readKeys('removed' in json ? json.removed : undefined, 'removed'),
+    retained: readKeys('retained' in json ? json.retained : undefined, 'retained'),
+  };
+}
 
 async function open(user: ReturnType<typeof userEvent.setup>, label = 'Fruit') {
   await user.click(screen.getByRole('button', { name: new RegExp(`selected ${label}$`) }));
   return screen.findByRole('listbox');
+}
+
+function Controlled() {
+  const [edits, setEdits] = useState<SelectMembershipEdits>({ added: ['fig'], removed: [] });
+  return (
+    <>
+      <Membership label="Shared" edits={edits} onEditsChange={setEdits} />
+      <Membership label="Other" />
+      <button type="button" onClick={() => setEdits({ added: [], removed: ['apple'] })}>
+        Replace edits
+      </button>
+    </>
+  );
+}
+
+function Records() {
+  const [records, setRecords] = useState('first');
+  return (
+    <>
+      <Membership resetKey={records} defaultEdits={{ added: [], removed: ['apple'] }} />
+      <button type="button" onClick={() => setRecords('second')}>
+        Edit other records
+      </button>
+    </>
+  );
 }
 
 describe('useSelectMembership', () => {
@@ -100,7 +143,7 @@ describe('useSelectMembership', () => {
 
   it('UIC-SELECT-FIELD-13.2 clears chosen options, keeps locked ones and resets to the baseline', async () => {
     const user = userEvent.setup();
-    const onEditsChange = vi.fn();
+    const onEditsChange = vi.fn<(edits: SelectMembershipEdits) => void>();
     render(<Membership onEditsChange={onEditsChange} />);
     const list = await open(user);
     await user.click(within(list).getByRole('option', { name: 'Fig' }));
@@ -111,7 +154,7 @@ describe('useSelectMembership', () => {
       removed: ['apple'],
       retained: ['pear', 'kiwi'],
     });
-    for (const [edits] of onEditsChange.mock.calls as [SelectMembershipEdits][]) {
+    for (const [edits] of onEditsChange.mock.calls) {
       expect([...edits.added, ...edits.removed]).not.toContain('plum');
       expect([...edits.added, ...edits.removed]).not.toContain('kiwi');
     }
@@ -137,18 +180,6 @@ describe('useSelectMembership', () => {
 
   it('UIC-SELECT-FIELD-13.3 follows controlled edits and holds independent instances', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [edits, setEdits] = useState<SelectMembershipEdits>({ added: ['fig'], removed: [] });
-      return (
-        <>
-          <Membership label="Shared" edits={edits} onEditsChange={setEdits} />
-          <Membership label="Other" />
-          <button type="button" onClick={() => setEdits({ added: [], removed: ['apple'] })}>
-            Replace edits
-          </button>
-        </>
-      );
-    }
     render(<Controlled />);
     expect(changesOf('Shared').added).toEqual(['fig']);
     const list = await open(user, 'Shared');
@@ -166,17 +197,6 @@ describe('useSelectMembership', () => {
 
   it('UIC-SELECT-FIELD-13.3 drops held edits when a new reset key names other records', async () => {
     const user = userEvent.setup();
-    function Records() {
-      const [records, setRecords] = useState('first');
-      return (
-        <>
-          <Membership resetKey={records} defaultEdits={{ added: [], removed: ['apple'] }} />
-          <button type="button" onClick={() => setRecords('second')}>
-            Edit other records
-          </button>
-        </>
-      );
-    }
     render(<Records />);
     expect(changesOf().removed).toEqual(['apple']);
     const list = await open(user);

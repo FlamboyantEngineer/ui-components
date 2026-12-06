@@ -2,7 +2,7 @@
 
 import type { FocusEvent, ReactNode, Ref } from 'react';
 import type { AriaLabellingProps, KeyboardEventProps } from '../../core/events.js';
-import type { BaseProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult } from '../../core/props.js';
 import { TextArea } from '../../primitives/index.js';
 import {
   type Completion,
@@ -63,7 +63,7 @@ export interface MessageComposerSharedProps
   /** Sends blank text too, as when attachments carry the message. */
   allowsEmptySubmit?: boolean | undefined;
   /** Called when `onSubmit` throws or its promise rejects; the composer keeps the message. Without it the error is rethrown. */
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   /**
    * Sends while `isPending` too, for a host that queues the message until the reply ends: the
    * button is then Send while there is something to send, and Stop otherwise.
@@ -104,13 +104,13 @@ export interface MessageComposerProps extends MessageComposerSharedProps {
    * Called with the text when the reader sends it; the composer then empties. A returned promise
    * holds sending until it settles, and the composer empties once it resolves.
    */
-  onSubmit?: ((value: string) => void | Promise<unknown>) | undefined;
+  onSubmit?: ((value: string) => CallbackResult) | undefined;
   /**
    * Called with the text when the reader sends it at once while a reply runs (the `sendNow` chord),
    * for a host that stops the reply and sends it ahead of its queue; it settles as `onSubmit` does.
    * Without it, that chord sends through `onSubmit`.
    */
-  onSubmitNow?: ((value: string) => void | Promise<unknown>) | undefined;
+  onSubmitNow?: ((value: string) => CallbackResult) | undefined;
   /** The message being edited: while set, the composer shows it in place of the draft, with Save and Cancel. */
   editValue?: string | undefined;
   /** The most characters the text may hold. */

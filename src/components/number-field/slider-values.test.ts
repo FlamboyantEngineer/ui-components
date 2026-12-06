@@ -13,31 +13,31 @@ describe('slider values', () => {
     { minValue: 0, maxValue: 0.3, step: 0.1, given: 0.3, expected: 0.3 },
     {
       minValue: 0,
-      maxValue: 4503599627370495.5,
+      maxValue: 4_503_599_627_370_495.5,
       step: 2,
-      given: 4503599627370495.5,
-      expected: 4503599627370494,
+      given: 4_503_599_627_370_495.5,
+      expected: 4_503_599_627_370_494,
     },
     {
       minValue: 0,
-      maxValue: 4503599627370496,
+      maxValue: 4_503_599_627_370_496,
       step: 2,
-      given: 2251799813685248.5,
-      expected: 2251799813685248,
+      given: 2_251_799_813_685_248.5,
+      expected: 2_251_799_813_685_248,
     },
     {
       minValue: 0,
-      maxValue: 4503599627370496,
+      maxValue: 4_503_599_627_370_496,
       step: 2,
-      given: 2251799813685249,
-      expected: 2251799813685250,
+      given: 2_251_799_813_685_249,
+      expected: 2_251_799_813_685_250,
     },
     {
       minValue: 0,
-      maxValue: 4503599627370496,
+      maxValue: 4_503_599_627_370_496,
       step: 2,
-      given: 562949953421312.75,
-      expected: 562949953421312,
+      given: 562_949_953_421_312.75,
+      expected: 562_949_953_421_312,
     },
     { minValue: 0.05, maxValue: 1, step: 0.1, given: Number.NaN, expected: 0.05 },
     { minValue: 0.05, maxValue: 1, step: 0.1, given: Infinity, expected: 0.95 },
@@ -54,9 +54,9 @@ describe('slider values', () => {
   );
 
   it('UIC-NUMBER-FIELD-5.2 preserves large step counts at both range endpoints', () => {
-    const grid = { minValue: 0, maxValue: 4503599627370495.5, step: 2 };
-    const once = normalizeSliderValue([4503599627370495.5, 2251799813685248.5], grid);
-    expect(once).toEqual([2251799813685248, 4503599627370494]);
+    const grid = { minValue: 0, maxValue: 4_503_599_627_370_495.5, step: 2 };
+    const once = normalizeSliderValue([4_503_599_627_370_495.5, 2_251_799_813_685_248.5], grid);
+    expect(once).toEqual([2_251_799_813_685_248, 4_503_599_627_370_494]);
     expect(normalizeSliderValue(once, grid)).toEqual(once);
   });
 
@@ -69,6 +69,7 @@ describe('slider values', () => {
     'UIC-NUMBER-FIELD-5.2 normalizes both fractional endpoints idempotently: $given',
     ({ given, expected }) => {
       const grid = { minValue: 0.05, maxValue: 1, step: 0.1 };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
       const once = normalizeSliderValue(given as [number, number], grid);
       expect(once).toEqual(expected);
       expect(normalizeSliderValue(once, grid)).toEqual(once);

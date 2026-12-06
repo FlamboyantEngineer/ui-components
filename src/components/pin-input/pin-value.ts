@@ -1,5 +1,7 @@
 // A code's value as its cells see it: which characters a cell takes and how typing changes it.
 
+import { toAsciiDigits } from '../../utils/ascii-digits.js';
+
 /** The characters a cell takes: digits, letters, or both. */
 export type PinInputType = 'numeric' | 'alphanumeric' | 'alphabetic';
 
@@ -9,9 +11,14 @@ const patterns: Record<PinInputType, RegExp> = {
   alphabetic: /^[a-z]$/i,
 };
 
-/** The characters of `text` a cell of this type takes, in order; the others are dropped. */
+/**
+ * The characters of `text` a cell of this type takes, in order; the others are dropped. A decimal
+ * digit of any script (`٤`, `４`) reads as its ASCII digit, so the code stays ASCII.
+ */
 export function filterPinCharacters(text: string, type: PinInputType): string {
-  return [...text].filter((character) => patterns[type].test(character)).join('');
+  return Array.from(toAsciiDigits(text))
+    .filter((character) => patterns[type].test(character))
+    .join('');
 }
 
 /**

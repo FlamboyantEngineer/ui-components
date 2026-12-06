@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import {
   createEngine,
   renderReady,
@@ -13,21 +14,29 @@ import type { PdfSearchControls } from './use-pdf-search.js';
 const currentMatchPage = (container: HTMLElement) => {
   const current = container.querySelector('.ui-pdf-viewer__match[data-current]');
   const pages = [...container.querySelectorAll('.ui-pdf-viewer__page')];
-  return pages.indexOf(current?.closest('.ui-pdf-viewer__page') as Element);
+  return pages.indexOf(elementOf(current?.closest('.ui-pdf-viewer__page'), 'Element'));
 };
 
 function CallerFind({ search }: { search: PdfSearchControls }) {
   return (
     <div>
-      <button onClick={() => search.setQuery('pear')}>Find pears</button>
+      <button type="button" onClick={() => search.setQuery('pear')}>
+        Find pears
+      </button>
       <output aria-label="Matches">
         {search.isPending ? 'busy' : `${search.current + 1}/${search.total}`}
       </output>
-      <button onClick={search.findPrevious}>Back</button>
-      <button onClick={search.findNext}>Forward</button>
+      <button type="button" onClick={search.findPrevious}>
+        Back
+      </button>
+      <button type="button" onClick={search.findNext}>
+        Forward
+      </button>
     </div>
   );
 }
+
+const renderSearch = (search: PdfSearchControls) => <CallerFind search={search} />;
 
 describe('PdfViewer find owned by the caller', () => {
   it('UIC-PDF-VIEWER-5.4 searches the caller query and reports typed queries', async () => {
@@ -51,11 +60,11 @@ describe('PdfViewer find owned by the caller', () => {
   it('UIC-PDF-VIEWER-5.5 keeps a readable first match with a non-finite index or reveal request', async () => {
     const view = await renderReady({
       searchQuery: 'harvest',
-      matchIndex: NaN,
-      matchRevealRequest: NaN,
+      matchIndex: Number.NaN,
+      matchRevealRequest: Number.NaN,
     });
     await waitFor(() => expect(status()).toHaveTextContent('1 of 4'));
-    view.update({ searchQuery: 'harvest', matchIndex: Infinity, matchRevealRequest: NaN });
+    view.update({ searchQuery: 'harvest', matchIndex: Infinity, matchRevealRequest: Number.NaN });
     expect(status()).toHaveTextContent('1 of 4');
   });
 
@@ -82,7 +91,6 @@ describe('PdfViewer find owned by the caller', () => {
 
   it('UIC-PDF-VIEWER-5.6 draws the caller find controls in place of its own', async () => {
     const onSearchQueryChange = vi.fn();
-    const renderSearch = (search: PdfSearchControls) => <CallerFind search={search} />;
     const view = await renderReady({ renderSearch, onSearchQueryChange });
     const toolbar = screen.getByRole('toolbar');
     expect(within(toolbar).queryByRole('searchbox')).not.toBeInTheDocument();
@@ -209,7 +217,7 @@ function ResultControls({ search }: { search: PdfSearchControls }) {
       <output aria-label="Text state">{search.status}</output>
       <output aria-label="Current result">{search.current}</output>
       {search.results.map((result, index) => (
-        <button key={index} onClick={() => search.selectResult(index)}>
+        <button type="button" key={index} onClick={() => search.selectResult(index)}>
           {`Page ${result.pageIndex + 1}: ${result.text.slice(result.start, result.end)}`}
         </button>
       ))}

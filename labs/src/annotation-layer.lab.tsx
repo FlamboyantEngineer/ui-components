@@ -14,7 +14,7 @@ import { Switch } from '../../src/components/switch/switch.js';
 import { ChatBubbleCheckGlyph } from '../../src/core/drawn-glyphs.js';
 import type { Key } from '../../src/core/props.js';
 import { PressedControls, StaggeredSheets, ZoomedReview } from './annotation-layer-cases.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
@@ -28,21 +28,27 @@ interface Note {
   text: string;
 }
 
-const noteText: Record<string, Note> = {
-  kitchen: { author: jon, quote: 'Oven corner', text: 'The oven sits too close to the sink.' },
-  butter: {
-    author: maria,
-    quote: 'Rub the butter into the flour',
-    text: 'Use cold butter, straight from the fridge.',
-  },
-  blind: {
-    author: lena,
-    quote: 'bake the shell blind',
-    text: 'Fifteen minutes is short for a deep tin. Try twenty.',
-  },
-  beans: { author: maria, quote: 'paper and beans', text: 'Rice works as well as beans.' },
-  pantry: { author: jon, quote: 'Pantry shelf', text: 'This paragraph was removed.' },
-};
+const noteText = new Map<string, Note>([
+  ['kitchen', { author: jon, quote: 'Oven corner', text: 'The oven sits too close to the sink.' }],
+  [
+    'butter',
+    {
+      author: maria,
+      quote: 'Rub the butter into the flour',
+      text: 'Use cold butter, straight from the fridge.',
+    },
+  ],
+  [
+    'blind',
+    {
+      author: lena,
+      quote: 'bake the shell blind',
+      text: 'Fifteen minutes is short for a deep tin. Try twenty.',
+    },
+  ],
+  ['beans', { author: maria, quote: 'paper and beans', text: 'Rice works as well as beans.' }],
+  ['pantry', { author: jon, quote: 'Pantry shelf', text: 'This paragraph was removed.' }],
+]);
 
 /** Anchors: a region of the plan by rectangle, two phrases by element, and one lost anchor. */
 function createAnnotations(prefix: string): Annotation[] {
@@ -55,7 +61,7 @@ function createAnnotations(prefix: string): Annotation[] {
 }
 
 function renderCard(annotation: Annotation, { isActive, isOrphaned }: AnnotationCardState) {
-  const note = requireDefined(noteText[String(annotation.id)]);
+  const note = requireDefined(noteText.get(String(annotation.id)));
   return (
     <CommentThread
       aria-label={`Note on ${note.quote}`}
@@ -136,10 +142,11 @@ function ShadowReview() {
   );
 }
 
+const label = (key: Key | null) => (key === null ? 'none' : `${typeof key} ${String(key)}`);
+
 /** Two notes whose ids differ only in type, 1 and '1', each anchored to its own phrase. */
 function NumericAndTextIds() {
   const [currentKey, setCurrentKey] = useState<Key | null>(null);
-  const label = (key: Key | null) => (key === null ? 'none' : `${typeof key} ${String(key)}`);
   return (
     <div data-lab-demo="id-types">
       <p>
@@ -197,7 +204,9 @@ function LiveReview() {
             { value: 'overlap', label: 'Overlap' },
           ]}
           value={crowding}
-          onChange={(value) => setCrowding((value as CardCrowding | null) ?? 'push')}
+          onChange={(value) =>
+            setCrowding(readChoice(['push', 'overflow', 'overlap'], value, 'push'))
+          }
         />{' '}
         <Switch isSelected={clears} onChange={setClears}>
           Clear the active note when focus leaves

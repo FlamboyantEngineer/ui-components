@@ -27,6 +27,7 @@ import {
   scenarios,
 } from './chat-controller-agents.js';
 import { LabMessage } from './chat-controller-parts.js';
+import { namesOf, readChoice } from './chrome/index.js';
 
 const initialMessages: ChatMessageData[] = [
   {
@@ -177,7 +178,7 @@ export function ChatControllerDemo() {
         label="Agent behaviour"
         orientation="horizontal"
         value={scenario}
-        onChange={(value) => setScenario((value ?? 'answer') as LabScenario)}
+        onChange={(value) => setScenario(readChoice(namesOf(scenarios), value, 'answer'))}
       >
         {Object.entries(scenarios).map(([value, label]) => (
           <Choice key={value} value={value}>

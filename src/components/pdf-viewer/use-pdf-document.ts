@@ -237,10 +237,11 @@ export function usePdfDocument<V extends PdfViewport, C extends PdfTextContent>(
       (loaded) => {
         if (!control.isCancelled && loaded) setResult({ ...key, loaded });
       },
-      (cause: unknown) => {
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into an Error here.
+      (error: unknown) => {
         if (control.isCancelled) return;
         setResult({ ...key, loaded: null });
-        latest.current.onError?.(toError(cause));
+        latest.current.onError?.(toError(error));
       },
     );
     return () => {

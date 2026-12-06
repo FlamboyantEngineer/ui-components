@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { keysOf } from '../../../test/selection.js';
 import type { Selection } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Tree } from './tree.js';
@@ -50,7 +51,7 @@ const selectedRows = () =>
 describe('Tree selection', () => {
   it('UIC-TREE-5.2 cascades and clears a deeply nested loaded selection without recursion', () => {
     let leaf: Food = { id: '19999', name: 'Leaf' };
-    for (let index = 19998; index >= 0; index -= 1) {
+    for (let index = 19_998; index >= 0; index -= 1) {
       leaf = { id: String(index), name: String(index), children: [leaf] };
     }
     const onSelectionChange = vi.fn<(keys: Selection) => void>();
@@ -65,8 +66,8 @@ describe('Tree selection', () => {
       }),
     );
     act(() => result.current.props.onSelectionChange?.(new Set(['19999'])));
-    const selected = requireDefined(onSelectionChange.mock.lastCall)[0] as Set<string>;
-    expect(selected.size).toBe(20000);
+    const selected = new Set(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]));
+    expect(selected.size).toBe(20_000);
     expect(selected.has('0')).toBe(true);
     const clearedRoot = new Set(selected);
     clearedRoot.delete('0');
@@ -112,7 +113,7 @@ describe('Tree selection', () => {
 
   it('UIC-TREE-5.2 marks deeply nested partial selections without changing controlled keys', () => {
     let leaf: Food = { id: '19999', name: 'Leaf' };
-    for (let index = 19998; index >= 0; index -= 1) {
+    for (let index = 19_998; index >= 0; index -= 1) {
       leaf = { id: String(index), name: String(index), children: [leaf] };
     }
     const selectedKeys = new Set(['19999']);
@@ -173,13 +174,9 @@ describe('Tree selection', () => {
 
     await userEvent.click(box('Kale'));
     expect(selectedRows()).toEqual(['Fruit', 'Apple', 'Pear', 'Vegetables', 'Kale']);
-    expect([...(onSelectionChange.mock.lastCall?.[0] as Set<string>)].sort()).toEqual([
-      'apple',
-      'fruit',
-      'kale',
-      'pear',
-      'vegetables',
-    ]);
+    expect(new Set(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]))).toEqual(
+      new Set(['apple', 'fruit', 'kale', 'pear', 'vegetables']),
+    );
 
     await userEvent.click(box('Fruit'));
     expect(selectedRows()).toEqual(['Vegetables', 'Kale']);
@@ -215,8 +212,8 @@ describe('Tree selection', () => {
     );
     expect(row('Fruit')).toHaveAttribute('data-indeterminate', 'true');
     await userEvent.click(box('Fruit'));
-    const next = onSelectionChange.mock.lastCall?.[0] as Set<string>;
-    expect([...next].sort()).toEqual(['apple', 'fruit']);
+    const next = keysOf(requireDefined(onSelectionChange.mock.lastCall)[0]);
+    expect(new Set(next)).toEqual(new Set(['apple', 'fruit']));
     expect(selectedRows()).toEqual(['Apple']);
 
     rerender(

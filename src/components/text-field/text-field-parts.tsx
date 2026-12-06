@@ -90,7 +90,7 @@ interface RevealButtonProps {
   label: string;
   isRevealed: boolean;
   isDisabled: boolean;
-  onChange(isRevealed: boolean): void;
+  onChange: (isRevealed: boolean) => void;
 }
 
 interface TextFieldFrameProps {
@@ -201,13 +201,15 @@ interface TextFieldControlElementProps extends Omit<AutoGrowOptions, 'value'> {
   controlProps: TextFieldControlProps | undefined;
 }
 
+function isHandlerName(key: string) {
+  return key.startsWith('on');
+}
+
 /** The caller's suggestion ARIA under the field's own, then the field's handlers before the caller's. */
 function withControlProps(input: TextFieldInputProps, controlProps: TextFieldControlProps = {}) {
-  const attributes: Record<string, unknown> = {};
-  const handlers: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(controlProps)) {
-    (key.startsWith('on') ? handlers : attributes)[key] = value;
-  }
+  const entries = Object.entries(controlProps);
+  const attributes = Object.fromEntries(entries.filter(([key]) => !isHandlerName(key)));
+  const handlers = Object.fromEntries(entries.filter(([key]) => isHandlerName(key)));
   return mergeProps(attributes, input, handlers);
 }
 

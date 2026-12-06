@@ -14,9 +14,10 @@ const events: CalendarViewProps['events'] = [
 
 let restore = () => {};
 
+const withPlainSpaces = (text: string) => text.replaceAll(/[\u2009\u202f]/g, ' ');
+
 /** Writes formatted dates as a browser that sets plain spaces where the server set thin ones. */
 function spaceLikeAnotherRuntime() {
-  const plain = (text: string) => text.replace(/[\u2009\u202f]/g, ' ');
   const proto = Intl.DateTimeFormat.prototype;
   const { formatRange } = proto;
   // `format` is a getter that hands out a function bound to the formatter.
@@ -24,8 +25,9 @@ function spaceLikeAnotherRuntime() {
   Object.defineProperty(proto, 'format', {
     configurable: true,
     get(this: Intl.DateTimeFormat) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter, called on its own kind of object, returns its documented type
       const bound = formatGetter?.get?.call(this) as Intl.DateTimeFormat['format'];
-      return (date?: Date | number) => plain(bound(date));
+      return (date?: Date | number) => withPlainSpaces(bound(date));
     },
   });
   restore = () => {
@@ -36,7 +38,7 @@ function spaceLikeAnotherRuntime() {
     start,
     end,
   ) {
-    return plain(formatRange.call(this, start, end));
+    return withPlainSpaces(formatRange.call(this, start, end));
   });
 }
 
@@ -65,7 +67,8 @@ describe('CalendarView server rendering', () => {
           />
         </UiProvider>
       );
-      const host = document.body.appendChild(document.createElement('div'));
+      const host = document.createElement('div');
+      document.body.append(host);
       host.innerHTML = renderToString(element);
       expect(host).not.toHaveTextContent(/[\u2009\u202f]/, { normalizeWhitespace: false });
       spaceLikeAnotherRuntime();

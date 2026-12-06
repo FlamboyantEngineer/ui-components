@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   type Completion,
   type CompletionSource,
@@ -87,13 +88,21 @@ function RestoredCaretEditor({ completions }: { completions: CompletionSource })
   );
 }
 
+const source: CompletionSource = ({ value, caret }) => {
+  const from = value.lastIndexOf('"', caret - 1);
+  return from === -1
+    ? []
+    : { from, to: caret + 1, options: [{ label: '"apple"' }, { label: '"pear"' }] };
+};
+
+const completions: CompletionSource = ({ caret }) => ({
+  options: [{ label: caret === 0 ? 'At the start' : 'At the end' }],
+  filter: false,
+});
+
 describe('CodeEditor completion sources', () => {
   it('UIC-CODE-EDITOR-4.2 UIC-CODE-EDITOR-6.1 completes at the final restored caret of an editor input', async () => {
     const user = userEvent.setup();
-    const completions: CompletionSource = ({ caret }) => ({
-      options: [{ label: caret === 0 ? 'At the start' : 'At the end' }],
-      filter: false,
-    });
     render(<RestoredCaretEditor completions={completions} />);
     await user.type(input(), 'x');
     expect(await screen.findByRole('option', { name: 'At the start' })).toBeVisible();
@@ -147,12 +156,6 @@ describe('CodeEditor completion sources', () => {
 
   it('UIC-CODE-EDITOR-4.6 replaces the range a source names and filters by the text typed in it', async () => {
     const user = userEvent.setup();
-    const source: CompletionSource = ({ value, caret }) => {
-      const from = value.lastIndexOf('"', caret - 1);
-      return from === -1
-        ? []
-        : { from, to: caret + 1, options: [{ label: '"apple"' }, { label: '"pear"' }] };
-    };
     render(<Editor completions={source} initialValue={'""'} />);
     await user.click(input());
     await user.keyboard('{Home}{ArrowRight}p');
@@ -165,7 +168,9 @@ describe('CodeEditor completion sources', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Editor completions={source} />);
     await user.click(input());
     // The click, then each typed character, asks the source.
@@ -282,7 +287,7 @@ describe('CodeEditor completion sources', () => {
 
   it('UIC-CODE-EDITOR-4.8 ends stepping when the text is replaced, even by text of the same length', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const editor = (value: string) => (
       <CodeEditor
         variant="surface"
@@ -298,7 +303,7 @@ describe('CodeEditor completion sources', () => {
     await user.keyboard('{End}{Control>} {/Control}');
     await waitFor(() => expect(screen.getByRole('option', { name: /pick/ })).toBeVisible());
     await user.keyboard('{Enter}');
-    const inserted = onChange.mock.lastCall?.[0] as string;
+    const inserted = requireDefined(onChange.mock.lastCall)[0];
     expect(inserted).toBe('pick(fruit, count)');
     rerender(editor(inserted));
     rerender(editor('a'.repeat(inserted.length)));

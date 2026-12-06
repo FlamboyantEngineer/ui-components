@@ -1,5 +1,6 @@
 import type { Key } from '../../core/props.js';
 import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { type LinkedChartCursorSample, readCursorSample } from './cursor-sampling.js';
 import {
@@ -68,7 +69,7 @@ function prepareAxes(channels: readonly LinkedChartChannel[], options: AxisOptio
     groups.set(key, [...(groups.get(key) ?? []), channel]);
   }
   return [...groups.entries()].map(([key, members]) => {
-    const [first] = members as [LinkedChartChannel, ...LinkedChartChannel[]];
+    const first = requireDefined(members[0]);
     const kind = first.yScale ?? 'linear';
     const domains = members.map(resolveDomain);
     const home: ScaleInterval = [
@@ -98,7 +99,7 @@ function prepareChannel(channel: LinkedChartChannel, axis: LinkedChartAxis) {
     y: axis.y,
     axis: axis.key,
     samples,
-    measured: samples.filter((p) => isAxisValue(p.y ?? NaN, kind)),
+    measured: samples.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)),
     reference: orderSamples(channel.reference ?? []),
     band: orderSamples(channel.band?.map((p) => ({ ...p, y: null })) ?? []),
   };
@@ -125,7 +126,7 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
   function* coordinates() {
     for (const channel of channels) {
       const validY = (value: number | null | undefined) =>
-        isAxisValue(value ?? NaN, channel.yScale ?? 'linear');
+        isAxisValue(value ?? Number.NaN, channel.yScale ?? 'linear');
       for (const p of channel.samples) {
         if (!isAxisValue(p.x, kind)) continue;
         if (
@@ -209,7 +210,10 @@ export function readCursors(
         channelId: channel.id,
         samples: [a, b],
         peakToPeak: measurements.peakToPeak,
-        deltaY: a?.y != null && b?.y != null ? b.y - a.y : null,
+        deltaY:
+          a?.y !== null && a?.y !== undefined && b?.y !== null && b?.y !== undefined
+            ? b.y - a.y
+            : null,
       };
     }),
   };

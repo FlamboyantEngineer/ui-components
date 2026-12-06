@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useUiStrings } from '../../core/provider.js';
+import { useLocale } from '../../primitives/index.js';
+import { getCollator } from '../../utils/intl-format.js';
 import {
   Field,
   type FieldInputProps,
@@ -24,6 +26,9 @@ import {
 import { tagsInputHooks as hooks } from './tags-input-hooks.js';
 import { TagsInputControl } from './tags-input-parts.js';
 
+/** How a tags input compares tags for duplicates. */
+export type TagsInputDuplicateMatch = 'similar' | 'exact';
+
 export interface TagsInputProps extends FieldInputProps<string[]>, FieldTextInputProps {
   /** The text typed in the input and not yet added, controlled. */
   inputValue?: string | undefined;
@@ -35,6 +40,12 @@ export interface TagsInputProps extends FieldInputProps<string[]>, FieldTextInpu
   maxValues?: number | undefined;
   /** Accepts a tag equal to one the field already holds. */
   allowsDuplicates?: boolean | undefined;
+  /**
+   * When two tags are equal, so the second is a duplicate: `similar` (the default) when they differ
+   * at most in case or accents, by the provider locale's collator; `exact` only when their text is
+   * identical.
+   */
+  duplicateMatch?: TagsInputDuplicateMatch | undefined;
   /** Checks a tag before it is added: a returned message refuses it. It must be pure. */
   validateTag?: ((tag: string) => string | null | undefined) | undefined;
   /** Adds the typed text as a tag when focus leaves the input. */
@@ -69,6 +80,32 @@ function acceptTagEdit(
   return null;
 }
 
+type TagRuleProps = Pick<
+  TagsInputProps,
+  'delimiters' | 'maxValues' | 'allowsDuplicates' | 'duplicateMatch' | 'validateTag'
+>;
+
+/**
+ * The field's rules for a new tag from its props, with the provider's strings and duplicate
+ * collator, and the props that are not rules.
+ */
+function useTagRules<P extends TagRuleProps>({
+  delimiters = defaultDelimiters,
+  maxValues,
+  allowsDuplicates = false,
+  duplicateMatch = 'similar',
+  validateTag,
+  ...props
+}: P) {
+  const strings = useUiStrings();
+  const { locale } = useLocale();
+  const collator = duplicateMatch === 'exact' ? null : getCollator(locale, { sensitivity: 'base' });
+  return {
+    rules: { delimiters, maxValues, allowsDuplicates, collator, validateTag, strings },
+    props,
+  };
+}
+
 /**
  * A field for a list of free-text values: typed text becomes a tag on Enter, on a delimiter or when
  * pasted as a list, and shows in the library's `TagGroup` before the input. A tag the field refuses
@@ -83,16 +120,11 @@ export function TagsInput({
   enterKeyHint,
   inputValue,
   onInputChange,
-  delimiters = defaultDelimiters,
-  maxValues,
-  allowsDuplicates = false,
-  validateTag,
   addOnBlur = false,
   allowsEditing = false,
-  ...props
+  ...given
 }: TagsInputProps) {
-  const strings = useUiStrings();
-  const rules: TagRules = { delimiters, maxValues, allowsDuplicates, validateTag, strings };
+  const { rules, props } = useTagRules(given);
   const [text, setText] = useControllableState(inputValue, '', onInputChange);
   const [attempt, setAttempt] = useState<TagAttempt | null>(null);
   // A refusal shows while the input still holds its text, checked against the current tags.
@@ -128,10 +160,10 @@ export function TagsInput({
   const entry = {
     text,
     type: (typed: string) =>
-      hasTagDelimiter(typed, delimiters) ? enter(typed, true) : setText(typed),
+      hasTagDelimiter(typed, rules.delimiters) ? enter(typed, true) : setText(typed),
     compose: setText,
     enter: (entered: string) => enter(entered, false),
-    splits: (pasted: string) => hasTagDelimiter(pasted, delimiters),
+    splits: (pasted: string) => hasTagDelimiter(pasted, rules.delimiters),
     addOnBlur,
   };
   return (

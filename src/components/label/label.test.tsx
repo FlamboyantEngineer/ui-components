@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InfoGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -9,7 +10,7 @@ import { Label } from './label.js';
 describe('Label', () => {
   it('UIC-LABEL-1.1 draws a decorative icon before the label without extra semantics', () => {
     const { container } = render(<Label icon={InfoGlyph} label="Details" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const [icon, label] = Array.from(root.children);
     expect(icon).toHaveClass('ui-icon', 'ui-label__icon');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
@@ -99,13 +100,13 @@ describe('Label', () => {
     expect(container.querySelector('[aria-live]')).toBeNull();
 
     rerender(<Label icon={InfoGlyph} label="Rail" hideLabel live="polite" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.hidden).toBe(false);
     expect(root.querySelector<HTMLElement>('.ui-label__label')?.hidden).toBe(true);
     expect(root).toHaveAttribute('aria-live', 'polite');
 
     rerender(<Label icon={InfoGlyph} label="Gone" hidden />);
-    expect((container.firstElementChild as HTMLElement).hidden).toBe(true);
+    expect(htmlElement(container.firstElementChild).hidden).toBe(true);
   });
 
   it('UIC-LABEL-1.5 appends the caller class and forwards id and data attributes', () => {

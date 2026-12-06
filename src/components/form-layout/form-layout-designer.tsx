@@ -73,12 +73,14 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
   const selected = selectedId === null ? null : findFormLayoutNode(layout, selectedId)?.node;
   const tabStopId = selected?.id ?? layout[0]?.id ?? null;
   const context = {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the shared context hands the model back only to parts drawn for this designer's own field type
     model: model as FormLayoutDesignerModel<unknown>,
     types: props.types,
     tabStopId,
     hintId,
   };
   return (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the context holds node data as unknown; the designer's nodes read it back with this designer's data type.
     <FormLayoutDesignerContext value={context as never}>
       <div
         ref={ref}
@@ -112,7 +114,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
           ) : null}
           <FormLayoutChildren
             parentId={null}
-            nodes={layout as never}
+            nodes={layout}
             arrangement="stack"
             name={strings.formLayoutTopLevel}
           />

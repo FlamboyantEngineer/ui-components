@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getContent,
@@ -44,7 +45,7 @@ describe('SelectionToolbar', () => {
     const popover = document.querySelector('.ui-selection-toolbar');
     expect(popover).toHaveClass('caller');
     expect(popover).toHaveAttribute('data-testid', 'floating');
-    const names = within(row as HTMLElement)
+    const names = within(htmlElement(row))
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent);
     expect(names).toEqual([
@@ -56,7 +57,7 @@ describe('SelectionToolbar', () => {
       'Link',
       'Extra',
     ]);
-    await user.click(within(row as HTMLElement).getByRole('button', { name: 'Italic' }));
+    await user.click(within(htmlElement(row)).getByRole('button', { name: 'Italic' }));
     expect(value()?.content?.[0]?.content?.[1]).toEqual({
       type: 'text',
       text: 'pears',
@@ -155,7 +156,7 @@ describe('SelectionToolbar', () => {
       </form>,
     );
     selectRange(6, 11);
-    await user.click(within(floating() as HTMLElement).getByRole('button', { name: 'Link' }));
+    await user.click(within(htmlElement(floating())).getByRole('button', { name: 'Link' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Link address' }),
       'https://example.com/pears{Enter}',

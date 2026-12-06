@@ -4,20 +4,15 @@ import { describe, expect, it } from 'vitest';
 import {
   allowedGrowth,
   attributeModules,
+  type BundleBudgets,
   compareBudgets,
   forbiddenModules,
   measureCode,
   moduleOwner,
   updatedBudgets,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/bundle-budgets.mjs';
 
-interface Budgets {
-  allowance: { relative: number; absolute: number };
-  consumers: Record<string, { raw: number; gzip: number }>;
-}
-
-const budgets: Budgets = {
+const budgets: BundleBudgets = {
   allowance: { relative: 0.05, absolute: 2048 },
   consumers: { button: { raw: 100_000, gzip: 30_000 } },
 };
@@ -96,16 +91,15 @@ describe('consumer bundle budgets', () => {
   });
 
   it('UIC-LABS-1.8 measures raw and gzipped bytes', () => {
-    const { raw, gzip } = measureCode('a'.repeat(1000)) as { raw: number; gzip: number };
+    const { raw, gzip } = measureCode('a'.repeat(1000));
     expect(raw).toBe(1000);
     expect(gzip).toBeLessThan(100);
   });
 
   it('UIC-LABS-1.8 keeps a baseline for every consumer and the reviewed allowance', () => {
-    const file = JSON.parse(readFileSync('scripts/bundle-budgets.json', 'utf8')) as Budgets;
-    expect(file.allowance).toEqual({ relative: 0.05, absolute: 2048 });
-    expect(Object.keys(file.consumers)).toEqual(
-      expect.arrayContaining(['button', 'text-field', 'table', 'markdown', 'rich-text-editor']),
-    );
+    const file: unknown = JSON.parse(readFileSync('scripts/bundle-budgets.json', 'utf8'));
+    expect(file).toHaveProperty('allowance', { relative: 0.05, absolute: 2048 });
+    for (const consumer of ['button', 'text-field', 'table', 'markdown', 'rich-text-editor'])
+      expect(file).toHaveProperty(['consumers', consumer]);
   });
 });

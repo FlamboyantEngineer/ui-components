@@ -13,6 +13,7 @@ function captureOpeningPress(trigger: Element) {
     pointer = undefined;
   };
   const down = (event: Event) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- these listeners are added only for pointer events (see the addEventListener calls below).
     const press = event as PointerEvent;
     if (
       press.button !== 0 ||
@@ -29,6 +30,7 @@ function captureOpeningPress(trigger: Element) {
     });
   };
   const move = (event: Event) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- these listeners are added only for pointer events (see the addEventListener calls below).
     const press = event as PointerEvent;
     if (
       press.pointerId === pointer &&
@@ -40,6 +42,7 @@ function captureOpeningPress(trigger: Element) {
       release();
   };
   const end = (event: Event) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- these listeners are added only for pointer events (see the addEventListener calls below).
     if ((event as PointerEvent).pointerId === pointer) release();
   };
   trigger.addEventListener('pointerdown', down);

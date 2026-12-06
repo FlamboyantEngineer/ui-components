@@ -1,38 +1,21 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import {
+  BROWSER_FLOOR,
+  referenceStylesheetProblems,
+} from '../scripts/lib/reference-stylesheet.mjs';
+import { readManifest } from './manifest.js';
 import { collectPackages } from './module-imports.js';
 
-const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
-  files: string[];
-  bin?: Record<string, string>;
-  browserslist: string[];
-  scripts: Record<string, string>;
-  exports: Record<string, unknown>;
-  sideEffects: boolean | string[];
-  dependencies: Record<string, string>;
-  devDependencies: Record<string, string>;
-  peerDependencies: Record<string, string>;
-  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
-  private: boolean;
-  publishConfig?: unknown;
-};
+const manifest = readManifest();
 
 describe('shipped reference stylesheet', () => {
-  const loadReference = async () => {
-    const moduleUrl = pathToFileURL(join(process.cwd(), 'scripts/lib/reference-stylesheet.mjs'));
-    return (await import(moduleUrl.href)) as {
-      referenceStylesheetProblems: (css: string) => string[];
-      BROWSER_FLOOR: Record<string, number>;
-    };
-  };
   const required =
     '@layer ui-reference{.ui-field[data-density=compact]{} .ui-card[data-density=compact]{} .ui-button{}}';
 
   it('UIC-LABS-1.6 UIC-LABS-3.1 rejects the lab page rules and rules outside its layer', async () => {
-    const { referenceStylesheetProblems } = await loadReference();
     expect(referenceStylesheetProblems(required)).toEqual([]);
     const quoted = required + '@layer ui-reference{.a::before{content:"/*"}}';
     expect(referenceStylesheetProblems(quoted + '.ui-button{} /* end */')).toContain(
@@ -57,29 +40,26 @@ describe('shipped reference stylesheet', () => {
   });
 
   it('UIC-LABS-1.6 states the build target as the browserslist hosts read', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     expect(manifest.browserslist).toEqual(
       Object.entries(BROWSER_FLOOR).map(([browser, version]) => `${browser} >= ${version}`),
     );
   });
 
   it('UIC-SCROLL-REGION-3.3 supports the color-mix the layered scroll overview emits', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     // The first release of each engine with CSS color-mix().
-    const colorMix: Record<string, number> = {
-      chrome: 111,
-      edge: 111,
-      firefox: 113,
-      safari: 16.2,
-      ios_saf: 16.2,
-    };
+    const colorMix = new Map<string, number>([
+      ['chrome', 111],
+      ['edge', 111],
+      ['firefox', 113],
+      ['safari', 16.2],
+      ['ios_saf', 16.2],
+    ]);
     for (const [browser, version] of Object.entries(BROWSER_FLOOR)) {
-      expect(version).toBeGreaterThanOrEqual(colorMix[browser] ?? Infinity);
+      expect(version).toBeGreaterThanOrEqual(colorMix.get(browser) ?? Infinity);
     }
   });
 
   it('UIC-LABS-1.6 uses only the selectors and values every floor browser supports', async () => {
-    const { BROWSER_FLOOR } = await loadReference();
     const partials = join(process.cwd(), 'labs/reference');
     const css = readdirSync(partials)
       .map((file) => readFileSync(join(partials, file), 'utf8'))
@@ -141,7 +121,7 @@ describe('package manifest', () => {
     // Resolvers that do not assert `import` (require(esm), Jest) fall through to `default`.
     for (const entry of Object.values(manifest.exports)) {
       if (typeof entry === 'string') continue;
-      const conditions = entry as Record<string, string>;
+      const conditions = entry;
       expect(Object.keys(conditions)).toEqual(['types', 'import', 'default']);
       expect(conditions.default).toBe(conditions.import);
     }
@@ -175,7 +155,7 @@ describe('package manifest', () => {
 
   it('releases through git tags, not a registry, with React as the only required peer', () => {
     expect(manifest.private).toBe(true);
-    expect(manifest.publishConfig).toBeUndefined();
+    expect(manifest.hasPublishConfig).toBe(false);
     const isOptional = (name: string) => manifest.peerDependenciesMeta?.[name]?.optional === true;
     expect(
       Object.keys(manifest.peerDependencies)
@@ -349,8 +329,9 @@ describe('hosted lab browser suite', () => {
   });
 });
 
+const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+
 describe('repository workflows', () => {
-  const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
   const workflows = [
     '.github/workflows/ci.yml',
     '.github/workflows/release.yml',
@@ -424,12 +405,7 @@ describe('optional rich-text peers', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.1 pins prosemirror-view exactly where the React view requires it', () => {
-    const view = JSON.parse(
-      readFileSync(
-        join(process.cwd(), 'node_modules/@handlewithcare/react-prosemirror/package.json'),
-        'utf8',
-      ),
-    ) as { peerDependencies: Record<string, string> };
+    const view = readManifest('node_modules/@handlewithcare/react-prosemirror/package.json');
     const required = view.peerDependencies['prosemirror-view'];
     expect(manifest.peerDependencies['prosemirror-view']).toBe(required);
     expect(manifest.devDependencies['prosemirror-view']).toBe(required);

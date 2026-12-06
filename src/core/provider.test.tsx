@@ -145,6 +145,31 @@ describe('glyph replacement', () => {
   });
 });
 
+function ListProbe() {
+  const strings = useUiStrings();
+  return (
+    <output>
+      {[
+        strings.itemCount(0),
+        strings.itemCount(1200),
+        strings.timelineAssignedTo(['A', 'B', 'C']),
+      ].join(' | ')}
+    </output>
+  );
+}
+
+function HostProbe() {
+  const format = useFormatMessage();
+  return (
+    <output>
+      {format('{count, plural, one {# guest} other {# guests}}: {names}', {
+        count: 3,
+        names: ['Ana', 'Ben', 'Chloé'],
+      })}
+    </output>
+  );
+}
+
 describe('text', () => {
   it('UIC-PROVIDER-3.1 UIC-PROVIDER-3.2 replaces text by key with messages, including counted text', () => {
     render(
@@ -195,18 +220,6 @@ describe('text', () => {
   });
 
   it('UIC-PROVIDER-3.4 follows the locale for plurals, numbers and lists', () => {
-    function ListProbe() {
-      const strings = useUiStrings();
-      return (
-        <output>
-          {[
-            strings.itemCount(0),
-            strings.itemCount(1200),
-            strings.timelineAssignedTo(['A', 'B', 'C']),
-          ].join(' | ')}
-        </output>
-      );
-    }
     const messages = {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
       timelineAssignedTo: 'Attribué à {names}',
@@ -223,17 +236,6 @@ describe('text', () => {
   });
 
   it('UIC-PROVIDER-3.6 formats host messages with the provider locale', () => {
-    function HostProbe() {
-      const format = useFormatMessage();
-      return (
-        <output>
-          {format('{count, plural, one {# guest} other {# guests}}: {names}', {
-            count: 3,
-            names: ['Ana', 'Ben', 'Chloé'],
-          })}
-        </output>
-      );
-    }
     const { rerender } = render(<HostProbe />);
     expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');
     rerender(
@@ -245,15 +247,17 @@ describe('text', () => {
   });
 });
 
+function CheckStar(props: GlyphComponentProps) {
+  return <svg {...props} data-glyph="check-star" />;
+}
+
+function StorageProbe() {
+  return <output>{useUiStorage().getItem('shared')}</output>;
+}
+
 describe('nesting', () => {
   it('UIC-PROVIDER-1.2 merges glyphs and text over the parent provider', () => {
-    function CheckStar(props: GlyphComponentProps) {
-      return <svg {...props} data-glyph="check-star" />;
-    }
     const outerStorage = createMemoryStorage({ shared: '"outer"' });
-    function StorageProbe() {
-      return <output>{useUiStorage().getItem('shared')}</output>;
-    }
     const { container } = render(
       <UiProvider
         icons={{ close: StarGlyph }}
@@ -273,12 +277,13 @@ describe('nesting', () => {
   });
 });
 
+function LocaleProbe() {
+  const { locale, direction } = useLocale();
+  return <output>{`${locale} ${direction}`}</output>;
+}
+
 describe('locale', () => {
   it('UIC-PROVIDER-4.1 sets the React Aria locale and direction', () => {
-    function LocaleProbe() {
-      const { locale, direction } = useLocale();
-      return <output>{`${locale} ${direction}`}</output>;
-    }
     render(
       <UiProvider locale="ar-EG">
         <LocaleProbe />
@@ -287,6 +292,8 @@ describe('locale', () => {
     expect(screen.getByRole('status')).toHaveTextContent('ar-EG rtl');
   });
 });
+
+const useOuterHref = (href: string) => `#outer${href}`;
 
 describe('links', () => {
   it('UIC-PROVIDER-5.1 renders library links through the link renderer', () => {
@@ -319,7 +326,6 @@ describe('links', () => {
   it('UIC-PROVIDER-5.2 merges navigate and useHref through nested providers', async () => {
     const outer = vi.fn();
     const inner = vi.fn();
-    const useOuterHref = (href: string) => `#outer${href}`;
     render(
       <UiProvider navigate={outer} useHref={useOuterHref}>
         <UiProvider navigate={inner}>
@@ -342,16 +348,16 @@ describe('links', () => {
   });
 });
 
-describe('storage', () => {
-  function Counter({ storageKey }: { storageKey?: string }) {
-    const [count, setCount] = usePersistentState(storageKey, 0, { codec: numberCodec });
-    return (
-      <button type="button" onClick={() => setCount((value) => value + 1)}>
-        {`Count ${count}`}
-      </button>
-    );
-  }
+function Counter({ storageKey }: { storageKey?: string }) {
+  const [count, setCount] = usePersistentState(storageKey, 0, { codec: numberCodec });
+  return (
+    <button type="button" onClick={() => setCount((value) => value + 1)}>
+      {`Count ${count}`}
+    </button>
+  );
+}
 
+describe('storage', () => {
   it('UIC-PROVIDER-6.1 persists through the storage adapter under the caller key', async () => {
     const storage = createMemoryStorage();
     const { unmount } = render(

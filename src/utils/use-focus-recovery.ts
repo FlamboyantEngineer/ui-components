@@ -43,6 +43,7 @@ export function useFocusRecovery(
       held.current = isElement(event.target) ? event.target : null;
     };
     const onFocusOut = (event: Event) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this listener is added for focusout, which browsers send as a FocusEvent
       const next = (event as FocusEvent).relatedTarget;
       if (isNode(next) && containsComposed(root, next)) return;
       const { target } = event;

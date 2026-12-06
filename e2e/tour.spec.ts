@@ -249,6 +249,7 @@ test.describe('Tour lab', () => {
   });
 });
 
+const top = async (locator: Locator) => Math.round((await locator.boundingBox())?.y ?? -1);
 test('UIC-TOUR-1.2 follows a target replaced or removed while its step shows', async ({
   page,
   lab,
@@ -256,7 +257,6 @@ test('UIC-TOUR-1.2 follows a target replaced or removed while its step shows', a
   await lab.open('tour');
   const demo = page.locator('[data-lab-replaced]');
   const spotlight = page.locator('.ui-tour__spotlight');
-  const top = async (locator: Locator) => Math.round((await locator.boundingBox())?.y ?? -1);
   await demo.getByRole('button', { name: 'Point at the newest order' }).click();
   await expect(page.getByRole('dialog', { name: 'Newest order' })).toBeVisible();
   const newest = demo.locator('[data-lab-newest]');

@@ -43,7 +43,7 @@ function ShadowForm() {
       <Button type="reset">Reset</Button>
       <Button
         onPress={(event) => {
-          const form = (event.target as HTMLElement).closest('form');
+          const form = event.target.closest('form');
           if (form) setSubmitted(readForm(form));
         }}
       >

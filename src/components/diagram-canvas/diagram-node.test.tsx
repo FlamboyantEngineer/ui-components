@@ -5,6 +5,7 @@ import { EditableDiagram, pipeEdges, pipeNodes } from '../../../test/diagram-fix
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DiagramCanvas } from './diagram-canvas.js';
+import type { DiagramNode } from './diagram-model.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -186,7 +187,7 @@ describe('DiagramCanvas nodes', () => {
 
   it('UIC-DIAGRAM-CANVAS-4.3 drags nodes on the grid in edit mode and applies the move on release', async () => {
     const user = userEvent.setup();
-    const onNodesChange = vi.fn();
+    const onNodesChange = vi.fn<(nodes: readonly DiagramNode[]) => void>();
     render(
       <EditableDiagram defaultSelectedKeys={['pump', 'tank']} onNodesChange={onNodesChange} />,
     );
@@ -198,9 +199,7 @@ describe('DiagramCanvas nodes', () => {
     await release(user, node('Pump'));
     expect(onNodesChange).toHaveBeenCalledTimes(1);
     expect(
-      requireDefined(onNodesChange.mock.calls[0])[0].map(
-        ({ id, x, y }: { id: string; x: number; y: number }) => [id, x, y],
-      ),
+      requireDefined(onNodesChange.mock.calls[0])[0].map(({ id, x, y }) => [id, x, y]),
     ).toEqual([
       ['pump', 20, 10],
       ['valve', 300, 0],
@@ -371,7 +370,7 @@ describe('DiagramCanvas nodes', () => {
   });
 
   it('UIC-DIAGRAM-CANVAS-4.1 UIC-DIAGRAM-CANVAS-4.5 acts on the selection the current mode allows', async () => {
-    const onNodesChange = vi.fn();
+    const onNodesChange = vi.fn<(value: typeof pipeNodes) => void>();
     const onSelectionChange = vi.fn();
     const props = {
       onNodesChange,
@@ -386,7 +385,7 @@ describe('DiagramCanvas nodes', () => {
     expect(node('Valve')).not.toHaveAttribute('data-selected');
     act(() => node('Pump').focus());
     await userEvent.keyboard('{ArrowRight}');
-    const moved = requireDefined(onNodesChange.mock.calls.at(-1))[0] as typeof pipeNodes;
+    const moved = requireDefined(onNodesChange.mock.calls.at(-1))[0];
     expect(moved.map(({ id, x }) => [id, x])).toEqual([
       ['pump', 10],
       ['valve', 300],
@@ -398,7 +397,7 @@ describe('DiagramCanvas nodes', () => {
     expect(node('Pump')).not.toHaveAttribute('data-selected');
     act(() => node('Valve').focus());
     await userEvent.keyboard('{Delete}');
-    const left = requireDefined(onNodesChange.mock.calls.at(-1))[0] as typeof pipeNodes;
+    const left = requireDefined(onNodesChange.mock.calls.at(-1))[0];
     expect(left.map(({ id }) => id)).toEqual(['pump', 'tank']);
     expect(onSelectionChange).toHaveBeenLastCalledWith(new Set());
 
@@ -651,7 +650,8 @@ describe('DiagramCanvas nodes', () => {
     });
     expect(container.querySelector('.ui-diagram-canvas__connection-preview')).toBeNull();
     await drag(user, outlet, { clientX: 200, clientY: 120 });
-    document.elementFromPoint = vi.fn(() => screen.getByRole('button', { name: 'Valve, inlet' }));
+    const inlet = screen.getByRole('button', { name: 'Valve, inlet' });
+    document.elementFromPoint = () => inlet;
     await release(user, outlet, { clientX: 300, clientY: 24 });
     expect(onConnect).toHaveBeenLastCalledWith({
       source: 'pump',

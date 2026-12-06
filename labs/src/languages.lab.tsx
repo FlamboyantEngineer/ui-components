@@ -7,9 +7,10 @@ import { ReactionBar } from '../../src/components/reaction-bar/reaction-bar.js';
 import { RelativeTime } from '../../src/components/relative-time/relative-time.js';
 import { SaveStatus } from '../../src/components/save-status/save-status.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
 import { UiProvider, useFormatMessage, useUiStrings } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { samplePeople } from './people-samples.js';
 
 type Language = keyof typeof languages;
@@ -29,7 +30,7 @@ const languageOptions = [
   { id: 'ja', label: '日本語' },
 ];
 
-const languageNames = Object.keys(languageLocales) as Language[];
+const languageNames = namesOf(languageLocales);
 
 // A host's own messages, kept beside the library's in the same ICU format.
 const guestMessages: Record<Language, string> = {
@@ -71,7 +72,7 @@ function SwitchingPage() {
         label="Language"
         options={languageOptions}
         value={language}
-        onChange={(key) => setLanguage(key as Language)}
+        onChange={(key) => setLanguage(readChoice(namesOf(languages), key, language))}
         data-lab-field="language"
       />
       <UiProvider locale={locale} messages={languages[language]}>

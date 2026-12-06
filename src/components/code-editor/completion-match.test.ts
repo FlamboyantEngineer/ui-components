@@ -60,8 +60,8 @@ describe('completion matching', () => {
     for (const snippet of [
       '${a\\}',
       'before ${a\\} after',
-      '${'.repeat(20000),
-      '${' + '\\'.repeat(100000),
+      '${'.repeat(20_000),
+      '${' + '\\'.repeat(100_000),
     ]) {
       expect(parseSnippet(snippet)).toEqual({ text: snippet, fields: [] });
     }

@@ -3,7 +3,7 @@ import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ResizeHandle } from '../../src/components/split-view/index.js';
 import { SplitView, type SplitViewHandle } from '../../src/components/split-view/split-view.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { SplitViewReorderingCase } from './split-view-reordering-case.js';
 
 // Lab-only frames so the panes are visible with or without a stylesheet.
@@ -116,7 +116,7 @@ function RowHandle() {
         sizing="content"
         options={Object.entries(interruptions).map(([value, label]) => ({ value, label }))}
         value={interruption}
-        onChange={(value) => setInterruption((value as Interruption | null) ?? 'none')}
+        onChange={(value) => setInterruption(readChoice(namesOf(interruptions), value, 'none'))}
       />
       <Button size="sm" onPress={restore}>
         Restore the handle
@@ -124,7 +124,8 @@ function RowHandle() {
       <div
         style={{ ...frame(260, 220), justifyContent: 'flex-start' }}
         onPointerDownCapture={(event) => {
-          if (!(event.target as HTMLElement).closest('[role="separator"]')) return;
+          const { target } = event;
+          if (!(target instanceof Element) || !target.closest('[role="separator"]')) return;
           if (interruption === 'none') return;
           window.setTimeout(() => {
             if (interruption === 'reset') setOwner((value) => value + 1);

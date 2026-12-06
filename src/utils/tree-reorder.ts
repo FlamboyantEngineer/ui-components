@@ -122,10 +122,11 @@ function buildRowModel<T>(rows: readonly TreeMoveRow<T>[]): RowModel<T> {
  * so a drag that checks every row as a target builds the model once.
  */
 function getRowModel<T>(rows: readonly TreeMoveRow<T>[]): RowModel<T> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the model was stored for these rows, so its item type is T
   const known = rowModels.get(rows) as RowModel<T> | undefined;
   if (known) return known;
   const model = buildRowModel(rows);
-  rowModels.set(rows, model as RowModel<unknown>);
+  rowModels.set(rows, model);
   return model;
 }
 
@@ -251,6 +252,7 @@ function placeAround<T extends TreeMoveItem<T>>(target: T, moved: T, position: T
 
 /** An item's `children` property, the children trees read by default. */
 export function readTreeChildren<T>(item: T): readonly T[] | undefined {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the default reader serves trees whose items keep children under `children`
   return (item as TreeMoveItem<T>).children;
 }
 

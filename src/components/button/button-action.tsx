@@ -19,7 +19,7 @@ import { type PendingAction, runPendingAction } from './pending-action.js';
 /** The pending lifecycle shared by buttons and controls that run work. */
 export interface ButtonActionProps {
   /** Receives a failed action; without it the error is rethrown. */
-  onError?: ((error: unknown) => void) | undefined;
+  onError?: ((cause: unknown) => void) | undefined;
   /** Milliseconds before showing pending, while repeat presses are already refused. Defaults to zero. */
   pendingDelay?: number | undefined;
 }
@@ -78,13 +78,13 @@ function useActivationGuard(
   guard: { isBusy: () => boolean; admitted: RefObject<boolean> },
   render: ButtonProps['render'],
 ): ElementRender<'button', ButtonRenderState> {
+  // The admission is for the click of the press that started the action. Enter clicks before it
+  // presses, so its admission finds no click to admit: a new key or pointer press ends it, since
+  // the timer that would can run after input a busy browser has already queued.
+  const endAdmission = () => {
+    guard.admitted.current = false;
+  };
   return (props, state) => {
-    // The admission is for the click of the press that started the action. Enter clicks before it
-    // presses, so its admission finds no click to admit: a new key or pointer press ends it, since
-    // the timer that would can run after input a busy browser has already queued.
-    const endAdmission = () => {
-      guard.admitted.current = false;
-    };
     const guarded = {
       ...props,
       type,
@@ -101,7 +101,11 @@ function useActivationGuard(
         props.onClick?.(event);
       },
     };
-    return render ? render(guarded, state) : <button {...guarded} />;
+    return render ? (
+      render(guarded, state)
+    ) : (
+      <button {...guarded} type={type === 'reset' ? 'reset' : 'submit'} />
+    );
   };
 }
 

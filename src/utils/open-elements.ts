@@ -1,3 +1,4 @@
+import { requireDefined } from './require-defined.js';
 // The open-element stack of the markup readers (specs/MARKUP.md). It finds the nearest open
 // element of a name without walking the stack, so deep or unbalanced markup reads in linear time.
 
@@ -15,7 +16,8 @@ export function createOpenElements<T>(root: T): OpenElements<T> {
 }
 
 export function currentOpen<T>({ elements }: OpenElements<T>): T {
-  return elements[elements.length - 1] as T;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callers read the current element only while one is open
+  return elements.at(-1) as T;
 }
 
 export function pushOpen<T>(open: OpenElements<T>, element: T, name: string): void {
@@ -36,7 +38,7 @@ export function findOpen<T>(open: OpenElements<T>, names: Iterable<string>): num
 /** Closes the element at `position` and every element opened inside it. */
 export function closeOpen<T>(open: OpenElements<T>, position: number): void {
   for (let index = open.elements.length - 1; index >= position && index > 0; index -= 1) {
-    open.positions.get(open.names[index] as string)?.pop();
+    open.positions.get(requireDefined(open.names[index]))?.pop();
   }
   open.elements.length = Math.max(1, position);
   open.names.length = open.elements.length;

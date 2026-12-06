@@ -5,11 +5,12 @@ import type { PdfLinkService } from './pdf-engine.js';
 
 interface LinkServiceActions {
   /** Sends the reader to a destination of the document. */
-  followDestination(destination: unknown): void;
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
+  followDestination: (destination: unknown) => void;
   /** Sends the reader to a page, zero-based. */
-  goToPage(pageIndex: number): void;
+  goToPage: (pageIndex: number) => void;
   /** The page the reader is on and the number of pages. */
-  readPosition(): { currentPage: number; pageCount: number };
+  readPosition: () => { currentPage: number; pageCount: number };
 }
 
 /** The page a named navigation action of the document leads to, or `null` for another action. */

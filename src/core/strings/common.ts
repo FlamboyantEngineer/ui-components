@@ -192,23 +192,23 @@ interface CommonStrings {
   tourStepFailed: string;
 }
 
-const spokenKeys: Readonly<Record<string, string>> = {
-  '↑': 'up',
-  '↓': 'down',
-  '←': 'left',
-  '→': 'right',
-  '.': 'period',
-  ',': 'comma',
-  '\\': 'backslash',
-  '+': 'plus',
-  ' ': 'space',
-  Control: 'control',
-  Option: 'option',
-  Alt: 'alt',
-  Shift: 'shift',
-  Command: 'command',
-  Meta: 'meta',
-};
+const spokenKeys = new Map<string, string>([
+  ['↑', 'up'],
+  ['↓', 'down'],
+  ['←', 'left'],
+  ['→', 'right'],
+  ['.', 'period'],
+  [',', 'comma'],
+  ['\\', 'backslash'],
+  ['+', 'plus'],
+  [' ', 'space'],
+  ['Control', 'control'],
+  ['Option', 'option'],
+  ['Alt', 'alt'],
+  ['Shift', 'shift'],
+  ['Command', 'command'],
+  ['Meta', 'meta'],
+]);
 
 /** The module's text, with the message values each text function reads its arguments as. */
 export const commonStrings = defineStrings<CommonStrings>({
@@ -231,7 +231,7 @@ export const commonStrings = defineStrings<CommonStrings>({
     names: { items: names, type: 'unit' },
     hasNames: names.length > 0,
   }),
-  shortcutKeyName: (key) => ({ key: spokenKeys[key] ?? 'other', name: key }),
+  shortcutKeyName: (key) => ({ key: spokenKeys.get(key) ?? 'other', name: key }),
   shortcutThen: (previous, next) => ({ previous, next }),
   loadMoreWithRemaining: (label, count) => ({ label, count }),
   loadMoreOf: (label, items) => ({ label, items }),

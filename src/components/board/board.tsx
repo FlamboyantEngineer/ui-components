@@ -7,6 +7,7 @@ import { type ReactNode, type RefObject, useCallback, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -17,7 +18,7 @@ import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import type { BoardCardKeyDown, BoardCardReveal } from './board-cell.js';
 import { BoardColumnHeader } from './board-column-header.js';
 import { boardHooks as hooks } from './board-hooks.js';
-import { BoardCells, BoardLaneGroup } from './board-lane.js';
+import { BoardLanes } from './board-lane.js';
 import {
   type BoardCellAddress,
   type BoardColumnMove,
@@ -221,14 +222,18 @@ function BoardColumnHeaders<T>({
   );
 }
 
-/**
- * A board: columns of cards with a header each (title, count against an optional limit, collapse
- * toggle, optional caller actions), optionally repeated in collapsible lanes. Cards are the caller's content in a React Aria
- * grid list per cell; with `onMove` they move within and between cells by pointer or keyboard drag
- * and drop and Alt+Arrow keys, and with `onColumnMove` columns reorder. The board never moves cards
- * or columns itself: the owner applies each reported move.
- */
-export function Board<T extends { id: Key }>({
+/** The text a drag announces for the card `key`, or the key itself for a card no longer held. */
+function textOfCard<T>(
+  itemsByKey: ReadonlyMap<Key, T>,
+  key: Key,
+  getTextValue: (item: T) => string,
+) {
+  const item = itemsByKey.get(key);
+  return item ? getTextValue(item) : String(key);
+}
+
+/** The Board itself, which `Board` memoizes. */
+function BoardElement<T extends { id: Key }>({
   columns,
   lanes,
   items,
@@ -258,24 +263,36 @@ export function Board<T extends { id: Key }>({
   const [reveals] = useState(() => new Set<BoardCardReveal>());
   const focus = useMoveFocus(root, reveals);
   const model = useBoardModel({
-    ...{ columns, lanes, items, getColumn, getLane, persistKey },
-    ...{ collapsedColumns, defaultCollapsedColumns, onCollapsedColumnsChange },
-    ...{ collapsedLanes, defaultCollapsedLanes, onCollapsedLanesChange },
+    columns,
+    lanes,
+    items,
+    getColumn,
+    getLane,
+    persistKey,
+    collapsedColumns,
+    defaultCollapsedColumns,
+    onCollapsedColumnsChange,
+    collapsedLanes,
+    defaultCollapsedLanes,
+    onCollapsedLanesChange,
   });
-  const { itemsByKey, layout } = model;
   const drag = useBoardCardDrag({
-    layout,
+    layout: model.layout,
     onMove,
-    getTextValue: (key) => {
-      const item = itemsByKey.get(key);
-      return item ? getTextValue(item) : String(key);
-    },
+    getTextValue: (key) => textOfCard(model.itemsByKey, key, getTextValue),
   });
-  const onCardKeyDown = useCardKeys({ layout, onMove, focus });
-  const keyShortcuts = onMove ? cardShortcuts : undefined;
+  const onCardKeyDown = useCardKeys({ layout: model.layout, onMove, focus });
   const options = {
-    ...{ onCardKeyDown, renderCard, getTextValue, onAction, onAddCard, keyShortcuts },
-    ...{ virtualized, drag, isHandleDrag: dragTrigger === 'handle', reveals },
+    onCardKeyDown,
+    renderCard,
+    getTextValue,
+    onAction,
+    onAddCard,
+    keyShortcuts: onMove ? cardShortcuts : undefined,
+    virtualized,
+    drag,
+    isHandleDrag: dragTrigger === 'handle',
+    reveals,
   };
   return (
     <div
@@ -291,20 +308,20 @@ export function Board<T extends { id: Key }>({
         className={hooks.slotClass('viewport')}
       >
         <BoardColumnHeaders {...{ model, onColumnMove, renderColumnActions, focus }} />
-        {lanes ? (
-          lanes.map((lane, index) => (
-            <BoardLaneGroup
-              key={toKeyIdentity(lane.id)}
-              model={model}
-              lane={lane}
-              index={index}
-              options={options}
-            />
-          ))
-        ) : (
-          <BoardCells model={model} lane={null} options={options} />
-        )}
+        <BoardLanes model={model} lanes={lanes} options={options} />
       </ScrollRegion>
     </div>
   );
 }
+
+/**
+ * A board: columns of cards with a header each (title, count against an optional limit, collapse
+ * toggle, optional caller actions), optionally repeated in collapsible lanes. Cards are the caller's content in a React Aria
+ * grid list per cell; with `onMove` they move within and between cells by pointer or keyboard drag
+ * and drop and Alt+Arrow keys, and with `onColumnMove` columns reorder. The board never moves cards
+ * or columns itself: the owner applies each reported move.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-BOARD-1.11), so `items` and callbacks
+ * should keep their identity between renders.
+ */
+export const Board = memoizeCollection(BoardElement);

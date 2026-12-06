@@ -46,6 +46,13 @@ Verification: `src/components/multi-date-field/multi-date-field.test.tsx`
 Implementation: `src/components/multi-date-field/multi-date-field.tsx`
 Verification: `src/components/multi-date-field/multi-date-field.test.tsx`
 
+### UIC-MULTI-DATE-FIELD-1.7 - Render cost
+
+`MultiDateField` shall be memoized: a parent render with the same props renders nothing, so its inline calendar (about a hundred elements) is not drawn again.
+
+Implementation: `src/components/multi-date-field/multi-date-field.tsx`
+Verification: `src/components/multi-date-field/multi-date-field-renders.test.tsx`
+
 ## Hooks
 
 | Hook                            | Kind  | Values | Description                                                         |

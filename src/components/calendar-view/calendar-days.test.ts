@@ -17,6 +17,8 @@ import {
 
 const day = (text: string) => text;
 
+const at = (text: string) => new Date(text).getTime();
+
 describe('calendar days', () => {
   it('UIC-CALENDAR-VIEW-1.1 UIC-CALENDAR-VIEW-1.5 lists the weeks of a month from the locale first day', () => {
     const weeks = getMonthWeeks(day('2026-03-18'), 'en-US');
@@ -87,7 +89,6 @@ describe('calendar days', () => {
 
   it('UIC-CALENDAR-VIEW-2.5 reads wall-clock times and repeated times across clock changes', () => {
     const timeZone = 'America/New_York';
-    const at = (text: string) => new Date(text).getTime();
     expect(getWallHours(at('2026-03-08T03:30-04:00'), timeZone)).toBe(3.5);
     expect(getWallHours(at('2026-11-01T01:30-04:00'), timeZone)).toBe(1.5);
     expect(getWallHours(at('2026-11-01T01:30-05:00'), timeZone)).toBe(1.5);

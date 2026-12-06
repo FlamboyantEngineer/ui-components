@@ -47,6 +47,7 @@ function pruneLoads(
  * if it comes back, and the old request's result is ignored.
  */
 export function useTreeLoads(
+  // oxlint-disable-next-line quality/no-unknown-returns -- the tree awaits a returned promise for its loading state and reads nothing from it
   onLoad: ((key: Key) => unknown) | undefined,
   isListed: (key: Key) => boolean,
 ): TreeLoads {
@@ -61,7 +62,7 @@ export function useTreeLoads(
   // and forgotten with their branch, so a branch that comes back may ask again.
   const running = useRef(new Map<Key, symbol>());
   useLayoutEffect(() => {
-    for (const key of [...running.current.keys()]) {
+    for (const key of Array.from(running.current.keys())) {
       if (!isListed(key)) running.current.delete(key);
     }
   }, [isListed]);
@@ -88,6 +89,7 @@ export function useTreeLoads(
           .then(() => run(key))
           .then(
             () => settle(key, request, 'loaded'),
+            // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
             (error: unknown) =>
               settle(key, request, { error: toErrorMessage(error, strings.actionFailed) }),
           );

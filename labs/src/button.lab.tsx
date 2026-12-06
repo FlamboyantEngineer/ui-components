@@ -90,10 +90,10 @@ function EnabledLater() {
 }
 
 /** The end icon each external-link case gives: a replacement, none, or the default glyph. */
-const linkEndIcons: Record<string, IconSource> = {
-  'custom icon': ChevronRightGlyph,
-  'no icon': null,
-};
+const linkEndIcons = new Map<string, IconSource>([
+  ['custom icon', ChevronRightGlyph],
+  ['no icon', null],
+]);
 
 mountLab(
   <>
@@ -229,7 +229,7 @@ mountLab(
               size={size}
               isExternal={link !== 'same tab' && link !== 'target _blank'}
               target={link === 'target _blank' ? '_blank' : undefined}
-              endIcon={linkEndIcons[link]}
+              endIcon={linkEndIcons.get(link)}
               icon={link === 'icon only' ? InfoGlyph : undefined}
               label="Guide"
             >
@@ -296,7 +296,9 @@ mountLab(
       >
         <Button
           variant="primary"
-          render={(props) => <button {...mergeProps(props, { 'data-lab-swapped': '' })} />}
+          render={(props) => (
+            <button type="button" {...mergeProps(props, { 'data-lab-swapped': '' })} />
+          )}
         >
           Swapped
         </Button>

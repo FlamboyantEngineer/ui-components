@@ -44,6 +44,11 @@ const rowTexts = (container: HTMLElement) =>
 const footerTexts = (container: HTMLElement) =>
   [...container.querySelectorAll('tfoot td, tfoot th')].map((cell) => cell.textContent);
 
+const cards = (zone: string) =>
+  [...screen.getByRole('grid', { name: zone }).querySelectorAll('.ui-board__card')].map(
+    (row) => row.textContent,
+  );
+
 // Full React Aria tables and boards are slow in jsdom on a busy machine.
 describe('PivotTable', { timeout: 20_000 }, () => {
   it('UIC-PIVOT-TABLE-2.1 UIC-PIVOT-TABLE-2.2 UIC-PIVOT-TABLE-2.3 draws a row per group and a column per key', () => {
@@ -297,10 +302,6 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     );
     const chooser = screen.getByRole('group', { name: 'Pivot fields' });
     expect(chooser).toHaveClass('ui-board', 'ui-pivot-table__chooser');
-    const cards = (zone: string) =>
-      [...screen.getByRole('grid', { name: zone }).querySelectorAll('.ui-board__card')].map(
-        (row) => row.textContent,
-      );
     expect(cards('Fields')).toEqual(['Fruit', 'Year', 'Price']);
     expect(cards('Rows')).toEqual(['Region']);
     expect(cards('Columns')).toEqual([]);

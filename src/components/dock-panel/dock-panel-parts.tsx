@@ -107,7 +107,7 @@ export function readPanes(children: ReactNode): PaneEntry[] {
 
 /** The keys of the panes whose tabs are enabled, in order. */
 export function readEnabledKeys(panes: readonly PaneEntry[]): Key[] {
-  return panes.filter((pane) => !pane.launcher.isDisabled).map((pane) => pane.launcher.id);
+  return panes.flatMap((pane) => (!pane.launcher.isDisabled ? [pane.launcher.id] : []));
 }
 
 /**
@@ -172,11 +172,17 @@ export function DockPanelSeparator({
 
 // The pane host is made once, in render, before any holder exists; appending it to a holder in
 // another window's document adopts it there.
+/** The elements the pane host can sit in: the panel body, or the drawer while it is open. */
+interface PaneHolders {
+  body: HTMLElement | null;
+  drawer: HTMLElement | null;
+}
+
 function createPaneHost(): PaneHost {
   // eslint-disable-next-line no-restricted-globals
   const element = document.createElement('div');
   element.className = hooks.slotClass('panes');
-  const holders: { body: HTMLElement | null; drawer: HTMLElement | null } = {
+  const holders: PaneHolders = {
     body: null,
     drawer: null,
   };

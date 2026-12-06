@@ -43,7 +43,7 @@ export function toNodes(items: Iterable<Item>): MarkdownInline[] {
   for (const item of items) {
     const node: MarkdownInline =
       item.kind === 'node' ? item.node : { type: 'text', text: itemText(item) };
-    const last = nodes[nodes.length - 1];
+    const last = nodes.at(-1);
     if (node.type === 'text' && last?.type === 'text') {
       nodes[nodes.length - 1] = { type: 'text', text: last.text + node.text };
     } else if (node.type !== 'text' || node.text) {
@@ -106,10 +106,16 @@ function unlinkDelimiter(cell: Cell): void {
   if (cell.nextDelimiter) cell.nextDelimiter.prevDelimiter = cell.prevDelimiter;
 }
 
+/** The delimiter run a cell of the delimiter chain holds; only delimiter cells join that chain. */
+function delimiterOf(cell: Cell): Delimiter {
+  if (cell.item.kind !== 'delimiter') throw new Error('A delimiter cell holds no delimiter run.');
+  return cell.item;
+}
+
 /** Wraps the cells between `opener` and `closer` in one emphasis node and spends their runs. */
 function pair(opener: Cell, closer: Cell): void {
-  const open = opener.item as Delimiter;
-  const close = closer.item as Delimiter;
+  const open = delimiterOf(opener);
+  const close = delimiterOf(closer);
   const use = close.char === '~' ? close.count : Math.min(2, open.count, close.count);
   const type = close.char === '~' ? 'strikethrough' : use === 2 ? 'strong' : 'emphasis';
   const node: MarkdownInline = { type, children: toNodes(cellItems(opener.next, closer)) };
@@ -135,7 +141,7 @@ export function resolveEmphasis(items: readonly Item[]): Item[] {
   const bottoms = new Map<string, number>();
   let closer = linkCells(head, items);
   while (closer) {
-    const close = closer.item as Delimiter;
+    const close = delimiterOf(closer);
     if (!close.canClose) {
       closer = closer.nextDelimiter;
       continue;
@@ -143,7 +149,7 @@ export function resolveEmphasis(items: readonly Item[]): Item[] {
     const key = closerKey(close);
     const bottom = bottoms.get(key) ?? -1;
     let opener = closer.prevDelimiter;
-    while (opener && opener.order > bottom && !isOpenerFor(opener.item as Delimiter, close)) {
+    while (opener && opener.order > bottom && !isOpenerFor(delimiterOf(opener), close)) {
       opener = opener.prevDelimiter;
     }
     if (opener && opener.order > bottom) {

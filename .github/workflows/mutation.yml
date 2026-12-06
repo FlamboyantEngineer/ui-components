@@ -1,0 +1,98 @@
+name: Mutation
+
+# The `Mutation freshness` check (specs/TOOLING.md, UIC-TOOLING-2.6): each target branch needs a
+# passing StrykerJS run (`npm run test:mutation`) at least once in every rolling seven days. A pull
+# request or queue candidate reuses a passing run of the last 168 hours that tested the same tree or
+# landed on its target branch; otherwise this candidate runs the suite and must pass it. A reuse
+# writes no result, so it never moves the clock.
+#
+# Without a merge queue the age is checked at the last pull request event, so an idle pull request
+# keeps a green check past the seven days; a queue evaluates the queued candidate itself.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    name: Mutation evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    outputs:
+      action: ${{ steps.decide.outputs.action }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      # A manual run always runs the suite, so it can refresh a target branch on purpose.
+      - name: Reuse a recent passing run or run the suite
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if test "$GITHUB_EVENT_NAME" = workflow_dispatch; then
+            echo action=run >> "$GITHUB_OUTPUT"
+            echo "A manual run runs the mutation suite." >> "$GITHUB_STEP_SUMMARY"
+          else
+            node tooling/bin.mjs mutation-freshness decide
+          fi
+
+  mutation:
+    name: Mutation run
+    needs: decide
+    if: needs.decide.outputs.action == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: StrykerJS
+        id: stryker
+        run: |
+          set +e
+          npm run test:mutation
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+      # Records the result the next check reads, lists the surviving mutants and fails below the
+      # floor, on an empty or unreadable report, or when StrykerJS failed.
+      - name: Record the result
+        if: ${{ !cancelled() }}
+        run: node tooling/bin.mjs mutation-freshness record --exit-code "${{ steps.stryker.outputs.exit || 1 }}"
+
+  freshness:
+    # The status the ruleset requires. It passes on a deliberate reuse or a passing run, and fails
+    # when the evidence job failed, the suite failed, or the mutation job was skipped although the
+    # evidence asked for a run. It reports even when a job before it failed or was cancelled.
+    name: Mutation freshness
+    if: always()
+    needs: [decide, mutation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mutation evidence is fresh
+        env:
+          DECIDE: ${{ needs.decide.result }}
+          ACTION: ${{ needs.decide.outputs.action }}
+          MUTATION: ${{ needs.mutation.result }}
+        run: |
+          if test "$DECIDE" != success; then
+            echo "::error::The mutation evidence job ended $DECIDE."; exit 1
+          fi
+          case "$ACTION/$MUTATION" in
+            reuse/skipped) echo "Reused a passing mutation run of the last 168 hours." ;;
+            run/success) echo "The mutation suite ran on this candidate and passed." ;;
+            run/skipped) echo "::error::The mutation run was skipped although no fresh evidence exists."; exit 1 ;;
+            *) echo "::error::Mutation run: $MUTATION (evidence asked to $ACTION)."; exit 1 ;;
+          esac

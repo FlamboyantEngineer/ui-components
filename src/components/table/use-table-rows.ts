@@ -70,8 +70,15 @@ export interface TableRowsView<T> {
   nodes: readonly TableNode<T>[];
   /** The top-level rows of the current page, pinned ones aside. */
   rows: readonly T[];
-  /** The pinned rows at each edge, on every page. */
-  pinned: { top: readonly TableNode<T>[]; bottom: readonly TableNode<T>[] };
+  /**
+   * The pinned rows at each edge, on every page, and the other top-level rows (`rest`) in the
+   * caller's order, before filtering, sorting and paging.
+   */
+  pinned: {
+    top: readonly TableNode<T>[];
+    bottom: readonly TableNode<T>[];
+    rest: readonly T[];
+  };
   /**
    * The top-level rows of every page, filtered and, while the table owns the sort, ordered, with
    * pinned rows at the edges.

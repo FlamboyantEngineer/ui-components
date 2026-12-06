@@ -16,12 +16,12 @@ export interface SvgMarkupProps extends RefProps<SVGSVGElement>, BaseProps {
 
 const hooks = createHooks('svg-markup');
 
-const reactPropNames: Readonly<Record<string, string>> = {
-  class: 'className',
-  tabindex: 'tabIndex',
-  crossorigin: 'crossOrigin',
-  'xmlns:xlink': 'xmlnsXlink',
-};
+const reactPropNames = new Map<string, string>([
+  ['class', 'className'],
+  ['tabindex', 'tabIndex'],
+  ['crossorigin', 'crossOrigin'],
+  ['xmlns:xlink', 'xmlnsXlink'],
+]);
 
 /**
  * Root attributes the component and its caller own, and those that would let the drawing paint
@@ -32,20 +32,30 @@ const ownedRootAttribute =
   /^(class|style|width|height|role|focusable|tabindex|id|aria-.+|data-.+|overflow|transform|transform-origin|transform-box|filter|mask|clip-path|opacity)$/i;
 
 function toCamelCase(name: string): string {
-  return name.replace(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase());
+  return name.replaceAll(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
 /** The React prop for an SVG attribute: `stroke-width` → `strokeWidth`, `xlink:href` → `xlinkHref`. */
 function toPropName(attribute: string): string {
-  const mapped = reactPropNames[attribute];
+  const mapped = reactPropNames.get(attribute);
   if (mapped) return mapped;
   if (attribute.startsWith('data-') || attribute.startsWith('aria-')) return attribute;
   return toCamelCase(attribute);
 }
 
 /** A CSS declaration list as a React style object. */
-function parseStyle(css: string): Record<string, string> {
-  const style: Record<string, string> = {};
+/** Style declarations by camelCase property name, as React takes an inline style. */
+interface StyleDeclarations {
+  [property: string]: string;
+}
+
+/** React props for an SVG element: attribute text, or the declarations of its `style`. */
+interface SvgElementProps {
+  [prop: string]: string | StyleDeclarations;
+}
+
+function parseStyle(css: string): StyleDeclarations {
+  const style: StyleDeclarations = {};
   for (const declaration of css.split(';')) {
     const colon = declaration.indexOf(':');
     if (colon === -1) continue;
@@ -66,8 +76,8 @@ function parseStyle(css: string): Record<string, string> {
 function toElementProps(
   attributes: Readonly<Record<string, string>>,
   keep: (name: string) => boolean = () => true,
-): Record<string, unknown> {
-  const props: Record<string, unknown> = {};
+): SvgElementProps {
+  const props: SvgElementProps = {};
   for (const [name, value] of Object.entries(attributes)) {
     if (!keep(name)) continue;
     props[toPropName(name)] = name === 'style' ? parseStyle(value) : value;
@@ -90,7 +100,7 @@ function renderChildren(node: SvgElementNode, scope: SvgReferenceScope): ReactNo
 
 interface SvgDrawing {
   /** The markup's root attributes, scoped, without the ones the component and caller own. */
-  rootProps: Record<string, unknown>;
+  rootProps: SvgElementProps;
   children: ReactNode[];
 }
 

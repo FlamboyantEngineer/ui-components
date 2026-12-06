@@ -64,8 +64,11 @@ export function resolveRelationColumns<T extends { id: Key }>(
   options: RelationColumnsOptions<T>,
 ): RelationColumn<T>[] {
   const own: RelationColumn<T> = {
-    ...{ direction: 'item', depth: 0, source: options.item },
-    ...{ items: [options.item], selectedKey: null },
+    direction: 'item',
+    depth: 0,
+    source: options.item,
+    items: [options.item],
+    selectedKey: null,
   };
   return [
     ...resolveSide(options, 'upstream').reverse(),

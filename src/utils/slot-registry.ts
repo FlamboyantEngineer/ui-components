@@ -38,12 +38,14 @@ export function createSlotRegistry<Slot extends string>(): SlotRegistry<Slot> {
     ref: (slot) => callbackFor(slot),
     refAt: (slot, index) => callbackFor(`${slot}:${index}`),
     read: <T extends HTMLElement = HTMLElement>(slot: Slot) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callers name the element type they registered for the slot
       (nodes.get(slot) as T | undefined) ?? null,
     readAll(slot) {
       const prefix = `${slot}:`;
       return [...nodes.entries()]
-        .filter(([key]) => key.startsWith(prefix))
-        .map(([key, node]) => [Number(key.slice(prefix.length)), node] as const)
+        .flatMap(([key, node]) =>
+          key.startsWith(prefix) ? [[Number(key.slice(prefix.length)), node] as const] : [],
+        )
         .sort(([left], [right]) => left - right)
         .map(([, node]) => node);
     },

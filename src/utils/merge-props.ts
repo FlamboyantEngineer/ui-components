@@ -1,7 +1,7 @@
 // Merging props for an element several parties configure: a component's own props, hook props and
 // the props a caller adds to a part it renders itself (specs/COMPOSITION.md).
 
-import type { CSSProperties, Ref, RefCallback } from 'react';
+import type { Ref, RefCallback } from 'react';
 
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
   value: infer I,
@@ -12,6 +12,7 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
 /** The props `mergeProps` returns: every key of every argument. */
 export type MergedProps<T extends readonly object[]> = UnionToIntersection<T[number]>;
 
+// oxlint-disable-next-line quality/no-unknown-returns -- a handler of any signature; chained handlers return the last one's result unread
 type AnyHandler = (...args: never[]) => unknown;
 
 const handlerName = /^on[A-Z]/;
@@ -28,6 +29,19 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): (() => void) | und
   };
 }
 
+function isHandler(value: unknown): value is AnyHandler {
+  return typeof value === 'function';
+}
+
+/** A callback ref, a ref object (anything with a `current` slot) or no ref (`null`). */
+function isRef(value: unknown): value is Ref<unknown> {
+  return (
+    value === null ||
+    typeof value === 'function' ||
+    (typeof value === 'object' && 'current' in value)
+  );
+}
+
 function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
   return (...args) => {
     first(...args);
@@ -35,19 +49,21 @@ function chainHandlers(first: AnyHandler, second: AnyHandler): AnyHandler {
   };
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- compares values of any type by identity or structure.
 function mergeValue(key: string, current: unknown, next: unknown): unknown {
   if (next === undefined) return current;
   if (current === undefined) return next;
-  if (typeof current === 'function' && typeof next === 'function' && handlerName.test(key)) {
-    return chainHandlers(current as AnyHandler, next as AnyHandler);
+  if (isHandler(current) && isHandler(next) && handlerName.test(key)) {
+    return chainHandlers(current, next);
   }
   if (key === 'className' && typeof current === 'string' && typeof next === 'string') {
     return [current, next].filter(Boolean).join(' ');
   }
   if (key === 'style' && typeof current === 'object' && typeof next === 'object') {
-    return { ...(current as CSSProperties), ...(next as CSSProperties) };
+    // oxlint-disable-next-line quality/no-known-value-widening -- two style objects merge into one; like every merged prop value it passes on unread
+    return { ...current, ...next };
   }
-  if (key === 'ref') return mergeRefs(current as Ref<unknown>, next as Ref<unknown>);
+  if (key === 'ref' && isRef(current) && isRef(next)) return mergeRefs(current, next);
   return next;
 }
 
@@ -74,11 +90,12 @@ export function mergeRefs<T>(...refs: ReadonlyArray<Ref<T> | undefined>): RefCal
  * merges its own ref with a caller's merges them once, with `useForwardedRef`, and passes one ref.
  */
 export function mergeProps<T extends readonly object[]>(...props: T): MergedProps<T> {
-  const merged: Record<string, unknown> = {};
+  const merged = new Map<string, unknown>();
   for (const source of props) {
     for (const [key, value] of Object.entries(source)) {
-      merged[key] = mergeValue(key, merged[key], value);
+      merged.set(key, mergeValue(key, merged.get(key), value));
     }
   }
-  return merged as MergedProps<T>;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- MergedProps<T> describes exactly what the loop above builds from the sources' own keys.
+  return Object.fromEntries(merged) as MergedProps<T>;
 }

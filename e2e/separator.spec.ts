@@ -13,12 +13,12 @@ async function box(locator: Locator) {
  * background color of the top-left pixel. Sizes are in CSS pixels of the unzoomed line.
  */
 async function traceLine(page: Page, element: Locator, zoom: number) {
-  await element.evaluate((node, scale) => {
-    (node as HTMLElement).style.zoom = String(scale);
+  await element.evaluate((node: HTMLElement, scale) => {
+    node.style.zoom = String(scale);
   }, zoom);
   const png = (await element.screenshot()).toString('base64');
-  await element.evaluate((node) => {
-    (node as HTMLElement).style.zoom = '';
+  await element.evaluate((node: HTMLElement) => {
+    node.style.zoom = '';
   });
   return page.evaluate(
     async ({ data, scale }) => {

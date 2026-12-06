@@ -50,6 +50,27 @@ function setup(outer: Options, inner: Options) {
 const draft = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Draft' });
 const shownLocale = () => screen.getByRole('status', { name: 'Locale' }).textContent;
 
+function Count() {
+  const format = useFormatMessage();
+  return (
+    <output aria-label="Count">
+      {format('{n, number} {n, plural, one {fichier} other {fichiers}}', { n: 1234.5 })}
+    </output>
+  );
+}
+
+function Locale({ name }: { name: string }) {
+  return <output aria-label={name}>{useUiLocale()}</output>;
+}
+
+function Host({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <UiProvider messages={{ close: label }} icons={{ close: PauseGlyph }}>
+      {children}
+    </UiProvider>
+  );
+}
+
 describe('UiProvider options', () => {
   it('UIC-PROVIDER-3.3 UIC-PROVIDER-4.1 keeps the children while a locale comes and goes', async () => {
     const user = userEvent.setup();
@@ -90,14 +111,6 @@ describe('UiProvider options', () => {
   });
 
   it('UIC-PROVIDER-3.4 UIC-PROVIDER-4.1 formats its text in the locale of a host I18nProvider', () => {
-    function Count() {
-      const format = useFormatMessage();
-      return (
-        <output aria-label="Count">
-          {format('{n, number} {n, plural, one {fichier} other {fichiers}}', { n: 1234.5 })}
-        </output>
-      );
-    }
     render(
       <I18nProvider locale="fr-FR">
         <UiProvider>
@@ -109,9 +122,6 @@ describe('UiProvider options', () => {
   });
 
   it('UIC-PROVIDER-4.1 reports the locale its text and components format in', () => {
-    function Locale({ name }: { name: string }) {
-      return <output aria-label={name}>{useUiLocale()}</output>;
-    }
     render(
       <I18nProvider locale="fr-FR">
         <UiProvider>
@@ -133,13 +143,6 @@ describe('UiProvider options', () => {
       const Glyph = useGlyph('close', CloseGlyph);
       onRender();
       return <output aria-label="Close text">{`${strings.close} ${Glyph === PauseGlyph}`}</output>;
-    }
-    function Host({ label, children }: { label: string; children: ReactNode }) {
-      return (
-        <UiProvider messages={{ close: label }} icons={{ close: PauseGlyph }}>
-          {children}
-        </UiProvider>
-      );
     }
     const child = <Consumer />;
     const { rerender } = render(<Host label="Shut">{child}</Host>);

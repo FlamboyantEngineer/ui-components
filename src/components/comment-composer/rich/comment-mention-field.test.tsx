@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { pastedText } from '../../../../test/data-transfer.js';
 import { expectHooksMatchSpec } from '../../../../test/hooks.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { CommentComposer, type CommentComposerProps } from '../comment-composer.js';
@@ -38,15 +39,7 @@ function renderComposer(
   return { ...view, user, onSubmit, search, box };
 }
 
-/** A clipboard holding plain text, as a paste delivers it. */
-function pasteText(text: string) {
-  return {
-    types: ['text/plain'],
-    files: [],
-    items: [],
-    getData: (type: string) => (type === 'text/plain' ? text : ''),
-  } as unknown as DataTransfer;
-}
+const notice = () => document.querySelector('.ui-completion-list__empty');
 
 describe('CommentComposer mentions', () => {
   it('UIC-COMMENT-COMPOSER-2.1 opens a suggestion list on @ that filters as the reader types', async () => {
@@ -110,7 +103,7 @@ describe('CommentComposer mentions', () => {
     );
     const { user, box, onSubmit } = renderComposer({}, { resolvePaste });
     await user.click(box);
-    await user.paste(pasteText('ask @Helper now'));
+    await user.paste(pastedText('ask @Helper now'));
     expect(resolvePaste).toHaveBeenCalledWith('ask @Helper now');
     expect(within(box).getAllByText('Helper')).toHaveLength(1);
     await user.keyboard(' typed @Helper');
@@ -141,7 +134,6 @@ describe('CommentComposer mentions', () => {
     );
     await user.click(box);
     await user.keyboard('@');
-    const notice = () => document.querySelector('.ui-completion-list__empty');
     await waitFor(() => expect(notice()).toHaveTextContent('Loading'));
     await user.keyboard('x');
     expect(signals[0]?.aborted).toBe(true);

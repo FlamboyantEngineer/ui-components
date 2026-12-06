@@ -1,19 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextField } from './text-field.js';
 
-const toHexDigits = (text: string) => text.replace(/[^0-9a-f]/gi, '').toUpperCase();
+const toHexDigits = (text: string) => text.replaceAll(/[^0-9a-f]/gi, '').toUpperCase();
 
 function caretOf(input: HTMLElement) {
-  return (input as HTMLInputElement).selectionStart;
+  return elementOf(input, 'HTMLInputElement').selectionStart;
 }
 
 describe('TextField input transform', () => {
   it('UIC-TEXT-FIELD-4.1 filters and rewrites typed text before it becomes the value', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const { container } = render(
       <TextField label="Color code" transformInput={toHexDigits} onChange={onChange} />,
     );

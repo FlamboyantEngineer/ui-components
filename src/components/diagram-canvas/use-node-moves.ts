@@ -65,7 +65,7 @@ function collectOrigins(
 ): Map<Key, DiagramPoint> {
   const carried = selected.has(anchor) ? selected : new Set([anchor]);
   return new Map(
-    nodes.filter((node) => carried.has(node.id)).map((node) => [node.id, { x: node.x, y: node.y }]),
+    nodes.flatMap((node) => (carried.has(node.id) ? [[node.id, { x: node.x, y: node.y }]] : [])),
   );
 }
 

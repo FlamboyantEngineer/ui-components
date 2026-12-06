@@ -41,7 +41,7 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`
 
 ### UIC-EMOJI-PICKER-1.6 - Virtualized grids
 
-With `virtualized`, each grid shall render through React Aria's `Virtualizer` with a grid layout of square cells, at most eight a row ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)), and publish `data-virtualized` on the grid and its section: only the cells in view of the grid, which then scrolls itself, are in the document, positioned by the layout, while the arrow keys, Home and End reach every emoji and each cell keeps its hooks and name. Without it every cell renders, and the section scrolls.
+By default (`virtualized` is `true` unless the host passes `false`), each grid shall render through React Aria's `Virtualizer` with a grid layout of square cells, at most eight a row ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)), and publish `data-virtualized` on the grid and its section: only the cells in view of the grid, which then scrolls itself, are in the document, positioned by the layout, while the arrow keys, Home and End reach every emoji and each cell keeps its hooks and name. With `virtualized={false}` every cell renders, and the section scrolls.
 
 Implementation: `src/components/emoji-picker/emoji-grid.tsx`, `labs/reference/emoji-picker.css`
 Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-picker.spec.ts`
@@ -50,9 +50,9 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-pi
 
 ### UIC-EMOJI-PICKER-2.1 - Search
 
-The picker shall have a React Aria search field in the `ui-emoji-picker__search` slot, named and hinted by the `searchEmoji` string, with its input in `ui-emoji-picker__search-input` and its clear button in `ui-emoji-picker__search-clear`. A non-blank query shall replace the tabs with one grid labelled `emojiCategory('search')`, holding the best 60 standard and custom matches by shortcode, label and keyword (surrounding colons ignored), or the `noResults` string in `ui-emoji-picker__message` when nothing matches. `onSearchChange` reports each change. From the field, Down moves to the first emoji of the grid shown, through React Aria's collection, so a grid moved through or a virtualized grid scrolled past its first emoji still focuses that emoji and brings it into view, and nothing moves while no grid is shown (a key that belongs to an input method composition, `isComposing` or key code 229, is the input method's and moves nothing). Enter chooses the first emoji shown, unless it belongs to an input method composition (`isComposing` or key code 229), which chooses nothing and records no recent emoji; while the standard emoji load or after they failed to, the body shows no emoji, custom ones included, so Enter chooses nothing, reports no recent list and leaves an `EmojiPickerTrigger` open. Escape clears the field and, when it is already empty, closes an overlay around the picker.
+The picker shall have a React Aria search field in the `ui-emoji-picker__search` slot, named and hinted by the `searchEmoji` string, with its input in `ui-emoji-picker__search-input` and its clear button in `ui-emoji-picker__search-clear`. A non-blank query shall replace the tabs with one grid labelled `emojiCategory('search')`, holding the best 60 standard and custom matches by the emoji itself, typed or pasted in any skin tone, shortcode, label and keyword (surrounding colons ignored), or the `noResults` string in `ui-emoji-picker__message` when nothing matches. `onSearchChange` reports each change. From the field, Down moves to the first emoji of the grid shown, through React Aria's collection, so a grid moved through or a virtualized grid scrolled past its first emoji still focuses that emoji and brings it into view, and nothing moves while no grid is shown (a key that belongs to an input method composition, `isComposing` or key code 229, is the input method's and moves nothing). Enter chooses the first emoji shown, unless it belongs to an input method composition (`isComposing` or key code 229), which chooses nothing and records no recent emoji; while the standard emoji load or after they failed to, the body shows no emoji, custom ones included, so Enter chooses nothing, reports no recent list and leaves an `EmojiPickerTrigger` open. Escape clears the field and, when it is already empty, closes an overlay around the picker.
 
-Implementation: `src/components/emoji-picker/emoji-picker.tsx`, `src/components/emoji-picker/emoji-picker-body.tsx`, `src/components/emoji-picker/emoji-picker-state.ts`, `src/components/emoji-picker/emoji-picker-parts.tsx`, `src/components/emoji-picker/emoji-grid.tsx`, `src/components/emoji-picker/emoji-catalog.ts`
+Implementation: `src/components/emoji-picker/emoji-picker.tsx`, `src/components/emoji-picker/emoji-picker-body.tsx`, `src/components/emoji-picker/emoji-picker-state.ts`, `src/components/emoji-picker/emoji-picker-parts.tsx`, `src/components/emoji-picker/emoji-grid.tsx`, `src/components/emoji-picker/emoji-search.ts`
 Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-picker.spec.ts`
 
 ### UIC-EMOJI-PICKER-2.2 - Recently used emoji
@@ -71,9 +71,9 @@ Verification: `src/components/emoji-picker/emoji-catalog.test.ts`, `src/componen
 
 ### UIC-EMOJI-PICKER-2.4 - Skin tone
 
-The footer shall hold a React Aria radio group in the `ui-emoji-picker__skin-tones` slot, named by the `skinTone` string, with one `ui-emoji-picker__skin-tone` radio per tone (`default`, `light`, `medium-light`, `medium`, `medium-dark`, `dark`) named by `skinToneName` and showing a raised hand in that tone. The tone is controlled by `skinTone` with `onSkinToneChange`, or uncontrolled from `defaultSkinTone` (`default` when omitted), and applies to the grid, the preview and the selection. `hideSkinTones` hides the radio group for a host that sets the tone elsewhere.
+The footer shall hold a React Aria radio group in the `ui-emoji-picker__skin-tones` slot, named by the `skinTone` string, with one `ui-emoji-picker__skin-tone` radio per tone (`default`, `light`, `medium-light`, `medium`, `medium-dark`, `dark`) named by `skinToneName` and showing a raised hand in that tone. The tone is controlled by `skinTone` with `onSkinToneChange`, or uncontrolled from `defaultSkinTone` (`default` when omitted), and applies to the grid, the preview and the selection. `hideSkinTones` hides the radio group for a host that sets the tone elsewhere. A new tone shall draw again only the cells in the document, without React Aria building the grid's collection again.
 
-Implementation: `src/components/emoji-picker/skin-tone-picker.tsx`, `src/components/emoji-picker/emoji-picker-state.ts`
+Implementation: `src/components/emoji-picker/skin-tone-picker.tsx`, `src/components/emoji-picker/emoji-picker-state.ts`, `src/components/emoji-picker/emoji-grid.tsx`
 Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-picker.spec.ts`
 
 ## UIC-EMOJI-PICKER-3 - Overlay and hooks
@@ -110,9 +110,9 @@ Verification: `src/components/emoji-picker/emoji-catalog.test.ts`, `src/componen
 
 ### UIC-EMOJI-PICKER-4.2 - Search ranking
 
-`searchEmoji` shall rank entries by their best match, highest first: shortcode exact, shortcode prefix, label exact, label prefix, shortcode substring, label substring, keyword exact, keyword prefix, keyword substring; ties sort by label. Matching ignores case and surrounding colons; a blank query matches nothing.
+`searchEmoji` shall rank entries by their best match, highest first: the emoji itself (the query's glyph without skin tone modifiers or variation selectors), shortcode exact, shortcode prefix, label exact, label prefix, shortcode substring, label substring, keyword exact, keyword prefix, keyword substring; ties sort by label. Matching ignores case and surrounding colons; a blank query matches nothing. The picker builds the lower-cased search index of its entries once, as it opens and whenever the entries change, so the first key only searches.
 
-Implementation: `src/components/emoji-picker/emoji-catalog.ts`
+Implementation: `src/components/emoji-picker/emoji-search.ts`
 Verification: `src/components/emoji-picker/emoji-catalog.test.ts`
 
 ### UIC-EMOJI-PICKER-4.3 - Skin tones

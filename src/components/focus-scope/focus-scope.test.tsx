@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   type FocusManager,
@@ -70,8 +71,28 @@ function ArrowButtons() {
   );
 }
 
-const focused = (name: string) => screen.getByRole('button', { name }) as HTMLElement;
-const field = (name: string) => screen.getByRole('textbox', { name }) as HTMLElement;
+const focused = (name: string) => screen.getByRole('button', { name });
+const field = (name: string) => screen.getByRole('textbox', { name });
+
+function Harness() {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      {isOpen ? (
+        <FocusScope autoFocus initialFocus={closeRef}>
+          <input aria-label="City" />
+          <button type="button" ref={closeRef}>
+            Close
+          </button>
+        </FocusScope>
+      ) : null}
+    </>
+  );
+}
 
 describe('FocusScope', () => {
   it('UIC-FOCUS-SCOPE-1.1 UIC-FOCUS-SCOPE-2.1 wraps its content in one element with no role of its own', () => {
@@ -81,7 +102,7 @@ describe('FocusScope', () => {
         <button type="button">Save</button>
       </FocusScope>,
     );
-    const root = container.querySelector('.ui-focus-scope') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-focus-scope'));
     expect(root.tagName).toBe('DIV');
     expect(root).not.toHaveAttribute('role');
     expect(ref.current).toBe(root);
@@ -165,25 +186,6 @@ describe('FocusScope', () => {
 
   it('UIC-FOCUS-SCOPE-2.5 focuses initialFocus on mount ahead of autoFocus', async () => {
     const user = userEvent.setup();
-    function Harness() {
-      const closeRef = useRef<HTMLButtonElement>(null);
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Open
-          </button>
-          {isOpen ? (
-            <FocusScope autoFocus initialFocus={closeRef}>
-              <input aria-label="City" />
-              <button type="button" ref={closeRef}>
-                Close
-              </button>
-            </FocusScope>
-          ) : null}
-        </>
-      );
-    }
     render(<Harness />);
     await user.click(focused('Open'));
     expect(focused('Close')).toHaveFocus();
@@ -218,7 +220,9 @@ describe('FocusScope', () => {
     await user.click(focused('Open'));
     await user.click(focused('Close'));
     expect(focused('Summary')).toHaveFocus();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     expect(focused('Summary')).toHaveFocus();
   });
 

@@ -15,7 +15,7 @@ import {
   recipeResult,
   timetableResult,
 } from './chat-tool-call-samples.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const statuses = [
   'pending',
@@ -62,7 +62,7 @@ const kindCalls = {
   other: { name: 'plan_menu', label: 'Planned the menu', target: undefined },
 } as const satisfies Record<ChatToolCallKind, { name: string; label: string; target?: string }>;
 
-const kinds = Object.keys(kindCalls) as ChatToolCallKind[];
+const kinds = namesOf(kindCalls);
 
 /** Calls of tools without a glyph of their own, each named by its source or its tool name. */
 const letterCalls = {
@@ -74,7 +74,7 @@ const letterCalls = {
   'host glyph': { name: 'suggest_names', label: 'Suggested names', glyph: SparklesGlyph },
 } as const;
 
-const letterCases = Object.keys(letterCalls) as Array<keyof typeof letterCalls>;
+const letterCases = namesOf(letterCalls);
 
 /** A recipe search in one status, with or without its JSON, open or closed at first. */
 function StatusCall({
@@ -106,8 +106,13 @@ function StatusCall({
 }
 
 /** A finished or running call drawn as a card or as a quiet row. */
-function VariantCall({ variant, status }: { variant: string; status: string }) {
-  const callStatus = status as ChatToolCallStatus;
+function VariantCall({
+  variant,
+  status,
+}: {
+  variant: ChatToolCallVariant;
+  status: ChatToolCallStatus;
+}) {
   return (
     <ChatToolCall
       id={`variant-${variant}-${status}`}
@@ -115,8 +120,8 @@ function VariantCall({ variant, status }: { variant: string; status: string }) {
       label="Read"
       target="notes/menu.md"
       kind="read"
-      variant={variant as ChatToolCallVariant}
-      status={callStatus}
+      variant={variant}
+      status={status}
       args={{ path: 'notes/menu.md' }}
       error={status === 'failed' ? 'The file is locked.' : undefined}
       durationMs={status === 'running' ? undefined : 400}
@@ -143,8 +148,14 @@ function OptionsCall({ options, scope }: { options: string; scope: string }) {
 }
 
 /** A decided approval, after the call ran or was refused. */
-function DecisionCall({ decision, expansion }: { decision: string; expansion: string }) {
-  const [approval, status] = decisions[decision as keyof typeof decisions];
+function DecisionCall({
+  decision,
+  expansion,
+}: {
+  decision: keyof typeof decisions;
+  expansion: string;
+}) {
+  const [approval, status] = decisions[decision];
   return (
     <ChatToolCall
       id={`decision-${decision}-${expansion}`.replaceAll(' ', '-')}
@@ -213,7 +224,7 @@ export function ChatToolCallCases() {
           axes={{ letter: letterCases, status: ['running', 'succeeded'] }}
           render={({ letter, status }) => (
             <ChatToolCall
-              id={`letter-${letter.replace(/\W+/g, '-')}-${status}`}
+              id={`letter-${letter.replaceAll(/\W+/g, '-')}-${status}`}
               {...letterCalls[letter]}
               variant="row"
               status={status}

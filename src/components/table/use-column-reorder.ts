@@ -34,7 +34,10 @@ interface ColumnReorderOptions<T> {
   moveColumn: (move: TableColumnMove) => void;
 }
 
-const stepKeys: Readonly<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowRight: 1 };
+const stepKeys = new Map<string, -1 | 1>([
+  ['ArrowLeft', -1],
+  ['ArrowRight', 1],
+]);
 
 /** The data column headers of the table whose root is `root`. */
 function listHeaders(root: Element): HTMLElement[] {
@@ -77,10 +80,10 @@ export function useColumnReorder<T>({
   });
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
-    const step = stepKeys[event.key];
+    const step = stepKeys.get(event.key);
     const id = findColumnId(event.target, event.currentTarget);
     if (!step || !isMoveChord(event) || id === undefined || !isReorderable(id)) return;
-    const move = stepColumnMove(columns, id, isRtl ? (-step as -1 | 1) : step);
+    const move = stepColumnMove(columns, id, isRtl ? (step === 1 ? -1 : 1) : step);
     if (move) {
       refocus.current = { id, root: event.currentTarget };
       moveColumn(move);

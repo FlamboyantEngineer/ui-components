@@ -58,17 +58,16 @@ function needsScroll(room: ActionRoom) {
   const fixed = [...bar.children].filter(
     (element) => element !== list && !element.matches('.ui-tabs__overflow'),
   );
-  const chrome = [
-    'marginLeft',
-    'marginRight',
-    'borderLeftWidth',
-    'borderRightWidth',
-    'paddingLeft',
-    'paddingRight',
-  ].reduce(
-    (sum, name) => sum + pixels(listCss?.[name as keyof CSSStyleDeclaration] as string | undefined),
-    0,
-  );
+  const chrome = (
+    [
+      'marginLeft',
+      'marginRight',
+      'borderLeftWidth',
+      'borderRightWidth',
+      'paddingLeft',
+      'paddingRight',
+    ] as const
+  ).reduce((sum, name) => sum + pixels(listCss?.[name]), 0);
   const available =
     measureContentBox(bar).width -
     chrome -

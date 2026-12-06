@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { stopConsumedEscape } from './consumed-escape.js';
 
+const event = (key: string, defaultPrevented: boolean) => ({
+  key,
+  defaultPrevented,
+  stopPropagation: vi.fn(),
+});
+
 describe('stopConsumedEscape', () => {
   it('UIC-DIALOG-2.1 stops only an Escape that was already handled', () => {
-    const event = (key: string, defaultPrevented: boolean) => ({
-      key,
-      defaultPrevented,
-      stopPropagation: vi.fn(),
-    });
     const handled = event('Escape', true);
     expect(stopConsumedEscape(handled)).toBe(true);
     expect(handled.stopPropagation).toHaveBeenCalledOnce();

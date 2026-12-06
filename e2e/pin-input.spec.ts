@@ -29,7 +29,7 @@ async function paste(target: Locator, text: string): Promise<void> {
 }
 
 async function readValues(scope: Locator): Promise<string[]> {
-  return cells(scope).evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
+  return cells(scope).evaluateAll((nodes: HTMLInputElement[]) => nodes.map((node) => node.value));
 }
 
 test.describe('Pin Input lab', () => {
@@ -94,6 +94,31 @@ test.describe('Pin Input lab', () => {
     await expect(otp.locator('.ui-field__message')).toHaveText('');
   });
 
+  test('UIC-PIN-INPUT-2.5 UIC-PIN-INPUT-2.9 completes a finished code, on Enter, and clears the whole code', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input');
+    const otp = field(page, 'otp');
+    await cells(otp).first().click();
+    await page.keyboard.type('135790');
+    await expect(output(page, 'Completed')).toHaveText('135790');
+    // Retyping a cell of a full code commits it without completing it.
+    await cells(otp).nth(2).click();
+    await page.keyboard.type('6');
+    await expect(cells(otp).nth(2)).toHaveValue('6');
+    await expect(output(page, 'Completed')).toHaveText('135790');
+    await page.keyboard.press('Enter');
+    await expect(output(page, 'Completed')).toHaveText('135790, 136790');
+    await page.keyboard.press('ControlOrMeta+a');
+    for (const one of await cells(otp).all())
+      await expect(one).toHaveAttribute('data-selected', 'true');
+    await page.keyboard.press('Backspace');
+    for (const one of await cells(otp).all()) await expect(one).toHaveValue('');
+    await expect(cells(otp).first()).toBeFocused();
+    await expect(cells(otp).first()).not.toHaveAttribute('data-selected');
+  });
+
   test('UIC-FIELD-1.9 UIC-FIELD-1.11 UIC-PIN-INPUT-2.5 keeps an edited code until focus leaves the field', async ({
     page,
     lab,
@@ -128,8 +153,8 @@ test.describe('Pin Input lab', () => {
     // Autofill replaces a filled cell's text in one input event.
     await cells(otp)
       .first()
-      .evaluate((node) => {
-        const input = node as HTMLInputElement;
+      .evaluate((node: HTMLInputElement) => {
+        const input = node;
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         setter?.call(input, '135790');
         input.dispatchEvent(
@@ -291,5 +316,26 @@ test.describe('Pin Input lab', () => {
       'rgb(255, 123, 114)',
     );
     await lab.expectAccessible();
+  });
+  test('UIC-PIN-INPUT-2.3 UIC-PIN-INPUT-1.3 keeps the cells left to right in a right-to-left page', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('pin-input');
+    const demo = page.locator('[data-lab-demo="rtl"]');
+    const rtlCells = cells(demo);
+    await rtlCells.first().click();
+    await page.keyboard.type('١٢٣٤');
+    const order = await rtlCells.evaluateAll((nodes: HTMLInputElement[]) =>
+      nodes
+        .map((node) => [node.value, node.getBoundingClientRect().x] as const)
+        .sort((a, b) => a[1] - b[1])
+        .map(([value]) => value),
+    );
+    expect(order).toEqual(['1', '2', '3', '4', '', '']);
+    await page.keyboard.press('ArrowLeft');
+    await expect(rtlCells.nth(3)).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(rtlCells.nth(4)).toBeFocused();
   });
 });

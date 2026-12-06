@@ -24,6 +24,19 @@ function InForm(props: Partial<NumberDecimalFieldProps>) {
   );
 }
 
+function Controlled() {
+  const [value, setValue] = useState<string | null>('12345678901234567890.25');
+  return (
+    <>
+      <InForm value={value} onChange={setValue} />
+      <button type="button" onClick={() => setValue('1.50')}>
+        Preset
+      </button>
+      <output>{value}</output>
+    </>
+  );
+}
+
 describe('NumberField exact decimals', () => {
   it('UIC-NUMBER-FIELD-9.1 UIC-NUMBER-FIELD-11.3 is a field around a spinbutton that starts empty', () => {
     const ref = vi.fn();
@@ -72,18 +85,6 @@ describe('NumberField exact decimals', () => {
 
   it('UIC-NUMBER-FIELD-9.2 keeps controlled values exactly and leaves a non-canonical one as given', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState<string | null>('12345678901234567890.25');
-      return (
-        <>
-          <InForm value={value} onChange={setValue} />
-          <button type="button" onClick={() => setValue('1.50')}>
-            Preset
-          </button>
-          <output>{value}</output>
-        </>
-      );
-    }
     render(<Controlled />);
     expect(spinbutton()).toHaveValue('12,345,678,901,234,567,890.25');
     await user.click(screen.getByRole('button', { name: 'Preset' }));

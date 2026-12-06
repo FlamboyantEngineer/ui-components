@@ -1,22 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isChordPress, matchesChord, readCommandKey } from './shortcut-match.js';
 
-type Press = Partial<Omit<KeyboardEvent, 'getModifierState'>> & { altGraph?: boolean };
+type Press = KeyboardEventInit & { altGraph?: boolean };
 
 /** A key press with no modifier held unless given; `altGraph` reports AltGr held. */
 function press({ altGraph = false, ...init }: Press): KeyboardEvent {
-  return {
-    key: '',
-    code: '',
-    ctrlKey: false,
-    altKey: false,
-    shiftKey: false,
-    metaKey: false,
-    repeat: false,
-    isComposing: false,
-    getModifierState: (modifier: string) => modifier === 'AltGraph' && altGraph,
-    ...init,
-  } as KeyboardEvent;
+  return new KeyboardEvent('keydown', { ...init, modifierAltGraph: altGraph });
 }
 
 describe('matchesChord', () => {
@@ -91,6 +80,7 @@ describe('readCommandKey', () => {
   });
 
   it('UIC-SHORTCUT-1.8 reads a keydown without a key, as autofill sends, as no press', () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- autofill sends a keydown whose key is undefined, which the KeyboardEvent type does not allow
     const autofill = { code: '' } as unknown as KeyboardEvent;
     expect(matchesChord(autofill, 'Ctrl+S')).toBe(false);
     expect(readCommandKey(autofill)).toBe('');

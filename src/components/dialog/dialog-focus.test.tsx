@@ -36,6 +36,10 @@ function Page({ initialFocus, finalFocus, isNonModal, refs }: PageProps & { refs
   );
 }
 
+const byName = (name: string) => () => screen.queryByRole<HTMLElement>('textbox', { name });
+
+const after = () => screen.getByRole('button', { name: 'After' });
+
 describe('Dialog focus targets', () => {
   it.each([false, true])(
     'UIC-DIALOG-3.1 UIC-DIALOG-3.4 skips unavailable fields with an explicit target %s',
@@ -93,8 +97,6 @@ describe('Dialog focus targets', () => {
 
   it('UIC-DIALOG-3.4 asks function targets when focus moves, and the floating dialog honours them', async () => {
     const user = userEvent.setup();
-    const byName = (name: string) => () => screen.queryByRole<HTMLElement>('textbox', { name });
-    const after = () => screen.getByRole('button', { name: 'After' });
     render(<Page isNonModal initialFocus={byName('Street')} finalFocus={after} />);
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(await screen.findByRole('textbox', { name: 'Street' })).toHaveFocus();
@@ -118,13 +120,16 @@ describe('Dialog focus targets', () => {
     // A frame stands in for a popup window the host renders into through a portal container: it
     // keeps its own focused element while the script's document reports another. jsdom moves
     // focus out of a frame when its parent focuses an element, so the parent's is stubbed.
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const owner = frame.contentDocument;
     if (!owner) throw new Error('The frame has no document');
     vi.spyOn(owner, 'hasFocus').mockReturnValue(true);
     const { body } = owner;
-    const host = body.appendChild(owner.createElement('div'));
-    const elsewhere = document.body.appendChild(document.createElement('button'));
+    const host = owner.createElement('div');
+    body.append(host);
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
     function Popup({ isOpen }: { isOpen: boolean }) {
       return (
         <PortalContainerProvider container={body}>

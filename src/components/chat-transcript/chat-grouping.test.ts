@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- spies on one of the module's exports, which needs the module object
 import * as primitives from '../../primitives/index.js';
 import {
   type ChatGroupableMessage,

@@ -2,9 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { I18nProvider } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { PropertyScope } from '../property-panel/property-panel.js';
 import {
   type BoxSide,
@@ -12,6 +14,41 @@ import {
   FourSidePropertyStrip,
   type FourSideValues,
 } from './four-side-property-strip.js';
+
+const pressed = () =>
+  screen.getAllByRole('button').map((button) => button.getAttribute('aria-pressed'));
+
+function Controlled() {
+  const [values, setValues] = useState<FourSideValues<BoxSide, number>>({ top: 4 });
+  return (
+    <FourSidePropertyStrip<number>
+      label="Padding"
+      value={values}
+      onChange={setValues}
+      link="all"
+      defaultLinked={['vertical', 'horizontal']}
+      renderSide={(side, field) => (
+        <button type="button" onClick={() => field.onChange((field.value ?? 0) + 1)}>
+          {`Grow ${side} ${field.value ?? 0}`}
+        </button>
+      )}
+    />
+  );
+}
+
+const shown = (side: string) => screen.getByRole('status', { name: `Margin ${side}` });
+
+const input = (side: string) => screen.getByRole('textbox', { name: `Margin ${side}` });
+
+const renderInsetSide = (side: string) => <input aria-label={`Inset ${side}`} />;
+
+const renderMarginSide = (side: string, field: FourSideField<string>) => (
+  <input
+    aria-label={`Margin ${side}`}
+    aria-invalid={field.isInvalid || undefined}
+    aria-describedby={field.errorId}
+  />
+);
 
 describe('FourSidePropertyStrip', () => {
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.1 draws top, bottom, left and right cells in that order with decorative letters', () => {
@@ -70,7 +107,7 @@ describe('FourSidePropertyStrip', () => {
         />
       </PropertyScope>,
     );
-    const row = container.querySelector('.ui-property-row') as HTMLElement;
+    const row = htmlElement(container.querySelector('.ui-property-row'));
     expect(row).not.toHaveAttribute('hidden');
     expect(row).toHaveAttribute('data-overridden', 'true');
     expect(row).toHaveAttribute('data-wide', 'true');
@@ -95,7 +132,7 @@ describe('FourSidePropertyStrip', () => {
         renderSide={(side) => <span>{side}</span>}
       />,
     );
-    const row = container.firstElementChild as HTMLElement;
+    const row = htmlElement(container.firstElementChild);
     expect(row).toHaveClass('ui-property-row', 'ui-four-side-property-strip', 'caller');
     expect(row).toHaveAttribute('id', 'margins');
     expect(row).toHaveAttribute('data-probe', 'strip');
@@ -151,7 +188,6 @@ describe('FourSidePropertyStrip', () => {
         )}
       />,
     );
-    const input = (side: string) => screen.getByRole('textbox', { name: `Margin ${side}` });
     await userEvent.type(input('top'), '0');
     expect(input('top')).toHaveValue('10');
     expect(input('bottom')).toHaveValue('2');
@@ -205,8 +241,6 @@ describe('FourSidePropertyStrip', () => {
       />
     );
     const { rerender } = render(strip('pairs', ['inline']));
-    const pressed = () =>
-      screen.getAllByRole('button').map((button) => button.getAttribute('aria-pressed'));
     expect(pressed()).toEqual(['false', 'true']);
     await userEvent.click(screen.getByRole('button', { name: 'Link top and bottom' }));
     expect(onLinkedChange).toHaveBeenLastCalledWith(['block', 'inline']);
@@ -224,23 +258,6 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.5 links all four sides under a controlled value', async () => {
-    function Controlled() {
-      const [values, setValues] = useState<FourSideValues<BoxSide, number>>({ top: 4 });
-      return (
-        <FourSidePropertyStrip<number>
-          label="Padding"
-          value={values}
-          onChange={setValues}
-          link="all"
-          defaultLinked={['vertical', 'horizontal']}
-          renderSide={(side, field) => (
-            <button type="button" onClick={() => field.onChange((field.value ?? 0) + 1)}>
-              {`Grow ${side} ${field.value ?? 0}`}
-            </button>
-          )}
-        />
-      );
-    }
     const { container } = render(<Controlled />);
     const bracket = () => container.querySelector('.ui-four-side-property-strip__bracket');
     expect(bracket()).toHaveAttribute('data-linked', 'true');
@@ -279,7 +296,6 @@ describe('FourSidePropertyStrip', () => {
       if (!found) throw new Error(`no ${side} field`);
       return found;
     };
-    const shown = (side: string) => screen.getByRole('status', { name: `Margin ${side}` });
 
     const { unmount } = render(<Strip />);
     act(() => {
@@ -343,9 +359,13 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it('UIC-FOUR-SIDE-PROPERTY-STRIP-1.6 brackets each linked group below the cells with one toggle', () => {
-    const renderSide = (side: string) => <input aria-label={`Inset ${side}`} />;
     const { container, rerender } = render(
-      <FourSidePropertyStrip label="Inset" sides="logical" link="pairs" renderSide={renderSide} />,
+      <FourSidePropertyStrip
+        label="Inset"
+        sides="logical"
+        link="pairs"
+        renderSide={renderInsetSide}
+      />,
     );
     const row = container.querySelector('.ui-four-side-property-strip');
     expect(row).toHaveAttribute('data-link', 'pairs');
@@ -361,12 +381,14 @@ describe('FourSidePropertyStrip', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
     // The brackets follow the cells, so the cells keep their order for reading and Tab.
     const lastCell = container.querySelector('[data-side="inline-end"]');
-    expect(lastCell?.compareDocumentPosition(first as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    rerender(<FourSidePropertyStrip label="Inset" link="all" renderSide={renderSide} />);
+    expect(lastCell?.compareDocumentPosition(requireDefined(first))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    rerender(<FourSidePropertyStrip label="Inset" link="all" renderSide={renderInsetSide} />);
     expect(row).toHaveAttribute('data-link', 'all');
     expect(brackets()).toEqual(['top bottom left right']);
     expect(screen.getByRole('button', { name: 'Link all sides' })).toBeInTheDocument();
-    rerender(<FourSidePropertyStrip label="Inset" renderSide={renderSide} />);
+    rerender(<FourSidePropertyStrip label="Inset" renderSide={renderInsetSide} />);
     expect(row).not.toHaveAttribute('data-link');
     expect(brackets()).toEqual([]);
   });
@@ -401,15 +423,8 @@ describe('FourSidePropertyStrip', () => {
   });
 
   it("UIC-FOUR-SIDE-PROPERTY-STRIP-1.8 shows the sides' messages once across the strip and describes the wrong controls", () => {
-    const renderSide = (side: string, field: FourSideField<string>) => (
-      <input
-        aria-label={`Margin ${side}`}
-        aria-invalid={field.isInvalid || undefined}
-        aria-describedby={field.errorId}
-      />
-    );
     const { container, rerender } = render(
-      <FourSidePropertyStrip label="Margin" link="pairs" renderSide={renderSide} />,
+      <FourSidePropertyStrip label="Margin" link="pairs" renderSide={renderMarginSide} />,
     );
     const row = container.querySelector('.ui-four-side-property-strip');
     const region = container.querySelector('.ui-four-side-property-strip__error');
@@ -434,7 +449,7 @@ describe('FourSidePropertyStrip', () => {
           left: 'Too large.',
           bottom: '',
         }}
-        renderSide={renderSide}
+        renderSide={renderMarginSide}
       />,
     );
     expect(row).toHaveAttribute('data-invalid', 'true');

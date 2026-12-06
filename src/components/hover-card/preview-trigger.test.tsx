@@ -17,23 +17,23 @@ const actions = [
   { id: 'profile', label: 'View profile' },
 ];
 
-describe('PreviewTrigger', () => {
-  function renderTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {
-    const onAction = vi.fn();
-    const view = render(
-      <>
-        <PreviewTrigger
-          preview={<PreviewContent name="Maria Santos" actions={actions} onAction={onAction} />}
-          {...props}
-        >
-          <Avatar name="Maria Santos" size="sm" />
-        </PreviewTrigger>
-        <button type="button">Outside</button>
-      </>,
-    );
-    return { ...view, onAction };
-  }
+function renderTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {
+  const onAction = vi.fn();
+  const view = render(
+    <>
+      <PreviewTrigger
+        preview={<PreviewContent name="Maria Santos" actions={actions} onAction={onAction} />}
+        {...props}
+      >
+        <Avatar name="Maria Santos" size="sm" />
+      </PreviewTrigger>
+      <button type="button">Outside</button>
+    </>,
+  );
+  return { ...view, onAction };
+}
 
+describe('PreviewTrigger', () => {
   it('UIC-HOVER-CARD-4.1 wraps its content in a button named by that content', async () => {
     const onPress = vi.fn();
     const { container } = renderTrigger({
@@ -183,6 +183,21 @@ async function advance(ms: number) {
   });
 }
 
+function renderHoverTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {
+  return render(
+    <>
+      <button type="button">Before</button>
+      <PreviewTrigger
+        trigger="hover"
+        preview={<PreviewContent name="Maria Santos" actions={actions} />}
+        {...props}
+      >
+        <Avatar name="Maria Santos" size="sm" />
+      </PreviewTrigger>
+    </>,
+  );
+}
+
 describe('PreviewTrigger opening', () => {
   afterEach(async () => {
     // Let React Aria's global warm-up and cool-down timers settle between tests.
@@ -190,21 +205,6 @@ describe('PreviewTrigger opening', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
-
-  function renderHoverTrigger(props: Partial<Parameters<typeof PreviewTrigger>[0]> = {}) {
-    return render(
-      <>
-        <button type="button">Before</button>
-        <PreviewTrigger
-          trigger="hover"
-          preview={<PreviewContent name="Maria Santos" actions={actions} />}
-          {...props}
-        >
-          <Avatar name="Maria Santos" size="sm" />
-        </PreviewTrigger>
-      </>,
-    );
-  }
 
   it('UIC-HOVER-CARD-4.3 closes a hovered preview on Escape while focus remains on the page', async () => {
     useFakeClock();

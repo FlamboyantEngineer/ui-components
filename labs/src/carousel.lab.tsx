@@ -88,6 +88,8 @@ function Controlled() {
   );
 }
 
+const later = (change: () => void) => window.setTimeout(change, 1000);
+
 /**
  * The page moves or removes the shown city one second after a button press, time enough to put
  * focus back inside the slide: focus follows to the slide shown next.
@@ -95,7 +97,6 @@ function Controlled() {
 function HostChanges() {
   const [list, setList] = useState(cities);
   const [index, setIndex] = useState(0);
-  const later = (change: () => void) => window.setTimeout(change, 1000);
   return (
     <div data-lab-demo="host-changes">
       <Carousel aria-label="Cities the page changes" index={index} onIndexChange={setIndex}>

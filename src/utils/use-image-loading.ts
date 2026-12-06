@@ -27,7 +27,7 @@ export interface ImageLoading {
  */
 export function useImageLoading(
   requested: readonly unknown[],
-  onStatusChange?: ((status: ImageRequestStatus) => void) | undefined,
+  onStatusChange?: (status: ImageRequestStatus) => void,
 ): ImageLoading {
   const request = useStableArray(requested);
   const [tracked, setTracked] = useState({ request, generation: 0 });
@@ -71,7 +71,7 @@ export function useImageLoading(
     if (reported.current === status) return;
     reported.current = status;
     onStatusChange?.(status);
-  });
+  }, [status, onStatusChange]);
   return {
     generation,
     status,

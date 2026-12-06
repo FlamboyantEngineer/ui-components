@@ -89,7 +89,9 @@ describe('MathPreview', () => {
     await waitFor(() => expect(rootOf(container)).toHaveAttribute('data-status', 'invalid'));
     expect(container.querySelector('.ui-math-preview__error')).toHaveTextContent('Invalid math');
     expect(container.querySelector('.ui-math-preview__detail')).toHaveTextContent(/expected '}'/);
-    expect(container.querySelector('.ui-math-preview__source')).toHaveTextContent('\\frac{1');
+    expect(container.querySelector('.ui-math-preview__source')).toHaveTextContent(
+      String.raw`\frac{1`,
+    );
     expectHooksMatchSpec(container, 'MATH-PREVIEW', { slots: ['error', 'detail', 'source'] });
   });
 

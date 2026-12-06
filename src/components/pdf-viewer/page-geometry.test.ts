@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
+import { boxRect } from '../../../test/rects.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   findBoxAtPoint,
@@ -23,7 +25,7 @@ function createPages() {
     '<div><span role="presentation">Apple orchard</span></div>' +
     '<div><span role="presentation">Pear trees</span></div>';
   document.body.append(column);
-  const [first, second] = [...column.children] as HTMLElement[];
+  const [first, second] = Array.from(column.children, htmlElement);
   return { column, first: requireDefined(first), second: requireDefined(second) };
 }
 
@@ -37,7 +39,7 @@ function selectAcross(start: Node, end: Node, rects: DOMRect[], bounds: DOMRect)
 }
 
 const rect = (left: number, top: number, width: number, height: number) =>
-  ({ left, top, width, height }) as DOMRect;
+  boxRect({ left, top, width, height });
 
 describe('page geometry', () => {
   it('UIC-PDF-VIEWER-7.4 converts client positions to page points inside the page border', () => {

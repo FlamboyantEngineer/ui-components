@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { UiProvider } from '../../src/core/provider.js';
+import { namesOf } from './chrome/index.js';
 
 /**
  * A fixed instant half an hour before midnight UTC. Against it, `nearMidnightInstant` is 25½ hours
@@ -22,7 +23,7 @@ const zoneNames = {
 
 type ZoneLabel = keyof typeof zoneNames;
 
-const zoneLabels = Object.keys(zoneNames) as ZoneLabel[];
+const zoneLabels = namesOf(zoneNames);
 
 const isZoneLabel = (value: unknown): value is ZoneLabel =>
   typeof value === 'string' && Object.hasOwn(zoneNames, value);

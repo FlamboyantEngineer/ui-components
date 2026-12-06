@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, RefProps } from '../../core/props.js';
 import { readOwn } from '../../utils/read-own.js';
 import type { MessageReferenceResolver } from '../message-composer/message-composer.js';
 import { ChatSteps } from './chat-activity.js';
@@ -85,9 +85,9 @@ export interface ChatPartsProps extends RefProps<HTMLDivElement>, BaseProps {
   onAlwaysAllow?: ((callId: string) => void) | undefined;
   /** Receives the reader's answers to a question part; a promise is awaited. Without it, read-only. */
   onAnswerQuestion?:
-    ((questionId: string, answers: ChatQuestionAnswer[]) => void | Promise<unknown>) | undefined;
+    ((questionId: string, answers: ChatQuestionAnswer[]) => CallbackResult) | undefined;
   /** Dismisses a question part; shows Dismiss. A returned promise is awaited. */
-  onDismissQuestion?: ((questionId: string) => void | Promise<unknown>) | undefined;
+  onDismissQuestion?: ((questionId: string) => CallbackResult) | undefined;
   /** How a question part's tabs mark an answered question: `icon` (the default) or `style`. */
   questionAnsweredMark?: ChatQuestionAnsweredMark | undefined;
   /** Retries a failed attachment upload; shows Retry. */
@@ -164,7 +164,7 @@ function encodeMessageId(id: string): string {
     // JSON escapes unmatched surrogates. Percent-u cannot start a normal URI escape.
     encoded = '%u' + encodeURIComponent(JSON.stringify(id));
   }
-  return encoded.replace(/-/g, '%2D');
+  return encoded.replaceAll('-', '%2D');
 }
 
 /** Keep instance identity separate from opaque message/part ids; encoded message suffixes cannot collide. */

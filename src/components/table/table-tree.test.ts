@@ -26,6 +26,8 @@ function outline(nodes: readonly TableNode<Place>[]): unknown[] {
   );
 }
 
+const byName = (left: Place, right: Place) => left.name.localeCompare(right.name);
+
 describe('table tree helpers', () => {
   it('UIC-TABLE-9.3 builds nodes keyed by row id from the child rows', () => {
     const nodes = buildTableNodes(places, (place) => place.places);
@@ -39,7 +41,6 @@ describe('table tree helpers', () => {
 
   it('UIC-TABLE-9.3 sorts every level among siblings', () => {
     const nodes = buildTableNodes(places, (place) => place.places);
-    const byName = (left: Place, right: Place) => left.name.localeCompare(right.name);
     expect(outline(sortTableNodes(nodes, byName))).toEqual([
       ['Norway', ['Oslo']],
       ['Portugal', [['Lisbon', ['Belem']], 'Porto']],
@@ -54,6 +55,22 @@ describe('table tree helpers', () => {
     expect(outline(filterTableNodes(nodes, (place) => place.name === 'Norway'))).toEqual([
       'Norway',
     ]);
+  });
+
+  it('UIC-TABLE-2.11 keeps the node of a row whose children are unchanged through a sort or filter', () => {
+    const nodes = buildTableNodes(places, (place) => place.places);
+    const [portugal, norway] = nodes;
+    const sorted = sortTableNodes(nodes, byName);
+    expect(sorted[0]).toBe(norway);
+    expect(sorted[1]).not.toBe(portugal);
+    expect(sorted[1]?.children[1]).toBe(portugal?.children[0]);
+    const kept = filterTableNodes(nodes, (place) => place.name !== 'Belem');
+    expect(kept[1]).toBe(norway);
+    expect(kept[0]?.children[0]).toBe(portugal?.children[0]);
+    expect(filterTableNodes(nodes, () => true)).toEqual(nodes);
+    expect(filterTableNodes(nodes, () => true).every((node, index) => node === nodes[index])).toBe(
+      true,
+    );
   });
 
   it('UIC-TABLE-9.3 builds, filters and sorts deeply nested rows without a call-stack limit', () => {

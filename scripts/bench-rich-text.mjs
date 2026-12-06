@@ -11,7 +11,6 @@
 
 import { execFileSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
 import { EditorState } from 'prosemirror-state';
 
 const dist = new URL('../dist/components/', import.meta.url);
@@ -114,7 +113,7 @@ if (pipeline) {
     for (const name of Object.keys(pipelines)) {
       const output = execFileSync(
         process.execPath,
-        ['--expose-gc', fileURLToPath(import.meta.url), name, String(paragraphs)],
+        ['--expose-gc', import.meta.filename, name, String(paragraphs)],
         { encoding: 'utf8' },
       );
       const { times, retained } = JSON.parse(output);

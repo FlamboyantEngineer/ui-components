@@ -14,13 +14,20 @@ import {
 } from './date-values.js';
 
 const pad = (part: number) => String(part).padStart(2, '0');
-const plain = (text: string) => text.replace(/\s/g, ' ');
+const plain = (text: string) => text.replaceAll(/\s/g, ' ');
 
 /** The local wall time of a `Date` as a floating ISO text, to the minute. */
 function toFloating(date: Date): string {
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+const tokyo = (text: string) => {
+  const value = parseIsoDateTime(text, 'Asia/Tokyo');
+  return value ? formatIsoDate(value) : null;
+};
+
+const isDateUnavailable = (date: string) => date === '2026-04-15' || date === '2026-04-20';
 
 describe('date values', () => {
   it('UIC-DATE-TIME-FIELD-1.2 reads ISO 8601 texts by kind and refuses unreadable ones', () => {
@@ -202,7 +209,6 @@ describe('date values', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-3.7 checks only the ends of a range by the endpoints rule', () => {
-    const isDateUnavailable = (date: string) => date === '2026-04-15' || date === '2026-04-20';
     const contiguous = { isDateUnavailable };
     const endpoints = { isDateUnavailable, rangeAvailability: 'endpoints' as const };
     const week = { start: '2026-04-13', end: '2026-04-17' };
@@ -244,10 +250,6 @@ describe('date values', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-4.2 reads any instant into the zone and writes zoned texts', () => {
-    const tokyo = (text: string) => {
-      const value = parseIsoDateTime(text, 'Asia/Tokyo');
-      return value ? formatIsoDate(value) : null;
-    };
     const noon = '2026-04-13T12:00:00+09:00[Asia/Tokyo]';
     expect(tokyo('2026-04-13T03:00:00.000Z')).toBe(noon);
     expect(tokyo('2026-04-13T05:00:00+02:00')).toBe(noon);

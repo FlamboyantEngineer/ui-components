@@ -27,6 +27,7 @@ import {
   pickerListLayout,
   PickerOptionRow,
   usePickerPopoverStyle,
+  usePickerVirtualized,
 } from '../field/field.js';
 import { PopoverPresence } from '../popover/popover.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -157,10 +158,10 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
   const strings = useUiStrings();
   const { items, onCreateOption, loading, inputText, renderEmpty } = props;
   const created = inputText.trim();
+  const options = flattenPickerItems(items);
+  const isVirtualized = usePickerVirtualized(props.virtualized, options.length);
   const canCreate =
-    onCreateOption !== undefined &&
-    created !== '' &&
-    !hasOptionLabelled(flattenPickerItems(items), created);
+    onCreateOption !== undefined && created !== '' && !hasOptionLabelled(options, created);
   const list = (
     <ListBox<ComboboxItem>
       {...hooks.slot('listbox')}
@@ -186,7 +187,7 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
       ) : null}
     </ListBox>
   );
-  const content = props.virtualized ? (
+  const content = isVirtualized ? (
     <Virtualizer layout={ListLayout} layoutOptions={pickerListLayout}>
       {list}
     </Virtualizer>

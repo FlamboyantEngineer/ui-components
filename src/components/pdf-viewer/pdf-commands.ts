@@ -25,7 +25,9 @@ async function drawPrintedPage<V extends PdfViewport, C extends PdfTextContent>(
     signal.removeEventListener('abort', cancel);
   }
   signal.throwIfAborted();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve);
+  });
   // The image holds the page now; an emptied canvas gives its pixels back at once.
   canvas.width = 0;
   canvas.height = 0;

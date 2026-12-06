@@ -15,27 +15,6 @@ export interface TimeZoneEntry {
 
 type Key = string;
 
-/** Whether `id` is a time zone the platform reads. */
-export function isTimeZone(id: string): boolean {
-  if (id === '') return false;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: id });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The generic-name format of a zone, or `null` when the platform cannot read the zone. */
-function createZoneFormat(locale: string, id: string): Intl.DateTimeFormat | null {
-  if (id === '') return null;
-  try {
-    return new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longGeneric' });
-  } catch {
-    return null;
-  }
-}
-
 /** Every zone the platform lists, with `UTC`, which some platforms leave out. */
 export function listPlatformZones(): string[] {
   const zones =
@@ -43,10 +22,94 @@ export function listPlatformZones(): string[] {
   return zones.includes('UTC') ? zones : ['UTC', ...zones];
 }
 
-/** The minutes of a `GMT±hh:mm` offset text, `GMT` alone being zero. */
-function readOffset(text: string): number {
-  const match = /([+-−])(\d{1,2})(?::?(\d{2}))?/u.exec(text);
-  if (!match) return 0;
+let listedZones: ReadonlySet<string> | null = null;
+/** Identifiers outside the platform's list (aliases, unknown values), as the platform read them. */
+const readZones = new Map<string, boolean>();
+const readZonesLimit = 256;
+
+/**
+ * Whether `id` is a time zone the platform reads: a listed zone by lookup, any other identifier
+ * (an alias, or a value that is no zone) by trying it once, the answer kept.
+ */
+export function isTimeZone(id: string): boolean {
+  if (id === '') return false;
+  listedZones ??= new Set(listPlatformZones());
+  if (listedZones.has(id)) return true;
+  const known = readZones.get(id);
+  if (known !== undefined) return known;
+  let isZone = true;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: id });
+  } catch {
+    isZone = false;
+  }
+  if (readZones.size >= readZonesLimit) readZones.clear();
+  readZones.set(id, isZone);
+  return isZone;
+}
+
+interface ZoneFormats {
+  /** The generic name, such as `India Standard Time`. */
+  name: Intl.DateTimeFormat;
+  /** The offset text in the locale, such as `GMT+05:30`. */
+  offset: Intl.DateTimeFormat;
+}
+
+/** A zone's formats by locale and identifier, `null` for one the platform cannot read. */
+const zoneFormats = new Map<string, ZoneFormats | null>();
+
+/** The formats that describe a zone in a locale, made once and kept. */
+function formatsOf(locale: string, id: string): ZoneFormats | null {
+  const key = `${locale}\u0000${id}`;
+  let formats = zoneFormats.get(key);
+  if (formats === undefined) {
+    formats = createZoneFormats(locale, id);
+    zoneFormats.set(key, formats);
+  }
+  return formats;
+}
+
+function createZoneFormats(locale: string, id: string): ZoneFormats | null {
+  if (id === '') return null;
+  try {
+    return {
+      name: new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longGeneric' }),
+      offset: new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longOffset' }),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The locales whose zone formats are being or have been made ahead of need. */
+const warmedLocales = new Set<string>();
+
+/**
+ * Makes the formats of `ids` in `locale` ahead of need, a few zones at a time while the browser is
+ * idle, so the list's first open only formats. Once per locale; does nothing where the platform
+ * has no idle callback.
+ */
+export function warmZoneFormats(ids: readonly string[], locale: string): void {
+  if (typeof requestIdleCallback !== 'function' || warmedLocales.has(locale)) return;
+  warmedLocales.add(locale);
+  let next = 0;
+  const work = (deadline: IdleDeadline) => {
+    while (next < ids.length && deadline.timeRemaining() > 1) {
+      formatsOf(locale, ids[next] ?? '');
+      next += 1;
+    }
+    if (next < ids.length) requestIdleCallback(work);
+  };
+  requestIdleCallback(work);
+}
+
+/**
+ * The minutes of a `GMT±hh:mm` offset text, `GMT` alone being zero; `null` when the text writes
+ * its digits in another numbering system, which this does not read.
+ */
+export function readOffset(text: string): number | null {
+  const match = /([+\-−])(\d{1,2})(?::?(\d{2}))?/u.exec(text);
+  if (!match) return /(?![0-9])\p{Nd}/u.test(text) ? null : 0;
   const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
   return match[1] === '+' ? minutes : -minutes;
 }
@@ -55,10 +118,20 @@ function readPart(format: Intl.DateTimeFormat, at: Date): string {
   return format.formatToParts(at).find((part) => part.type === 'timeZoneName')?.value ?? '';
 }
 
+/** A zone's offset at `at` read from its offset text, or from a neutral text when it has to be. */
+function offsetAt(id: string, offsetText: string, at: Date): number {
+  const offset = readOffset(offsetText);
+  if (offset !== null) return offset;
+  const neutral = formatsOf('en-US', id);
+  return neutral ? (readOffset(readPart(neutral.offset, at)) ?? 0) : 0;
+}
+
 /**
  * Describes each zone at `at`: its offset then, which daylight saving time and half- or
  * quarter-hour offsets change, its offset text and its generic name in `locale`. Without `at`, the
- * zones carry only their names. A zone the platform cannot read is left out.
+ * zones carry only their names. A zone the platform cannot read is left out. Each zone's formats
+ * are made once per locale and kept, so describing again, at another instant or for another
+ * field, only formats.
  */
 export function describeZones(
   ids: readonly string[],
@@ -67,19 +140,15 @@ export function describeZones(
 ): TimeZoneEntry[] {
   const entries: TimeZoneEntry[] = [];
   for (const id of new Set(ids)) {
-    const named = createZoneFormat(locale, id);
-    if (!named) continue;
-    const name = readPart(named, at ?? new Date(0));
+    const formats = formatsOf(locale, id);
+    if (!formats) continue;
+    const name = readPart(formats.name, at ?? new Date(0));
     if (!at) {
       entries.push({ id, offset: null, offsetText: '', name });
       continue;
     }
-    const offsetText = readPart(
-      new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longOffset' }),
-      at,
-    );
-    const neutral = new Intl.DateTimeFormat('en-US', { timeZone: id, timeZoneName: 'longOffset' });
-    entries.push({ id, offset: readOffset(readPart(neutral, at)), offsetText, name });
+    const offsetText = readPart(formats.offset, at);
+    entries.push({ id, offset: offsetAt(id, offsetText, at), offsetText, name });
   }
   return entries;
 }

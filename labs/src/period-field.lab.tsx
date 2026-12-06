@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { PeriodField } from '../../src/components/period-field/index.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { FieldBehaviours } from './field-behaviours.js';
 import { LabForm } from './lab-form.js';
 import { LabOutput } from './lab-output.js';
@@ -59,7 +59,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          state: Object.keys(states) as Array<keyof typeof states>,
+          state: namesOf(states),
           size: ['sm', 'md', 'lg'],
         }}
         render={({ state, size }) => <PeriodField label="Period" size={size} {...states[state]} />}

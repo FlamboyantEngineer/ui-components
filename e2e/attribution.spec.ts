@@ -91,8 +91,9 @@ test.describe('Attribution lab', () => {
         const avatar = root.querySelector('.ui-attribution__avatar')?.getBoundingClientRect();
         const nameNode = root.querySelector('.ui-attribution__name');
         const name = nameNode?.getBoundingClientRect();
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const charBottoms = (node: Text) =>
-          [...node.data].flatMap((character, index) => {
+          Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];
             const range = document.createRange();
             range.setStart(node, index);
@@ -102,12 +103,11 @@ test.describe('Attribution lab', () => {
         const words: DOMRect[] = [];
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (!node.parentElement?.closest('.ui-attribution__person'))
-            words.push(...charBottoms(node as Text));
+          if (node instanceof Text && !node.parentElement?.closest('.ui-attribution__person'))
+            words.push(...charBottoms(node));
         }
-        const first = nameNode?.firstChild
-          ? charBottoms(nameNode.firstChild as Text)[0]
-          : undefined;
+        const first =
+          nameNode?.firstChild instanceof Text ? charBottoms(nameNode.firstChild)[0] : undefined;
         const sameLine = first
           ? words.filter(
               (word) =>
@@ -125,7 +125,8 @@ test.describe('Attribution lab', () => {
               ? Math.max(...sameLine.map((word) => Math.abs(word.bottom - first.bottom)))
               : Infinity,
           lines: Math.round(
-            root.getBoundingClientRect().height / parseFloat(getComputedStyle(root).lineHeight),
+            root.getBoundingClientRect().height /
+              Number.parseFloat(getComputedStyle(root).lineHeight),
           ),
         };
       });

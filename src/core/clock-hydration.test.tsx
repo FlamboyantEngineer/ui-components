@@ -16,7 +16,8 @@ const clientTime = new Date('2026-11-01T00:03:00Z');
 /** Server-renders the element at `serverTime`, then hydrates it at `clientTime`. */
 async function hydrateAcrossMidnight(element: ReactElement) {
   vi.useFakeTimers({ now: serverTime, toFake: ['Date'] });
-  const host = document.body.appendChild(document.createElement('div'));
+  const host = document.createElement('div');
+  document.body.append(host);
   const app = <UiProvider locale="en-US">{element}</UiProvider>;
   host.innerHTML = renderToString(app);
   const server = host.innerHTML;

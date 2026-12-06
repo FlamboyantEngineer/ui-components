@@ -18,6 +18,11 @@ beforeAll(() => {
   }
 });
 
+const actionsOf = (name: string) =>
+  within(screen.getByRole('article', { name })).getByRole('button', {
+    name: 'Comment actions',
+  });
+
 describe('CommentThreadReply', () => {
   it('UIC-COMMENT-THREAD-2.3 reopens the default editor without changing hook order', async () => {
     const user = userEvent.setup();
@@ -242,10 +247,6 @@ describe('CommentThreadReply', () => {
         />
       </CommentThread>,
     );
-    const actionsOf = (name: string) =>
-      within(screen.getByRole('article', { name })).getByRole('button', {
-        name: 'Comment actions',
-      });
     await user.click(actionsOf('Ana Lima'));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledTimes(1);

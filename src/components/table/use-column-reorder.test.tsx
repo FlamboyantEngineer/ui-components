@@ -56,10 +56,16 @@ function createDataTransfer() {
   };
 }
 
+type FakeTransfer = ReturnType<typeof createDataTransfer>;
+
 type DragType = 'dragStart' | 'dragEnter' | 'dragOver' | 'drop' | 'dragEnd';
 
 /** A drag event with the pointer position and data transfer jsdom's plain events lack. */
-function drag(type: DragType, target: Element, options: { transfer: object; clientX?: number }) {
+function drag(
+  type: DragType,
+  target: Element,
+  options: { transfer: FakeTransfer; clientX?: number },
+) {
   const event = createEvent[type](target);
   Object.defineProperty(event, 'dataTransfer', { value: options.transfer });
   Object.defineProperty(event, 'clientX', { value: options.clientX ?? 0 });
@@ -73,10 +79,15 @@ const content = (name: string) =>
   requireDefined(header(name).querySelector('.ui-table__column-content'));
 
 /** Starts dragging a column by its label, as the browser does once the drag begins. */
-async function startDrag(name: string, transfer: object) {
+async function startDrag(name: string, transfer: FakeTransfer) {
   const label = requireDefined(header(name).querySelector('.ui-table__column-label'));
   drag('dragStart', label, { transfer });
-  await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await act(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
   return label;
 }
 

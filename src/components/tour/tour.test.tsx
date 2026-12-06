@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type Ref, useImperativeHandle, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Tour, type TourProps, type TourStep } from './tour.js';
@@ -35,6 +37,57 @@ function dialog() {
   return screen.getByRole('dialog');
 }
 
+function Helped() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Help
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
+    </>
+  );
+}
+
+function Controlled() {
+  const [step, setStep] = useState(2);
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Start tour
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} step={step} onStepChange={setStep} />
+    </>
+  );
+}
+
+function Restartable() {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Restart
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} defaultStep={1} />
+    </>
+  );
+}
+
+function HostClosed() {
+  const [isOpen, setOpen] = useState(true);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((value) => !value)}>
+        Toggle tour
+      </button>
+      <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
+    </>
+  );
+}
+
+const spotlight = () => htmlElement(document.querySelector('.ui-tour__spotlight'));
+
 describe('Tour', () => {
   it('UIC-TOUR-1.1 shows the first step against its target with a spotlight', async () => {
     render(<Page />);
@@ -43,7 +96,7 @@ describe('Tour', () => {
     expect(step.closest('.ui-tour')).toHaveAttribute('data-placement', 'bottom');
     expect(within(step).getByText('Find any recipe by name.')).toHaveClass('ui-tour__body');
     expect(within(step).getByText('1 of 3')).toHaveClass('ui-tour__progress');
-    const spotlight = document.querySelector('.ui-tour__spotlight') as HTMLElement;
+    const spotlight = htmlElement(document.querySelector('.ui-tour__spotlight'));
     expect(spotlight).toHaveAttribute('aria-hidden', 'true');
     expect(spotlight.style.position).toBe('fixed');
     expect(spotlight.style.pointerEvents).toBe('none');
@@ -111,11 +164,10 @@ describe('Tour', () => {
       this: HTMLElement,
     ) {
       const top = this.dataset.version === 'second' ? 120 : 40;
-      return { top, left: 30, width: 80, height: 24, right: 110, bottom: top + 24 } as DOMRect;
+      return boxRect({ top, left: 30, width: 80, height: 24, right: 110, bottom: top + 24 });
     });
     render(<Replacing ref={replacing} />);
     await screen.findByRole('dialog', { name: 'Save' });
-    const spotlight = () => document.querySelector('.ui-tour__spotlight') as HTMLElement;
     expect(spotlight().style.top).toBe('40px');
     act(() => replacing.current?.setVersion('second'));
     await waitFor(() => expect(spotlight().style.top).toBe('120px'));
@@ -246,17 +298,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.5 moves focus to each step, keeps it inside, and returns it on close', async () => {
     const user = userEvent.setup();
-    function Helped() {
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Help
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
-        </>
-      );
-    }
     render(<Helped />);
     await user.click(screen.getByRole('button', { name: 'Help' }));
     const first = await screen.findByRole('dialog', { name: 'Search' });
@@ -274,18 +315,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.3 follows a controlled step and open state', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [step, setStep] = useState(2);
-      const [isOpen, setOpen] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Start tour
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} step={step} onStepChange={setStep} />
-        </>
-      );
-    }
     render(<Controlled />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start tour' }));
@@ -299,17 +328,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.4 starts again at the default step after closing', async () => {
     const user = userEvent.setup();
-    function Restartable() {
-      const [isOpen, setOpen] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen(true)}>
-            Restart
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} defaultStep={1} />
-        </>
-      );
-    }
     render(<Restartable />);
     expect(await screen.findByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -320,17 +338,6 @@ describe('Tour', () => {
 
   it('UIC-TOUR-2.4 starts again at the default step after the host closes it', async () => {
     const user = userEvent.setup();
-    function HostClosed() {
-      const [isOpen, setOpen] = useState(true);
-      return (
-        <>
-          <button type="button" onClick={() => setOpen((value) => !value)}>
-            Toggle tour
-          </button>
-          <Page isOpen={isOpen} onOpenChange={setOpen} isNonModal />
-        </>
-      );
-    }
     render(<HostClosed />);
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -378,7 +385,7 @@ describe('Tour', () => {
     const user = userEvent.setup();
     const { unmount } = render(<Page />);
     await screen.findByRole('dialog', { name: 'Search' });
-    const panel = dialog().closest('.ui-tour') as HTMLElement;
+    const panel = htmlElement(dialog().closest('.ui-tour'));
     expect(panel).not.toHaveAttribute('data-non-modal');
     const outside = screen.getByRole('button', { name: 'Filters', hidden: true });
     await waitFor(() => expect(outside.closest('[inert], [aria-hidden="true"]')).not.toBeNull());
@@ -407,12 +414,12 @@ describe('Tour', () => {
     try {
       render(<Page isNonModal />);
       await screen.findByRole('dialog', { name: 'Search' });
-      const panel = document.querySelector<HTMLElement>('.ui-tour') as HTMLElement;
+      const panel = htmlElement(document.querySelector<HTMLElement>('.ui-tour'));
       await waitFor(() => expect(panel.style.top).not.toBe(''));
-      const before = parseFloat(panel.style.top);
+      const before = Number.parseFloat(panel.style.top);
       top = 180;
       fireEvent.scroll(window);
-      await waitFor(() => expect(parseFloat(panel.style.top)).toBe(before - 120));
+      await waitFor(() => expect(Number.parseFloat(panel.style.top)).toBe(before - 120));
       expect(screen.getByRole('dialog', { name: 'Search' })).toBeInTheDocument();
     } finally {
       rect.mockRestore();
@@ -423,7 +430,7 @@ describe('Tour', () => {
     render(<Page className="onboarding" id="intro" data-flow="first-run" />);
     const step = await screen.findByRole('dialog', { name: 'Search' });
     expect(step).toHaveAttribute('id', 'intro');
-    const panel = step.closest('.ui-tour') as HTMLElement;
+    const panel = htmlElement(step.closest('.ui-tour'));
     expect(panel).toHaveClass('onboarding');
     expect(panel).toHaveAttribute('data-flow', 'first-run');
     expectHooksMatchSpec(document.body, 'TOUR', { callerAttributes: ['data-flow'] });

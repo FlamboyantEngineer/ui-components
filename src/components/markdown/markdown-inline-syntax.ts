@@ -2,6 +2,7 @@
 // labels, and the flanking rules of emphasis delimiters (specs/MARKDOWN.md).
 
 import { decodeEntities } from '../../utils/markup.js';
+import { requireDefined } from '../../utils/require-defined.js';
 
 export interface LinkTarget {
   href: string;
@@ -22,7 +23,11 @@ const escapeOrEntity = /\\([!-/:-@[-`{-~])|&(?:#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]
 const uriAutolink = /^<([A-Za-z][A-Za-z0-9+.-]{1,31}:[^\s<>]*)>/;
 const emailAutolink =
   /^<([A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*)>/;
-const titleClosers: Readonly<Record<string, string>> = { '"': '"', "'": "'", '(': ')' };
+const titleClosers = new Map<string, string>([
+  ['"', '"'],
+  ["'", "'"],
+  ['(', ')'],
+]);
 
 export function isEscapable(char: string | undefined): boolean {
   return char !== undefined && escapable.test(char);
@@ -30,14 +35,14 @@ export function isEscapable(char: string | undefined): boolean {
 
 /** Resolves backslash escapes and entities, as in link destinations, titles and info strings. */
 export function unescapeMarkdown(text: string): string {
-  return text.replace(escapeOrEntity, (match, escaped: string | undefined) =>
+  return text.replaceAll(escapeOrEntity, (match, escaped: string | undefined) =>
     escaped === undefined ? decodeEntities(match) : escaped,
   );
 }
 
 /** A label's lookup key: trimmed, inner whitespace collapsed, case folded. */
 export function normalizeLabel(label: string): string {
-  return label.trim().replace(/\s+/g, ' ').toLowerCase();
+  return label.trim().replaceAll(/\s+/g, ' ').toLowerCase();
 }
 
 /** Index just past the run of `char` that starts at `at`. */
@@ -118,7 +123,7 @@ function findUnescaped(
   { char, stop }: { char: string; stop: string },
 ): number {
   for (let index = at; index < text.length; index += 1) {
-    const current = text[index] as string;
+    const current = requireDefined(text[index]);
     if (current === '\\' && isEscapable(text[index + 1])) index += 1;
     else if (current === char) return index;
     else if (stop.includes(current)) return -1;
@@ -137,7 +142,7 @@ function readBareDestination(text: string, at: number): number {
   let depth = 0;
   let index = at;
   for (; index < text.length; index += 1) {
-    const char = text[index] as string;
+    const char = requireDefined(text[index]);
     if (char === '\\' && isEscapable(text[index + 1])) index += 1;
     else if (char <= ' ' || char === '\u007f') break;
     else if (char === '(' && depth === maxParenDepth) return -1;
@@ -158,7 +163,7 @@ function readDestination(text: string, at: number): { href: string; end: number 
 }
 
 function readTitle(text: string, at: number): { title: string; end: number } | null {
-  const closer = titleClosers[text[at] ?? ''];
+  const closer = titleClosers.get(text[at] ?? '');
   if (!closer) return null;
   const close = findUnescaped(text, at + 1, { char: closer, stop: closer === ')' ? '(' : '' });
   return close === -1 ? null : { title: text.slice(at + 1, close), end: close + 1 };

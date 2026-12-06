@@ -1,7 +1,8 @@
 import { act, render, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createJsonCodec } from '../utils/json-codec.js';
+import { requireDefined } from '../utils/require-defined.js';
 import { type PersistentState, UiProvider, usePersistentState } from './provider.js';
 import { createMemoryStorage, type UiStorage } from './storage.js';
 
@@ -34,11 +35,12 @@ function countingStorage(): UiStorage & { writes: number } {
 
 /** A hook under a provider whose adapter the props choose, so a rerender can replace it. */
 function renderWithAdapter(storage: UiStorage, key: string | undefined) {
-  const result: { current: PersistentState<string> | null } = { current: null };
+  const result = createRef<PersistentState<string>>();
   function Probe({ stateKey }: { stateKey: string | undefined }) {
     result.current = usePersistentState(stateKey, '', { codec: textCodec, writeDelay: 300 });
     return null;
   }
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe, which writes this call's result (a JSX use the rule does not count)
   const view = (props: { key: string | undefined; storage: UiStorage }) => (
     <UiProvider storage={props.storage}>
       <Probe stateKey={props.key} />
@@ -46,7 +48,11 @@ function renderWithAdapter(storage: UiStorage, key: string | undefined) {
   );
   const { rerender } = render(view({ key, storage }));
   return {
-    result: result as { current: PersistentState<string> },
+    result: {
+      get current(): PersistentState<string> {
+        return requireDefined(result.current);
+      },
+    },
     rerender: (props: { key: string | undefined; storage: UiStorage }) => rerender(view(props)),
   };
 }

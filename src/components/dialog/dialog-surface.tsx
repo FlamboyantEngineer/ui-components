@@ -196,7 +196,11 @@ function DialogContents({
   return (
     <>
       {hasHeading || header.showCloseButton ? <BuiltInHeader {...header} /> : null}
-      {hasHeading && content != null ? <DialogBody>{content}</DialogBody> : content}
+      {hasHeading && content !== null && content !== undefined ? (
+        <DialogBody>{content}</DialogBody>
+      ) : (
+        content
+      )}
     </>
   );
 }
@@ -230,7 +234,11 @@ export function DialogSurface({
   const isShown = useContext(DialogShownContext);
   const hasCustomActions = footer.actions !== undefined;
   const onKeyDown = toDialogKeyDown({
-    ...{ canEscape, isFloating, shouldCloseOnEscape, actionState, hasCustomActions },
+    canEscape,
+    isFloating,
+    shouldCloseOnEscape,
+    actionState,
+    hasCustomActions,
     onCallerKeyDown,
   });
   return (

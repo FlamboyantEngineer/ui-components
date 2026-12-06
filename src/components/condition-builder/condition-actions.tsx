@@ -3,6 +3,7 @@
 import { cloneElement, type KeyboardEvent, type ReactElement } from 'react';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
+import { nodeOf } from '../../utils/is-element.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { Menu } from '../menu/menu.js';
@@ -22,11 +23,14 @@ interface ConditionActionsProps {
   count: number;
 }
 
-const moveKeys: Readonly<Record<string, -1 | 1>> = { ArrowUp: -1, ArrowDown: 1 };
+const moveKeys = new Map<string, -1 | 1>([
+  ['ArrowUp', -1],
+  ['ArrowDown', 1],
+]);
 
 /** The move Alt+Arrow Up or Alt+Arrow Down asks for, if `event` is one. */
 function toMoveDelta(event: KeyboardEvent): -1 | 1 | undefined {
-  return event.altKey ? moveKeys[event.key] : undefined;
+  return event.altKey ? moveKeys.get(event.key) : undefined;
 }
 
 /** A rule's or a group's actions, as its menu button and its context menu offer them. */
@@ -73,7 +77,7 @@ export function ConditionActions(props: ConditionActionsProps) {
   const { moveByKey, ...menu } = useConditionMenu(props);
   const onKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
     // Keys from the open menu reach here through its portal; only the button's own keys move.
-    if (!event.currentTarget.contains(event.target as Node) || !moveByKey(event)) return;
+    if (!event.currentTarget.contains(nodeOf(event.target)) || !moveByKey(event)) return;
     // Captured before the menu button, which would open its menu on Alt+Arrow Down.
     event.preventDefault();
     event.stopPropagation();

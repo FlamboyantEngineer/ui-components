@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import {
@@ -12,16 +13,6 @@ import {
   useUnsavedChanges,
   useUnsavedChangesGuard,
 } from './unsaved-changes-guard.js';
-
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /**
  * An editor that its own Save or Discard, once finished, leaves clean; an action it is given later
@@ -90,16 +81,23 @@ const dirtyState = () => screen.getByRole('status', { name: 'Dirty' });
 const actionNames = () =>
   [...document.querySelectorAll('.ui-dialog__actions button')].map((button) => button.textContent);
 
+function Editor({ isDirty, isMounted }: { isDirty: boolean; isMounted: boolean }) {
+  return (
+    <>
+      {isMounted ? <Source isDirty={isDirty} label="Profile" /> : null}
+      <Source isDirty={false} label="Address" />
+    </>
+  );
+}
+
+const unload = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
 describe('UnsavedChangesGuard', () => {
   it('UIC-UNSAVED-CHANGES-GUARD-1.1 UIC-UNSAVED-CHANGES-GUARD-1.2 tracks registered sources while mounted', () => {
-    function Editor({ isDirty, isMounted }: { isDirty: boolean; isMounted: boolean }) {
-      return (
-        <>
-          {isMounted ? <Source isDirty={isDirty} label="Profile" /> : null}
-          <Source isDirty={false} label="Address" />
-        </>
-      );
-    }
     const { rerender } = render(
       <UnsavedChangesGuard>
         <Editor isDirty={false} isMounted />
@@ -121,22 +119,17 @@ describe('UnsavedChangesGuard', () => {
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-1.1 refuses hooks outside a guard', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<Source isDirty />)).toThrow(
       'useUnsavedChanges needs an UnsavedChangesGuard above it.',
     );
     expect(() => render(<Probe onState={() => {}} />)).toThrow(
       'useUnsavedChangesGuard needs an UnsavedChangesGuard above it.',
     );
-    vi.mocked(console.error).mockRestore();
+    errors.mockRestore();
   });
 
   it('UIC-UNSAVED-CHANGES-GUARD-1.3 asks the browser to confirm closing the page while dirty', () => {
-    const unload = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
     const { rerender, unmount } = render(
       <UnsavedChangesGuard>
         <Source isDirty={false} />

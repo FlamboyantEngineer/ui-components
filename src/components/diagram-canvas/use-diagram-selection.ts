@@ -23,7 +23,7 @@ export interface DiagramSelection {
 
 function toSelection(keys: Iterable<Key> | 'all' | undefined): Selection | undefined {
   if (keys === undefined) return undefined;
-  return keys === 'all' ? 'all' : new Set(keys as Iterable<Key>);
+  return keys === 'all' ? 'all' : new Set(keys);
 }
 
 const noKeys: ReadonlySet<Key> = new Set();

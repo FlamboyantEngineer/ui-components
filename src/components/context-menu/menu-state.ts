@@ -1,6 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { isElement } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 
 /**
@@ -17,7 +18,7 @@ export function useCloseOnSecondaryPress(
     const owner = getOwnerDocument(ownerRef.current);
     const onMouseDown = (event: MouseEvent) => {
       if (event.button !== 2 && !(event.button === 0 && event.ctrlKey)) return;
-      if ((event.target as Element | null)?.closest?.('.ui-menu-popover')) return;
+      if (isElement(event.target) && event.target.closest('.ui-menu-popover')) return;
       close();
     };
     owner.addEventListener('mousedown', onMouseDown, true);

@@ -38,7 +38,7 @@ export function legendItems(
     if (label && present) items.push({ id: key, label, swatch: swatches[key] });
   };
   const validY = (value: number | null | undefined) =>
-    isAxisValue(value ?? NaN, channel.yScale ?? 'linear');
+    isAxisValue(value ?? Number.NaN, channel.yScale ?? 'linear');
   const usable = (p: { x: number; y: number | null }) => Number.isFinite(p.x) && validY(p.y);
   add('measured', channel.samples.some(usable));
   add('reference', Boolean(channel.reference?.some(usable)));
@@ -104,7 +104,7 @@ export function LinkedTraces({
   clip: string;
 }) {
   const [left, right] = lane.x.range;
-  const base = lane.y.map(lane.baseline ?? NaN);
+  const base = lane.y.map(lane.baseline ?? Number.NaN);
   const paths = {
     baseline: Number.isFinite(base) ? (
       <line {...hooks.slot('baseline')} x1={left} x2={right} y1={base} y2={base} />

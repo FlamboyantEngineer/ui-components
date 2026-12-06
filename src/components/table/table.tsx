@@ -7,13 +7,17 @@ import type {
   ExpansionProps,
 } from '../../core/events.js';
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps, Size } from '../../core/props.js';
+import type { BaseProps, CallbackResult, Key, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { readOwn } from '../../utils/read-own.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Pagination } from '../pagination/pagination.js';
 import type { TableColumnWidths } from './column-sizing.js';
 import { TableBody } from './table-body.js';
@@ -31,6 +35,7 @@ import type { TableCellWrap, TableColumn, TableRow } from './table-rows.js';
 import { TableScroll } from './table-scroll.js';
 import { TableControls } from './table-toolbar.js';
 import type { TableChildRows } from './table-tree.js';
+import { resolveVirtualized } from './table-virtualization.js';
 import type { TableCellEdit } from './use-cell-editing.js';
 import { useContentWidths } from './use-content-widths.js';
 import { useOrderedDropKeys } from './use-ordered-drop-keys.js';
@@ -116,7 +121,7 @@ export interface TableProps<T extends TableRow>
   /** Replaces the rows with an error notice; wins over loading. */
   errorMessage?: ReactNode;
   /** Adds a retry button to the error notice. */
-  onRetry?: (() => void | Promise<unknown>) | undefined;
+  onRetry?: (() => CallbackResult) | undefined;
   /** The notice when there are no rows. Defaults to the provider's `noResults` string. */
   emptyMessage?: ReactNode;
   /** Caller `data-*` attributes per row, such as a change or status mark; hook values win. */
@@ -137,7 +142,10 @@ export interface TableProps<T extends TableRow>
   size?: TableSize | undefined;
   /** Keeps the header in view while the table scrolls. */
   stickyHeader?: boolean | undefined;
-  /** Renders only the rows in view; the stylesheet must bound the scroll area's height. */
+  /**
+   * Renders only the rows in view. Unset, a table with more than 100 rows at once does so unless it
+   * pins a column or rows or wraps cells in fixed-height rows; `false` always draws every row.
+   */
   virtualized?: boolean | undefined;
   /**
    * Row height in pixels for a virtualized table, or `auto` to measure each row's natural height.
@@ -219,15 +227,17 @@ function TableGridElement<T extends TableRow>({
 }) {
   const { ariaProps, view, reordering, onRowAction, body, structure } = grid;
   const header = createHeaderModel(grid, options, contentWidths);
-  // React Aria keeps the hooks a table mounts with, so they stay and are disabled while it does
-  // not reorder: turning reordering or grouping on and off keeps the rows mounted.
-  const dragAndDropHooks = useOrderedDropKeys(
-    useDragAndDrop<T>({ ...grid.dragAndDrop, isDisabled: reordering === null }).dragAndDropHooks,
-  );
-  const gridRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
+  const drag = useCollectionDragAndDrop(grid.dragAndDrop, reordering !== null);
+  const dragAndDropHooks = useOrderedDropKeys(useDragAndDrop<T>(drag.options).dragAndDropHooks);
+  // Focus stays on its row while the table mounts afresh as reordering first turns on.
+  const carriedRef = useCarriedFocus<HTMLTableElement>(String(drag.hasHooks));
+  const keptRef = useKeptCollectionAttributes<HTMLTableElement>(ariaProps);
+  const gridRef = useMergedRefs(carriedRef, keptRef);
   return (
     <AriaTable
       {...ariaProps}
+      // The table mounts afresh once, when reordering first turns on and brings drag hooks.
+      key={String(drag.hasHooks)}
       ref={gridRef}
       {...hooks.slot('grid')}
       // A static table is a CSS grid of these tracks (UIC-TABLE-4.6); a virtualized one places its
@@ -274,14 +284,8 @@ function TableGridElement<T extends TableRow>({
   );
 }
 
-/**
- * A data table on React Aria's Table: columns and rows as plain data with render callbacks;
- * sorting by one or several columns; a search box and column filters; selection with a selection
- * bar and bulk edit; resizable, reorderable, hideable, pinned and grouped columns; row groups with
- * aggregates; nested and detail rows; cell editing; a summary row; row
- * reordering; pagination, loading more and virtualization; and loading, empty and error notices.
- */
-export function Table<T extends TableRow>({
+/** The table itself, which `Table` memoizes. */
+function TableElement<T extends TableRow>({
   size = 'md',
   stickyHeader,
   rowHeight,
@@ -295,12 +299,12 @@ export function Table<T extends TableRow>({
   ...rest
 }: TableProps<T>) {
   const strings = useUiStrings();
+  const isVirtualized = resolveVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
-  const grid = useTableGrid({ ...gridProps, filterable, stickyHeader });
+  const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, filterable, stickyHeader });
   const { view } = grid;
-  const isVirtualized = rest.virtualized === true;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
-  const reveal = useTableHandle(handleRef, { ...rest, grid, ref });
+  const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
   const { ref: rootRef, widths: contentWidths } = useContentWidths(rest.columns, reveal.ref);
   const element = (
     <TableGridElement
@@ -355,3 +359,15 @@ export function Table<T extends TableRow>({
     </div>
   );
 }
+
+/**
+ * A data table on React Aria's Table: columns and rows as plain data with render callbacks;
+ * sorting by one or several columns; a search box and column filters; selection with a selection
+ * bar and bulk edit; resizable, reorderable, hideable, pinned and grouped columns; row groups with
+ * aggregates; nested and detail rows; cell editing; a summary row; row
+ * reordering; pagination, loading more and virtualization; and loading, empty and error notices.
+ *
+ * Memoized: a parent render with the same props renders no row (UIC-TABLE-7.6), so `rows`,
+ * `columns` and callbacks should keep their identity between renders.
+ */
+export const Table = memoizeCollection(TableElement);

@@ -10,6 +10,7 @@ import {
 } from '../../src/components/annotation-layer/annotation-layer.js';
 import { Button } from '../../src/components/button/button.js';
 import type { Key } from '../../src/core/props.js';
+import { namesOf } from './chrome/index.js';
 
 const zooms = {
   'Actual size': [1, 1],
@@ -32,12 +33,12 @@ export function ZoomedReview() {
   return (
     <div data-lab-demo="zoomed">
       <p>
-        {Object.keys(zooms).map((name) => (
+        {namesOf(zooms).map((name) => (
           <Button
             key={name}
             size="sm"
             variant={name === zoom ? 'primary' : 'secondary'}
-            onPress={() => setZoom(name as Zoom)}
+            onPress={() => setZoom(name)}
           >
             {name}
           </Button>

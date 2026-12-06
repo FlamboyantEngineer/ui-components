@@ -17,14 +17,14 @@ import {
  */
 export interface OverlayPresence {
   /** Whether at least one interactive overlay is open. */
-  isActive(): boolean;
+  isActive: () => boolean;
   /** How many interactive overlays are open; nested ones count separately. */
-  getCount(): number;
+  getCount: () => number;
   /**
    * Calls `listener` after the count changes, once per batch of changes made together, so a menu
    * that replaces another in one update reports no gap. Returns the function that unsubscribes.
    */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 /** The store behind `OverlayPresence`, which the library's overlays register with. */
@@ -33,11 +33,11 @@ interface OverlayPresenceStore extends OverlayPresence {
    * Counts the overlay `token` names as open until the returned function is called; calling it
    * again does nothing. Registrations that share a token count once, until the last is released.
    */
-  register(token: object): () => void;
+  register(token: WeakKey): () => void;
 }
 
 export function createOverlayPresenceStore(): OverlayPresenceStore {
-  const open = new Map<object, number>();
+  const open = new Map<WeakKey, number>();
   const listeners = new Set<() => void>();
   let notified = 0;
   let isScheduled = false;
@@ -45,7 +45,7 @@ export function createOverlayPresenceStore(): OverlayPresenceStore {
     isScheduled = false;
     if (open.size === notified) return;
     notified = open.size;
-    for (const listener of [...listeners]) listener();
+    for (const listener of Array.from(listeners)) listener();
   };
   const schedule = () => {
     if (isScheduled) return;
@@ -94,7 +94,7 @@ export function OverlayPresenceScope({ children }: { children?: ReactNode }) {
  * Counts the overlay `token` names (such as its open state) as open while `isOpen` and mounted.
  * Copies of one overlay, such as React Aria renders to build a collection, share the token.
  */
-export function useOverlayRegistration(isOpen: boolean, token: object): void {
+export function useOverlayRegistration(isOpen: boolean, token: WeakKey): void {
   const store = useContext(OverlayPresenceContext);
   useLayoutEffect(() => (isOpen ? store.register(token) : undefined), [isOpen, store, token]);
 }

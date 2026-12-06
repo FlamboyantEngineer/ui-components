@@ -16,7 +16,9 @@ const schemePattern = /^([a-z][a-z0-9+.-]*):/i;
  * browser ignores them, so `java\tscript:` reads as `javascript:`.
  */
 export function isSafeUrl(url: string, schemes: readonly string[] = defaultUrlSchemes): boolean {
-  const compact = [...url].filter((char) => char > ' ' && char !== '\u007f').join('');
+  const compact = Array.from(url)
+    .filter((char) => char > ' ' && char !== '\u007f')
+    .join('');
   const scheme = schemePattern.exec(compact)?.[1]?.toLowerCase();
   return scheme === undefined || schemes.some((allowed) => allowed.toLowerCase() === scheme);
 }

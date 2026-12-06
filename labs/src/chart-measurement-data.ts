@@ -6,7 +6,7 @@ import type {
   LinkedChartSample,
 } from '../../src/components/chart/index.js';
 
-const count = 24576;
+const count = 24_576;
 const samples = Array.from({ length: count }, (_, i) => {
   const reference = Math.sin(i / 1000) * 2;
   const y =
@@ -14,7 +14,7 @@ const samples = Array.from({ length: count }, (_, i) => {
       ? 5
       : i === 8101
         ? -5
-        : i >= 10000 && i < 10200
+        : i >= 10_000 && i < 10_200
           ? null
           : reference + 0.08 * Math.cos(i / 14);
   return { x: i * 4e-11, y, lower: reference - 0.25, upper: reference + 0.25 };
@@ -94,12 +94,15 @@ export const frequencies: LinkedChartChannel[] = [
   },
 ];
 export const frequencyReferences = [{ id: 'cutoff', label: 'Cutoff', value: cutoff }];
-export const events: EventChartItem[] = Array.from({ length: 36 }, (_, i) => ({
-  id: i,
-  label: 'Observation ' + (i + 1),
-  start: Math.floor(i / 2) * 1e-6,
-  ...(i % 3 === 0 ? { end: (Math.floor(i / 2) + 0.25) * 1e-6 } : {}),
-}));
+export const events: EventChartItem[] = Array.from({ length: 36 }, (_, i) => {
+  const event: EventChartItem = {
+    id: i,
+    label: 'Observation ' + (i + 1),
+    start: Math.floor(i / 2) * 1e-6,
+  };
+  if (i % 3 === 0) event.end = (Math.floor(i / 2) + 0.25) * 1e-6;
+  return event;
+});
 export const ns = (x: number) => (x * 1e9).toFixed(2) + ' ns';
 export const fixed = [{ id: 'origin', label: 'Trigger', value: 160e-9 }];
 
@@ -107,7 +110,14 @@ function firstRisingCrossing(trace: readonly LinkedChartSample[], level: number)
   for (let i = 1; i < trace.length; i++) {
     const a = trace[i - 1],
       b = trace[i];
-    if (a?.y != null && b?.y != null && a.y < level && b.y >= level) {
+    if (
+      a?.y !== null &&
+      a?.y !== undefined &&
+      b?.y !== null &&
+      b?.y !== undefined &&
+      a.y < level &&
+      b.y >= level
+    ) {
       return a.x + ((level - a.y) / (b.y - a.y)) * (b.x - a.x);
     }
   }
@@ -122,8 +132,8 @@ const riseTime =
 export function captureMeasurements({ channels, cursors }: LinkedChartMeasurementContext) {
   const a = cursors.find((c) => c.name === 'A'),
     b = cursors.find((c) => c.name === 'B');
-  const low = Math.min(a?.x ?? NaN, b?.x ?? NaN),
-    high = Math.max(a?.x ?? NaN, b?.x ?? NaN);
+  const low = Math.min(a?.x ?? Number.NaN, b?.x ?? Number.NaN),
+    high = Math.max(a?.x ?? Number.NaN, b?.x ?? Number.NaN);
   const peaks = new Map<LinkedChartChannel['id'], string>();
   const spans = new Map<LinkedChartChannel['id'], string>();
   const peakTargets: LinkedChartHighlight[] = [];
@@ -131,11 +141,11 @@ export function captureMeasurements({ channels, cursors }: LinkedChartMeasuremen
   for (const channel of channels) {
     let min = Infinity,
       max = -Infinity;
-    let minX = NaN,
-      maxX = NaN;
+    let minX = Number.NaN,
+      maxX = Number.NaN;
     for (const sample of channel.samples) {
       if (sample.x > high) break;
-      if (sample.x >= low && sample.y != null) {
+      if (sample.x >= low && sample.y !== null) {
         if (sample.y < min) {
           min = sample.y;
           minX = sample.x;

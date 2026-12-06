@@ -31,7 +31,7 @@ import {
 } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
 import type { TabsListProps } from './tab-list.js';
-import { useRemovedTabSuccessor } from './tab-selection.js';
+import { useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
 
 type Part = { id: string; key: Key; kind: 'tab' | 'action'; content?: ReactNode };
 
@@ -53,7 +53,7 @@ export function useTabListParts(
     for (const node of collection) {
       parts.push({ id: JSON.stringify(['tab', node.key]), key: node.key, kind: 'tab' });
       const content = renderAfterTab(fromCollectionKey(node.key));
-      if (content != null && content !== false)
+      if (content !== null && content !== undefined && content !== false)
         parts.push({
           id: JSON.stringify(['action', node.key]),
           key: node.key,
@@ -90,9 +90,11 @@ function PartsRoot(props: CollectionRootProps) {
     return (
       <CollectionRendererContext value={value.outer}>
         {value.tabKeys ? (
-          [...collection]
-            .filter((node) => value.tabKeys?.has(node.key))
-            .map((node) => <Fragment key={String(node.key)}>{node.render?.(node)}</Fragment>)
+          [...collection].flatMap((node) =>
+            value.tabKeys?.has(node.key)
+              ? [<Fragment key={String(node.key)}>{node.render?.(node)}</Fragment>]
+              : [],
+          )
         ) : (
           <OuterRoot {...props} />
         )}
@@ -128,8 +130,7 @@ function useOwnedTabIds(listRef: RefObject<HTMLElement | null>, enabled: boolean
     if (!enabled || !element) return undefined;
     const sync = () => {
       const next = [...element.querySelectorAll<HTMLElement>('.ui-tabs__tab[role="tab"]')]
-        .filter((tab) => tab.id && tab.closest('.ui-tabs__list') === element)
-        .map((tab) => tab.id)
+        .flatMap((tab) => (tab.id && tab.closest('.ui-tabs__list') === element ? [tab.id] : []))
         .join(' ');
       if (currentIds.current !== next) {
         currentIds.current = next;
@@ -160,12 +161,13 @@ interface TabListPartsProps extends BaseProps {
   children: ReactNode;
 }
 
+const isAction = (target: EventTarget) =>
+  isElement(target) && Boolean(target.closest('.ui-tabs__action'));
+
 /** Leave ordinary parts to their own keys and let browser Tab order visit their controls. */
 export function withTabActionEvents(
   props: JSX.IntrinsicElements['div'],
 ): JSX.IntrinsicElements['div'] {
-  const isAction = (target: EventTarget) =>
-    isElement(target) && Boolean(target.closest('.ui-tabs__action'));
   return {
     ...props,
     onFocus: (event) => {
@@ -193,11 +195,18 @@ export function TabListCollection({ actions, ...props }: TabsListProps & { actio
 
 /**
  * Publish committed collection state before the overlays read it in their layout effects, and
- * select the tab that follows a removed selected one.
+ * select the tab that follows a removed selected one, keeping focus when the last tab closes.
  */
-export function TabListStateSync({ state }: { state: TabListModel }) {
+export function TabListStateSync({
+  state,
+  listRef,
+}: {
+  state: TabListModel;
+  listRef: RefObject<HTMLElement | null>;
+}) {
   const { stateRef } = useContext(TabsSharedContext);
   useRemovedTabSuccessor(state);
+  useLastTabFocus(state, listRef);
   useLayoutEffect(() => {
     stateRef.current = state;
   });

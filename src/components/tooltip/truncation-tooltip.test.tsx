@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -55,7 +56,7 @@ describe('TruncationTooltip', () => {
 
   it('UIC-TOOLTIP-3.1 renders the text without semantics of its own', () => {
     const { container } = render(<TruncationTooltip>{FULL_TEXT}</TruncationTooltip>);
-    const text = container.firstElementChild as HTMLElement;
+    const text = htmlElement(container.firstElementChild);
     expect(text.tagName).toBe('SPAN');
     expect(text).toHaveClass('ui-truncation-tooltip');
     expect(text).toHaveTextContent(FULL_TEXT);
@@ -358,8 +359,13 @@ describe('TruncationTooltip', () => {
     const less = screen.getByRole('button', { name: 'Show less' });
     expect(less).toHaveAttribute('aria-expanded', 'true');
     expectHooksMatchSpec(container, 'TOOLTIP', { slots: ['ui-truncation-tooltip__toggle'] });
-    await user.hover(text as Element);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    await user.hover(elementOf(text, 'Element'));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 600);
+        }),
+    );
     expect(tooltip()).toBeNull();
 
     await user.click(less);

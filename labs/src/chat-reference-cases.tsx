@@ -42,32 +42,35 @@ function referenceOver(text: string, record: (typeof labRecords)[number]): ChatT
   };
 }
 
-const initialMessages: Record<string, readonly ChatMessageData[]> = {
-  lisbon: [
-    {
-      id: 'reference-question',
-      authorId: readerId,
-      createdAt: '2026-04-20T10:02:00',
-      parts: [
-        {
-          type: 'text',
-          text: firstText,
-          tokens: [
-            referenceOver(firstText, requireDefined(trip)),
-            referenceOver(firstText, requireDefined(note)),
-          ],
-        },
-      ],
-    },
-    {
-      id: 'reference-answer',
-      authorId: plannerId,
-      createdAt: '2026-04-20T10:02:20',
-      parts: [{ type: 'text', text: 'Both look good; the packing list misses a rain jacket.' }],
-    },
+const initialMessages = new Map<string, readonly ChatMessageData[]>([
+  [
+    'lisbon',
+    [
+      {
+        id: 'reference-question',
+        authorId: readerId,
+        createdAt: '2026-04-20T10:02:00',
+        parts: [
+          {
+            type: 'text',
+            text: firstText,
+            tokens: [
+              referenceOver(firstText, requireDefined(trip)),
+              referenceOver(firstText, requireDefined(note)),
+            ],
+          },
+        ],
+      },
+      {
+        id: 'reference-answer',
+        authorId: plannerId,
+        createdAt: '2026-04-20T10:02:20',
+        parts: [{ type: 'text', text: 'Both look good; the packing list misses a rain jacket.' }],
+      },
+    ],
   ],
-  porto: [],
-};
+  ['porto', []],
+]);
 
 const referenceMenu = (
   <MessageComposerMenuButton
@@ -84,7 +87,7 @@ function request(refuse: boolean) {
 
 /** The ids the host received, for the lab's log. */
 function describeReferences(tokens: readonly ChatTextToken[]): string {
-  const ids = tokens.filter((token) => token.kind === 'reference').map((token) => token.id);
+  const ids = tokens.flatMap((token) => (token.kind === 'reference' ? [token.id] : []));
   return ids.length === 0 ? 'no references' : ids.join(', ');
 }
 
@@ -100,10 +103,9 @@ function ReferenceDemo() {
   const accept = async (scope: string, text: string, tokens: readonly ChatTextToken[] = []) => {
     await request(refuses);
     setLog(`${scope}: ${describeReferences(tokens)}`);
-    setMessages((all) => ({
-      ...all,
-      [scope]: [
-        ...(all[scope] ?? []),
+    setMessages((all) =>
+      new Map(all).set(scope, [
+        ...(all.get(scope) ?? []),
         sentMessage(text, tokens),
         {
           id: nextLabId('reference-reply'),
@@ -111,8 +113,8 @@ function ReferenceDemo() {
           createdAt: nowIso(),
           parts: [{ type: 'text', text: 'Looking at those now.' }],
         },
-      ],
-    }));
+      ]),
+    );
   };
   return (
     <Stack space="sm" data-lab-demo="references">
@@ -129,7 +131,7 @@ function ReferenceDemo() {
       </Checkbox>
       <div style={{ height: 420, maxWidth: 560 }}>
         <Chat
-          messages={messages[conversation] ?? []}
+          messages={messages.get(conversation) ?? []}
           participants={assistantPeople}
           currentUserId={readerId}
           conversationId={`lab-references-${conversation}`}

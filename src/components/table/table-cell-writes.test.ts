@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import { formatCellText, parseCellText, readCellText } from './table-cell-writes.js';
 import type { TableColumn } from './table-rows.js';
 
@@ -52,8 +53,14 @@ describe('table cell write helpers', () => {
   it('UIC-TABLE-14.7 reads text through the column and reports its refusal', () => {
     const [name, count] = columns;
     if (!name || !count) throw new Error('columns');
-    expect(readCellText(rows[0] as Row, count, '4')).toEqual({ value: 4, error: null });
-    expect(readCellText(rows[0] as Row, count, '-4')).toEqual({ value: -4, error: 'Positive' });
-    expect(readCellText(rows[0] as Row, name, 'Kiwi')).toEqual({ value: 'Kiwi', error: null });
+    expect(readCellText(requireDefined(rows[0]), count, '4')).toEqual({ value: 4, error: null });
+    expect(readCellText(requireDefined(rows[0]), count, '-4')).toEqual({
+      value: -4,
+      error: 'Positive',
+    });
+    expect(readCellText(requireDefined(rows[0]), name, 'Kiwi')).toEqual({
+      value: 'Kiwi',
+      error: null,
+    });
   });
 });

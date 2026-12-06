@@ -58,7 +58,9 @@ function deferredSource() {
     id: 'files',
     character: '#',
     getCompletions: (query, { signal }) =>
-      new Promise((resolve, reject) => calls.push({ query, signal, resolve, reject })),
+      new Promise((resolve, reject) => {
+        calls.push({ query, signal, resolve, reject });
+      }),
   };
   return { trigger, calls };
 }

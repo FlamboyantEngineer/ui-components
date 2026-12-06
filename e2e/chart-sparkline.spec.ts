@@ -108,17 +108,16 @@ test.describe('Sparkline lab', () => {
       matrixCell(matrix(page, 'sparkline'), `shape=${shape} variant=${variant}`).getByRole('img');
     /** Each visible dot's centre, in the drawing's own coordinates. */
     const dotCentres = (image: ReturnType<typeof cell>) =>
-      image.locator('.ui-sparkline__dot').evaluateAll((dots) =>
+      image.locator('.ui-sparkline__dot').evaluateAll((dots: SVGGraphicsElement[]) =>
         dots.map((dot) => {
-          const box = (dot as SVGGraphicsElement).getBBox();
+          const box = dot.getBBox();
           return box.width > 0 && box.height > 0
             ? [box.x + box.width / 2, box.y + box.height / 2]
             : null;
         }),
       );
     const bounds = (image: ReturnType<typeof cell>, part: string) =>
-      image.locator(`.ui-sparkline__${part}`).evaluate((node) => {
-        const path = node as SVGPathElement;
+      image.locator(`.ui-sparkline__${part}`).evaluate((path: SVGPathElement) => {
         const { y, height } = path.getBBox();
         return { top: y, bottom: y + height, length: path.getTotalLength() };
       });
@@ -158,18 +157,18 @@ test.describe('Sparkline lab', () => {
     const demo = matrix(page, 'sparkline').locator('[data-lab-demo="random-trace"]');
     const reading = demo.locator('[data-lab-output="reading"]');
     const line = demo.locator('.ui-sparkline__line');
-    await page.clock.runFor(2_000);
+    await page.clock.runFor(2000);
     await expect(reading).toHaveText(/^Current value \d+$/);
     const drawn = await line.getAttribute('d');
-    await page.clock.runFor(1_000);
+    await page.clock.runFor(1000);
     await expect(line).not.toHaveAttribute('d', drawn ?? '');
     await demo.getByRole('button', { name: 'Pause trace' }).click();
     await expect(reading).toHaveText('Paused');
     const paused = await line.getAttribute('d');
-    await page.clock.runFor(2_000);
+    await page.clock.runFor(2000);
     await expect(line).toHaveAttribute('d', paused ?? '');
     await demo.getByRole('button', { name: 'Resume trace' }).click();
-    await page.clock.runFor(1_000);
+    await page.clock.runFor(1000);
     await expect(line).not.toHaveAttribute('d', paused ?? '');
     await expect(reading).toHaveText(/^Current value \d+$/);
     await lab.expectAccessible();

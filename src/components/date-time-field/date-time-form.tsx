@@ -16,11 +16,18 @@ interface DateFormNames {
  * belong to the field and clear once that end changes.
  */
 export function toEndpointErrorSources<T>(names: DateFormNames): FieldErrorSource<T>[] {
-  const end = (key: 'start' | 'end') => (value: T) =>
-    typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : null;
+  const objectOf = (value: T) => (typeof value === 'object' && value !== null ? value : null);
+  const start = (value: T) => {
+    const range = objectOf(value);
+    return range && 'start' in range ? range.start : null;
+  };
+  const end = (value: T) => {
+    const range = objectOf(value);
+    return range && 'end' in range ? range.end : null;
+  };
   return [
-    { name: names.startName, select: end('start') },
-    { name: names.endName, select: end('end') },
+    { name: names.startName, select: start },
+    { name: names.endName, select: end },
   ];
 }
 

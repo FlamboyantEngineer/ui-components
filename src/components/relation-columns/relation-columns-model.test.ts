@@ -10,15 +10,15 @@ interface Node {
   id: string;
 }
 
-const links: Record<string, Partial<Record<RelationDirection, string[]>>> = {
-  goal: { downstream: ['need'] },
-  need: { upstream: ['goal'], downstream: ['spec', 'plan'] },
-  spec: { upstream: ['need'], downstream: ['test'] },
-  plan: { upstream: ['need'] },
-  test: { upstream: ['spec'] },
-};
+const links = new Map<string, Partial<Record<RelationDirection, string[]>>>([
+  ['goal', { downstream: ['need'] }],
+  ['need', { upstream: ['goal'], downstream: ['spec', 'plan'] }],
+  ['spec', { upstream: ['need'], downstream: ['test'] }],
+  ['plan', { upstream: ['need'] }],
+  ['test', { upstream: ['spec'] }],
+]);
 const getRelated = (node: Node, direction: RelationDirection) =>
-  (links[node.id]?.[direction] ?? []).map((id) => ({ id }));
+  (links.get(node.id)?.[direction] ?? []).map((id) => ({ id }));
 const ids = (nodes: readonly Node[]) => nodes.map((node) => node.id);
 
 describe('relation columns model', () => {

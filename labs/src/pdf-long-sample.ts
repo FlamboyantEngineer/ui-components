@@ -5,7 +5,7 @@
 export const longSampleMarkedPage = 248;
 
 function escapeText(text: string): string {
-  return text.replace(/[\\()]/g, (character) => `\\${character}`);
+  return text.replaceAll(/[\\()]/g, (character) => `\\${character}`);
 }
 
 function pageContent(pageNumber: number, pageCount: number): string {

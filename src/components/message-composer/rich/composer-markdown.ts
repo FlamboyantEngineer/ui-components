@@ -1,6 +1,7 @@
 // The rich composer's document as Markdown text with token ranges, and back.
 
 import type { Node } from 'prosemirror-model';
+import { requireDefined } from '../../../utils/require-defined.js';
 import {
   type MessageComposerMessage,
   type MessageComposerToken,
@@ -10,7 +11,9 @@ import {
   composerSchema as schema,
   getPillText,
   type PillAttributes,
+  readPillAttributes,
   toPillText,
+  toPillToken,
 } from './composer-schema.js';
 
 // A fence is three or more backticks; the opening one may name a language, and a run of at least
@@ -25,17 +28,6 @@ export function toFence(code: string): string {
   let longest = 0;
   for (const [run] of code.matchAll(backtickRun)) longest = Math.max(longest, run.length);
   return '`'.repeat(Math.max(3, longest + 1));
-}
-
-/** A pill's token without its range: `recordType` and `trigger` only when the pill has them. */
-function toPillToken({ kind, id, label, recordType, trigger }: PillAttributes) {
-  return {
-    kind,
-    id,
-    label,
-    ...(recordType === undefined ? {} : { recordType }),
-    ...(trigger === undefined ? {} : { trigger }),
-  };
 }
 
 /** Lines of text written one after another, with the tokens placed in them. */
@@ -70,7 +62,7 @@ function writeParagraph(writer: Writer, block: Node) {
       return;
     }
     const pillText = getPillText(child);
-    const token = toPillToken(child.attrs as PillAttributes);
+    const token = toPillToken(readPillAttributes(child));
     placed.push({ ...token, start: text.length, end: text.length + pillText.length });
     text += pillText;
   });
@@ -146,7 +138,7 @@ function createLineTokens(sorted: readonly MessageComposerToken[]) {
     while (next < sorted.length && (sorted[next]?.start ?? 0) < start) next += 1;
     const inside: MessageComposerToken[] = [];
     for (let index = next; index < sorted.length; index += 1) {
-      const token = sorted[index] as MessageComposerToken;
+      const token = requireDefined(sorted[index]);
       if (token.start > end) break;
       if (token.end <= end) inside.push(token);
     }

@@ -111,7 +111,7 @@ export function usePeopleCallbacks({
     },
     // The host takes a moment to store an edit, so the reader can type on while it is saved.
     onEdit: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
-      new Promise<void>((resolve) =>
+      new Promise<void>((resolve) => {
         later(800, () => {
           update(id, (message) => ({
             ...message,
@@ -121,8 +121,8 @@ export function usePeopleCallbacks({
             ),
           }));
           resolve();
-        }),
-      ),
+        });
+      }),
     onReact: (messageId: string, emoji: string, isReacted: boolean) =>
       setMessages((current) =>
         setChatReaction(current, { messageId, emoji, participantId: readerId, isReacted }),

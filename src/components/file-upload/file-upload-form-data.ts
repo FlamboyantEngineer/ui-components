@@ -39,7 +39,8 @@ function findReplacements(
   const replacements = new Map<number, readonly File[]>();
   // Named controls can shadow form.elements; invoke the native getter with the form as receiver.
   const prototype = getOwnerWindow(form).HTMLFormElement.prototype;
-  const controls = Reflect.get(prototype, 'elements', form) as HTMLFormControlsCollection;
+  // oxlint-disable-next-line quality/no-reflect-get -- reads the native getter with the form as receiver.
+  const controls = Reflect.get(prototype, 'elements', form);
   // Include unmanaged file inputs: even an empty one contributes a native File placeholder.
   for (const input of Array.from(controls).filter(isSuccessfulFileInput)) {
     const offset = offsets.get(input.name) ?? 0;
@@ -56,7 +57,8 @@ function findReplacements(
 function repairFormData(event: Event, inputs: FileInputs, root: Document | ShadowRoot) {
   if (!(event.target instanceof getOwnerWindow(root).HTMLFormElement)) return;
   if (!('formData' in event)) return;
-  const { formData } = event as FormDataEvent;
+  const { formData } = event;
+  if (!(formData instanceof getOwnerWindow(root).FormData)) return;
   const entries = Array.from(formData.entries());
   const replacements = findReplacements(event.target, entries, inputs);
   if (replacements.size === 0) return;

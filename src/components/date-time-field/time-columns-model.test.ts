@@ -12,10 +12,11 @@ const at = (hour: number, minute = 0, second = 0) => ({ hour, minute, second });
 const enabledIds = (column: TimeColumn | undefined) =>
   column?.options.filter((entry) => !entry.isDisabled).map((entry) => entry.id) ?? [];
 
+const units = (granularity: 'hour' | 'minute' | 'second', hourCycle: 12 | 24) =>
+  buildTimeColumns(null, { granularity, hourCycle, bounds: wholeDay }).map((c) => c.unit);
+
 describe('time columns model', () => {
   it('UIC-DATE-TIME-FIELD-4.6 builds the columns of the granularity and hour cycle', () => {
-    const units = (granularity: 'hour' | 'minute' | 'second', hourCycle: 12 | 24) =>
-      buildTimeColumns(null, { granularity, hourCycle, bounds: wholeDay }).map((c) => c.unit);
     expect(units('hour', 24)).toEqual(['hour']);
     expect(units('minute', 24)).toEqual(['hour', 'minute']);
     expect(units('second', 12)).toEqual(['hour', 'minute', 'second', 'dayPeriod']);

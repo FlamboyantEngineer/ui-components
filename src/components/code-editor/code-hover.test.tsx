@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Dialog } from '../dialog/dialog.js';
 import { type CodeDiagnostic, CodeEditor, type CodeEditorSurfaceProps } from './code-editor.js';
@@ -24,7 +25,7 @@ function layOutCopy(this: Range): DOMRect {
     node && node !== this.startContainer;
     node = walker.nextNode()
   ) {
-    offset += (node as Text).data.length;
+    offset += (node.textContent ?? '').length;
   }
   const before = (highlight.textContent ?? '').slice(0, offset + this.startOffset).split('\n');
   const left = (before.at(-1)?.length ?? 0) * CHARACTER.width;
@@ -41,7 +42,7 @@ function layOutFixed(highlight: HTMLElement) {
   const walker = document.createTreeWalker(highlight, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(), at = 0; node; node = walker.nextNode()) {
     starts.set(node, at);
-    at += (node as Text).data.length;
+    at += (node.textContent ?? '').length;
   }
   const text = highlight.textContent ?? '';
   Range.prototype.getBoundingClientRect = function (this: Range) {
@@ -80,6 +81,13 @@ function input() {
 function tooltip() {
   return document.querySelector<HTMLElement>('.ui-code-editor__tooltip');
 }
+
+const tokenize = (text: string) =>
+  text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
+
+const describeBasket = (offset: number) => (offset === 12 ? 'basket: the chosen basket' : null);
+
+const describeOffset = (offset: number) => `Offset ${offset}`;
 
 describe('CodeEditor problems and hover tips', () => {
   beforeEach(() => {
@@ -161,8 +169,7 @@ describe('CodeEditor problems and hover tips', () => {
     // it; Testing Library settles each user-event call on a zero timer it advances through `jest`.
     vi.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const renderHover = (offset: number) => (offset === 12 ? 'basket: the chosen basket' : null);
-    const { baseElement } = render(<Editor diagnostics={problems} renderHover={renderHover} />);
+    const { baseElement } = render(<Editor diagnostics={problems} renderHover={describeBasket} />);
     await user.pointer({ target: input(), coords: { clientX: 75, clientY: 25 } });
     const tip = tooltip();
     expect(tip).not.toBeNull();
@@ -180,12 +187,12 @@ describe('CodeEditor problems and hover tips', () => {
       vi.advanceTimersByTime(100);
     });
     expect(tooltip()).not.toBeNull();
-    await user.hover(tooltip() as HTMLElement);
+    await user.hover(htmlElement(tooltip()));
     act(() => {
       vi.advanceTimersByTime(300);
     });
     expect(tooltip()).not.toBeNull();
-    await user.unhover(tooltip() as HTMLElement);
+    await user.unhover(htmlElement(tooltip()));
     act(() => {
       vi.advanceTimersByTime(300);
     });
@@ -195,10 +202,8 @@ describe('CodeEditor problems and hover tips', () => {
   it('UIC-CODE-EDITOR-3.6 reads the copy once while the pointer moves over an unchanged source', async () => {
     const user = userEvent.setup();
     const source = Array.from({ length: 40 }, (_, line) => `let row${line} = ${line}`).join('\n');
-    const tokenize = (text: string) =>
-      text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
     const { container } = render(<Editor initialValue={source} tokenize={tokenize} />);
-    const highlight = container.querySelector('.ui-code-editor__highlight') as HTMLElement;
+    const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     layOutFixed(highlight);
     const walks = vi.spyOn(document, 'createTreeWalker');
     for (let step = 0; step < 8; step += 1) {
@@ -210,13 +215,10 @@ describe('CodeEditor problems and hover tips', () => {
   it('UIC-CODE-EDITOR-3.6 reads the copy once per decoration change while the tip follows the pointer', async () => {
     const user = userEvent.setup();
     const source = Array.from({ length: 40 }, (_, line) => `let row${line} = ${line}`).join('\n');
-    const tokenize = (text: string) =>
-      text.split(/(\s+)/).map((part) => ({ text: part, type: /\w/.test(part) ? 'name' : null }));
-    const renderHover = (offset: number) => `Offset ${offset}`;
     const { container, rerender } = render(
-      <Editor initialValue={source} tokenize={tokenize} renderHover={renderHover} />,
+      <Editor initialValue={source} tokenize={tokenize} renderHover={describeOffset} />,
     );
-    const highlight = container.querySelector('.ui-code-editor__highlight') as HTMLElement;
+    const highlight = htmlElement(container.querySelector('.ui-code-editor__highlight'));
     const firstToken = highlight.querySelector('.ui-code-editor__token');
     layOutFixed(highlight);
     const walks = vi.spyOn(document, 'createTreeWalker');
@@ -235,7 +237,7 @@ describe('CodeEditor problems and hover tips', () => {
       <Editor
         initialValue={source}
         tokenize={tokenize}
-        renderHover={renderHover}
+        renderHover={describeOffset}
         diagnostics={[{ message: 'Unused row.', line: 2, column: 5, endColumn: 9 }]}
       />,
     );

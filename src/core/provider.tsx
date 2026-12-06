@@ -26,7 +26,7 @@ import { composedDataSlot, mergeClassNames } from './hooks.js';
 import { en } from './locales/index.js';
 import { DEFAULT_LOCALE, formatMessage, type MessageValues } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
-import { createMemoryStorage, type UiStorage } from './storage.js';
+import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
 import { compileStrings, getDefaultStrings, type UiMessages, type UiStrings } from './strings.js';
 
 /** Props a link renderer receives. It must render an element that navigates to `href`. */
@@ -41,6 +41,7 @@ export interface UiLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
 export type UiLinkRenderer = (props: UiLinkProps) => ReactElement;
 
 /** Navigates client-side to a router href, with the options a link or item passed. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 export type UiNavigate = (href: string, routerOptions?: unknown) => void;
 
 /** Maps a router href to the native href a link renders. */
@@ -232,6 +233,7 @@ const noOption = {};
 
 /** An optional options object, or the one an earlier render passed while its entries are the same. */
 function useShallowStableOption<T extends object>(option: T | undefined): T | undefined {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the stable value is the option itself, or an earlier option with the same entries
   const stable = useShallowStable<object>(option ?? noOption) as T;
   return option && stable;
 }
@@ -396,8 +398,9 @@ export function usePersistentState<T>(
   const storage = key === undefined || !isClient ? undefined : adapter;
   // Plain state does not belong to an adapter; persisted state belongs to both adapter and key. The
   // stored text read comes along, so a later read can tell whether the store changed since.
-  const read = (): { value: T; raw: string | null } => {
+  const read = (): StoredRead<T> => {
     const fallback = () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function initial value is the lazy initializer for T
       typeof initialValue === 'function' ? (initialValue as () => T)() : initialValue;
     if (key === undefined || storage === undefined) return { value: fallback(), raw: null };
     const raw = readStoredItem(storage, key);
@@ -430,6 +433,7 @@ export function usePersistentState<T>(
   const setValue = useCallback<Dispatch<SetStateAction<T>>>(
     (action) => {
       const { key, storage, codec, value, writeDelay } = latestRef.current;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
       const next = typeof action === 'function' ? (action as (previous: T) => T)(value) : action;
       latestRef.current.value = next;
       if (key !== undefined && storage !== undefined) {

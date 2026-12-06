@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -24,7 +25,14 @@ function slots(...names: string[]) {
 }
 
 function contentOf(container: HTMLElement) {
-  return container.querySelector('.ui-property-section__content') as HTMLElement;
+  return htmlElement(container.querySelector('.ui-property-section__content'));
+}
+
+function Draft() {
+  const [value, setValue] = useState('Draft');
+  return (
+    <input aria-label="Name" value={value} onChange={(event) => setValue(event.target.value)} />
+  );
 }
 
 describe('PropertySection', () => {
@@ -39,7 +47,7 @@ describe('PropertySection', () => {
         <p>Orientation</p>
       </PropertySection>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const trigger = screen.getByRole('button', { name: 'Layout' });
     expect(root).toHaveClass('ui-property-section');
     expect(root).toHaveAttribute('data-expanded', 'true');
@@ -127,7 +135,7 @@ describe('PropertySection', () => {
     const count = container.querySelector('.ui-property-section__count');
     expect(count).toHaveClass('ui-badge');
     expect(count).toHaveTextContent('3');
-    expect(trigger).toContainElement(count as HTMLElement);
+    expect(trigger).toContainElement(htmlElement(count));
     const meta = container.querySelector('.ui-property-section__meta');
     expect(meta).toHaveTextContent('3 shared');
     expect(count?.nextElementSibling).toBe(meta);
@@ -158,7 +166,7 @@ describe('PropertySection', () => {
         <p>Body</p>
       </PropertySection>,
     );
-    const actions = container.querySelector('.ui-property-section__actions') as HTMLElement;
+    const actions = htmlElement(container.querySelector('.ui-property-section__actions'));
     expect(actions.previousElementSibling).toHaveClass('ui-property-section__heading');
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -213,12 +221,6 @@ describe('PropertySection', () => {
   });
 
   it('UIC-PROPERTY-PANEL-2.5 stays mounted while hidden', () => {
-    function Draft() {
-      const [value, setValue] = useState('Draft');
-      return (
-        <input aria-label="Name" value={value} onChange={(event) => setValue(event.target.value)} />
-      );
-    }
     const { container, rerender } = render(
       <PropertySection title="Identity">
         <Draft />
@@ -243,7 +245,7 @@ describe('PropertySection', () => {
         </PropertyRow>
       </PropertySection>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-overridden', 'true');
     const mark = screen.getByRole('img', { name: 'Contains overridden values' });
     expect(mark).toHaveClass('ui-property-section__override');
@@ -260,57 +262,61 @@ describe('PropertySection', () => {
   });
 });
 
-describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
-  function Sizes({ hideIn }: { hideIn: 'none' | 'section' | 'card' }) {
-    const width = <TextField label="Width" name="width" isRequired />;
-    return (
-      <PropertySection title="Size" defaultExpanded={hideIn !== 'section'}>
-        <PropertyGroup heading="Box">
-          {hideIn === 'card' ? (
-            <PropertyCard name="Frame">
-              <PropertyRow label="Width">{width}</PropertyRow>
-            </PropertyCard>
-          ) : (
+function Sizes({ hideIn }: { hideIn: 'none' | 'section' | 'card' }) {
+  const width = <TextField label="Width" name="width" isRequired />;
+  return (
+    <PropertySection title="Size" defaultExpanded={hideIn !== 'section'}>
+      <PropertyGroup heading="Box">
+        {hideIn === 'card' ? (
+          <PropertyCard name="Frame">
             <PropertyRow label="Width">{width}</PropertyRow>
-          )}
-          <PropertyRow label="Height">
-            <TextField label="Height" name="height" defaultValue="2" isRequired />
-          </PropertyRow>
-        </PropertyGroup>
-      </PropertySection>
-    );
-  }
-  function Validate() {
-    const validity = useFormValidity();
-    return (
-      <button type="button" onClick={() => validity?.validate()}>
-        Check
-      </button>
-    );
-  }
-  function Settings({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
-    return (
-      <Form
-        aria-label="Settings"
-        validationBehavior="aria"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit?.();
-        }}
-      >
-        {children}
-        <Validate />
-        <button type="submit">Submit</button>
-      </Form>
-    );
-  }
-  const width = () => screen.getByRole('textbox', { name: /^Width/, hidden: true });
-  const expectRevealed = () => {
-    expect(width()).toHaveFocus();
-    expect(width().closest('[hidden]')).toBeNull();
-    expect(width().closest('[aria-hidden="true"]')).toBeNull();
-  };
+          </PropertyCard>
+        ) : (
+          <PropertyRow label="Width">{width}</PropertyRow>
+        )}
+        <PropertyRow label="Height">
+          <TextField label="Height" name="height" defaultValue="2" isRequired />
+        </PropertyRow>
+      </PropertyGroup>
+    </PropertySection>
+  );
+}
 
+function Validate() {
+  const validity = useFormValidity();
+  return (
+    <button type="button" onClick={() => validity?.validate()}>
+      Check
+    </button>
+  );
+}
+
+function Settings({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) {
+  return (
+    <Form
+      aria-label="Settings"
+      validationBehavior="aria"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit?.();
+      }}
+    >
+      {children}
+      <Validate />
+      <button type="submit">Submit</button>
+    </Form>
+  );
+}
+
+const width = () => screen.getByRole('textbox', { name: /^Width/, hidden: true });
+
+const expectRevealed = () => {
+  expect(width()).toHaveFocus();
+  expect(width().closest('[hidden]')).toBeNull();
+  expect(width().closest('[aria-hidden="true"]')).toBeNull();
+};
+
+describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a field before focusing it', () => {
   it.each([
     ['a filter', 'filter'],
     ['a collapsed section', 'section'],

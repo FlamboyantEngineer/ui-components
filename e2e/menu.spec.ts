@@ -17,12 +17,12 @@ function item(page: Page, name: string | RegExp): Locator {
 /** The element drawn topmost at the centre of a box. */
 async function topmostAt(page: Page, box: { x: number; y: number; width: number; height: number }) {
   return page.evaluate(
-    ([x, y]) => {
-      const element = document.elementFromPoint(x as number, y as number);
+    ({ x, y }) => {
+      const element = document.elementFromPoint(x, y);
       return element?.closest('[data-lab-tooltip-note], [role="menuitem"], [data-lab-modal-panel]')
         ?.textContent;
     },
-    [box.x + box.width / 2, box.y + box.height / 2],
+    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
   );
 }
 

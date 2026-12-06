@@ -11,19 +11,19 @@ import { emojiPickerHooks as hooks } from './emoji-picker-hooks.js';
 /** The body part: caller attributes and class go on the element it shows. */
 export type EmojiPickerBodyProps = RefProps<HTMLDivElement> & BaseProps;
 
-const categoryIcons: Readonly<Record<string, string>> = {
-  recent: '🕘',
-  custom: '✨',
-  smileys: '😀',
-  people: '👋',
-  nature: '🐻',
-  food: '🍔',
-  travel: '🚗',
-  activities: '⚽',
-  objects: '💡',
-  symbols: '🔣',
-  flags: '🏁',
-};
+const categoryIcons = new Map<string, string>([
+  ['recent', '🕘'],
+  ['custom', '✨'],
+  ['smileys', '😀'],
+  ['people', '👋'],
+  ['nature', '🐻'],
+  ['food', '🍔'],
+  ['travel', '🚗'],
+  ['activities', '⚽'],
+  ['objects', '💡'],
+  ['symbols', '🔣'],
+  ['flags', '🏁'],
+]);
 
 function EmojiMessage({
   children,
@@ -50,7 +50,7 @@ function EmojiTabs({ className, ...rest }: EmojiPickerBodyProps) {
     >
       <TabsList aria-label={strings.emojiCategories}>
         {tabs.map(({ id }) => (
-          <TabsTrigger key={id} id={id} icon={<span>{categoryIcons[id]}</span>}>
+          <TabsTrigger key={id} id={id} icon={<span>{categoryIcons.get(id)}</span>}>
             {strings.emojiCategory(id)}
           </TabsTrigger>
         ))}

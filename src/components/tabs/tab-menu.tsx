@@ -217,6 +217,7 @@ export function useTabMenuTarget(menu: TabMenu, options: TabMenuTargetOptions) {
     targetRef,
     own: {
       onContextMenu: (event) => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the tab's context menu fires on the tab's div
         onContextMenu?.(event as MouseEvent<HTMLDivElement>);
         if (!isOn) return;
         // The menu returns focus where it was; on the tab, an action such as Rename continues there.

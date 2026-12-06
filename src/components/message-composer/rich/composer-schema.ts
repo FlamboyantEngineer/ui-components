@@ -3,7 +3,7 @@
 
 import { type Node, type NodeSpec, Schema } from 'prosemirror-model';
 import { composerHooks as hooks } from '../composer-hooks.js';
-import { type MessageComposerToken, tokenTriggers } from '../composer-message.js';
+import { isTokenKind, type MessageComposerToken, tokenTriggers } from '../composer-message.js';
 
 /**
  * What a pill node carries: its token, and the raw `text` it stands for in the message when that is
@@ -19,9 +19,29 @@ export function toPillText({ kind, label, text }: PillAttributes): string {
   return text || `${tokenTriggers[kind]}${label}`;
 }
 
+/** A pill node's attributes, read as the schema stores them; a missing or wrong one takes its default. */
+export function readPillAttributes({ attrs }: Node): PillAttributes {
+  return {
+    kind: isTokenKind(attrs.kind) ? attrs.kind : 'mention',
+    id: typeof attrs.id === 'string' ? attrs.id : '',
+    label: typeof attrs.label === 'string' ? attrs.label : '',
+    recordType: typeof attrs.recordType === 'string' ? attrs.recordType : undefined,
+    trigger: typeof attrs.trigger === 'string' ? attrs.trigger : undefined,
+    text: typeof attrs.text === 'string' ? attrs.text : undefined,
+  };
+}
+
+/** A pill's token without its range: `recordType` and `trigger` only when the pill has them. */
+export function toPillToken({ kind, id, label, recordType, trigger }: PillAttributes) {
+  const token: PillAttributes = { kind, id, label };
+  if (recordType !== undefined) token.recordType = recordType;
+  if (trigger !== undefined) token.trigger = trigger;
+  return token;
+}
+
 /** A pill node's raw text in the message. */
 export function getPillText(node: Node): string {
-  return toPillText(node.attrs as PillAttributes);
+  return toPillText(readPillAttributes(node));
 }
 
 const pill: NodeSpec = {
@@ -43,7 +63,7 @@ const pill: NodeSpec = {
     'span',
     {
       class: hooks.slotClass('pill'),
-      'data-kind': (node.attrs as PillAttributes).kind,
+      'data-kind': readPillAttributes(node).kind,
       contenteditable: 'false',
     },
     getPillText(node),

@@ -81,7 +81,7 @@ export const kindSamples: Record<AttachmentKind, AttachmentData> = {
     id: 'text',
     name: 'Packing list.txt',
     mediaType: 'text/plain',
-    size: 1_200,
+    size: 1200,
     url: textFile('Boots, map, water bottle.'),
   },
   file: {

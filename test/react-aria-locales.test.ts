@@ -1,13 +1,12 @@
 // @vitest-environment node
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import * as esbuild from 'esbuild';
+import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import {
   LAB_LOCALES,
   LIBRARY_LOCALES,
   optimizeLocalesForEsbuild,
-  // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 } from '../scripts/lib/react-aria-locales.mjs';
 
 const require = createRequire(import.meta.url);
@@ -15,7 +14,7 @@ const reactStately = dirname(require.resolve('react-stately/package.json'));
 
 /** The React Aria strings modules a bundle of the color strings holds. */
 async function bundledStrings(locales: readonly string[]) {
-  const result = await esbuild.build({
+  const result = await build({
     entryPoints: [join(reactStately, 'dist/private/color/intlStrings.mjs')],
     bundle: true,
     write: false,

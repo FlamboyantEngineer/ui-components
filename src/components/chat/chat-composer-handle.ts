@@ -1,5 +1,6 @@
 'use client';
 import { type Ref, type RefObject, useEffect, useImperativeHandle } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type {
   MessageComposerContent,
@@ -28,7 +29,7 @@ export type ChatMessageTextHandler = (
   messageId: string,
   text: string,
   tokens: readonly ChatTextToken[],
-) => void | Promise<unknown>;
+) => CallbackResult;
 
 /** A conversation's draft: its text and tokens, as `onSend` would receive them. */
 export interface ChatDraft {

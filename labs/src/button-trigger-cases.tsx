@@ -36,7 +36,11 @@ function SyncingMenu({ onRun }: { onRun: () => void }) {
     <MenuTrigger>
       <Button
         pendingDelay={2000}
-        onPress={() => new Promise<void>((resolve) => window.setTimeout(resolve, 3000))}
+        onPress={() =>
+          new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 3000);
+          })
+        }
       >
         Sync then choose
       </Button>

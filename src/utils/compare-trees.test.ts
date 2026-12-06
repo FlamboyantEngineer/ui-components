@@ -7,11 +7,11 @@ import {
 } from './compare-trees.js';
 import { requireDefined } from './require-defined.js';
 
-const node = (id: string, label: string, children?: CompareTreeNode[]): CompareTreeNode => ({
-  id,
-  label,
-  ...(children ? { children } : {}),
-});
+function node(id: string, label: string, children?: CompareTreeNode[]): CompareTreeNode {
+  const made: CompareTreeNode = { id, label };
+  if (children) made.children = children;
+  return made;
+}
 
 /** Each row as `id change left|right`, indented by depth. */
 function describeRows(rows: readonly ComparedTreeRow[], depth = 0): string[] {
@@ -204,13 +204,14 @@ describe('compareTrees', () => {
   });
 });
 
+const create = (leaf: string): CompareTreeNode[] => {
+  let nodes: CompareTreeNode[] = [{ id: 'leaf', label: leaf }];
+  for (let id = 19_998; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
+  return nodes;
+};
+
 describe('isSameTrees', () => {
   it('UIC-TREE-COMPARE-3.1 compares twenty thousand rebuilt nested nodes without recursion', () => {
-    const create = (leaf: string): CompareTreeNode[] => {
-      let nodes: CompareTreeNode[] = [{ id: 'leaf', label: leaf }];
-      for (let id = 19_998; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
-      return nodes;
-    };
     expect(isSameTrees(create('Same'), create('Same'))).toBe(true);
     expect(isSameTrees(create('Same'), create('Changed'))).toBe(false);
   });
@@ -219,7 +220,9 @@ describe('isSameTrees', () => {
     const tree: CompareTreeNode[] = [
       { id: 'p', label: 'Parent', children: [{ id: 'a', label: 'A' }] },
     ];
-    const copy = () => [{ ...tree[0], children: [{ id: 'a', label: 'A' }] }] as CompareTreeNode[];
+    const copy = (): CompareTreeNode[] => [
+      { ...requireDefined(tree[0]), children: [{ id: 'a', label: 'A' }] },
+    ];
     expect(isSameTrees(tree, copy())).toBe(true);
     expect(
       isSameTrees(tree, [{ id: 'p', label: 'Parent', children: [{ id: 'a', label: 'B' }] }]),

@@ -1,6 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, type RefObject, useRef } from 'react';
+import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeRange } from './code-ranges.js';
 
 /** The fields of an inserted snippet the reader steps through with Tab and Shift+Tab. */
@@ -30,7 +31,7 @@ interface SnippetState {
  * a replaced, reset or undone text, or an edit elsewhere, has no field.
  */
 function placeField(state: SnippetState, text: string): CodeRange | null {
-  const field = state.stops[state.index] as CodeRange;
+  const field = requireDefined(state.stops[state.index]);
   const after = state.text.length - field.end;
   const end = text.length - after;
   const kept =
@@ -56,14 +57,14 @@ export function useCodeSnippet(
     const current = placeField(state, input.value);
     const caret = input.selectionStart;
     if (!current || caret < current.start || caret > current.end) return false;
-    const grown = current.end - (state.stops[state.index] as CodeRange).end;
+    const grown = current.end - requireDefined(state.stops[state.index]).end;
     const stops = state.stops.map((stop, index) => {
       if (index < state.index) return stop;
       if (index === state.index) return current;
       return { start: stop.start + grown, end: stop.end + grown };
     });
     const index = Math.max(0, state.index + delta);
-    const target = stops[index] as CodeRange;
+    const target = requireDefined(stops[index]);
     input.setSelectionRange(target.start, target.end);
     session.current = index >= stops.length - 1 ? null : { stops, index, text: input.value };
     return true;

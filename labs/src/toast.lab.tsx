@@ -39,13 +39,11 @@ function previewQueue(key: string, content: ToastContent): ToastQueue {
 }
 
 function previewContent(tone: ToastTone, content: (typeof contents)[number]): ToastContent {
-  return {
-    tone,
-    title: titles[tone],
-    ...(content !== 'title' ? { description: 'Changes to the city list were kept.' } : {}),
-    ...(content === 'action' ? { action: { label: 'Undo', onAction: () => {} } } : {}),
-    ...(content === 'custom icon' ? { icon: HelpGlyph } : {}),
-  };
+  const toast: ToastContent = { tone, title: titles[tone] };
+  if (content !== 'title') toast.description = 'Changes to the city list were kept.';
+  if (content === 'action') toast.action = { label: 'Undo', onAction: () => {} };
+  if (content === 'custom icon') toast.icon = HelpGlyph;
+  return toast;
 }
 
 const liveQueue = createToastQueue({ maxVisibleToasts: 4 });

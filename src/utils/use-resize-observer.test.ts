@@ -1,11 +1,13 @@
 import { act, createElement, createRef, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import * as core from '../core/index.js';
+import { appendElement } from '../../test/elements.js';
+import { resizeEntry } from '../../test/observers.js';
+import { useResizeObserver as coreUseResizeObserver } from '../core/index.js';
 import { requireDefined } from './require-defined.js';
 import { type ResizeObserverTargets, useResizeObserver } from './use-resize-observer.js';
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   readonly elements = new Set<Element>();
   readonly boxes: ResizeObserverOptions[] = [];
@@ -25,7 +27,7 @@ class FakeObserver {
     this.elements.clear();
   }
   report(entries: ResizeObserverEntry[] = []): void {
-    this.callback(entries, this as unknown as ResizeObserver);
+    this.callback(entries, this);
   }
 }
 
@@ -52,7 +54,7 @@ function commit(root: Root, element: ReactElement): Promise<void> {
 }
 
 function newRoot(): Root {
-  const root = createRoot(document.body.appendChild(document.createElement('div')));
+  const root = createRoot(appendElement(document.body, 'div'));
   roots.push(root);
   return root;
 }
@@ -87,7 +89,7 @@ test('UIC-MEASUREMENT-1.1 shares one observer across refs, keeps it for fresh ar
   expect([...observer.elements]).toEqual([refs[0].current, refs[1].current]);
   expect(observer.boxes).toEqual([{ box: 'content-box' }, { box: 'content-box' }]);
 
-  const entries = [{ target: refs[0].current } as unknown as ResizeObserverEntry];
+  const entries = [resizeEntry(requireDefined(refs[0].current))];
   observer.report(entries);
   expect(callbacks[0]).toHaveBeenCalledWith(entries, observer);
 
@@ -138,7 +140,8 @@ test('UIC-MEASUREMENT-1.2 target functions swap elements, and no targets disconn
 
 test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and skips windows without an observer', async () => {
   const root = newRoot();
-  const iframe = document.body.appendChild(document.createElement('iframe'));
+  const iframe = document.createElement('iframe');
+  document.body.append(iframe);
   const inner = requireDefined(iframe.contentDocument).body;
   class FrameObserver extends FakeObserver {}
   Object.defineProperty(requireDefined(iframe.contentWindow), 'ResizeObserver', {
@@ -149,7 +152,8 @@ test('UIC-MEASUREMENT-1.3 observes iframe content with the iframe window and ski
   const targets = [document.body, inner];
   await commit(root, createElement(Watch, { targets, onResize: callback }));
   expect(FakeObserver.instances).toHaveLength(2);
-  const [outer, framed] = FakeObserver.instances as [FakeObserver, FakeObserver];
+  const outer = requireDefined(FakeObserver.instances[0]);
+  const framed = requireDefined(FakeObserver.instances[1]);
   expect(framed).toBeInstanceOf(FrameObserver);
   expect([...framed.elements]).toEqual([inner]);
   expect([...outer.elements]).toEqual([document.body]);
@@ -179,5 +183,5 @@ test('UIC-MEASUREMENT-1.3 watches one element in two boxes with one observer per
 });
 
 test('UIC-MEASUREMENT-1.4 is exported from the core entry', () => {
-  expect(core.useResizeObserver).toBe(useResizeObserver);
+  expect(coreUseResizeObserver).toBe(useResizeObserver);
 });

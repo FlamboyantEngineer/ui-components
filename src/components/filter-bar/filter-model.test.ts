@@ -19,10 +19,16 @@ const choice: FilterField = { id: 'genre', label: 'Genre', type: 'choice' };
 const person: FilterField = { id: 'reader', label: 'Reader', type: 'person' };
 const boolean: FilterField = { id: 'available', label: 'Available', type: 'boolean' };
 
+const read = (field: FilterField) =>
+  getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
+
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the test hands in values the type forbids, as a host could at runtime
+const complete = (field: FilterField, operator: string, value: unknown) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
+  isFilterConditionComplete({ field: field.id, operator, value } as never, field);
+
 describe('filter model', () => {
   it('UIC-FILTER-BAR-1.1 offers the operators of each type, or the field’s own', () => {
-    const read = (field: FilterField) =>
-      getFilterOperators(field).map((operator) => defaultStrings.filterOperator(operator));
     expect(read(text)).toEqual([
       'contains',
       'does not contain',
@@ -116,6 +122,7 @@ describe('filter model', () => {
       [],
     );
     expect(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
       readFilterValue({ field: 'reader', operator: 'any-of', value: ['jon', 3] as never }, person),
     ).toEqual(['jon']);
     expect(readFilterValue({ field: 'pages', operator: 'equals', value: 'x' }, number)).toBeNull();
@@ -161,8 +168,6 @@ describe('filter model', () => {
   });
 
   it('UIC-FILTER-BAR-1.2 knows when a condition holds every value it needs', () => {
-    const complete = (field: FilterField, operator: string, value: unknown) =>
-      isFilterConditionComplete({ field: field.id, operator, value } as never, field);
     expect(complete(text, 'contains', '  ')).toBe(false);
     expect(complete(text, 'contains', 'sea')).toBe(true);
     expect(complete(text, 'empty', null)).toBe(true);

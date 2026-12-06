@@ -414,7 +414,7 @@ test('UIC-CHART-15.2 keeps frequency readout columns steady as digit counts chan
     for (const fraction of [0.17, 0.3, 0.45, 0.58, 0.76, 0.88]) {
       await page.mouse.move(plot.x + plot.width * fraction, y, { steps: 3 });
       const label = (await position.innerText()).trim();
-      if (label.endsWith(' Hz')) hzDigitCounts.add(label.replace(/[^0-9]/g, '').length);
+      if (label.endsWith(' Hz')) hzDigitCounts.add(label.replaceAll(/[^0-9]/g, '').length);
       expect(await columns()).toEqual(before);
       expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
     }

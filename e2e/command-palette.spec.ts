@@ -111,11 +111,11 @@ test.describe('Command Palette lab', () => {
       await expect(overlay).toHaveAttribute('data-exiting', 'true');
       expect((await page.evaluate(() => performance.now())) - closed, how).toBeLessThan(800);
       await expect(overlay).toHaveCSS('pointer-events', 'none');
-      expect(await overlay.evaluate((node) => (node as HTMLElement).inert)).toBe(true);
+      expect(await overlay.evaluate((node: HTMLElement) => node.inert)).toBe(true);
       // One fade of a quarter second, running now.
       const fade = await overlay.evaluate((node) =>
         node.getAnimations().map((animation) => ({
-          name: (animation as CSSAnimation).animationName,
+          name: animation instanceof CSSAnimation ? animation.animationName : null,
           duration: animation.effect?.getTiming().duration,
           state: animation.playState,
         })),
@@ -359,6 +359,35 @@ test.describe('Command Palette lab', () => {
     await expect(palette(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(palette(page)).toBeHidden();
+  });
+
+  test('UIC-COMMAND-PALETTE-2.9 renders only the commands in view of a long list', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('command-palette');
+    await section(page, 'A thousand commands')
+      .getByRole('button', { name: 'Open 1,000 commands' })
+      .click();
+    const dialog = palette(page).getByRole('dialog');
+    await expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    const menu = dialog.getByRole('menu');
+    await expect(command(page, 'Open item 0')).toBeVisible();
+    expect(await menu.getByRole('menuitem').count()).toBeLessThan(80);
+    await page.keyboard.press('End');
+    await expect(command(page, 'Copy item 999')).toBeVisible();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await lab.expectAccessible('.ui-command-palette');
+    await expect(
+      palette(page).getByRole('menuitem', { name: 'Close item 1', exact: true }),
+    ).toHaveAttribute('data-focused', 'true');
+    await page.keyboard.type('item 99');
+    // The whole phrase ranks first, and the list stays the same virtualized menu.
+    await expect(dialog).toHaveAttribute('data-virtualized', 'true');
+    await expect(menu.getByRole('menuitem').first()).toHaveAccessibleName('Copy item 99');
+    await page.keyboard.press('Enter');
+    await expect(output(page, 'Long command')).toHaveText('long-99');
   });
 
   test('UIC-COMMAND-PALETTE-1.3 opens one palette per press and leaves the chord to another modal', async ({

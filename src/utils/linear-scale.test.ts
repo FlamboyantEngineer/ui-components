@@ -160,8 +160,8 @@ describe('createLinearScale', () => {
     expect(scale.format(0.25)).toBe('0.3');
     const german = createLinearScale({ domain: [0, 1], range: [0, 1], locale: 'de-DE' });
     expect(german.format(0.5)).toBe('0,5');
-    const large = createLinearScale({ domain: [0, 20000], range: [0, 1], locale: 'en-US' });
-    expect(large.format(12000)).toBe('12,000');
+    const large = createLinearScale({ domain: [0, 20_000], range: [0, 1], locale: 'en-US' });
+    expect(large.format(12_000)).toBe('12,000');
   });
 
   it('UIC-SCALES-1.5 takes caller format options instead', () => {

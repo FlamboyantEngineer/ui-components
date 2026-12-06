@@ -35,6 +35,39 @@ function OrderForm(props: Omit<FormProps, 'children'>) {
 
 const prevent = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
 
+/** A page form whose one required field stays empty, around `children`. */
+function PageForm({
+  children,
+  ...props
+}: Omit<FormProps, 'children'> & { children: React.ReactNode }) {
+  return (
+    <Form aria-label="Page" validationBehavior="aria" {...props}>
+      <TextField label="Title" isRequired />
+      {children}
+      <button type="submit">Save</button>
+    </Form>
+  );
+}
+function ServerErrorsForm() {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  return (
+    <Form
+      aria-label="Sign up"
+      validationBehavior="aria"
+      validationErrors={errors}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setErrors({ email: 'This address is taken.', newsletter: 'Not available here.' });
+      }}
+    >
+      <TextField label="Email" name="email" defaultValue="ada@example.com" />
+      <TextField label="City" name="city" defaultValue="Oslo" />
+      <BooleanField label="Newsletter" name="newsletter" variant="switch" defaultValue={false} />
+      <button type="submit">Send</button>
+    </Form>
+  );
+}
+
 describe('Form', () => {
   it('UIC-FORM-1.1 renders a form with its hooks and props', () => {
     const { container } = render(
@@ -111,31 +144,7 @@ describe('Form', () => {
 
   it('UIC-FORM-1.3 shows external errors on the fields they name until the value changes', async () => {
     const user = userEvent.setup();
-    function ServerForm() {
-      const [errors, setErrors] = useState<Record<string, string>>({});
-      return (
-        <Form
-          aria-label="Sign up"
-          validationBehavior="aria"
-          validationErrors={errors}
-          onSubmit={(event) => {
-            event.preventDefault();
-            setErrors({ email: 'This address is taken.', newsletter: 'Not available here.' });
-          }}
-        >
-          <TextField label="Email" name="email" defaultValue="ada@example.com" />
-          <TextField label="City" name="city" defaultValue="Oslo" />
-          <BooleanField
-            label="Newsletter"
-            name="newsletter"
-            variant="switch"
-            defaultValue={false}
-          />
-          <button type="submit">Send</button>
-        </Form>
-      );
-    }
-    render(<ServerForm />);
+    render(<ServerErrorsForm />);
     await user.click(screen.getByRole('button', { name: 'Send' }));
     const email = screen.getByRole('textbox', { name: 'Email' });
     expect(email).toHaveAttribute('aria-invalid', 'true');
@@ -236,6 +245,7 @@ describe('Form', () => {
       );
       return <input ref={input} aria-label={`Item ${index}`} required />;
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Probe, which registers with this test's form (a JSX use the rule does not count)
     function Probes({ count }: { count: number }) {
       return (
         <Form aria-label="Items">
@@ -301,22 +311,7 @@ describe('Form', () => {
     expect(screen.getByRole('status')).toHaveTextContent(`${count} errors`);
     expect(compare.mock.calls.length).toBeLessThan(bound);
   });
-
   describe('UIC-FORM-1.8 where its fields end', () => {
-    /** A page form whose one required field stays empty, around `children`. */
-    function PageForm({
-      children,
-      ...props
-    }: Omit<FormProps, 'children'> & { children: React.ReactNode }) {
-      return (
-        <Form aria-label="Page" validationBehavior="aria" {...props}>
-          <TextField label="Title" isRequired />
-          {children}
-          <button type="submit">Save</button>
-        </Form>
-      );
-    }
-
     it('ignores the submit of a form in a dialog it opened', async () => {
       const user = userEvent.setup();
       const onSubmit = vi.fn(prevent);

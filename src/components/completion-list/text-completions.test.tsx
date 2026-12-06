@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextField, type TextFieldType } from '../text-field/text-field.js';
 import {
@@ -82,13 +83,21 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const throwing: CompletionSource = ({ query }) => {
+  if (query === 'ba') throw new Error('Offline');
+  return fruit;
+};
+
+const active = () => screen.getByRole('option', { selected: true }).textContent;
+
+const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
+
 describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.1 ranks prefixes first, then word starts, leaving out an exact label', () => {
     expect(scoreCompletion('Maria Santos', 'mar')).toBe(0);
     expect(scoreCompletion('Maria Santos', 'san')).toBe(1);
     expect(scoreCompletion('Maria Santos', 'msa')).toBe(2);
     expect(scoreCompletion('Maria Santos', 'aria')).toBeNull();
-    const labels = (query: string) => matchCompletions(fruit, query).map(({ label }) => label);
     expect(labels('ap')).toEqual(['apple', 'apricot']);
     expect(labels('apple')).toEqual([]);
     expect(labels('')).toEqual(['apple', 'apricot', 'banana']);
@@ -146,10 +155,6 @@ describe('Completions engine', () => {
 
   it('UIC-COMPLETION-LIST-2.2 UIC-COMPLETION-LIST-2.7 treats a source that throws as one that rejects', async () => {
     const user = userEvent.setup();
-    const throwing: CompletionSource = ({ query }) => {
-      if (query === 'ba') throw new Error('Offline');
-      return fruit;
-    };
     const { rerender } = render(<Notes completions={throwing} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -175,7 +180,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { unmount } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -194,7 +201,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -213,7 +222,9 @@ describe('Completions engine', () => {
     const answers: Array<(options: Completion[]) => void> = [];
     // Replaces from the start, so the typed text never matches the labels: as a trigger's `@`.
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve)).then((options) => ({
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      }).then((options) => ({
         options,
         from: 0,
         filter: false,
@@ -235,7 +246,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -265,7 +278,9 @@ describe('Completions engine', () => {
       }> = [];
       const source: CompletionSource = ({ query }) => {
         if (failure === 'throws' && query === 'al') throw new Error('Offline');
-        return new Promise<Completion[]>((resolve, reject) => pending.push({ resolve, reject }));
+        return new Promise<Completion[]>((resolve, reject) => {
+          pending.push({ resolve, reject });
+        });
       };
       render(<Notes completions={source} />);
       await user.click(input());
@@ -293,7 +308,9 @@ describe('Completions engine', () => {
       reject: (error: Error) => void;
     }> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve, reject) => pending.push({ resolve, reject }));
+      new Promise<Completion[]>((resolve, reject) => {
+        pending.push({ resolve, reject });
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a');
@@ -309,7 +326,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { rerender } = render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('ap');
@@ -327,7 +346,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     const { rerender } = render(<Notes completions={source} />);
     await user.type(input(), 'ap');
     rerender(<Notes completions={undefined} />);
@@ -405,7 +426,6 @@ describe('Completions engine', () => {
     await user.keyboard('{Control>} {/Control}');
     await screen.findByRole('listbox');
     onKeyDown.mockClear();
-    const active = () => screen.getByRole('option', { selected: true }).textContent;
     expect(active()).toBe('apple');
     await user.keyboard('{ArrowDown}');
     expect(active()).toBe('apricot');
@@ -438,7 +458,7 @@ describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.4 inserts as a browser edit when the browser offers one', async () => {
     const user = userEvent.setup();
     const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
-      const control = document.activeElement as HTMLTextAreaElement;
+      const control = elementOf(document.activeElement, 'HTMLTextAreaElement');
       control.setRangeText(text ?? '', control.selectionStart, control.selectionEnd, 'end');
       control.dispatchEvent(new Event('input', { bubbles: true }));
       return command === 'insertText';
@@ -461,7 +481,7 @@ describe('Completions engine', () => {
     Object.defineProperty(document, 'execCommand', {
       configurable: true,
       value: (_command: string, _ui: boolean, text: string) => {
-        const control = document.activeElement as HTMLInputElement;
+        const control = elementOf(document.activeElement, 'HTMLInputElement');
         control.setRangeText(text, control.selectionStart ?? 0, control.selectionEnd ?? 0, 'end');
         control.dispatchEvent(new Event('input', { bubbles: true }));
         return true;
@@ -566,7 +586,9 @@ describe('Completions engine', () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
     const source: CompletionSource = () =>
-      new Promise<Completion[]>((resolve) => answers.push(resolve));
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
     render(<Notes completions={source} />);
     await user.click(input());
     await user.keyboard('a{Tab}');
@@ -602,7 +624,7 @@ describe('Completions engine', () => {
   it('UIC-COMPLETION-LIST-2.4 replaces the whole value as one browser edit in a field without a caret', async () => {
     const user = userEvent.setup();
     const execCommand = vi.fn((command: string, _ui?: boolean, text?: string) => {
-      const control = document.activeElement as HTMLInputElement;
+      const control = elementOf(document.activeElement, 'HTMLInputElement');
       const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
       setValue?.call(control, text ?? '');
       control.dispatchEvent(new Event('input', { bubbles: true }));

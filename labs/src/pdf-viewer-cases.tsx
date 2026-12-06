@@ -1,6 +1,7 @@
 // Cases of the PDF viewer lab in which the caller adds to the viewer: content over the pages, menu
 // entries, navigation, find and toolbar placement. Lab-only presentation is inline.
 
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
@@ -31,6 +32,7 @@ export const workerSrc = 'build/vendor/pdf.worker.min.mjs';
 /** The same sample at another address, so a viewer opens it as a new document. */
 export const otherCopyUrl = `${sampleUrl}?copy=2`;
 const engineUrl = new URL('build/vendor/pdf.min.mjs', document.baseURI).href;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the vendored engine build is the pdf.js version these types describe
 export const loadEngine = () => import(engineUrl) as Promise<typeof Pdfjs>;
 
 interface Mark extends PdfPageRect {
@@ -246,7 +248,7 @@ export function CallerOwnedFind() {
         <Button size="sm" onPress={() => setMatchRevealRequest((request) => request + 1)}>
           Reveal current match
         </Button>{' '}
-        <Button size="sm" onPress={() => setMatchIndex(NaN)}>
+        <Button size="sm" onPress={() => setMatchIndex(Number.NaN)}>
           Use an unreadable match index
         </Button>{' '}
         Query: <output data-lab-output="query">{query}</output>; match:{' '}

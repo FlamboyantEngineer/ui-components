@@ -2,6 +2,7 @@
 // the defaults, and applied to the page's root element and head.
 
 import { createSafeStorage, type UiStorage } from '../core/storage.js';
+import { isHTMLElement } from '../utils/is-element.js';
 
 /**
  * The stylesheet a lab page loads: none, the library's reference sheet, its shadcn/ui sheet, or any
@@ -138,7 +139,8 @@ function applyStylesheet(stylesheet: LabStylesheet, urls: LabStylesheetUrls, doc
   };
   root.dataset.labStylesheet = stylesheet.kind;
 
-  let link = doc.getElementById(stylesheetLinkId) as HTMLLinkElement | null;
+  const found = doc.getElementById(stylesheetLinkId);
+  let link = isHTMLElement(found, 'link') ? found : null;
   if (stylesheet.kind === 'none') {
     link?.remove();
     setState('none');
@@ -172,8 +174,13 @@ function applyStylesheet(stylesheet: LabStylesheet, urls: LabStylesheetUrls, doc
   }
 }
 
+/** Where a color scheme is read: a window, or a stand-in with its `matchMedia`. */
+interface ColorSchemeSource {
+  matchMedia?(query: string): { readonly matches: boolean };
+}
+
 /** The value the theme writes: `light` or `dark` for the system theme, else the theme itself. */
-export function resolveTheme(theme: string, view: Window | null = window): string {
+export function resolveTheme(theme: string, view: ColorSchemeSource | null = window): string {
   if (theme !== SYSTEM_THEME) return theme;
   return view?.matchMedia?.(darkSchemeQuery).matches ? 'dark' : 'light';
 }

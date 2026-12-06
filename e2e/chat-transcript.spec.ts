@@ -1,18 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
 
+/** Where an element's top sits below the top of its transcript's viewport. */
+const offsetInView = (target: Locator) =>
+  target.evaluate((node) => {
+    const viewport = node.closest('.ui-scroll-region__viewport');
+    if (!viewport) throw new Error('The message is outside a transcript viewport.');
+    return node.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  });
+const distanceToBottom = (viewport: Locator) =>
+  viewport.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
+const transcript = (page: Page, name: string) => page.locator(`[data-lab-transcript="${name}"]`);
+const viewportOf = (page: Page, name: string) =>
+  transcript(page, name).locator('.ui-scroll-region__viewport');
 test.describe('Chat Transcript lab: transcript behaviour', () => {
-  const transcript = (page: Page, name: string) => page.locator(`[data-lab-transcript="${name}"]`);
-  const viewportOf = (page: Page, name: string) =>
-    transcript(page, name).locator('.ui-scroll-region__viewport');
-  const distanceToBottom = (viewport: Locator) =>
-    viewport.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
-  /** Where an element's top sits below the top of its transcript's viewport. */
-  const offsetInView = (target: Locator) =>
-    target.evaluate((node) => {
-      const viewport = node.closest('.ui-scroll-region__viewport') as HTMLElement;
-      return node.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-    });
   const behaviourSections = [
     'Keyboard model',
     'Follow and anchor',
@@ -282,9 +283,9 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await page.getByRole('button', { name: 'Use half size' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Use full size' })).toBeVisible();
     await expect(async () => {
-      const size = await viewport.evaluate((element) => ({
+      const size = await viewport.evaluate((element: HTMLElement) => ({
         rendered: element.getBoundingClientRect().height,
-        layout: (element as HTMLElement).offsetHeight,
+        layout: element.offsetHeight,
       }));
       expect(size.rendered / size.layout).toBeCloseTo(0.5);
       expect(await distanceToBottom(viewport)).toBeLessThanOrEqual(1);
@@ -296,7 +297,8 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
     await viewport.evaluate((element) => element.scrollTo({ top: 0 }));
     await expect(async () => {
       const first = await long.locator('#long-m1').evaluate((element) => {
-        const viewport = element.closest('.ui-scroll-region__viewport') as HTMLElement;
+        const viewport = element.closest('.ui-scroll-region__viewport');
+        if (!viewport) throw new Error('The message is outside a transcript viewport.');
         return {
           offset: element.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top,
           scrollTop: viewport.scrollTop,
@@ -397,11 +399,11 @@ test.describe('Chat Transcript lab: transcript behaviour', () => {
   });
 });
 
+const opacityOf = (locator: Locator) =>
+  locator.evaluate((node) => Number(getComputedStyle(node).opacity));
+const teamMessage = (page: Page, id: string) => page.locator(`[data-lab-message="${id}"]`);
+const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
 test.describe('Chat Transcript lab: messages and conversation parts', () => {
-  const section = (page: Page, title: string) => page.locator(`[data-lab-section="${title}"]`);
-  const teamMessage = (page: Page, id: string) => page.locator(`[data-lab-message="${id}"]`);
-  const opacityOf = (locator: Locator) =>
-    locator.evaluate((node) => Number(getComputedStyle(node).opacity));
   const messageSections = [
     'Message states',
     'Delivery',
@@ -631,20 +633,22 @@ test.describe('Chat Transcript lab: messages and conversation parts', () => {
   });
 });
 
-test.describe('Chat Transcript lab: embedded in a panel', () => {
-  const transcript = (page: Page, name: string) => page.locator(`[data-lab-transcript="${name}"]`);
-  const frameOf = (target: Locator) =>
-    target.evaluate((node) => {
-      const style = getComputedStyle(node);
-      const viewport = node.querySelector('.ui-scroll-region__viewport') as HTMLElement;
-      return {
-        border: style.borderTopWidth,
-        radius: style.borderTopLeftRadius,
-        background: style.backgroundColor,
-        padding: getComputedStyle(viewport).paddingTop,
-      };
-    });
+const frameOf = (target: Locator) =>
+  target.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const viewport = node.querySelector<HTMLElement>('.ui-scroll-region__viewport');
+    if (!viewport) throw new Error('The transcript has no viewport.');
+    return {
+      border: style.borderTopWidth,
+      radius: style.borderTopLeftRadius,
+      background: style.backgroundColor,
+      padding: getComputedStyle(viewport).paddingTop,
+    };
+  });
+const transcriptNamed = (page: Page, name: string) =>
+  page.locator(`[data-lab-transcript="${name}"]`);
 
+test.describe('Chat Transcript lab: embedded in a panel', () => {
   test('UIC-CHAT-TRANSCRIPT-1.7 drops the frame when embedded and keeps the transcript behaviour', async ({
     page,
     lab,
@@ -652,8 +656,8 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
     for (const theme of ['light', 'dark']) {
       await lab.open('chat-transcript', { theme });
       for (const width of ['narrow', 'wide']) {
-        const framed = transcript(page, `framed-${width}`);
-        const embedded = transcript(page, `embedded-${width}`);
+        const framed = transcriptNamed(page, `framed-${width}`);
+        const embedded = transcriptNamed(page, `embedded-${width}`);
         await expect(framed).toHaveAttribute('data-presentation', 'framed');
         await expect(embedded).toHaveAttribute('data-presentation', 'embedded');
         const framedStyle = await frameOf(framed);
@@ -680,7 +684,7 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
       }
       await lab.expectAccessible('[data-lab-section="Embedded in a panel"]');
     }
-    const embedded = transcript(page, 'embedded-wide');
+    const embedded = transcriptNamed(page, 'embedded-wide');
     const viewport = embedded.locator('.ui-scroll-region__viewport');
     const distanceToBottom = () =>
       viewport.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
@@ -712,12 +716,11 @@ test.describe('Chat Transcript lab: embedded in a panel', () => {
   });
 });
 
+const heightOf = (target: Locator) =>
+  target.evaluate((node) => node.getBoundingClientRect().height);
+const message = (page: Page, cell: string) =>
+  matrixCell(page, cell).locator('.ui-chat-message').first();
 test.describe('Chat Transcript lab: options', () => {
-  const message = (page: Page, cell: string) =>
-    matrixCell(page, cell).locator('.ui-chat-message').first();
-  const heightOf = (target: Locator) =>
-    target.evaluate((node) => node.getBoundingClientRect().height);
-
   test('UIC-CHAT-TRANSCRIPT-2.7 UIC-CHAT-TRANSCRIPT-2.13 keeps the footer time line or collapses it until shown', async ({
     page,
     lab,
