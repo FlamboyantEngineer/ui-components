@@ -25,10 +25,10 @@ export type SplitViewRatio =
 
 /** Collapses, opens and resizes the panes of a resizable split. */
 export interface SplitViewHandle {
-  /** Collapses pane `index` if it is collapsible. */
-  collapse: (index: number) => void;
-  /** Opens collapsed pane `index` at the size it had before collapsing. */
-  expand: (index: number) => void;
+  /** Collapses the pane with this ID if it is collapsible. */
+  collapse: (id: string) => void;
+  /** Opens the collapsed pane with this ID at the size it had before collapsing. */
+  expand: (id: string) => void;
   /** Sets every pane's size in its unit, fitted to the bounds. */
   resize: (sizes: readonly number[]) => void;
 }
@@ -61,27 +61,21 @@ export interface ResizableSplitViewProps extends SplitViewBaseProps {
   onSizesChange?: ((sizes: number[]) => void) | undefined;
   /** Every pane's sizes after a drag, a key step, a collapse or a resize. */
   onSizesChangeEnd?: ((sizes: number[]) => void) | undefined;
-  /** The first pane's size in percent (controlled), for two panes. */
-  size?: number | undefined;
-  /** The first pane's initial size in percent, for two panes. Defaults to 50. */
-  defaultSize?: number | undefined;
-  /** Each new size of the first pane, during a drag and on each key step. */
-  onSizeChange?: ((size: number) => void) | undefined;
-  /** The first pane's size after a drag ends or a key step. */
-  onSizeChangeEnd?: ((size: number) => void) | undefined;
+  /**
+   * A drag was abandoned without an end (a cancelled pointer, a lost capture, a disabled handle).
+   * An uncontrolled split returns to its sizes before the drag; a controlled one restores its own.
+   */
+  onSizesChangeCancel?: (() => void) | undefined;
   /** Restores and saves the uncontrolled sizes through the provider storage under this key. */
   persistKey?: string | undefined;
-  /**
-   * How thick the separators are drawn (`xs` to `lg`), unlike `size`, which sizes the first pane.
-   * Defaults to `md`.
-   */
-  separatorSize?: ControlSize | undefined;
+  /** How thick the separators are drawn (`xs` to `lg`). Defaults to `md`. */
+  size?: ControlSize | undefined;
   /** The separators' accessible name, or one per separator by index. Defaults to `resize`. */
   separatorLabel?: string | ((index: number) => string) | undefined;
-  /** Called with a pane's index when it collapses. */
-  onCollapse?: ((index: number) => void) | undefined;
-  /** Called with a pane's index when it opens after being collapsed. */
-  onExpand?: ((index: number) => void) | undefined;
+  /** Called with a pane's ID when it collapses. */
+  onCollapse?: ((id: string) => void) | undefined;
+  /** Called with a pane's ID when it opens after being collapsed. */
+  onExpand?: ((id: string) => void) | undefined;
   /** Receives `collapse`, `expand` and `resize`. */
   handleRef?: Ref<SplitViewHandle> | undefined;
   /** Each pane's content, in pane order. */

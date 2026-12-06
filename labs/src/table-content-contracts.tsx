@@ -149,7 +149,7 @@ export function FluidColumns() {
       <div style={{ height: 220 }}>
         <SplitView
           panes={[{ id: 'fluid-side' }, { id: 'fluid-table' }]}
-          defaultSize={30}
+          defaultSizes={[30, 70]}
           separatorLabel="Resize the side panel"
         >
           {[

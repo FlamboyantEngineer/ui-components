@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { measuredProperty, type MeasuredStyle, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps } from '../../core/props.js';
-import type { ScrollOverviewLayer, ScrollOverviewMarker } from '../../utils/scroll-overview.js';
+import type { ScrollOverviewLayer } from '../../utils/scroll-overview.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import {
   type GridColumns,
@@ -62,9 +62,10 @@ export interface ScrollRegionProps
   onTopReached?: (() => void) | undefined;
   /** Called when scrolling reaches the bottom, for example to load more content. */
   onBottomReached?: (() => void) | undefined;
-  /** Decorative markers painted beside the native vertical scrollbar, or on the overlay track. */
-  overview?: readonly ScrollOverviewMarker[] | undefined;
-  /** Named marker layers, combined with equal weight where they meet. Replaces `overview`. */
+  /**
+   * Decorative marker layers painted beside the native vertical scrollbar, or on the overlay track,
+   * combined with equal weight where they meet. One list of markers is one layer.
+   */
   overviewLayers?: readonly ScrollOverviewLayer[] | undefined;
   /** Lay the scrolled children out in grid columns. */
   columns?: GridColumns | undefined;
@@ -181,7 +182,6 @@ type RegionBehaviourProps = Pick<
   | 'stickToBottom'
   | 'onTopReached'
   | 'onBottomReached'
-  | 'overview'
   | 'overviewLayers'
 >;
 
@@ -195,12 +195,11 @@ function splitRegionBehaviour<P extends RegionBehaviourProps>({
   stickToBottom,
   onTopReached,
   onBottomReached,
-  overview,
   overviewLayers,
   ...rest
 }: P): [RegionBehaviourProps, Omit<P, keyof RegionBehaviourProps>] {
   const behaviour = { scrollbarInset, scrollbarVisibility, scrollbarHideDelay, stickToBottom };
-  return [{ ...behaviour, onTopReached, onBottomReached, overview, overviewLayers }, rest];
+  return [{ ...behaviour, onTopReached, onBottomReached, overviewLayers }, rest];
 }
 
 /**
@@ -218,7 +217,6 @@ function useRegionBehaviour(
     stickToBottom = false,
     onTopReached,
     onBottomReached,
-    overview,
     overviewLayers,
   }: RegionBehaviourOptions,
 ) {
@@ -234,10 +232,7 @@ function useRegionBehaviour(
     onTopReached,
     onBottomReached,
   });
-  const paint = useScrollOverview(viewport, observer, {
-    markers: overview,
-    layers: overviewLayers,
-  });
+  const paint = useScrollOverview(viewport, observer, overviewLayers);
   return {
     measurement,
     activity,

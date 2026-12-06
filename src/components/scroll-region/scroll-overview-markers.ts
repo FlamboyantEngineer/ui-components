@@ -1,6 +1,7 @@
 // Turns the markers a ScrollOverview is given, by range or by element, into content ranges of its
 // scroll container, and finds the marker an overview pixel belongs to.
 
+import { measureInScroller } from '../../utils/scroll-geometry.js';
 import {
   SCROLL_OVERVIEW_MIN_MARKER,
   type ScrollOverviewMarker,
@@ -53,15 +54,14 @@ export function measureMarkerLayers(
   container: HTMLElement,
   layers: readonly ScrollOverviewSourceLayer[],
 ): MeasuredLayer[] {
-  const frame = container.getBoundingClientRect();
-  const origin = frame.top + container.clientTop - container.scrollTop;
   const measure = (source: ScrollOverviewSource): MeasuredMarker | null => {
     if (!isElementMarker(source)) return { ...source, source };
     const { element } = source;
     if (!element.isConnected || !container.contains(element)) return null;
-    const box = element.getBoundingClientRect();
+    // In the container's own layout pixels, under a scaled ancestor too.
+    const box = measureInScroller(element, container);
     return {
-      top: box.top - origin,
+      top: box.top,
       height: box.height,
       color: source.color,
       priority: source.priority,

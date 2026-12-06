@@ -176,7 +176,7 @@ describe('Badge', () => {
     rerender(<Badge count={12} more />);
     expect(container.querySelector('.ui-badge__label')).toHaveTextContent('12+');
     rerender(<Badge count={Number.NaN} />);
-    expect(container.querySelector('.ui-badge__label')?.textContent).toBe('');
+    expect(container.querySelector('.ui-badge')).toBeNull();
   });
 
   it('UIC-BADGE-3.1 UIC-COUNT-1.4 writes counts in the provider locale digits and grouping', () => {
@@ -315,6 +315,15 @@ describe('Badge', () => {
     rerender(<Badge count={0} />);
     expect(container.querySelector('.ui-badge__label')).toHaveTextContent('0');
     expectHooksMatchSpec(container, 'BADGE');
+  });
+
+  it('UIC-BADGE-3.4 renders nothing for a count that is not finite', () => {
+    const { container, rerender } = render(<Badge count={Number.NaN} />);
+    expect(container.firstElementChild).toBeNull();
+    rerender(<Badge count={Number.POSITIVE_INFINITY} more />);
+    expect(container.firstElementChild).toBeNull();
+    rerender(<Badge count={3} />);
+    expect(container.querySelector('.ui-badge__label')).toHaveTextContent('3');
   });
 
   it('UIC-BADGE-4.1 draws an empty dot marker, decorative unless labelled', () => {

@@ -20,7 +20,7 @@ Verification: `src/components/projection/projection.test.tsx`, `e2e/projection.s
 
 ### UIC-PROJECTION-1.3 - Fallback
 
-`ProjectionOutlet` shall render its `fallback` while its slot has no content: before any `ProjectionContent` for it mounts, after the last one unmounts, and while the current one has no children.
+`ProjectionOutlet` shall render its `fallback` while its slot has no content: before any `ProjectionContent` for it mounts, after the last one unmounts, and while the current one has no children. Under a `ProjectionProvider` the server render and hydration draw nothing at the outlet, neither content nor fallback: content publishes in a layout effect, which the server never runs, so projected content is not in the server HTML, and the fallback appears only once the client knows the slot is empty, never flashing in place of content that is about to arrive. A render that starts on the client shows the content or the fallback in its first commit.
 
 Implementation: `src/components/projection/projection.tsx`
 Verification: `src/components/projection/projection.test.tsx`, `e2e/projection.spec.ts`
