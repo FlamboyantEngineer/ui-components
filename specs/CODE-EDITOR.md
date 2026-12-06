@@ -50,7 +50,7 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 
 ### UIC-CODE-EDITOR-1.7 - Single line
 
-`multiline={false}` shall keep the source on one line, for a query or an expression: the text area has one row, reports `aria-multiline="false"` and never wraps (`data-wrap="off"` whatever `wrap` says), the root publishes `data-single-line`, Enter inserts no line break and, without `onSubmit`, reaches the caller's `onKeyDown` (after an open completion list has taken it), and line breaks typed or pasted into the text reach `onChange` as spaces. Multiple lines are the default.
+`multiline={false}` shall keep the source on one line, for a query or an expression: the text area has one row, reports `aria-multiline="false"` and never wraps (`data-wrap="off"` whatever `wrap` says), the root publishes `data-single-line`, Enter inserts no line break and, without `onSubmit`, reaches the caller's `onKeyDown` (after an open completion list has taken it), and line breaks typed or pasted into the text reach `onChange` as spaces. A paste with line breaks is inserted already joined, as one undo step, and the caret stays right after it wherever it was pasted; line breaks that arrive another way (a drop, an input method) are joined in place with the selection kept. Multiple lines are the default.
 
 Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-area.tsx`, `src/components/code-editor/use-code-keys.ts`, `labs/reference/code-editor.css`
 Verification: `src/components/code-editor/code-editor.test.tsx`
@@ -71,7 +71,7 @@ Verification: `src/components/code-editor/code-submit.test.tsx`, `e2e/code-edito
 
 ### UIC-CODE-EDITOR-1.10 - Large sources
 
-The highlighted copy shall group the source's lines into chunks of about 64 lines that keep their bounds across edits; a chunk that grows past 128 lines is cut again, and a chunk whose first line is removed joins the one before it. Only the chunks within one viewport above and below the visible part, and the chunk that holds the completion caret, are drawn line by line with their tokens and decorations. Every other chunk is one plain run of its text, so it takes exactly the height the text area gives its lines, wrapped or not, and the gutter keeps that measured height for it. Scrolling and every change move the drawn chunks to the viewport. Find, diagnostics, bracket marks, the hover tip and the scrollbar marks read their positions from the copy's text, which stays whole. Where nothing is laid out, every chunk is drawn.
+The highlighted copy shall group the source's lines into chunks of about 64 lines that keep their bounds across edits; a chunk that grows past 128 lines is cut again, and a chunk whose first line is removed joins the one before it. Only the chunks within one viewport above and below the visible part, and the chunk that holds the completion caret, are drawn line by line with their tokens and decorations. Every other chunk is one plain run of its text, so it takes exactly the height the text area gives its lines, wrapped or not, and the gutter keeps that measured height for it. Scrolling and every change move the drawn chunks to the viewport. Find, diagnostics, bracket marks, the hover tip and the scrollbar marks read their positions from the copy's text, which stays whole. Where nothing is laid out, every chunk is drawn. Chunk positions and heights are measured in the copy's own pixels, which the scroll offsets count, so under an ancestor `transform: scale()` the chunks in view are drawn and the gutter stays as tall as the text.
 
 A typed key, at 5,000 lines of a preset language, takes under 16 ms from key down to the end of the frame that shows it on a desktop machine, and under 75 ms in the lab test.
 
@@ -243,7 +243,7 @@ Verification: `src/components/code-editor/code-editing.test.ts`, `src/utils/find
 
 ### UIC-CODE-EDITOR-6.4 - Bracket and quote pairs
 
-With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it, and Backspace between an empty pair deletes both characters.
+With `autoCloseBrackets`, typing `(`, `[`, `{`, `"`, `'` or `` ` `` at a caret before the end of the text, a space, a closing bracket or `,`, `;`, `:` (a quote not right after a Unicode letter or decimal digit, including its combining marks, or after `_` or `$`) shall insert its partner too and leave the caret between them; typed over a selection, it wraps the selection. Typing the closer the editor inserted, right before it, steps over it; once the caret has moved past that closer, the editor forgets it, so a closer typed later before another `)` is inserted. Backspace between an empty pair deletes both characters.
 
 Implementation: `src/components/code-editor/code-editing.ts`, `src/components/code-editor/use-code-keys.ts`
 Verification: `src/components/code-editor/code-editing.test.ts`, `src/components/code-editor/code-editor.test.tsx`, `e2e/code-editor.spec.ts`
@@ -298,7 +298,7 @@ Verification: `src/components/code-editor/code-json.test.tsx`, `e2e/code-json.sp
 
 ### UIC-CODE-EDITOR-8.2 - Highlighting
 
-The editor shall highlight JSON with code editor tokens covering the text exactly: object keys (`key`), other strings (`string`), numbers (`number`), `true`, `false` and `null` (`literal`), braces, brackets, colons and commas (`punctuation`), and any other character outside whitespace (`invalid`).
+The editor shall highlight JSON with code editor tokens covering the text exactly: object keys (`key`), other strings (`string`), numbers (`number`), `true`, `false` and `null` (`literal`), braces, brackets, colons and commas (`punctuation`), and any other character outside whitespace (`invalid`). A string without its closing quote ends with its line, since a JSON string holds no raw line break, so it does not color the lines after it.
 
 Implementation: `src/components/code-editor/json-text.ts`
 Verification: `src/components/code-editor/json-text.test.ts`, `e2e/code-json.spec.ts`
@@ -392,7 +392,7 @@ Verification: `src/components/code-editor/json-schema.test.ts`, `src/components/
 
 ### UIC-CODE-EDITOR-13.2 - Key completion
 
-At a key of an object the schema describes (found through `properties`, `additionalProperties` and `items`, in text that may not parse yet), the editor shall complete with the properties the object does not have yet: the quoted name as label, kind `property`, the allowed types as description and the property's `description` as documentation. Inserting one replaces the key typed so far and adds `: ` and a starting value as a snippet field (UIC-CODE-EDITOR-4.8): the `const`, first `enum` value (including `null`) or the `default`, else `""`, `0`, `false`, `null`, `{}` or `[]` by type; a key already followed by a colon is replaced alone. Serialized keys and starting values preserve literal dollar signs, braces and backslashes instead of interpreting them as snippet fields.
+At a key of an object the schema describes (found through `properties`, `additionalProperties` and `items`, in text that may not parse yet), the editor shall complete with the properties the object does not have yet: the quoted name as label, kind `property`, the allowed types as description and the property's `description` as documentation. Inserting one replaces the key typed so far, and never past the caret's line, even while its closing quote is missing, and adds `: ` and a starting value as a snippet field (UIC-CODE-EDITOR-4.8): the `const`, first `enum` value (including `null`) or the `default`, else `""`, `0`, `false`, `null`, `{}` or `[]` by type; a key already followed by a colon is replaced alone. Serialized keys and starting values preserve literal dollar signs, braces and backslashes instead of interpreting them as snippet fields.
 
 Implementation: `src/components/code-editor/json-complete.ts`, `src/components/code-editor/json-tree.ts`, `src/components/code-editor/json-schema.ts`
 Verification: `src/components/code-editor/json-complete.test.ts`, `src/components/code-editor/json-tree.test.ts`, `src/components/code-editor/code-json.test.tsx`, `e2e/code-json.spec.ts`

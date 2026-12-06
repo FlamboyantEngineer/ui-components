@@ -113,6 +113,28 @@ function useKeyProps(
   };
 }
 
+const lineBreaks = /\r\n?|\n/g;
+
+/** Text with each line break made a space. */
+const joinBreaks = (text: string) => text.replaceAll(lineBreaks, ' ');
+
+/**
+ * A single-line text area's text with each line break that reached it (a drop, an input method)
+ * made a space. The text area takes the joined text at once, with its selection kept where it
+ * was, so the value written back is the one it holds and the caret stays after the new text.
+ * Pastes are joined before they arrive.
+ */
+function joinLines(input: HTMLTextAreaElement): string {
+  const text = input.value;
+  if (!/[\r\n]/.test(text)) return text;
+  const { selectionStart: start, selectionEnd: end } = input;
+  const head = joinBreaks(text.slice(0, start));
+  const middle = joinBreaks(text.slice(start, end));
+  input.value = head + middle + joinBreaks(text.slice(end));
+  input.setSelectionRange(head.length, head.length + middle.length);
+  return input.value;
+}
+
 /** The caret's offset, or null while text is selected. */
 function caretOf(input: HTMLTextAreaElement): number | null {
   return input.selectionStart === input.selectionEnd ? input.selectionStart : null;
@@ -143,12 +165,24 @@ function useInputProps(
     },
     onCompositionEnd: () => completion.endComposition(),
     onChange: (event) => {
-      const text = event.target.value;
-      onChange?.(multiline ? text : text.replaceAll(/\r?\n/g, ' '));
+      const text = multiline ? event.target.value : joinLines(event.target);
+      onChange?.(text);
       // The caret with the text, so a key renders once, not again when the selection event comes.
       model.setCaret(caretOf(event.target));
       hover.close();
       completion.track('input');
+    },
+    onPaste: (event) => {
+      if (multiline) return;
+      const pasted = event.clipboardData.getData('text/plain');
+      if (!/[\r\n]/.test(pasted)) return;
+      // Inserted joined, as one edit the text area keeps in its undo history, so the caret
+      // stays after it and no line break ever reaches the value.
+      event.preventDefault();
+      const { selectionStart: start, selectionEnd: end } = event.currentTarget;
+      const text = joinBreaks(pasted);
+      const caret = start + text.length;
+      model.applyEdit({ start, end, text, selection: { start: caret, end: caret } });
     },
     onClick: () => completion.track('move'),
     onSelect: (event) => model.setCaret(caretOf(event.currentTarget)),

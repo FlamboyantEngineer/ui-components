@@ -58,7 +58,10 @@ function hasModifier(event: KeyboardEvent): boolean {
 export function useCodeKeys(options: CodeKeysOptions) {
   const { inputRef, applyEdit, indent, isLocked } = options;
   const tabLeaves = useRef(false);
-  /** Closers the editor inserted, as distances from the end of the text, innermost last. */
+  /**
+   * Closers the editor inserted, as distances from the end of the text, innermost last; those the
+   * caret has left behind are dropped at the next key.
+   */
   const insertedClosers = useRef<number[]>([]);
 
   const editFor = ({ key, shiftKey, value, selection }: KeyTarget): CodeEdit | null => {
@@ -71,6 +74,9 @@ export function useCodeKeys(options: CodeKeysOptions) {
     if (!options.autoCloseBrackets) return null;
     if (key === 'Backspace') return deletePair(value, selection);
     const distance = value.length - selection.end;
+    // A closer the caret has gone past is no longer one to step over: forget it.
+    const closers = insertedClosers.current;
+    while ((closers.at(-1) ?? -1) > distance) closers.pop();
     if (pairClosers.has(key) && insertedClosers.current.at(-1) === distance) {
       const skip = skipCloser(value, selection, key);
       if (skip) insertedClosers.current.pop();
