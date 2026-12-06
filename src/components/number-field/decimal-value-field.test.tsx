@@ -38,6 +38,16 @@ function Controlled() {
 }
 
 describe('NumberField exact decimals', () => {
+  it('UIC-NUMBER-FIELD-10.1 warns once of a bound that is not a decimal and ignores it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<NumberField valueType="decimal" label="Total" minValue="1,000" defaultValue="5" />);
+    expect(screen.getByRole('spinbutton', { name: 'Total' })).not.toHaveAttribute('aria-invalid');
+    expect(warn).toHaveBeenCalledWith(
+      '[ui-components] A decimal NumberField\'s minValue "1,000" is not a decimal such as "1000.5", so it is ignored.',
+    );
+    warn.mockRestore();
+  });
+
   it('UIC-NUMBER-FIELD-9.1 UIC-NUMBER-FIELD-11.3 is a field around a spinbutton that starts empty', () => {
     const ref = vi.fn();
     const { container, rerender } = render(

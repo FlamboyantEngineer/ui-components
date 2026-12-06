@@ -173,6 +173,42 @@ function Delivery() {
   );
 }
 
+/**
+ * A reset forgets what was shown: errors, touched and dirty state, and its value becomes the
+ * committed one. A read-only field shows its error but never blocks the submit.
+ */
+function ResetAndReadOnly() {
+  const [submitted, setSubmitted] = useState('none');
+  const [committed, setCommitted] = useState('none');
+  return (
+    <Form
+      aria-label="Stock check"
+      validationMode="submit"
+      onSubmit={(event) => setSubmitted(readEntries(event))}
+      data-lab-form="stock"
+    >
+      <TextField
+        label="Shelf"
+        name="shelf"
+        isRequired
+        onCommit={(value) => setCommitted(value || 'empty')}
+      />
+      <TextField
+        label="Code"
+        name="code"
+        isRequired
+        isReadOnly
+        description="Read-only and empty: its error shows but does not block."
+      />
+      <ProblemList title="Stock problems" />
+      <Button type="submit">Save</Button>
+      <Button type="reset">Reset</Button>
+      <LabOutput name="Stock check">{submitted}</LabOutput>
+      <LabOutput name="Shelf commit">{committed}</LabOutput>
+    </Form>
+  );
+}
+
 /** Reset asks first: while "Keep edits" is on, the form cancels the reset and nothing changes. */
 const spices = [
   { id: 'cumin', label: 'Cumin' },
@@ -362,6 +398,12 @@ mountLab(
       description="A fieldset groups fields and disables them together, with the other controls inside."
     >
       <Delivery />
+    </LabSection>
+    <LabSection
+      title="Reset and read-only fields"
+      description="Save with Shelf empty to show its error, type in it, then press Reset: the error, touched and dirty state go and the empty shelf is committed. Fill Shelf and Save: the read-only Code lists its error but the form saves."
+    >
+      <ResetAndReadOnly />
     </LabSection>
     <LabSection
       title="Cancelled reset"

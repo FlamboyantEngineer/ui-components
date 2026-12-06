@@ -85,17 +85,23 @@ test.describe('Rating Field lab', () => {
     await expect(demo.getByRole('radio', { name: '3 out of 5' })).toBeChecked();
   });
 
-  test('UIC-RATING-FIELD-3.1 submits the rating and resets to the default', async ({
+  test('UIC-RATING-FIELD-3.1 UIC-RATING-FIELD-1.3 submits the rating and resets to the default', async ({
     page,
     lab,
   }) => {
     await lab.open('rating-field');
     const form = page.locator('[data-lab-form="Review"]');
-    await form.locator('label', { has: page.getByRole('radio', { name: '2 out of 5' }) }).click();
+    const service = form.getByRole('radiogroup', { name: 'Service' });
+    await service
+      .locator('label', { has: page.getByRole('radio', { name: '2 out of 5' }) })
+      .click();
     await form.getByRole('button', { name: 'Submit' }).click();
-    await expect(form.locator('[data-lab-output="Review submitted"]')).toHaveText('service=2');
+    // The value given 2.3 holds and submits its pick.
+    await expect(form.locator('[data-lab-output="Review submitted"]')).toHaveText(
+      'service=2, value=2',
+    );
     await form.getByRole('button', { name: 'Reset' }).click();
-    await expect(form.getByRole('radio', { name: '4 out of 5' })).toBeChecked();
+    await expect(service.getByRole('radio', { name: '4 out of 5' })).toBeChecked();
   });
 
   test('UIC-RATING-FIELD-4.1 UIC-RATING-FIELD-4.2 names a fractional aggregate once', async ({
