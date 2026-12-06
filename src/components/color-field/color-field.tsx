@@ -84,7 +84,7 @@ interface ColorTriggerProps {
 function createColorCheck(message: string) {
   return (value: string | null): FieldIssue | null =>
     value !== null && value.trim() !== '' && toColorText(value) === null
-      ? { severity: 'error', message }
+      ? { severity: 'error', message, validity: 'badInput' }
       : null;
 }
 

@@ -140,7 +140,7 @@ Verification: `src/components/color-field/color-field-entry.test.tsx`, `src/comp
 
 ### UIC-COLOR-FIELD-4.4 - Unreadable drafts
 
-While the typed text of UIC-COLOR-FIELD-4.3 is no color, the field shall report a draft issue (UIC-FIELD-3.11) with the provider's `colorUnreadable` string, and while it is empty in a required field, the `valueRequired` string; the issue ends when the text is corrected, applied or put back.
+While the typed text of UIC-COLOR-FIELD-4.3 is no color, the field shall report a draft issue (UIC-FIELD-3.11) with the provider's `colorUnreadable` string, and while it is empty in a required field, the `valueRequired` string; the issue ends when the text is corrected, applied or put back. An unreadable color, typed or given, carries the validity `badInput` (UIC-FIELD-3.6).
 
 Implementation: `src/components/color-field/color-field-entry.tsx`
 Verification: `src/components/form/form-validity.test.tsx`, `e2e/form.spec.ts`

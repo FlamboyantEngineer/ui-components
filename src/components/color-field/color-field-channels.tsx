@@ -156,7 +156,11 @@ function HexInput({
   const colorText = draft === null ? null : toColorText(draft);
   const isUnreadable = draft !== null && draft.trim() !== '' && colorText === null;
   useLayoutEffect(() => {
-    onIssue(isUnreadable ? { severity: 'error', message: strings.colorUnreadable } : null);
+    onIssue(
+      isUnreadable
+        ? { severity: 'error', message: strings.colorUnreadable, validity: 'badInput' }
+        : null,
+    );
   }, [isUnreadable, onIssue, strings.colorUnreadable]);
   // The issue leaves with the input, as the picker closes or the format changes.
   useLayoutEffect(() => () => onIssue(null), [onIssue]);

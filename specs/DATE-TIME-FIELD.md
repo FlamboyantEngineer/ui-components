@@ -38,7 +38,7 @@ Verification: `src/components/date-time-field/date-time-field.test.tsx`, `e2e/da
 
 ### UIC-DATE-TIME-FIELD-1.4 - Bounds
 
-`minValue` and `maxValue`, ISO 8601 texts read as one end of the mode's value (dates for a date range, dates and times for a date-time range, compared as instants when zoned), shall bound the value: the calendar refuses days outside them, and a value typed outside them stays on screen, uncommitted, while the field is invalid with the provider string `dateTooEarly` or `dateTooLate` naming the localized bound. A range whose end precedes its start is invalid the same way. The caller's `validate` runs on values within bounds.
+`minValue` and `maxValue`, ISO 8601 texts read as one end of the mode's value (dates for a date range, dates and times for a date-time range, compared as instants when zoned), shall bound the value: the calendar refuses days outside them, and a value typed outside them stays on screen, uncommitted, while the field is invalid with the provider string `dateTooEarly` or `dateTooLate` naming the localized bound. A range whose end precedes its start is invalid the same way. The caller's `validate` runs on values within bounds. Each of the field's own issues carries its `validity` (UIC-FIELD-3.6): an unreadable text and an incomplete draft `badInput`, a value before `minValue` `rangeUnderflow`, after `maxValue` `rangeOverflow`, and an unavailable date `customError`.
 
 Implementation: `src/components/date-time-field/date-time-field.tsx`, `src/components/date-time-field/date-values.ts`, `src/core/strings.ts`
 Verification: `src/components/date-time-field/date-time-field.test.tsx`, `src/components/date-time-field/date-values.test.ts`, `e2e/date-time-field.spec.ts`

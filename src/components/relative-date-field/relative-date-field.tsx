@@ -185,14 +185,15 @@ function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
   const { locale } = useLocale();
   return (value: RelativeDateValue | null): FieldIssue | null => {
     if (value !== null && !isReadableRelativeValue(value, kind)) {
-      return { severity: 'error', message: strings.dateUnreadable };
+      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
     }
     const issue = findRelativeBoundIssue(value, bounds);
     if (!issue) return null;
     const limit = formatDay(issue.limit, locale) ?? issue.limit;
     const message =
       issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-    return { severity: 'error', message };
+    const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
+    return { severity: 'error', message, validity };
   };
 }
 

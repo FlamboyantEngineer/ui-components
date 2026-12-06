@@ -142,7 +142,7 @@ function useDateCheck(
   const { locale } = useLocale();
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
-      return { severity: 'error', message: strings.dateUnreadable };
+      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
     }
     const issue = findBoundIssue(value, mode, { ...props, ...options });
     if (issue) {
@@ -153,12 +153,13 @@ function useDateCheck(
       });
       const message =
         issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-      return { severity: 'error', message };
+      const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
+      return { severity: 'error', message, validity };
     }
     const isDateUnavailable = createDateUnavailableCheck(props);
     const { rangeAvailability } = props;
     if (isUnavailableValue(value, mode, { ...options, isDateUnavailable, rangeAvailability })) {
-      return { severity: 'error', message: strings.dateUnavailable };
+      return { severity: 'error', message: strings.dateUnavailable, validity: 'customError' };
     }
     return null;
   };

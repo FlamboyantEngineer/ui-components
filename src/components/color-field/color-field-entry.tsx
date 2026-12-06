@@ -58,7 +58,7 @@ function findDraftIssue(
       : null;
   }
   return storeColorText(draft, valueFormat) === null
-    ? { severity: 'error', message: strings.colorUnreadable }
+    ? { severity: 'error', message: strings.colorUnreadable, validity: 'badInput' }
     : null;
 }
 
