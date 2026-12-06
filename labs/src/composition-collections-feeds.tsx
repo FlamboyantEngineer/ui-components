@@ -43,7 +43,7 @@ export function ChangeCollectionRecipe() {
 export function NotificationCollectionRecipe() {
   const [items, setItems] = useState(['Review ready', 'Export finished']);
   return (
-    <ListView aria-label="Updates" selectionMode="single" renderEmptyState={() => 'No updates'}>
+    <ListView aria-label="Updates" selectionMode="single" emptyState={'No updates'}>
       {items.map((title) => (
         <ListViewItem
           key={title}

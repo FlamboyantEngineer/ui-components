@@ -138,7 +138,7 @@ export function FilterTree() {
         items={items}
         getTextValue={name}
         filterText={query}
-        emptyMessage="No places match"
+        emptyState="No places match"
       />
     </div>
   );

@@ -512,8 +512,8 @@ mountLab(
               aria-label={`${state} tree`}
               items={[]}
               getTextValue={name}
-              isPending={state === 'loading'}
-              emptyMessage="No files yet"
+              isLoading={state === 'loading'}
+              emptyState="No files yet"
             />
           )
         }

@@ -420,7 +420,7 @@ describe('Menu', () => {
         virtualized
         rowHeight={25}
         onLoadMore={onLoadMore}
-        isLoading={false}
+        isLoadingMore={false}
       />,
     );
     const rows = screen.getAllByRole('menuitem');
@@ -510,12 +510,19 @@ describe('Menu', () => {
     const reportInView = stubIntersections();
     const onLoadMore = vi.fn();
     const { rerender } = render(
-      <Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} isLoading={false} />,
+      <Menu
+        aria-label="Cities"
+        items={cityEntries}
+        onLoadMore={onLoadMore}
+        isLoadingMore={false}
+      />,
     );
     expect(document.querySelector('.ui-menu__load-more')).toBeNull();
     reportInView();
     expect(onLoadMore).toHaveBeenCalledTimes(1);
-    rerender(<Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} isLoading />);
+    rerender(
+      <Menu aria-label="Cities" items={cityEntries} onLoadMore={onLoadMore} isLoadingMore />,
+    );
     const row = document.querySelector('.ui-menu__load-more');
     expect(row).toHaveTextContent('Loading');
     expect(row?.querySelector('.ui-menu__load-more-spinner')).toHaveAttribute(
@@ -530,17 +537,12 @@ describe('Menu', () => {
   it('UIC-MENU-5.2 shows only the loading row while an empty menu loads', () => {
     stubIntersections();
     const { rerender } = render(
-      <Menu aria-label="Cities" items={[]} isLoading renderEmptyState={() => 'Nothing yet'} />,
+      <Menu aria-label="Cities" items={[]} isLoadingMore emptyState={'Nothing yet'} />,
     );
     expect(screen.getByRole('menu')).toHaveAttribute('data-empty', 'true');
     expect(screen.getByRole('menu')).toHaveTextContent(/^\s*Loading$/);
     rerender(
-      <Menu
-        aria-label="Cities"
-        items={[]}
-        isLoading={false}
-        renderEmptyState={() => 'Nothing yet'}
-      />,
+      <Menu aria-label="Cities" items={[]} isLoadingMore={false} emptyState={'Nothing yet'} />,
     );
     expect(screen.getByRole('menu')).toHaveTextContent('Nothing yet');
     vi.unstubAllGlobals();

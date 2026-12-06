@@ -492,9 +492,7 @@ function DayAndAgenda() {
           onViewChange={setView}
           agendaRange={agendaRange}
           agendaEmptyDays={showsEmptyDays ? 'show' : 'hide'}
-          renderEmptyState={() =>
-            `Nothing planned this ${agendaRange}. Pick another or add an event.`
-          }
+          emptyState={`Nothing planned this ${agendaRange}. Pick another or add an event.`}
           renderDay={renderWorkload}
           onEventAction={(key) => setLog(`Opened ${String(key)}`)}
           onEventChange={(next, previous) => {

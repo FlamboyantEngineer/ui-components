@@ -121,7 +121,7 @@ export interface StateMachineSequenceOptions {
   /** A hint on a transition label alone, which describes it while open. */
   getTransitionTooltip?: ((transition: StateMachineTransition) => ReactNode) | undefined;
   /** Content of the focusable note shown while there are no states. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
   /** The empty note's accessible name. Defaults to the provider's `stateMachineEmpty`. */
   emptyLabel?: string | undefined;
 }

@@ -27,7 +27,7 @@ Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/co
 
 ### UIC-COMPLETION-LIST-1.4 - Documentation, empty state and footer
 
-While the active item has `documentation`, the popover shall show it after the listbox in `ui-completion-list__documentation`, which describes the active option (`aria-describedby`). With no items, `renderEmptyState` draws what shows instead of the listbox, such as a busy line while a source looks options up or a note that nothing matches, in a status (`ui-completion-list__empty`) that takes the list's id; without it the list stays closed. `footer` renders after the options in `ui-completion-list__footer`, such as a match count and key hints.
+While the active item has `documentation`, the popover shall show it after the listbox in `ui-completion-list__documentation`, which describes the active option (`aria-describedby`). With no items, `emptyState` shows instead of the listbox, such as a busy line while a source looks options up or a note that nothing matches, in a status (`ui-completion-list__empty`) that takes the list's id; without it the list stays closed. `footer` renders after the options in `ui-completion-list__footer`, such as a match count and key hints.
 
 Implementation: `src/components/completion-list/completion-list.tsx`
 Verification: `src/components/completion-list/completion-list.test.tsx`, `e2e/completion-list.spec.ts`

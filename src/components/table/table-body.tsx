@@ -33,7 +33,7 @@ export interface TableBodyProps<T> {
   /** Asks for more rows when the end of the rows scrolls into view. */
   onLoadMore?: (() => void) | undefined;
   /** More rows are loading: a loading row follows the rows. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
   /** The loading row's text or content; the provider's `loading` string when omitted. */
   loadingMessage?: ReactNode;
 }
@@ -65,18 +65,18 @@ function TableStateRow<T>({ status, props }: { status: TableStatus; props: Table
 /** The loading row after the rows, which asks for more as it scrolls into view. */
 function TableLoader({
   onLoadMore,
-  isLoading,
+  isLoadingMore,
   loadingMessage,
-}: Pick<TableBodyProps<unknown>, 'onLoadMore' | 'isLoading' | 'loadingMessage'>) {
+}: Pick<TableBodyProps<unknown>, 'onLoadMore' | 'isLoadingMore' | 'loadingMessage'>) {
   const strings = useStrings();
   return (
     <TableLoadMoreItem
       className={hooks.slotClass('loader')}
       // React Aria calls it whenever the end is in view; a request already loading waits.
       onLoadMore={() => {
-        if (!isLoading) onLoadMore?.();
+        if (!isLoadingMore) onLoadMore?.();
       }}
-      isLoading={isLoading}
+      isLoading={isLoadingMore}
     >
       <EmptyState variant="loading" size="sm" description={loadingMessage ?? strings.loading} />
     </TableLoadMoreItem>
@@ -85,7 +85,7 @@ function TableLoader({
 
 /** The table body: one row per item with its child rows, or one full-width notice row. */
 export function TableBody<T extends TableRow>(props: TableBodyProps<T>) {
-  const { status, nodes, model, onLoadMore, isLoading, loadingMessage } = props;
+  const { status, nodes, model, onLoadMore, isLoadingMore, loadingMessage } = props;
   if (model.structure.columns.length === 0) {
     return <AriaTableBody {...hooks.slot('body')} />;
   }
@@ -101,8 +101,8 @@ export function TableBody<T extends TableRow>(props: TableBodyProps<T>) {
       <Collection items={nodes} dependencies={[model]}>
         {(node) => renderBodyNode(node, model)}
       </Collection>
-      {onLoadMore || isLoading ? (
-        <TableLoader {...{ onLoadMore, isLoading, loadingMessage }} />
+      {onLoadMore || isLoadingMore ? (
+        <TableLoader {...{ onLoadMore, isLoadingMore, loadingMessage }} />
       ) : null}
     </AriaTableBody>
   );

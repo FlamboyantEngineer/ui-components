@@ -39,6 +39,7 @@ import { toCollectionItemKey } from '../../utils/to-collection-key.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
 import { useCarriedScroll } from '../../utils/use-carried-scroll.js';
 import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
+import { useEmptyStateRender } from '../../utils/use-empty-state-render.js';
 import { useHeldSelection } from '../../utils/use-held-selection.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -104,9 +105,9 @@ export interface ListViewProps<T extends object>
   /** Asks for more rows when the end of the list scrolls into view. */
   onLoadMore?: (() => void) | undefined;
   /** More rows are loading: a loading row follows the rows. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
   /** Draws the list while it has no rows. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
 }
 
 export interface ListViewItemProps
@@ -193,10 +194,13 @@ function useListDragAndDrop(
 
 /** The rows: children, or the rows drawn from `items`, and the loading row when loading more. */
 function ListViewRows<T extends object>(
-  props: Pick<ListViewProps<T>, 'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoading'>,
+  props: Pick<
+    ListViewProps<T>,
+    'items' | 'children' | 'dependencies' | 'onLoadMore' | 'isLoadingMore'
+  >,
 ) {
   const strings = useStrings();
-  const { items, children, dependencies, onLoadMore, isLoading = false } = props;
+  const { items, children, dependencies, onLoadMore, isLoadingMore = false } = props;
   return (
     <>
       <Collection items={items} dependencies={dependencies}>
@@ -205,10 +209,10 @@ function ListViewRows<T extends object>(
       {onLoadMore ? (
         <GridListLoadMoreItem
           className={viewHooks.slotClass('loader')}
-          isLoading={isLoading}
+          isLoading={isLoadingMore}
           // React Aria calls it whenever the end is in view; a request already loading waits.
           onLoadMore={() => {
-            if (!isLoading) onLoadMore();
+            if (!isLoadingMore) onLoadMore();
           }}
         >
           <EmptyState variant="loading" size="sm" description={strings.loading} />
@@ -229,8 +233,8 @@ function ListViewElement<T extends object>({
   virtualized: virtualizedProp,
   rowHeight,
   onLoadMore,
-  isLoading,
-  renderEmptyState,
+  isLoadingMore,
+  emptyState,
   selectedKeys,
   defaultSelectedKeys,
   disabledKeys,
@@ -258,10 +262,7 @@ function ListViewElement<T extends object>({
   );
   const keptRef = useKeptCollectionAttributes<HTMLDivElement>(rest);
   const listRef = useMergedRefs(carriedRef, keptRef, ref);
-  const emptyState = useMemo(
-    () => renderEmptyState && (() => renderEmptyState()),
-    [renderEmptyState],
-  );
+  const renderEmpty = useEmptyStateRender(emptyState);
   const list = (
     <GridList
       key={String(drag.hasHooks)}
@@ -272,7 +273,7 @@ function ListViewElement<T extends object>({
       dragAndDropHooks={drag.dragAndDropHooks}
       // With handle drags only a press on a row's handle makes that row draggable.
       onPointerDownCapture={reorder?.dragTrigger === 'handle' ? armHandleDrag : undefined}
-      renderEmptyState={emptyState}
+      renderEmptyState={renderEmpty}
       {...viewHooks.root({
         className,
         props: rest,
@@ -285,7 +286,7 @@ function ListViewElement<T extends object>({
         },
       })}
     >
-      <ListViewRows {...{ items, children, dependencies, onLoadMore, isLoading }} />
+      <ListViewRows {...{ items, children, dependencies, onLoadMore, isLoadingMore }} />
     </GridList>
   );
   const height = rowHeight ?? defaultRowHeight;

@@ -320,7 +320,7 @@ describe('TagGroup', () => {
 
   it('UIC-TAG-GROUP-1.5 shows the empty state while it holds no tag', () => {
     const { container, rerender } = render(
-      <TagGroup<Fruit> aria-label="Basket" items={[]} renderEmptyState={() => 'Nothing picked'}>
+      <TagGroup<Fruit> aria-label="Basket" items={[]} emptyState={'Nothing picked'}>
         {(item) => <Tag id={item.id}>{item.name}</Tag>}
       </TagGroup>,
     );

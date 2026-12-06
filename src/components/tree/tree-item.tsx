@@ -148,14 +148,14 @@ function TreeLoaderRow<T>(props: { itemKey: Key; isPending: boolean; store: Tree
   );
 }
 
-/** The notice an empty tree shows: a loading notice while pending, else the caller's message. */
-export function TreeEmptyState(props: { isPending: boolean; emptyMessage: ReactNode }) {
+/** The notice an empty tree shows: a loading notice while loading, else the caller's message. */
+export function TreeEmptyState(props: { isLoading: boolean; emptyState: ReactNode }) {
   const strings = useStrings();
   return (
     <EmptyState
-      variant={props.isPending ? 'loading' : 'empty'}
+      variant={props.isLoading ? 'loading' : 'empty'}
       size="sm"
-      description={props.isPending ? strings.loading : props.emptyMessage}
+      description={props.isLoading ? strings.loading : props.emptyState}
       className={hooks.slotClass('empty')}
     />
   );

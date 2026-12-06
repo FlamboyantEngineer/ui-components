@@ -107,11 +107,11 @@ export function TransferPane({
         virtualized={virtualized}
         rowHeight={rowHeight}
         reorder={onReorder ? { onMove: onReorder } : undefined}
-        renderEmptyState={() => (
+        emptyState={
           <span {...hooks.slot('empty')}>
             {filterText.trim() ? strings.noResults : strings.noItems}
           </span>
-        )}
+        }
       >
         {(item) => (
           <ListViewItem

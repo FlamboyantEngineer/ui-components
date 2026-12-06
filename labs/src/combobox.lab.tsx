@@ -193,7 +193,7 @@ function Paged() {
       <Combobox
         aria-label="Paged city"
         items={manyCities.slice(0, count)}
-        isLoading={isLoading}
+        isLoadingMore={isLoading}
         onLoadMore={() => {
           if (isLoading || count >= 100) return;
           setIsLoading(true);
@@ -271,7 +271,7 @@ function RemoteSearch() {
         searchDelay={300}
         loadItems={loadItems}
         items={[{ id: 'recent', label: 'Recently used', options: cities.slice(0, 2) }]}
-        renderEmptyState={() => 'No city matches; try another region.'}
+        emptyState={'No city matches; try another region.'}
         listHeader={
           <SegmentedChoice
             aria-label="Regions"

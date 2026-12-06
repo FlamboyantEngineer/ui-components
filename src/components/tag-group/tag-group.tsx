@@ -42,7 +42,7 @@ export interface TagGroupProps<T extends object>
   /** The tone of every tag that sets none. Defaults to `neutral`. */
   tone?: Tone | undefined;
   /** Shown in the list while it holds no tag. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
 }
 
 // A tag's `id` is its collection key, which may also be a number.
@@ -77,7 +77,7 @@ export const TagGroup = memo(function TagGroup<T extends object>({
   items,
   size = 'md',
   tone = 'neutral',
-  renderEmptyState,
+  emptyState,
   className,
   selectedKeys,
   defaultSelectedKeys,
@@ -106,8 +106,8 @@ export const TagGroup = memo(function TagGroup<T extends object>({
             className={hooks.slotClass('list')}
             items={items}
             renderEmptyState={
-              renderEmptyState
-                ? () => <span {...hooks.slot('empty')}>{renderEmptyState()}</span>
+              emptyState !== undefined
+                ? () => <span {...hooks.slot('empty')}>{emptyState}</span>
                 : undefined
             }
           >

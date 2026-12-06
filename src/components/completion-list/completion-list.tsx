@@ -72,7 +72,7 @@ export interface CompletionListProps extends RefProps<HTMLElement>, BaseProps, A
   renderItem?:
     ((item: CompletionListItem, state: CompletionListItemState) => ReactNode) | undefined;
   /** Shown instead of the options while there are none, such as `No people found`. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
   /** A line after the options, such as a match count and key hints. */
   footer?: ReactNode;
 }
@@ -99,14 +99,11 @@ const hooks = completionListHooks;
 function useShownList({
   isOpen,
   items,
-  renderEmptyState,
+  emptyState,
   anchorRef,
   onShownChange,
 }: CompletionListProps) {
-  const isShown = useFrameFlag(
-    isOpen && (items.length > 0 || Boolean(renderEmptyState)),
-    anchorRef,
-  );
+  const isShown = useFrameFlag(isOpen && (items.length > 0 || emptyState !== undefined), anchorRef);
   const report = useLatest(onShownChange);
   useLayoutEffect(() => report.current?.(isShown), [report, isShown]);
   return isShown;
@@ -124,7 +121,7 @@ function toPopoverBounds({ shouldFlip = true, boundaryElement }: CompletionListP
  * `aria-activedescendant` and calls `onAction`.
  */
 export function CompletionList(props: CompletionListProps) {
-  const { onOpenChange, anchorRef, items, activeKey, renderEmptyState, footer } = props;
+  const { onOpenChange, anchorRef, items, activeKey, emptyState, footer } = props;
   const strings = useStrings();
   const zIndex = useLayerZIndex('dropdown');
   const generatedId = useId();
@@ -180,7 +177,7 @@ export function CompletionList(props: CompletionListProps) {
           </div>
         ) : (
           <div {...hooks.slot('empty')} id={listId} role="status">
-            {renderEmptyState?.()}
+            {emptyState}
           </div>
         )}
         {documentation ? (

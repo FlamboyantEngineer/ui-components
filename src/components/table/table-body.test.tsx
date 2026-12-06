@@ -39,7 +39,7 @@ const stateRow = (container: HTMLElement) =>
 describe('Table notices', { timeout: 15_000 }, () => {
   it('UIC-TABLE-6.1 UIC-TABLE-6.2 replaces stale rows with a spanning loading notice', () => {
     const { container } = renderCities({
-      isPending: true,
+      isLoading: true,
       loadingMessage: 'Fetching cities',
       selectionMode: 'multiple',
       renderRowActions: () => null,
@@ -55,7 +55,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
   });
 
   it('UIC-TABLE-6.2 reads the provider loading string by default', () => {
-    renderCities({ isPending: true });
+    renderCities({ isLoading: true });
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
   });
 
@@ -69,7 +69,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
         aria-label="Cities"
         rows={[]}
         columns={[{ id: 'name', header: 'Name' }]}
-        emptyMessage="No cities yet"
+        emptyState="No cities yet"
       />,
     );
     expect(screen.getByText('No cities yet')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
     const onRowAction = vi.fn();
     const onSelectionChange = vi.fn();
     const { container } = renderCities({
-      isPending: true,
+      isLoading: true,
       errorMessage: 'Cities are unavailable',
       onRetry,
       onRowAction,
@@ -134,7 +134,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
       columns: [],
       selectionMode: 'multiple',
       renderRowActions: () => null,
-      isPending: true,
+      isLoading: true,
     });
     expect(screen.getByRole('grid', { name: 'Cities' })).toBeInTheDocument();
     expect(screen.queryAllByRole('columnheader')).toHaveLength(0);
@@ -145,7 +145,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
   it('UIC-TABLE-12.2 asks for more rows at the end and shows a loading row meanwhile', () => {
     const intersections = recordIntersections();
     const onLoadMore = vi.fn();
-    const { container, rerender } = renderCities({ onLoadMore, isLoading: false });
+    const { container, rerender } = renderCities({ onLoadMore, isLoadingMore: false });
     expect(container.querySelector('.ui-table__loader')).toBeNull();
     act(() => intersections.reportInView(intersections.observed[0]));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
@@ -158,7 +158,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
           { id: 'country', header: 'Country' },
         ]}
         onLoadMore={onLoadMore}
-        isLoading
+        isLoadingMore
       />,
     );
     // React Aria reports the loader in view again while the request runs: nothing more is asked.
@@ -183,7 +183,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
       },
     );
     const { container, rerender } = renderCities({
-      isLoading: true,
+      isLoadingMore: true,
       loadingMessage: 'Loading matching cities…',
     });
     const loader = () => container.querySelector<HTMLElement>('.ui-table__loader');
@@ -197,7 +197,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
         aria-label="Cities"
         rows={[]}
         columns={[{ id: 'name', header: 'Name' }]}
-        isPending
+        isLoading
         loadingMessage="Loading matching cities…"
       />,
     );
@@ -208,7 +208,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
         aria-label="Cities"
         rows={cities}
         columns={[{ id: 'name', header: 'Name' }]}
-        isLoading
+        isLoadingMore
         loadingMessage={
           <>
             Loading <strong>more</strong> cities
@@ -225,7 +225,7 @@ describe('Table notices', { timeout: 15_000 }, () => {
         aria-label="Cities"
         rows={cities}
         columns={[{ id: 'name', header: 'Name' }]}
-        isLoading
+        isLoadingMore
       />,
     );
     expect(within(requireDefined(loader())).getByRole('status')).toHaveTextContent('Loading');

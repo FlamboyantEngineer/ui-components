@@ -128,7 +128,7 @@ export interface ComboboxOptions<M extends ComboboxSelectionMode>
   /** Shortest trimmed text that runs `loadItems`; 0 also searches the empty text. Defaults to 1. */
   minSearchLength?: number | undefined;
   /** Shown in the list in place of the provider's `noResults` while nothing is listed. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
   /** Controls drawn at the top of the list, above the options, such as filters. */
   listHeader?: ReactNode;
   /** Receives the text input element. */
@@ -144,14 +144,14 @@ export interface ComboboxCallerPaging {
   /** Called when the end of the list scrolls into view, to load more suggestions. */
   onLoadMore?: (() => void) | undefined;
   /** More suggestions are loading: the list ends with a loading row. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
 }
 
 export interface ComboboxManagedPaging {
   /** Searches as the reader types; `items` or `defaultItems` show while the text is too short. */
   loadItems?: ComboboxLoader | undefined;
   onLoadMore?: undefined;
-  isLoading?: undefined;
+  isLoadingMore?: undefined;
 }
 
 /** One choice by default, or multiple chips with `selectionMode="multiple"`. */
@@ -201,8 +201,8 @@ function omitModelProps<P extends ComboboxModelOptions & ComboboxListProps>(prop
     minSearchLength,
     searchDelay,
     onLoadMore,
-    isLoading,
-    renderEmptyState,
+    isLoadingMore,
+    emptyState,
     isOpen,
     defaultOpen,
     onOpenChange,

@@ -201,19 +201,19 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-1.4 shows loading and empty notices', () => {
-    const { container, rerender } = render(<Outline headings={[]} isPending />);
+    const { container, rerender } = render(<Outline headings={[]} isLoading />);
     const nav = screen.getByRole('navigation');
     expect(nav).toHaveAttribute('aria-busy', 'true');
-    expect(nav).toHaveAttribute('data-pending', 'true');
+    expect(nav).toHaveAttribute('data-loading', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     expect(container.querySelector('.ui-outline__empty')).toHaveClass('ui-empty-state');
     expectHooksMatchSpec(container, 'OUTLINE', { slots: ['empty'] });
-    rerender(<Outline headings={[]} emptyMessage="No headings yet." />);
+    rerender(<Outline headings={[]} emptyState="No headings yet." />);
     expect(nav).not.toHaveAttribute('aria-busy');
     expect(container.querySelector('.ui-outline__empty')).toHaveTextContent('No headings yet.');
     rerender(<Outline headings={[]} />);
     expect(container.querySelector('.ui-outline__empty')).toBeNull();
-    rerender(<Outline headings={headings} isPending emptyMessage="No headings yet." />);
+    rerender(<Outline headings={headings} isLoading emptyState="No headings yet." />);
     expect(container.querySelector('.ui-outline__empty')).toBeNull();
     expect(nav).toHaveAttribute('aria-busy', 'true');
   });

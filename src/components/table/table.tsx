@@ -110,9 +110,9 @@ export interface TableProps<T extends TableRow>
   /** Asks for more rows when the end of the rows scrolls into view. */
   onLoadMore?: (() => void) | undefined;
   /** More rows are loading: a loading row follows the rows. */
-  isLoading?: boolean | undefined;
+  isLoadingMore?: boolean | undefined;
   /** The rows are loading: a loading notice replaces them. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   /** The loading notice. Defaults to the provider's `loading` string. */
   loadingMessage?: ReactNode;
   /** Replaces the rows with an error notice; wins over loading. */
@@ -120,7 +120,7 @@ export interface TableProps<T extends TableRow>
   /** Adds a retry button to the error notice. */
   onRetry?: (() => CallbackResult) | undefined;
   /** The notice when there are no rows. Defaults to the provider's `noResults` string. */
-  emptyMessage?: ReactNode;
+  emptyState?: ReactNode;
   /** Caller `data-*` attributes per row, such as a change or status mark; hook values win. */
   getRowAttributes?: ((row: T) => TableRowAttributes) | undefined;
   /** Content of a trailing actions cell per row, such as icon buttons or a menu trigger. */

@@ -61,8 +61,8 @@ function splitTreeProps<T extends TreeItemData>({
   defaultExpandedKeys,
   onExpandedChange,
   persistKey,
-  isPending = false,
-  emptyMessage,
+  isLoading = false,
+  emptyState,
   size = 'sm',
   variant = 'default',
   wrap = false,
@@ -102,7 +102,7 @@ function splitTreeProps<T extends TreeItemData>({
     expandGlyph,
   };
   const expansion = { expandedKeys, defaultExpandedKeys, onExpandedChange, persistKey };
-  const state = { items, isPending, emptyMessage, reorder, onItemKeyDown, disabledKeys };
+  const state = { items, isLoading, emptyState, reorder, onItemKeyDown, disabledKeys };
   const selection = { selectionPropagation, selectedKeys, defaultSelectedKeys, onSelectionChange };
   const features = { checkboxSelection, selection, filterText, filter, onLoadChildren, getSection };
   const data = {
@@ -111,7 +111,7 @@ function splitTreeProps<T extends TreeItemData>({
     expandGlyph,
     ...toMarkData(marks),
     wrap,
-    pending: isPending,
+    loading: isLoading,
     virtualized,
     reordering: reorder !== undefined && !getSection,
     sectioned: getSection !== undefined,

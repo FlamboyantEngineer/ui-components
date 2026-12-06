@@ -19,7 +19,7 @@ const search = { isLoading: false, hasFailed: false, isTooShort: false, minSearc
 
 function Empty(props: Parameters<typeof usePickerEmptyContent>[0] & { fallback?: ReactNode }) {
   const { fallback, ...status } = props;
-  const render = usePickerEmptyContent(status, fallback ? () => fallback : undefined);
+  const render = usePickerEmptyContent(status, fallback);
   return <p>{render()}</p>;
 }
 

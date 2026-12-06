@@ -46,7 +46,7 @@ function PagedGrid() {
         <CardGrid
           aria-label="Dishes"
           items={items}
-          isLoading={isLoading}
+          isLoadingMore={isLoading}
           onLoadMore={
             hasMore
               ? () => {
@@ -55,9 +55,9 @@ function PagedGrid() {
                 }
               : undefined
           }
-          renderEmptyState={() => (
+          emptyState={
             <p data-lab-output="empty">No dish matches. Clear the filter to see the menu.</p>
-          )}
+          }
         >
           {(dish) => (
             <CardGridItem textValue={dish.name}>

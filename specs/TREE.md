@@ -118,14 +118,14 @@ Verification: `src/components/tree/tree.test.tsx`, `e2e/tree.spec.ts`
 
 ### UIC-TREE-4.1 - Loading
 
-`isPending` shall set `data-pending` on the tree, and `aria-busy="true"` while the tree shows items; an empty pending tree is not busy, so no busy ancestor holds back its loading status. A pending tree with no items shall show one loading row holding a small loading `EmptyState` (a polite status, also `ui-tree__empty`) that reads the provider's `loading` string.
+`isLoading` shall set `data-loading` on the tree, and `aria-busy="true"` while the tree shows items; an empty loading tree is not busy, so no busy ancestor holds back its loading status. A loading tree with no items shall show one loading row holding a small loading `EmptyState` (a polite status, also `ui-tree__empty`) that reads the provider's `loading` string.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`
 Verification: `src/components/tree/tree.test.tsx`
 
 ### UIC-TREE-4.2 - Empty
 
-A tree with no items that is not pending shall show `emptyMessage` in a small empty `EmptyState` (also `ui-tree__empty`), and nothing without it. React Aria publishes `data-empty` on the tree.
+A tree with no items that is not loading shall show `emptyState` in a small empty `EmptyState` (also `ui-tree__empty`), and nothing without it. React Aria publishes `data-empty` on the tree.
 
 Implementation: `src/components/tree/tree.tsx`, `src/components/tree/use-tree-model.ts`, `src/components/tree/tree-item.tsx`
 Verification: `src/components/tree/tree.test.tsx`
@@ -306,7 +306,7 @@ Verification: `src/components/tree/tree-reveal.test.tsx`, `e2e/tree-reveal.spec.
 | `data-reordering`         | state     | `true`                                      | The tree reorders its rows now (`reorder` is set).                             |
 | `data-sectioned`          | state     | `true`                                      | Top-level rows are grouped in category sections (`getSection` is set).         |
 | `data-invalid`            | state     | `true`                                      | The inline rename was refused (React Aria Input).                              |
-| `data-pending`            | state     | `true`                                      | Items are loading.                                                             |
+| `data-loading`            | state     | `true`                                      | Items are loading.                                                             |
 | `data-current`            | state     | `true`                                      | The current row.                                                               |
 | `data-new`                | state     | `true`                                      | A row the owner marks as new.                                                  |
 | `data-indeterminate`      | state     | `true`                                      | A row that is not selected while some of its descendants are.                  |

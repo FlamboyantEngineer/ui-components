@@ -52,7 +52,7 @@ export interface CommandPaletteProps
   extends
     RefProps<HTMLDivElement>,
     OpenStateProps,
-    Pick<MenuProps, 'children' | 'onAction' | 'isLoading' | 'renderEmptyState'>,
+    Pick<MenuProps, 'children' | 'onAction' | 'isLoadingMore' | 'emptyState'>,
     BaseProps {
   /**
    * The commands as data, used when there are no `children`: menu entries whose commands may carry
@@ -146,7 +146,7 @@ function CommandPaletteDialog({
   filter,
   shortcut,
   placeholder,
-  renderEmptyState,
+  emptyState,
   isOpen,
   close,
   items,
@@ -206,7 +206,7 @@ function CommandPaletteDialog({
             <CommandList
               menu={menu}
               pages={pages}
-              renderEmptyState={renderEmptyState}
+              emptyState={emptyState}
               isVirtualized={isVirtualized}
             />
           </MenuContext>
@@ -220,12 +220,12 @@ function CommandPaletteDialog({
 function CommandList({
   menu,
   pages,
-  renderEmptyState,
+  emptyState,
   isVirtualized,
 }: {
-  menu: Omit<MenuProps, 'items' | 'onAction' | 'renderEmptyState'>;
+  menu: Omit<MenuProps, 'items' | 'onAction' | 'emptyState'>;
   pages: ReturnType<typeof useCommandPages>;
-  renderEmptyState: CommandPaletteProps['renderEmptyState'];
+  emptyState: CommandPaletteProps['emptyState'];
   isVirtualized: boolean;
 }) {
   const strings = useStrings();
@@ -236,9 +236,11 @@ function CommandList({
       items={pages.menuItems}
       onAction={pages.onAction}
       highlightMatches
-      renderEmptyState={() => (
-        <span {...hooks.slot('empty')}>{renderEmptyState?.() ?? strings.noResults}</span>
-      )}
+      emptyState={
+        <span {...hooks.slot('empty')}>
+          {emptyState === undefined ? strings.noResults : emptyState}
+        </span>
+      }
     />
   );
   return (

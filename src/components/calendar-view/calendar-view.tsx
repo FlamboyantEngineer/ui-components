@@ -151,7 +151,7 @@ export interface CalendarViewProps extends BaseProps, RefProps<HTMLDivElement> {
    */
   agendaEmptyDays?: 'hide' | 'show' | undefined;
   /** Draws the agenda while its period holds no event. Defaults to the provider's `noEvents` string. */
-  renderEmptyState?: (() => ReactNode) | undefined;
+  emptyState?: ReactNode;
   /** The clock that decides today. Defaults to the provider's, else the current time. */
   getNow?: (() => Date) | undefined;
 }
@@ -279,7 +279,7 @@ export function CalendarView({
   renderDay,
   agendaRange = 'week',
   agendaEmptyDays = 'hide',
-  renderEmptyState,
+  emptyState,
   getNow,
   className,
   ...rest
@@ -308,7 +308,7 @@ export function CalendarView({
       <CalendarContent
         {...{ events, mode, views: allowed, focused, today, maxEvents, onEventAction, renderDay }}
         {...{ onEventChange, canChangeEvent, eventMenu, eventMenuIcons }}
-        {...{ onEventMenuAction, eventDragMode, agendaEmptyDays, renderEmptyState }}
+        {...{ onEventMenuAction, eventDragMode, agendaEmptyDays, emptyState }}
         period={toPeriod(mode, agendaRange)}
         minEventMinutes={minEventMinutes}
         timeZone={zone}
@@ -338,7 +338,7 @@ type CalendarEventOptions = Pick<
   | 'onEventMenuAction'
   | 'eventMenuIcons'
   | 'canChangeEvent'
-  | 'renderEmptyState'
+  | 'emptyState'
 >;
 
 /** The toolbar and the grid of a calendar whose focused day is known. */
@@ -410,7 +410,7 @@ function CalendarContent(
           {...shared}
           days={days}
           emptyDays={props.agendaEmptyDays}
-          renderEmptyState={props.renderEmptyState}
+          emptyState={props.emptyState}
         />
       ) : null}
     </>

@@ -51,7 +51,7 @@ function PagedNotes() {
         <ListView
           aria-label="Notes"
           items={notes.slice(0, loaded)}
-          isLoading={isLoading}
+          isLoadingMore={isLoading}
           onLoadMore={
             hasMore
               ? () => {
@@ -60,7 +60,7 @@ function PagedNotes() {
                 }
               : undefined
           }
-          renderEmptyState={() => <p data-lab-output="empty">No notes yet. Fetch them.</p>}
+          emptyState={<p data-lab-output="empty">No notes yet. Fetch them.</p>}
         >
           {(note) => <ListViewItem title={note.name} />}
         </ListView>

@@ -561,10 +561,10 @@ describe('Tree', () => {
   });
 
   it('UIC-TREE-4.1 shows a loading row while an empty tree is pending', () => {
-    const { container, rerender } = render(<FoodTree items={[]} isPending />);
+    const { container, rerender } = render(<FoodTree items={[]} isLoading />);
     const tree = screen.getByRole('treegrid');
     expect(tree).not.toHaveAttribute('aria-busy');
-    expect(tree).toHaveAttribute('data-pending', 'true');
+    expect(tree).toHaveAttribute('data-loading', 'true');
     expect(container.querySelector('[aria-busy="true"] [role="status"]')).toBeNull();
     const empty = container.querySelector('.ui-tree__empty');
     expect(empty).toHaveClass('ui-empty-state');
@@ -573,7 +573,7 @@ describe('Tree', () => {
     expect(empty).toHaveTextContent('Loading');
     expectHooksMatchSpec(container, 'TREE', { slots: ['empty'] });
 
-    rerender(<FoodTree isPending />);
+    rerender(<FoodTree isLoading />);
     expect(screen.getByRole('treegrid')).toHaveAttribute('aria-busy', 'true');
     expect(container.querySelector('.ui-tree__empty')).toBeNull();
     rerender(<FoodTree />);
@@ -584,7 +584,7 @@ describe('Tree', () => {
     const { container, rerender } = render(<FoodTree items={[]} />);
     expect(screen.getByRole('treegrid')).toHaveAttribute('data-empty', 'true');
     expect(container.querySelector('.ui-tree__empty')).toBeNull();
-    rerender(<FoodTree items={[]} emptyMessage="Nothing here" />);
+    rerender(<FoodTree items={[]} emptyState="Nothing here" />);
     const empty = container.querySelector('.ui-tree__empty');
     expect(empty).toHaveTextContent('Nothing here');
     expect(empty).toHaveAttribute('data-variant', 'empty');

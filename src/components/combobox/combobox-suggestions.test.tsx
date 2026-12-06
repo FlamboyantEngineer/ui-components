@@ -354,7 +354,12 @@ describe('Combobox suggestions', () => {
     const onLoadMore = vi.fn();
     function Paged({ isLoading, items }: { isLoading: boolean; items: ComboboxOption[] }) {
       return (
-        <Combobox aria-label="City" items={items} onLoadMore={onLoadMore} isLoading={isLoading} />
+        <Combobox
+          aria-label="City"
+          items={items}
+          onLoadMore={onLoadMore}
+          isLoadingMore={isLoading}
+        />
       );
     }
     const page = [{ id: 'oslo', label: 'Oslo' }];

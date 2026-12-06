@@ -61,12 +61,12 @@ export interface TableGrid<T> {
 
 type StatusProps = Pick<
   TableProps<TableRow>,
-  'errorMessage' | 'isPending' | 'loadingMessage' | 'emptyMessage'
+  'errorMessage' | 'isLoading' | 'loadingMessage' | 'emptyState'
 >;
 
 function resolveStatus(props: StatusProps, isEmpty: boolean): TableStatus | null {
   if (props.errorMessage !== undefined && props.errorMessage !== null) return 'error';
-  if (props.isPending) return 'loading';
+  if (props.isLoading) return 'loading';
   return isEmpty ? 'empty' : null;
 }
 
@@ -74,7 +74,7 @@ function useStatusMessage(props: StatusProps, status: TableStatus | null): React
   const strings = useStrings();
   if (status === 'error') return props.errorMessage;
   if (status === 'loading') return props.loadingMessage ?? strings.loading;
-  return props.emptyMessage ?? strings.noResults;
+  return props.emptyState ?? strings.noResults;
 }
 
 /** The data column holding expand buttons: the caller's, if drawn, else the first drawn column. */
@@ -188,7 +188,7 @@ function createBody<T extends TableRow>(
     ...parts,
     onRetry: options.onRetry,
     onLoadMore: options.onLoadMore,
-    isLoading: options.isLoading,
+    isLoadingMore: options.isLoadingMore,
     loadingMessage: options.loadingMessage,
   };
 }

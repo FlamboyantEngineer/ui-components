@@ -147,7 +147,7 @@ export function SequenceHostExamples() {
           `${transition.label ?? ''}: ${String(transition.from)} to ${String(transition.to)}`
         }
         emptyLabel="Workflow states"
-        renderEmptyState={() => 'Right-click to add states to the workflow.'}
+        emptyState={'Right-click to add states to the workflow.'}
       />
       <ContextMenu controller={menu}>
         <Menu items={menuItems} onAction={(key) => record(`menu action ${String(key)}`)} />
@@ -171,7 +171,7 @@ export function SequenceHostExamples() {
         aria-label="Read-only empty sequence"
         states={[]}
         transitions={[]}
-        renderEmptyState={() => 'No states yet.'}
+        emptyState={'No states yet.'}
       />
     </div>
   );

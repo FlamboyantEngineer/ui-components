@@ -99,13 +99,13 @@ export function RelationColumnView<T extends { id: Key }>({
           if (key !== undefined) context.onSelect(column, key);
         }}
         onAction={isSide ? context.onAction : undefined}
-        renderEmptyState={() => (
+        emptyState={
           <EmptyState
             className={hooks.slotClass('empty')}
             size="sm"
             description={direction === 'upstream' ? strings.noUpstream : strings.noDownstream}
           />
-        )}
+        }
       >
         {(item) => {
           const further = isSide ? context.getRelated(item, direction).length : 0;

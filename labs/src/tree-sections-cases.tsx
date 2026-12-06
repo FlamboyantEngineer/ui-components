@@ -73,7 +73,7 @@ export function SectionsTree() {
         getTextValue={name}
         getSection={getSection}
         filterText={query}
-        emptyMessage="No shelves match"
+        emptyState="No shelves match"
         selectionMode="multiple"
         selectedKeys={selected}
         onSelectionChange={setSelected}

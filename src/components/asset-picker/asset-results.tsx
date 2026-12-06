@@ -46,10 +46,8 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
           if (item) onChoose(item);
         }}
         onLoadMore={search.hasMore ? search.loadMore : undefined}
-        isLoading={search.isLoadingMore}
-        renderEmptyState={() => (
-          <EmptyState variant={variant} size="sm" description={description} />
-        )}
+        isLoadingMore={search.isLoadingMore}
+        emptyState={<EmptyState variant={variant} size="sm" description={description} />}
       >
         {(item) => (
           <CardGridItem id={item.id} textValue={item.name} {...hooks.slot('item')}>

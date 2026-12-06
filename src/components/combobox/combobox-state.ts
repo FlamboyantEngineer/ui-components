@@ -48,8 +48,8 @@ export interface ComboboxModelOptions extends InputTextOptions {
   isDisabled?: boolean | undefined;
   isReadOnly?: boolean | undefined;
   onLoadMore?: (() => void) | undefined;
-  isLoading?: boolean | undefined;
-  renderEmptyState?: (() => ReactNode) | undefined;
+  isLoadingMore?: boolean | undefined;
+  emptyState?: ReactNode;
 }
 
 /**
@@ -123,7 +123,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   useCloseWhenLocked(open, isLocked, () => setOpenFor(false, 'lock'));
   const input = useInputText(options, reasons.readInput);
   const search = useComboboxSearch({ ...options, isOpen, text: input.query });
-  const renderEmpty = usePickerEmptyContent(search, options.renderEmptyState);
+  const renderEmpty = usePickerEmptyContent(search, options.emptyState);
   const source = options.items ?? options.defaultItems;
   // A generator yields only once, so each source is read once and every projection shares the copy.
   const given = useMemo(() => Array.from(source ?? []), [source]);
@@ -147,7 +147,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
     /** The suggestions are the caller's filtered list or a search's results, never filtered here. */
     isControlled: Boolean(search ?? options.items),
     isPending: Boolean(options.isPending || search?.isLoading),
-    loading: search ? more : { onLoadMore: options.onLoadMore, isLoading: options.isLoading },
+    loading: search ? more : { onLoadMore: options.onLoadMore, isLoading: options.isLoadingMore },
     renderEmpty,
   };
 }
