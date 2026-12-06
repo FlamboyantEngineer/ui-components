@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { clamp } from '../../utils/clamp.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { createWheelStepCounter, isZoomWheel } from '../../utils/use-wheel-steps.js';
+import { toWheelPixels } from '../../utils/wheel-scroll.js';
 import type { NumericViewport } from './chart-viewport.js';
 
 export function plotFraction(element: HTMLElement, clientX: number, view: NumericViewport) {
@@ -40,7 +42,7 @@ export function usePlotPointer(view: NumericViewport, zoomAt: PlotZoomAt | undef
     if (!element || !owner) return;
     const update = (event: MouseEvent | KeyboardEvent) => {
       if (event.shiftKey) setHint('select');
-      else if (event.ctrlKey) setHint((old) => (old === 'zoom-out' ? old : 'zoom-in'));
+      else if (isZoomWheel(event)) setHint((old) => (old === 'zoom-out' ? old : 'zoom-in'));
       else setHint(undefined);
     };
     const clear = () => setHint(undefined);
@@ -59,10 +61,15 @@ export function usePlotPointer(view: NumericViewport, zoomAt: PlotZoomAt | undef
       unwatch();
       clear();
     };
+    // A trackpad pinch sends many small Ctrl+wheel deltas: they add up to steps, one per notch.
+    const count = createWheelStepCounter();
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey || !event.deltaY) return;
+      if (!isZoomWheel(event) || !event.deltaY) return;
       event.preventDefault();
-      const zoomIn = event.deltaY < 0;
+      const pixels = toWheelPixels(event, { width: element.clientWidth, height: 400 });
+      const direction = count(pixels.y);
+      if (direction === null) return;
+      const zoomIn = direction === 1;
       // A trackpad pinch may synthesize Ctrl+wheel without a physical Control key.
       setHint((old) =>
         old === 'zoom-in' || old === 'zoom-out' ? (zoomIn ? 'zoom-in' : 'zoom-out') : old,

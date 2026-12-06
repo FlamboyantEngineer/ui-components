@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { clamp } from '../../utils/clamp.js';
 import { toLocalPoint } from '../../utils/element-scale.js';
@@ -25,6 +25,10 @@ interface DiagramViewportOptions {
 export interface DiagramViewportState {
   viewport: DiagramViewport;
   setViewport: (viewport: DiagramViewport) => void;
+  /** Pans by screen pixels from the last requested view, which may not have rendered yet. */
+  panBy: (delta: DiagramPoint) => void;
+  /** Multiplies the last requested zoom by `factor` around a point of the viewport element. */
+  zoomBy: (factor: number, at: DiagramPoint) => void;
   /** Zooms to `zoom` percent around a point of the viewport element, by default its centre. */
   zoomTo: (zoom: number, at?: DiagramPoint) => void;
   /** Zooms to the next zoom level up (`1`) or down (`-1`). */
@@ -69,21 +73,44 @@ function useWheel(element: HTMLElement | null, state: DiagramViewportState): voi
     // scrolling or zooming.
     const onWheel = (event: WheelEvent) => {
       if (event.defaultPrevented) return;
-      const { viewport, setViewport, zoomTo, size } = latest.current;
+      const { panBy, zoomBy, size } = latest.current;
       const step = toWheelPixels(event, size ?? { width: 0, height: 0 });
       const isZoom = event.ctrlKey || event.metaKey;
       if (!isZoom && findWheelScroller(event.target, element, step)) return;
       event.preventDefault();
       if (isZoom) {
         const at = toLocalPoint(element, { x: event.clientX, y: event.clientY });
-        zoomTo(viewport.zoom * 2 ** (-step.y * wheelZoomRate), at);
+        zoomBy(2 ** (-step.y * wheelZoomRate), at);
         return;
       }
-      setViewport({ ...viewport, x: viewport.x - step.x, y: viewport.y - step.y });
+      panBy({ x: -step.x, y: -step.y });
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
   }, [element, latest]);
+}
+
+/**
+ * The viewport, controlled or not, and the last one requested: gestures that arrive before React
+ * renders build on the request, not on the view still shown. Each render starts from the shown view,
+ * so a request the caller declined is dropped.
+ */
+function useRequestedViewport(options: DiagramViewportOptions) {
+  const [viewport, setShown] = useControllableState(
+    options.viewport,
+    options.defaultViewport ?? startViewport,
+    options.onViewportChange,
+  );
+  const last = useRef(viewport);
+  useLayoutEffect(() => {
+    last.current = viewport;
+  });
+  const requested = useCallback(() => last.current, []);
+  const setViewport = (next: DiagramViewport) => {
+    last.current = next;
+    setShown(next);
+  };
+  return { viewport, requested, setViewport };
 }
 
 /**
@@ -93,16 +120,17 @@ function useWheel(element: HTMLElement | null, state: DiagramViewportState): voi
 export function useDiagramViewport(options: DiagramViewportOptions): DiagramViewportState {
   const { element, bounds } = options;
   const isGiven = options.viewport !== undefined || options.defaultViewport !== undefined;
-  const [viewport, setViewport] = useControllableState(
-    options.viewport,
-    options.defaultViewport ?? startViewport,
-    options.onViewportChange,
-  );
+  const { viewport, requested, setViewport } = useRequestedViewport(options);
   const size = useElementSize(element, { box: 'client' });
   const zoomTo = (zoom: number, at?: DiagramPoint) => {
     const point = at ?? { x: (size?.width ?? 0) / 2, y: (size?.height ?? 0) / 2 };
     const next = clamp(zoom, diagramZoomRange[0], diagramZoomRange[1]);
-    setViewport(zoomDiagramViewport(viewport, { zoom: next, at: point }));
+    setViewport(zoomDiagramViewport(requested(), { zoom: next, at: point }));
+  };
+  const zoomBy = (factor: number, at: DiagramPoint) => zoomTo(requested().zoom * factor, at);
+  const panBy = (delta: DiagramPoint) => {
+    const from = requested();
+    setViewport({ ...from, x: from.x + delta.x, y: from.y + delta.y });
   };
   const fit = () => {
     if (!size || !bounds) return;
@@ -135,7 +163,7 @@ export function useDiagramViewport(options: DiagramViewportOptions): DiagramView
     const level = findNextZoomLevel(defaultZoomLevels, viewport.zoom, direction);
     if (level !== undefined) zoomTo(level);
   };
-  const state = { viewport, setViewport, zoomTo, stepZoom, fit, reveal, size };
+  const state = { viewport, setViewport, panBy, zoomBy, zoomTo, stepZoom, fit, reveal, size };
   useWheel(element, state);
   const fitted = useRef(isGiven);
   const latestFit = useLatest(fit);

@@ -261,3 +261,22 @@ it('UIC-PDF-VIEWER-5.10 distinguishes unavailable text and extraction failure fr
     expect(screen.getByRole('status', { name: 'Text state' })).toHaveTextContent('error'),
   );
 });
+
+const textState = () => screen.getByRole('status', { name: 'Text state' });
+
+it('UIC-PDF-VIEWER-5.10 asks again for the text of a page that failed once a new query is typed', async () => {
+  const engine = createEngine();
+  const page = await engine.pdf.getPage(1);
+  page.getTextContent.mockRejectedValueOnce(new Error('Dropped request'));
+  const props = {
+    searchQuery: 'pear',
+    renderSearch: (search: PdfSearchControls) => <ResultControls search={search} />,
+  };
+  const view = renderViewer(props, engine);
+  await waitFor(() => expect(textState()).toHaveTextContent('error'));
+  expect(screen.getByRole('button', { name: 'Page 2: Pear' })).toBeInTheDocument();
+
+  view.update({ ...props, searchQuery: 'pea' });
+  await waitFor(() => expect(textState()).toHaveTextContent('ready'));
+  expect(screen.getByRole('button', { name: 'Page 1: pea' })).toBeInTheDocument();
+});

@@ -22,6 +22,7 @@ import {
 } from './pdf-viewer-cases.js';
 import { FailingPage } from './pdf-viewer-failure-cases.js';
 import { ReadingNotes } from './pdf-viewer-reading-cases.js';
+import { CallerZoom } from './pdf-viewer-zoom-cases.js';
 
 const notAPdf = new TextEncoder().encode('This file is not a PDF.');
 
@@ -118,7 +119,7 @@ function Reader() {
           loadEngine={loadEngine}
           workerSrc={workerSrc}
           documentOptions={documentOptions}
-          onZoomChange={setZoom}
+          onZoomChange={(_, percent) => setZoom(percent)}
           onCommandError={(command) => setFailedCommand(command)}
           actions={
             <Button size="sm" variant="ghost" onPress={() => setShares((count) => count + 1)}>
@@ -296,6 +297,12 @@ mountLab(
       description="The caller reads the last page's text before it renders, drops a pin where the reader clicks a page, keeps the finished selection to note it, and shows the page and offset at the top of the view. Opening the other copy closes the first document's handle."
     >
       <ReadingNotes />
+    </LabSection>
+    <LabSection
+      title="Caller-owned zoom"
+      description="The caller holds the zoom: its buttons set 50%, the page width or the whole page, and the viewer's own zoom controls, keys and wheel report the requested zoom and its percent back into the same state, so a fit mode round-trips."
+    >
+      <CallerZoom />
     </LabSection>
     <LabSection
       title="A page that fails to draw"

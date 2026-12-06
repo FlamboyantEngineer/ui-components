@@ -2,7 +2,8 @@
 // summary shown or kept for assistive technology, the legend shown or not, and the hidden series
 // held by the host. Beside them, each chart's own options: a bar chart's value and axis writers,
 // tooltip, currency and series hidden at first, opening on its table; a heatmap's bounds, levels,
-// cell size and number format; a scatter chart's height and axis bounds; and a legend that hides a
+// cell size, number format and value writer; a scatter chart's height, axis ranges, writers and
+// tooltip; a donut chart's value writer and tooltip; and a legend that hides a
 // series at first.
 
 import { useState } from 'react';
@@ -153,7 +154,7 @@ export function ChartOptionsCases() {
       </LabSection>
       <LabSection
         title="Each chart's own options"
-        description="A bar chart in euros with its own value and axis writers and tooltip, opening on its table with South hidden; a heatmap with bounds, three levels, larger cells and a percent format; a scatter chart with fixed bounds and height; a legend hiding a series at first; and a host's chart frame opening on its table."
+        description="A bar chart in euros with its own value and axis writers and tooltip, opening on its table with South hidden; a heatmap with bounds, three levels, larger cells, a percent format and its own value writer and tooltip; a scatter chart with fixed axis ranges, height, axis and value writers and a tooltip; a donut chart opening on its table with its own value writer and tooltip; a legend hiding a series at first; and a host's chart frame opening on its table."
       >
         <div data-lab-demo="bar-formats">
           <BarChart
@@ -181,6 +182,12 @@ export function ChartOptionsCases() {
             levels={3}
             cellSize={18}
             formatOptions={{ style: 'percent' }}
+            formatValue={({ value }) => `${String(Math.round(value * 100))}% full`}
+            renderTooltip={({ at, value }) => (
+              <strong>
+                {at} · {value}
+              </strong>
+            )}
             showLegend={false}
             defaultView="chart"
           />
@@ -190,10 +197,30 @@ export function ChartOptionsCases() {
             label="Size and sales, fixed axes"
             series={spread}
             height={160}
-            minX={0}
-            maxX={10}
-            minY={0}
-            maxY={12}
+            xRange={[0, 10]}
+            yRange={[0, 12]}
+            formatAxisValue={(value, axis) =>
+              axis === 'x' ? `${String(value)} m²` : String(value)
+            }
+            formatValue={({ value }) => `${String(value)} k€`}
+            renderTooltip={({ datum, value, at }) => (
+              <strong>
+                {datum.seriesLabel} · {at} · {value}
+              </strong>
+            )}
+          />
+        </div>
+        <div data-lab-demo="donut-formats">
+          <DonutChart
+            label="Share by region"
+            segments={share}
+            formatValue={({ seriesLabel, value }) => `${seriesLabel}: ${String(value)} units`}
+            renderTooltip={({ datum, value }) => (
+              <strong>
+                {datum.seriesLabel} · {value}
+              </strong>
+            )}
+            defaultView="table"
           />
         </div>
         <div data-lab-demo="legend-default">

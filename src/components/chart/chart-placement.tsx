@@ -12,7 +12,7 @@ import type { ChartReferenceLine } from './chart-references.js';
 import type { NumericViewport } from './chart-viewport.js';
 import { cursorSnapRadius, readCursorSample, snapCursorX } from './cursor-sampling.js';
 import type { DrawnChannel } from './linked-model.js';
-import type { useChartCursors } from './use-chart-cursors.js';
+import { cursorKey, cursorLabel, type useChartCursors } from './use-chart-cursors.js';
 import type { useChartDifferentials } from './use-chart-differentials.js';
 import type { useReadingSelection } from './use-reading-selection.js';
 
@@ -40,16 +40,16 @@ export function getChartMarks(
   placement: ChartPlacement,
   lanes: readonly DrawnChannel[],
 ): MovableMark[] {
-  const { cursorList, moveCursor, deleteCursor, markers, setMarker, removeMarker } = placement;
+  const { cursors, moveCursor, deleteCursor, markers, setMarker, removeMarker } = placement;
   return [
-    ...cursorList.map((c) => ({
-      id: 'cursor:' + c.name,
-      label: c.label ?? c.name,
-      x: c.x,
+    ...cursors.map((c) => ({
+      id: cursorKey(c.id),
+      label: cursorLabel(c),
+      x: c.value,
       kind: 'cursor' as const,
-      move: (x: number) => moveCursor(c.name, snapCursorX(lanes, x)),
-      rename: c.isPermanent ? undefined : (label: string) => placement.renameCursor(c.name, label),
-      remove: c.isPermanent ? undefined : () => deleteCursor(c.name),
+      move: (x: number) => moveCursor(c.id, snapCursorX(lanes, x)),
+      rename: c.isPermanent ? undefined : (label: string) => placement.renameCursor(c.id, label),
+      remove: c.isPermanent ? undefined : () => deleteCursor(c.id),
     })),
     ...markers.map((m) => ({
       id: toKeyIdentity(m.id),
@@ -113,6 +113,9 @@ export function markPercent(axis: LinearScale, value: number) {
 }
 
 /** The readings at a mark, named by channel when one plot draws several. */
+/** The cursors the difference row measures between, highlighted with it. */
+const pairKeys = new Set([cursorKey('A'), cursorKey('B')]);
+
 function describeReadings(lanes: readonly DrawnChannel[], x: number) {
   return lanes.flatMap((lane) => {
     const sample = readCursorSample(lane, x);
@@ -176,7 +179,7 @@ export function MovableChartMarks({
                 dragging: draggedMark === m.id,
                 highlighted:
                   selection.current === m.id ||
-                  (selection.current === 'delta' && (m.id === 'cursor:A' || m.id === 'cursor:B')),
+                  (selection.current === 'delta' && pairKeys.has(m.id)),
                 'mark-id': m.id,
                 coordinate: m.x,
                 tone: m.tone,

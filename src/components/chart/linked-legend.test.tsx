@@ -116,7 +116,10 @@ it('UIC-CHART-15.2 keeps one current row for a cursor shared by channels and a n
     <LinkedLineChart
       label="Capture"
       channels={[channel('v', 'Voltage'), channel('i', 'Current')]}
-      defaultCursors={[0.3, 1.7]}
+      defaultCursors={[
+        { id: 'A', value: 0.3 },
+        { id: 'B', value: 1.7 },
+      ]}
     />,
   );
   const current = within(screen.getByRole('region', { name: 'Current' }));
@@ -216,7 +219,7 @@ it('UIC-CHART-15.2 selects a movable marker from its value cell without selectin
     <LinkedLineChart
       label="Capture"
       channels={[channel('v', 'Voltage')]}
-      defaultCursorList={[{ name: 'C', x: 1 }]}
+      defaultCursors={[{ id: 'C', value: 1 }]}
       defaultMarkers={[{ id: 'C', label: 'Probe', value: 1 }]}
     />,
   );

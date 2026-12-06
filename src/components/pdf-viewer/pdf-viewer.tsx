@@ -59,12 +59,17 @@ export interface PdfViewerProps<
   documentOptions?: PdfDocumentOptions | undefined;
   /** Names the document; the toolbar is named after it. Defaults to the provider's `document` string. */
   'aria-label'?: string | undefined;
-  /** The zoom the viewer opens at. Defaults to `page-width`. */
+  /** The zoom, a percentage or a fit mode (controlled). */
+  zoom?: PdfZoom | undefined;
+  /** The zoom the viewer opens at (uncontrolled). Defaults to `page-width`. */
   defaultZoom?: PdfZoom | undefined;
   /** Positive, strictly increasing zoom percentages; invalid ladders use 25–1000% in 25% steps. */
   zoomLevels?: readonly number[] | undefined;
-  /** Called with the applied zoom in percent whenever it changes. */
-  onZoomChange?: ((percent: number) => void) | undefined;
+  /**
+   * Called with the requested zoom and the percent it applies whenever either changes: a request,
+   * or a fit mode following the viewer's size.
+   */
+  onZoomChange?: ((zoom: PdfZoom, percent: number) => void) | undefined;
   /** Controls placed at the end of the toolbar, after the viewer's own. */
   actions?: ReactNode;
   /** Controls placed at the start of the toolbar, before the viewer's own. */

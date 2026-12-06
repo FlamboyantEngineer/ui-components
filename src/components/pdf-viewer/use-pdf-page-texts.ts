@@ -8,33 +8,54 @@ import { type LoadedPdf, pdfRequestLimit } from './use-pdf-document.js';
 type TextDocument = Pick<LoadedPdf, 'pages' | 'getTextContent'>;
 interface ExtractedTexts {
   loaded: TextDocument;
-  texts: PdfPageText[];
-  hasError: boolean;
+  texts: readonly PdfPageText[];
+  /** The pages whose text request failed, asked for again on the next query. */
+  failed: readonly number[];
+  /** The query the last extraction ran for. */
+  query: string;
 }
 const emptyText: PdfPageText = { text: '', starts: [], lengths: [] };
 
-/** Extracts once per document, retaining partial results and failure provenance. */
-export function usePdfPageTexts(loaded: TextDocument | null, isNeeded: boolean) {
+/** Which pages an extraction still needs: every page at first, then only the ones that failed. */
+function pagesToExtract(loaded: TextDocument, query: string, result: ExtractedTexts | null) {
+  if (!result) return Array.from(loaded.pages, (_, index) => index);
+  return result.failed.length > 0 && result.query !== query ? result.failed : [];
+}
+
+/**
+ * Extracts once per document, keeping partial results and the pages that failed. Each new query
+ * asks again for the failed pages only, keeping the matches found meanwhile.
+ */
+export function usePdfPageTexts(loaded: TextDocument | null, query: string) {
   const [extracted, setExtracted] = useState<ExtractedTexts | null>(null);
   const result = extracted?.loaded === loaded ? extracted : null;
   useEffect(() => {
-    if (!loaded || !isNeeded || result) return undefined;
+    if (!loaded || !query) return undefined;
+    const indexes = pagesToExtract(loaded, query, result);
+    if (indexes.length === 0) return undefined;
     let isCancelled = false;
-    let hasError = false;
+    const failed: number[] = [];
     void mapBounded(
-      loaded.pages.length,
-      (pageIndex) =>
-        loaded.getTextContent(pageIndex).then(createPageText, () => {
-          hasError = true;
+      indexes.length,
+      (at) => {
+        const pageIndex = indexes[at] ?? 0;
+        return loaded.getTextContent(pageIndex).then(createPageText, () => {
+          failed.push(pageIndex);
           return emptyText;
-        }),
+        });
+      },
       { limit: pdfRequestLimit, isCancelled: () => isCancelled },
-    ).then((texts) => {
-      if (!isCancelled) setExtracted({ loaded, texts, hasError });
+    ).then((found) => {
+      if (isCancelled) return;
+      const texts = result ? [...result.texts] : Array.from(loaded.pages, () => emptyText);
+      indexes.forEach((pageIndex, at) => {
+        texts[pageIndex] = found[at] ?? emptyText;
+      });
+      setExtracted({ loaded, texts, failed: failed.sort((a, b) => a - b), query });
     });
     return () => {
       isCancelled = true;
     };
-  }, [loaded, isNeeded, result]);
+  }, [loaded, query, result]);
   return result;
 }

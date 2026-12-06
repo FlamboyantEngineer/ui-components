@@ -673,3 +673,23 @@ describe('DiagramCanvas', () => {
     });
   });
 });
+
+it('UIC-DIAGRAM-CANVAS-3.1 pans by every wheel event handled before the view renders', () => {
+  const onViewportChange = vi.fn();
+  const { container } = render(
+    <DiagramCanvas
+      nodes={pipeNodes}
+      edges={pipeEdges}
+      defaultViewport={{ x: 0, y: 0, zoom: 100 }}
+      onViewportChange={onViewportChange}
+    />,
+  );
+  const viewport = viewportOf(container);
+  // eslint-disable-next-line testing-library/no-unnecessary-act -- one act batches both wheels before React renders
+  act(() => {
+    fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
+    fireEvent.wheel(viewport, { deltaX: 5, deltaY: 20 });
+  });
+  expect(onViewportChange).toHaveBeenLastCalledWith({ x: -10, y: -40, zoom: 100 });
+  expect(contentOf(container).style.transform).toBe('translate(-10px, -40px) scale(1)');
+});

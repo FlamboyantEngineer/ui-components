@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { LineChart, type LineChartSeries } from './line-chart.js';
@@ -358,4 +358,19 @@ it('UIC-CHART-2.4 positions the legend and restores a line above overlapping ser
   expect(lines().map((line) => line.getAttribute('data-series'))).toEqual(['1', '0']);
   await user.keyboard('{ArrowRight}');
   expect(lines().map((line) => line.getAttribute('data-series'))).toEqual(['0', '1']);
+});
+
+it('UIC-CHART-4.4 writes no other value again while the pointer moves across points', async () => {
+  const user = userEvent.setup();
+  const formatValue = vi.fn((datum: { value: number }) => `${datum.value} items`);
+  render(<LineChart label="Defects" series={defects} timeZone="UTC" formatValue={formatValue} />);
+  const [first, second] = screen.getAllByRole('img');
+  formatValue.mockClear();
+  await user.hover(requireDefined(first));
+  await user.hover(requireDefined(second));
+  await user.unhover(requireDefined(second));
+  // Only the tooltip writes the hovered value; the points' names were written once.
+  expect(formatValue.mock.calls.map(([datum]) => datum.value)).toEqual([8, 5]);
+  expect(second).toHaveAccessibleName('Open, Mar 9, 2026: 5 items');
+  expect(second).not.toHaveAttribute('data-active');
 });
