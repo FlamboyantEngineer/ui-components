@@ -539,6 +539,22 @@ describe('RichTextEditor', () => {
     ]);
   });
 
+  it('UIC-RICH-TEXT-EDITOR-3.2 keeps the marks and inline nodes inside text a shortcut wraps', async () => {
+    const { user, value } = renderEditor();
+    await user.click(getContent());
+    await user.keyboard('*see {Control>}b{/Control}code{Control>}b{/Control} here*');
+    expect(value()?.content?.[0]?.content).toEqual([
+      { type: 'text', text: 'see ', marks: [{ type: 'italic' }] },
+      { type: 'text', text: 'code', marks: [{ type: 'bold' }, { type: 'italic' }] },
+      { type: 'text', text: ' here', marks: [{ type: 'italic' }] },
+    ]);
+    await user.keyboard('{Enter}~~one{Shift>}{Enter}{/Shift}two~~');
+    const struck = value()?.content?.[1]?.content;
+    expect(struck?.map((node) => node.type)).toEqual(['text', 'hardBreak', 'text']);
+    expect(struck?.map((node) => node.text)).toEqual(['one', undefined, 'two']);
+    expect(struck?.[2]?.marks).toEqual([{ type: 'strike' }]);
+  });
+
   it('UIC-RICH-TEXT-EDITOR-3.2 starts a numbered list at a typed number of up to nine digits', async () => {
     const { user, value } = renderEditor();
     await user.click(getContent());

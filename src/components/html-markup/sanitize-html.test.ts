@@ -153,8 +153,18 @@ describe('sanitizeHtml', () => {
       clean(
         '<p onclick="x()" ONMOUSEOVER="x()" style="color:red" class="ui-button note ui-x" id="a" data-user="7" aria-label="n" lang="fr" title="T">t</p>',
       ),
-    ).toBe('<p class="note" data-user="7" lang="fr" title="T">t</p>');
+    ).toBe('<p class="note" lang="fr" title="T">t</p>');
+    expect(clean('<span data-key="row-2" data-trigger data-sheet-scroll>x</span>')).toBe(
+      '<span>x</span>',
+    );
     expect(clean('<span class="ui-link">t</span>')).toBe('<span>t</span>');
+    const people = {
+      ...defaultHtmlPolicy,
+      attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
+    };
+    expect(
+      serialize(sanitizeHtml('<span data-person="ana" data-key="k">@Ana</span>', people)),
+    ).toBe('<span data-person="ana">@Ana</span>');
     expect(clean('<table><td colspan="2" rowspan="3">x</td></table>')).toBe(
       '<table><tbody><tr><td colspan="2" rowspan="3">x</td></tr></tbody></table>',
     );

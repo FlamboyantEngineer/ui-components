@@ -43,6 +43,12 @@ const unsafe = [
   '<section class="ui-button">Unknown elements and hook classes are unwrapped.</section>',
 ].join('');
 
+/** The default policy with the mention attribute the reply carries. */
+const mentionPolicy: HtmlPolicy = {
+  ...defaultHtmlPolicy,
+  attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
+};
+
 const reply =
   '<p>Thanks <span data-person="ana">@Ana</span> and <span data-person="ben">@Ben</span>, the crates are ready.</p>';
 
@@ -123,10 +129,11 @@ mountLab(
     </LabSection>
     <LabSection
       title="Element overrides"
-      description="renderElement draws each mention span as a Badge."
+      description="The policy keeps data-person, which the default drops; renderElement draws each mention span as a Badge."
     >
       <HtmlMarkup
         markup={reply}
+        policy={mentionPolicy}
         data-lab-overrides
         renderElement={(element, children) =>
           element.attributes['data-person'] ? <Badge tone="info">{children}</Badge> : undefined
