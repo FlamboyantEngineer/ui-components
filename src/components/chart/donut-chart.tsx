@@ -1,16 +1,17 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
+import { type ChartDatum, type ChartFormatProps, toDatum } from './chart-format.js';
 import { chartHooks, donutChartHooks } from './chart-hooks.js';
 import { type ChartHiddenKeysProps, ChartLegend, useHiddenKeys } from './chart-legend.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type DonutGeometry, resolveDonutGeometry } from './donut-geometry.js';
 import { type DonutFormats, toDonutTable } from './donut-table.js';
 
@@ -27,6 +28,7 @@ export interface DonutChartProps
     ChartViewProps,
     Pick<ChartProps, 'legendPlacement'>,
     ChartHiddenKeysProps,
+    Pick<ChartFormatProps<Key>, 'formatValue' | 'renderTooltip'>,
     RefProps<HTMLDivElement> {
   /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
   label?: ReactNode;
@@ -48,21 +50,74 @@ export interface DonutChartProps
 
 const shareFormat: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 
+/** A segment's datum: the segment is its series, and `at` is the segment's id. */
+function toSegmentDatum(
+  segments: readonly DonutChartSegment[],
+  slice: { series: number; value: number },
+): ChartDatum<Key> {
+  const segment = requireDefined(segments[slice.series]);
+  return toDatum(segments, { series: slice.series, at: segment.id, value: slice.value });
+}
+
+/** Each slice's element, named by its segment, value and share. */
+function toSliceShapes(
+  slices: DonutGeometry['slices'],
+  options: {
+    segments: readonly DonutChartSegment[];
+    strings: ReturnType<typeof useStrings>;
+    formats: DonutFormats;
+    writeValue: (series: number, value: number) => string;
+  },
+): ChartMarkShape[] {
+  const { segments, strings, formats, writeValue } = options;
+  return slices.map((slice) => {
+    const segment = requireDefined(segments[slice.series]);
+    return {
+      key: slice.key,
+      element: 'path',
+      hooks: (isActive) =>
+        donutChartHooks.slot('slice', {
+          series: slice.series,
+          tone: segment.tone,
+          active: isActive,
+        }),
+      label: strings.donutSegment(
+        segment.label,
+        writeValue(slice.series, slice.value),
+        formats.share.format(slice.share),
+      ),
+      geometry: { d: slice.path },
+    };
+  });
+}
+
 /** The slices around the total, each slice a focusable value with a tooltip. */
 function DonutPlot({
   geometry,
   diameter,
   segments,
   formats,
+  writeValue,
+  renderTooltip,
 }: {
   geometry: DonutGeometry;
   diameter: number;
   segments: readonly DonutChartSegment[];
   formats: DonutFormats;
+  writeValue: (series: number, value: number) => string;
+  renderTooltip: DonutChartProps['renderTooltip'];
 }) {
   const strings = useStrings();
   const { slices, total } = geometry;
-  const points = useChartPoints(slices.map(({ key, index }) => ({ key, index, series: 0 })));
+  const values = useMemo(
+    () => slices.map(({ key, index }) => ({ key, index, series: 0 })),
+    [slices],
+  );
+  const points = useChartPoints(values);
+  const shapes = useMemo(
+    () => toSliceShapes(slices, { segments, strings, formats, writeValue }),
+    [slices, segments, strings, formats, writeValue],
+  );
   const active = slices.find((slice) => slice.key === points.activeKey);
   const centre = diameter / 2;
   return (
@@ -76,33 +131,21 @@ function DonutPlot({
         tone: active ? requireDefined(segments[active.series]).tone : undefined,
         value: active
           ? strings.donutValue(
-              formats.value.format(active.value),
+              writeValue(active.series, active.value),
               formats.share.format(active.share),
             )
           : '',
+        content:
+          active && renderTooltip
+            ? renderTooltip({
+                datum: toSegmentDatum(segments, active),
+                value: writeValue(active.series, active.value),
+                at: requireDefined(segments[active.series]).label,
+              })
+            : null,
       }}
     >
-      {slices.map((slice) => {
-        const segment = requireDefined(segments[slice.series]);
-        return (
-          <path
-            key={slice.key}
-            {...donutChartHooks.slot('slice', {
-              series: slice.series,
-              tone: segment.tone,
-              active: slice.key === points.activeKey,
-            })}
-            {...points.getPointProps({ key: slice.key, index: slice.index, series: 0 })}
-            role="img"
-            aria-label={strings.donutSegment(
-              segment.label,
-              formats.value.format(slice.value),
-              formats.share.format(slice.share),
-            )}
-            d={slice.path}
-          />
-        );
-      })}
+      <ChartMarks shapes={shapes} points={points} />
       <text
         {...donutChartHooks.slot('total')}
         x={centre}
@@ -127,6 +170,8 @@ export function DonutChart({
   segments,
   diameter = 160,
   formatOptions,
+  formatValue,
+  renderTooltip,
   categoryLabel,
   summary,
   showSummary,
@@ -142,6 +187,10 @@ export function DonutChart({
     value: useNumberFormatter(formatOptions),
     share: useNumberFormatter(shareFormat),
   };
+  const writeValue = (series: number, value: number) =>
+    formatValue
+      ? formatValue(toSegmentDatum(segments, { series, value }))
+      : formats.value.format(value);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const geometry = resolveDonutGeometry({
     values: segments
@@ -170,6 +219,7 @@ export function DonutChart({
       showSummary={showSummary}
       table={toDonutTable(segments, {
         formats,
+        writeValue,
         headings: [categoryLabel ?? strings.chartCategory, strings.chartAmount, strings.chartShare],
       })}
       legend={
@@ -179,7 +229,14 @@ export function DonutChart({
       }
     >
       {largest ? (
-        <DonutPlot geometry={geometry} diameter={diameter} segments={segments} formats={formats} />
+        <DonutPlot
+          geometry={geometry}
+          diameter={diameter}
+          segments={segments}
+          formats={formats}
+          writeValue={writeValue}
+          renderTooltip={renderTooltip}
+        />
       ) : (
         <p {...chartHooks.slot('empty')}>{strings.noData}</p>
       )}

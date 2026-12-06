@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -433,4 +434,25 @@ describe('TransferList', () => {
       }
     },
   );
+
+  it('UIC-TRANSFER-LIST-1.5 virtualizes a side of more than 100 items by itself', () => {
+    stubElementSize(300, 200);
+    const many = Array.from({ length: 150 }, (_, index) => ({ id: index, label: `Item ${index}` }));
+    const view = (virtualized?: boolean) => (
+      <TransferList
+        aria-label="Many"
+        items={many}
+        defaultValue={[0, 1]}
+        rowHeight={40}
+        virtualized={virtualized}
+      />
+    );
+    const { container, rerender } = render(view());
+    expect(container.firstElementChild).toHaveAttribute('data-virtualized', 'true');
+    expect(within(side('Available')).getAllByRole('row').length).toBeLessThan(40);
+    expect(within(side('Chosen')).getAllByRole('row')).toHaveLength(2);
+    rerender(view(false));
+    expect(container.firstElementChild).not.toHaveAttribute('data-virtualized');
+    expect(within(side('Available')).getAllByRole('row')).toHaveLength(148);
+  });
 });

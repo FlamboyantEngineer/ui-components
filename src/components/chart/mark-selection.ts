@@ -6,11 +6,11 @@ import { differentialKey, type LinkedChartDifferential } from './chart-different
 import type { ChartReferenceLine } from './chart-references.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import { pointKey } from './linked-points.js';
-import type { LinkedChartCursor } from './use-chart-cursors.js';
+import { cursorKey, type LinkedChartCursor } from './use-chart-cursors.js';
 
 /** A movable or annotated mark the reader selected on a plot or in the readings. */
 export type LinkedChartMark =
-  | { type: 'cursor'; name: string }
+  | { type: 'cursor'; id: Key }
   | { type: 'marker'; id: Key }
   | { type: 'differential'; id: Key }
   | { type: 'point'; channelId: Key; id: Key };
@@ -24,8 +24,8 @@ interface MarkSources {
 
 /** The mark behind a selection key; readout rows such as differences and results have none. */
 export function findSelectedMark(key: string, sources: MarkSources): LinkedChartMark | undefined {
-  const cursor = sources.cursors.find((c) => 'cursor:' + c.name === key);
-  if (cursor) return { type: 'cursor', name: cursor.name };
+  const cursor = sources.cursors.find((c) => cursorKey(c.id) === key);
+  if (cursor) return { type: 'cursor', id: cursor.id };
   const marker = sources.markers.find((m) => toKeyIdentity(m.id) === key);
   if (marker) return { type: 'marker', id: marker.id };
   const pair = sources.differentials.find((d) => differentialKey(d.id) === key);

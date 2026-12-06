@@ -4,6 +4,7 @@ import {
   fitColumns,
   normalizeDashboardLayout,
   placeDashboardItem,
+  placeDashboardTiles,
   reflowDashboardLayout,
 } from './dashboard-layout.js';
 
@@ -88,5 +89,21 @@ describe('dashboard layouts', () => {
     expect(fitColumns(600, 100, 0)).toBe(6);
     expect(fitColumns(599, 100, 0)).toBe(5);
     expect(fitColumns(40, 100, 12)).toBe(1);
+  });
+
+  it('UIC-DASHBOARD-GRID-1.2 places exactly the named tiles, new ones below the others', () => {
+    const stored = [
+      { id: 'a', x: 0, y: 0, w: 2, h: 2 },
+      { id: 'gone', x: 2, y: 0, w: 2, h: 3 },
+    ];
+    const placed = placeDashboardTiles(stored, ['a', 'new', 'plain'], {
+      columns: 4,
+      fallback: [{ id: 'new', x: 1, y: 0, w: 3, h: 1 }],
+    });
+    expect(at(normalizeDashboardLayout(placed, 4))).toEqual([
+      ['a', 0, 0, 2, 2],
+      ['new', 1, 4, 3, 1],
+      ['plain', 0, 2, 4, 2],
+    ]);
   });
 });

@@ -254,7 +254,7 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
     expect(onCellsChange).not.toHaveBeenCalled();
   });
 
-  it('UIC-TABLE-11.2 reports the untouched value of a boolean, date or empty cell as it is', async () => {
+  it('UIC-TABLE-11.2 reports nothing for an untouched boolean, date or empty cell', async () => {
     interface Kept {
       id: string;
       name: string;
@@ -288,23 +288,67 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
     await user.dblClick(valueCell('Yes'));
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('true');
     await user.keyboard('{Enter}');
-    expect(onCellsChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: true })]);
+    expect(screen.queryByRole('textbox', { name: 'Value' })).not.toBeInTheDocument();
+    expect(valueCell('Yes')).toHaveFocus();
     await user.dblClick(valueCell('No'));
     await user.click(document.body);
-    expect(onCellsChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: false })]);
     await user.dblClick(valueCell('Day'));
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue(picked.toISOString());
     await user.keyboard('{Enter}');
-    expect(onCellsChange.mock.lastCall?.[0][0].value).toBe(picked);
     await user.dblClick(valueCell('None'));
     await user.keyboard('{Enter}');
-    expect(onCellsChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: null })]);
+    expect(onCellsChange).not.toHaveBeenCalled();
+    await user.dblClick(valueCell('Day'));
+    await user.keyboard('{Control>}a{/Control}2026-10-01T12:00:00.000Z{Enter}');
+    expect(onCellsChange).not.toHaveBeenCalled();
     await user.dblClick(valueCell('Yes'));
     await user.keyboard('{Control>}a{/Control}maybe{Enter}');
     expect(onCellsChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: 'maybe' })]);
     await user.dblClick(valueCell('No'));
     await user.keyboard('x{Escape}');
-    expect(onCellsChange).toHaveBeenCalledTimes(5);
+    expect(onCellsChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("UIC-TABLE-11.3 checks a custom editor's value with validateValue and keeps the editor open", async () => {
+    const user = userEvent.setup();
+    const onCellsChange = vi.fn();
+    const messages: (string | null)[] = [];
+    render(
+      <Table
+        aria-label="Fruit"
+        rows={fruit}
+        columns={[
+          { id: 'name', header: 'Name' },
+          {
+            id: 'color',
+            header: 'Color',
+            allowsEditing: true,
+            validateValue: (value) => (value === 'Blue' ? 'No blue fruit' : null),
+            renderEditor: (_row, editor) => (
+              <span>
+                <button type="button" onClick={() => messages.push(editor.commit('Blue'))}>
+                  Blue
+                </button>
+                <button type="button" onClick={() => messages.push(editor.commit('Gold'))}>
+                  Gold
+                </button>
+              </span>
+            ),
+          },
+        ]}
+        onCellsChange={onCellsChange}
+      />,
+    );
+    await user.dblClick(cell('Red'));
+    await user.click(screen.getByRole('button', { name: 'Blue' }));
+    expect(messages).toEqual(['No blue fruit']);
+    expect(onCellsChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Gold' }));
+    expect(messages).toEqual(['No blue fruit', null]);
+    expect(onCellsChange).toHaveBeenCalledWith([
+      { row: fruit[0], columnId: 'color', value: 'Gold' },
+    ]);
+    expect(screen.queryByRole('button', { name: 'Gold' })).not.toBeInTheDocument();
   });
 
   it('UIC-TABLE-11.5 closes an editor whose row leaves the table, focusing the grid', async () => {

@@ -5,7 +5,6 @@ import type { Key } from '../../core/props.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import {
-  getVisibleTreeRows,
   resolveTreeDrop,
   resolveTreeDropMany,
   resolveTreeKeyboardMove,
@@ -13,6 +12,7 @@ import {
   type TreeMove,
   type TreeMoveRow,
 } from '../../utils/tree-reorder.js';
+import { getVisibleTreeRows } from '../../utils/tree-visible-rows.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   type CollectionDragAndDropOptions,
@@ -108,6 +108,7 @@ function useMoveRows<T extends TreeItemData>(source: TreeReorderSource<T>) {
             expandedKeys,
             getChildren,
             isMovable: (item) => !disabled.has(item.id) && (canMove?.(item) ?? true),
+            isDisabled: (item) => disabled.has(item.id),
           })
         : [],
     [hasReorder, canMove, items, expandedKeys, getChildren, disabled],

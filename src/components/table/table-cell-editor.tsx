@@ -146,7 +146,11 @@ export function TableCellEditorView<T extends TableRow>({
   const editor: TableCellEditor = {
     value,
     label,
-    commit: (next) => editing.commit(toEdit(next)),
+    commit: (next) => {
+      const message = column.validateValue?.(next, row) ?? null;
+      if (message === null) editing.commit(toEdit(next));
+      return message;
+    },
     cancel: editing.cancel,
   };
   if (column.renderEditor) {

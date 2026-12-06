@@ -99,9 +99,9 @@ export const microseconds = (x: number) => (x * 1e6).toFixed(3) + ' µs';
 export const overlayRange = [0, span] as const;
 
 export const initialCursors: readonly LinkedChartCursor[] = [
-  { name: 'start', label: 'Start', x: onset, isPermanent: true },
-  { name: 'A', x: 20e-6 },
-  { name: 'B', x: 45e-6 },
+  { id: 'start', label: 'Start', value: onset, isPermanent: true },
+  { id: 'A', value: 20e-6 },
+  { id: 'B', value: 45e-6 },
 ];
 
 /** A row of the host's own readings table. */
@@ -161,22 +161,22 @@ const peakLimits = new Map<string, { low: number; high: number }>([
 
 function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartCursor): OverlayRow {
   const values = channels.flatMap((c) => {
-    const sample = sampleLinkedChannel(c, cursor.x);
+    const sample = sampleLinkedChannel(c, cursor.value);
     return sample?.y === null || sample?.y === undefined ? [] : [{ channel: c, y: sample.y }];
   });
   return {
-    id: 'cursor:' + cursor.name,
-    label: cursor.label ?? cursor.name,
+    id: 'cursor:' + String(cursor.id),
+    label: cursor.label ?? String(cursor.id),
     byChannel: new Map(
       values.map(({ channel, y }) => [
         channel.id,
-        { value: reading(y, channel.id), at: microseconds(cursor.x) },
+        { value: reading(y, channel.id), at: microseconds(cursor.value) },
       ]),
     ),
     highlights: values.map(({ channel, y }) => ({
       type: 'sample',
       channelId: channel.id,
-      x: cursor.x,
+      x: cursor.value,
       y,
     })),
   };
@@ -264,7 +264,7 @@ export function overlayRows(
   channels: readonly LinkedChartChannel[],
   cursors: readonly LinkedChartCursor[],
 ): OverlayRow[] {
-  const start = cursors.find((c) => c.name === 'start')?.x ?? 0;
+  const start = cursors.find((c) => c.id === 'start')?.value ?? 0;
   return [
     ...cursors.map((cursor) => cursorRow(channels, cursor)),
     ...peakRows(channels, start),

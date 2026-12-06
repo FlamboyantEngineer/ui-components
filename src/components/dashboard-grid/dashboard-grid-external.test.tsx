@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
@@ -239,5 +239,42 @@ describe('DashboardGrid layout changes during a gesture', () => {
     await dragDown(user, 'Move');
     await user.pointer({ keys: '[/MouseLeft]' });
     expect(onLayoutChange).toHaveBeenCalledExactlyOnceWith([{ ...tileA, y: 1 }, tileC]);
+  });
+
+  it('UIC-DASHBOARD-GRID-1.2 shows the named tiles of a stored layout and removes them through the host', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage({
+      saved: JSON.stringify([tileA, { ...tileC, id: 'gone' }]),
+    });
+    const onItemsChange = vi.fn();
+    const saved = (items: readonly string[]) => (
+      <UiProvider storage={storage}>
+        <DashboardGrid
+          aria-label="Saved"
+          items={items}
+          onItemsChange={onItemsChange}
+          defaultLayout={start}
+          persistKey="saved"
+          tileMenu={['remove']}
+          isEditing
+        >
+          {(item) => <DashboardTile label={`Tile ${item.id}`}>{item.id}</DashboardTile>}
+        </DashboardGrid>
+      </UiProvider>
+    );
+    const { rerender } = render(saved(['a', 'c']));
+    expect(screen.getAllByRole('group', { name: /^Tile/ }).map((tile) => tile.ariaLabel)).toEqual([
+      'Tile a',
+      'Tile c',
+    ]);
+    // The tile new to the stored layout takes its default size below the stored tiles.
+    expect(screen.getByRole('group', { name: 'Tile c' })).toHaveStyle({ gridRow: '2 / span 1' });
+    fireEvent.contextMenu(screen.getByRole('group', { name: 'Tile a' }));
+    const menu = await screen.findByRole('menu', { name: 'Tile a actions' });
+    await user.click(within(menu).getByRole('menuitem', { name: 'Remove Tile a' }));
+    expect(onItemsChange).toHaveBeenCalledExactlyOnceWith(['c']);
+    rerender(saved(['c']));
+    expect(screen.queryByRole('group', { name: 'Tile a' })).not.toBeInTheDocument();
+    expect(JSON.parse(storage.getItem('saved') ?? '[]')).toEqual([{ ...tileC, y: 1 }]);
   });
 });

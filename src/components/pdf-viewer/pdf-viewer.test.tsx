@@ -188,11 +188,34 @@ describe('PdfViewer', () => {
     const onZoomChange = vi.fn();
     const { container } = await renderReady({ defaultZoom: 137.4, onZoomChange });
     expect(container.querySelector('.ui-zoom-control__value')).toHaveTextContent('137%');
-    expect(onZoomChange).toHaveBeenLastCalledWith(137.4);
+    expect(onZoomChange).toHaveBeenLastCalledWith(137.4, 137.4);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(150);
+    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
     await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    expect(onZoomChange).toHaveBeenLastCalledWith(125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
+  });
+
+  it('UIC-PDF-VIEWER-3.1 follows the caller zoom and reports a fit mode with its percent', async () => {
+    const onZoomChange = vi.fn();
+    const view = await renderReady({ zoom: 100, onZoomChange });
+    const value = () => view.container.querySelector('.ui-zoom-control__value');
+    expect(value()).toHaveTextContent('100%');
+    await userEvent.click(screen.getByRole('button', { name: 'Fit whole page' }));
+    expect(onZoomChange).toHaveBeenLastCalledWith('page-fit', expect.any(Number));
+    // The caller has not taken the request, so the viewer keeps its zoom.
+    expect(value()).toHaveTextContent('100%');
+    expect(screen.getByRole('button', { name: 'Fit whole page' })).not.toHaveAttribute(
+      'aria-pressed',
+    );
+
+    view.update({ zoom: 'page-fit', onZoomChange });
+    expect(screen.getByRole('button', { name: 'Fit whole page' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    view.update({ zoom: 150, onZoomChange });
+    expect(value()).toHaveTextContent('150%');
+    expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
   });
 
   it('UIC-PDF-VIEWER-3.2 presses the fit mode that applies', async () => {
@@ -212,16 +235,16 @@ describe('PdfViewer', () => {
     await renderReady({ defaultZoom: 100, onZoomChange });
     const scroller = screen.getByRole('document');
     expect(fireEvent.wheel(scroller, { deltaY: -40 })).toBe(true);
-    expect(onZoomChange).toHaveBeenLastCalledWith(100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
     // A trackpad pinch's small deltas add up to whole steps, one grid level each.
     for (let event = 0; event < 12; event += 1) {
       expect(fireEvent.wheel(scroller, { deltaY: -1.5, ctrlKey: true })).toBe(false);
     }
-    expect(onZoomChange).toHaveBeenLastCalledWith(100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
     fireEvent.wheel(scroller, { deltaY: -40, ctrlKey: true });
-    expect(onZoomChange).toHaveBeenLastCalledWith(125);
+    expect(onZoomChange).toHaveBeenLastCalledWith(125, 125);
     fireEvent.wheel(scroller, { deltaY: 100, metaKey: true });
-    expect(onZoomChange).toHaveBeenLastCalledWith(100);
+    expect(onZoomChange).toHaveBeenLastCalledWith(100, 100);
   });
 
   it('UIC-PDF-VIEWER-4.1 UIC-PDF-VIEWER-4.2 shows the page and goes to other pages', async () => {

@@ -5,10 +5,10 @@ import { measureScale } from '../../utils/element-scale.js';
 import { isElement } from '../../utils/is-element.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import {
+  type ItemDays,
   type ReadItem,
   resolveDragChange,
   type TimelineDragEdge,
-  type TimelineItemChange,
 } from './timeline-geometry.js';
 
 interface TimelineDragOptions {
@@ -18,11 +18,13 @@ interface TimelineDragOptions {
   dayWidth: number;
   /** The axis runs right to left, so a drag to the left moves later. */
   isRtl: boolean;
-  isEditable: boolean;
+  /** Whether a drag may move the item, and whether it may resize a bar from its handles. */
+  canMove: boolean;
+  canResize: boolean;
   /** The change a drag in progress shows, or `null` when it ends. */
-  onDraft: (change: TimelineItemChange | null) => void;
+  onDraft: (change: ItemDays | null) => void;
   /** The change a finished drag asks for. */
-  onCommit: (change: TimelineItemChange) => void;
+  onCommit: (change: ItemDays) => void;
 }
 
 interface Drag {
@@ -32,7 +34,9 @@ interface Drag {
   edge: TimelineDragEdge;
   origin: ReadItem;
   days: number;
-  change: TimelineItemChange | null;
+  /** Whether the pointer has travelled past the threshold, so the press is a drag. */
+  hasMoved: boolean;
+  change: ItemDays | null;
 }
 
 /** Pointer travel, in pixels, past which a press becomes a drag and does not select. */
@@ -44,29 +48,26 @@ function readEdge(target: EventTarget, kind: ReadItem['kind']): TimelineDragEdge
   return edge === 'start' || edge === 'end' ? edge : 'move';
 }
 
-function resolveDraft({ origin, edge, days }: Drag): TimelineItemChange | null {
+/** Whether what the press grabbed may be dragged: the body moves, a handle resizes. */
+function canDrag(
+  edge: TimelineDragEdge,
+  options: Pick<TimelineDragOptions, 'canMove' | 'canResize'>,
+) {
+  return edge === 'move' ? options.canMove : options.canResize;
+}
+
+function resolveDraft({ origin, edge, days }: Drag): ItemDays | null {
   const next = resolveDragChange(origin, edge, days);
   return next.start === origin.start && next.end === origin.end ? null : next;
 }
 
 /**
- * Moves an item, or one end of a bar, by whole days under a captured pointer. The days follow the
- * pointer as a draft and are committed when the pointer is released; a cancelled drag drops them.
+ * Shows a draft through `onDraft` and drops it when the item unmounts. The draft lives above this
+ * item: when the item leaves the chart mid-drag (a switch to the table, a collapsed group, a removed
+ * row), the pointer helper ends the gesture silently, so the item drops its own draft as it
+ * unmounts and the chart comes back to the source dates.
  */
-export function useTimelineDrag({
-  read,
-  source,
-  dayWidth,
-  isRtl,
-  isEditable,
-  onDraft,
-  onCommit,
-}: TimelineDragOptions) {
-  const moved = useRef(false);
-  const [isDragging, setDragging] = useState(false);
-  // The draft lives above this item. When the item leaves the chart mid-drag (a switch to the
-  // table, a collapsed group, a removed row), the pointer helper ends the gesture silently, so the
-  // item drops its own draft as it unmounts and the chart comes back to the source dates.
+function useOwnedDraft(onDraft: TimelineDragOptions['onDraft']) {
   const owned = useRef<{ hasDraft: boolean; onDraft: TimelineDragOptions['onDraft'] }>({
     hasDraft: false,
     onDraft,
@@ -81,15 +82,41 @@ export function useTimelineDrag({
       current.hasDraft = false;
     };
   }, []);
-  const showDraft = (change: TimelineItemChange | null) => {
-    owned.current.hasDraft = change !== null;
-    onDraft(change);
+  return (days: ItemDays | null) => {
+    owned.current.hasDraft = days !== null;
+    onDraft(days);
   };
+}
 
+/**
+ * Moves an item, or one end of a bar, by whole days under a captured pointer once the pointer has
+ * travelled past the drag threshold. The days follow the pointer as a draft and are committed when
+ * the pointer is released; a cancelled drag, or a press that never became one, commits nothing.
+ */
+export function useTimelineDrag({
+  read,
+  source,
+  dayWidth,
+  isRtl,
+  canMove,
+  canResize,
+  onDraft,
+  onCommit,
+}: TimelineDragOptions) {
+  const moved = useRef(false);
+  const [isDragging, setDragging] = useState(false);
+  const showDraft = useOwnedDraft(onDraft);
   const move = (event: PointerEvent<HTMLElement>, active: Drag) => {
     // Later days lie to the left of a right-to-left axis.
     const travel = (event.clientX - active.originX) * (isRtl ? -1 : 1);
-    if (Math.abs(travel) >= dragThreshold) moved.current = true;
+    // A press becomes a drag only past the threshold, so a click with a little jitter never
+    // edits, even at scales where one pixel is most of a day.
+    if (!active.hasMoved) {
+      if (Math.abs(travel) < dragThreshold) return;
+      active.hasMoved = true;
+      moved.current = true;
+      setDragging(true);
+    }
     const days = Math.round(travel / (dayWidth * active.scale));
     if (days === active.days) return;
     active.days = days;
@@ -99,24 +126,28 @@ export function useTimelineDrag({
     showDraft(change);
   };
   const handlers = usePointerDrag<HTMLElement, Drag>({
-    isDisabled: !isEditable,
+    isDisabled: !canMove && !canResize,
     // A gesture belongs to the dates, kind and geometry it started from. When the host replaces
     // them mid-drag the gesture is given up, so its draft never overwrites the newer dates.
-    resetKey: [source?.kind, source?.start, source?.end, dayWidth, isRtl].join('|'),
+    resetKey: [source?.kind, source?.start, source?.end, dayWidth, isRtl, canMove, canResize].join(
+      '|',
+    ),
     onCancel: () => {
       setDragging(false);
       showDraft(null);
     },
     onStart: (event) => {
+      const edge = readEdge(event.target, read.kind);
+      if (!canDrag(edge, { canMove, canResize })) return null;
       moved.current = false;
-      setDragging(true);
       const chart = event.currentTarget.closest('.ui-timeline') ?? event.currentTarget;
       return {
         scale: measureScale(chart).x,
         originX: event.clientX,
-        edge: readEdge(event.target, read.kind),
+        edge,
         origin: read,
         days: 0,
+        hasMoved: false,
         change: null,
       };
     },

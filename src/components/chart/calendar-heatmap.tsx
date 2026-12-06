@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -9,12 +9,14 @@ import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import {
   type HeatmapDayFormats,
+  type HeatmapValueWriter,
   useHeatmapLegendItems,
   useHeatmapModel,
 } from './calendar-heatmap-model.js';
 import { Chart, type ChartViewProps } from './chart.js';
+import type { ChartDatum, ChartFormatProps } from './chart-format.js';
 import { calendarHeatmapHooks as hooks, chartHooks } from './chart-hooks.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import type {
   CalendarHeatmapDay,
   HeatmapCell,
@@ -26,7 +28,12 @@ import { useChartFrame } from './use-chart-box.js';
 export type { CalendarHeatmapDay, HeatmapWeekday } from './heatmap-geometry.js';
 
 export interface CalendarHeatmapProps
-  extends BaseProps, AriaLabellingProps, ChartViewProps, RefProps<HTMLDivElement> {
+  extends
+    BaseProps,
+    AriaLabellingProps,
+    ChartViewProps,
+    Pick<ChartFormatProps<string>, 'formatValue' | 'renderTooltip'>,
+    RefProps<HTMLDivElement> {
   /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
   label?: ReactNode;
   /** The days' values, in any order; a repeated date keeps its first entry. */
@@ -56,7 +63,13 @@ export interface CalendarHeatmapProps
 }
 
 /** The legend of levels: a list, each entry a swatch beside the values it stands for. */
-function HeatmapLegend({ geometry, format }: Pick<HeatmapPlotProps, 'geometry' | 'format'>) {
+function HeatmapLegend({
+  geometry,
+  format,
+}: {
+  geometry: HeatmapGeometry;
+  format: Intl.NumberFormat;
+}) {
   const items = useHeatmapLegendItems(geometry, format);
   const strings = useStrings();
   return (
@@ -77,23 +90,32 @@ function HeatmapLegend({ geometry, format }: Pick<HeatmapPlotProps, 'geometry' |
 interface HeatmapPlotProps {
   geometry: HeatmapGeometry;
   formats: HeatmapDayFormats;
-  format: Intl.NumberFormat;
+  writeValue: HeatmapValueWriter;
+  renderTooltip: CalendarHeatmapProps['renderTooltip'];
   isRtl: boolean;
 }
 
+/** A day's datum: the heatmap's one unnamed series (`series` and `seriesId` 0), `at` the day. */
+function toDayDatum(date: string, value: number): ChartDatum<string> {
+  return { seriesId: 0, seriesLabel: '', series: 0, at: date, value };
+}
+
 /** A day's value as text: the number, or what stands for its absence. */
-function useValueText(format: Intl.NumberFormat) {
-  const strings = useStrings();
+function createValueText(writeValue: HeatmapValueWriter, strings: ReturnType<typeof useStrings>) {
   return (cell: HeatmapCell) =>
     cell.value !== null
-      ? format.format(cell.value)
+      ? writeValue(cell.key, cell.value)
       : cell.state === 'missing'
         ? strings.heatmapMissing
         : strings.noData;
 }
 
 /** The month and weekday names around the days, hidden from assistive technology. */
-function HeatmapLabels({ geometry, formats, isRtl }: Omit<HeatmapPlotProps, 'format'>) {
+function HeatmapLabels({
+  geometry,
+  formats,
+  isRtl,
+}: Pick<HeatmapPlotProps, 'geometry' | 'formats' | 'isRtl'>) {
   const { months, weekdays, cell, width } = geometry;
   return (
     <g aria-hidden="true">
@@ -128,12 +150,30 @@ function HeatmapLabels({ geometry, formats, isRtl }: Omit<HeatmapPlotProps, 'for
 
 /** The days, each a focusable square named by its date and value. It skips unchanged renders. */
 const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
-  const { geometry, formats, format } = props;
+  const { geometry, formats, writeValue, renderTooltip } = props;
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);
   const strings = useStrings();
-  const valueText = useValueText(format);
+  const valueText = useMemo(() => createValueText(writeValue, strings), [writeValue, strings]);
   const active = cells.find((cell) => cell.key === points.activeKey);
+  // Each day's name is written once per geometry, so a hover renders only the days it changes.
+  const shapes = useMemo(
+    () =>
+      cells.map((cell): ChartMarkShape => ({
+        key: cell.key,
+        element: 'rect',
+        hooks: (isActive) =>
+          hooks.slot('cell', {
+            level: cell.level,
+            state: cell.state,
+            outlier: cell.outlier,
+            active: isActive,
+          }),
+        label: strings.chartPointValue(formats.day(cell.key), valueText(cell)),
+        geometry: { x: cell.x, y: cell.y, width: size, height: size },
+      })),
+    [cells, size, strings, formats, valueText],
+  );
   const title = active ? formats.day(active.key) : '';
   const value = active ? valueText(active) : '';
   return (
@@ -147,32 +187,19 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
         tone: undefined,
         value,
         content: active ? (
-          <>
-            <span {...chartHooks.slot('tooltip-title')}>{title}</span>{' '}
-            <span {...chartHooks.slot('tooltip-value')}>{value}</span>
-          </>
+          active.value !== null && renderTooltip ? (
+            renderTooltip({ datum: toDayDatum(active.key, active.value), value, at: title })
+          ) : (
+            <>
+              <span {...chartHooks.slot('tooltip-title')}>{title}</span>{' '}
+              <span {...chartHooks.slot('tooltip-value')}>{value}</span>
+            </>
+          )
         ) : null,
       }}
     >
       <HeatmapLabels {...props} />
-      {cells.map((cell) => (
-        <rect
-          key={cell.key}
-          {...hooks.slot('cell', {
-            level: cell.level,
-            state: cell.state,
-            outlier: cell.outlier,
-            active: cell.key === points.activeKey,
-          })}
-          {...points.getPointProps(cell)}
-          role="img"
-          aria-label={strings.chartPointValue(formats.day(cell.key), valueText(cell))}
-          x={cell.x}
-          y={cell.y}
-          width={size}
-          height={size}
-        />
-      ))}
+      <ChartMarks shapes={shapes} points={points} />
     </ChartPlot>
   );
 });
@@ -194,6 +221,8 @@ export function CalendarHeatmap({
   levels = 4,
   cellSize = 14,
   formatOptions,
+  formatValue,
+  renderTooltip,
   summary,
   showSummary,
   showLegend = true,
@@ -205,7 +234,15 @@ export function CalendarHeatmap({
   const { width, element, frameRef } = useChartFrame(ref);
   const { locale, direction } = useLocale();
   const format = getNumberFormat(locale, formatOptions);
+  const writeValue = useMemo<HeatmapValueWriter>(
+    () =>
+      formatValue
+        ? (date, value) => formatValue(toDayDatum(date, value))
+        : (_date, value) => format.format(value),
+    [formatValue, format],
+  );
   const model = useHeatmapModel({
+    writeValue,
     element,
     format,
     days,
@@ -240,7 +277,8 @@ export function CalendarHeatmap({
         <HeatmapPlot
           geometry={model.geometry}
           formats={model.formats}
-          format={format}
+          writeValue={writeValue}
+          renderTooltip={renderTooltip}
           isRtl={direction === 'rtl'}
         />
       )}

@@ -16,7 +16,13 @@ import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import { isInteractiveTarget } from '../../utils/is-interactive-target.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { useLatest } from '../../utils/use-latest.js';
-import type { TableCellValue, TableColumn, TableRow } from './table-rows.js';
+import {
+  getCellValue,
+  isSameCellValue,
+  type TableCellValue,
+  type TableColumn,
+  type TableRow,
+} from './table-rows.js';
 
 /** A finished cell edit: the row, the column and the cell's new value. */
 export interface TableCellEdit<T> {
@@ -35,7 +41,8 @@ export interface CellEditing<T> {
   /** The cell being edited, if any. */
   editing: TableEditingCell | null;
   /**
-   * Ends editing and reports the value; focus returns to the cell unless it moved elsewhere.
+   * Ends editing and reports the value, unless the cell already holds it; focus returns to the
+   * cell unless it moved elsewhere.
    */
   commit: (edit: TableCellEdit<T>) => void;
   /** Ends editing without a change; focus returns to the cell. */
@@ -204,13 +211,17 @@ export function useCellEditing<T extends TableRow>({
     setEditing(null);
     return cell !== null;
   }, []);
-  // A commit restores focus; a release, such as a blur, leaves focus where it went.
+  const latestColumns = useLatest(columns);
+  // A commit restores focus; a release, such as a blur, leaves focus where it went. A value the
+  // cell already holds is no edit and reports nothing.
   const finish = useCallback(
     (edit: TableCellEdit<T>, restoreFocus: boolean) => {
-      if (end(restoreFocus) && !disabled.current.has(toCollectionKey(edit.row.id)))
-        latest.current?.([edit]);
+      if (!end(restoreFocus) || disabled.current.has(toCollectionKey(edit.row.id))) return;
+      const column = latestColumns.current.find((candidate) => candidate.id === edit.columnId);
+      if (column && isSameCellValue(getCellValue(edit.row, column), edit.value)) return;
+      latest.current?.([edit]);
     },
-    [end, latest, disabled],
+    [end, latest, disabled, latestColumns],
   );
   const commit = useCallback((edit: TableCellEdit<T>) => finish(edit, true), [finish]);
   const release = useCallback((edit: TableCellEdit<T>) => finish(edit, false), [finish]);

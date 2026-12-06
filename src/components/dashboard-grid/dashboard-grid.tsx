@@ -6,7 +6,6 @@ import {
   memo,
   type ReactNode,
   type RefObject,
-  useCallback,
   useContext,
   useMemo,
   useState,
@@ -14,13 +13,10 @@ import {
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { usePersistentState } from '../../core/provider.js';
 import { findMaximum } from '../../utils/find-maximum.js';
 import { isElement } from '../../utils/is-element.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
-import { useElementSize } from '../../utils/use-element-size.js';
-import { useLatest } from '../../utils/use-latest.js';
 import type { MenuEntry } from '../menu/menu.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import {
@@ -29,22 +25,24 @@ import {
   type DashboardTileMenuOptions,
   useGridMenus,
 } from './dashboard-grid-menu.js';
-import {
-  type DashboardGridItem,
-  dashboardLayoutCodec,
-  fitColumns,
-  normalizeDashboardLayout,
-  reflowDashboardLayout,
-  toColumnCount,
-} from './dashboard-layout.js';
+import { type DashboardGridItem, toColumnCount } from './dashboard-layout.js';
+import { useDashboardLayout, useShownColumns, useShownLayout } from './use-dashboard-layout.js';
 import type { CellStep, TileMoveKind } from './use-tile-move.js';
-import { isSameCells, readGap, useTileMoves } from './use-tile-moves.js';
+import { isSameCells, useTileMoves } from './use-tile-moves.js';
 
 export type { DashboardTileAction, DashboardTileMenuEntry } from './dashboard-grid-menu.js';
 export type { DashboardGridItem } from './dashboard-layout.js';
 
 export interface DashboardGridProps
   extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
+  /**
+   * The tiles that exist, by id; the layout only places them. A placed tile it does not name is
+   * left out, and a named tile without a place takes its `defaultLayout` place (else the whole
+   * width) below the others. Unset, the layout's own items are the tiles.
+   */
+  items?: readonly Key[] | undefined;
+  /** Called with the tiles left after the tile menu's Remove, which it offers with `items` only then. */
+  onItemsChange?: ((items: Key[]) => void) | undefined;
   /** Where each tile sits, controlled. Overlapping tiles are pushed down. */
   layout?: readonly DashboardGridItem[] | undefined;
   /** Where each tile sits at first, uncontrolled. */
@@ -92,8 +90,8 @@ interface DashboardGridShared {
   isEditing: boolean;
   /** The tile menu's entries and the host's action callback, or `null` for no menu. */
   menu: DashboardTileMenuOptions | null;
-  /** Takes a tile out of the layout, as the tile menu's Remove does. */
-  remove: (id: Key) => void;
+  /** Takes a tile out of the layout, as the tile menu's Remove does; `null` when it cannot. */
+  remove: ((id: Key) => void) | null;
   /** The handle to focus again after a keyboard move, once the tiles have rendered. */
   refocus: RefObject<{ id: Key; kind: TileMoveKind } | null>;
   measureStep: () => CellStep;
@@ -147,68 +145,6 @@ const DashboardGridContext = createContext<DashboardGridTileState | null>(null);
 /** The grid a `DashboardTile` sits in; `null` outside one. */
 export function useDashboardGridTile(): DashboardGridTileState | null {
   return useContext(DashboardGridContext);
-}
-
-/** The layout shown: the committed one, or the preview while a tile moves. */
-function useDashboardLayout(
-  props: Pick<DashboardGridProps, 'layout' | 'defaultLayout' | 'onLayoutChange' | 'persistKey'>,
-  columns: number,
-) {
-  const [own, setOwn] = usePersistentState<DashboardGridItem[]>(
-    props.layout === undefined ? props.persistKey : undefined,
-    () => [...(props.defaultLayout ?? [])],
-    { codec: dashboardLayoutCodec },
-  );
-  const source = props.layout ?? own;
-  const layout = useMemo(() => normalizeDashboardLayout(source, columns), [source, columns]);
-  const latest = useLatest(props);
-  // Who the layout belongs to: a gesture started under one owner never writes to another.
-  const owner = props.layout === undefined ? `own:${props.persistKey ?? ''}` : 'controlled';
-  const commit = useCallback(
-    (next: DashboardGridItem[]) => {
-      if (latest.current.layout === undefined) setOwn(next);
-      latest.current.onLayoutChange?.(next);
-    },
-    [latest, setOwn],
-  );
-  return { layout, commit, owner };
-}
-
-/**
- * How many columns fit: the layout's own, or fewer below `minColumnWidth` per column once the gaps
- * between them are counted.
- */
-function useShownColumns(element: Element | null, columns: number, minColumnWidth?: number) {
-  // The content box: the grid's padding and border hold no column.
-  const width = useElementSize(element, { enabled: minColumnWidth !== undefined })?.width ?? 0;
-  if (minColumnWidth === undefined || !(minColumnWidth > 0) || width <= 0 || !element) {
-    return columns;
-  }
-  return Math.min(columns, fitColumns(width, minColumnWidth, readGap(element, 'columnGap')));
-}
-
-/**
- * The layout shown (reflowed onto fewer columns, else the preview, else the committed layout) and
- * the tiles' reading order: that of the settled layout shown, so the document and keyboard order
- * follow a reflow, while a pointer preview never reorders the tiles mid-drag.
- */
-function useShownLayout(
-  committed: DashboardGridItem[],
-  preview: DashboardGridItem[] | undefined,
-  { columns, shownColumns }: { columns: number; shownColumns: number },
-) {
-  const reflowed = useMemo(
-    () =>
-      shownColumns < columns
-        ? reflowDashboardLayout(committed, { from: columns, to: shownColumns })
-        : null,
-    [committed, columns, shownColumns],
-  );
-  const order = useMemo(
-    () => [...(reflowed ?? committed)].sort((a, b) => a.y - b.y || a.x - b.x),
-    [reflowed, committed],
-  );
-  return { shown: reflowed ?? preview ?? committed, order };
 }
 
 interface DashboardGridCellProps {
@@ -271,7 +207,7 @@ function useGridShared(
     () => mergeRefs<HTMLDivElement>(ref, setElement, spaceRef),
     [ref, setElement, spaceRef],
   );
-  return { shared, rootRef, spaceProps, spaceMenu: menus.spaceMenu };
+  return { shared, rootRef, spaceProps, spaceMenuElement: menus.spaceMenu };
 }
 
 /** The tiles in reading order, each placed where the shown layout puts it. */
@@ -306,6 +242,8 @@ function DashboardGridCells({
  * column the grid reflows its tiles onto fewer columns, read only.
  */
 export function DashboardGrid({
+  items,
+  onItemsChange,
   layout,
   defaultLayout,
   onLayoutChange,
@@ -317,7 +255,7 @@ export function DashboardGrid({
   tileMenu,
   tileMenuIcons,
   onTileAction,
-  spaceMenu: spaceEntries,
+  spaceMenu,
   onSpaceAction,
   children,
   className,
@@ -327,7 +265,7 @@ export function DashboardGrid({
   const columns = toColumnCount(columnsProp);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const committed = useDashboardLayout(
-    { layout, defaultLayout, onLayoutChange, persistKey },
+    { items, layout, defaultLayout, onLayoutChange, persistKey },
     columns,
   );
   const shownColumns = useShownColumns(element, columns, minColumnWidth);
@@ -346,8 +284,8 @@ export function DashboardGrid({
     shownColumns,
   });
   const rows = findMaximum(shown, (item) => item.y + item.h, 1);
-  const { shared, rootRef, spaceProps, spaceMenu } = useGridShared(
-    { tileMenu, onTileAction, tileMenuIcons, spaceMenu: spaceEntries, onSpaceAction },
+  const { shared, rootRef, spaceProps, spaceMenuElement } = useGridShared(
+    { tileMenu, onTileAction, tileMenuIcons, spaceMenu, onSpaceAction, items, onItemsChange },
     { element, setElement, ref, committed, handlers, columns, shownColumns, editable, setMessage },
   );
   const style = {
@@ -373,7 +311,7 @@ export function DashboardGrid({
         moving={moving}
         render={children}
       />
-      {spaceMenu}
+      {spaceMenuElement}
       <VisuallyHidden>
         <div {...dashboardGridHooks.slot('status')} role="status">
           {message}

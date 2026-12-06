@@ -51,8 +51,11 @@ export interface TimelineItem {
   href?: string | undefined;
 }
 
-/** An item's new days after a move or a resize. A milestone's `end` equals its `start`. */
-export interface TimelineItemChange {
+/** What a reader may do to an item: `move` it, keeping its length, or `resize` one end of a bar. */
+export type TimelineItemChange = 'move' | 'resize';
+
+/** An item's days during and after a move or a resize. A milestone's `end` equals its `start`. */
+export interface ItemDays {
   id: Key;
   start: string;
   end: string;
@@ -267,7 +270,7 @@ export function resolveKeyboardChange(
   item: ReadItem,
   key: { key: string; shiftKey: boolean; isRtl?: boolean | undefined },
   scale: TimelineScale,
-): TimelineItemChange | null {
+): ItemDays | null {
   const step = { ArrowLeft: -1, ArrowRight: 1 }[key.key];
   if (step === undefined) return null;
   const direction = key.isRtl ? -step : step;
@@ -285,11 +288,7 @@ export function resolveKeyboardChange(
 }
 
 /** The change a pointer drag of `days` whole days asks for, by what it grabbed. */
-export function resolveDragChange(
-  item: ReadItem,
-  edge: TimelineDragEdge,
-  days: number,
-): TimelineItemChange {
+export function resolveDragChange(item: ReadItem, edge: TimelineDragEdge, days: number): ItemDays {
   // A drag stops at the ends of the supported planning range.
   const earliest = countDays(item.start, planningDateRange.start);
   const latest = countDays(item.end, planningDateRange.end);
@@ -329,4 +328,16 @@ export function resolveConnectorPath({ x1, y1, x2, y2, rowHeight }: ConnectorPoi
   }
   const boundary = y2 > y1 ? y2 - rowHeight / 2 : y2 + rowHeight / 2;
   return `M${x1},${y1}H${out}V${boundary}H${x2 - connectorGap}V${y2}H${x2}${head}`;
+}
+
+/**
+ * The item as the host stores it with new days: a bar keeps its own `end` field set to its last
+ * day, and a milestone, which has none, gets none.
+ */
+export function applyItemDays(item: TimelineItem, days: ItemDays): TimelineItem {
+  if ((item.kind ?? 'bar') === 'milestone') {
+    const { end: _end, ...rest } = item;
+    return { ...rest, start: days.start };
+  }
+  return { ...item, start: days.start, end: days.end };
 }

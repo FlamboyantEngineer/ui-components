@@ -114,7 +114,6 @@ function ManyRecords() {
         items={manyItems}
         value={value}
         onChange={setValue}
-        virtualized
         rowHeight={40}
         reorderable
         data-lab-field="records"
@@ -146,7 +145,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Virtualized sides"
-      description="5,000 records: each side renders only the rows in view and scrolls on its own, while filtering, Ctrl+A and Move all reach every shown record."
+      description="5,000 records: a side of more than a hundred virtualizes by itself, rendering only the rows in view and scrolling on its own, while filtering, Ctrl+A and Move all reach every shown record."
     >
       <ManyRecords />
     </LabSection>

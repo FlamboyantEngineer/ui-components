@@ -1,9 +1,14 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import type { BoardColumn, BoardLane, BoardProps } from './board.js';
-import { type BoardLayout, createBoardLayout, getCellCards } from './board-moves.js';
+import {
+  type BoardCellItems,
+  type BoardLayout,
+  createBoardLayout,
+  createCellItems,
+} from './board-moves.js';
 import { type CollapsedKeys, useCollapsedKeys } from './use-board-collapse.js';
 
 /** What the board's parts read: its cells, counts, collapsed state and title ids. */
@@ -25,7 +30,7 @@ export interface BoardModel<T> {
   /** Whether a column holds more cards than its limit. */
   isOverLimit: (column: BoardColumn) => boolean;
   /** The items of one cell, in order. */
-  getCellItems: (column: Key, lane: Key | null) => T[];
+  getCellItems: (column: Key, lane: Key | null) => readonly T[];
 }
 
 type BoardModelProps<T extends { id: Key }> = Pick<
@@ -46,6 +51,21 @@ type BoardModelProps<T extends { id: Key }> = Pick<
 
 function useLaneKeys(lanes: readonly BoardLane[] | undefined): readonly (Key | null)[] {
   return useMemo(() => (lanes ? lanes.map((lane) => lane.id) : [null]), [lanes]);
+}
+
+const noItems: readonly never[] = [];
+
+/** Every cell's items, keeping the list of each cell a change leaves alone. */
+function useCellItems<T>(layout: BoardLayout, itemsByKey: ReadonlyMap<Key, T>): BoardCellItems<T> {
+  const [kept, setKept] = useState(() => ({
+    layout,
+    itemsByKey,
+    cells: createCellItems(layout, itemsByKey, null),
+  }));
+  if (kept.layout === layout && kept.itemsByKey === itemsByKey) return kept.cells;
+  const next = { layout, itemsByKey, cells: createCellItems(layout, itemsByKey, kept.cells) };
+  setKept(next);
+  return next.cells;
 }
 
 /** The board's cells, counts and collapsed columns and lanes, from its props. */
@@ -79,6 +99,7 @@ export function useBoardModel<T extends { id: Key }>(props: BoardModelProps<T>):
     [columnKeys, laneKeys, lanes, items, getColumn, getLane],
   );
   const itemsByKey = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const cellItems = useCellItems(layout, itemsByKey);
   const countColumn = (column: Key) => layout.columnCounts.get(column) ?? 0;
   return {
     columns,
@@ -92,7 +113,6 @@ export function useBoardModel<T extends { id: Key }>(props: BoardModelProps<T>):
     countColumn,
     countLane: (lane) => layout.laneCounts.get(lane) ?? 0,
     isOverLimit: (column) => column.limit !== undefined && countColumn(column.id) > column.limit,
-    getCellItems: (column, lane) =>
-      getCellCards(layout, { column, lane }).flatMap((key) => itemsByKey.get(key) ?? []),
+    getCellItems: (column, lane) => cellItems.get(column)?.get(lane) ?? noItems,
   };
 }

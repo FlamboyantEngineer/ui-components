@@ -170,7 +170,7 @@ The selection props (`selectionMode`, `selectionBehavior`, `selectedKeys`, `defa
 
 One-shot generators supplied for selected, initial or disabled keys keep their values across unrelated rerenders. Controlled updates preserve the primitive's range-selection anchor; mutable Sets and arrays still reflect membership changes.
 
-Implementation: `src/components/list-row/list-view.tsx`, `labs/reference/list-row.css`
+Implementation: `src/components/list-row/list-view.tsx`, `src/utils/automatic-virtualization.ts`, `src/utils/use-carried-scroll.ts`, `labs/reference/list-row.css`
 Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.ts`
 
 ### UIC-LIST-ROW-3.4 - Sections and sticky headers
@@ -189,7 +189,7 @@ Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.t
 
 ### UIC-LIST-ROW-3.6 - Long and incrementally loaded lists
 
-`virtualized` shall render the list through React Aria's `Virtualizer` with its list layout: only the rows in view, plus a small buffer, are in the document, at `rowHeight` pixels each (48 by default; section headers and the loading row take the same height). `onLoadMore` shall be called when the end of the rows scrolls into view while `isLoading` is false, through React Aria's `GridListLoadMoreItem` after the rows (`ui-list-view__loader`), virtualized or not; while `isLoading`, the loading row shows a small loading [EmptyState](EMPTY-STATE.md) (a polite status) reading the provider's `loading` string. `renderEmptyState` draws the empty list, which publishes `data-empty`.
+`virtualized` shall render the list through React Aria's `Virtualizer` with its list layout: only the rows in view, plus a small buffer, are in the document, at `rowHeight` pixels each (48 by default; section headers and the loading row take the same height). The list publishes `data-virtualized`. Without `virtualized`, a list shall virtualize by itself when it draws more than 100 rows from an `items` array ([automatic virtualization](TABLE.md#uic-table-73---virtualization), the threshold every collection shares) and has no `stickyHeaders`, whose headers stay in view only while every row is drawn; rows given as elements are not counted, so such a list keeps drawing every row. A list that virtualizes by itself measures its rows, taking `rowHeight` (48 by default) as their estimate, and publishes `data-measured-rows`, so its rows keep the heights the stylesheet gives them; `rowHeight` fixes them again. `virtualized={false}` keeps every row drawn. A virtualized list without a bounded height grows to its rows and follows the page's scroll. Crossing the threshold mounts the list afresh and keeps focus, the selection and the list's scroll offset. `onLoadMore` shall be called when the end of the rows scrolls into view while `isLoading` is false, through React Aria's `GridListLoadMoreItem` after the rows (`ui-list-view__loader`), virtualized or not; while `isLoading`, the loading row shows a small loading [EmptyState](EMPTY-STATE.md) (a polite status) reading the provider's `loading` string. `renderEmptyState` draws the empty list, which publishes `data-empty`.
 
 Implementation: `src/components/list-row/list-view.tsx`, `labs/reference/list-row.css`
 Verification: `src/components/list-row/list-view.test.tsx`, `e2e/list-row.spec.ts`
@@ -244,6 +244,8 @@ Verification: `e2e/list-row.spec.ts`
 | `ui-list-view__loader`           | slot      |                               | The loading row after the rows while more load.                    |
 | `data-sticky-headers`            | state     | `true`                        | Section headers stay in view while their rows scroll.              |
 | `data-reordering`                | state     | `true`                        | The list reorders its rows now (`reorder` is set).                 |
+| `data-virtualized`               | state     | `true`                        | Only the rows in view render.                                      |
+| `data-measured-rows`             | state     | `true`                        | A list that virtualizes by itself measures each row's height.      |
 | `data-position`                  | attribute | `before`, `after`             | Which side of its row a drop indicator stands for.                 |
 | `ui-list-view-item`              | root      |                               | A row (`role="row"`).                                              |
 | `ui-list-view-item__drag-handle` | slot      |                               | The row's drag handle (also `ui-drag-handle`).                     |

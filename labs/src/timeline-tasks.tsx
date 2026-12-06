@@ -124,11 +124,12 @@ export function TaskEditingDemo() {
         items={items}
         scale="day"
         range={{ start: '2026-03-01', end: '2026-03-24' }}
-        today="2026-03-05"
+        getNow={() => new Date('2026-03-05T12:00:00Z')}
+        timeZone="UTC"
         view={view}
         itemMenu={itemMenu}
         onItemMenuAction={onAction}
-        onItemChange={(change) => setItems((current) => applyEdit(current, change))}
+        onItemChange={(next) => setItems((current) => applyEdit(current, next))}
       />
       <p data-lab-log="task-menus">Last action: {lastAction}</p>
     </div>

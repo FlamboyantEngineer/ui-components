@@ -52,6 +52,32 @@ describe('Tree loading children', () => {
   beforeEach(() => vi.stubGlobal('IntersectionObserver', VisibleObserver));
   afterEach(() => vi.unstubAllGlobals());
 
+  it('UIC-TREE-4.7 renders only the branch whose load starts or fails', async () => {
+    const renderLabel = vi.fn((place: Place) => place.name);
+    const load = deferred<void>();
+    const onLoadChildren = vi.fn(() => load.promise);
+    const user = userEvent.setup();
+    render(
+      <Tree
+        aria-label="Places"
+        items={[...START, { id: 'africa', name: 'Africa' }]}
+        getTextValue={(place) => place.name}
+        hasChildItems={(place) => place.isLazy ?? false}
+        onLoadChildren={onLoadChildren}
+        renderLabel={renderLabel}
+      />,
+    );
+    renderLabel.mockClear();
+    await user.click(within(row('Europe')).getByRole('button', { name: /Expand/ }));
+    await waitFor(() => expect(onLoadChildren).toHaveBeenCalled());
+    await act(async () => {
+      load.reject(new Error('Offline'));
+      await load.promise.catch(() => undefined);
+    });
+    expect(await screen.findByText('Offline')).toBeInTheDocument();
+    expect(new Set(renderLabel.mock.calls.map(([place]) => place.id))).toEqual(new Set(['europe']));
+  });
+
   it('UIC-TREE-2.4 asks for an opened branch’s children and shows them once loaded', async () => {
     const load = deferred<Place[]>();
     const resolve = load.resolve;

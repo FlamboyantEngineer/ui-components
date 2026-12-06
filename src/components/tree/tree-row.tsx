@@ -1,12 +1,13 @@
 'use client';
 
 // The anatomy of one tree row, inside React Aria's row content.
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { type GlyphComponent, MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { keepControlFocusReturn } from '../../utils/keep-control-focus-return.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { DragHandle } from '../drag-handle/drag-handle.js';
@@ -17,9 +18,14 @@ import { TextMatch } from '../text-match/text-match.js';
 import { treeHooks as hooks } from './tree-hooks.js';
 import type { TreeRowOptions } from './tree-item.js';
 import type { TreeExpandGlyph, TreeItemData, TreeItemState } from './tree-props.js';
-import type { TreeLoads } from './use-tree-loads.js';
+import {
+  isCurrentRow,
+  isRowMovable,
+  type TreeRowStore,
+  useTreeRowState,
+} from './tree-row-states.js';
 
-/** What every row's content reads. */
+/** What every row's content reads: the tree's options and the store of its row states. */
 export type RowContentOptions<T extends TreeItemData> = Pick<
   TreeRowOptions<T>,
   | 'getTextValue'
@@ -29,11 +35,11 @@ export type RowContentOptions<T extends TreeItemData> = Pick<
   | 'renderActions'
   | 'expandGlyph'
   | 'checkboxSelection'
-  | 'isIndeterminate'
-  | 'rename'
-  | 'loads'
   | 'hasStateMark'
-> & { isMovable: (key: Key) => boolean; hasReorder: boolean };
+> & { hasReorder: boolean; store: TreeRowStore<T> };
+
+/** A row's state from React Aria and the owner's new mark; the row reads whether it is current. */
+export type TreeRowValues = Omit<TreeItemState, 'isCurrent'>;
 
 /** The expand glyph: the shared chevron, pointing to the inline end while collapsed, or plus-minus. */
 function useTreeExpandGlyph(glyph: TreeExpandGlyph, isExpanded: boolean): GlyphComponent {
@@ -65,22 +71,49 @@ function TreeRowLabel<T extends TreeItemData>(props: {
   options: RowContentOptions<T>;
 }) {
   const { item, state, options } = props;
-  const { rename, renderLabel, getTextValue } = options;
+  const { renderLabel, getTextValue } = options;
+  // Only the row being renamed reads the rename, which changes with every draft.
+  const rename = useTreeRowState(options.store, (states) =>
+    states.rename?.editingKey === item.id ? states.rename : null,
+  );
   let label: ReactNode;
-  if (rename?.editingKey === item.id) label = rename.renderEditor(item);
+  if (rename) label = rename.renderEditor(item);
   else if (renderLabel) label = renderLabel(item, state);
   else label = <TextMatch>{getTextValue(item)}</TextMatch>;
   return <div {...hooks.slot('label')}>{label}</div>;
 }
 
 /** Why loading a branch's children failed, with a retry, in the row. */
-function TreeLoadError({ loads, itemKey }: { loads: TreeLoads | null; itemKey: Key }) {
-  const error = loads?.errorOf(itemKey);
-  if (!loads || !error) return null;
+function TreeLoadError<T>({ store, itemKey }: { store: TreeRowStore<T>; itemKey: Key }) {
+  const error = useTreeRowState(store, (states) => states.loads?.errorOf(itemKey) ?? null);
+  if (!error) return null;
   return (
-    <InlineError className={hooks.slotClass('load-error')} onRetry={() => loads.load(itemKey)}>
+    <InlineError
+      className={hooks.slotClass('load-error')}
+      onRetry={() => store.read().loads?.load(itemKey)}
+    >
       {error}
     </InlineError>
+  );
+}
+
+interface TreeRowContentProps<T extends TreeItemData> {
+  item: T;
+  values: TreeRowValues;
+  hasCheckbox: boolean;
+  options: RowContentOptions<T>;
+}
+
+/** Whether a row's content draws the same: React Aria hands every row new values on any change. */
+function isSameRowContent<T extends TreeItemData>(
+  previous: TreeRowContentProps<T>,
+  next: TreeRowContentProps<T>,
+): boolean {
+  return (
+    previous.item === next.item &&
+    previous.hasCheckbox === next.hasCheckbox &&
+    previous.options === next.options &&
+    isShallowEqual(previous.values, next.values)
   );
 }
 
@@ -88,23 +121,20 @@ function TreeLoadError({ loads, itemKey }: { loads: TreeLoads | null; itemKey: K
  * One row's anatomy: drag handle, expand button or spacer, selection checkbox, state mark, icon,
  * label, new mark, meta, load error and actions.
  */
-export function TreeRowContent<T extends TreeItemData>(props: {
-  item: T;
-  state: TreeItemState;
-  hasCheckbox: boolean;
-  options: RowContentOptions<T>;
-}) {
-  const { item, state, options } = props;
+function TreeRowContentElement<T extends TreeItemData>(props: TreeRowContentProps<T>) {
+  const { item, values, options } = props;
+  const { store } = options;
+  const isCurrent = useTreeRowState(store, (states) => isCurrentRow(states.currentKey, item.id));
+  const isIndeterminate = useTreeRowState(store, (states) => states.isIndeterminate(item.id));
+  const isMovable = useTreeRowState(store, (states) => isRowMovable(states, item.id));
+  const state: TreeItemState = { ...values, isCurrent };
   const icon = options.getIcon?.(item, state);
   const meta = options.renderMeta?.(item, state);
   const actions = options.renderActions?.(item, state);
   return (
     <>
       {options.hasReorder ? (
-        <DragHandle
-          className={hooks.slotClass('drag-handle')}
-          isDisabled={!options.isMovable(item.id)}
-        />
+        <DragHandle className={hooks.slotClass('drag-handle')} isDisabled={!isMovable} />
       ) : null}
       <TreeExpandButton state={state} glyph={options.expandGlyph} />
       {props.hasCheckbox ? (
@@ -112,7 +142,7 @@ export function TreeRowContent<T extends TreeItemData>(props: {
           size="sm"
           slot="selection"
           className={hooks.slotClass('checkbox')}
-          isIndeterminate={options.isIndeterminate(item.id)}
+          isIndeterminate={isIndeterminate}
         />
       ) : null}
       {options.hasStateMark ? <span {...hooks.slot('state-mark')} aria-hidden="true" /> : null}
@@ -120,7 +150,7 @@ export function TreeRowContent<T extends TreeItemData>(props: {
       <TreeRowLabel item={item} state={state} options={options} />
       {state.isNew ? <span {...hooks.slot('new-mark')} aria-hidden="true" /> : null}
       {isEmptyNode(meta) ? null : <span {...hooks.slot('meta')}>{meta}</span>}
-      <TreeLoadError loads={options.loads} itemKey={item.id} />
+      <TreeLoadError store={store} itemKey={item.id} />
       {isEmptyNode(actions) ? null : (
         <span ref={keepControlFocusReturn} {...hooks.slot('actions')}>
           {actions}
@@ -129,3 +159,13 @@ export function TreeRowContent<T extends TreeItemData>(props: {
     </>
   );
 }
+
+/**
+ * A row's content, drawn again only when its item, its values or the tree's options change, or
+ * one of its own row states does.
+ */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameter; the props are the same
+export const TreeRowContent = memo(
+  TreeRowContentElement,
+  isSameRowContent,
+) as typeof TreeRowContentElement;

@@ -229,4 +229,36 @@ describe('Tree selection', () => {
     expect(selectedRows()).toEqual(['Fruit', 'Apple']);
     expect(row('Fruit')).not.toHaveAttribute('data-indeterminate');
   });
+
+  it('UIC-TREE-6.2 selects all of the shown rows only while a filter hides others', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
+    render(
+      <FoodTree
+        selectionMode="multiple"
+        filterText="apple"
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    row('Apple').focus();
+    await user.keyboard('{Control>}a{/Control}');
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['fruit', 'apple']);
+  });
+
+  it('UIC-TREE-6.2 UIC-TREE-5.2 selects the matched rows, not their hidden siblings, with propagation', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
+    render(
+      <FoodTree
+        selectionMode="multiple"
+        selectionPropagation
+        filterText="apple"
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    row('Apple').focus();
+    await user.keyboard('{Control>}a{/Control}');
+    expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['apple']);
+    expect(row('Fruit')).toHaveAttribute('data-indeterminate', 'true');
+  });
 });

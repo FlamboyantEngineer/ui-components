@@ -224,6 +224,8 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     items: state.items,
     getChildren: getAllChildren,
     disabledKeys,
+    // The filter hands back the items themselves while it hides nothing.
+    shown: items === state.items ? null : { items, getChildren },
   });
   const rename = useTreeRename({ ...parts.rename, getTextValue, items, getChildren, disabledKeys });
   const { reordering, dragAndDrop } = useTreeReorder({

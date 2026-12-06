@@ -51,6 +51,9 @@ const items: TimelineItem[] = [
 
 const march = { start: '2026-03-01', end: '2026-03-31' };
 
+/** Half past eleven at night on 11 March in UTC, already 12 March east of it. */
+const late = () => new Date('2026-03-11T23:30:00Z');
+
 function renderTimeline(props: Partial<TimelineProps> = {}) {
   return render(
     <UiProvider locale="en-US">
@@ -60,7 +63,8 @@ function renderTimeline(props: Partial<TimelineProps> = {}) {
         items={items}
         range={march}
         scale="day"
-        today="2026-03-11"
+        getNow={() => new Date('2026-03-11T12:00:00Z')}
+        timeZone="UTC"
         {...props}
       />
     </UiProvider>,
@@ -113,12 +117,11 @@ function OwnedTimeline({ onItemChange }: { onItemChange: TimelineProps['onItemCh
       items={owned}
       range={march}
       scale="week"
-      today="2026-03-11"
-      onItemChange={(change) => {
-        onItemChange?.(change);
-        setOwned((current) =>
-          current.map((entry) => (entry.id === change.id ? { ...entry, ...change } : entry)),
-        );
+      getNow={() => new Date('2026-03-11T12:00:00Z')}
+      timeZone="UTC"
+      onItemChange={(next, previous) => {
+        onItemChange?.(next, previous);
+        setOwned((current) => current.map((entry) => (entry.id === next.id ? next : entry)));
       }}
     />
   );
@@ -132,7 +135,8 @@ const later = (shown: TimelineRow[]) => (
       items={items}
       range={march}
       scale="day"
-      today="2026-03-11"
+      getNow={() => new Date('2026-03-11T12:00:00Z')}
+      timeZone="UTC"
     />
   </UiProvider>
 );
@@ -290,7 +294,13 @@ describe('Timeline', () => {
     expect(gridlines).toHaveLength(31);
     expect(gridlines[0]).toHaveAttribute('data-major', 'true');
     expect(gridlines[1]).not.toHaveAttribute('data-major');
-    const props = { 'aria-label': 'Year', rows, items, today: '2026-03-11' };
+    const props = {
+      'aria-label': 'Year',
+      rows,
+      items,
+      getNow: () => new Date('2026-03-11T12:00:00Z'),
+      timeZone: 'UTC',
+    };
     rerender(
       <Timeline {...props} scale="quarter" range={{ start: '2026-01-01', end: '2026-12-31' }} />,
     );
@@ -389,13 +399,33 @@ describe('Timeline', () => {
     expect(item('Get quotes')).not.toHaveAttribute('data-conflict');
   });
 
+  it('UIC-TIMELINE-1.8 reads today from the clock in the time zone, the provider’s by default', () => {
+    const { container, rerender } = renderTimeline({ getNow: late, timeZone: 'UTC' });
+    const marker = () =>
+      requireDefined(container.querySelector<HTMLElement>('.ui-timeline__today')).style.left;
+    expect(marker()).toBe(`${10 * 32 + 16}px`);
+    rerender(
+      <UiProvider locale="en-US" getNow={late} timeZone="Pacific/Auckland">
+        <Timeline aria-label="Plan" rows={rows} items={items} range={march} scale="day" />
+      </UiProvider>,
+    );
+    expect(marker()).toBe(`${11 * 32 + 16}px`);
+  });
+
   it('UIC-TIMELINE-1.8 marks today inside the range only', () => {
     const { container, rerender } = renderTimeline();
     const marker = requireDefined(container.querySelector<HTMLElement>('.ui-timeline__today'));
     expect(marker.style.left).toBe(`${10 * 32 + 16}px`);
     expect(marker).toHaveAttribute('aria-hidden', 'true');
     rerender(
-      <Timeline aria-label="Plan" rows={rows} items={items} range={march} today="2026-05-01" />,
+      <Timeline
+        aria-label="Plan"
+        rows={rows}
+        items={items}
+        range={march}
+        getNow={() => new Date('2026-05-01T12:00:00Z')}
+        timeZone="UTC"
+      />,
     );
     expect(container.querySelector('.ui-timeline__today')).toBeNull();
   });
@@ -419,7 +449,7 @@ describe('Timeline', () => {
 
   it('UIC-TIMELINE-1.11 UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 mirrors the axis, keys and drags right to left', async () => {
     const user = userEvent.setup();
-    const onItemChange = vi.fn<(change: { start: string }) => void>();
+    const onItemChange = vi.fn<NonNullable<TimelineProps['onItemChange']>>();
     const tree = (locale: string) => (
       <UiProvider locale={locale}>
         <Timeline
@@ -428,7 +458,8 @@ describe('Timeline', () => {
           items={items}
           range={march}
           scale="day"
-          today="2026-03-11"
+          getNow={() => new Date('2026-03-11T12:00:00Z')}
+          timeZone="UTC"
           dependencies={[{ from: 'measure', to: 'quote' }]}
           onItemChange={onItemChange}
         />
@@ -457,17 +488,15 @@ describe('Timeline', () => {
     const bar = item('Measure rooms');
     bar.focus();
     await user.keyboard('{ArrowLeft}');
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-03',
-      end: '2026-03-07',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-03', end: '2026-03-07' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     await user.keyboard('{ArrowRight}');
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-01',
-      end: '2026-03-05',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-01', end: '2026-03-05' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     // A drag to the left moves later on a right-to-left axis, and to the right earlier.
     capturePointer(bar);
     const startAfter = async (to: number) => {
@@ -491,25 +520,22 @@ describe('Timeline', () => {
     expect(bar.style.left).toBe(`${3 * 16}px`);
     expect(onItemChange).not.toHaveBeenCalled();
     await user.pointer({ keys: '[/MouseLeft]' });
-    expect(onItemChange).toHaveBeenCalledExactlyOnceWith({
-      id: 'measure',
-      start: '2026-03-04',
-      end: '2026-03-08',
-    });
+    expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     expect(bar).not.toHaveAttribute('data-dragging');
     const end = requireDefined(bar.querySelector('[data-edge="end"]'));
     await drag(user, end, 200, 248);
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-04',
-      end: '2026-03-11',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-11' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     await drag(user, requireDefined(bar.querySelector('[data-edge="start"]')), 200, 400);
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-11',
-      end: '2026-03-11',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-11', end: '2026-03-11' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
   });
 
   it('UIC-TIMELINE-2.1 reports no resize when either handle is stopped by the opposite end', async () => {
@@ -612,11 +638,10 @@ describe('Timeline', () => {
       expect(onItemChange).not.toHaveBeenCalled();
       restored.focus();
       await user.keyboard('{ArrowRight}');
-      expect(onItemChange).toHaveBeenCalledExactlyOnceWith({
-        id: 'measure',
-        start: '2026-03-03',
-        end: '2026-03-07',
-      });
+      expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ id: 'measure', start: '2026-03-03', end: '2026-03-07' }),
+        expect.objectContaining({ id: 'measure' }),
+      );
     },
   );
 
@@ -671,11 +696,10 @@ describe('Timeline', () => {
       expect(bar.style.left).toBe('32px');
       capturePointer(bar);
       await drag(user, bar, 100, 164);
-      expect(onItemChange).toHaveBeenCalledExactlyOnceWith({
-        id: 'measure',
-        start: '2026-03-04',
-        end: '2026-03-08',
-      });
+      expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
+        expect.objectContaining({ id: 'measure' }),
+      );
     },
   );
 
@@ -711,11 +735,10 @@ describe('Timeline', () => {
     expect(item('Measure rooms')).toHaveAttribute('data-dragging', 'true');
     expect(item('Measure rooms').style.left).toBe(`${3 * 32}px`);
     await user.pointer({ keys: '[/MouseLeft]' });
-    expect(onItemChange).toHaveBeenCalledExactlyOnceWith({
-      id: 'measure',
-      start: '2026-03-04',
-      end: '2026-03-08',
-    });
+    expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-04', end: '2026-03-08' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
   });
 
   it('UIC-TIMELINE-2.1 drops a cancelled drag and ignores a press that does not move', async () => {
@@ -729,32 +752,130 @@ describe('Timeline', () => {
     expect(onItemChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-TIMELINE-2.1 neither moves nor keeps from selecting an item when a click jitters under the threshold', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const onSelectionChange = vi.fn();
+    const shown = [
+      { id: 'long', rowId: 'build', label: 'Long', start: '2026-03-02', end: '2026-03-20' },
+    ];
+    for (const [scale, travel] of [
+      ['quarter', 1],
+      ['month', 2],
+    ] as const) {
+      const { unmount } = renderTimeline({
+        items: shown,
+        range: undefined,
+        scale,
+        selectionMode: 'single',
+        onSelectionChange,
+        onItemChange,
+      });
+      const bar = item('Long');
+      capturePointer(bar);
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } },
+        { coords: { clientX: 100 + travel } },
+        { keys: '[/MouseLeft]' },
+      ]);
+      expect(bar).not.toHaveAttribute('data-dragging');
+      expect(onItemChange).not.toHaveBeenCalled();
+      expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['long']));
+      unmount();
+    }
+  });
+
+  it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.4 renders only the dragged or toggled item again', async () => {
+    const user = userEvent.setup();
+    // The menu entries are read each time an item renders, so the calls count item renders.
+    const itemMenu = vi.fn((_entry: TimelineItem) => []);
+    renderTimeline({
+      itemMenu,
+      selectionMode: 'multiple',
+      onItemChange: () => undefined,
+      dependencies: [{ from: 'measure', to: 'quote' }],
+    });
+    const rendered = () => itemMenu.mock.calls.map(([entry]) => entry.id);
+    itemMenu.mockClear();
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } },
+      { coords: { clientX: 132 } },
+      { coords: { clientX: 164 } },
+    ]);
+    expect(new Set(rendered())).toEqual(new Set(['measure']));
+    await user.pointer({ keys: '[/MouseLeft]' });
+    itemMenu.mockClear();
+    await user.click(item('Get quotes'));
+    expect(new Set(rendered())).toEqual(new Set(['quote']));
+  });
+
+  it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 reports the whole new item and the item as it was', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    render(<OwnedTimeline onItemChange={onItemChange} />);
+    const measure = requireDefined(items[0]);
+    item('Measure rooms').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onItemChange).toHaveBeenCalledExactlyOnceWith(
+      { ...measure, start: '2026-03-09', end: '2026-03-13' },
+      measure,
+    );
+    const handover = requireDefined(items[3]);
+    const milestone = item('Handover');
+    capturePointer(milestone);
+    await drag(user, milestone, 100, 132);
+    const [next, previous] = requireDefined(onItemChange.mock.lastCall);
+    expect(next).toEqual({ ...handover, start: '2026-03-29' });
+    expect(next).not.toHaveProperty('end');
+    expect(previous).toBe(handover);
+  });
+
+  it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 UIC-TIMELINE-2.3 asks canChangeItem whether an item moves or resizes', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const canChangeItem = vi.fn(
+      (entry: TimelineItem, change: 'move' | 'resize') => entry.id !== 'quote' && change === 'move',
+    );
+    renderTimeline({ onItemChange, canChangeItem });
+    const bar = item('Measure rooms');
+    expect(bar.querySelector('.ui-timeline__handle')).toBeNull();
+    expect(bar).not.toHaveAttribute('data-readonly');
+    expect(item('Get quotes')).toHaveAttribute('data-readonly', 'true');
+    expect(canChangeItem).toHaveBeenCalledWith(requireDefined(items[0]), 'resize');
+    bar.focus();
+    await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    expect(onItemChange).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowRight}');
+    expect(onItemChange).toHaveBeenCalledOnce();
+    item('Get quotes').focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onItemChange).toHaveBeenCalledOnce();
+    expect(canChangeItem).not.toHaveBeenCalledWith(requireDefined(items[2]), 'move');
+  });
+
   it('UIC-TIMELINE-2.2 moves by the scale unit and resizes with Shift', async () => {
     const user = userEvent.setup();
     const onItemChange = vi.fn();
     render(<OwnedTimeline onItemChange={onItemChange} />);
     item('Measure rooms').focus();
     await user.keyboard('{ArrowRight}');
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-09',
-      end: '2026-03-13',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-09', end: '2026-03-13' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     expect(item('Measure rooms')).toHaveFocus();
     await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'measure',
-      start: '2026-03-09',
-      end: '2026-03-09',
-    });
+    expect(onItemChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'measure', start: '2026-03-09', end: '2026-03-09' }),
+      expect.objectContaining({ id: 'measure' }),
+    );
     item('Handover').focus();
     await user.keyboard('{Shift>}{ArrowRight}{/Shift}{ArrowLeft}');
     expect(onItemChange).toHaveBeenCalledTimes(3);
-    expect(onItemChange).toHaveBeenLastCalledWith({
-      id: 'done',
-      start: '2026-03-20',
-      end: '2026-03-20',
-    });
+    const handover = requireDefined(items.find((entry) => entry.id === 'done'));
+    expect(onItemChange).toHaveBeenLastCalledWith({ ...handover, start: '2026-03-20' }, handover);
   });
 
   it('UIC-TIMELINE-2.2 edits only on plain arrows and Shift with arrows', async () => {

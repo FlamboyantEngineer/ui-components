@@ -22,6 +22,7 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from '../../primitives/index.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { isElement } from '../../utils/is-element.js';
@@ -62,7 +63,8 @@ export interface BoardCellOptions<T> {
   onAddCard: ((cell: BoardCellAddress) => void) | undefined;
   /** The `aria-keyshortcuts` of a card while the board takes card moves. */
   keyShortcuts: string | undefined;
-  virtualized: boolean;
+  /** Set for every cell; unset, each cell of more than 100 cards virtualizes by itself. */
+  virtualized: boolean | undefined;
   drag: BoardCardDrag | null;
   /** Only a card's drag handle starts its pointer drag. */
   isHandleDrag: boolean;
@@ -259,7 +261,8 @@ function BoardCards<T extends { id: Key }>({
   options,
 }: BoardCellProps<T>) {
   const strings = useStrings();
-  const { renderCard, getTextValue, onAction, keyShortcuts, virtualized, drag } = options;
+  const { renderCard, getTextValue, onAction, keyShortcuts, drag } = options;
+  const virtualized = shouldVirtualize(items.length, options.virtualized);
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
   const dragAndDrop = useCellDragAndDrop(drag, address, keys);
   const grid = useCardReveal(virtualized ? options.reveals : null, items);

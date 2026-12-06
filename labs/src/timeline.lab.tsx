@@ -4,7 +4,6 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import {
   Timeline,
   type TimelineItem,
-  type TimelineItemChange,
   type TimelineProps,
   type TimelineRow,
   type TimelineScale,
@@ -18,7 +17,8 @@ import { ControlledExpansion, RowHeightAndSelection } from './timeline-owned-cas
 import { RowPropertiesDemo } from './timeline-row-properties.js';
 import { TaskEditingDemo } from './timeline-tasks.js';
 
-const today = '2026-03-11';
+/** The lab's clock: today is 11 March 2026 in UTC. */
+const getNow = () => new Date('2026-03-11T12:00:00Z');
 
 const smallRows: TimelineRow[] = [
   { id: 1, label: 'Preparation' },
@@ -196,8 +196,8 @@ const cellBox: CSSProperties = { width: 520 };
 
 const days = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' });
 
-function applyChange(items: readonly TimelineItem[], change: TimelineItemChange) {
-  return items.map((item) => (item.id === change.id ? { ...item, ...change } : item));
+function applyChange(items: readonly TimelineItem[], next: TimelineItem) {
+  return items.map((item) => (item.id === next.id ? next : item));
 }
 
 /** A timeline that applies its own changes, as an owner does. */
@@ -211,9 +211,9 @@ function OwnedTimeline({
     <Timeline
       {...props}
       items={items}
-      onItemChange={(change) => {
-        setItems((current) => applyChange(current, change));
-        onItemChange?.(change);
+      onItemChange={(next, previous) => {
+        setItems((current) => applyChange(current, next));
+        onItemChange?.(next, previous);
       }}
     />
   );
@@ -226,7 +226,8 @@ function ZoomCell({ scale, mode }: { scale: TimelineScale; mode: string }) {
     dependencies: smallDependencies,
     scale,
     range: ranges[scale],
-    today,
+    getNow,
+    timeZone: 'UTC',
   };
   return (
     <div style={cellBox}>
@@ -250,7 +251,8 @@ function RightToLeftCell() {
           dependencies={smallDependencies}
           scale="day"
           range={ranges.day}
-          today={today}
+          getNow={getNow}
+          timeZone="UTC"
           initialItems={smallItems}
         />
       </UiProvider>
@@ -267,7 +269,8 @@ function EdgeCell({ direction }: { direction: 'ltr' | 'rtl' }) {
           rows={smallRows}
           scale="day"
           range={ranges.day}
-          today={today}
+          getNow={getNow}
+          timeZone="UTC"
           initialItems={edgeItems}
         />
       </UiProvider>
@@ -317,7 +320,8 @@ function LongRangeCell() {
           selectionMode="single"
           scale="day"
           range={{ start: '2026-01-01', end: '2030-12-31' }}
-          today={today}
+          getNow={getNow}
+          timeZone="UTC"
         />
       ) : null}
     </div>
@@ -331,7 +335,8 @@ function StateCell({ state }: { state: string }) {
     items: state === 'no items' ? [] : smallItems,
     dependencies: smallDependencies,
     range: ranges.week,
-    today,
+    getNow,
+    timeZone: 'UTC',
   };
   return (
     <div style={cellBox}>
@@ -354,11 +359,12 @@ function PlanDemo() {
   const [lastChange, setLastChange] = useState('None yet');
   const [isLocked, setLocked] = useState(false);
   const [isSingle, setSingle] = useState(false);
-  const onItemChange = (change: TimelineItemChange) => {
-    setItems((current) => applyChange(current, change));
-    const name = items.find((item) => item.id === change.id)?.label;
-    const span = `${days.format(Date.parse(change.start))} to ${days.format(Date.parse(change.end))}`;
-    setLastChange(`${name}: ${span}`);
+  const [keepsLengths, setKeepsLengths] = useState(false);
+  const onItemChange = (next: TimelineItem) => {
+    setItems((current) => applyChange(current, next));
+    const end = next.end ?? next.start;
+    const span = `${days.format(Date.parse(next.start))} to ${days.format(Date.parse(end))}`;
+    setLastChange(`${next.label}: ${span}`);
   };
   return (
     <div data-lab-demo="plan">
@@ -399,6 +405,9 @@ function PlanDemo() {
         <Button size="sm" onPress={() => setSingle((current) => !current)}>
           {isSingle ? 'Select several' : 'Select one at a time'}
         </Button>
+        <Button size="sm" onPress={() => setKeepsLengths((current) => !current)}>
+          {keepsLengths ? 'Allow resizing' : 'Keep lengths'}
+        </Button>
       </div>
       <Timeline
         aria-label="Kitchen renovation"
@@ -407,13 +416,15 @@ function PlanDemo() {
         dependencies={planDependencies}
         scale={scale}
         view={view}
-        today={today}
+        getNow={getNow}
+        timeZone="UTC"
         selectionMode={isSingle ? 'single' : 'multiple'}
         selectedKeys={selected}
         onSelectionChange={(keys) =>
           setSelected(new Set(keys === 'all' ? items.map((item) => item.id) : keys))
         }
         onItemChange={isLocked ? undefined : onItemChange}
+        canChangeItem={keepsLengths ? (_item, change) => change === 'move' : undefined}
       />
       <p data-lab-demo="last-change">Last change: {lastChange}</p>
       <p data-lab-demo="selection">Selected: {selected.size}</p>

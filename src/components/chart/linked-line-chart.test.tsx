@@ -2,11 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { LinkedLineChart } from './linked-line-chart.js';
 import type {
   LinkedChartMeasurementContext,
   LinkedChartMeasurements,
 } from './linked-measurements.js';
+import type { LinkedChartCursor } from './use-chart-cursors.js';
 
 const voltage = {
   id: 'v',
@@ -31,20 +33,33 @@ const current = {
 it('UIC-CHART-15.2 reports source samples and delta in source units within each channel’s support', async () => {
   const user = userEvent.setup();
   const change = vi.fn();
-  render(
+  const measurements = vi.fn((_context: LinkedChartMeasurementContext) => []);
+  const pair = [
+    { id: 'A', value: 0 },
+    { id: 'B', value: 3 },
+  ];
+  const view = (cursors: readonly LinkedChartCursor[]) => (
     <LinkedLineChart
       label="Signals"
       channels={[voltage, current]}
-      cursors={[0, 3]}
+      cursors={cursors}
       onCursorsChange={change}
+      measurements={measurements}
       xReferences={[{ id: 1, label: 'Start', value: 0 }]}
-    />,
+    />
   );
+  const { rerender } = render(view(pair));
   const lane = screen.getByRole('region', { name: 'Voltage' });
   const cursor = within(lane).getByRole('slider', { name: 'B' });
   cursor.focus();
   await user.keyboard('{End}');
-  expect(change).toHaveBeenCalledWith([0, 4], {
+  const moved = [
+    { id: 'A', value: 0 },
+    { id: 'B', value: 4 },
+  ];
+  expect(change).toHaveBeenCalledExactlyOnceWith(moved);
+  rerender(view(moved));
+  expect(requireDefined(measurements.mock.lastCall)[0].pair).toEqual({
     deltaX: 4,
     channels: [
       {
@@ -61,7 +76,7 @@ it('UIC-CHART-15.2 reports source samples and delta in source units within each 
       },
     ],
   });
-  expect(cursor).toHaveAttribute('data-coordinate', '3');
+  expect(cursor).toHaveAttribute('data-coordinate', '4');
   expect(screen.getByRole('figure')).toHaveAccessibleDescription(/Start/);
   expectHooksMatchSpec(document.body, 'CHART', {
     slots: ['ui-linked-line-chart__line', 'ui-linked-line-chart__cursor'],
@@ -142,7 +157,10 @@ it('UIC-CHART-15.2 keeps the latest controlled B when a host updates it during a
     <LinkedLineChart
       channels={[voltage]}
       label="Capture"
-      cursors={[1, b]}
+      cursors={[
+        { id: 'A', value: 1 },
+        { id: 'B', value: b },
+      ]}
       onCursorsChange={change}
     />
   );
@@ -155,7 +173,10 @@ it('UIC-CHART-15.2 keeps the latest controlled B when a host updates it during a
   await user.pointer({ target: viewport, coords: { clientX: 150 } });
   await user.pointer({ keys: '[/MouseLeft]', target: viewport });
   expect(handle).not.toHaveAttribute('data-dragging');
-  expect(change).toHaveBeenCalledWith([expect.any(Number), 3], expect.anything());
+  expect(change).toHaveBeenCalledWith([
+    { id: 'A', value: expect.any(Number) },
+    { id: 'B', value: 3 },
+  ]);
 });
 
 it('UIC-CHART-15.2 lists coincident fixed points and references separately from movable cursors', () => {
@@ -166,7 +187,10 @@ it('UIC-CHART-15.2 lists coincident fixed points and references separately from 
   const props = {
     label: 'Signals',
     channels,
-    cursors: [3, 1] as const,
+    cursors: [
+      { id: 'A', value: 3 },
+      { id: 'B', value: 1 },
+    ],
     xReferences: [{ id: 'peak', label: 'Trigger', value: 2 }],
   };
   const { rerender } = render(<LinkedLineChart {...props} />);
@@ -191,17 +215,17 @@ it('UIC-CHART-15.2 lists coincident fixed points and references separately from 
 
 it('UIC-CHART-15.3 requests insertion after Z without mutating a controlled list', async () => {
   const user = userEvent.setup();
-  const cursorList = Array.from({ length: 26 }, (_, i) => ({
-    name: String.fromCharCode(65 + i),
-    x: 1,
+  const cursors = Array.from({ length: 26 }, (_, i) => ({
+    id: String.fromCharCode(65 + i),
+    value: 1,
   }));
   const change = vi.fn();
   render(
     <LinkedLineChart
       label="Signals"
       channels={[voltage]}
-      cursorList={cursorList}
-      onCursorListChange={change}
+      cursors={cursors}
+      onCursorsChange={change}
     />,
   );
   const plot = within(screen.getByRole('region', { name: 'Voltage' })).getByRole('group', {
@@ -210,7 +234,7 @@ it('UIC-CHART-15.3 requests insertion after Z without mutating a controlled list
   plot.focus();
   await user.keyboard('{Shift>}{F10}{/Shift}');
   await user.click(await screen.findByRole('menuitem', { name: 'Insert cursor' }));
-  expect(change).toHaveBeenCalledWith([...cursorList, { name: 'AA', x: 2 }]);
+  expect(change).toHaveBeenCalledWith([...cursors, { id: 'AA', value: 2 }]);
   expect(screen.queryByRole('slider', { name: 'AA' })).not.toBeInTheDocument();
 });
 
@@ -221,11 +245,11 @@ it('UIC-CHART-15.2 validates cursor names and preserves a controlled cursor’s 
     <LinkedLineChart
       label="Signals"
       channels={[voltage]}
-      cursorList={[
-        { name: 'A', label, x: 1 },
-        { name: 'B', x: 3 },
+      cursors={[
+        { id: 'A', label, value: 1 },
+        { id: 'B', value: 3 },
       ]}
-      onCursorListChange={change}
+      onCursorsChange={change}
     />
   );
   const { rerender } = render(view('Start'));
@@ -238,16 +262,16 @@ it('UIC-CHART-15.2 validates cursor names and preserves a controlled cursor’s 
   await user.clear(input);
   await user.type(input, '  Rise  {Enter}');
   expect(change).toHaveBeenLastCalledWith([
-    { name: 'A', label: 'Rise', x: 1 },
-    { name: 'B', x: 3 },
+    { id: 'A', label: 'Rise', value: 1 },
+    { id: 'B', value: 3 },
   ]);
   expect(screen.getByRole('slider', { name: 'Start' })).toBeVisible();
   rerender(view('Rise'));
   screen.getByRole('slider', { name: 'Rise' }).focus();
   await user.keyboard('{End}');
   expect(change).toHaveBeenLastCalledWith([
-    { name: 'A', label: 'Rise', x: 4 },
-    { name: 'B', x: 3 },
+    { id: 'A', label: 'Rise', value: 4 },
+    { id: 'B', value: 3 },
   ]);
 });
 
@@ -261,7 +285,7 @@ it('UIC-CHART-15.2 supplies original data and live positions for host measuremen
     {
       id: 'window',
       label: 'Selected interval',
-      value: context.cursors.map((c) => c.x).join(' to '),
+      value: context.cursors.map((c) => c.value).join(' to '),
       valuesByChannel: new Map<string | number, string>([
         [1, 'first'],
         ['1', 'second'],
@@ -272,7 +296,10 @@ it('UIC-CHART-15.2 supplies original data and live positions for host measuremen
     <LinkedLineChart
       label="Signals"
       channels={channels}
-      defaultCursors={[1, 3]}
+      defaultCursors={[
+        { id: 'A', value: 1 },
+        { id: 'B', value: 3 },
+      ]}
       defaultMarkers={[{ id: 'probe', label: 'Probe', value: 1 }]}
       xReferences={[{ id: 'trigger', label: 'Trigger', value: 2 }]}
       measurements={measurements}

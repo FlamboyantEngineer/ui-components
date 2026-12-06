@@ -137,16 +137,16 @@ export type {
   TreeMoveRow,
   TreeMoveRules,
   TreeMultipleMove,
-  VisibleTreeRowsOptions,
 } from './tree-reorder.js';
 export {
   applyTreeMove,
-  getVisibleTreeRows,
   resolveTreeDrop,
   resolveTreeDropMany,
   resolveTreeKeyboardMove,
   resolveTreeMove,
 } from './tree-reorder.js';
+export type { VisibleTreeRowsOptions } from './tree-visible-rows.js';
+export { getVisibleTreeRows } from './tree-visible-rows.js';
 export type { ClipboardOptions, ClipboardState, CopyStatus } from './use-clipboard.js';
 export { useClipboard } from './use-clipboard.js';
 export type {
