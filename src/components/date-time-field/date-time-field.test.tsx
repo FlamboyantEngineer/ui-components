@@ -134,7 +134,13 @@ describe('DateTimeField field', () => {
           mode="date-range"
           value={{ start: '2026-04-13', end: 'later' }}
         />
-        <DateTimeField label="Call" mode="date-time" timeZone="UTC" value="2026-04-13T03:00:00Z" />
+        <DateTimeField
+          label="Call"
+          mode="date-time"
+          timeZone="UTC"
+          valueKind="zoned"
+          value="2026-04-13T03:00:00Z"
+        />
         <button type="submit">Send</button>
       </Form>,
     );
@@ -360,6 +366,7 @@ describe('DateTimeField field', () => {
           granularity="second"
           hourCycle={24}
           timeZone="Asia/Tokyo"
+          valueKind="zoned"
           value="2026-04-20T13:30:31+09:00[Asia/Tokyo]"
           committedValue="2026-04-20T13:30:30+09:00[Asia/Tokyo]"
         />,

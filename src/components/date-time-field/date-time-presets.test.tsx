@@ -104,6 +104,7 @@ describe('DateTimeField availability and presets', () => {
         label="When"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         granularity="hour"
         presets={[{ label: 'Offset', value: '2026-04-20T03:42:33Z' }]}
         onCommit={onCommit}

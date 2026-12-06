@@ -196,6 +196,7 @@ function Zones() {
         label="Call in Tokyo"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         defaultValue="2026-04-13T12:00:00+09:00[Asia/Tokyo]"
         description="Edits Tokyo wall time; the value is a zoned date and time."
         onCommit={setCommitted}
@@ -213,6 +214,7 @@ function Zones() {
         label="Shift"
         mode="date-time-range"
         timeZone="UTC"
+        valueKind="zoned"
         hideTimeZone
         defaultValue={{
           start: '2026-04-13T09:00:00+00:00[UTC]',

@@ -72,11 +72,10 @@ export interface RelativeDateFieldProps<K extends RelativeDateFieldMode = 'date'
         RelativeDatePreset | RelativeDateComputedPreset<NonNullable<RelativeDateFieldValue<K>>>
       )[]
     | undefined;
-  /** The clock presets and relative text count from. Defaults to the provider's, else the current time. */
-  getNow?: (() => Date) | undefined;
   /**
-   * The IANA time zone days are read in, such as `Europe/Paris`, as in `DateTimeField`. Defaults to
-   * the provider's, else the browser's.
+   * The IANA time zone the field reads the clock in, such as `Europe/Paris`: where today and now
+   * fall. Values stay floating dates. Defaults to the provider's, else the browser's. Presets and
+   * the relative text count from the provider's clock (`UiProvider` `getNow`).
    */
   timeZone?: string | undefined;
   /** Values this many days away or more read as absolute dates. Defaults to 7. */
@@ -274,8 +273,8 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
       errorSources: toEndpointErrorSources(props),
     },
   );
-  const getNow = useGetNow(props.getNow);
-  const now = useNow(props.getNow);
+  const getNow = useGetNow();
+  const now = useNow();
   const presets = (props.presets ??
     (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
   // Presets resolve against the clock read when one is picked; before then they are all enabled.
