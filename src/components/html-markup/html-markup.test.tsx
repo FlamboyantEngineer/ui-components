@@ -9,12 +9,19 @@ import { UiProvider } from '../../core/provider.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { HtmlMarkup, type HtmlMarkupProps } from './html-markup.js';
+import { defaultHtmlPolicy } from './sanitize-html.js';
 
 const reply =
   '<p>Thanks <span data-person="ana" class="mention">@Ana</span>, see <a href="/docs">the docs</a>.</p>' +
   '<table><thead><tr><th colspan="2">Fruit</th></tr></thead><tbody><tr><td>Apple</td><td>12</td></tr></tbody></table>' +
   '<details open><summary>More</summary><ol reversed start="3"><li>Three</li></ol></details>' +
   '<p>Line<br>break <time datetime="2026-01-02">today</time></p><script>window.unsafe = true</script>';
+
+/** The default policy with the one data attribute the sample replies carry. */
+const replyPolicy = {
+  ...defaultHtmlPolicy,
+  attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
+};
 
 describe('HtmlMarkup', () => {
   it('UIC-HTML-MARKUP-2.1 UIC-HTML-MARKUP-2.3 builds deeply nested element overrides from children outward', () => {
@@ -34,7 +41,7 @@ describe('HtmlMarkup', () => {
 
   it('UIC-HTML-MARKUP-2.1 renders the sanitized tree as React elements with React attribute names', () => {
     const errors = vi.spyOn(console, 'error');
-    const { container } = render(<HtmlMarkup markup={reply} />);
+    const { container } = render(<HtmlMarkup markup={reply} policy={replyPolicy} />);
     const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(root.querySelector('script')).toBeNull();
@@ -76,6 +83,7 @@ describe('HtmlMarkup', () => {
     render(
       <HtmlMarkup
         markup={reply}
+        policy={replyPolicy}
         renderElement={(element, children) => {
           if (element.attributes['data-person']) {
             return <button type="button">{children}</button>;

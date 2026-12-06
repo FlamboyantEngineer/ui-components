@@ -1,12 +1,30 @@
 'use client';
 
 import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
-import { chunkOfLine, type CodeChunk } from './code-chunks.js';
+import { measureScale } from '../../utils/element-scale.js';
+import { chunkOfLine, type CodeChunk, largestChunk } from './code-chunks.js';
 
 /** The chunks drawn line by line, by index, before the copy can be measured. */
 const firstDrawn = { from: 0, to: 1 };
 
+/** The indices of the chunks within a viewport of the visible part, and its setter. */
+type DrawnRange = readonly [
+  { from: number; to: number },
+  (range: { from: number; to: number }) => void,
+];
+
+/** The range of chunks to draw, made before the lines so their tokens are read as far as it. */
+export function useDrawnRange(): DrawnRange {
+  return useState(firstDrawn);
+}
+
+/** The last line the drawn chunks can reach, since no chunk is longer than `largestChunk`. */
+export function lastDrawnLine([range]: DrawnRange, caretLine: number | null): number {
+  return Math.max(caretLine ?? 0, (range.to + 1) * largestChunk);
+}
+
 interface CodeWindowOptions {
+  range: DrawnRange;
   input: RefObject<HTMLTextAreaElement | null>;
   highlight: RefObject<HTMLPreElement | null>;
   chunks: readonly CodeChunk[];
@@ -17,7 +35,7 @@ interface CodeWindowOptions {
 /** The chunks drawn line by line and the measured height of every chunk. */
 export interface CodeWindow {
   drawn: ReadonlySet<number>;
-  /** By chunk key, as the copy lays them out; the gutter keeps them for the chunks not drawn. */
+  /** By chunk key, for the chunks not drawn, as the copy lays them out; the gutter keeps them. */
   heights: ReadonlyMap<number, number>;
   /** Measures the copy and moves the drawn chunks to the viewport, after a scroll or a change. */
   measure: () => void;
@@ -27,12 +45,17 @@ function sameHeights(a: ReadonlyMap<number, number>, b: ReadonlyMap<number, numb
   return a.size === b.size && [...a].every(([key, height]) => b.get(key) === height);
 }
 
-/** The chunk indices within a viewport above and below the visible part of the copy. */
+/**
+ * The chunk indices within a viewport above and below the visible part of the copy, and every
+ * chunk's height, in the copy's own pixels (which the scroll offsets count) under any ancestor
+ * scale.
+ */
 function measureVisible(input: HTMLTextAreaElement, highlight: HTMLElement) {
   const viewport = input.clientHeight;
   // Nothing is laid out, as in a test document or a hidden editor: draw every chunk.
   if (viewport === 0) return { from: 0, to: Infinity, heights: null };
   const frame = highlight.getBoundingClientRect();
+  const { y: scale } = measureScale(highlight);
   const top = input.scrollTop - viewport;
   const bottom = input.scrollTop + 2 * viewport;
   const heights = new Map<number, number>();
@@ -40,9 +63,10 @@ function measureVisible(input: HTMLTextAreaElement, highlight: HTMLElement) {
   let to = -1;
   [...highlight.children].forEach((child, index) => {
     const box = child.getBoundingClientRect();
-    const start = box.top - frame.top + highlight.scrollTop;
-    heights.set(index, box.height);
-    if (start + box.height >= top && start <= bottom) {
+    const start = (box.top - frame.top) / scale + highlight.scrollTop;
+    const height = box.height / scale;
+    heights.set(index, height);
+    if (start + height >= top && start <= bottom) {
       from = Math.min(from, index);
       to = Math.max(to, index);
     }
@@ -56,12 +80,12 @@ function measureVisible(input: HTMLTextAreaElement, highlight: HTMLElement) {
  * copy lays out exactly as the input wraps them, and the gutter keeps those heights.
  */
 export function useCodeWindow({
+  range: [range, setRange],
   input,
   highlight,
   chunks,
   caretLine,
 }: CodeWindowOptions): CodeWindow {
-  const [range, setRange] = useState(firstDrawn);
   const [heights, setHeights] = useState<ReadonlyMap<number, number>>(() => new Map());
   // What was measured last, so a measure that finds the same sets no state and renders nothing.
   const measured = useRef({ range, heights });
@@ -76,15 +100,17 @@ export function useCodeWindow({
       setRange(last.range);
     }
     if (!visible.heights) return;
+    // Only the chunks drawn as plain text need their heights: a drawn chunk's gutter rows take
+    // theirs from its lines, so a line break in a drawn chunk changes nothing here.
     const byKey = new Map<number, number>();
     visible.heights.forEach((height, index) => {
       const chunk = chunks[index];
-      if (chunk) byKey.set(chunk.key, height);
+      if (chunk && (index < visible.from || index > visible.to)) byKey.set(chunk.key, height);
     });
     if (sameHeights(last.heights, byKey)) return;
     last.heights = byKey;
     setHeights(byKey);
-  }, [input, highlight, chunks]);
+  }, [input, highlight, chunks, setRange]);
   const caretChunk =
     caretLine === null ? null : (chunks[chunkOfLine(chunks, caretLine)]?.key ?? null);
   const keys = chunks

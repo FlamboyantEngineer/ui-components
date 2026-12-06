@@ -167,6 +167,19 @@ describe('diffLines', () => {
     expect(hunks.every((hunk) => hunk.kind === 'equal' || hunk.lines.length === 1)).toBe(true);
   });
 
+  it('UIC-DIFF-1.3 keeps the lines in common when the search stops before a shortest path', () => {
+    // 3,000 scattered changes need more steps than one search makes.
+    const before = Array.from({ length: 20_000 }, (_, index) => `Line ${index}`);
+    const after = before.map((line, index) => (index % 6 === 3 ? `${line} edited` : line));
+    const started = performance.now();
+    const hunks = diffLines(before.join('\n'), after.join('\n'));
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(sideOf(hunks, 'old')).toEqual(before);
+    expect(sideOf(hunks, 'new')).toEqual(after);
+    const changed = hunks.filter((hunk) => hunk.kind === 'delete').flatMap((hunk) => hunk.lines);
+    expect(changed).toHaveLength(3333);
+  });
+
   it('UIC-DIFF-1.3 replaces texts with no line in common at once, at any length', () => {
     // The search would take tens of seconds here; texts with nothing in common skip it.
     const lines = 20_000;

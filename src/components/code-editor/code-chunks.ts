@@ -7,7 +7,7 @@ import type { CodeLine } from './code-lines.js';
 /** Lines a new source is cut into per chunk. */
 const chunkSize = 64;
 /** A chunk that grows past this many lines is cut again. */
-const largestChunk = chunkSize * 2;
+export const largestChunk = chunkSize * 2;
 
 /** A run of whole lines. */
 export interface CodeChunk {

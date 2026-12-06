@@ -18,7 +18,7 @@ import {
 } from './markdown-lines.js';
 
 export interface ParagraphState {
-  /** Reads the container's next line, as its block parser will see it. */
+  /** Takes the container's next line, as its block parser will see it; it is read when asked. */
   push: (line: string) => void;
   /** The last line read leaves a paragraph open. */
   isOpen: () => boolean;
@@ -115,10 +115,17 @@ export function createParagraphState(): ParagraphState {
     if (fence || interruptsParagraph(content, undefined)) return false;
     return indentOf(content) < 4;
   };
+  // A container reads its lines only when a lazy continuation check asks, so an item that never
+  // asks (one line of nested list markers) costs nothing here.
+  let unread: string[] = [];
   return {
     push: (line) => {
-      isOpen = read(line);
+      unread.push(line);
     },
-    isOpen: () => isOpen,
+    isOpen: () => {
+      for (const line of unread) isOpen = read(line);
+      unread = [];
+      return isOpen;
+    },
   };
 }
