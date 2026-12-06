@@ -3,18 +3,16 @@
 import {
   type ReactNode,
   type RefObject,
-  useEffect,
+  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import type { Completions, CompletionsModel } from '../completion-list/completion-list.js';
 import { revealRange } from './code-geometry.js';
 import { type CodeHoverModel, type MarkedDiagnostic, useCodeHover } from './code-hover.js';
 import type { CodeDiagnostic, CodeHighlightModel, CodeTokenizer } from './code-layers.js';
-import { createCodeLineCache } from './code-line-cache.js';
 import { createLineCodeMask } from './code-lines.js';
 import {
   type BracketMatch,
@@ -27,9 +25,10 @@ import { findLineStarts } from './find-line-starts.js';
 import { type CodeCompletionsModel, useCodeCompletion } from './use-code-completion.js';
 import { useCodeEdits } from './use-code-edits.js';
 import { useCodeKeys } from './use-code-keys.js';
+import { type CodeLines, useCodeLines } from './use-code-lines.js';
 import { type CodeSearchModel, useCodeSearch } from './use-code-search.js';
 import { type CodeSnippetSession, useCodeSnippet } from './use-code-snippet.js';
-import { type CodeWindow, useCodeWindow } from './use-code-window.js';
+import { type CodeWindow, lastDrawnLine, useCodeWindow, useDrawnRange } from './use-code-window.js';
 
 interface CodeLayers {
   input: RefObject<HTMLTextAreaElement | null>;
@@ -110,40 +109,25 @@ function toDecorations({
   };
 }
 
-/** How long typing pauses before the whole source is tokenized again to check the edits' tokens. */
-const verifyDelay = 400;
-
 /**
- * The source's lines with their tokens, from a cache that keeps each line's record while its text
- * and tokens stay, tokenizing again only around an edit when the tokenizer allows. Once typing
- * pauses, it checks the edits' tokens against the whole source's and draws again if they differ.
+ * The lines, read as far as the chunks to draw reach, and the window that picks those chunks:
+ * the ones near the viewport, and the completion caret's.
  */
-function useCodeLines(value: string, tokenize: CodeTokenizer | undefined) {
-  const [cache] = useState(() => {
-    const created = createCodeLineCache();
-    const listeners = new Set<() => void>();
-    return {
-      ...created,
-      subscribe: (listener: () => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      check: () => {
-        if (created.verify()) listeners.forEach((listener) => listener());
-      },
-    };
+function useDrawnLines(
+  { value, tokenize }: CodeEditorOptions,
+  { completion, layers }: { completion: CompletionsModel; layers: CodeLayers },
+) {
+  const range = useDrawnRange();
+  const caretLine = caretLineOf(value, completion);
+  const codeLines = useCodeLines(value, tokenize, lastDrawnLine(range, caretLine));
+  const codeWindow = useCodeWindow({
+    range,
+    input: layers.input,
+    highlight: layers.highlight,
+    chunks: codeLines.chunks,
+    caretLine,
   });
-  const lines = useSyncExternalStore(
-    cache.subscribe,
-    () => cache.update(value, tokenize),
-    () => cache.update(value, tokenize),
-  );
-  useEffect(() => {
-    const timer = setTimeout(cache.check, verifyDelay);
-    return () => clearTimeout(timer);
-  }, [cache, value, tokenize]);
-  const chunks = useMemo(() => cache.chunk(lines), [cache, lines]);
-  return { cache, lines, chunks };
+  return { codeLines, codeWindow };
 }
 
 /**
@@ -151,7 +135,7 @@ function useCodeLines(value: string, tokenize: CodeTokenizer | undefined) {
  * render for anything else (the hover tip, a caret move without a bracket) draws no line again.
  */
 function useHighlight(
-  { cache, lines, chunks }: ReturnType<typeof useCodeLines>,
+  { cache, lines, chunks }: CodeLines,
   {
     marked,
     search,
@@ -209,14 +193,25 @@ function useLayers(): CodeLayers {
   return useMemo(() => ({ input, highlight, gutter }), []);
 }
 
+/**
+ * The caret the text area reports, set only when it moves. The selection event after each key
+ * reports the caret the text change already set; setting it again renders the whole editor anew.
+ */
+function useCaret() {
+  const [caret, setState] = useState<number | null>(null);
+  const last = useRef<number | null>(null);
+  const setCaret = useCallback((next: number | null) => {
+    if (last.current === next) return;
+    last.current = next;
+    setState(next);
+  }, []);
+  return [caret, setCaret] as const;
+}
+
 /** The marks of an editor without diagnostics, the same each render. */
 const noMarks: readonly MarkedDiagnostic[] = [];
 
-function useDecoratedText(
-  options: CodeEditorOptions,
-  caret: number | null,
-  { lines }: ReturnType<typeof useCodeLines>,
-) {
+function useDecoratedText(options: CodeEditorOptions, caret: number | null, { lines }: CodeLines) {
   const { value, diagnostics } = options;
   const marked = useMemo(() => {
     if (diagnostics.length === 0) return noMarks;
@@ -266,16 +261,10 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     snippet,
   });
   const search = useCodeSearch({ value, inputRef: layers.input, applyEdit });
-  const [caret, setCaret] = useState<number | null>(null);
+  const [caret, setCaret] = useCaret();
   const [announcement, setAnnouncement] = useState('');
-  const codeLines = useCodeLines(value, options.tokenize);
+  const { codeLines, codeWindow } = useDrawnLines(options, { completion, layers });
   const { marked, bracket } = useDecoratedText(options, caret, codeLines);
-  const codeWindow = useCodeWindow({
-    input: layers.input,
-    highlight: layers.highlight,
-    chunks: codeLines.chunks,
-    caretLine: caretLineOf(value, completion),
-  });
   const highlight = useHighlight(codeLines, {
     marked,
     search,

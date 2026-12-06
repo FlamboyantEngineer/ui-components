@@ -99,15 +99,19 @@ export function BlockTypeSelect({
 }
 
 const schemePrefix = /^[a-z][a-z\d+.-]*:/i;
+/** A host and port (`localhost:3000`, `example.org:8080/x`), which reads like a scheme but is not one. */
+const hostAndPort = /^[a-z\d.-]+:\d+(?:[/?#]|$)/i;
 
 /**
  * The address a typed link points at: `www.example.org` reads as `https://www.example.org`, since
- * a reader typing a bare host means a web address, not a page beside this one. An address with a
- * scheme, or a relative one (starting with `/`, `#`, `?` or `.`), is kept as typed.
+ * a reader typing a bare host means a web address, not a page beside this one, and so does a host
+ * with a port (`localhost:3000`). An address with a scheme, or a relative one (starting with `/`,
+ * `#`, `?` or `.`), is kept as typed.
  */
 function toLinkAddress(typed: string): string {
   const address = typed.trim();
-  if (address === '' || schemePrefix.test(address) || /^[/#?.]/.test(address)) return address;
+  if (address === '' || /^[/#?.]/.test(address)) return address;
+  if (schemePrefix.test(address) && !hostAndPort.test(address)) return address;
   return `https://${address}`;
 }
 
@@ -158,6 +162,7 @@ export function LinkButton({ controller, className, onCommand }: OverlayControlP
             autoFocus
             value={address}
             onChange={setAddress}
+            errorMessage={href && !isSafeUrl(href) ? strings.urlMismatch : undefined}
           />
           <Button type="submit" variant="primary" size="sm" isDisabled={!href || !isSafeUrl(href)}>
             {strings.apply}

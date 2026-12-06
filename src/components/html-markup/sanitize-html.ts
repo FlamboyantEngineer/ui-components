@@ -32,7 +32,11 @@ interface FilterLevel {
 export interface HtmlPolicy {
   /** Elements kept. Any other element is unwrapped: its content stays in its place. */
   elements: readonly string[];
-  /** Attributes kept on kept elements. A name ending in `*` keeps every name it starts (`data-*`). */
+  /**
+   * Attributes kept on kept elements. A name ending in `*` keeps every name it starts (`data-*`).
+   * The default keeps no `data-` attribute: the page gives those their meaning, so a host lists the
+   * ones its content may carry.
+   */
   attributes: readonly string[];
   /** URL schemes allowed in URL attributes (`href`, `src`, `cite`, …); relative URLs always pass. */
   schemes: readonly string[];
@@ -51,7 +55,7 @@ export const defaultHtmlPolicy: HtmlPolicy = Object.freeze({
   ),
   attributes: Object.freeze(
     [
-      'abbr alt cite class colspan data-* datetime dir headers height href lang open rel reversed',
+      'abbr alt cite class colspan datetime dir headers height href lang open rel reversed',
       'rowspan scope span src start target title type width',
     ]
       .join(' ')

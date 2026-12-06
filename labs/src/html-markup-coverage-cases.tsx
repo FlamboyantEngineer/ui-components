@@ -65,6 +65,12 @@ function SanitizerOutput() {
 const notes =
   '<p>Crates for <span data-person="ana">@Ana</span>.</p><p data-internal="true">Internal: recount on Friday.</p><p>Pickup at <span data-place="dock">the dock</span>.</p>';
 
+/** The default policy with the data attributes these notes carry, which the default drops. */
+const notesPolicy: HtmlPolicy = {
+  ...defaultHtmlPolicy,
+  attributes: [...defaultHtmlPolicy.attributes, 'data-person', 'data-internal', 'data-place'],
+};
+
 /** renderElement's three answers: a replacement, `undefined` for the default, `null` to hide. */
 function HidingOverrides() {
   const [hidesInternal, setHidesInternal] = useState(true);
@@ -79,6 +85,7 @@ function HidingOverrides() {
       </Button>
       <HtmlMarkup
         markup={notes}
+        policy={notesPolicy}
         renderElement={(element, children) => {
           if (element.attributes['data-person']) return <Badge tone="info">{children}</Badge>;
           if (element.attributes['data-internal'] && hidesInternal) return null;

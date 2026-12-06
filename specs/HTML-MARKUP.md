@@ -33,7 +33,7 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`, `src/component
 
 ### UIC-HTML-MARKUP-1.4 - Attributes
 
-Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook.
+Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook. The default policy keeps no `data-` attribute, because the page, not the content, gives those their meaning (the library and host scripts find elements by `data-key`, `data-trigger` and the like); a host that wants some lists them by name (`data-person`) or by prefix.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
 Verification: `src/components/html-markup/sanitize-html.test.ts`, `e2e/html-markup.spec.ts`
@@ -54,7 +54,7 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`
 
 ### UIC-HTML-MARKUP-1.7 - Policy
 
-A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `class`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`, `data-*`); and the `http`, `https`, `mailto` and `tel` schemes.
+A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `class`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`); and the `http`, `https`, `mailto` and `tel` schemes.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
 Verification: `src/components/html-markup/sanitize-html.test.ts`

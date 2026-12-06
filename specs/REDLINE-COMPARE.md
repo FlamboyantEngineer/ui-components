@@ -20,7 +20,7 @@ Verification: `src/utils/compare-blocks.test.ts`, `src/utils/compare-blocks-budg
 
 ### UIC-REDLINE-COMPARE-1.3 - Moved blocks
 
-A block deleted between two matches and inserted elsewhere with the same id, or the same non-blank text when it has none, shall be `moved` and appear twice: at its old position as a row holding only the old block with `move: 'from'`, and at its new position as a row holding both blocks with `move: 'to'` and the word diff when the texts differ. Each names the other in `counterpartKey`. Repeated non-blank paragraphs shall pair their old and new positions in reading order, with move buckets built and consumed without repeatedly copying or shifting their contents.
+A block deleted between two matches and inserted elsewhere with the same id, or the same non-blank text when it has none, shall be `moved` and appear twice: at its old position as a row holding only the old block with `move: 'from'`, and at its new position as a row holding both blocks with `move: 'to'` and the word diff when the texts differ. Each names the other in `counterpartKey`. Repeated non-blank paragraphs shall pair their old and new positions in reading order, with move buckets built and consumed without repeatedly copying or shifting their contents. A block deleted and inserted within the same run of changes is not moved: an exact diff keeps such a block in place, so only a diff whose search was cut short (UIC-DIFF-1.3) leaves one there.
 
 Implementation: `src/utils/compare-blocks.ts`
 Verification: `src/utils/compare-blocks.test.ts`

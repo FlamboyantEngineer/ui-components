@@ -123,26 +123,31 @@ function segmentBlocks(oldBlocks: readonly DocumentBlock[], newBlocks: readonly 
 
 /**
  * Blocks deleted in one place and inserted in another with the same identity moved. Blank blocks
- * without ids never count as moved.
+ * without ids never count as moved, and neither does a block deleted and inserted in the same run
+ * of changes: an exact diff keeps such a block in place, so only a diff the search cut short
+ * leaves one there, and it did not move.
  */
 function findMoves<B extends DocumentBlock>(alignment: Alignment<B>, runs: readonly ChangeRun[]) {
   const { oldBlocks, newBlocks, movedTo, movedFrom } = alignment;
-  const waiting = new Map<string, number[]>();
+  const waiting = new Map<string, Array<{ index: number; run: ChangeRun }>>();
   for (const run of runs) {
     for (const index of run.inserted) {
       const block = requireDefined(newBlocks[index]);
       if (block.id === undefined && block.text.trim() === '') continue;
       const identity = toIdentity(block);
-      const indices = waiting.get(identity);
-      if (indices) indices.push(index);
-      else waiting.set(identity, [index]);
+      const entries = waiting.get(identity);
+      if (entries) entries.push({ index, run });
+      else waiting.set(identity, [{ index, run }]);
     }
   }
-  for (const indices of waiting.values()) indices.reverse();
+  for (const entries of waiting.values()) entries.reverse();
   for (const run of runs) {
     for (const index of run.deleted) {
-      const target = waiting.get(toIdentity(requireDefined(oldBlocks[index])))?.pop();
-      if (target === undefined) continue;
+      const entries = waiting.get(toIdentity(requireDefined(oldBlocks[index])));
+      const next = entries?.at(-1);
+      if (next === undefined || next.run === run) continue;
+      entries?.pop();
+      const target = next.index;
       movedTo.set(index, target);
       movedFrom.set(target, index);
     }
