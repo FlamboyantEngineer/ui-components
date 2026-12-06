@@ -60,9 +60,9 @@ mountLab(
         description="The +N count holds the people past the maximum and is absent at zero."
       >
         <StateMatrix
-          axes={{ setup: windows, action: ['none', 'list'] }}
-          render={({ setup, action }) => (
-            <AvatarGroup {...windowProps(setup)} action={action} size="sm" />
+          axes={{ setup: windows, list: ['no', 'yes'] }}
+          render={({ setup, list }) => (
+            <AvatarGroup {...windowProps(setup)} showsList={list === 'yes'} size="sm" />
           )}
         />
       </LabSection>
@@ -87,8 +87,7 @@ mountLab(
         description="Press the stack, or Tab to it and press Enter: a popover lists everyone with their role. Escape closes it."
       >
         <p>
-          Assignees:{' '}
-          <AvatarGroup people={team} maxVisible={3} action="list" data-lab-group="list" />
+          Assignees: <AvatarGroup people={team} maxVisible={3} showsList data-lab-group="list" />
         </p>
       </LabSection>
     </div>

@@ -8,6 +8,7 @@ import {
   Chat,
   type ChatMessageData,
   ChatModelPicker,
+  type ChatOutgoingMessage,
   type ChatTextToken,
 } from '../../src/components/chat/index.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
@@ -87,9 +88,7 @@ function useAcceptingHost(isPlanning: boolean) {
     refuseNext,
     setRefuseNext,
     error,
-    onSend: (text: string, tokens: readonly ChatTextToken[] = []) => accept(text, tokens),
-    onReply: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
-      accept(text, tokens, id),
+    onSend: ({ text, tokens = [], replyTo }: ChatOutgoingMessage) => accept(text, tokens, replyTo),
     onSendError: (cause: unknown) => {
       setRefuseNext(false);
       setError(
@@ -177,11 +176,11 @@ function HostDemo() {
                 <ChatModelPicker {...modelPicker} />
               </>
             }
-            onSend={async (text, tokens) => {
-              await host.onSend(text, tokens);
+            onSend={async (message) => {
+              await host.onSend(message);
               files.clear();
             }}
-            onReply={host.onReply}
+            allowsReply
             onSendError={host.onSendError}
             onCopy={() => undefined}
           />

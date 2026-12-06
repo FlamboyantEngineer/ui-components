@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { Avatar, resolveAvatarColor, splitAvatarIdentity } from '../avatar/avatar.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
-import type { AvatarGroupPerson, AvatarGroupProps } from './avatar-group.js';
+import type { AvatarGroupManagedProps, AvatarGroupPerson } from './avatar-group.js';
 import { AvatarGroupCount } from './avatar-group-count.js';
 import { avatarGroupHooks as hooks } from './avatar-group-hooks.js';
 import { AvatarGroupOverflowMenu } from './avatar-group-overflow-menu.js';
@@ -11,12 +11,18 @@ import type { AvatarGroupWindow } from './avatar-group-window.js';
 
 function AvatarGroupPersonView({
   person,
-  onAction,
+  onPersonAction,
   renderCard,
   ...avatar
 }: Pick<
-  AvatarGroupProps,
-  'size' | 'variant' | 'colorCount' | 'onAction' | 'renderCard' | 'nameTooltip' | 'cardTrigger'
+  AvatarGroupManagedProps,
+  | 'size'
+  | 'variant'
+  | 'colorCount'
+  | 'onPersonAction'
+  | 'renderCard'
+  | 'nameTooltip'
+  | 'cardTrigger'
 > & { person: AvatarGroupPerson }) {
   const [identity] = splitAvatarIdentity(person);
   return (
@@ -26,7 +32,7 @@ function AvatarGroupPersonView({
       status={person.status}
       statusLabel={person.statusLabel}
       className={hooks.slotClass('avatar')}
-      onPress={onAction ? () => onAction(person.id) : undefined}
+      onPress={onPersonAction ? () => onPersonAction(person.id) : undefined}
       card={renderCard?.(person)}
     />
   );
@@ -37,8 +43,8 @@ function AvatarGroupOverflow({
   label,
   overflow,
   colorCount,
-  onAction,
-}: Pick<AvatarGroupProps, 'overflow' | 'colorCount' | 'onAction'> & {
+  onPersonAction,
+}: Pick<AvatarGroupManagedProps, 'overflow' | 'colorCount' | 'onPersonAction'> & {
   presence: AvatarGroupWindow;
   label?: string | undefined;
 }) {
@@ -50,7 +56,7 @@ function AvatarGroupOverflow({
         label={label}
         hidden={hidden}
         colorCount={colorCount}
-        onAction={onAction}
+        onAction={onPersonAction}
       />
     );
   }
@@ -66,12 +72,12 @@ export function AvatarGroupPeople({
   overflow,
   ...avatar
 }: Pick<
-  AvatarGroupProps,
+  AvatarGroupManagedProps,
   | 'layout'
   | 'size'
   | 'variant'
   | 'colorCount'
-  | 'onAction'
+  | 'onPersonAction'
   | 'renderCard'
   | 'nameTooltip'
   | 'cardTrigger'
@@ -93,7 +99,7 @@ export function AvatarGroupPeople({
             <AvatarGroupPersonView
               {...avatar}
               person={value}
-              onAction={isList ? undefined : avatar.onAction}
+              onPersonAction={isList ? undefined : avatar.onPersonAction}
               renderCard={isList ? undefined : avatar.renderCard}
               nameTooltip={isList ? false : avatar.nameTooltip}
             />

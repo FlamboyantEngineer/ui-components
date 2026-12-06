@@ -30,6 +30,7 @@ import {
 } from './chat-composer-handle.js';
 import { type ChatComposerHint, useChatComposerHint } from './chat-composer-hint.js';
 import type { ChatQueuedMessage } from './chat-controller.js';
+import type { ChatOutgoingMessage } from './chat-conversation.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import {
   type ChatMessageText,
@@ -38,7 +39,7 @@ import {
   toComposerTokens,
   toMessageText,
 } from './chat-model.js';
-import type { ChatMessageData, ChatTextToken } from './chat-parts.js';
+import type { ChatMessageData } from './chat-parts.js';
 import { ChatProgressLine, useChatProgress } from './chat-progress.js';
 import { ChatQueue, useChatQueueRemovals } from './chat-queue.js';
 import { type ChatSendOptionsProps, useChatSendOptions } from './chat-send-options.js';
@@ -66,22 +67,21 @@ export interface ChatComposerOptions
   /** Empty-draft wording, or a formatter receiving the composer's effective localized shortcut hint. */
   placeholder?: string | ((hint: ChatComposerHint) => string) | undefined;
   /**
-   * Sends the reader's message with its mentions and commands. Without it there is no composer. A
-   * returned promise holds the message, its tokens and the quote until it settles: they clear once
-   * it resolves, and stay for another try when it rejects.
+   * Sends the reader's message: its text, mentions and commands, and the message it quotes
+   * (`replyTo`) when the reader replies to one. Without it there is no composer. A returned promise
+   * holds the message, its tokens and the quote until it settles: they clear once it resolves, and
+   * stay for another try when it rejects.
    */
-  onSend?: ((text: string, tokens?: readonly ChatTextToken[]) => CallbackResult) | undefined;
+  onSend?: ((message: ChatOutgoingMessage) => CallbackResult) | undefined;
   /**
-   * Sends the reader's message at once while a reply runs (the composer's `sendNow` chord, Ctrl+Enter
-   * by default), with its active quoted message ID as `replyTo`, for a host that stops the reply and sends the message ahead of its queue. It
-   * settles as `onSend` does. Without it, that chord queues the message.
+   * Sends the reader's message at once while a reply runs (the composer's `sendNow` chord,
+   * Ctrl+Enter by default), for a host that stops the reply and sends the message ahead of its
+   * queue. It takes and settles as `onSend` does. Without it, that chord queues the message.
    */
-  onSendNow?:
-    | ((text: string, tokens?: readonly ChatTextToken[], replyTo?: string) => CallbackResult)
-    | undefined;
+  onSendNow?: ((message: ChatOutgoingMessage) => CallbackResult) | undefined;
   /**
-   * Called when `onSend`, `onSendNow`, `onReply`, `onEdit`, `onQueueChange` or `onSteer` throws or
-   * its promise rejects; the composer keeps the message. Without it the error is rethrown.
+   * Called when `onSend`, `onSendNow`, `onEdit`, `onQueueChange` or `onSteer` throws or its promise
+   * rejects; the composer keeps the message. Without it the error is rethrown.
    */
   onSendError?: ((cause: unknown) => void) | undefined;
   /** Sends a blank message too, as when context the host adds carries the request; a complete attachment allows it as well. */
@@ -126,8 +126,11 @@ export interface ChatComposerOptions
   onRetryAttachment?: ((id: string) => void) | undefined;
   /** Saves the reader's edit of their message; offers Edit on their messages in chats between people. */
   onEdit?: ChatMessageTextHandler | undefined;
-  /** Sends a reply quoting a message; offers Reply on every message between people, and on finished messages with text in an assistant chat. */
-  onReply?: ChatMessageTextHandler | undefined;
+  /**
+   * Offers Reply, which quotes a message in the next message `onSend` sends (its `replyTo`): on
+   * every message between people, and on finished messages with text in an assistant chat.
+   */
+  allowsReply?: boolean | undefined;
 }
 
 export interface ChatComposerProps {

@@ -33,7 +33,7 @@ describe('CommentThread header', () => {
       <CommentThread
         headerActions={<button type="button">Accept</button>}
         onClose={onClose}
-        menu={copyLink}
+        menuItems={copyLink}
         author={ana}
         time={null}
       />,
@@ -51,7 +51,7 @@ describe('CommentThread header', () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     render(
-      <CommentThread isReadOnly defaultResolved menu={copyLink} onAction={onAction}>
+      <CommentThread isReadOnly defaultResolved menuItems={copyLink} onAction={onAction}>
         <CommentThreadReply author={ana} time={null} text="Opening" onEdit={() => {}} />
       </CommentThread>,
     );
@@ -65,12 +65,12 @@ describe('CommentThread header', () => {
     const onDelete = vi.fn();
     const onCommentAction = vi.fn();
     render(
-      <CommentThread firstInMenu menu={copyLink} onAction={() => {}}>
+      <CommentThread firstInMenu menuItems={copyLink} onAction={() => {}}>
         <CommentThreadReply
           author={ana}
           time={null}
           text="Opening"
-          actions={[{ id: 'pin', label: 'Pin' }]}
+          menuItems={[{ id: 'pin', label: 'Pin' }]}
           onAction={onCommentAction}
           onEdit={() => {}}
           onDelete={onDelete}
@@ -101,7 +101,7 @@ describe('CommentThread header', () => {
         resolveInMenu
         defaultResolved
         onResolvedChange={onResolvedChange}
-        menu={copyLink}
+        menuItems={copyLink}
         onAction={() => {}}
       >
         <CommentThreadReply author={ana} time={null} text="Opening" />

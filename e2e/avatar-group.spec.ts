@@ -23,10 +23,10 @@ test.describe('Avatar Group lab', () => {
       // Each avatar starts before the previous one ends.
       expect((second?.x ?? 0) - (first?.x ?? 0)).toBeLessThan(pixels);
     }
-    const none = matrixCell(page, 'setup=max 0 action=none', { family: 'avatar-group-main' });
+    const none = matrixCell(page, 'setup=max 0 list=no', { family: 'avatar-group-main' });
     await expect(none.locator('.ui-avatar-group__avatar')).toHaveCount(0);
     await expect(none.locator('.ui-avatar-group__overflow')).toHaveText('+6');
-    const one = matrixCell(page, 'setup=one person action=none', { family: 'avatar-group-main' });
+    const one = matrixCell(page, 'setup=one person list=no', { family: 'avatar-group-main' });
     await expect(one.locator('.ui-avatar-group__overflow')).toHaveCount(0);
   });
 
@@ -35,7 +35,7 @@ test.describe('Avatar Group lab', () => {
     lab,
   }) => {
     await lab.open('avatar-group');
-    const cell = matrixCell(page, 'setup=max 3 action=none', { family: 'avatar-group-main' });
+    const cell = matrixCell(page, 'setup=max 3 list=no', { family: 'avatar-group-main' });
     const group = cell.getByRole('group');
     await expect(group).toHaveAccessibleName(
       'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Tom Li',

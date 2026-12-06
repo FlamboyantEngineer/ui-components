@@ -87,7 +87,7 @@ function EmptyDemo({ suggestions }: { suggestions: SuggestionCount }) {
           emptyState={
             <Welcome
               suggestions={suggestions === 'several' ? starters : []}
-              onPick={(text) => controller.send(text)}
+              onPick={(text) => controller.send({ text })}
             />
           }
           disclaimer={labDisclaimer}

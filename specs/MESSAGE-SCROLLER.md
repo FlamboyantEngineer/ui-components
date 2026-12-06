@@ -20,7 +20,7 @@ Verification: `src/components/message-scroller/message-scroller.test.tsx`
 
 ### UIC-MESSAGE-SCROLLER-2.1 - Anchoring and following
 
-A newly appended or newly marked `scrollAnchor` turns its item into the reading line at the viewport's top. Each log uses its own trailing spacer to reserve room below the anchor for the reply. The spacer shrinks as the reply grows. A conversation nested in a message retains its own scroll range. With `autoScroll`, the scroller follows the live end once growth uses up the reserve or the reader returns to the end. A reader scrolling away keeps their place as the reply grows, even when their first step leaves the end by a single pixel, as a slow frame of keyboard scrolling can: only a scroll range that shrank below the held position counts as the browser's clamp.
+`MessageScrollerProvider`'s `scrollMode` shall say how the scroller moves as messages arrive, in the words of `ChatTranscript`'s `scrollMode` ([UIC-CHAT-TRANSCRIPT-1.5](CHAT-TRANSCRIPT.md#uic-chat-transcript-15---anchoring-the-readers-message)): `none` (the default) keeps the reader's place, `follow` keeps the latest message in view, and `anchor` holds each newly appended or newly marked `scrollAnchor` item at the viewport's top, as the reading line, then follows. Only `anchor` holds a row; in `none` and `follow` a marked row only names where a conversation opens ([UIC-MESSAGE-SCROLLER-2.2](#uic-message-scroller-22---opening-history-and-jump-controls)), and leaving `anchor` lets go of the row it holds. Each log uses its own trailing spacer to reserve room below the anchor for the reply. The spacer shrinks as the reply grows. A conversation nested in a message retains its own scroll range. In `follow` and `anchor`, the scroller follows the live end once growth uses up the reserve or the reader returns to the end. A reader scrolling away keeps their place as the reply grows, even when their first step leaves the end by a single pixel, as a slow frame of keyboard scrolling can: only a scroll range that shrank below the held position counts as the browser's clamp.
 
 Implementation: `src/components/message-scroller/scroller-runtime.ts`, `src/components/chat-transcript/transcript-scroll.ts`
 Verification: `src/components/message-scroller/message-scroller.test.tsx`, `e2e/message-scroller.spec.ts`
@@ -31,6 +31,13 @@ The default opening position is `end`. Use `start` to open at the top or `last-a
 
 Implementation: `src/components/message-scroller/message-scroller.tsx`, `src/components/message-scroller/scroller-runtime.ts`, `src/components/chat-transcript/transcript-scroll.ts`
 Verification: `src/components/message-scroller/message-scroller.test.tsx`, `e2e/message-scroller.spec.ts`
+
+### UIC-MESSAGE-SCROLLER-2.3 - Observers of its own window
+
+The scroller shall watch its rows and their sizes with the `ResizeObserver` and `MutationObserver` of the window its viewport is drawn in, as the library's other observers do, so a scroller rendered into another window (a pop-out, a same-origin frame through a portal) follows that window's rendering rather than the opener's, which the browser throttles while the opener is hidden. Without a `ResizeObserver` there it settles on mutations alone.
+
+Implementation: `src/components/message-scroller/scroller-runtime.ts`
+Verification: `src/components/message-scroller/message-scroller.test.tsx`
 
 ## Hooks
 

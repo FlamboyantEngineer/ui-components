@@ -29,7 +29,12 @@ import type { ChatQuestionAnswer, ChatQuestionAnsweredMark } from './chat-questi
 import { usePartsRenderNode } from './chat-text-part.js';
 import { type PartsReveal, usePartsExpansion, usePartsReveal } from './use-parts-expansion.js';
 
-export type { ChatMessageData, ChatParticipant, ChatParticipantKind } from './chat-conversation.js';
+export type {
+  ChatMessageData,
+  ChatOutgoingMessage,
+  ChatParticipant,
+  ChatParticipantKind,
+} from './chat-conversation.js';
 export type {
   ChatCodePart,
   ChatCustomPart,

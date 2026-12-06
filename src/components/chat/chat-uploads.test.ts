@@ -146,7 +146,7 @@ describe('useChatController attachments', () => {
     act(() => result.current.props.onAttach?.([photo(), notes()]));
     calls[0]?.resolve({ url: 'https://example.com/soup.png' });
     await settle();
-    act(() => result.current.send('Like this?'));
+    act(() => result.current.send({ text: 'Like this?' }));
     expect(at().messages.at(-1)?.parts).toEqual([
       {
         type: 'files',
@@ -164,11 +164,11 @@ describe('useChatController attachments', () => {
   it('UIC-CHAT-14.2 sends uploaded files without text, and queues them during a run', async () => {
     const { upload, calls } = createTestUpload();
     const { result, at } = renderController({ upload });
-    act(() => result.current.send('Hello'));
+    act(() => result.current.send({ text: 'Hello' }));
     act(() => result.current.props.onAttach?.([photo()]));
     calls[0]?.resolve({});
     await settle();
-    act(() => result.current.send(''));
+    act(() => result.current.send({ text: '' }));
     expect(result.current.queue).toEqual([
       expect.objectContaining({
         text: '',

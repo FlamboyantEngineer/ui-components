@@ -6,14 +6,17 @@ import type { BaseProps, CallbackResult, ControlSize, RefProps } from '../../cor
 import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { normalizeCount } from '../../utils/count.js';
+import { isThenable } from '../../utils/is-thenable.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { useInView } from '../../utils/use-in-view.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   Button,
   type ButtonProps,
   type ButtonVariant,
   usePendingAction,
 } from '../button/button.js';
+import { isWithinReach, readContentExtent } from './load-progress.js';
 
 export interface LoadMoreProps
   extends
@@ -57,8 +60,10 @@ function toVisibleText(label: string, remainingCount: number | undefined, string
 
 /**
  * Runs `onLoadMore` from a press, or each time the control comes into view, pending until it
- * settles. Staying in view never loads again on its own, so a request that adds nothing cannot
- * repeat endlessly and a failed one is retried only when the reader comes back to the control.
+ * settles. While it stays in reach, it loads again after each request that changed the content
+ * (the extent of its scrolling container), so a page that leaves the control in view, as when
+ * loading ahead, is followed by the next one; a request that added nothing, or failed, loads again
+ * only when the reader brings the control back into view or presses it.
  */
 function useLoadRequests({
   onLoadMore,
@@ -72,17 +77,59 @@ function useLoadRequests({
   isDisabled: boolean;
   button: HTMLButtonElement | null;
 }) {
-  const { pending, run } = usePendingAction({ isPending, isDisabled, onError });
-  const isInView = useInView(button, { enabled: Boolean(autoLoad) && !isDisabled, scrollOffset });
+  const { pending, run, isBusy } = usePendingAction({ isPending, isDisabled, onError });
+  const isEnabled = Boolean(autoLoad) && !isDisabled;
+  const isInView = useInView(button, { enabled: isEnabled, scrollOffset });
   const request = useCallback(() => run(onLoadMore), [run, onLoadMore]);
+  const latest = useLatest({ run, onLoadMore, isBusy, isEnabled, scrollOffset });
+  /** The content's extent when the automatic request still being followed started. */
+  const startExtent = useRef<string | undefined>(undefined);
 
-  const latestRequest = useRef(request);
+  const auto = useMemo(() => {
+    const view = button?.ownerDocument.defaultView;
+    if (!button || !view) return undefined;
+    /** After a frame, once the request settled: loads again when it changed what is in reach. */
+    function follow() {
+      if (!button || !view) return undefined;
+      const frame = view.requestAnimationFrame(() => {
+        const before = startExtent.current;
+        if (before === undefined || latest.current.isBusy()) return;
+        startExtent.current = undefined;
+        const { isEnabled: enabled, scrollOffset: offset } = latest.current;
+        if (!enabled || readContentExtent(button) === before) return;
+        if (isWithinReach(button, offset)) requestInView();
+      });
+      return () => view.cancelAnimationFrame(frame);
+    }
+    /** Requests the next page as the control comes into reach, and follows it once it settles. */
+    function requestInView() {
+      if (!button) return;
+      startExtent.current = readContentExtent(button);
+      latest.current.run(() => {
+        const result = latest.current.onLoadMore?.();
+        if (!isThenable(result)) {
+          follow();
+          return result;
+        }
+        const settled = Promise.resolve(result);
+        // A failed request is not followed: it loads again when the reader comes back to it.
+        settled.then(follow, () => {
+          startExtent.current = undefined;
+        });
+        return settled;
+      });
+    }
+    return { follow, requestInView };
+  }, [button, latest]);
+
   useEffect(() => {
-    latestRequest.current = request;
-  }, [request]);
+    if (isInView) auto?.requestInView();
+  }, [isInView, auto]);
+  // A host that keeps `isPending` itself settles the request when it clears it.
   useEffect(() => {
-    if (isInView) latestRequest.current();
-  }, [isInView]);
+    if (!pending) return auto?.follow();
+    return undefined;
+  }, [pending, auto]);
 
   return { pending, request };
 }

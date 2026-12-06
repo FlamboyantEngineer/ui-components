@@ -32,7 +32,11 @@ describe('Immediate replies', () => {
     const draft = composerHandleRef.current?.getDraft();
     expect(draft?.tokens).toHaveLength(1);
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSendNow).toHaveBeenCalledExactlyOnceWith(draft?.text, draft?.tokens, 'm1');
+    expect(onSendNow).toHaveBeenCalledExactlyOnceWith({
+      text: draft?.text,
+      tokens: draft?.tokens,
+      replyTo: 'm1',
+    });
   });
 
   it.each([
@@ -42,7 +46,7 @@ describe('Immediate replies', () => {
     'UIC-CHAT-3.7 UIC-CHAT-3.14 preserves the quote once through %s with automatic steering %s',
     async (chord, steersWhilePending) => {
       const onSendNow = vi.fn();
-      const { user, container, onReply, onSend } = renderChat({
+      const { user, container, onSend } = renderChat({
         isPending: true,
         onQueueChange: vi.fn(),
         onSendNow,
@@ -51,9 +55,12 @@ describe('Immediate replies', () => {
       await user.hover(article('m1'));
       await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
       await user.keyboard(`Keep the quote${chord}`);
-      expect(onSendNow).toHaveBeenCalledExactlyOnceWith('Keep the quote', [], 'm1');
+      expect(onSendNow).toHaveBeenCalledExactlyOnceWith({
+        text: 'Keep the quote',
+        tokens: [],
+        replyTo: 'm1',
+      });
       expect(onSend).not.toHaveBeenCalled();
-      expect(onReply).not.toHaveBeenCalled();
       expect(box()).toHaveTextContent('');
       expect(container.querySelector('.ui-chat__banner')).toBeNull();
     },
@@ -118,7 +125,7 @@ describe('Immediate replies', () => {
     await user.click(box());
     await user.keyboard('Another draft');
     await act(async () => accept());
-    expect(onSendNow).toHaveBeenCalledExactlyOnceWith('First', [], 'm1');
+    expect(onSendNow).toHaveBeenCalledExactlyOnceWith({ text: 'First', tokens: [], replyTo: 'm1' });
     expect(box()).toHaveTextContent('Another draft');
     expect(container.querySelector('.ui-chat__banner')).toBeNull();
   });

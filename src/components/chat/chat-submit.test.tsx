@@ -29,7 +29,7 @@ const assistantChat: ChatProps['messages'] = [
 describe('Chat sending', () => {
   it('UIC-CHAT-2.4 UIC-CHAT-2.1 quotes messages in an assistant chat, named by the provider strings', async () => {
     const user = userEvent.setup();
-    const onReply = vi.fn();
+    const onSend = vi.fn();
     const { container } = render(
       <UiProvider
         messages={{ reply: 'Quote', chatReplyingTo: 'Quoting', chatCancelReply: 'Cancel quote' }}
@@ -37,8 +37,8 @@ describe('Chat sending', () => {
         <TestChat
           participants={assistantPeople}
           messages={assistantChat}
-          onSend={vi.fn()}
-          onReply={onReply}
+          onSend={onSend}
+          allowsReply
         />
       </UiProvider>,
     );
@@ -55,7 +55,11 @@ describe('Chat sending', () => {
     await user.hover(article('a1'));
     await user.click(within(article('a1')).getByRole('button', { name: 'Quote' }));
     await user.keyboard('Is the later one direct?{Enter}');
-    expect(onReply).toHaveBeenCalledWith('a1', 'Is the later one direct?', []);
+    expect(onSend).toHaveBeenCalledWith({
+      text: 'Is the later one direct?',
+      tokens: [],
+      replyTo: 'a1',
+    });
     expect(banner(container)).toBeNull();
     expect(within(article('a1')).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
   });
@@ -63,11 +67,11 @@ describe('Chat sending', () => {
   it('UIC-CHAT-3.7 keeps the message and its quote when sending fails, and sends once on retry', async () => {
     const failure = new Error('Service unavailable');
     const onSendError = vi.fn();
-    const onReply = vi
-      .fn<NonNullable<ChatProps['onReply']>>()
+    const onSend = vi
+      .fn<NonNullable<ChatProps['onSend']>>()
       .mockRejectedValueOnce(failure)
       .mockResolvedValueOnce(undefined);
-    const { user, container } = renderChat({ onReply, onSendError });
+    const { user, container } = renderChat({ onSend, onSendError });
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     await user.keyboard('See you there{Enter}');
@@ -75,8 +79,8 @@ describe('Chat sending', () => {
     expect(box()).toHaveTextContent('See you there');
     expect(banner(container)).toHaveTextContent('Ana Lopez');
     await user.keyboard('{Enter}');
-    expect(onReply).toHaveBeenCalledTimes(2);
-    expect(onReply).toHaveBeenLastCalledWith('m1', 'See you there', []);
+    expect(onSend).toHaveBeenCalledTimes(2);
+    expect(onSend).toHaveBeenLastCalledWith({ text: 'See you there', tokens: [], replyTo: 'm1' });
     expect(box()).toHaveTextContent('');
     expect(banner(container)).toBeNull();
   });
@@ -88,7 +92,7 @@ describe('Chat sending', () => {
     const onSend = vi.fn(() => accepted.promise);
     const chat = (conversationId: string) => (
       <UiProvider storage={storage}>
-        <TestChat conversationId={conversationId} onSend={onSend} onReply={vi.fn()} />
+        <TestChat conversationId={conversationId} onSend={onSend} allowsReply />
       </UiProvider>
     );
     const { rerender, container } = render(chat('trip'));
@@ -140,12 +144,12 @@ describe('Chat sending', () => {
     await user.click(checkbox);
     expect(checkbox).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSend).toHaveBeenLastCalledWith('', []);
+    expect(onSend).toHaveBeenLastCalledWith({ text: '', tokens: [] });
     await user.click(box());
     await user.keyboard('First line{Enter}second line');
     expect(onSend).toHaveBeenCalledTimes(1);
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSend).toHaveBeenLastCalledWith('First line\nsecond line', []);
+    expect(onSend).toHaveBeenLastCalledWith({ text: 'First line\nsecond line', tokens: [] });
     rerenderWith({ participants: assistantPeople, messages: assistantChat, onSend });
     expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true');
   });

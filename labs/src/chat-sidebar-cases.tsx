@@ -152,7 +152,7 @@ function RecordsDemo() {
             getReference={getLabReference}
             composerHandleRef={handle}
             onDraftChange={onDraftChange}
-            onSend={(text, tokens = []) => host.send(conversationId, text, tokens)}
+            onSend={({ text, tokens = [] }) => host.send(conversationId, text, tokens)}
             onSendError={() => setStatus('Not sent: Service unavailable. The message is kept.')}
           />
         </div>

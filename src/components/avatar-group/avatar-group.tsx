@@ -18,18 +18,23 @@ export interface AvatarGroupPerson
 }
 export type AvatarGroupSize = Extract<Size, 'xs' | 'sm' | 'md' | 'lg'>;
 export type AvatarGroupLayout = 'stack' | 'strip' | 'dots';
-export type AvatarGroupAction = 'none' | 'list';
 export type AvatarGroupOverflow = 'count' | 'menu';
 
-export interface AvatarGroupProps
+interface AvatarGroupCommonProps extends BaseProps, RefProps<HTMLSpanElement> {
+  /** Avatar size. Defaults to md. */
+  size?: AvatarGroupSize | undefined;
+  /** Names the group; defaults to the people it contains. */
+  'aria-label'?: string | undefined;
+}
+
+/** A group that manages a collection of identities, its window and its overflow. */
+export interface AvatarGroupManagedProps
   extends
-    BaseProps,
-    RefProps<HTMLSpanElement>,
+    AvatarGroupCommonProps,
     Pick<AvatarProps, 'colorCount' | 'variant' | 'nameTooltip' | 'cardTrigger'> {
   /** The people in display order, including optional presence status. */
-  people?: readonly AvatarGroupPerson[] | undefined;
-  /** Composed avatars and an optional count, used when people are supplied as elements. */
-  children?: ReactNode;
+  people: readonly AvatarGroupPerson[];
+  children?: never;
   /** Maximum visible people; the rest join the overflow count. Defaults to all. */
   maxVisible?: number | undefined;
   /** Additional people already omitted from the supplied list. */
@@ -38,27 +43,29 @@ export interface AvatarGroupProps
   hiddenNames?: readonly string[] | undefined;
   /** Overlapping avatars, a spaced presence strip, or decorative dots. Defaults to stack. */
   layout?: AvatarGroupLayout | undefined;
-  /** Avatar size. Defaults to md. */
-  size?: AvatarGroupSize | undefined;
-  /** Lists everyone from the whole group. Person actions apply with none, the default. */
-  action?: AvatarGroupAction | undefined;
-  /** Makes each avatar pressable and reports the selected person. */
-  onAction?: ((id: string) => void) | undefined;
-  /** A person card opened from a visible avatar. */
+  /** Makes the whole group one button that lists everyone; the avatars are then not pressable. */
+  showsList?: boolean | undefined;
+  /** Makes each avatar pressable and reports the pressed person; unused with `showsList`. */
+  onPersonAction?: ((id: string) => void) | undefined;
+  /** A person card opened from a visible avatar; unused with `showsList`. */
   renderCard?: ((person: AvatarGroupPerson) => ReactNode) | undefined;
   /** Lists the hidden people from the overflow count. Defaults to count. */
   overflow?: AvatarGroupOverflow | undefined;
-  /** Names the group; defaults to the people it contains. */
-  'aria-label'?: string | undefined;
 }
 
-interface ManagedAvatarGroupProps extends AvatarGroupProps {
-  people: readonly AvatarGroupPerson[];
+/** A group of caller-composed avatars and an optional `AvatarGroupCount`. */
+export interface AvatarGroupComposedProps extends AvatarGroupCommonProps {
+  people?: never;
+  /** Composed avatars and an optional count. */
+  children?: ReactNode;
+  /** Overlapping avatars or a spaced strip. Defaults to stack. */
+  layout?: Exclude<AvatarGroupLayout, 'dots'> | undefined;
 }
+
+export type AvatarGroupProps = AvatarGroupManagedProps | AvatarGroupComposedProps;
 
 function ManagedAvatarGroup({
   people,
-  children: _children,
   maxVisible,
   overflowCount,
   hiddenNames,
@@ -66,16 +73,16 @@ function ManagedAvatarGroup({
   size = 'md',
   variant,
   colorCount,
-  onAction,
+  onPersonAction,
   renderCard,
   overflow = 'count',
   nameTooltip,
   cardTrigger,
-  action = 'none',
+  showsList = false,
   'aria-label': ariaLabel,
   className,
   ...rest
-}: ManagedAvatarGroupProps) {
+}: AvatarGroupManagedProps) {
   const presence = windowPeople({ people, maxVisible, overflowCount });
   const labels = usePresenceLabels({
     people,
@@ -93,23 +100,23 @@ function ManagedAvatarGroup({
       size={size}
       variant={variant}
       colorCount={colorCount}
-      onAction={onAction}
+      onPersonAction={onPersonAction}
       renderCard={renderCard}
       overflow={overflow}
       nameTooltip={nameTooltip}
       cardTrigger={cardTrigger}
-      isList={action === 'list'}
+      isList={showsList}
     />
   );
   return (
     <span
       {...rest}
-      {...hooks.root({ className, data: { layout, size, overflow, action } })}
+      {...hooks.root({ className, data: { layout, size, overflow, showsList } })}
       {...(layout === 'dots'
         ? { 'aria-hidden': true }
         : { role: 'group', 'aria-label': labels.group })}
     >
-      {action === 'list' && layout !== 'dots' ? (
+      {showsList && layout !== 'dots' ? (
         <AvatarGroupListTrigger
           people={assignOccurrenceKeys(people, (person) => person.id)}
           colorCount={colorCount}
@@ -124,33 +131,24 @@ function ManagedAvatarGroup({
 }
 
 /** Groups caller-composed avatars, or manages a collection of identities and its overflow. */
-export function AvatarGroup({
-  people,
-  children,
-  layout = 'stack',
-  size = 'md',
-  ...rest
-}: AvatarGroupProps) {
-  if (people !== undefined) {
-    return <ManagedAvatarGroup {...rest} people={people} layout={layout} size={size} />;
-  }
-  return (
-    <ComposedAvatarGroup {...rest} layout={layout === 'strip' ? 'strip' : 'stack'} size={size}>
-      {children}
-    </ComposedAvatarGroup>
+export function AvatarGroup(props: AvatarGroupProps) {
+  return props.people === undefined ? (
+    <ComposedAvatarGroup {...props} />
+  ) : (
+    <ManagedAvatarGroup {...props} />
   );
 }
 
 function ComposedAvatarGroup({
   children,
-  layout,
+  layout = 'stack',
   size = 'md',
   className,
   id,
   ref,
   'aria-label': label,
   ...rest
-}: Omit<AvatarGroupProps, 'people'>) {
+}: AvatarGroupComposedProps) {
   return (
     <span
       {...hooks.root({ className, props: rest, data: { layout, size } })}

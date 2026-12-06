@@ -154,7 +154,7 @@ describe('AvatarGroup', () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     const { container, rerender } = render(
-      <AvatarGroup layout="strip" people={people.slice(0, 3)} onAction={onAction} />,
+      <AvatarGroup layout="strip" people={people.slice(0, 3)} onPersonAction={onAction} />,
     );
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(3);
@@ -183,7 +183,7 @@ describe('AvatarGroup', () => {
       <AvatarGroup
         layout="strip"
         people={people.slice(0, 3)}
-        onAction={onAction}
+        onPersonAction={onAction}
         renderCard={(person) =>
           person.id === 'p2' ? null : <Card title={person.name} description={person.id} />
         }
@@ -217,7 +217,7 @@ describe('AvatarGroup', () => {
         overflowCount={1}
         hiddenNames={['Ines Duarte']}
         overflow="menu"
-        onAction={onAction}
+        onPersonAction={onAction}
       />,
     );
     expect(root(container)).toHaveAttribute('data-overflow', 'menu');
@@ -303,7 +303,7 @@ describe('AvatarGroup', () => {
           layout="dots"
           maxVisible={4}
           people={[...people, { id: 'g', name: 'Group', kind: 'group' }]}
-          onAction={() => {}}
+          onPersonAction={() => {}}
         />
       </button>,
     );

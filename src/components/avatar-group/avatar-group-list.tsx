@@ -7,13 +7,13 @@ import type { KeyedValue } from '../../utils/stable-keys.js';
 import { splitAvatarIdentity } from '../avatar/avatar.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { UserIdentity } from '../user-identity/user-identity.js';
-import type { AvatarGroupPerson, AvatarGroupProps } from './avatar-group.js';
+import type { AvatarGroupManagedProps, AvatarGroupPerson } from './avatar-group.js';
 import { avatarGroupHooks as hooks } from './avatar-group-hooks.js';
 
 function AvatarGroupList({
   people,
   colorCount,
-}: Pick<AvatarGroupProps, 'colorCount'> & { people: Array<KeyedValue<AvatarGroupPerson>> }) {
+}: Pick<AvatarGroupManagedProps, 'colorCount'> & { people: Array<KeyedValue<AvatarGroupPerson>> }) {
   return (
     <ul {...hooks.slot('list')}>
       {people.map(({ key, value }) => {
@@ -38,7 +38,7 @@ export function AvatarGroupListTrigger({
   people,
   colorCount,
   children,
-}: Pick<AvatarGroupProps, 'colorCount'> & {
+}: Pick<AvatarGroupManagedProps, 'colorCount'> & {
   people: Array<KeyedValue<AvatarGroupPerson>>;
   children: ReactNode;
 }) {

@@ -32,19 +32,19 @@ const failing: ChatSendFunction = async function* () {
 describe('useChatController runs', () => {
   it('UIC-CHAT-12.5 admits pending follow-ups directly to the queue without a transient transcript message', () => {
     const { result } = renderController();
-    act(() => result.current.send('First'));
+    act(() => result.current.send({ text: 'First' }));
     const messages = result.current.messages;
-    act(() => result.current.send('Queued only'));
+    act(() => result.current.send({ text: 'Queued only' }));
     expect(result.current.messages).toBe(messages);
     expect(result.current.queue).toMatchObject([{ text: 'Queued only' }]);
   });
 
   it('UIC-CHAT-12.5 sends a quoted immediate instruction with its tokens exactly once', () => {
     const { result } = renderController();
-    act(() => result.current.send('First'));
+    act(() => result.current.send({ text: 'First' }));
     const id = result.current.messages[0]?.id;
     const tokens = [{ start: 0, end: 4, kind: 'mention', id: 'ana', label: '@Ana' }] as const;
-    act(() => result.current.sendNow('@Ana check', tokens, id));
+    act(() => result.current.sendNow({ text: '@Ana check', tokens, replyTo: id }));
     const sent = result.current.messages.filter((message) => message.replyTo === id);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.parts).toEqual([{ type: 'text', text: '@Ana check', tokens }]);
@@ -53,7 +53,7 @@ describe('useChatController runs', () => {
   it('UIC-CHAT-12.1 sends the reader message and streams the reply into it', async () => {
     const { result, at, send } = renderController();
     const tokens = [{ start: 0, end: 5, kind: 'mention', id: 'ben', label: 'Ben' }] as const;
-    act(() => result.current.send('@Ben soak the beans?', tokens));
+    act(() => result.current.send({ text: '@Ben soak the beans?', tokens }));
     expect(result.current.isPending).toBe(true);
     const [sent, reply] = result.current.messages;
     expect(sent).toMatchObject({
@@ -83,9 +83,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.1 completes a reply whose stream ends without finish and ignores blank text', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('   '));
+    act(() => result.current.send({ text: '   ' }));
     expect(send).not.toHaveBeenCalled();
-    act(() => result.current.send('Hello'));
+    act(() => result.current.send({ text: 'Hello' }));
     at().end();
     await settle();
     expect(result.current.isPending).toBe(false);
@@ -125,7 +125,7 @@ describe('useChatController runs', () => {
         };
       };
       const { result } = renderController({ send });
-      act(() => result.current.send('Plan dinner'));
+      act(() => result.current.send({ text: 'Plan dinner' }));
       await settle();
       // The cleanup is still running, and the reply is already complete.
       expect(finished).toEqual([]);
@@ -135,7 +135,7 @@ describe('useChatController runs', () => {
         parts: [{ type: 'text', text: 'Complete.', status: 'complete' }],
       });
       // A message sent now starts a new reply at once.
-      act(() => result.current.send('And dessert?'));
+      act(() => result.current.send({ text: 'And dessert?' }));
       expect(result.current.isPending).toBe(true);
       endCleanup();
       await settle();
@@ -151,7 +151,7 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.2 shows the status line while the reply runs', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'status', text: 'Searching recipes…' });
     expect(result.current.statusText).toBe('Searching recipes…');
     expect(result.current.messages[1]?.statusText).toBe('Searching recipes…');
@@ -162,7 +162,7 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.3 stops the reply, keeping its partial text', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(
       at(),
       { type: 'text-delta', text: 'First, soak' },
@@ -186,7 +186,7 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.4 marks the reply failed with the error event message', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'text-delta', text: 'Sure' }, { type: 'error', message: 'Busy.' });
     expect(result.current.isPending).toBe(false);
     expect(result.current.messages[1]).toMatchObject({ status: 'error', error: 'Busy.' });
@@ -194,11 +194,11 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.4 marks the reply failed when send throws', async () => {
     const { result } = renderController({ send: failing });
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await settle();
     expect(result.current.messages[1]).toMatchObject({ status: 'error', error: 'Network down.' });
     const view = renderController({ send: silent });
-    act(() => view.result.current.send('Plan dinner'));
+    act(() => view.result.current.send({ text: 'Plan dinner' }));
     await settle();
     expect(view.result.current.messages[1]).toMatchObject({
       status: 'error',
@@ -208,7 +208,7 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.4 retries the failed turn with a fresh reply', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'error', message: 'Busy.' });
     const failedId = result.current.messages[1]?.id ?? '';
     act(() => result.current.props.onRetry('another-message'));
@@ -227,9 +227,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 queues messages sent during a run and sends them in order', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('Third'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: 'Third' }));
     expect(send).toHaveBeenCalledTimes(1);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second', 'Third']);
     expect(result.current.props.queue).toBe(result.current.queue);
@@ -245,9 +245,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 lets the queue change and holds it after a stop', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('Third'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: 'Third' }));
     const [second, third] = result.current.queue;
     act(() =>
       result.current.props.onQueueChange([
@@ -259,7 +259,7 @@ describe('useChatController runs', () => {
     act(() => result.current.stop());
     await settle();
     expect(send).toHaveBeenCalledTimes(1);
-    act(() => result.current.send('Fourth'));
+    act(() => result.current.send({ text: 'Fourth' }));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Third, edited' }]);
     expect(result.current.queue.map((entry) => entry.text)).toEqual(['Second', 'Fourth']);
@@ -267,9 +267,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 sends a message now, stopping the reply, ahead of the queue', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.sendNow('Now'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.sendNow({ text: 'Now' }));
     expect(send).toHaveBeenCalledTimes(2);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Now' }]);
     expect(result.current.messages.map((message) => message.status)).toEqual([
@@ -282,16 +282,16 @@ describe('useChatController runs', () => {
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(3);
     expect(at().messages.at(-1)?.parts).toEqual([{ type: 'text', text: 'Second' }]);
-    act(() => result.current.sendNow('   '));
+    act(() => result.current.sendNow({ text: '   ' }));
     expect(send).toHaveBeenCalledTimes(3);
   });
 
   it('UIC-CHAT-12.5 steers with a queued message, stopping the reply, ahead of the rest', async () => {
     const { result, at, send } = renderController();
     const ana = { start: 0, end: 4, kind: 'mention', id: 'ana', label: '@Ana' } as const;
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('@Ana third', [ana]));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: '@Ana third', tokens: [ana] }));
     const third = requireDefined(result.current.queue[1]);
     act(() => result.current.props.onSteer(third.id));
     expect(send).toHaveBeenCalledTimes(2);
@@ -314,9 +314,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 holds a queued message while the reader edits it, then sends its saved text', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('Third'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: 'Third' }));
     const second = requireDefined(result.current.queue[0]);
     const third = requireDefined(result.current.queue[1]);
     act(() => result.current.props.onQueuedEditChange(second.id));
@@ -339,9 +339,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 keeps the queue held by a stopped reply when an edit from before it ends', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('Third'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: 'Third' }));
     const second = requireDefined(result.current.queue[0]);
     const third = requireDefined(result.current.queue[1]);
     act(() => result.current.props.onQueuedEditChange(second.id));
@@ -357,9 +357,9 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.5 sends the first queued message while a later one is edited', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
-    act(() => result.current.send('Third'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
+    act(() => result.current.send({ text: 'Third' }));
     act(() => result.current.props.onQueuedEditChange(requireDefined(result.current.queue[1]).id));
     await push(at(), { type: 'finish' });
     expect(send).toHaveBeenCalledTimes(2);
@@ -377,7 +377,7 @@ describe('useChatController runs', () => {
       ],
     });
     expect(result.current.props.history).toEqual(['Hello']);
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'finish' });
     expect(result.current.props.history).toEqual(['Hello', 'Plan dinner']);
   });
@@ -386,7 +386,7 @@ describe('useChatController runs', () => {
     let now = 1000;
     // The provider clock times them, and dates the messages.
     const { result, at } = renderController({}, () => new Date(now));
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     expect(result.current.messages.map((message) => message.createdAt)).toEqual([
       new Date(1000).toISOString(),
       new Date(1000).toISOString(),
@@ -404,7 +404,7 @@ describe('useChatController runs', () => {
 
   it('UIC-CHAT-12.3 stops the reply when its component unmounts', () => {
     const { result, at, unmount } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     unmount();
     expect(at().context.signal.aborted).toBe(true);
   });
@@ -442,7 +442,7 @@ function Conversation() {
           </ChatMessage>
         ))}
       </ChatTranscript>
-      <button type="button" onClick={() => props.onSend('Clean up my drafts')}>
+      <button type="button" onClick={() => props.onSend({ text: 'Clean up my drafts' })}>
         Send
       </button>
     </>
@@ -489,8 +489,8 @@ describe('useChatController props', () => {
     const { result, at, send } = renderController({
       initialMessages: [textMessage('m1', 'ana', 'Hello')],
     });
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Second'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Second' }));
     act(() =>
       result.current.updateMessages((messages) => [textMessage('m0', 'ben', 'Older'), ...messages]),
     );
@@ -520,8 +520,8 @@ describe('useChatController props', () => {
       yield { type: 'finish' };
     });
     const { result } = renderController({ send });
-    act(() => result.current.send('First'));
-    act(() => result.current.send('Queued follow-up'));
+    act(() => result.current.send({ text: 'First' }));
+    act(() => result.current.send({ text: 'Queued follow-up' }));
     const [, context] = requireDefined(send.mock.calls[0]);
     const conversation = [textMessage('b1', 'ana', 'Another conversation')];
     act(() => result.current.resetConversation(conversation));
@@ -553,7 +553,7 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.3 rejects the old reply waiters and ignores late responses', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('Delete the draft'));
+    act(() => result.current.send({ text: 'Delete the draft' }));
     await push(
       at(),
       { type: 'tool-call', id: 'call-1', name: 'delete_draft' },
@@ -570,7 +570,7 @@ describe('useChatController props', () => {
 
   it('UIC-CHAT-15.3 retries a failed reply of the new conversation from scratch', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'text-delta', text: 'Partial' }, { type: 'error', message: 'Busy.' });
     const failed = requireDefined(result.current.messages[1]);
     const question = textMessage('b1', 'ana', 'Plan lunch');

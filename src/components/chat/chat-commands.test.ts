@@ -20,6 +20,7 @@ function createContext(overrides: Partial<ChatCommandContext> = {}) {
     isAssistantChat: false,
     participants: indexParticipants([...people, helper]),
     feedbackReasons: ['Accurate'],
+    emoji: {},
     ...overrides,
   };
   return { context, handlers };

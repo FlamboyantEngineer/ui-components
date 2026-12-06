@@ -51,7 +51,7 @@ function IdentityGroup() {
         <AvatarGroup
           people={ordered}
           maxVisible={3}
-          action="list"
+          showsList
           colorCount={colorCount}
           data-lab-group="identity-list"
         />

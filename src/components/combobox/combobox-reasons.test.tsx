@@ -46,7 +46,8 @@ describe('Combobox change reasons', () => {
     const { calls, props } = recordCallbacks();
     render(<Combobox aria-label="Fruit" defaultItems={fruit} {...props} />);
     await user.type(input(), 'ap');
-    await user.click(screen.getByRole('option', { name: 'Apricot' }));
+    // The list opens after the typed text settles; a busy runner draws it a moment later.
+    await user.click(await screen.findByRole('option', { name: 'Apricot' }));
     expect(calls).toEqual([
       'input "a" input',
       'open input',
@@ -166,7 +167,7 @@ describe('Combobox change reasons', () => {
     }
     render(<Remote />);
     await user.type(input(), 'ban');
-    await user.click(screen.getByRole('option', { name: 'Banana' }));
+    await user.click(await screen.findByRole('option', { name: 'Banana' }));
     expect(input()).toHaveValue('Banana');
     expect(search.mock.calls).toEqual([['b'], ['ba'], ['ban']]);
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -198,7 +199,7 @@ describe('Combobox change reasons', () => {
     }
     render(<Creating />);
     await user.type(input(), 'Kiwi');
-    await user.click(screen.getByRole('option', { name: /Kiwi/ }));
+    await user.click(await screen.findByRole('option', { name: /Kiwi/ }));
     expect(input()).toHaveValue('Kiwi');
     expect(calls).toEqual(['open input', 'create Kiwi', 'close select']);
   });

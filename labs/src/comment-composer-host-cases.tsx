@@ -51,6 +51,8 @@ function HostDraft() {
         value={draft}
         onChange={setDraft}
         onSubmit={submit}
+        // The log already says the submit failed; the composer keeps the draft for another try.
+        onSubmitError={() => undefined}
       />
       <LabOutput name="draft">{JSON.stringify(draft)}</LabOutput>
       <ol data-lab-output="submits">

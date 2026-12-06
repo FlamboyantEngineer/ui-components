@@ -13,7 +13,7 @@ Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/comp
 
 ### UIC-COMMENT-THREAD-1.2 - Default composer
 
-With `onReply`, the thread shall end with a `CommentComposer` in the `ui-comment-thread__composer` slot whose submitted text goes to `onReply`, with the composer's pending and failure behaviour ([UIC-COMMENT-COMPOSER-1.3](COMMENT-COMPOSER.md#uic-comment-composer-13---pending-submits)). It is named and submits with the provider's `reply` string, or, in a thread without comments, is named by `addComment` and submits with `comment`. Without `onReply` or `composer` there is no composer slot.
+With `onReply`, the thread shall end with a `CommentComposer` in the `ui-comment-thread__composer` slot whose submitted text goes to `onReply`, with the composer's pending and failure behaviour ([UIC-COMMENT-COMPOSER-1.3](COMMENT-COMPOSER.md#uic-comment-composer-13---pending-submits)); a throw or a rejection from `onReply` keeps the reply and goes to `onReplyError`, which the thread hands to the composer as its `onSubmitError` (without it the error is rethrown). The default editor of a comment shows a failed save under itself and keeps its text. It is named and submits with the provider's `reply` string, or, in a thread without comments, is named by `addComment` and submits with `comment`. Without `onReply` or `composer` there is no composer slot.
 
 Implementation: `src/components/comment-thread/comment-thread.tsx`, `src/core/strings/content.ts`
 Verification: `src/components/comment-thread/comment-thread.test.tsx`, `src/components/comment-thread/comment-thread-drafts.test.tsx`, `e2e/comment-thread.spec.ts`
@@ -104,7 +104,7 @@ Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.15 - Header menu
 
-`menu` (menu entries) shall add an icon-only `DropdownMenu` named by the provider's `moreActions` string in the `ui-comment-thread__menu` slot, after the header's controls and before the close button, which calls `onAction` with the chosen entry's `id`. The menu shows while the thread is resolved or read-only too, so a reader can still copy a link. With `firstInMenu`, the opening comment's own menu (its Edit and Delete, then its `actions`) moves into this menu ahead of `menu`, and the comment draws no menu of its own; Edit there opens that comment's editor in place, Delete its confirmation ([UIC-COMMENT-THREAD-2.4](#uic-comment-thread-24---deleting)), and its own actions call its `onAction`. An opening comment that offers nothing, or a read-only thread, leaves only `menu`. Keys the opening comment offers go to it before `onAction`.
+`menuItems` (menu entries, named as on the thread's comments) shall add an icon-only `DropdownMenu` named by the provider's `moreActions` string in the `ui-comment-thread__menu` slot, after the header's controls and before the close button, which calls `onAction` with the chosen entry's `id`. The menu shows while the thread is resolved or read-only too, so a reader can still copy a link. With `firstInMenu`, the opening comment's own menu (its Edit and Delete, then its `menuItems`) moves into this menu ahead of the thread's `menuItems`, and the comment draws no menu of its own; Edit there opens that comment's editor in place, Delete its confirmation ([UIC-COMMENT-THREAD-2.4](#uic-comment-thread-24---deleting)), and its own entries call its `onAction`. An opening comment that offers nothing, or a read-only thread, leaves only the thread's `menuItems`. Keys the opening comment offers go to it before `onAction`.
 
 Implementation: `src/components/comment-thread/comment-thread-header.tsx`, `src/components/comment-thread/first-comment-menu.ts`, `src/components/comment-thread/comment-thread-reply.tsx`
 Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
@@ -141,7 +141,7 @@ Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2
 
 ### UIC-COMMENT-THREAD-2.2 - Comment menu
 
-When the comment has `actions`, `onEdit` or `onDelete`, its header shall end with an icon-only `DropdownMenu` (`ui-comment-thread-reply__actions`) named by the provider's `commentActions` string, listing Edit (`edit` glyph) with `onEdit`, then Delete (`delete` glyph, `danger` tone) with `onDelete`, then `actions`, so a caller's Copy link comes last. Choosing a caller action calls `onAction` with its `id`; the built-in actions use the ids `edit` and `delete`.
+When the comment has `menuItems`, `onEdit` or `onDelete`, its header shall end with an icon-only `DropdownMenu` (`ui-comment-thread-reply__actions`) named by the provider's `commentActions` string, listing Edit (`edit` glyph) with `onEdit`, then Delete (`delete` glyph, `danger` tone) with `onDelete`, then `menuItems`, so a caller's Copy link comes last. Choosing a caller entry calls `onAction` with its `id`; the built-in actions use the ids `edit` and `delete`.
 
 Implementation: `src/components/comment-thread/comment-thread-reply.tsx`
 Verification: `src/components/comment-thread/comment-thread-reply.test.tsx`, `e2e/comment-thread.spec.ts`

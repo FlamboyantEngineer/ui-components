@@ -144,3 +144,18 @@ export function endChatReply(
     ? { ...rest, parts, status: 'error', error: outcome.error }
     : { ...rest, parts, status: outcome.status };
 }
+
+/**
+ * The reply once nothing will continue it: its pending and running tool calls are cancelled, since
+ * no later stream settles them. Unchanged parts keep their identity, and so does an unchanged reply.
+ */
+export function cancelUnfinishedCalls(message: ChatMessageData): ChatMessageData {
+  let isChanged = false;
+  const parts = message.parts.map((part): ChatPart => {
+    if (part.type !== 'tool-call') return part;
+    if (part.status !== 'pending' && part.status !== 'running') return part;
+    isChanged = true;
+    return { ...part, status: 'cancelled' };
+  });
+  return isChanged ? { ...message, parts } : message;
+}

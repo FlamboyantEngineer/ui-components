@@ -18,7 +18,7 @@ function badge(text: string, ground: string): string {
 }
 
 /** Inline images, so the lab makes no network request. */
-const customEmoji: CustomEmoji[] = [
+export const customEmoji: CustomEmoji[] = [
   { shortcode: 'on_my_way', src: badge('GO', '#15803d'), label: 'On my way', keywords: ['leave'] },
   { shortcode: 'see_you', src: badge('HI', '#1d4ed8'), label: 'See you', keywords: ['meet'] },
 ];

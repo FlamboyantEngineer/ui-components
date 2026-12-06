@@ -18,7 +18,6 @@ function PendingComposer() {
       setStatus('sending');
       window.setTimeout(() => {
         if (shouldFail) {
-          setStatus('failed');
           reject(new Error('offline'));
           return;
         }
@@ -36,6 +35,7 @@ function PendingComposer() {
         label="Reply"
         submitLabel="Send"
         onSubmit={submit}
+        onSubmitError={() => setStatus('failed')}
         data-lab-composer="pending"
       />
       <p>

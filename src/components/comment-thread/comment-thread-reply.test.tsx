@@ -129,7 +129,7 @@ describe('CommentThreadReply', () => {
         author={ana}
         time={minutesAgo(1)}
         text="Hi"
-        actions={[{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }]}
+        menuItems={[{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }]}
         onAction={onAction}
         onEdit={() => {}}
         onDelete={() => {}}

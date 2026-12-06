@@ -163,4 +163,17 @@ describe('chat model', () => {
     expect(findMessageMatches(messages, 'RIVER café')).toEqual(['a']);
     expect(findMessageMatches(messages, '  ')).toEqual([]);
   });
+
+  it('UIC-CHAT-5.3 searches a message again once it changes, and the rest as they were', () => {
+    const streaming = message('s', 'helper', { text: 'Looking', status: 'streaming' });
+    const settled = [message('a', 'ana', { text: 'Bring the map' }), streaming];
+    expect(findMessageMatches(settled, 'map')).toEqual(['a']);
+    expect(findMessageMatches(settled, 'ferry')).toEqual([]);
+    const grown = [
+      settled[0] ?? streaming,
+      { ...streaming, parts: [{ type: 'text' as const, text: 'Looking for the ferry map' }] },
+    ];
+    expect(findMessageMatches(grown, 'ferry')).toEqual(['s']);
+    expect(findMessageMatches(grown, 'map')).toEqual(['a', 's']);
+  });
 });

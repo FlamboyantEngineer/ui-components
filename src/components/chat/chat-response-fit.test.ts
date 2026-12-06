@@ -34,7 +34,7 @@ function track(stream: TestStream, id: string) {
 describe('useChatController responses that do not fit', () => {
   it('UIC-CHAT-13.1 leaves an awaited question waiting when it receives a decision', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(at(), { type: 'question', id: 'card', questions, await: true });
     const outcome = track(at(), 'card');
     act(() => result.current.props.onApprove('card'));
@@ -52,7 +52,7 @@ describe('useChatController responses that do not fit', () => {
 
   it('UIC-CHAT-13.1 leaves an awaited approval waiting when it receives answers', async () => {
     const { result, at } = renderController();
-    act(() => result.current.send('Clean up'));
+    act(() => result.current.send({ text: 'Clean up' }));
     await push(at(), draftCall, { type: 'approval-request', id: 'call-1', await: true });
     const outcome = track(at(), 'call-1');
     act(() => result.current.props.onAnswerQuestion('call-1', []));
@@ -67,7 +67,7 @@ describe('useChatController responses that do not fit', () => {
 
   it('UIC-CHAT-13.2 continues the reply only for a response that fits its part', async () => {
     const { result, at, send } = renderController();
-    act(() => result.current.send('Plan dinner'));
+    act(() => result.current.send({ text: 'Plan dinner' }));
     await push(
       at(),
       { type: 'question', id: 'card', questions },

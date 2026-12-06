@@ -276,4 +276,58 @@ describe('LoadMore', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1);
     await flush();
   });
+
+  it('UIC-LOAD-MORE-1.7 UIC-LOAD-MORE-1.8 loads again while each page adds content and the control stays in reach', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    let contentHeight = 600;
+    let pagesLeft = 2;
+    const onLoadMore = vi.fn(async () => {
+      if (pagesLeft === 0) return;
+      pagesLeft -= 1;
+      contentHeight += 800;
+    });
+    render(
+      <div data-testid="scroller" style={{ overflowY: 'auto', height: 600 }}>
+        <LoadMore autoLoad scrollOffset={2} onLoadMore={onLoadMore} />
+      </div>,
+    );
+    const scroller = screen.getByRole('button').parentElement;
+    if (!scroller) throw new Error('The control has no scrolling container.');
+    Object.defineProperty(scroller, 'scrollHeight', { get: () => contentHeight });
+    setInView(true);
+    // Each page that grew the list leaves the control in reach, so the next one follows; the
+    // request that added nothing ends the run until the control comes back into view.
+    await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    expect(onLoadMore).toHaveBeenCalledTimes(3);
+    expect(contentHeight).toBe(2200);
+  });
+
+  it('UIC-LOAD-MORE-1.7 does not follow a page that moved the control out of reach', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    let contentHeight = 600;
+    const onLoadMore = vi.fn(async () => {
+      contentHeight += 800;
+    });
+    render(<LoadMore autoLoad onLoadMore={onLoadMore} />);
+    const button = screen.getByRole('button');
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      get: () => contentHeight,
+    });
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 5000, width: 120, height: 32 }),
+    );
+    try {
+      setInView(true);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'scrollHeight');
+    }
+  });
 });

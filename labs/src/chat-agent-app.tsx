@@ -184,7 +184,7 @@ export function AgentConversation({ sample, isOpen, shared, onSummary }: AgentCo
       toolRenderers={{ get_weather: forecastRenderer }}
       renderPart={renderLabPart}
       disclaimer={labDisclaimer}
-      emptyState={<Welcome onPick={(text) => controller.send(text)} />}
+      emptyState={<Welcome onPick={(text) => controller.send({ text })} />}
       {...createReplyHandlers(controller.updateMessages, shared.record)}
     />
   );

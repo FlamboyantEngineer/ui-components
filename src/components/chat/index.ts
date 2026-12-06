@@ -69,6 +69,7 @@ export type {
   ChatDiffPart,
   ChatFilesPart,
   ChatMessageData,
+  ChatOutgoingMessage,
   ChatPart,
   ChatParticipant,
   ChatParticipantKind,

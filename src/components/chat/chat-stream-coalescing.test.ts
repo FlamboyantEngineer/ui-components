@@ -29,7 +29,7 @@ function renderCounted() {
 describe('useChatController stream coalescing', () => {
   it('UIC-CHAT-12.1 writes a burst of deltas to the conversation once, on the next frame', async () => {
     const { result, at, renders } = renderCounted();
-    act(() => result.current.send('Soak the beans?'));
+    act(() => result.current.send({ text: 'Soak the beans?' }));
     const before = result.current.messages;
     const rendersBefore = renders.count;
     // The frame is held until the deltas have arrived: on a busy machine jsdom's frame timer can
@@ -62,7 +62,7 @@ describe('useChatController stream coalescing', () => {
     'UIC-CHAT-12.1 keeps already received text when %s interrupts before the next frame',
     async (action) => {
       const { result, at } = renderCounted();
-      act(() => result.current.send('Hello'));
+      act(() => result.current.send({ text: 'Hello' }));
       const original = at();
       original.push({ type: 'text-delta', text: 'Good' });
       await settle();
@@ -74,7 +74,7 @@ describe('useChatController stream coalescing', () => {
         expect(result.current.messages[1]?.parts[0]).toMatchObject({ text: 'Good' });
         act(() => {
           if (action === 'stop') result.current.stop();
-          else if (action === 'sendNow') result.current.sendNow('Next');
+          else if (action === 'sendNow') result.current.sendNow({ text: 'Next' });
           else {
             result.current.props.onQueueChange([{ id: 'next', text: 'Next' }]);
             result.current.steer('next');
@@ -95,7 +95,7 @@ describe('useChatController stream coalescing', () => {
 
   it('UIC-CHAT-12.1 writes an approval request and the end of the reply at once', async () => {
     const { result, at } = renderCounted();
-    act(() => result.current.send('Clean up'));
+    act(() => result.current.send({ text: 'Clean up' }));
     at().push(...deltas(3), { type: 'tool-call', id: 'call-1', name: 'delete_draft' });
     at().push({ type: 'approval-request', id: 'call-1', await: true });
     await deliver();
@@ -111,7 +111,7 @@ describe('useChatController stream coalescing', () => {
 
   it('UIC-CHAT-12.1 shows the host an update with what streamed so far', async () => {
     const { result, at } = renderCounted();
-    act(() => result.current.send('Soak the beans?'));
+    act(() => result.current.send({ text: 'Soak the beans?' }));
     at().push(...deltas(2));
     await deliver();
     act(() =>

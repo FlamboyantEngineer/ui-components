@@ -58,7 +58,7 @@ describe('Chat sending options', () => {
     await user.keyboard('Later');
     await user.keyboard('{Enter}');
     // Without onSendNow the choice is kept but the message queues as before.
-    expect(onSend).toHaveBeenCalledWith('Later', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Later', tokens: [] });
   });
 
   it('UIC-CHAT-3.14 offers steering while no reply runs', async () => {
@@ -100,18 +100,18 @@ describe('Chat sending options', () => {
     await user.click(box());
     await user.keyboard('Turn left');
     await user.keyboard('{Enter}');
-    expect(onSendNow).toHaveBeenCalledWith('Turn left', [], undefined);
+    expect(onSendNow).toHaveBeenCalledWith({ text: 'Turn left', tokens: [] });
     expect(onSend).not.toHaveBeenCalled();
     await user.keyboard('Turn right');
     await user.keyboard('{Control>}{Enter}{/Control}');
-    expect(onSendNow).toHaveBeenLastCalledWith('Turn right', [], undefined);
+    expect(onSendNow).toHaveBeenLastCalledWith({ text: 'Turn right', tokens: [] });
     unmount();
     // The choice is stored, so the next chat starts with it.
     const view = renderOptions({ isPending: true }, storage);
     await view.user.click(box());
     await view.user.keyboard('Go on');
     await view.user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(view.onSendNow).toHaveBeenCalledWith('Go on', [], undefined);
+    expect(view.onSendNow).toHaveBeenCalledWith({ text: 'Go on', tokens: [] });
     expect(view.onSend).not.toHaveBeenCalled();
   });
 
@@ -120,7 +120,7 @@ describe('Chat sending options', () => {
     await user.click(box());
     await user.keyboard('Hello');
     await user.keyboard('{Enter}');
-    expect(onSend).toHaveBeenCalledWith('Hello', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Hello', tokens: [] });
     expect(onSendNow).not.toHaveBeenCalled();
   });
 
@@ -148,7 +148,7 @@ describe('Chat sending options', () => {
     await user.keyboard('Line two');
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(onSend).toHaveBeenCalledTimes(1);
-    expect(onSend.mock.calls[0]?.[0]).toMatch(/Line one[\s\S]+Line two/);
+    expect(onSend.mock.calls[0]?.[0]?.text).toMatch(/Line one[\s\S]+Line two/);
     expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute(
       'aria-keyshortcuts',
       'Control+Enter',

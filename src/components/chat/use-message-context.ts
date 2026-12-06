@@ -4,7 +4,7 @@ import { isValidElement, type ReactNode, useMemo } from 'react';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
-import type { ChatCommandHandlers } from './chat-commands.js';
+import type { ChatCommandHandlers, ChatEmojiOptions } from './chat-commands.js';
 import type { ChatComposerOptions } from './chat-composer.js';
 import type { ChatFeedback, ChatMessageMenuIcons } from './chat-message-actions.js';
 import type { ChatMessageContext, ChatPartOptions } from './chat-message-view.js';
@@ -17,7 +17,8 @@ export interface ChatMessageOptions
   extends
     ChatPartOptions,
     Pick<ChatPartsProps, 'toolRenderers' | 'renderPart' | 'getReference'>,
-    Pick<ChatComposerOptions, 'conversationId' | 'onEdit' | 'onReply'> {
+    Pick<ChatComposerOptions, 'conversationId' | 'onEdit' | 'allowsReply'>,
+    ChatEmojiOptions {
   currentUserId: string;
   getNow?: (() => Date) | undefined;
   onRetry?: ((messageId: string) => void) | undefined;
@@ -41,6 +42,8 @@ export interface ChatMessageOptions
 
 const noReasons: readonly string[] = [];
 const noIcons: ChatMessageMenuIcons = {};
+const noCustom: NonNullable<ChatEmojiOptions['customEmoji']> = [];
+const noRecent: NonNullable<ChatEmojiOptions['recentEmoji']> = [];
 const noGlyphs: NonNullable<ChatPartOptions['toolGlyphs']> = {};
 
 /** The command handlers: each present while its callback is, calling the latest callback. */
@@ -50,12 +53,12 @@ function useCommandHandlers(options: ChatMessageOptions, state: ChatState): Chat
   const has = [
     options.onCopy,
     options.onFeedback,
-    options.onReply,
     options.onReact,
     options.onEdit,
     options.onDelete,
   ].map((callback) => callback !== undefined);
-  const [copy, feedback, reply, react, edit, remove] = has;
+  const [copy, feedback, react, edit, remove] = has;
+  const reply = options.allowsReply === true;
   return useMemo(
     () => ({
       copy: copy ? (id: string) => latest.current.onCopy?.(id) : undefined,
@@ -72,6 +75,30 @@ function useCommandHandlers(options: ChatMessageOptions, state: ChatState): Chat
     }),
     [copy, feedback, reply, react, edit, remove, latest, startEdit, startReply],
   );
+}
+
+/**
+ * The emoji options: the lists compared by what they hold and `onRecentEmojiChange` calling the
+ * latest render's, so lists and a callback written inline keep every message from rendering again.
+ */
+function useEmojiOptions(options: ChatMessageOptions): ChatEmojiOptions {
+  const latest = useLatest(options);
+  const hasRecentChange = options.onRecentEmojiChange !== undefined;
+  const onRecentEmojiChange = useMemo(
+    () =>
+      hasRecentChange
+        ? (recent: string[]) => latest.current.onRecentEmojiChange?.(recent)
+        : undefined,
+    [hasRecentChange, latest],
+  );
+  const customEmoji = useShallowStable(options.customEmoji ?? noCustom);
+  const recentEmoji = useShallowStable(options.recentEmoji ?? noRecent);
+  return useShallowStable({
+    customEmoji: options.customEmoji && customEmoji,
+    recentEmoji: options.recentEmoji && recentEmoji,
+    onRecentEmojiChange,
+    loadEmoji: options.loadEmoji,
+  });
 }
 
 /** Whether two nodes draw the same: the same value, or elements of one type and key whose props do. */
@@ -166,6 +193,7 @@ export function useMessageContext(
   const feedbackReasons = options.feedbackReasons && reasons;
   const icons = useShallowStable(options.messageMenuIcons ?? noIcons);
   const messageMenuIcons = options.messageMenuIcons && icons;
+  const emoji = useEmojiOptions(options);
   const { conversationId, currentUserId } = options;
   const { thinkingText, thinkingUntil = 'text' } = options;
   return useShallowStable({
@@ -174,6 +202,7 @@ export function useMessageContext(
     isAssistantChat,
     participants,
     feedbackReasons,
+    emoji,
     conversationId,
     parts,
     onRetry,

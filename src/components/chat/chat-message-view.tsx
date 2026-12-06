@@ -113,6 +113,7 @@ function MessageReactions({ message, context }: Pick<ChatMessageViewProps, 'mess
   const canReact = react !== undefined && !context.isAssistantChat;
   return (
     <ReactionBar
+      {...context.emoji}
       reactions={toReactionEntries(message.reactions ?? [], context)}
       onToggle={canReact ? (emoji, isReacted) => react(message.id, emoji, isReacted) : undefined}
     />

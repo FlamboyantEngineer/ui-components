@@ -103,10 +103,7 @@ function LiveThread() {
   const update = (id: number, change: (comment: LabComment) => LabComment) =>
     setComments((list) => list.map((comment) => (comment.id === id ? change(comment) : comment)));
   const reply = (text: string) => {
-    if (failNext) {
-      setError('The reply could not be posted. Try again.');
-      return Promise.reject(new Error('offline'));
-    }
+    if (failNext) return Promise.reject(new Error('offline'));
     setError(null);
     setComments((list) => [
       ...list,
@@ -142,6 +139,7 @@ function LiveThread() {
         quote={quote}
         confirmsDelete={confirmsDelete}
         onReply={reply}
+        onReplyError={() => setError('The reply could not be posted. Try again.')}
         defaultResolved={false}
         onResolvedChange={(isResolved) =>
           settle(() => setLastAction(isResolved ? 'resolved' : 'reopened'))
@@ -156,7 +154,7 @@ function LiveThread() {
             time={comment.time}
             text={comment.text}
             isEdited={comment.isEdited}
-            actions={[{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }]}
+            menuItems={[{ id: 'copy-link', label: 'Copy link', icon: LinkGlyph }]}
             onAction={(key) => setLastAction(`${String(key)} on comment ${comment.id}`)}
             onEdit={
               isMine(comment)

@@ -39,7 +39,9 @@ function Following() {
         overflowCount={leftOut}
         hiddenNames={Array.from({ length: leftOut }, (_, index) => `Guest ${index + 1}`)}
         data-lab-strip="following"
-        onAction={(id) => setFollowed(samplePeople.find((person) => person.id === id)?.name ?? id)}
+        onPersonAction={(id) =>
+          setFollowed(samplePeople.find((person) => person.id === id)?.name ?? id)
+        }
       />
       <p>
         Following: <output data-lab-output="following">{followed}</output>
@@ -73,7 +75,9 @@ function OverflowMenu() {
         hiddenNames={['Ines Duarte']}
         overflow="menu"
         data-lab-strip="menu"
-        onAction={(id) => setChosen(samplePeople.find((person) => person.id === id)?.name ?? id)}
+        onPersonAction={(id) =>
+          setChosen(samplePeople.find((person) => person.id === id)?.name ?? id)
+        }
       />
       <p>
         Chosen: <output data-lab-output="menu">{chosen}</output>

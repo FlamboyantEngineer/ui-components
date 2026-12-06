@@ -3,7 +3,7 @@
 import { useStrings } from '../../core/provider.js';
 import { assignOccurrenceKeys, type KeyedValue } from '../../utils/stable-keys.js';
 import { getDisplayName } from '../avatar/avatar.js';
-import type { AvatarGroupPerson, AvatarGroupProps } from './avatar-group.js';
+import type { AvatarGroupManagedProps, AvatarGroupPerson } from './avatar-group.js';
 
 /** The people a strip shows and how many more it counts. */
 export interface AvatarGroupWindow {
@@ -17,10 +17,13 @@ interface PeopleOptions {
 }
 
 type AvatarGroupWindowOptions = PeopleOptions &
-  Pick<AvatarGroupProps, 'maxVisible' | 'overflowCount'>;
+  Pick<AvatarGroupManagedProps, 'maxVisible' | 'overflowCount'>;
 
 interface PresenceLabelOptions
-  extends PeopleOptions, Pick<AvatarGroupProps, 'hiddenNames'>, Omit<AvatarGroupWindow, 'visible'> {
+  extends
+    PeopleOptions,
+    Pick<AvatarGroupManagedProps, 'hiddenNames'>,
+    Omit<AvatarGroupWindow, 'visible'> {
   ariaLabel: string | undefined;
 }
 

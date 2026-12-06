@@ -46,7 +46,7 @@ function HeaderAvatar({ participants }: { participants: readonly ChatParticipant
         people={participants.map(toGroupPerson)}
         maxVisible={3}
         size="sm"
-        action="list"
+        showsList
         className={className}
       />
     );

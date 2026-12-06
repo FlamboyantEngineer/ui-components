@@ -17,4 +17,5 @@ export {
 export type {
   MessageScrollerButtonDirection,
   MessageScrollerDefaultScrollPosition,
+  MessageScrollerScrollMode,
 } from './scroller-runtime.js';

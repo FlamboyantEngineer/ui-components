@@ -71,7 +71,7 @@ describe('Chat composer handle', () => {
       tokens,
     });
     await user.keyboard('about Sunday{Enter}');
-    expect(onSend).toHaveBeenCalledWith('Ask @Ana Lopez about Sunday', tokens);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Ask @Ana Lopez about Sunday', tokens });
   });
 
   it('UIC-CHAT-3.11 inserts record references, sent alone with their identity', async () => {
@@ -91,10 +91,13 @@ describe('Chat composer handle', () => {
       box().querySelectorAll('.ui-message-composer__pill[data-kind="reference"]'),
     ).toHaveLength(2);
     await user.keyboard('{Enter}');
-    expect(onSend).toHaveBeenCalledWith('TRIP-4 NOTE-12 ', [
-      { ...trip, start: 0, end: 6 },
-      { ...note, start: 7, end: 14 },
-    ]);
+    expect(onSend).toHaveBeenCalledWith({
+      text: 'TRIP-4 NOTE-12 ',
+      tokens: [
+        { ...trip, start: 0, end: 6 },
+        { ...note, start: 7, end: 14 },
+      ],
+    });
   });
 
   it('UIC-CHAT-3.11 reports the draft as it loads and as pills come and go, so the host can skip a token already there', async () => {
@@ -169,19 +172,21 @@ describe('Chat composer handle', () => {
 
   it('UIC-CHAT-3.11 UIC-CHAT-3.7 refuses while a message waits for acceptance and keeps text, tokens and quote when it is rejected', async () => {
     const sending = deferred();
-    const onReply = vi.fn(() => sending.promise);
+    const onSend = vi.fn(() => sending.promise);
     const { user, container, handle } = renderHostChat({
-      onReply,
+      allowsReply: true,
       onSendError: vi.fn(),
-      onSend: vi.fn(),
+      onSend,
     });
     await user.hover(article('a1'));
     await user.click(within(article('a1')).getByRole('button', { name: 'Reply' }));
     await user.click(screen.getByRole('button', { name: 'Add Ana' }));
     await user.keyboard('is it direct?{Enter}');
-    expect(onReply).toHaveBeenCalledWith('a1', '@Ana Lopez is it direct?', [
-      { ...ana, start: 0, end: 10 },
-    ]);
+    expect(onSend).toHaveBeenCalledWith({
+      text: '@Ana Lopez is it direct?',
+      tokens: [{ ...ana, start: 0, end: 10 }],
+      replyTo: 'a1',
+    });
     await user.click(screen.getByRole('button', { name: 'Add Ana' }));
     let result: string | undefined;
     act(() => {

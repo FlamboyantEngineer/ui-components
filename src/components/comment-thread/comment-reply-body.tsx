@@ -9,6 +9,9 @@ import type { CommentMentions } from '../comment-composer/comment-mentions.js';
 import { CommentText } from './comment-text.js';
 import type { CommentEditorOptions, CommentThreadReplyProps } from './comment-thread-reply.js';
 
+/** The thread shows a failed save under the editor, which keeps the text for another try. */
+const showsFailureBelow = () => undefined;
+
 /** The default editor: a `CommentComposer` holding the comment's text and its mentions. */
 function DefaultEditor({
   mentions,
@@ -18,6 +21,7 @@ function DefaultEditor({
   return (
     <CommentComposer
       {...options}
+      onSubmitError={showsFailureBelow}
       mentions={mentions}
       label={strings.editComment}
       submitLabel={strings.save}

@@ -265,7 +265,12 @@ test.describe('Annotation Layer lab', () => {
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('[data-lab-active]')).toHaveText('oven');
     const card = demo.locator('.ui-annotation-layer__card').filter({ hasText: 'Line the tins' });
-    const done = await boxOf(card.getByRole('button', { name: 'Done' }));
+    const doneButton = card.getByRole('button', { name: 'Done' });
+    // Measured from the demo's top: cases above it may still settle by a pixel or two, which moves
+    // the whole demo but not the card within it.
+    const offsetInDemo = async () => (await boxOf(doneButton)).y - (await boxOf(demo)).y;
+    const done = await boxOf(doneButton);
+    const offset = await offsetInDemo();
     await page.mouse.move(done.x + done.width / 2, done.y + done.height / 2);
     await page.mouse.down();
     // A person holds a press for several frames; the card must not move meanwhile.
@@ -277,7 +282,7 @@ test.describe('Annotation Layer lab', () => {
           }),
       );
     }
-    expect((await boxOf(card.getByRole('button', { name: 'Done' }))).y).toBeCloseTo(done.y, 0);
+    expect(await offsetInDemo()).toBeCloseTo(offset, 0);
     await page.mouse.up();
     await expect(demo.locator('[data-lab-done]')).toHaveText('tins');
     await expect(card).toHaveCount(0);

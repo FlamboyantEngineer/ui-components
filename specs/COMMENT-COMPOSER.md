@@ -20,7 +20,7 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/
 
 ### UIC-COMMENT-COMPOSER-1.3 - Pending submits
 
-When `onSubmit` returns a promise, the composer shall be pending until it settles: the root carries `data-pending`, the submit button shows its spinner and refuses presses, the chord submits nothing and there is no cancel. The text box stays editable. When the promise resolves, the composer shall clear the draft only if it is still the one submitted and still belongs to the same owner: text typed since stays, and where the key or the storage adapter changed, or the composer unmounted, only the stored draft it was submitted from clears, if it still holds that text, while the draft shown now is left alone and is not pending. If the former adapter refuses access, the new draft stays usable. A throw or a rejection from the submit handler keeps the draft, for the host to report the failure.
+When `onSubmit` returns a promise, the composer shall be pending until it settles: the root carries `data-pending`, the submit button shows its spinner and refuses presses, the chord submits nothing and there is no cancel. The text box stays editable. When the promise resolves, the composer shall clear the draft only if it is still the one submitted and still belongs to the same owner: text typed since stays, and where the key or the storage adapter changed, or the composer unmounted, only the stored draft it was submitted from clears, if it still holds that text, while the draft shown now is left alone and is not pending. If the former adapter refuses access, the new draft stays usable. A throw or a rejection from the submit handler keeps the draft for another try and goes to `onSubmitError`; without `onSubmitError` the error is rethrown, as `MessageComposer` and `Chat` do.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`, `src/utils/use-draft-submission.ts`
 Verification: `src/components/comment-composer/comment-composer.test.tsx`, `src/components/comment-composer/comment-composer-submit.test.tsx`, `e2e/comment-composer.spec.ts`
@@ -34,7 +34,7 @@ Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/
 
 ### UIC-COMMENT-COMPOSER-1.5 - Draft
 
-The draft shall be controlled by `value` with `onChange`, which reports every edit; uncontrolled, it starts at `defaultValue` (empty by default). With `persistKey`, an uncontrolled draft is read from and written to the provider storage under that key ([UIC-PROVIDER-6.1](PROVIDER.md#uic-provider-61---storage-adapter)), so a composer mounted again resumes it.
+The draft shall be controlled by `value` with `onChange`, which reports every edit; uncontrolled, it starts at `defaultValue` (empty by default). With `persistKey`, an uncontrolled draft is read from and written to the provider storage under that key ([UIC-PROVIDER-6.1](PROVIDER.md#uic-provider-61---storage-adapter)), so a composer mounted again resumes it. Storage hears of an edit once typing pauses for 300 ms, as a message composer's draft does, and at once when focus leaves the composer, so typing does not write storage on every key.
 
 Implementation: `src/components/comment-composer/comment-composer.tsx`
 Verification: `src/components/comment-composer/comment-composer.test.tsx`, `e2e/comment-composer.spec.ts`

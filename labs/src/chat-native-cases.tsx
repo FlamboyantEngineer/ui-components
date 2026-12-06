@@ -4,8 +4,8 @@ import {
   Chat,
   type ChatMessageData,
   ChatModelPicker,
+  type ChatOutgoingMessage,
   type ChatQueuedMessage,
-  type ChatTextToken,
 } from '../../src/components/chat/index.js';
 import { Checkbox } from '../../src/components/checkbox/checkbox.js';
 import { LoadingRegion } from '../../src/components/loading-overlay/loading-overlay.js';
@@ -24,7 +24,7 @@ function NativeDemo() {
   ]);
   const [isLoading, setLoading] = useState(false);
   const [isOther, setOther] = useState(false);
-  const appendSentMessage = (text: string, tokens?: readonly ChatTextToken[], replyTo?: string) => {
+  const appendSentMessage = ({ text, tokens, replyTo }: ChatOutgoingMessage) => {
     const message: ChatMessageData = {
       id: `sent-${messages.length}`,
       authorId: readerId,
@@ -102,19 +102,19 @@ function NativeDemo() {
             isPending
             queue={queue}
             onQueueChange={setQueue}
-            onSend={(text, tokens) =>
+            onSend={(message) =>
               setQueue((current) => [
                 ...current,
-                { id: `queued-${messages.length}-${current.length}`, text, tokens },
+                { id: `queued-${messages.length}-${current.length}`, ...message },
               ])
             }
             onSendNow={appendSentMessage}
             onSteer={(id) => {
               const entry = queue.find((item) => item.id === id);
-              if (entry) appendSentMessage(entry.text, entry.tokens, entry.replyTo);
+              if (entry) appendSentMessage(entry);
               setQueue((current) => current.filter((item) => item.id !== id));
             }}
-            onReply={(replyTo, text, tokens) => appendSentMessage(text, tokens, replyTo)}
+            allowsReply
             onAnswerQuestion={() => undefined}
             onDeny={() => undefined}
             placeholder={(hint) => `Write a follow-up · ${hint.text}`}

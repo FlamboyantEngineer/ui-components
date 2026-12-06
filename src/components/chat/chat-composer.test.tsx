@@ -50,9 +50,10 @@ describe('Chat composer', () => {
     await user.keyboard('@an');
     await screen.findByRole('listbox');
     await user.keyboard('{Enter}see you{Enter}');
-    expect(onSend).toHaveBeenCalledWith('@Ana Lopez see you', [
-      { start: 0, end: 10, ...ana, label: '@Ana Lopez' },
-    ]);
+    expect(onSend).toHaveBeenCalledWith({
+      text: '@Ana Lopez see you',
+      tokens: [{ start: 0, end: 10, ...ana, label: '@Ana Lopez' }],
+    });
   });
 
   it('UIC-CHAT-3.1 has no composer without onSend, offers emoji between people, and waits while disabled', () => {
@@ -106,12 +107,15 @@ describe('Chat composer', () => {
       </UiProvider>,
     );
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSend).toHaveBeenCalledExactlyOnceWith(text, [
-      { ...tokens[0], label: '@Ana Lopez' },
-      { ...tokens[1], label: '/summarize' },
-      tokens[2],
-      tokens[3],
-    ]);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith({
+      text,
+      tokens: [
+        { ...tokens[0], label: '@Ana Lopez' },
+        { ...tokens[1], label: '/summarize' },
+        tokens[2],
+        tokens[3],
+      ],
+    });
   });
 
   it('UIC-CHAT-3.1 offers Stop while a reply is pending', async () => {
@@ -136,7 +140,7 @@ describe('Chat composer', () => {
   });
 
   it('UIC-CHAT-2.4 replies to a message from its banner, and Escape cancels the reply', async () => {
-    const { user, onReply, onSend, container } = renderChat();
+    const { user, onSend, container } = renderChat();
     await user.hover(article('m1'));
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     const banner = htmlElement(container.querySelector('.ui-chat__banner'));
@@ -145,7 +149,7 @@ describe('Chat composer', () => {
     await waitFor(() => expect(box()).toHaveFocus());
     expect(box()).toHaveAccessibleDescription(/Replying to Ana Lopez/);
     await user.keyboard('Still on!{Enter}');
-    expect(onReply).toHaveBeenCalledWith('m1', 'Still on!', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Still on!', tokens: [], replyTo: 'm1' });
     expect(container.querySelector('.ui-chat__banner')).toBeNull();
     await user.click(within(article('m1')).getByRole('button', { name: 'Reply' }));
     await waitFor(() => expect(box()).toHaveFocus());
@@ -155,7 +159,7 @@ describe('Chat composer', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel reply' }));
     await user.click(box());
     await user.keyboard('New{Enter}');
-    expect(onSend).toHaveBeenCalledWith('New', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'New', tokens: [] });
   });
 
   it('UIC-CHAT-2.4 keeps a Dialog around the chat open on the Escape that ends a reply', async () => {
@@ -163,7 +167,7 @@ describe('Chat composer', () => {
     const onOpenChange = vi.fn();
     const { container } = render(
       <Dialog isOpen onOpenChange={onOpenChange} title="Thread">
-        <TestChat onSend={() => {}} onReply={() => {}} />
+        <TestChat onSend={() => {}} allowsReply />
       </Dialog>,
     );
     await user.hover(article('m1'));
@@ -245,7 +249,10 @@ describe('Chat composer', () => {
     );
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('{Enter}');
-    expect(onSend).toHaveBeenCalledWith('NOTE-12 ', [{ start: 0, end: 7, ...note }]);
+    expect(onSend).toHaveBeenCalledWith({
+      text: 'NOTE-12 ',
+      tokens: [{ start: 0, end: 7, ...note }],
+    });
   });
 
   it('UIC-CHAT-2.5 edits from the action and Escape leaves the edit', async () => {
@@ -321,7 +328,7 @@ describe('Chat composer', () => {
     await waitFor(() => expect(container.querySelector('.ui-chat__banner')).toBeNull());
     await user.click(box());
     await user.keyboard('And tea?{Enter}');
-    expect(onSend).toHaveBeenCalledWith('And tea?', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'And tea?', tokens: [] });
     expect(onQueueChange).not.toHaveBeenCalled();
   });
 
@@ -346,7 +353,7 @@ describe('Chat composer', () => {
     expect(container.querySelector('.ui-chat__queue-item')).not.toHaveAttribute('data-editing');
     await user.click(box());
     await user.keyboard('And tea?{Enter}');
-    expect(onSend).toHaveBeenCalledWith('And tea?', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'And tea?', tokens: [] });
     expect(onQueueChange).toHaveBeenCalledTimes(1);
   });
 
@@ -492,7 +499,7 @@ describe('Chat composer', () => {
     });
     await user.click(box());
     await user.keyboard('Then dessert{Enter}');
-    expect(onSend).toHaveBeenCalledWith('Then dessert', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Then dessert', tokens: [] });
   });
 
   it('UIC-CHAT-3.4 sends now with Ctrl+Enter while a reply runs, through onSendNow', async () => {
@@ -507,7 +514,7 @@ describe('Chat composer', () => {
     });
     await user.click(box());
     await user.keyboard('Skip the museum{Control>}{Enter}{/Control}');
-    expect(onSendNow).toHaveBeenCalledWith('Skip the museum', [], undefined);
+    expect(onSendNow).toHaveBeenCalledWith({ text: 'Skip the museum', tokens: [] });
     expect(onSend).not.toHaveBeenCalled();
   });
 
@@ -555,7 +562,7 @@ describe('Chat composer', () => {
     expect(onRetryAttachment).toHaveBeenCalledWith('f2');
     expect(onRemoveAttachment).toHaveBeenCalledWith('f1');
     await user.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSend).toHaveBeenCalledWith('', []);
+    expect(onSend).toHaveBeenCalledWith({ text: '', tokens: [] });
   });
 
   it('UIC-CHAT-3.5 drops Remove and Retry from the next message’s files while the chat is disabled', async () => {
@@ -639,7 +646,7 @@ describe('Chat composer', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Insert a goal prompt' }));
     await waitFor(() => expect(box()).toHaveFocus());
     await user.keyboard('{Enter}');
-    expect(onSend).toHaveBeenCalledWith('Goal: a calm weekend', []);
+    expect(onSend).toHaveBeenCalledWith({ text: 'Goal: a calm weekend', tokens: [] });
     rerenderWith({ composerStartControls: menuButton, isDisabled: true });
     expect(screen.getByRole('button', { name: 'Add and more' })).toBeDisabled();
   });
