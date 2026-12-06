@@ -25,6 +25,7 @@ import {
   type NumberSliderFieldProps,
 } from './number-slider.js';
 import { formatRadixNumber, type NumberFieldRadix } from './radix-number.js';
+import { useShownFormatOptions } from './shown-digits.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { TextNumberControl } from './text-number-control.js';
 import { type NumberFieldUnits, toQuantityFormatOptions } from './unit-number.js';
@@ -320,14 +321,18 @@ export function NumberField(props: NumberEntryFieldProps): ReactElement;
 // Last, so `ComponentProps<typeof NumberField>` holds every mode and a wrapper can forward any.
 export function NumberField(props: NumberFieldProps): ReactElement;
 export function NumberField(props: NumberFieldProps): ReactElement {
-  if (props.valueType === 'decimal') return <DecimalValueField {...props} />;
-  if (props.range) return <NumberRangeField {...props} />;
-  if (props.display === 'slider') return <NumberSliderField {...props} />;
-  const { valueType: _valueType, range: _range, display: _display, ...entry } = props;
   // A quantity's compact notation would not read back, so it is written in standard notation.
-  const formatOptions = entry.units
-    ? toQuantityFormatOptions(entry.formatOptions)
-    : entry.formatOptions;
+  const given =
+    props.valueType !== 'decimal' && !props.range && props.display !== 'slider' && props.units
+      ? toQuantityFormatOptions(props.formatOptions)
+      : props.formatOptions;
+  // Every digit of the value shows unless the caller limits them (UIC-NUMBER-FIELD-1.2).
+  const formatOptions = useShownFormatOptions(props.valueType === 'decimal' ? undefined : given);
+  if (props.valueType === 'decimal') return <DecimalValueField {...props} />;
+  if (props.range) return <NumberRangeField {...props} formatOptions={formatOptions} />;
+  if (props.display === 'slider')
+    return <NumberSliderField {...props} formatOptions={formatOptions} />;
+  const { valueType: _valueType, range: _range, display: _display, ...entry } = props;
   return <NumberEntryField {...entry} formatOptions={formatOptions} />;
 }
 
