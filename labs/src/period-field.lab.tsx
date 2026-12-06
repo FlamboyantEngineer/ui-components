@@ -4,6 +4,7 @@ import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { FieldBehaviours } from './field-behaviours.js';
 import { LabForm } from './lab-form.js';
+import { useHostOpen } from './lab-open-state.js';
 import { LabOutput } from './lab-output.js';
 
 const states = {
@@ -47,6 +48,17 @@ function FiscalYear() {
         onChange={setYear}
       />
       <LabOutput name="year">{year ?? 'none'}</LabOutput>
+    </div>
+  );
+}
+
+/** The host holds whether the grid is open (see `useHostOpen`), and can lock the field. */
+function HostOpen() {
+  const host = useHostOpen('period grid');
+  return (
+    <div data-lab-demo="host-open">
+      <PeriodField label="Host-opened period" defaultValue="2026-03" {...host.props} />
+      {host.panel}
     </div>
   );
 }
@@ -103,5 +115,11 @@ mountLab(
       refusedText="January 2026"
       render={(props) => <PeriodField placeholder="Pick a month" {...props} />}
     />
+    <LabSection
+      title="Open state"
+      description="The host holds whether the grid is open: Open opens it, and Close and the locks wait two seconds so you can open it first. Each request the field makes shows before the host grants it; a locked field stays closed."
+    >
+      <HostOpen />
+    </LabSection>
   </>,
 );

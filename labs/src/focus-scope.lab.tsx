@@ -275,8 +275,8 @@ function FocusManagerDemo() {
           aria-label="Start from"
           sizing="content"
           options={[
-            { value: 'focused', label: 'Focused element' },
-            { value: 'Plums', label: 'Plums' },
+            { id: 'focused', label: 'Focused element' },
+            { id: 'Plums', label: 'Plums' },
           ]}
           value={options.startAt}
           onChange={(value) =>

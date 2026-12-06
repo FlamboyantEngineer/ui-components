@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
   Field,
@@ -30,6 +31,7 @@ import {
   TimeControl,
 } from './date-time-pickers.js';
 import {
+  type DateBounds,
   type DateFieldValue,
   type DateRangeValue,
   type DateTimeFieldGranularity,
@@ -64,6 +66,9 @@ export interface DateTimeFieldDateState {
   isTaken?: boolean | undefined;
 }
 
+/** Whether a date and time is written as a wall clock (`floating`) or in a time zone (`zoned`). */
+export type DateTimeFieldValueKind = 'floating' | 'zoned';
+
 export interface DateTimeFieldProps<M extends DateTimeFieldMode = 'date'>
   extends FieldInputProps<DateTimeFieldValue<M>>, OpenStateProps {
   /** `date` (the default), `time`, `date-time`, `date-range` or `date-time-range`. */
@@ -74,8 +79,16 @@ export interface DateTimeFieldProps<M extends DateTimeFieldMode = 'date'>
   maxValue?: string | undefined;
   /** The smallest part of a time the segments edit. Defaults to `minute`. */
   granularity?: DateTimeFieldGranularity | undefined;
-  /** An IANA time zone: the date-time modes edit zoned values in it instead of floating ones. */
+  /**
+   * The IANA time zone the field reads the clock (Today, Now) and offset or zoned texts in, and,
+   * with `valueKind="zoned"`, writes its values in. Defaults to the provider's.
+   */
   timeZone?: string | undefined;
+  /**
+   * Whether the date-time modes write `floating` values (`YYYY-MM-DDTHH:mm`, the default) or
+   * `zoned` ones in `timeZone` (`…+09:00[Asia/Tokyo]`). Date and time modes are always floating.
+   */
+  valueKind?: DateTimeFieldValueKind | undefined;
   /** Shows the hours of a day in a 12 or 24 hour cycle, whatever the locale's. */
   hourCycle?: 12 | 24 | undefined;
   /** Leaves the time zone segment out of a zoned value. */
@@ -133,7 +146,7 @@ function useDateCheck(
   const isUnavailable = useUnavailableValueCheck(props, mode, options);
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
-      return { severity: 'error', message: strings.dateUnreadable };
+      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
     }
     const issue = findBoundIssue(value, mode, { ...props, ...options });
     if (issue) {
@@ -144,10 +157,11 @@ function useDateCheck(
       });
       const message =
         issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-      return { severity: 'error', message };
+      const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
+      return { severity: 'error', message, validity };
     }
     if (isUnavailable(value)) {
-      return { severity: 'error', message: strings.dateUnavailable };
+      return { severity: 'error', message: strings.dateUnavailable, validity: 'customError' };
     }
     return null;
   };
@@ -205,6 +219,25 @@ function toSettings(
 }
 
 /**
+ * The bounds read by their meaning for the mode (`readDateBounds`): a day bounds a date and time
+ * from its start to its end, and a date and time bounds a date by its day. Times stay as given.
+ */
+function useBounds({ minValue, maxValue }: DateBounds, mode: DateTimeFieldMode): DateBounds {
+  const single = toSingleMode(mode);
+  return useMemo(
+    () =>
+      single === 'time'
+        ? { minValue, maxValue }
+        : readDateBounds(
+            { minValue, maxValue },
+            single === 'date' ? 'day' : 'date-time',
+            'DateTimeField',
+          ),
+    [single, minValue, maxValue],
+  );
+}
+
+/**
  * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
  * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
  * validation, dirty state, restore, undo and menu. A value outside `minValue` and `maxValue`, or on
@@ -215,14 +248,16 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   const strings = useUiStrings();
   const all = props as AnyDateTimeFieldProps;
   const mode: DateTimeFieldMode = props.mode ?? 'date';
-  // Offset and zoned texts read in the provider's hydration-stable zone, so the server and the
-  // first client render agree; the browser's zone applies once the clock may be read.
+  // Offset and zoned texts read in the field's zone, else the provider's hydration-stable one, so
+  // the server and the first client render agree; the browser's applies once the clock is readable.
+  const zone = useTimeZone(all.timeZone);
   const options = {
-    timeZone: all.timeZone,
-    localZone: useTimeZone(),
+    timeZone: all.valueKind === 'zoned' ? zone : undefined,
+    localZone: zone,
     granularity: all.granularity,
   };
-  const check = useDateCheck(all, mode, options);
+  const bounds = useBounds(all, mode);
+  const check = useDateCheck({ ...all, ...bounds }, mode, options);
   const empty = null as DateTimeFieldValue<M>;
   const { state, field } = useFieldControl<DateTimeFieldValue<M>, DateTimeFieldProps<M>>(props, {
     initialValue: empty,
@@ -274,7 +309,7 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             control={control}
             state={entry.state}
             mode={mode}
-            bounds={props}
+            bounds={bounds}
             settings={toSettings(
               all,
               { ...options, isPickable: (value) => !check(normalize(value)) },

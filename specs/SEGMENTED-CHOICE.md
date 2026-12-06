@@ -6,7 +6,7 @@
 
 ### UIC-SEGMENTED-CHOICE-1.1 - Options and value
 
-`SegmentedChoice` shall render one segment per entry of `options`, each a `ui-segmented-choice__segment` button named by its `label` (in the `ui-segmented-choice__label` slot) and publishing its value in `data-value`. The segment whose value equals `value` (or `defaultValue` when uncontrolled) is selected; `null` selects none. Picking another segment shall report its value through `onChange` and, when uncontrolled, select it.
+`SegmentedChoice` shall render one segment per entry of `options`, each a `ui-segmented-choice__segment` button named by its `label` (in the `ui-segmented-choice__label` slot) and publishing its `id` as text in `data-value`. An option is `{ id, label }` as a picker option is ([Select Field](SELECT-FIELD.md)): `id` is a `Key`, a string or a number, and the value is made of those ids as given, so a numeric id is reported as a number and submitted with a form as text. The segment whose id equals `value` (or `defaultValue` when uncontrolled) is selected; `null` selects none. Picking another segment shall report its value through `onChange` and, when uncontrolled, select it.
 
 Implementation: `src/components/segmented-choice/segmented-choice.tsx`, `src/components/segmented-choice/segment.tsx`
 Verification: `src/components/segmented-choice/segmented-choice.test.tsx`, `e2e/segmented-choice.spec.ts`, `e2e/boolean-field.spec.ts`

@@ -11,8 +11,8 @@ import { SegmentedChoice } from '../../src/components/segmented-choice/segmented
 import { LabSection } from './chrome/index.js';
 
 const conversations = [
-  { value: 'kitchen', label: 'Kitchen' },
-  { value: 'garden', label: 'Garden' },
+  { id: 'kitchen', label: 'Kitchen' },
+  { id: 'garden', label: 'Garden' },
 ];
 
 const lines = new Map<string, readonly [string, string]>([

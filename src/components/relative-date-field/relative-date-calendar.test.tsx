@@ -10,7 +10,11 @@ import { RelativeDateField } from './relative-date-field.js';
 const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
 function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
+  return render(
+    <UiProvider locale="en-US" getNow={getNow}>
+      {element}
+    </UiProvider>,
+  );
 }
 
 const fieldValidation = (label: string) =>
@@ -21,13 +25,7 @@ describe('RelativeDateField calendar', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     renderInLocale(
-      <RelativeDateField
-        label="Due"
-        defaultValue="2026-05-24"
-        getNow={getNow}
-        showCalendar
-        onCommit={onCommit}
-      />,
+      <RelativeDateField label="Due" defaultValue="2026-05-24" showCalendar onCommit={onCommit} />,
     );
     await user.click(screen.getByRole('button', { name: 'Tomorrow Due' }));
     const listbox = screen.getByRole('listbox');
@@ -55,26 +53,14 @@ describe('RelativeDateField calendar', () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
     const { unmount } = renderInLocale(
-      <RelativeDateField
-        label="Due"
-        mode="date-time"
-        getNow={getNow}
-        showCalendar
-        onCommit={onCommit}
-      />,
+      <RelativeDateField label="Due" mode="date-time" showCalendar onCommit={onCommit} />,
     );
     await user.click(screen.getByRole('button', { name: /Due$/ }));
     await user.click(screen.getByRole('button', { name: /May 30, 2026/ }));
     expect(onCommit).toHaveBeenLastCalledWith('2026-05-30T10:30');
     unmount();
     renderInLocale(
-      <RelativeDateField
-        label="Period"
-        mode="date-range"
-        getNow={getNow}
-        showCalendar
-        onCommit={onCommit}
-      />,
+      <RelativeDateField label="Period" mode="date-range" showCalendar onCommit={onCommit} />,
     );
     await user.click(screen.getByRole('button', { name: /Period$/ }));
     await user.click(screen.getByRole('button', { name: /May 4, 2026/ }));
@@ -92,14 +78,12 @@ describe('RelativeDateField calendar', () => {
           label="Late"
           mode="date-time"
           defaultValue={late}
-          getNow={getNow}
           maxValue="2026-04-20"
         />
         <RelativeDateField
           label="Early"
           mode="date-time"
           defaultValue={late}
-          getNow={getNow}
           minValue="2026-04-21"
           showCalendar
         />
@@ -108,7 +92,6 @@ describe('RelativeDateField calendar', () => {
           mode="date-time"
           timeZone="UTC"
           defaultValue="2026-04-21T07:30:00+09:00[Asia/Tokyo]"
-          getNow={getNow}
           maxValue="2026-04-20"
         />
       </UiProvider>,
@@ -130,7 +113,6 @@ describe('RelativeDateField calendar', () => {
           label="Late"
           mode="date-time"
           defaultValue={late}
-          getNow={getNow}
           maxValue="2026-04-20"
         />
       </UiProvider>,

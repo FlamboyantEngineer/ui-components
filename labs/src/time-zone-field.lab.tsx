@@ -55,9 +55,9 @@ function SupportedZones() {
       <SegmentedChoice
         aria-label="Reference month"
         options={[
-          { value: 'January', label: 'January' },
-          { value: 'July', label: 'July' },
-          { value: 'Unknown', label: 'Unknown' },
+          { id: 'January', label: 'January' },
+          { id: 'July', label: 'July' },
+          { id: 'Unknown', label: 'Unknown' },
         ]}
         value={season}
         onChange={(next) => setSeason(readChoice(namesOf(seasons), next, season))}

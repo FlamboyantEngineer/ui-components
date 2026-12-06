@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { useToday } from '../../core/clock.js';
+import type { OpenStateProps } from '../../core/events.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
   Field,
   type FieldControlProps,
@@ -20,7 +22,7 @@ import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import { PeriodPicker, usePeriodFormats } from './period-picker.js';
 import { type PeriodGranularity, periodLimits, readPeriod } from './period-values.js';
 
-export interface PeriodFieldProps extends FieldInputProps<string | null> {
+export interface PeriodFieldProps extends FieldInputProps<string | null>, OpenStateProps {
   /** Whether the value is a calendar month (`YYYY-MM`, the default) or a year (`YYYY`). */
   granularity?: PeriodGranularity | undefined;
   /** The earliest period offered, in the value's form. */
@@ -83,15 +85,19 @@ export function PeriodField(props: PeriodFieldProps) {
   const strings = useUiStrings();
   const { granularity = 'month', minValue, maxValue } = props;
   const formats = usePeriodFormats(granularity);
-  const min = minValue === undefined ? null : readPeriod(minValue, granularity);
-  const max = maxValue === undefined ? null : readPeriod(maxValue, granularity);
+  const read = readDateBounds({ minValue, maxValue }, granularity, 'PeriodField');
+  const min = read.minValue === undefined ? null : readPeriod(read.minValue, granularity);
+  const max = read.maxValue === undefined ? null : readPeriod(read.maxValue, granularity);
   const bounds = { granularity, min, max };
   const { state, field, rest } = useFieldControl<string | null, PeriodFieldProps>(props, {
     initialValue: null,
     emptyValue: null,
     check: (value) => checkPeriod(value, bounds, { strings, formats }),
   });
-  const [isOpen, setOpen] = useState(false);
+  const { isOpen, changeOpen: setOpen } = useLockedOpenState(
+    props,
+    state.isReadOnly || state.isDisabled,
+  );
   const today = useToday();
   const index = state.value === null ? null : readPeriod(state.value, granularity);
   const current =

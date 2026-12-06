@@ -15,7 +15,10 @@ import {
 import {
   FileUpload,
   type FileUploadItem,
+  type FileUploadMove,
+  type FileUploadProps,
   type FileUploadVariant,
+  moveFileUploadItem,
 } from '../file-upload/file-upload.js';
 import { compareFileItems, type FileFieldItem, restoreFileItem } from './file-field-changes.js';
 import {
@@ -26,22 +29,39 @@ import {
 
 export type { FileFieldItem } from './file-field-changes.js';
 
-export interface FileFieldProps extends FieldInputProps<FileFieldItem[]> {
+/** The upload's rules and reports the field hands on as they are: see `FileUpload`. */
+type FileUploadRules = Pick<
+  FileUploadProps,
+  | 'acceptedFileTypes'
+  | 'maxSize'
+  | 'minSize'
+  | 'validateFile'
+  | 'multipleFileBehavior'
+  | 'acceptDirectory'
+  | 'onReject'
+  | 'onError'
+>;
+
+export interface FileFieldProps extends FieldInputProps<FileFieldItem[]>, FileUploadRules {
   /** Receives the accepted files; the owner uploads them and adds the stored files to the value. */
   onSelect: (files: File[]) => void;
   /** The owner's uploads in flight or failed, listed after the value. */
   uploads?: readonly FileUploadItem[] | undefined;
   /** Removes an upload row: cancels the upload or dismisses its error. */
   onUploadRemove?: ((id: Key) => void) | undefined;
-  /** Takes several files; without it the field holds one. */
+  /** Takes several files; without it the field holds one (unless `acceptDirectory`). */
   allowsMultiple?: boolean | undefined;
+  /**
+   * Lets the reader reorder the held files by their drag handles or Alt+ArrowUp and Alt+ArrowDown;
+   * each move commits the value. Uploads stay after the held files.
+   */
+  allowsReordering?: boolean | undefined;
   /** Defaults to `button`. */
   variant?: FileUploadVariant | undefined;
-  /** Extensions (`.pdf`), MIME types (`image/png`) or MIME families (`image/*`). Any type without. */
-  acceptedFileTypes?: readonly string[] | undefined;
-  /** The largest accepted file, in bytes. */
-  maxSize?: number | undefined;
-  /** The most files the field holds, counting the value and the uploads. Defaults to 1 without `allowsMultiple`. */
+  /**
+   * The most files the field holds, counting the value and the uploads. Defaults to 1 without
+   * `allowsMultiple` or `acceptDirectory`.
+   */
   maxFiles?: number | undefined;
   /** Trailing actions of a held file, such as an open link, after its download link. */
   renderFileActions?: ((file: FileFieldItem) => ReactNode) | undefined;
@@ -67,6 +87,32 @@ function toUploadControlProps(control: FieldControlProps) {
     ...props
   } = toAriaControlProps(control);
   return { ...props, commandId: id };
+}
+
+/** Splits the rules the upload takes as they are from the field's other props. */
+function takeUploadRules<P extends FileUploadRules>(props: P) {
+  const {
+    acceptedFileTypes,
+    maxSize,
+    minSize,
+    validateFile,
+    multipleFileBehavior,
+    acceptDirectory,
+    onReject,
+    onError,
+    ...rest
+  } = props;
+  const rules: FileUploadRules = {
+    acceptedFileTypes,
+    maxSize,
+    minSize,
+    validateFile,
+    multipleFileBehavior,
+    acceptDirectory,
+    onReject,
+    onError,
+  };
+  return { rules, rest };
 }
 
 /** Whether an upload is still running, so the field waits for it. */
@@ -105,23 +151,25 @@ function useUploadList(
  * be put back. Running uploads make the field pending. It has the field base's label, validation,
  * dirty state, restore, undo and menu.
  */
-export function FileField({
-  onSelect,
-  uploads = noUploads,
-  onUploadRemove,
-  allowsMultiple = false,
-  variant,
-  acceptedFileTypes,
-  maxSize,
-  maxFiles = allowsMultiple ? undefined : 1,
-  renderFileActions,
-  renderFilePreview,
-  hideRemovedLabel = false,
-  ...props
-}: FileFieldProps) {
+export function FileField(all: FileFieldProps) {
+  const { rules, rest: own } = takeUploadRules(all);
+  const {
+    onSelect,
+    uploads = noUploads,
+    onUploadRemove,
+    allowsReordering = false,
+    variant,
+    renderFileActions,
+    renderFilePreview,
+    hideRemovedLabel = false,
+    ...props
+  } = own;
+  const { allowsMultiple: _multiple, maxFiles: _maxFiles, ...fieldProps } = props;
+  const allowsMultiple = Boolean(all.allowsMultiple || rules.acceptDirectory);
+  const maxFiles = all.maxFiles ?? (allowsMultiple ? undefined : 1);
   const strings = useUiStrings();
   const { state, field, rest } = useFieldControl(
-    { ...props, isPending: Boolean(props.isPending) || uploads.some(isUploading) },
+    { ...fieldProps, isPending: Boolean(props.isPending) || uploads.some(isUploading) },
     { initialValue: [], emptyValue: [] },
   );
   const { value, committedValue } = state;
@@ -132,6 +180,9 @@ export function FileField({
   const apply = (next: FileFieldItem[]) => {
     state.setValue(next);
     state.commit();
+  };
+  const move = (step: FileUploadMove) => {
+    if (held.has(step.id) && held.has(step.targetId)) apply(moveFileUploadItem(value, step));
   };
   const remove = (id: Key) =>
     held.has(id) ? apply(value.filter((item) => item.id !== id)) : onUploadRemove?.(id);
@@ -147,13 +198,13 @@ export function FileField({
             className={hooks.slotClass('upload')}
             label={allowsMultiple ? strings.addFiles : strings.addFile}
             variant={variant}
+            {...rules}
             allowsMultiple={allowsMultiple}
-            acceptedFileTypes={acceptedFileTypes}
-            maxSize={maxSize}
             maxFiles={maxFiles}
             files={files}
             onSelect={onSelect}
             onRemove={remove}
+            onMove={allowsReordering ? move : undefined}
             {...toUploadControlProps(control)}
             commandRef={control.ref}
             renderFileActions={withHeld((item) => renderFileFieldActions(item, renderFileActions))}

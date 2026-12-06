@@ -18,9 +18,9 @@ const menuBefore = `${menuStart}glace à la vanille 🍦${menuEnd}`;
 const menuAfter = `${menuStart}sorbet au citron 🍋${menuEnd}`;
 
 const limitOptions = (fallback: string) => [
-  { value: 'default', label: `Default (${fallback})` },
-  { value: '0', label: '0' },
-  { value: '6', label: '6' },
+  { id: 'default', label: `Default (${fallback})` },
+  { id: '0', label: '0' },
+  { id: '6', label: '6' },
 ];
 
 const limit = (value: string) => (value === 'default' ? undefined : Number(value));

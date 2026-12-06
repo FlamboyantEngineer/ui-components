@@ -236,8 +236,8 @@ function LargeFileDemo() {
           aria-label="Long lines"
           sizing="content"
           options={[
-            { value: 'off', label: 'Scroll sideways' },
-            { value: 'soft', label: 'Wrap' },
+            { id: 'off', label: 'Scroll sideways' },
+            { id: 'soft', label: 'Wrap' },
           ]}
           value={wrap}
           onChange={(value) => setWrap(value === 'soft' ? 'soft' : 'off')}

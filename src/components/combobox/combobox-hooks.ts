@@ -27,9 +27,6 @@ export const comboboxHooks = createHooks(
     'load-more',
     'empty',
     'list-header',
-    'label',
-    'description',
-    'error',
   ],
   {
     root: 'combobox',

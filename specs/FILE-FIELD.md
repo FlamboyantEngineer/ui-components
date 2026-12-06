@@ -13,14 +13,14 @@ Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.s
 
 ### UIC-FILE-FIELD-1.2 - One file or several
 
-Without `allowsMultiple` the field shall hold one file: the chooser offers one, `maxFiles` defaults to 1 and the command reads `addFile`. With it, the chooser offers several and there is no count limit unless `maxFiles` sets one.
+Without `allowsMultiple` or `acceptDirectory` the field shall hold one file: the chooser offers one, `maxFiles` defaults to 1 and the command reads `addFile`, and several files offered at once follow `multipleFileBehavior` (UIC-FILE-UPLOAD-1.2). With `allowsMultiple`, or `acceptDirectory`, whose chooser picks a folder and whose drops read folders for their files, the chooser offers several, the command reads `addFiles` and there is no count limit unless `maxFiles` sets one.
 
 Implementation: `src/components/file-field/file-field.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`
 
 ### UIC-FILE-FIELD-1.3 - Checks before upload
 
-`acceptedFileTypes`, `maxSize` and `maxFiles` shall check the chosen and dropped files as `FileUpload` does, `maxFiles` counting the held files and the uploads together, and the files handed on to `onSelect` until `value` or `uploads` changes, however often the field renders for its own reasons; the upload reports the refusals, and `onSelect` receives the accepted files.
+`acceptedFileTypes`, `maxSize`, `minSize`, `validateFile` (the caller's check of each file, which may answer later) and `maxFiles` shall check the chosen and dropped files as `FileUpload` does (UIC-FILE-UPLOAD-2), and `onReject` and `onError` receive its refusals and read failures, `maxFiles` counting the held files and the uploads together, and the files handed on to `onSelect` until `value` or `uploads` changes, however often the field renders for its own reasons; the upload reports the refusals, and `onSelect` receives the accepted files.
 
 Implementation: `src/components/file-field/file-field.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.spec.ts`
@@ -75,6 +75,13 @@ Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.s
 
 Implementation: `src/components/file-field/file-field.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.spec.ts`
+
+### UIC-FILE-FIELD-2.5 - Reordering
+
+With `allowsReordering`, the held files shall carry `FileUpload`'s drag handles and keyboard moves (UIC-FILE-UPLOAD-3.10): a move of one held file beside another sets the value in the new order and commits it. Uploads stay after the held files and cannot move; a read-only or disabled field moves nothing.
+
+Implementation: `src/components/file-field/file-field.tsx`
+Verification: `src/components/file-field/file-field.test.tsx`
 
 ## UIC-FILE-FIELD-3 - Changes
 

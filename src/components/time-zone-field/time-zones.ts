@@ -48,59 +48,62 @@ export function isTimeZone(id: string): boolean {
   return isZone;
 }
 
-interface ZoneFormats {
-  /** The generic name, such as `India Standard Time`. */
-  name: Intl.DateTimeFormat;
-  /** The offset text in the locale, such as `GMT+05:30`. */
-  offset: Intl.DateTimeFormat;
+/** Makes a date format; the platform's by default, a counting one in a test. */
+export type DateFormatMaker = (locale: string, options: Intl.DateTimeFormatOptions) => Intl.DateTimeFormat;
+
+const makePlatformFormat: DateFormatMaker = (locale, options) =>
+  new Intl.DateTimeFormat(locale, options);
+
+/**
+ * A zone's strings in a locale at an instant: its generic name and offset text, `null` for a zone
+ * the platform cannot read. The formats that write them are made, used and dropped.
+ */
+interface ZoneTexts {
+  name: string;
+  offsetText: string;
+  /** The offset in minutes, read from the offset text or a neutral one. */
+  offset: number;
 }
 
-/** A zone's formats by locale and identifier, `null` for one the platform cannot read. */
-const zoneFormats = new Map<string, ZoneFormats | null>();
-
-/** The formats that describe a zone in a locale, made once and kept. */
-function formatsOf(locale: string, id: string): ZoneFormats | null {
-  const key = `${locale}\u0000${id}`;
-  let formats = zoneFormats.get(key);
-  if (formats === undefined) {
-    formats = createZoneFormats(locale, id);
-    zoneFormats.set(key, formats);
-  }
-  return formats;
-}
-
-function createZoneFormats(locale: string, id: string): ZoneFormats | null {
+function describeOne(
+  make: DateFormatMaker,
+  { locale, id, at }: { locale: string; id: string; at: Date },
+): ZoneTexts | null {
   if (id === '') return null;
   try {
+    const name = make(locale, { timeZone: id, timeZoneName: 'longGeneric' });
+    const offset = make(locale, { timeZone: id, timeZoneName: 'longOffset' });
+    const offsetText = readPart(offset, at);
     return {
-      name: new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longGeneric' }),
-      offset: new Intl.DateTimeFormat(locale, { timeZone: id, timeZoneName: 'longOffset' }),
+      name: readPart(name, at),
+      offsetText,
+      offset: readOffset(offsetText) ?? neutralOffset(make, { id, at }),
     };
   } catch {
     return null;
   }
 }
 
-/** The locales whose zone formats are being or have been made ahead of need. */
-const warmedLocales = new Set<string>();
+/** The zones described for one locale and instant, by identifier. */
+interface DescribedZones {
+  key: string;
+  texts: Map<string, ZoneTexts | null>;
+}
 
 /**
- * Makes the formats of `ids` in `locale` ahead of need, a few zones at a time while the browser is
- * idle, so the list's first open only formats. Once per locale; does nothing where the platform
- * has no idle callback.
+ * The zone strings of the last two locale and instant pairs described: describing again for one of
+ * them makes no format, and no format outlives the call that made it.
  */
-export function warmZoneFormats(ids: readonly string[], locale: string): void {
-  if (typeof requestIdleCallback !== 'function' || warmedLocales.has(locale)) return;
-  warmedLocales.add(locale);
-  let next = 0;
-  const work = (deadline: IdleDeadline) => {
-    while (next < ids.length && deadline.timeRemaining() > 1) {
-      formatsOf(locale, ids[next] ?? '');
-      next += 1;
-    }
-    if (next < ids.length) requestIdleCallback(work);
-  };
-  requestIdleCallback(work);
+const described: DescribedZones[] = [];
+const describedLimit = 2;
+
+function describedFor(key: string): Map<string, ZoneTexts | null> {
+  const found = described.find((entry) => entry.key === key);
+  if (found) return found.texts;
+  const texts = new Map<string, ZoneTexts | null>();
+  described.unshift({ key, texts });
+  described.length = Math.min(described.length, describedLimit);
+  return texts;
 }
 
 /**
@@ -118,37 +121,42 @@ function readPart(format: Intl.DateTimeFormat, at: Date): string {
   return format.formatToParts(at).find((part) => part.type === 'timeZoneName')?.value ?? '';
 }
 
-/** A zone's offset at `at` read from its offset text, or from a neutral text when it has to be. */
-function offsetAt(id: string, offsetText: string, at: Date): number {
-  const offset = readOffset(offsetText);
-  if (offset !== null) return offset;
-  const neutral = formatsOf('en-US', id);
-  return neutral ? (readOffset(readPart(neutral.offset, at)) ?? 0) : 0;
+/** A zone's offset at `at` from a neutral offset text, for a locale that writes other digits. */
+function neutralOffset(make: DateFormatMaker, { id, at }: { id: string; at: Date }): number {
+  try {
+    const format = make('en-US', { timeZone: id, timeZoneName: 'longOffset' });
+    return readOffset(readPart(format, at)) ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 /**
  * Describes each zone at `at`: its offset then, which daylight saving time and half- or
  * quarter-hour offsets change, its offset text and its generic name in `locale`. Without `at`, the
- * zones carry only their names. A zone the platform cannot read is left out. Each zone's formats
- * are made once per locale and kept, so describing again, at another instant or for another
- * field, only formats.
+ * zones carry only their names. A zone the platform cannot read is left out. The strings of the
+ * last two locale and instant pairs are kept, so describing again for one of them only reads
+ * them; the formats that write the strings are dropped once used.
  */
 export function describeZones(
   ids: readonly string[],
-  locale: string,
-  at: Date | null,
+  { locale, at, make = makePlatformFormat }: { locale: string; at: Date | null; make?: DateFormatMaker | undefined },
 ): TimeZoneEntry[] {
+  const instant = at ?? new Date(0);
+  const texts = describedFor(`${locale}\u0000${instant.getTime()}`);
   const entries: TimeZoneEntry[] = [];
   for (const id of new Set(ids)) {
-    const formats = formatsOf(locale, id);
-    if (!formats) continue;
-    const name = readPart(formats.name, at ?? new Date(0));
+    let zone = texts.get(id);
+    if (zone === undefined) {
+      zone = describeOne(make, { locale, id, at: instant });
+      texts.set(id, zone);
+    }
+    if (!zone) continue;
     if (!at) {
-      entries.push({ id, offset: null, offsetText: '', name });
+      entries.push({ id, offset: null, offsetText: '', name: zone.name });
       continue;
     }
-    const offsetText = readPart(formats.offset, at);
-    entries.push({ id, offset: offsetAt(id, offsetText, at), offsetText, name });
+    entries.push({ id, offset: zone.offset, offsetText: zone.offsetText, name: zone.name });
   }
   return entries;
 }

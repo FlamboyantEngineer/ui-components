@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import {
   createDateUnavailableCheck,
   type DateTimeFieldCalendarHeading,
@@ -44,7 +45,11 @@ export interface MultiDateFieldProps extends FieldInputProps<string[]> {
   weekNumbers?: DateTimeFieldWeekNumbers | undefined;
 }
 
-const errorIssue = (message: string): FieldIssue => ({ severity: 'error', message });
+const errorIssue = (message: string, validity: FieldIssue['validity']): FieldIssue => ({
+  severity: 'error',
+  message,
+  validity,
+});
 
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
@@ -55,16 +60,16 @@ function useDatesCheck(rules: MultiDateRules) {
     if (!issue) return null;
     switch (issue.kind) {
       case 'unreadable':
-        return errorIssue(strings.dateUnreadable);
+        return errorIssue(strings.dateUnreadable, 'badInput');
       case 'unavailable':
-        return errorIssue(strings.dateUnavailable);
+        return errorIssue(strings.dateUnavailable, 'customError');
       case 'too-many':
-        return errorIssue(strings.tooManyDates(issue.maxValues));
+        return errorIssue(strings.tooManyDates(issue.maxValues), 'customError');
       case 'bound': {
         const limit = formatDateValue(issue.limit, 'date', { locale });
-        return errorIssue(
-          issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit),
-        );
+        return issue.bound === 'min'
+          ? errorIssue(strings.dateTooEarly(limit), 'rangeUnderflow')
+          : errorIssue(strings.dateTooLate(limit), 'rangeOverflow');
       }
     }
   };
@@ -92,7 +97,8 @@ export const MultiDateField = memo(function MultiDateField({
   ...props
 }: MultiDateFieldProps) {
   const isUnavailable = createDateUnavailableCheck({ isDateUnavailable, getDateState });
-  const rules = { minValue, maxValue, isDateUnavailable: isUnavailable, maxValues };
+  const bounds = readDateBounds({ minValue, maxValue }, 'day', 'MultiDateField');
+  const rules = { ...bounds, isDateUnavailable: isUnavailable, maxValues };
   const check = useDatesCheck(rules);
   const { state, field, rest } = useFieldControl(props, {
     initialValue: [],

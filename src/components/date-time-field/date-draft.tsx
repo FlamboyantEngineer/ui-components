@@ -169,7 +169,11 @@ export function DateDraftScope({
   const incomplete = isIncomplete(Object.values(fills));
   const { setDraftIssue } = state;
   useLayoutEffect(() => {
-    setDraftIssue(incomplete ? { severity: 'error', message: strings.dateIncomplete } : null);
+    setDraftIssue(
+      incomplete
+        ? { severity: 'error', message: strings.dateIncomplete, validity: 'badInput' }
+        : null,
+    );
   }, [incomplete, setDraftIssue, strings.dateIncomplete]);
   return (
     <DraftContext value={report}>

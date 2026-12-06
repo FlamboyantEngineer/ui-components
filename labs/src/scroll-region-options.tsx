@@ -59,7 +59,7 @@ function HideDelayDemo() {
         <SegmentedChoice
           aria-label="Hide delay"
           sizing="content"
-          options={Object.keys(delays).map((value) => ({ value, label: value }))}
+          options={Object.keys(delays).map((value) => ({ id: value, label: value }))}
           value={delay}
           onChange={(value) => {
             setDelay(readChoice(namesOf(delays), value, '600 ms'));
@@ -70,8 +70,8 @@ function HideDelayDemo() {
           aria-label="Show scrollbars"
           sizing="content"
           options={[
-            { value: 'scroll', label: 'While scrolling' },
-            { value: 'hover', label: 'While hovered' },
+            { id: 'scroll', label: 'While scrolling' },
+            { id: 'hover', label: 'While hovered' },
           ]}
           value={visibility}
           onChange={(value) => {

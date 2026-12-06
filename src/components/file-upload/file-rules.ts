@@ -3,14 +3,14 @@
 import { isThenable } from '../../utils/is-thenable.js';
 import { requireDefined } from '../../utils/require-defined.js';
 
-/** Why an offered file was refused; `unchecked` when `validate` failed (it threw or its promise rejected). */
+/** Why an offered file was refused; `unchecked` when `validateFile` failed (it threw or its promise rejected). */
 export type FileRejectionReason = 'type' | 'size' | 'min-size' | 'count' | 'invalid' | 'unchecked';
 
 /** An offered file the upload refused, and why. */
 export interface FileRejection {
   file: File;
   reason: FileRejectionReason;
-  /** The caller's message, for a file its `validate` refused. */
+  /** The caller's message, for a file its `validateFile` refused. */
   message?: string | undefined;
 }
 
@@ -33,7 +33,7 @@ export interface FileRules {
   /** The most files the upload holds, counting the listed ones. No limit without. */
   maxFiles?: number | undefined;
   /** The caller's check of each file that passes the other rules. */
-  validate?: FileValidator | undefined;
+  validateFile?: FileValidator | undefined;
 }
 
 /** The accepted files of an offer and the refusals, in the order they were offered. */
@@ -78,10 +78,10 @@ function checkFileRules(file: File, rules: FileRules): FileRejectionReason | nul
   return null;
 }
 
-/** A verdict `validate` could not give: it threw. */
+/** A verdict `validateFile` could not give: it threw. */
 const unchecked = Symbol('unchecked');
 
-/** Runs `validate` on one file, turning a throw into `unchecked` as a rejected promise is. */
+/** Runs `validateFile` on one file, turning a throw into `unchecked` as a rejected promise is. */
 function checkValidator(
   validate: FileValidator | undefined,
   file: File,
@@ -108,7 +108,7 @@ function settleFiles(decisions: readonly FileDecision[], remaining: number): Fil
 
 /**
  * Sorts offered files into the accepted ones and the refusals, keeping their order: a file must
- * match the types, fit the size limits, pass `validate` and fit within `maxFiles`, counting held
+ * match the types, fit the size limits, pass `validateFile` and fit within `maxFiles`, counting held
  * files. An upload supplies its live capacity and receives the verdict as soon as it is settled.
  * A validator failure refuses its file as `unchecked` and the other files are still sorted.
  */
@@ -141,7 +141,7 @@ export function partitionFiles(
         decisions.push({ file, reason });
         continue;
       }
-      const verdict = checkValidator(rules.validate, file, getAccepted);
+      const verdict = checkValidator(rules.validateFile, file, getAccepted);
       if (verdict === unchecked) decisions.push({ file, reason: 'unchecked' });
       else if (isThenable(verdict)) {
         return verdict.then(
@@ -165,7 +165,7 @@ export function partitionFiles(
 
 /**
  * Whether dragged items would pass the rules a drag can check: the count against `maxFiles`, and
- * each MIME type against the MIME rules. Extensions, sizes and `validate` wait for the drop, so a
+ * each MIME type against the MIME rules. Extensions, sizes and `validateFile` wait for the drop, so a
  * file they could refuse counts as passing.
  */
 export function canAcceptDrag(

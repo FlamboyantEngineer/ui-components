@@ -16,7 +16,7 @@ const locks = [
 type Lock = { isDisabled?: true; isReadOnly?: true };
 
 function Fruit(props: ComboboxProps<'single' | 'multiple'> & Lock) {
-  return <Combobox label="Fruit" defaultItems={items} {...props} />;
+  return <Combobox aria-label="Fruit" defaultItems={items} {...props} />;
 }
 
 describe('Combobox locking', () => {
@@ -27,7 +27,7 @@ describe('Combobox locking', () => {
       const onOpenChange = vi.fn();
       const onChange = vi.fn();
       const { rerender } = render(<Fruit onOpenChange={onOpenChange} onChange={onChange} />);
-      await user.click(screen.getByRole('button', { name: /Fruit/ }));
+      await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
       const option = await screen.findByRole('option', { name: 'Apple' });
       rerender(<Fruit onOpenChange={onOpenChange} onChange={onChange} {...lock} />);
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('Combobox locking', () => {
       </Fieldset>
     );
     const { rerender } = render(fieldset(false));
-    await user.click(screen.getByRole('button', { name: /Fruit/ }));
+    await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
     rerender(fieldset(true));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();

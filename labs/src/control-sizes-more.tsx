@@ -51,6 +51,7 @@ export function PeoplePickerSizes() {
               <PeoplePicker
                 size={size}
                 label="Owner"
+                labelLayout="control-only"
                 placeholder={content === 'long' ? 'Search people, groups and teams' : 'Search'}
                 loadItems={noPeople}
               />
@@ -96,17 +97,17 @@ export function ScopedControlDensity() {
       title="Scoped control density"
       description="With the shadcn/ui stylesheet, compact controls keep their size through a nested dark theme."
     >
-      <Combobox label="Default density" defaultItems={densityItems} />
+      <Combobox aria-label="Default density" defaultItems={densityItems} />
       <div
         data-ui-scale="compact"
         style={{ display: 'grid', gap: 8, width: 260, maxWidth: '100%' }}
       >
-        <Combobox label="Compact density" defaultItems={densityItems} />
+        <Combobox aria-label="Compact density" defaultItems={densityItems} />
         <div className="dark" style={themedSurface}>
-          <Combobox label="Compact with dark class" defaultItems={densityItems} />
+          <Combobox aria-label="Compact with dark class" defaultItems={densityItems} />
         </div>
         <div data-theme="dark" style={themedSurface}>
-          <Combobox label="Compact with dark attribute" defaultItems={densityItems} />
+          <Combobox aria-label="Compact with dark attribute" defaultItems={densityItems} />
         </div>
       </div>
     </LabSection>

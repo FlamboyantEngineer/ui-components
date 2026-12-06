@@ -30,13 +30,16 @@ export interface PinInputProps extends FieldInputProps<string>, PinInputTextInpu
   /** The characters a cell takes. Defaults to `numeric`. */
   type?: PinInputType | undefined;
   /** Hides the characters, as a password input does. */
-  mask?: boolean | undefined;
+  isConcealed?: boolean | undefined;
   /**
    * Cell counts after which a decorative separator sits between the cells, such as `[3]` for a code
    * read as two groups of three. Defaults to none.
    */
   separators?: readonly number[] | undefined;
-  /** Called with the code each time an edit renders a full code of valid characters. */
+  /**
+   * Called with a finished code: when an edit fills the last empty cell or brings a whole code at
+   * once, and on Enter in a full code. Overwriting a cell of a full code does not call it.
+   */
   onComplete?: ((value: string) => void) | undefined;
 }
 
@@ -75,7 +78,7 @@ const noSeparators: readonly number[] = [];
 export function PinInput({
   length,
   type = 'numeric',
-  mask = false,
+  isConcealed = false,
   placeholder,
   autoComplete = 'off',
   enterKeyHint,
@@ -103,7 +106,7 @@ export function PinInput({
         <PinInputCells
           control={control}
           state={state}
-          cells={{ length, type, mask, placeholder, autoComplete, enterKeyHint, separators }}
+          cells={{ length, type, isConcealed, placeholder, autoComplete, enterKeyHint, separators }}
           name={rest.name}
           onComplete={onComplete}
         />

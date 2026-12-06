@@ -18,7 +18,7 @@ function Cities({
   return (
     <Combobox
       name="city"
-      label="Cities"
+      aria-label="Cities"
       selectionMode="multiple"
       value={value}
       onChange={setValue}

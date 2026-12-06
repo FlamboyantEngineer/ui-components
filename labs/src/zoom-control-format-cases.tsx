@@ -53,7 +53,7 @@ function FormattedZoom() {
         aria-label="Number format"
         size="sm"
         sizing="content"
-        options={formatNames.map((name) => ({ value: name, label: name }))}
+        options={formatNames.map((name) => ({ id: name, label: name }))}
         value={format}
         onChange={(value) => {
           if (isFormatName(value)) setFormat(value);

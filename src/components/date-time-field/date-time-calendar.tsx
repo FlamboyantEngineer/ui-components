@@ -66,14 +66,15 @@ function DatePresets({ settings, onPick }: Pick<CalendarPopoverProps, 'settings'
 /**
  * The picker's quick actions: Today for a date, Now for a date and time, and Clear unless the field
  * is required. Each picks its value, read when pressed from the provider's clock and in its zone
- * (the field's `timeZone` first), and closes the picker. Today and Now are disabled while the field
+ * (the field's `timeZone`, else the provider's), and closes the picker. Today and Now are disabled while the field
  * would refuse their value, and a value refused when pressed is not picked.
  */
 function DateActions({ mode, settings, onPick }: Omit<CalendarPopoverProps, 'children'>) {
   const strings = useUiStrings();
   const pick = usePick(onPick, settings);
   const getNow = useGetNow();
-  const zone = useTimeZone(settings.timeZone);
+  const providerZone = useTimeZone();
+  const zone = settings.localZone ?? providerZone;
   const current = (single: 'date' | 'date-time') =>
     currentDateValue(single, { ...settings, now: getNow(), zone });
   const action = (label: string, getValue: () => DateFieldValue, isDisabled = false) => (

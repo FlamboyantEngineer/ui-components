@@ -135,7 +135,7 @@ function StartingSlide() {
         aria-label="Start at"
         size="sm"
         sizing="content"
-        options={cities.map((city, at) => ({ value: String(at), label: city.name }))}
+        options={cities.map((city, at) => ({ id: String(at), label: city.name }))}
         value={String(start)}
         onChange={(value) => {
           setStart(Number(value));
@@ -165,7 +165,7 @@ const cards = ['Alder', 'Birch', 'Cedar', 'Elm', 'Fir', 'Hazel', 'Larch'];
 /** A row of cards, three a page and two a move; the output follows the first shown card. */
 function CardRow() {
   const [index, setIndex] = useState(0);
-  const [perPage, setPerPage] = useState('3');
+  const [perPage, setPerPage] = useState<'1' | '3'>('3');
   const [allowsSwiping, setAllowsSwiping] = useState(true);
   return (
     <div>
@@ -174,8 +174,8 @@ function CardRow() {
         size="sm"
         sizing="content"
         options={[
-          { value: '1', label: 'One a page' },
-          { value: '3', label: 'Three a page' },
+          { id: '1', label: 'One a page' },
+          { id: '3', label: 'Three a page' },
         ]}
         value={perPage}
         onChange={(value) => setPerPage(value ?? '3')}

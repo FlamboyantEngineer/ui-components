@@ -63,8 +63,8 @@ function LiveDiff() {
         aria-label="Show"
         sizing="content"
         options={[
-          { value: 'changes', label: 'Changes' },
-          { value: 'final', label: 'Final text' },
+          { id: 'changes', label: 'Changes' },
+          { id: 'final', label: 'Final text' },
         ]}
         value={view}
         onChange={(value) => setView(value === 'final' ? 'final' : 'changes')}

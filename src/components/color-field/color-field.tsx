@@ -2,8 +2,10 @@
 
 import { useLayoutEffect, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { OpenStateProps } from '../../core/events.js';
 import { useUiStrings } from '../../core/provider.js';
 import { type Color, ColorPicker, DialogTrigger } from '../../primitives/index.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { ColorSwatch } from '../color-swatch/color-swatch.js';
 import {
   Field,
@@ -35,7 +37,8 @@ export type ColorFieldTextInputProps = Pick<
   'placeholder' | 'autoComplete' | 'inputMode' | 'spellCheck' | 'enterKeyHint'
 >;
 
-export interface ColorFieldProps extends FieldInputProps<string | null>, ColorFieldTextInputProps {
+export interface ColorFieldProps
+  extends FieldInputProps<string | null>, ColorFieldTextInputProps, OpenStateProps {
   /** How the color is written beside the swatch and edited in the picker (controlled). */
   format?: ColorFieldFormat | undefined;
   /** The initial format when uncontrolled. Defaults to `hex`. */
@@ -81,7 +84,7 @@ interface ColorTriggerProps {
 function createColorCheck(message: string) {
   return (value: string | null): FieldIssue | null =>
     value !== null && value.trim() !== '' && toColorText(value) === null
-      ? { severity: 'error', message }
+      ? { severity: 'error', message, validity: 'badInput' }
       : null;
 }
 
@@ -190,16 +193,13 @@ function useHexIssue(state: FieldState<string | null>, allowsTyping: boolean) {
  * Whether the picker is open: it opens only while the field is editable, closes when the field is
  * locked, and commits the picked color as it closes.
  */
-function usePickerOpen(state: FieldState<string | null>) {
-  const [isOpen, setOpen] = useState(false);
-  const isEditable = !state.isReadOnly && !state.isDisabled;
-  if (isOpen && !isEditable) setOpen(false);
+function usePickerOpen(state: FieldState<string | null>, props: OpenStateProps) {
+  const open = useLockedOpenState(props, state.isReadOnly || state.isDisabled);
   const changeOpen = (next: boolean) => {
-    if (next && !isEditable) return;
-    setOpen(next);
+    open.changeOpen(next);
     if (!next) state.commit();
   };
-  return { isOpen, changeOpen };
+  return { isOpen: open.isOpen, changeOpen };
 }
 
 /**
@@ -234,7 +234,7 @@ export function ColorField({
   const [shownFormat, setFormat] = useControllableState(format, defaultFormat, onFormatChange);
   const color = toColorText(state.value);
   const shownPlaceholder = placeholder ?? strings.noColor;
-  const picker = usePickerOpen(state);
+  const picker = usePickerOpen(state, props);
   const showsAlpha = useShowsAlpha(allowsTransparency, color, picker.isOpen);
   const pickerColor = usePickerColor(state, color, {
     showsAlpha,

@@ -99,7 +99,7 @@ describe('text controls inside collections', () => {
           title="Kind"
           trailing={
             <Combobox
-              label="Fruit kind"
+              aria-label="Fruit kind"
               defaultItems={[...fruit].map(({ id, name }) => ({ id, label: name }))}
             />
           }

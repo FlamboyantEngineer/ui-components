@@ -117,7 +117,7 @@ function Uploads({ variant }: { variant: FileUploadVariant | 'rules' }) {
         maxSize={variant === 'dropzone' ? 1024 * 1024 : undefined}
         maxFiles={{ button: undefined, dropzone: 3, rules: 4 }[variant]}
         minSize={variant === 'rules' ? 1 : undefined}
-        validate={variant === 'rules' ? refuseDuplicates(upload.files) : undefined}
+        validateFile={variant === 'rules' ? refuseDuplicates(upload.files) : undefined}
         allowsMultiple
         files={upload.files}
         onSelect={upload.add}
@@ -295,7 +295,7 @@ function SlowCheck() {
         <FileUpload
           label="Attach checked files"
           allowsMultiple
-          validate={checkSlowly}
+          validateFile={checkSlowly}
           isDisabled={isDisabled}
           files={upload.files}
           onSelect={upload.add}
@@ -326,7 +326,7 @@ function SlowCheckWithOwnerFile() {
       <FileUpload
         label="Attach one checked file"
         maxFiles={1}
-        validate={checkSlowly}
+        validateFile={checkSlowly}
         files={files}
         onSelect={upload.add}
         data-lab-upload="live-limit"
