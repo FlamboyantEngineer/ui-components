@@ -4,7 +4,7 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -97,7 +97,7 @@ interface ScatterPlotProps {
 
 /** An observation's name, and its coordinates for the tooltip. */
 function createMarkText(options: {
-  strings: ReturnType<typeof useUiStrings>;
+  strings: ReturnType<typeof useStrings>;
   series: readonly ScatterChartSeries[];
   writers: ScatterWriters;
   axisNames: ScatterPlotProps['axisNames'];
@@ -128,7 +128,7 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
   const { geometry, width, height, series } = props;
   const { plot, marks, xScale, yScale } = geometry;
   const points = useChartPoints(marks);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { writers, axisNames, renderTooltip } = props;
   const text = useMemo(
     () => createMarkText({ strings, series, writers, axisNames }),
@@ -220,7 +220,7 @@ export function ScatterChart({
   ref,
   ...rest
 }: ScatterChartProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { width, element, frameRef } = useChartFrame(ref);
   const format = getNumberFormat(useLocale().locale, formatOptions);
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });

@@ -5,7 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
@@ -172,7 +172,7 @@ export function Carousel({
   className,
   ...rest
 }: CarouselProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { direction } = useLocale();
   const viewportId = useId();
   const slides = Children.toArray(children);

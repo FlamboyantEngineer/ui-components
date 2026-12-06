@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { useElementSize } from '../../utils/use-element-size.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
@@ -80,7 +80,7 @@ function usePlacement(
   props: LinkedLineChartProps,
   model: { extent: ScaleInterval; lanes: ReturnType<typeof drawChannel>[] },
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const makeId = useIdFactory();
   const [markers, setMarkers] = useControllableState(
     props.markers,
@@ -176,7 +176,7 @@ function CaptureView({
   visibility: ReturnType<typeof useChannelVisibility>;
 }) {
   const { view, lanes, extent } = model;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { xLabel = strings.chartXAxis, formatX = String, xReferences = noMarkers } = props;
   const readout = readCursors(lanes, placement.pair);
   const extra = measurementRows(props.measurements, lanes, {
@@ -254,7 +254,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     onYRangesChange,
     ...frame
   } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const model = useLinkedModel(props);
   const { frameRef, hasData } = model;
   const placement = usePlacement(props, model);

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Field,
   type FieldControlProps,
@@ -119,7 +119,7 @@ export function FileField({
   hideRemovedLabel = false,
   ...props
 }: FileFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { state, field, rest } = useFieldControl(
     { ...props, isPending: Boolean(props.isPending) || uploads.some(isUploading) },
     { initialValue: [], emptyValue: [] },

@@ -2,7 +2,7 @@
 
 import type { ReactElement, ReactNode } from 'react';
 import type { GlyphComponent } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useLocale, useNumberFormatter } from '../../primitives/index.js';
 import {
@@ -194,7 +194,7 @@ interface NumberControlProps {
  * codec for a nondecimal base or quantities with units.
  */
 function NumberControl({ state, control, steps, config, radix, units }: NumberControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const formatter = useNumberFormatter(config.formatOptions);
   if (radix === 10 && !units) {
@@ -244,7 +244,7 @@ function NumberEntryField({
   units,
   ...props
 }: NumberEntryFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { minValue, maxValue, step, formatOptions } = props;
   const formatter = useNumberFormatter(formatOptions);
   const {

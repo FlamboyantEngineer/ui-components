@@ -4,7 +4,7 @@
 // shown of them.
 
 import { useCallback, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyValue } from '../../utils/is-empty-value.js';
 import { useAsyncCheck } from './field-async.js';
 import type { FieldScope } from './field-scope.js';
@@ -36,7 +36,7 @@ export function useFieldValidation<T>(
     isEmpty?: ((value: T) => boolean) | undefined;
   },
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [draftIssue, setDraftIssue] = useDraftIssue();
   const reveal = useFieldReveal(options.validationMode ?? scope.validationMode ?? 'immediate');
   const external = useExternalIssues(value, {

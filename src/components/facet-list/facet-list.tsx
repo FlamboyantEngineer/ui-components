@@ -4,7 +4,7 @@ import { type FocusEvent, useId, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { CheckboxGroup as AriaCheckboxGroup, useNumberFormatter } from '../../primitives/index.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { Button } from '../button/button.js';
@@ -81,7 +81,7 @@ function FacetOption({
   option: FacetListOption;
   format: (count: number) => string;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const formatted = option.count === undefined ? null : format(option.count);
   return (
     <Checkbox
@@ -107,7 +107,7 @@ interface FoldButtonProps {
 
 /** Shows the values past the limit, or folds them away again. */
 function FoldButton({ isExpanded, hiddenCount, controls, onToggle }: FoldButtonProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       variant="ghost"
@@ -141,7 +141,7 @@ export function FacetList({
   id,
   ...rest
 }: FacetListProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const labelId = useId();
   const optionsId = useId();
   const [value, setValue] = useControllableState(controlledValue, defaultValue, (next) =>

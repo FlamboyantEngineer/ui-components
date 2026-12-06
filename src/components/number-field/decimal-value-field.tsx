@@ -1,7 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useLayoutEffect, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Group, Input, TextField as AriaTextField, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
@@ -111,7 +111,7 @@ interface DecimalEntryOptions {
  * `decimalUnreadable`. Stepping works on the decimal the input shows.
  */
 function useDecimalEntry({ state, rules, behavior, format, locale }: DecimalEntryOptions) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [draft, setDraft] = useDraft(state.value, format(state.value));
   const parsed = draft.isEdited ? parseLocaleDecimal(draft.text, locale) : { value: state.value };
   const issue: FieldIssue | null =
@@ -186,7 +186,7 @@ export function DecimalValueField({
   roundingMode,
   ...props
 }: NumberDecimalFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const rules = toDecimalRules({ minValue, maxValue, step, scale, roundingMode });
   const writeDecimal = (value: string) => formatLocaleDecimal(value, locale, formatOptions);

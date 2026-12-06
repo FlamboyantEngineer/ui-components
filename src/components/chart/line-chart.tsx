@@ -5,7 +5,7 @@ import { useTimeZone } from '../../core/clock.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -115,7 +115,7 @@ function toSeriesData(series: readonly LineChartSeries[], index: number) {
  */
 const LinePlot = memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { plot, lines, xAxis, yTicks } = geometry;
   const all = useMemo(() => lines.flatMap((line) => line.points), [lines]);
   const front = lines.find((line) => series[line.series]?.id === props.front);
@@ -216,7 +216,7 @@ export function LineChart(props: LineChartProps) {
     ref,
     ...rest
   } = chartProps;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const timeZone = useTimeZone(timeZoneProp);
   const { width, element, frameRef } = useChartFrame(ref);
   const format = getNumberFormat(useLocale().locale, options.formatOptions);

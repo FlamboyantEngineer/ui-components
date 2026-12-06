@@ -8,7 +8,7 @@ import type {
 } from '../../core/events.js';
 import { measuredProperty, splitDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, Key, RefProps, Size } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Table as AriaTable, useDragAndDrop } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
@@ -298,7 +298,7 @@ function TableElement<T extends TableRow>({
   handleRef,
   ...rest
 }: TableProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isVirtualized = resolveVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
   const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, filterable, stickyHeader });

@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef } from 'react';
 import { EyeDropperGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ColorPickerStateContext, parseColor } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { colorFieldHooks as hooks } from './color-field-hooks.js';
@@ -55,7 +55,7 @@ function useSampleScope() {
  * signal, and its color is ignored should it arrive anyway.
  */
 export function ColorFieldEyeDropper() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const picker = useContext(ColorPickerStateContext);
   const startSample = useSampleScope();
   const EyeDropper = findEyeDropper();

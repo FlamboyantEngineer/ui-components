@@ -4,7 +4,7 @@ import { type FocusEvent, type ReactNode, useMemo, useRef, useState } from 'reac
 import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { CalendarGlyph } from '../../core/glyphs.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import {
   Button as AriaButton,
   Calendar,
@@ -230,7 +230,7 @@ export function DateControl(props: DatePickerControlProps) {
 
 /** A range of dates, or of dates and times, typed in two segment groups or picked from a calendar. */
 export function DateRangeControl(props: DatePickerControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { state, mode, settings, onPick } = props;
   const single = mode === 'date-range' ? 'date' : 'date-time';
   const range = typeof state.value === 'object' ? state.value : null;

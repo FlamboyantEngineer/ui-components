@@ -2,7 +2,7 @@
 
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { DrawnChannel } from './linked-model.js';
@@ -67,7 +67,7 @@ export function useChartCursors(
   model: { extent: ScaleInterval; lanes: DrawnChannel[] },
   selectCursor: (id: Key) => void,
 ) {
-  const s = useUiStrings();
+  const s = useStrings();
   const [stored, setStored] = useControllableState(props.cursors, props.defaultCursors, (next) => {
     if (next) props.onCursorsChange?.(next);
   });

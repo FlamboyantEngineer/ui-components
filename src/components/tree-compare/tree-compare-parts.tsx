@@ -14,7 +14,7 @@ import {
   PlusGlyph,
 } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type {
   ComparedTreeRow,
   CompareTreeNode,
@@ -66,7 +66,7 @@ const countedChanges = ['added', 'removed', 'changed', 'moved'] as const;
 
 /** The number of each kind of difference, or a note that there is none. */
 function TreeCompareSummary({ counts }: { counts: TreeChangeCounts }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const names = {
     added: strings.treeAddedCount,
     removed: strings.treeRemovedCount,
@@ -94,7 +94,7 @@ export function TreeCompareToolbar(props: {
   hasChanges: boolean;
   onStep: (step: 1 | -1) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('toolbar')}>
       <TreeCompareSummary counts={props.counts} />
@@ -180,7 +180,7 @@ export function TreeCompareRowContent<T extends CompareTreeNode>(props: {
 
 /** The button on a moved row that goes to the node's other position. */
 export function TreeCompareJump(props: { isOldPosition: boolean; onPress: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Button
       className={hooks.slotClass('jump')}

@@ -4,7 +4,7 @@ import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import {
@@ -71,7 +71,7 @@ function HeatmapLegend({
   format: Intl.NumberFormat;
 }) {
   const items = useHeatmapLegendItems(geometry, format);
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <ul {...hooks.slot('legend')} aria-label={strings.heatmapLegend}>
       {items.map((item) => (
@@ -101,7 +101,7 @@ function toDayDatum(date: string, value: number): ChartDatum<string> {
 }
 
 /** A day's value as text: the number, or what stands for its absence. */
-function createValueText(writeValue: HeatmapValueWriter, strings: ReturnType<typeof useUiStrings>) {
+function createValueText(writeValue: HeatmapValueWriter, strings: ReturnType<typeof useStrings>) {
   return (cell: HeatmapCell) =>
     cell.value !== null
       ? writeValue(cell.key, cell.value)
@@ -153,7 +153,7 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
   const { geometry, formats, writeValue, renderTooltip } = props;
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const valueText = useMemo(() => createValueText(writeValue, strings), [writeValue, strings]);
   const active = cells.find((cell) => cell.key === points.activeKey);
   // Each day's name is written once per geometry, so a hover renders only the days it changes.
@@ -230,7 +230,7 @@ export function CalendarHeatmap({
   ref,
   ...rest
 }: CalendarHeatmapProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { width, element, frameRef } = useChartFrame(ref);
   const { locale, direction } = useLocale();
   const format = getNumberFormat(locale, formatOptions);

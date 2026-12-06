@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -234,7 +234,7 @@ export function ViewportSurface({
   const [location, setLocation] = useState<{ x: number; target?: string | undefined }>();
   const locate = (target: EventTarget, x: number) =>
     setLocation({ x, target: startMark?.(target)?.id });
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { axis } = view;
   const middle = axis.invert((axis.range[0] + axis.range[1]) / 2);
   const { selection, active, drag } = useViewportDrag(view, startMark);

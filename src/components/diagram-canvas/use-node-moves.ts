@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   type DiagramDirection,
   type DiagramEdge,
@@ -85,7 +85,7 @@ function shiftOrigins(start: DragStart, target: DiagramPoint, gridSize: number) 
 
 /** Pointer drags, arrow-key steps and removal of nodes, applied through the change callbacks. */
 export function useNodeMoves(options: NodeMovesOptions): NodeMoves {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [preview, setPreview] = useState<ReadonlyMap<Key, DiagramPoint> | null>(null);
   const start = useRef<DragStart | null>(null);
   const { nodes, edges, selected, gridSize, announce } = options;

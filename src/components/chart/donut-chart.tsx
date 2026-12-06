@@ -4,7 +4,7 @@ import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
@@ -64,7 +64,7 @@ function toSliceShapes(
   slices: DonutGeometry['slices'],
   options: {
     segments: readonly DonutChartSegment[];
-    strings: ReturnType<typeof useUiStrings>;
+    strings: ReturnType<typeof useStrings>;
     formats: DonutFormats;
     writeValue: (series: number, value: number) => string;
   },
@@ -107,7 +107,7 @@ function DonutPlot({
   writeValue: (series: number, value: number) => string;
   renderTooltip: DonutChartProps['renderTooltip'];
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { slices, total } = geometry;
   const values = useMemo(
     () => slices.map(({ key, index }) => ({ key, index, series: 0 })),
@@ -182,7 +182,7 @@ export function DonutChart({
   className,
   ...rest
 }: DonutChartProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const formats = {
     value: useNumberFormatter(formatOptions),
     share: useNumberFormatter(shareFormat),

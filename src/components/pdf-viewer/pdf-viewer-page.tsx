@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { highlightTextRuns } from './highlights.js';
@@ -101,7 +101,7 @@ export function PdfViewerPage<V extends PdfViewport, C extends PdfTextContent>({
   renderOverlay,
   onPageError,
 }: PdfViewerPageProps<V, C>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { registerPage, revealElement } = pages;
   // The canvas's window sets its pixel ratio, so the canvas is held in state.
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);

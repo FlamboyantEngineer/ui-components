@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import type { ChartTable } from './chart.js';
 import { toDatum } from './chart-format.js';
@@ -127,7 +127,7 @@ interface ScatterChartModelInput {
 export function useScatterChartModel(input: ScatterChartModelInput) {
   const { element, series, hidden, box, bounds, format, formatOptions, axisNames } = input;
   const { formatAxisValue, writers } = input;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const drawn = useMemo(
     () =>
       series

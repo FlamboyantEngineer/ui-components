@@ -2,15 +2,15 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { I18nProvider, Link, useLocale } from '../primitives/index.js';
+import { I18nProvider, Link, useLocale as useAriaLocale } from '../primitives/index.js';
 import { CloseGlyph, PauseGlyph } from './glyphs.js';
 import {
   type UiNavigate,
   UiProvider,
   useFormatMessage,
   useGlyph,
-  useUiLocale,
-  useUiStrings,
+  useLocale,
+  useStrings,
 } from './provider.js';
 
 // Optional provider options come and go without remounting the children (UIC-PROVIDER-3.3).
@@ -26,7 +26,7 @@ function Draft({ onMount }: { onMount: () => void }) {
   return (
     <>
       <input aria-label="Draft" defaultValue="" />
-      <output aria-label="Locale">{useLocale().locale}</output>
+      <output aria-label="Locale">{useAriaLocale().locale}</output>
       <Link href="#next">Next</Link>
     </>
   );
@@ -60,12 +60,12 @@ function Count() {
 }
 
 function Locale({ name }: { name: string }) {
-  return <output aria-label={name}>{useUiLocale()}</output>;
+  return <output aria-label={name}>{useLocale()}</output>;
 }
 
 function Host({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <UiProvider messages={{ close: label }} icons={{ close: PauseGlyph }}>
+    <UiProvider messages={{ close: label }} glyphs={{ close: PauseGlyph }}>
       {children}
     </UiProvider>
   );
@@ -139,7 +139,7 @@ describe('UiProvider options', () => {
   it('UIC-PROVIDER-3.3 republishes nothing for inline messages and icons that hold the same entries', () => {
     const onRender = vi.fn();
     function Consumer() {
-      const strings = useUiStrings();
+      const strings = useStrings();
       const Glyph = useGlyph('close', CloseGlyph);
       onRender();
       return <output aria-label="Close text">{`${strings.close} ${Glyph === PauseGlyph}`}</output>;

@@ -1,7 +1,7 @@
 'use client';
 
 import { type KeyboardEvent, useId } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { joinIds } from '../../utils/join-ids.js';
 import { CodeEditor, type CodeToken } from '../code-editor/code-editor.js';
@@ -103,7 +103,7 @@ function createKeyHandler({ state, display, onSubmit, onCancel }: MathKeyOptions
  * numbering equations and storing the source stay with the host.
  */
 export function MathField(props: MathFieldProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const previewId = useId();
   const { state, field, rest } = useFieldControl<string, MathFieldProps>(props, {
     initialValue: '',

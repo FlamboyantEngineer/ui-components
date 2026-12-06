@@ -27,7 +27,7 @@ Verification: `src/utils/use-resize-observer.test.ts`
 
 ### UIC-MEASUREMENT-1.4 - Entry
 
-`useResizeObserver`, with its target types, shall be exported from the `./core` entry as well as from the package root, so a library that observes its own elements imports it without the root entry.
+`useResizeObserver`, with its target types, and the measuring hooks built on it (`useElementSize`, `useInView`, `useOverflowItems`, `useSyncedScroll`) shall be exported from the `./utils` entry as well as from the package root, so a library that observes its own elements imports them without the root entry.
 
 Implementation: `src/core/index.ts`
 Verification: `src/utils/use-resize-observer.test.ts`

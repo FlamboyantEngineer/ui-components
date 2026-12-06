@@ -20,7 +20,7 @@ import {
   EditGlyph,
 } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -97,7 +97,7 @@ function findMoveDirections(reorder: TabReorder): [MoveDirection, MoveDirection]
  * list and enabled.
  */
 function useStandardEntries(options: TabMenuOptions) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const latestRef = useLatest(options);
   const { rename, reorder, onDuplicate, onRemove } = options;
   return useCallback(

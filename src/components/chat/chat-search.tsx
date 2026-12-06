@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SearchGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { FindBar } from '../find-bar/find-bar.js';
 import { chatHooks as hooks } from './chat-hooks.js';
@@ -90,7 +90,7 @@ export function useChatSearch(messages: readonly ChatMessageData[]): ChatSearchM
 
 /** The button in the header that opens and closes the search. */
 export function ChatSearchToggle({ search }: { search: ChatSearchModel }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { toggleRef, isOpen, barId, toggle } = search;
   return (
     <Button
@@ -108,7 +108,7 @@ export function ChatSearchToggle({ search }: { search: ChatSearchModel }) {
 
 /** The find row under the header: the query, the match count, the steps and Close. */
 export function ChatSearchBar({ search }: { search: ChatSearchModel }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!search.isOpen) return null;
   return (
     <FindBar

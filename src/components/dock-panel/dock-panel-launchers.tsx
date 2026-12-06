@@ -9,7 +9,7 @@ import {
   type GlyphComponent,
 } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton, Toolbar, useLocale } from '../../primitives/index.js';
 import { normalizeCount } from '../../utils/count.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -118,7 +118,7 @@ function DockPanelLauncher({
   buttonRef,
   onPress,
 }: DockPanelLauncherProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const countId = useId();
   const count = normalizeCount(pane.count) || undefined;
   return (
@@ -169,7 +169,7 @@ export function DockPanelLaunchers({
   onLaunch,
   showEdgeFades,
 }: DockPanelLaunchersProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const orientation = position === 'bottom' ? 'horizontal' : 'vertical';
   const listRef = useRef<HTMLDivElement>(null);
   const edges = useDockPanelFades(listRef, orientation);
@@ -209,7 +209,7 @@ export function DockPanelToggle({
   isOverlay,
   bodyId,
 }: DockPanelToggleProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isRtl = useLocale().direction === 'rtl';
   const { isOpen } = state;
   const toggleLabel = isOpen ? strings.collapsePanel(label) : strings.expandPanel(label);

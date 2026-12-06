@@ -1,6 +1,6 @@
 'use client';
 
-import { UiProvider, useUiStrings } from '../../core/provider.js';
+import { UiProvider, useStrings } from '../../core/provider.js';
 import { isOneOf } from '../../utils/is-one-of.js';
 import type { PivotAggregateName, PivotLayout } from '../../utils/pivot.js';
 import { Board, type BoardColumn } from '../board/board.js';
@@ -27,7 +27,7 @@ function FieldCard({
   layout,
   onLayoutChange,
 }: Omit<PivotFieldChooserProps, 'fields'> & { card: PivotFieldCard }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { value } = card;
   const aggregate = value?.value.aggregate ?? 'sum';
   return (
@@ -56,7 +56,7 @@ function FieldCard({
  * picks its aggregation.
  */
 export function PivotFieldChooser({ fields, layout, onLayoutChange }: PivotFieldChooserProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const columns: BoardColumn[] = [
     { id: 'fields', title: strings.pivotFields },
     { id: 'rows', title: strings.pivotRows },

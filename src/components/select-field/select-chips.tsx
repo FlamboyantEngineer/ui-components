@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Tag, TagGroup, TagList } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
@@ -51,7 +51,7 @@ export const SelectChips = memo(function SelectChips({
   isEditable,
   onRemove,
 }: SelectChipsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       {chosen.length > 0 ? (

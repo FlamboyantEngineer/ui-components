@@ -16,7 +16,7 @@ import {
 } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Toolbar } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
@@ -65,7 +65,7 @@ function stopPortalledEvent(event: SyntheticEvent) {
 
 /** Copy, which shows the outcome in its glyph and announces it. */
 function CopyCommand({ state }: { state: MessageCommands }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const announcements = { idle: '', copied: strings.copied, failed: strings.copyFailed };
   return (
     <>
@@ -86,7 +86,7 @@ function CopyCommand({ state }: { state: MessageCommands }) {
 
 /** A rating toggle; with feedback reasons it opens the details. */
 function RatingButton({ state, rating }: { state: MessageCommands; rating: ChatFeedbackRating }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const ref = useRef<HTMLButtonElement>(null);
   const asksDetails = state.commands.feedbackReasons !== undefined;
   const isOpen = state.open?.overlay === 'feedback' && state.open.anchor === ref;
@@ -125,7 +125,7 @@ function OverlayButton({ state, overlay, icon, label }: OverlayButtonProps) {
 
 /** The toolbar of a message's commands, in a fixed order; arrow keys move between them. */
 export function MessageActionsBar({ state, children, className, ...rest }: MessageActionsBarProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { commands } = state;
   const label = rest['aria-labelledby']
     ? undefined

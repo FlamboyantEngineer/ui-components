@@ -4,7 +4,7 @@
 // Tabs, Dock Panel and Split View.
 
 import { useCallback } from 'react';
-import { type PersistCodec, usePersistentState } from '../core/provider.js';
+import { type PersistentStateCodec, usePersistentState } from '../core/provider.js';
 
 interface PersistedValueOptions<T> {
   /** The controlled value, which storage never overrides and which is never stored. */
@@ -16,7 +16,7 @@ interface PersistedValueOptions<T> {
   /** Where the uncontrolled value persists through the provider storage; without it, plain state. */
   persistKey: string | undefined;
   /** Reads and writes the stored value; a stored value it cannot read gives the default. */
-  codec: PersistCodec<T>;
+  codec: PersistentStateCodec<T>;
 }
 
 /**

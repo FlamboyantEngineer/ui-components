@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import {
   createDateUnavailableCheck,
@@ -48,7 +48,7 @@ const errorIssue = (message: string): FieldIssue => ({ severity: 'error', messag
 
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   return (dates: string[]): FieldIssue | null => {
     const issue = findDatesIssue(dates, rules);

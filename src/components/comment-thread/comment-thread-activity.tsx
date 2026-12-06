@@ -4,7 +4,7 @@
 // failed, each with optional Cancel and Retry (specs/COMMENT-THREAD.md, UIC-COMMENT-THREAD-1.12).
 
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -27,7 +27,7 @@ export interface CommentThreadActivity {
 }
 
 function ActivityRow({ entry }: { entry: CommentThreadActivity }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <li {...hooks.slot('activity-item', { kind: entry.kind })}>
       {entry.kind === 'error' ? null : <Spinner size="sm" />}

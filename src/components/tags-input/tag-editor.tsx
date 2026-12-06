@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isFocused } from '../../utils/composed-focus.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isElement, isHTMLElement } from '../../utils/is-element.js';
@@ -102,7 +102,7 @@ export function useTagEditing(options: {
  * restores the tag. Keys an input method composes stay with it.
  */
 function TagEditor({ edit, onDraftChange, onFinish, isInvalid, describedBy }: TagEditorProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   // Enter and Escape remove the editor; the blur that may follow must not end the next edit.
   const isEndedRef = useRef(false);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

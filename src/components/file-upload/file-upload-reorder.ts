@@ -10,7 +10,7 @@ import {
 } from 'react';
 import type { PressEvent } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
@@ -79,7 +79,7 @@ function resolveFileStep(
  * new position.
  */
 export function useFileReorder(source: FileReorderSource) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const latest = useLatest({ ...source, strings });
   const dragType = useDragType('file');
   const dragging = useRef<Key | null>(null);

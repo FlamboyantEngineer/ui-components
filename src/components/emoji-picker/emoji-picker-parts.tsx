@@ -2,7 +2,7 @@
 
 import { CloseGlyph } from '../../core/glyphs.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import {
   Button as AriaButton,
   Input,
@@ -38,7 +38,7 @@ function moveToGrid(event: AriaKeyboardEvent, enterGrid: () => void) {
 
 /** The picker's search field: Down moves to the first emoji and Enter chooses it. */
 export function EmojiPickerSearch({ className, ...rest }: EmojiPickerSearchProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { search, chooseFirst, autoFocus, enterGrid } = useEmojiPickerContext();
   return (
     <SearchField

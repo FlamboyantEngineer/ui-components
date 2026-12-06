@@ -5,7 +5,7 @@ import { useToday } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps, SelectionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, Selection, SelectionMode } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
@@ -267,7 +267,7 @@ export function Timeline({
   className,
   ...rest
 }: TimelineProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const { selectionMode, selectedKeys, defaultSelectedKeys, onSelectionChange, ...elementProps } =
     rest;
