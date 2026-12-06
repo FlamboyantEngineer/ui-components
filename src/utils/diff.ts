@@ -58,10 +58,23 @@ interface Direction {
 
 // One search makes at most `maxSearchSteps` steps, whose diagonal bookkeeping grows with the
 // square of the steps, and at most about `searchBudget` token comparisons, which grow with the
-// steps times the texts' lengths: a tenth of a second or so on a typical machine either way.
+// steps times the texts' lengths: a tenth of a second or so on a typical machine either way. A
+// whole diff makes at most `diffBudget` comparisons over all its searches.
 const searchBudget = 200_000_000;
+const diffBudget = 4 * searchBudget;
 const maxSearchSteps = 1000;
 const minSearchSteps = 64;
+
+/** The token comparisons a whole diff may still make, shared by its recursive searches. */
+interface DiffWork {
+  remaining: number;
+}
+
+/** One diff's output, which its recursive comparisons append to, and the work it has left. */
+interface DiffRun<T> {
+  edits: Array<TokenEdit<T>>;
+  work: DiffWork;
+}
 
 const wordToken = /[\p{L}\p{N}\p{M}_]+|\s+|[^\p{L}\p{N}\p{M}_\s]/gu;
 
@@ -147,13 +160,35 @@ function scanBackward<T>(search: Bisection<T>, d: number): [number, number] | nu
 }
 
 /**
- * Finds a point on a shortest edit path by searching from both ends until the paths meet (Myers'
- * middle snake), so the diff needs memory linear in the texts' lengths. The search gives up,
- * returning `null`, after `maxSearchSteps` steps, or sooner once its steps would pass
- * `searchBudget` token comparisons: inputs that differ in many places then diff coarsely instead
- * of blocking the page. Only the diagonals the steps can reach are kept.
+ * The point either direction's search reached furthest along the texts (the most tokens of both
+ * behind it), as a split of the old and new text, or null when neither left the start or the end.
+ * Each direction's path to it is an edit path, so splitting there keeps the diff correct; only its
+ * minimality is lost, and only around that one point.
  */
-function findSplit<T>(a: readonly T[], b: readonly T[]): [number, number] | null {
+function furthestReach<T>(search: Bisection<T>): [number, number] | null {
+  const { a, b, offset } = search;
+  let best: [number, number] | null = null;
+  let bestProgress = 0;
+  const consider = (x: number, y: number, isBackward: boolean) => {
+    if (x < 0 || y < 0 || x > a.length || y > b.length || x + y <= bestProgress) return;
+    bestProgress = x + y;
+    best = isBackward ? [a.length - x, b.length - y] : [x, y];
+  };
+  search.forward.reach.forEach((x, index) => consider(x, x - (index - offset), false));
+  search.backward.reach.forEach((x, index) => consider(x, x - (index - offset), true));
+  const total = a.length + b.length;
+  return bestProgress > 0 && bestProgress < total ? best : null;
+}
+
+/**
+ * Finds a point on a shortest edit path by searching from both ends until the paths meet (Myers'
+ * middle snake), so the diff needs memory linear in the texts' lengths. The search stops after
+ * `maxSearchSteps` steps, or sooner once its steps would pass `searchBudget` token comparisons, and
+ * then splits at the point it reached furthest, so texts that differ in many places diff in pieces
+ * instead of blocking the page. It returns `null` (one deletion and one insertion) only once the
+ * whole diff's work is spent. Only the diagonals the steps can reach are kept.
+ */
+function findSplit<T>(a: readonly T[], b: readonly T[], work: DiffWork): [number, number] | null {
   const length = a.length + b.length;
   const maxD = Math.ceil(length / 2);
   const steps = Math.min(
@@ -175,10 +210,14 @@ function findSplit<T>(a: readonly T[], b: readonly T[]): [number, number] | null
     backward: direction(),
   };
   for (let d = 0; d < steps; d += 1) {
+    if (work.remaining <= 0) return null;
+    // A diagonal's snakes cover each token at most once over the search, so the comparisons
+    // come to about the texts' length per step, besides one check per diagonal.
+    work.remaining -= length + 2 * d + 1;
     const split = scanForward(search, d) ?? scanBackward(search, d);
     if (split) return split;
   }
-  return null;
+  return furthestReach(search);
 }
 
 /** Whether two sequences share no token, found in linear time. */
@@ -190,8 +229,9 @@ function isDisjoint<T>(a: readonly T[], b: readonly T[]): boolean {
 function diffTokens<T>(
   a: readonly T[],
   b: readonly T[],
-  edits: Array<TokenEdit<T>> = [],
+  run: DiffRun<T> = { edits: [], work: { remaining: diffBudget } },
 ): Array<TokenEdit<T>> {
+  const { edits, work } = run;
   const prefix = commonPrefixLength(a, b);
   const suffix = commonSuffixLength(a, b, prefix);
   const oldMiddle = a.slice(prefix, a.length - suffix);
@@ -202,11 +242,11 @@ function diffTokens<T>(
   if (oldMiddle.length === 0 || newMiddle.length === 0 || isDisjoint(oldMiddle, newMiddle)) {
     edits.push({ kind: 'delete', tokens: oldMiddle }, { kind: 'insert', tokens: newMiddle });
   } else {
-    const split = findSplit(oldMiddle, newMiddle);
+    const split = findSplit(oldMiddle, newMiddle, work);
     if (split) {
       const [x, y] = split;
-      diffTokens(oldMiddle.slice(0, x), newMiddle.slice(0, y), edits);
-      diffTokens(oldMiddle.slice(x), newMiddle.slice(y), edits);
+      diffTokens(oldMiddle.slice(0, x), newMiddle.slice(0, y), run);
+      diffTokens(oldMiddle.slice(x), newMiddle.slice(y), run);
     } else {
       edits.push({ kind: 'delete', tokens: oldMiddle }, { kind: 'insert', tokens: newMiddle });
     }

@@ -44,14 +44,20 @@ const commandKeys: ReadonlyArray<[string, RichTextCommand]> = [
   ['Alt-Shift-ArrowDown', { type: 'move-block', direction: 'down' }],
 ];
 
-/** Wraps `*text*`-style delimited text in a mark once the closing delimiter is typed. */
+/**
+ * Wraps `*text*`-style delimited text in a mark once the closing delimiter is typed. Only the
+ * delimiters are removed, so the marks and inline nodes (links, hard breaks) inside stay.
+ */
 function markRule(pattern: RegExp, type: MarkType): InputRule {
   const wrap = (state: EditorState, match: RegExpMatchArray, ...[start, end]: RuleRange) => {
-    const [, before = '', text = ''] = match;
+    const [whole, before = '', text = ''] = match;
     if (!text) return null;
+    const delimiter = (whole.length - before.length - text.length) / 2;
     const from = start + before.length;
-    const tr = state.tr.delete(from, end).insertText(text, from);
-    return tr.addMark(from, from + text.length, type.create()).removeStoredMark(type);
+    // The typed character is the closing delimiter's last one; the rest of it is in the document.
+    const textEnd = end - (delimiter - 1);
+    const tr = state.tr.delete(textEnd, end).delete(from, from + delimiter);
+    return tr.addMark(from, textEnd - delimiter, type.create()).removeStoredMark(type);
   };
   return new InputRule(pattern, wrap, { inCodeMark: false });
 }

@@ -762,6 +762,19 @@ describe('CodeEditor on one line', () => {
     expectHooksMatchSpec(document.body, 'CODE-EDITOR');
   });
 
+  it('UIC-CODE-EDITOR-1.7 keeps the caret after text with line breaks pasted mid-line', async () => {
+    const user = userEvent.setup();
+    render(<Editor multiline={false} initialValue="fruit pie" />);
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Source' });
+    await user.click(input);
+    input.setSelectionRange(5, 5);
+    await user.paste('\napple\npear');
+    expect(input).toHaveValue('fruit apple pear pie');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([16, 16]);
+    await user.keyboard('s');
+    expect(input).toHaveValue('fruit apple pears pie');
+  });
+
   it('UIC-CODE-EDITOR-1.7 breaks lines on Enter by default', async () => {
     const user = userEvent.setup();
     render(<Editor initialValue="fruit" />);
