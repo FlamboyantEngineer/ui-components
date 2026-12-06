@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { useIsClient } from '../../utils/use-is-client.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 
 export interface ProjectionProviderProps {
@@ -35,7 +36,10 @@ export interface ProjectionContentProps {
 export interface ProjectionOutletProps {
   /** The slot name to render. */
   slot: string;
-  /** Rendered while the slot has no content. */
+  /**
+   * Rendered while the slot has no content. Under a provider it waits for the client: the server
+   * render and hydration draw nothing, since content published after the outlet cannot reach it.
+   */
   fallback?: ReactNode;
 }
 
@@ -162,5 +166,12 @@ export function useProjectedContent(slot: string): ReactNode {
 
 /** Renders the content of the most recently mounted `ProjectionContent` for its slot. */
 export function ProjectionOutlet({ slot, fallback = null }: ProjectionOutletProps) {
-  return useProjectedContent(slot) ?? <Fragment key="fallback">{fallback}</Fragment>;
+  const content = useProjectedContent(slot);
+  const hasProvider = useContext(ProjectionStoreContext) !== null;
+  const isClient = useIsClient();
+  if (content !== undefined) return content;
+  // Content publishes in a layout effect, which the server never runs: drawing the fallback there
+  // would show it for slots that do have content and swap it out after hydration.
+  if (hasProvider && !isClient) return null;
+  return <Fragment key="fallback">{fallback}</Fragment>;
 }

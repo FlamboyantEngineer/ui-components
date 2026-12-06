@@ -484,7 +484,7 @@ test.describe('Scroll Region lab', () => {
         await root.evaluate((node: HTMLElement) =>
           node.style.getPropertyValue('--ui-scroll-region-overflow-y-end'),
         ),
-      ).toBe(`${scrollHeight - clientHeight - 30}px`);
+      ).toBe(`${Math.min(64, scrollHeight - clientHeight - 30)}px`);
       await viewport.evaluate((node) => {
         node.scrollTop = node.scrollHeight;
       });
