@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import type { Completions, CompletionsModel } from '../completion-list/completion-list.js';
+import type { CodeEdit } from './code-editing.js';
 import { revealRange } from './code-geometry.js';
 import { type CodeHoverModel, type MarkedDiagnostic, useCodeHover } from './code-hover.js';
 import type { CodeDiagnostic, CodeHighlightModel, CodeTokenizer } from './code-layers.js';
@@ -70,6 +71,8 @@ export interface CodeEditorModel {
   setCaret(caret: number | null): void;
   /** Handles the editing keys; returns whether a key was used. */
   handleKeyDown: ReturnType<typeof useCodeKeys>;
+  /** Makes an edit as one undo step of the text area, then selects the edit's selection. */
+  applyEdit: (edit: CodeEdit) => void;
   /** Tab indents instead of moving focus. */
   indentWithTab: boolean;
 }
@@ -314,6 +317,7 @@ export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
     announcement,
     setCaret,
     handleKeyDown,
+    applyEdit,
     indentWithTab: Boolean(options.indentWithTab),
   };
 }

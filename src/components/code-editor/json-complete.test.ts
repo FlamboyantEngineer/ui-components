@@ -98,6 +98,12 @@ describe('JSON completion from a schema', () => {
     expect(describeJsonAt(recipe, source, 0)).toBeNull();
   });
 
+  it('UIC-CODE-EDITOR-13.2 replaces only the typed key when its string is not closed yet', () => {
+    expect(answer('{\n  "na|\n}')).toMatchObject({ from: 4, to: 7 });
+    expect(answer('{\n  "na|\n  "servings": 1\n}')).toMatchObject({ from: 4, to: 7 });
+    expect(answer('{"na|')).toMatchObject({ from: 1, to: 4 });
+  });
+
   it('UIC-CODE-EDITOR-13.2 keeps null and constant starting values and escapes literal snippet syntax', () => {
     const source = createJsonCompletion({
       properties: {

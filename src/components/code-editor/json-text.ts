@@ -26,16 +26,21 @@ const punctuationCharacters = new Set(['{', '}', '[', ']', ':', ',']);
 
 const scalarKinds = new Set(['key', 'string', 'number', 'literal']);
 
-/** The end of the string token starting at `start` (a double quote), past its closing quote. */
+const isLineBreak = (character: string | undefined) => character === '\n' || character === '\r';
+
+/**
+ * The end of the string token starting at `start` (a double quote): past its closing quote, or at
+ * the end of its line when it has none, since a JSON string holds no raw line break.
+ */
 function endOfString(source: string, start: number): number {
   let index = start + 1;
   while (index < source.length) {
     const character = source[index];
-    if (character === '\\') index += 2;
-    else if (character === '"') return index + 1;
-    else index += 1;
+    if (isLineBreak(character)) return index;
+    if (character === '"') return index + 1;
+    index += character === '\\' && !isLineBreak(source[index + 1]) ? 2 : 1;
   }
-  return source.length;
+  return Math.min(index, source.length);
 }
 
 function isKey(source: string, end: number): boolean {
@@ -67,15 +72,21 @@ function locationAt(source: string, offset: number): JsonErrorLocation {
   return { line: before.length, column: (before.at(-1)?.length ?? 0) + 1 };
 }
 
-/** The typed tokens of JSON text (whitespace left out), with their offsets. */
-export function placeJsonTokens(source: string): PlacedJsonToken[] {
-  const placed: PlacedJsonToken[] = [];
-  let offset = 0;
-  for (const { text, type } of tokenizeJson(source)) {
-    if (type) placed.push({ text, type, offset });
+/**
+ * The typed tokens of JSON text (whitespace left out), with their offsets, read one at a time so a
+ * caller can stop early.
+ */
+export function* readPlacedJsonTokens(source: string): Generator<PlacedJsonToken> {
+  for (let offset = 0; offset < source.length;) {
+    const { text, type } = readJsonToken(source, offset);
+    if (type) yield { text, type, offset };
     offset += text.length;
   }
-  return placed;
+}
+
+/** The typed tokens of JSON text (whitespace left out), with their offsets. */
+export function placeJsonTokens(source: string): PlacedJsonToken[] {
+  return [...readPlacedJsonTokens(source)];
 }
 
 interface GrammarFrame {

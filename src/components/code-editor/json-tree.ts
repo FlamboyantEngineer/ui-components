@@ -7,6 +7,7 @@ import {
   parseJsonString,
   type PlacedJsonToken,
   placeJsonTokens,
+  readPlacedJsonTokens,
 } from './json-text.js';
 
 /** A JSON value and where its text is. */
@@ -34,7 +35,7 @@ export interface JsonCaretContext {
   position: 'key' | 'value';
   /** The token the caret is in, if any. */
   token: PlacedJsonToken | null;
-  /** The keys of the object the caret is in. */
+  /** At a key, the keys of the object the caret is in; at a value, none. */
   keys: string[];
 }
 
@@ -163,7 +164,7 @@ function advance(stack: Frame[], token: PlacedJsonToken): boolean {
 }
 
 /** The keys directly inside the object whose `{` is at `start`. */
-function collectKeys(tokens: readonly PlacedJsonToken[], start: number): string[] {
+function collectKeys(tokens: Iterable<PlacedJsonToken>, start: number): string[] {
   const keys: string[] = [];
   let depth = 0;
   for (const token of tokens) {
@@ -176,22 +177,34 @@ function collectKeys(tokens: readonly PlacedJsonToken[], start: number): string[
   return keys;
 }
 
-/** The key, string, number or literal token the caret is in or right after. */
-function findTokenAt(tokens: readonly PlacedJsonToken[], offset: number) {
-  return tokens.find(
-    ({ offset: start, text, type }) =>
-      (scalarKinds.has(type) || type === 'key') && start < offset && offset <= start + text.length,
+/** Whether a token is the key, string, number or literal the caret is in or right after. */
+function isAtCaret({ offset: start, text, type }: PlacedJsonToken, offset: number): boolean {
+  return (
+    (scalarKinds.has(type) || type === 'key') && start < offset && offset <= start + text.length
   );
+}
+
+/** The tokens read so far and the reader's rest, as one sequence. */
+function* chain(read: readonly PlacedJsonToken[], rest: Iterator<PlacedJsonToken>) {
+  yield* read;
+  for (let next = rest.next(); !next.done; next = rest.next()) yield next.value;
 }
 
 /**
  * Where the caret at `offset` is: the path of the value its key or value belongs to, whether it
- * is at a key or a value, the token it is in and the keys of its object. Text that does not parse
- * yet is read as far as it goes; `null` after a complete root value.
+ * is at a key or a value, the token it is in and, at a key, the keys of its object. Text that does
+ * not parse yet is read as far as it goes; `null` after a complete root value. The text is read up
+ * to the caret, and past it only to the end of the object whose keys a key completion needs.
  */
 export function findJsonContext(source: string, offset: number): JsonCaretContext | null {
-  const tokens = placeJsonTokens(source);
-  const token = findTokenAt(tokens, offset) ?? null;
+  const reader = readPlacedJsonTokens(source);
+  const tokens: PlacedJsonToken[] = [];
+  for (let next = reader.next(); !next.done; next = reader.next()) {
+    tokens.push(next.value);
+    if (next.value.offset >= offset) break;
+  }
+  const lastBefore = tokens.findLast((entry) => entry.offset < offset);
+  const token = lastBefore && isAtCaret(lastBefore, offset) ? lastBefore : null;
   const stack: Frame[] = [];
   let isDone = false;
   for (const entry of tokens) {
@@ -206,6 +219,6 @@ export function findJsonContext(source: string, offset: number): JsonCaretContex
     path: position === 'key' ? steps.slice(0, -1) : steps,
     position,
     token,
-    keys: frame.kind === 'object' ? collectKeys(tokens, frame.start) : [],
+    keys: position === 'key' ? collectKeys(chain(tokens, reader), frame.start) : [],
   };
 }
