@@ -27,10 +27,10 @@ const fruit: readonly FacetListOption[] = [
 ];
 
 const modes = {
-  plain: { options: fruit, filterable: false, selectedFirst: false, value: ['pear'] },
-  folded: { options: cities, filterable: false, selectedFirst: false, value: ['lima'] },
-  searchable: { options: cities, filterable: true, selectedFirst: false, value: [] },
-  'selected first': { options: cities, filterable: true, selectedFirst: true, value: ['cork'] },
+  plain: { options: fruit, isFilterable: false, selectedFirst: false, value: ['pear'] },
+  folded: { options: cities, isFilterable: false, selectedFirst: false, value: ['lima'] },
+  searchable: { options: cities, isFilterable: true, selectedFirst: false, value: [] },
+  'selected first': { options: cities, isFilterable: true, selectedFirst: true, value: ['cork'] },
 } as const;
 
 function Facets() {
@@ -66,7 +66,7 @@ mountLab(
                 label={`${mode === 'plain' ? 'Fruit' : 'City'} (${mode})`}
                 options={config.options}
                 defaultValue={config.value}
-                filterable={config.filterable}
+                isFilterable={config.isFilterable}
                 selectedFirst={config.selectedFirst}
               />
             </div>

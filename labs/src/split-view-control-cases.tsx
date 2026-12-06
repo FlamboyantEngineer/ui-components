@@ -61,7 +61,7 @@ function ControlledPanes() {
               unit: 'pixel',
               minSize: 120,
               maxSize: 240,
-              collapsible: true,
+              isCollapsible: true,
               collapsedSize: 0,
             },
             { id: 'controlled-messages', minSize: 20 },

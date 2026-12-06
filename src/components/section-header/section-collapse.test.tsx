@@ -28,7 +28,7 @@ const draft = () => screen.getByRole('textbox', { name: 'Draft' });
 
 const tree = (isExpanded: boolean) => (
   <ShadowHost name="page">
-    <Section title="Details" collapsible isExpanded={isExpanded}>
+    <Section title="Details" isCollapsible isExpanded={isExpanded}>
       <input aria-label="Draft" />
     </Section>
   </ShadowHost>
@@ -40,13 +40,13 @@ describe('Section collapsibility changes', () => {
     const { onMount, rerender } = setup({});
     await user.type(draft(), 'unsaved');
     const input = draft();
-    rerender({ collapsible: true });
+    rerender({ isCollapsible: true });
     expect(screen.getByRole('button', { name: 'Details' })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
     expect(screen.getByRole('heading', { name: 'Inner' })).toHaveProperty('tagName', 'H4');
-    rerender({ collapsible: false });
+    rerender({ isCollapsible: false });
     expect(screen.queryByRole('button', { name: 'Details' })).not.toBeInTheDocument();
     expect(draft()).toBe(input);
     expect(input).toHaveValue('unsaved');
@@ -60,14 +60,14 @@ describe('Section collapsibility changes', () => {
     const { onMount, rerender } = setup({ isExpanded: false, onExpandedChange });
     await user.type(draft(), 'unsaved');
     const input = draft();
-    rerender({ collapsible: true, isExpanded: false, onExpandedChange });
+    rerender({ isCollapsible: true, isExpanded: false, onExpandedChange });
     const trigger = screen.getByRole('button', { name: 'Details' });
     expect(trigger).toHaveFocus();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(input.closest('.ui-section__panel')).toHaveAttribute('hidden');
     await user.keyboard('{Enter}');
     expect(onExpandedChange).toHaveBeenLastCalledWith(true);
-    rerender({ collapsible: true, isExpanded: true, onExpandedChange });
+    rerender({ isCollapsible: true, isExpanded: true, onExpandedChange });
     expect(input).toHaveValue('unsaved');
     expect(onMount).toHaveBeenCalledTimes(1);
   });
@@ -83,7 +83,7 @@ describe('Section collapsibility changes', () => {
     const user = userEvent.setup();
     const { rerender } = setup({ defaultExpanded: false });
     expect(draft()).toBeVisible();
-    rerender({ collapsible: true, defaultExpanded: false });
+    rerender({ isCollapsible: true, defaultExpanded: false });
     const trigger = screen.getByRole('button', { name: 'Details' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(trigger);

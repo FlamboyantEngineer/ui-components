@@ -12,18 +12,18 @@ const headingLevels = { '3': 3, '4': 4, '5': 5, '6': 6 } as const;
 
 /** A section that becomes collapsible on request, as after measuring space or loading preferences. */
 function CollapsibleOnDemand() {
-  const [collapsible, setCollapsible] = useState(false);
+  const [isCollapsible, setCollapsible] = useState(false);
   return (
     <div data-lab-demo="collapsible-switch">
       <label>
         <input
           type="checkbox"
-          checked={collapsible}
+          checked={isCollapsible}
           onChange={(event) => setCollapsible(event.target.checked)}
         />{' '}
         Collapsible
       </label>
-      <Section title="Delivery notes" collapsible={collapsible} space="md">
+      <Section title="Delivery notes" isCollapsible={isCollapsible} space="md">
         <label>
           Note <input name="note" />
         </label>
@@ -195,7 +195,7 @@ mountLab(
               title={`Vineyard, ${state} ${width}`}
               description="Rows of grapes on the hill"
               actions={<Actions />}
-              collapsible
+              isCollapsible
               defaultExpanded={state === 'expanded'}
               space="md"
               data-lab-collapsible={`${state} ${width}`}

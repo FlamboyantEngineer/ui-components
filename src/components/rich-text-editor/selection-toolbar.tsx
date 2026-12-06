@@ -142,7 +142,7 @@ export function SelectionToolbar({ ref, className, children, ...rest }: Selectio
       triggerRef={surfaceRef}
       getTargetRect={() => box?.rect ?? null}
       targetKey={box?.key ?? ''}
-      onDismiss={dismiss}
+      onClose={dismiss}
       rowRef={rowRefs}
       rowClassName={hooks.slotClass('row')}
       aria-label={label}

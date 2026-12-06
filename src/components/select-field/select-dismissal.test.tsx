@@ -21,7 +21,7 @@ for (const mode of ['list', 'tree'] as const) {
         mode === 'tree' ? (
           <SelectField {...props} mode="tree" items={choices} getTextValue={(item) => item.label} />
         ) : (
-          <SelectField {...props} options={choices} filterable />
+          <SelectField {...props} options={choices} isFilterable />
         ),
       );
       const trigger = screen.getByRole('button', { name: /Choice/ });
@@ -52,7 +52,7 @@ for (const mode of ['list', 'tree'] as const) {
         {mode === 'tree' ? (
           <SelectField {...props} mode="tree" items={choices} getTextValue={(item) => item.label} />
         ) : (
-          <SelectField {...props} options={choices} filterable />
+          <SelectField {...props} options={choices} isFilterable />
         )}
       </Dialog>,
     );

@@ -27,7 +27,7 @@ export interface FacetListProps extends RefProps<HTMLDivElement>, BaseProps {
   /** How many values show before the "show more" button. Defaults to 5. */
   limit?: number | undefined;
   /** Draws a search field that narrows the values. Defaults to on for more than 10 values. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   /** Lists the ticked values first. The order holds while focus is in the list. */
   selectedFirst?: boolean | undefined;
 }
@@ -135,7 +135,7 @@ export function FacetList({
   defaultValue = emptyValue,
   onChange,
   limit = 5,
-  filterable = isFilterableLength(options.length),
+  isFilterable = isFilterableLength(options.length),
   selectedFirst = false,
   className,
   id,
@@ -149,7 +149,7 @@ export function FacetList({
   );
   const [query, setQuery] = useState('');
   // A query outlives its field when the options shrink; it must not keep narrowing them unseen.
-  const activeQuery = filterable ? query : '';
+  const activeQuery = isFilterable ? query : '';
   const [isExpanded, setExpanded] = useState(false);
   const headingLevel = useHeadingLevel(undefined);
   const frozen = useFrozenOrder(value);
@@ -174,7 +174,7 @@ export function FacetList({
       <div {...hooks.slot('label')} id={labelId} role="heading" aria-level={headingLevel}>
         {label}
       </div>
-      {filterable ? (
+      {isFilterable ? (
         <SearchField
           size="sm"
           label={strings.filterLabel(label)}

@@ -107,7 +107,7 @@ Verification: `src/components/select-field/select-list.test.tsx`, `src/component
 
 ### UIC-SELECT-FIELD-3.5 - Filtering
 
-A filterable select (`filterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents, while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. Closing the list clears the filter. A list that is not filterable draws no search field.
+A filterable select (`isFilterable`, on by default for more than 10 options or with `loadItems`) shall lead its open list with a search field (`ui-select-field__search`, input `ui-select-field__search-input`, named by the provider string `search`) that takes focus without selecting its text. Typing narrows the options to those whose label or plain-text description contains the text, ignoring case and accents, while the arrow keys move through the remaining options and Enter picks one; filtering never changes the value. When no option is listed, the list shows the provider string `noResults` in `ui-select-field__empty`. Closing the list clears the filter. A list that is not filterable draws no search field.
 
 Implementation: `src/components/select-field/select-list.tsx`, `src/components/select-field/select-control.tsx`
 Verification: `src/components/select-field/select-list.test.tsx`, `e2e/select-field.spec.ts`
@@ -341,7 +341,7 @@ Verification: `src/components/select-field/select-icons.test.tsx`, `e2e/select-i
 
 ### UIC-SELECT-FIELD-11.2 - Filtering
 
-Icon options follow the ordinary list filtering behavior: filtering is automatic for more than ten options or remote search. Explicit `filterable={false}` hides the filter, and `filterable` shows it for a short list.
+Icon options follow the ordinary list filtering behavior: filtering is automatic for more than ten options or remote search. Explicit `filterable={false}` hides the filter, and `isFilterable` shows it for a short list.
 
 Implementation: `src/components/select-field/select-field.tsx`
 Verification: `src/components/select-field/select-icons.test.tsx`

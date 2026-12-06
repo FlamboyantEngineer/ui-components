@@ -31,7 +31,7 @@ function EnterExitDemo() {
           description="Report.pdf uploaded."
           isEntering={isEntering}
           isExiting={isExiting}
-          onDismiss={() => setOpen(false)}
+          onClose={() => setOpen(false)}
         />
       ) : null}
     </div>
@@ -102,8 +102,8 @@ function LiveDemo() {
             </Button>
           ) : null
         }
-        dismissLabel="Dismiss the save message"
-        onDismiss={() => {
+        closeLabel="Dismiss the save message"
+        onClose={() => {
           setDismissed((count) => count + 1);
           setVisible(false);
         }}
@@ -139,7 +139,7 @@ mountLab(
                   </Button>
                 ) : null
               }
-              onDismiss={content === 'actions and dismiss' ? () => {} : undefined}
+              onClose={content === 'actions and dismiss' ? () => {} : undefined}
             />
           </div>
         )}

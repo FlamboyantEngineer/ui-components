@@ -55,8 +55,8 @@ describe('SelectField mixed membership', () => {
     ).toBeInTheDocument();
   });
 
-  for (const filterable of [false, true]) {
-    it(`UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.4 ignores the opening release with filterable=${String(filterable)}`, async () => {
+  for (const isFilterable of [false, true]) {
+    it(`UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.4 ignores the opening release with isFilterable=${String(isFilterable)}`, async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
       const onCommit = vi.fn();
@@ -69,7 +69,7 @@ describe('SelectField mixed membership', () => {
           defaultValue={['apple']}
           onChange={onChange}
           onCommit={onCommit}
-          filterable={filterable}
+          isFilterable={isFilterable}
         />,
       );
       const trigger = screen.getByRole('button', { name: /Produce$/ });
@@ -110,7 +110,7 @@ describe('SelectField mixed membership', () => {
             onChange(next);
           }}
           onCommit={onCommit}
-          filterable
+          isFilterable
         />
       );
     }

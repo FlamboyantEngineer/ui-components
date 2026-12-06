@@ -24,10 +24,10 @@ export interface BannerProps
   actions?: ReactNode;
   /** An imported icon component or rendered element. Omit for the tone's glyph; `null` draws none. */
   icon?: IconSource;
-  /** Draws a dismiss button that calls this once per activation. */
-  onDismiss?: (() => void) | undefined;
-  /** Names the dismiss button. Defaults to the provider's `dismiss` string. */
-  dismissLabel?: string | undefined;
+  /** Draws a close button that calls this once per activation. */
+  onClose?: (() => void) | undefined;
+  /** Names the close button. Defaults to the provider's `dismiss` string. */
+  closeLabel?: string | undefined;
   /** Work is in progress: a decorative spinner replaces the glyph and the region is busy. */
   isPending?: boolean | undefined;
   /** The banner has just appeared; publishes `data-entering` for an enter animation. */
@@ -73,13 +73,7 @@ function BannerLead({ icon, isPending }: { icon: IconSource; isPending: boolean 
   return <Icon {...toIconProps(icon)} className={hooks.slotClass('icon')} />;
 }
 
-function BannerDismiss({
-  label,
-  onDismiss,
-}: {
-  label?: string | undefined;
-  onDismiss: () => void;
-}) {
+function BannerClose({ label, onClose }: { label?: string | undefined; onClose: () => void }) {
   const strings = useStrings();
   return (
     <Button
@@ -87,7 +81,7 @@ function BannerDismiss({
       label={label ?? strings.dismiss}
       size="sm"
       className={hooks.slotClass('dismiss')}
-      onPress={() => onDismiss()}
+      onPress={() => onClose()}
     />
   );
 }
@@ -110,8 +104,8 @@ export function Banner({
   description,
   actions,
   icon,
-  onDismiss,
-  dismissLabel,
+  onClose,
+  closeLabel,
   isPending = false,
   isEntering = false,
   isExiting = false,
@@ -156,7 +150,7 @@ export function Banner({
       <BannerPart as={Element} slot="actions">
         {actions}
       </BannerPart>
-      {onDismiss ? <BannerDismiss label={dismissLabel} onDismiss={onDismiss} /> : null}
+      {onClose ? <BannerClose label={closeLabel} onClose={onClose} /> : null}
     </Element>
   );
 }

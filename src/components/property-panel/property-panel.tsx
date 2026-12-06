@@ -36,7 +36,7 @@ export interface PropertyPanelProps
   /** Content above the body, such as a title or a search box. */
   header?: ReactNode;
   /** Draws a search input alongside the supplied header content. */
-  searchable?: boolean | undefined;
+  isSearchable?: boolean | undefined;
   /** The query, controlled. */
   query?: string | undefined;
   /** The query to start from, uncontrolled. */
@@ -133,7 +133,7 @@ function PanelBody({
  */
 export function PropertyPanel({
   header,
-  searchable = false,
+  isSearchable = false,
   query: controlledQuery,
   defaultQuery,
   onQueryChange,
@@ -163,11 +163,11 @@ export function PropertyPanel({
     inputRef.current?.focus();
   };
   const hasScope =
-    searchable ||
+    isSearchable ||
     controlledQuery !== undefined ||
     defaultQuery !== undefined ||
     filter !== undefined;
-  const search = searchable ? (
+  const search = isSearchable ? (
     <SearchField
       className={panelHooks.slotClass('search')}
       label={rest['aria-label'] ? strings.filterLabel(rest['aria-label']) : strings.search}
@@ -189,7 +189,7 @@ export function PropertyPanel({
   const data = { labelLayout, disabled: isDisabled, readonly: isReadOnly };
   return (
     <section {...rest} {...panelHooks.root({ className, data })}>
-      {isEmptyNode(header) && !searchable ? null : (
+      {isEmptyNode(header) && !isSearchable ? null : (
         <div {...panelHooks.slot('header')}>
           {header}
           {search}

@@ -100,7 +100,7 @@ describe('Table column filters', { timeout: 20_000 }, () => {
   it('UIC-TABLE-2.7 shows a caller-owned filter and leaves the rows to the caller', async () => {
     const onFilterChange = vi.fn();
     renderFruit({
-      filterable: true,
+      isFilterable: true,
       filter: { query: 'zzz', columns: { color: ['Red'] } },
       onFilterChange,
     });
@@ -118,7 +118,7 @@ describe('Table column filters', { timeout: 20_000 }, () => {
   });
 
   it('UIC-TABLE-2.7 starts a table-owned filter from defaultFilter', () => {
-    renderFruit({ filterable: true, defaultFilter: { query: 'an' } });
+    renderFruit({ isFilterable: true, defaultFilter: { query: 'an' } });
     expect(screen.getByRole('searchbox', { name: 'Filter rows' })).toHaveValue('an');
     expect(names()).toEqual(['Banana']);
   });

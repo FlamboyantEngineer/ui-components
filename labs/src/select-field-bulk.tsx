@@ -69,7 +69,7 @@ export function BulkMembershipEditor() {
           fieldProps.onChange(next);
         }}
         onCommit={(next) => setCommits((previous) => [...previous, next])}
-        filterable
+        isFilterable
         isClearable
       />
       <button type="button" onClick={membership.reset} disabled={!membership.isDirty}>

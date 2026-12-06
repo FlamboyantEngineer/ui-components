@@ -40,7 +40,7 @@ export function SplitViewReorderingCase({ unit }: { unit: SplitViewPaneUnit }) {
             id: `${prefix}-${id}`,
             unit,
             minSize: unit === 'pixel' ? 50 : 10,
-            collapsible: true,
+            isCollapsible: true,
           }))}
           defaultSizes={unit === 'pixel' ? [100, 200, 300] : [20, 30, 50]}
           separatorLabel={(index) => `Resize ${names.get(ids[index] ?? '')}, ${unit}`}

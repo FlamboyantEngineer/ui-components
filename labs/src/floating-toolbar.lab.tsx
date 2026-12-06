@@ -68,7 +68,7 @@ function SelectionDemo() {
         targetKey={picked?.key ?? ''}
         rowRef={row}
         aria-label="Selection actions"
-        onDismiss={() => {
+        onClose={() => {
           setDismissed(picked?.key ?? null);
           passage.current?.focus();
         }}

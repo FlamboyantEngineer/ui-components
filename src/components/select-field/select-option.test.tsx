@@ -112,7 +112,7 @@ describe('SelectField option groups and content', () => {
   it('UIC-SELECT-FIELD-7.1 filters grouped options and hides empty sections', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <SelectField label="Produce" options={produce} filterable defaultValue="leek" />,
+      <SelectField label="Produce" options={produce} isFilterable defaultValue="leek" />,
     );
     expect(container.querySelector('.ui-select-field')).toHaveAttribute('data-icons', 'true');
     await user.click(trigger('Leek Produce'));

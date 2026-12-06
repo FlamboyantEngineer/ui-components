@@ -14,10 +14,10 @@ const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const trigger = () => screen.getByRole('button', { name: 'Add and more' });
 
 /** A + button whose menu has two categories: things to add, then sources with icons, notes and a submenu. */
-function createMenu(add: MessageComposerMenuItem[], filterable = false) {
+function createMenu(add: MessageComposerMenuItem[], isFilterable = false) {
   return (
     <MessageComposerMenuButton
-      filterable={filterable}
+      isFilterable={isFilterable}
       sections={[
         { id: 'add', title: 'Add', items: add },
         {

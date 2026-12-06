@@ -54,7 +54,7 @@ interface SelectListFieldProps<M extends SelectFieldSelectionMode = 'single'>
   /** A single select lists a first option with this label that chooses no value. */
   emptyLabel?: string | undefined;
   /** Draws a filter input in the open list. Defaults to on for more than 10 options or a search. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   /** Searches options as the reader types in the filter, instead of filtering `options`. */
   loadItems?: SelectFieldLoader | undefined;
   /** Shortest query that runs `loadItems`. Defaults to 1. */

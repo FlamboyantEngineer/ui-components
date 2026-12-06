@@ -53,8 +53,8 @@ function Owner() {
   );
 }
 
-const table = (filterable: boolean) => (
-  <Table aria-label="Fruit" rows={fruit} columns={columns} filterable={filterable} />
+const table = (isFilterable: boolean) => (
+  <Table aria-label="Fruit" rows={fruit} columns={columns} isFilterable={isFilterable} />
 );
 
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
@@ -412,7 +412,7 @@ describe('Table', { timeout: 15_000 }, () => {
   it('UIC-TABLE-2.5 narrows the rows to those holding every term and clears with Escape', async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <Table aria-label="Fruit" rows={fruit} columns={columns} filterable />,
+      <Table aria-label="Fruit" rows={fruit} columns={columns} isFilterable />,
     );
     const search = screen.getByRole('searchbox', { name: 'Filter rows' });
     expect(search).toHaveAttribute('placeholder', 'Filter rows');
@@ -446,7 +446,7 @@ describe('Table', { timeout: 15_000 }, () => {
         aria-label="Fruit"
         rows={fruit}
         columns={columns}
-        filterable
+        isFilterable
         filterLabel="Find fruit"
       />,
     );

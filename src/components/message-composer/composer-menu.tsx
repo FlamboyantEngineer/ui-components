@@ -81,7 +81,7 @@ export interface MessageComposerMenuButtonProps extends RefProps<HTMLButtonEleme
   /** The menu's categories, in order. */
   sections: readonly MessageComposerMenuSection[];
   /** Leads the menu with a search field that narrows the items by label and description. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
 }
 
 /** The note an item shows: why it is unavailable while it is disabled, else its description. */
@@ -172,7 +172,7 @@ export function MessageComposerMenuButton(props: MessageComposerMenuButtonProps)
 export function ComposerMenuButton({
   ref,
   sections,
-  filterable,
+  isFilterable,
   ...props
 }: MessageComposerMenuButtonProps) {
   const strings = useStrings();
@@ -200,7 +200,7 @@ export function ComposerMenuButton({
           triggerRef={rootRef}
           className={hooks.slotClass('menu-popover')}
         >
-          <Menu className={hooks.slotClass('menu')} filterable={filterable}>
+          <Menu className={hooks.slotClass('menu')} isFilterable={isFilterable}>
             {allSections.map((section) => (
               <MenuSection key={section.id} id={section.id} title={section.title}>
                 {section.items.map((item) => renderItem(item, helpers))}

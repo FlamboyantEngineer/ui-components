@@ -126,7 +126,7 @@ function SortAndFilter() {
         aria-label="Fruit, sorted by the table"
         rows={fruit}
         columns={columns}
-        filterable
+        isFilterable
         filterLabel="Filter fruit"
       />
       <h3>Sorted by the caller</h3>

@@ -46,7 +46,7 @@ export function TooltipTruncationCases() {
           axes={{ expandable: ['cut', 'whole'] }}
           render={({ expandable }) => (
             <div style={{ width: 200 }}>
-              <TruncationTooltip expandable data-lab-text={`expandable ${expandable}`}>
+              <TruncationTooltip isExpandable data-lab-text={`expandable ${expandable}`}>
                 {expandable === 'cut'
                   ? 'Simmer the tomatoes with garlic and basil for twenty minutes, then season to taste.'
                   : shortText}

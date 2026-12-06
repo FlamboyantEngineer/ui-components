@@ -86,29 +86,29 @@ describe('Banner', () => {
   });
 
   it('UIC-BANNER-1.3 dismisses once per activation with a named button', async () => {
-    const onDismiss = vi.fn();
+    const onClose = vi.fn();
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
     const { container, rerender } = render(
       <form onSubmit={onSubmit}>
-        <Banner tone="warning" description="Template changed" onDismiss={onDismiss} />
+        <Banner tone="warning" description="Template changed" onClose={onClose} />
       </form>,
     );
     const dismiss = screen.getByRole('button', { name: 'Dismiss' });
     expect(dismiss).toHaveClass('ui-button', 'ui-banner__dismiss');
     expect(dismiss).toHaveAttribute('type', 'button');
     await userEvent.click(dismiss);
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
     dismiss.focus();
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard(' ');
-    expect(onDismiss).toHaveBeenCalledTimes(3);
+    expect(onClose).toHaveBeenCalledTimes(3);
     expect(onSubmit).not.toHaveBeenCalled();
     expectHooksMatchSpec(container, 'BANNER', { slots: ['dismiss'] });
 
     rerender(
       <UiProvider messages={{ dismiss: 'Ignorer' }}>
-        <Banner description="Note" onDismiss={onDismiss} />
-        <Banner description="Note" onDismiss={onDismiss} dismissLabel="Dismiss template warning" />
+        <Banner description="Note" onClose={onClose} />
+        <Banner description="Note" onClose={onClose} closeLabel="Dismiss template warning" />
       </UiProvider>,
     );
     expect(screen.getByRole('button', { name: 'Ignorer' })).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('Banner', () => {
           title="Offline"
           description="Changes are kept locally"
           aria-label="Connection lost"
-          onDismiss={() => {}}
+          onClose={() => {}}
         />
       </strong>,
     );

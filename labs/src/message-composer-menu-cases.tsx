@@ -193,7 +193,7 @@ function MenuComposers() {
       <RichMessageComposer
         aria-label="Prompt with a searchable menu"
         placeholder="Ask anything, or press + and search"
-        startControls={<MessageComposerMenuButton {...menu} filterable />}
+        startControls={<MessageComposerMenuButton {...menu} isFilterable />}
         allowsEmptySubmit={richFiles.names.length > 0}
         attachments={richFiles.attachments}
         onAttach={richFiles.onAttach}

@@ -14,7 +14,7 @@ import {
 
 const three: SplitPaneSize[] = [{}, {}, {}];
 const withRail: SplitPaneSize[] = [{ unit: 'pixel', minSize: 120, maxSize: 400 }, {}, {}];
-const drawer: SplitPaneSize[] = [{}, { collapsible: true, minSize: 20 }];
+const drawer: SplitPaneSize[] = [{}, { isCollapsible: true, minSize: 20 }];
 
 describe('split layout', () => {
   it('UIC-SPLIT-VIEW-2.2 shares percent panes, fits bounds and lets the flexible pane fill', () => {
@@ -79,7 +79,7 @@ describe('split layout', () => {
   it('UIC-SPLIT-VIEW-2.5 keeps every pixel pane at its own size when no pane is in percent', () => {
     const tools: SplitPaneSize[] = [
       { unit: 'pixel', minSize: 50, maxSize: 250 },
-      { unit: 'pixel', minSize: 50, maxSize: 250, collapsible: true },
+      { unit: 'pixel', minSize: 50, maxSize: 250, isCollapsible: true },
     ];
     const sizes = resolveInitialSplitSizes(tools, [100, 200]);
     expect(sizes).toEqual([100, 200]);
@@ -99,7 +99,7 @@ describe('split layout', () => {
   });
 
   it('UIC-SPLIT-VIEW-2.6 gives a collapsible flexible pane squeezed below zero its smallest size', () => {
-    const panes = [{}, {}, { collapsible: true }];
+    const panes = [{}, {}, { isCollapsible: true }];
     const sizes = normalizeSplitSizes(panes, [60, 60, 30]);
     expect(sizes.every((size) => size >= 0)).toBe(true);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100);
@@ -120,8 +120,8 @@ describe('split layout', () => {
     expect(isSplitPaneCollapsed(drawer[1], 20)).toBe(false);
     expect(isSplitPaneCollapsed({}, 0)).toBe(false);
     const rail: SplitPaneSize[] = [
-      { collapsible: true, collapsedSize: 4, minSize: 20 },
-      { unit: 'pixel', collapsible: true, minSize: 100 },
+      { isCollapsible: true, collapsedSize: 4, minSize: 20 },
+      { unit: 'pixel', isCollapsible: true, minSize: 100 },
     ];
     expect(resolveSplitSeparator(rail, [30, 200], { index: 0, available: 300 }).min).toBe(0);
     expect(
@@ -138,11 +138,11 @@ describe('split layout', () => {
     const sizes = [60, 40];
     expect(collapseSplitPane(drawer, sizes, 0)).toBe(sizes);
     expect(expandSplitPane(drawer, sizes, { index: 1 })).toBe(sizes);
-    const middle: SplitPaneSize[] = [{}, { collapsible: true }, {}];
+    const middle: SplitPaneSize[] = [{}, { isCollapsible: true }, {}];
     expect(collapseSplitPane(middle, [30, 30, 40], 1)).toEqual([30, 0, 70]);
-    const last: SplitPaneSize[] = [{}, {}, { collapsible: true }];
+    const last: SplitPaneSize[] = [{}, {}, { isCollapsible: true }];
     expect(collapseSplitPane(last, [30, 30, 40], 2)).toEqual([30, 70, 0]);
-    const pixel: SplitPaneSize[] = [{ unit: 'pixel', collapsible: true, minSize: 100 }, {}];
+    const pixel: SplitPaneSize[] = [{ unit: 'pixel', isCollapsible: true, minSize: 100 }, {}];
     expect(collapseSplitPane(pixel, [240, 100], 0)).toEqual([0, 100]);
     expect(expandSplitPane(pixel, [0, 100], { index: 0, size: 240 })).toEqual([240, 100]);
   });

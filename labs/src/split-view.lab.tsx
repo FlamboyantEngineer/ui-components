@@ -116,9 +116,9 @@ function CollapsibleSplit() {
         <SplitView
           handleRef={handle}
           panes={[
-            { id: 'collapsible-nav', collapsible: true, minSize: 15, collapsedSize: 4 },
+            { id: 'collapsible-nav', isCollapsible: true, minSize: 15, collapsedSize: 4 },
             { id: 'collapsible-list' },
-            { id: 'collapsible-preview', collapsible: true, minSize: 20 },
+            { id: 'collapsible-preview', isCollapsible: true, minSize: 20 },
           ]}
           defaultSizes={[25, 45, 30]}
           separatorLabel={(index) => `Resize ${columns[index]}`}
@@ -357,7 +357,7 @@ mountLab(
                   unit: 'pixel',
                   minSize: 50,
                   maxSize: 250,
-                  collapsible: true,
+                  isCollapsible: true,
                 },
               ]}
               defaultSizes={[100, 200]}

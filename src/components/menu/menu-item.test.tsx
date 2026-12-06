@@ -329,7 +329,7 @@ describe('MenuItem, MenuSection and MenuSeparator', () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     render(
-      <MenuButton aria-label="Cities" filterable onAction={onAction}>
+      <MenuButton aria-label="Cities" isFilterable onAction={onAction}>
         <MenuItem id="lima" isDisabled focusableWhenDisabled>
           Lima
         </MenuItem>

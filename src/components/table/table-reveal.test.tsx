@@ -134,7 +134,7 @@ describe('Table handle', { timeout: 15_000 }, () => {
     expect(onExpandedChange).not.toHaveBeenCalled();
     expect(scrollIntoView).not.toHaveBeenCalled();
     const { handle: filtered } = renderPlaces({
-      filterable: true,
+      isFilterable: true,
       defaultFilter: { query: 'Nor' },
     });
     expect(await filtered().revealKey('pt')).toEqual({ found: false, reason: 'filtered' });

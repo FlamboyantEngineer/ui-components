@@ -58,9 +58,11 @@ describe('Label', () => {
     }
   });
 
-  it('UIC-LABEL-1.3 publishes truncate, grow and collapsible, keeping the full text', () => {
+  it('UIC-LABEL-1.3 publishes truncate, grow and isCollapsible, keeping the full text', () => {
     const text = 'A long label that the stylesheet may ellipsize';
-    const { container } = render(<Label icon={InfoGlyph} label={text} truncate grow collapsible />);
+    const { container } = render(
+      <Label icon={InfoGlyph} label={text} truncate grow isCollapsible />,
+    );
     const root = container.firstElementChild;
     expect(root).toHaveAttribute('data-truncate', 'true');
     expect(root).toHaveAttribute('data-grow', 'true');

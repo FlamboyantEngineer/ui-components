@@ -289,7 +289,7 @@ function Groups() {
         label="Pantry"
         selectionMode="multiple"
         options={produce}
-        filterable
+        isFilterable
         description="Filtering hides the groups that no longer match."
         data-lab-field="groups-filter"
       />
@@ -609,7 +609,7 @@ mountLab(
         <SelectField
           label="Number"
           options={numbered}
-          filterable={false}
+          isFilterable={false}
           defaultValue="item-1"
           data-lab-field="virtualized"
         />

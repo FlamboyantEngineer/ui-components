@@ -25,7 +25,7 @@ function ControlledSection() {
       <Section
         title="Greenhouse"
         description="Tomatoes and peppers under glass"
-        collapsible
+        isCollapsible
         isExpanded={isExpanded}
         onExpandedChange={(next) => request(next, 'title')}
         space="md"
@@ -52,7 +52,7 @@ function RefusingSection() {
     <div data-lab-demo="refusing-section" style={{ width: 420 }}>
       <Section
         title="Archive"
-        collapsible
+        isCollapsible
         isExpanded={isExpanded}
         onExpandedChange={(next) => {
           setRequests((count) => count + 1);

@@ -326,7 +326,7 @@ describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a
     const onSubmit = vi.fn();
     const panel = (
       <PropertyPanel
-        searchable
+        isSearchable
         aria-label="Shape"
         defaultQuery={hideIn === 'filter' ? 'Height' : ''}
       >
@@ -360,7 +360,7 @@ describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a
     const onClear = vi.fn();
     render(
       <Settings>
-        <PropertyPanel searchable aria-label="Shape">
+        <PropertyPanel isSearchable aria-label="Shape">
           <PropertyScope query="Height" onClear={onClear}>
             <PropertySection title="Size" isExpanded={false} onExpandedChange={onExpandedChange}>
               <PropertyRow label="Width">
@@ -386,7 +386,7 @@ describe('UIC-PROPERTY-PANEL-2.8 UIC-PROPERTY-PANEL-4.7 UIC-FIELD-3.12 reveals a
     const user = userEvent.setup();
     render(
       <Settings>
-        <PropertyPanel searchable aria-label="Shape">
+        <PropertyPanel isSearchable aria-label="Shape">
           <PropertySection title="Visible">
             <PropertyRow label="Name">
               <TextField label="Name" isRequired />

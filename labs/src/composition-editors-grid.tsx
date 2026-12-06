@@ -122,7 +122,7 @@ export function TableWorkflowComposition() {
             ),
           )
         }
-        filterable
+        isFilterable
       />
       <output aria-label="CSV preview">
         <pre>{csv}</pre>

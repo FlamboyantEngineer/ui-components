@@ -166,7 +166,7 @@ describe('LoadMore', () => {
 
     const failure = new Error('offline');
     const onError = vi.fn();
-    rerender(<LoadMore onLoadMore={() => Promise.reject(failure)} onError={onError} />);
+    rerender(<LoadMore onLoadMore={() => Promise.reject(failure)} onLoadMoreError={onError} />);
     await userEvent.click(button);
     await waitFor(() => expect(onError).toHaveBeenCalledWith(failure));
   });
@@ -231,7 +231,7 @@ describe('LoadMore', () => {
     vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
     const onError = vi.fn();
     const onLoadMore = vi.fn(() => Promise.reject(new Error('Offline')));
-    render(<LoadMore autoLoad onLoadMore={onLoadMore} onError={onError} />);
+    render(<LoadMore autoLoad onLoadMore={onLoadMore} onLoadMoreError={onError} />);
     setInView(true);
     await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('button')).not.toHaveAttribute('data-pending');

@@ -336,7 +336,7 @@ describe('SectionHeader', () => {
             Add tree
           </button>
         }
-        collapsible
+        isCollapsible
         onExpandedChange={onExpandedChange}
         space="sm"
         id="orchard"
@@ -393,14 +393,14 @@ describe('SectionHeader', () => {
     const user = userEvent.setup();
     const onExpandedChange = vi.fn();
     const { rerender } = render(
-      <Section title="Orchard" collapsible defaultExpanded={false}>
+      <Section title="Orchard" isCollapsible defaultExpanded={false}>
         Trees
       </Section>,
     );
     const trigger = screen.getByRole('button', { name: 'Orchard' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     rerender(
-      <Section title="Orchard" collapsible isExpanded onExpandedChange={onExpandedChange}>
+      <Section title="Orchard" isCollapsible isExpanded onExpandedChange={onExpandedChange}>
         Trees
       </Section>,
     );

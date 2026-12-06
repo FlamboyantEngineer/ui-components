@@ -49,7 +49,7 @@ function FieldState() {
         onChange={(value) => setMode(fieldModes.find((option) => option === value) ?? 'editable')}
       />
       <PropertyPanel
-        searchable
+        isSearchable
         aria-label="Locked settings"
         isDisabled={mode === 'disabled'}
         isReadOnly={mode === 'read-only'}
@@ -68,7 +68,7 @@ function ControlledAccordion() {
     <div data-lab-demo="accordion" style={{ width: 440 }}>
       <LabOutput name="expanded">{describeKeys(expanded)}</LabOutput>
       <PropertyPanel
-        searchable
+        isSearchable
         aria-label="Accordion settings"
         allowsMultipleExpanded={false}
         expandedKeys={expanded}
@@ -86,7 +86,7 @@ function SeededSearch() {
     <div data-lab-demo="seeded" style={{ width: 440 }}>
       <LabOutput name="expanded">{expanded}</LabOutput>
       <PropertyPanel
-        searchable
+        isSearchable
         aria-label="Seeded settings"
         defaultQuery="margin"
         defaultExpandedKeys={['text']}

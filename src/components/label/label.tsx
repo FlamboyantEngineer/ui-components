@@ -28,7 +28,7 @@ export interface LabelProps
   /** Hide the label text (for collapsed navigation); the host control supplies the accessible name. */
   hideLabel?: boolean | undefined;
   /** Mark the label text as one the stylesheet may hide in narrow containers. */
-  collapsible?: boolean | undefined;
+  isCollapsible?: boolean | undefined;
   /** Announce label changes. Quiet by default. */
   live?: 'polite' | 'assertive' | undefined;
 }
@@ -46,7 +46,7 @@ export function Label({
   truncate,
   grow,
   hideLabel,
-  collapsible,
+  isCollapsible,
   live,
   className,
   ...rest
@@ -54,7 +54,7 @@ export function Label({
   return (
     <span
       {...rest}
-      {...hooks.root({ className, data: { size, truncate, grow, collapsible } })}
+      {...hooks.root({ className, data: { size, truncate, grow, collapsible: isCollapsible } })}
       aria-live={live}
     >
       {icon ? (

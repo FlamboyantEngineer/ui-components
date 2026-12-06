@@ -308,7 +308,7 @@ describe('DropdownMenu', () => {
 
   it('UIC-DROPDOWN-MENU-1.4 passes filterable to the menu', async () => {
     const user = userEvent.setup();
-    render(<DropdownMenu label="Move to" filterable items={items} />);
+    render(<DropdownMenu label="Move to" isFilterable items={items} />);
     await user.click(screen.getByRole('button', { name: 'Move to' }));
     await waitFor(() => expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus());
     await user.keyboard('co');
