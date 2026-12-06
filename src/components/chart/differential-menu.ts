@@ -1,3 +1,5 @@
+'use client';
+
 import type { useUiStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { MenuEntry } from '../menu/menu.js';

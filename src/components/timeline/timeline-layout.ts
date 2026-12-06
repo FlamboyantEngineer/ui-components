@@ -53,7 +53,7 @@ export interface TimelineLayout {
 }
 
 /** An item read once per `items`: its own days, `null` when they are unreadable. */
-export interface ReadTimelineEntry {
+interface ReadTimelineEntry {
   item: TimelineItem;
   source: ReadItem | null;
 }

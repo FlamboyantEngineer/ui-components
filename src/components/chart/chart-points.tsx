@@ -45,7 +45,7 @@ interface ChartPlotHandlers {
   onKeyDown: (event: KeyboardEvent<SVGSVGElement>) => void;
 }
 
-export interface ChartPoints {
+interface ChartPoints {
   /** The value whose tooltip shows, while one is hovered or focused. */
   activeKey: string | null;
   /** The value in the tab order: the last focused one while it is drawn, else the first. */
@@ -184,7 +184,7 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
 }
 
 /** A drawn value: one focusable, named element that renders again only when its own state changes. */
-export const ChartMark = memo(function ChartMark({
+const ChartMark = memo(function ChartMark({
   shape,
   isActive,
   isTabStop,

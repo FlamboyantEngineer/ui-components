@@ -13,7 +13,7 @@ export interface ChartPoint {
 }
 
 /** The keys that move along a series and across series. */
-export interface PointKeys {
+interface PointKeys {
   previous: string;
   next: string;
   previousSeries: string;

@@ -75,7 +75,7 @@ function orderChannel(channel: LinkedChartChannel) {
   };
 }
 
-export type OrderedChannel = ReturnType<typeof orderChannel>;
+type OrderedChannel = ReturnType<typeof orderChannel>;
 
 /** Every channel's ordered samples and home domain, in caller order. */
 export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedChannel[] {

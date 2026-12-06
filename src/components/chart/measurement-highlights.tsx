@@ -1,3 +1,5 @@
+'use client';
+
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { differentialKey, type LinkedChartDifferentialReading } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
