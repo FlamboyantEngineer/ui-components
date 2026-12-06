@@ -761,6 +761,7 @@ describe('ActionRow', () => {
       return this.classList.contains('ui-action-row__actions') ? 70 : 0;
     });
     const onEdit = vi.fn();
+    const onWrap = vi.fn();
     const onAction = vi.fn();
     try {
       const { container } = render(
@@ -784,6 +785,13 @@ describe('ActionRow', () => {
               isDisabled: true,
               onPress: noop,
             },
+            {
+              id: 'wrap',
+              label: 'Wrap lines',
+              icon: ActionEditGlyph,
+              isSelected: true,
+              onPress: onWrap,
+            },
           ]}
         />,
       );
@@ -794,7 +802,7 @@ describe('ActionRow', () => {
         'Add',
         'Refresh',
       ]);
-      const more = screen.getByRole('button', { name: '3 more items' });
+      const more = screen.getByRole('button', { name: '4 more items' });
       expect(more.closest('.ui-action-row__overflow')).not.toBeNull();
       expectHooksMatchSpec(container, 'ACTION-ROW', { slots: ['actions', 'action', 'overflow'] });
 
@@ -808,8 +816,13 @@ describe('ActionRow', () => {
         'aria-disabled',
         'true',
       );
+      // A toggle action keeps its pressed state as a checked menu item.
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Wrap lines' })).toBeChecked();
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
       expect(onEdit).toHaveBeenCalledTimes(1);
+      await userEvent.click(more);
+      await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Wrap lines' }));
+      expect(onWrap).toHaveBeenCalledTimes(1);
 
       await userEvent.click(more);
       await userEvent.click(await screen.findByRole('menuitem', { name: 'More' }));

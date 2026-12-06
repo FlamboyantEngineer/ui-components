@@ -20,7 +20,7 @@ export function SplitViewReorderingCase({ unit }: { unit: SplitViewPaneUnit }) {
     <div data-lab-demo={prefix}>
       <h3>{unit === 'pixel' ? 'Pixel panes' : 'Percent panes'}</h3>
       <p>
-        <Button size="sm" onPress={() => handle.current?.collapse(ids.indexOf('a'))}>
+        <Button size="sm" onPress={() => handle.current?.collapse(`${prefix}-a`)}>
           Collapse Alpha
         </Button>{' '}
         <Button
@@ -29,7 +29,7 @@ export function SplitViewReorderingCase({ unit }: { unit: SplitViewPaneUnit }) {
         >
           Swap Alpha and Blue
         </Button>{' '}
-        <Button size="sm" onPress={() => handle.current?.expand(ids.indexOf('a'))}>
+        <Button size="sm" onPress={() => handle.current?.expand(`${prefix}-a`)}>
           Reopen Alpha
         </Button>
       </p>
