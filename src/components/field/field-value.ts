@@ -42,6 +42,7 @@ function toObjectKey(value: object): string {
   }
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- keys any object a field holds by its entries or identity
 function toStructureKey(value: object): string {
   if (Array.isArray(value)) return `[${value.map((entry) => toFieldValueKey(entry)).join(',')}]`;
   if (isDate(value)) {

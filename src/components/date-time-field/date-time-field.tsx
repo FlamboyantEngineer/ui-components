@@ -243,12 +243,17 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
   const Control = controls[mode];
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
   const entry = useTypedCommit(state, check);
-  const type = (typed: DateFieldValue) => state.setValue(normalize(typed) as DateTimeFieldValue<M>);
-  const pick = (picked: DateFieldValue) => {
-    const value = normalize(picked);
+  const setNormalized = (next: DateFieldValue) => {
+    const value = normalize(next);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- normalizing for `mode` returns the value shape that mode M gives
     state.setValue(value as DateTimeFieldValue<M>);
-    if (!check(value)) state.commit();
+    return value;
+  };
+  const type = (typed: DateFieldValue) => {
+    setNormalized(typed);
+  };
+  const pick = (picked: DateFieldValue) => {
+    if (!check(setNormalized(picked))) state.commit();
   };
   return (
     <Field
