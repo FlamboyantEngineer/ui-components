@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createContext, type Dispatch, type SetStateAction, useContext, useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ProjectionContent,
   ProjectionOutlet,
@@ -126,6 +128,25 @@ describe('Projection', () => {
     expect(screen.getByText('No tools')).toBeInTheDocument();
     rerender(<ToolsPage shown={false} />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
+  });
+
+  it('UIC-PROJECTION-1.3 draws neither content nor fallback on the server, then hydrates without a flash', async () => {
+    // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
+    const markup = renderToString(<ToolsPage shown />);
+    expect(markup).not.toContain('No tools');
+    expect(markup).not.toContain('Ruler');
+    const host = document.createElement('div');
+    host.innerHTML = markup;
+    document.body.append(host);
+    const onRecoverableError = vi.fn();
+    const app = await act(async () =>
+      hydrateRoot(host, <ToolsPage shown />, { onRecoverableError }),
+    );
+    expect(host).toHaveTextContent('Ruler');
+    expect(host).not.toHaveTextContent('No tools');
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    act(() => app.unmount());
+    host.remove();
   });
 
   it('UIC-PROJECTION-1.4 shows the most recently mounted declaration and restores the previous one', () => {

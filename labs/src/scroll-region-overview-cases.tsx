@@ -65,7 +65,7 @@ function MarkedSteps() {
         </div>
         <ScrollOverview
           scrollRef={scrollRef}
-          markers={markers}
+          overviewLayers={[{ name: 'steps', markers }]}
           onMarkerActivate={(marker) => {
             const found = [...steps].find(
               ([, step]) => 'element' in marker && step === marker.element,
@@ -94,7 +94,7 @@ function LayeredRanges() {
       </div>
       <ScrollOverview
         scrollRef={scrollRef}
-        layers={[
+        overviewLayers={[
           { name: 'changes', markers: [{ top: 200, height: 400, color: 'green', priority: 0 }] },
           { name: 'comments', markers: [{ top: 500, height: 300, color: 'orange', priority: 0 }] },
         ]}

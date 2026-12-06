@@ -39,7 +39,7 @@ const panes: [SplitViewPane, SplitViewPane] = [
 
 function resizable(extra: Partial<Parameters<typeof SplitView>[0]> = {}) {
   return (
-    <SplitView panes={panes} defaultSize={30} {...extra}>
+    <SplitView panes={panes} defaultSizes={[30, 70]} {...extra}>
       {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
     </SplitView>
   );
@@ -178,21 +178,21 @@ describe('SplitView', () => {
 
   it('UIC-SPLIT-VIEW-2.3 reports size changes and follows a controlled size', async () => {
     const user = userEvent.setup();
-    const onSizeChange = vi.fn();
-    const onSizeChangeEnd = vi.fn();
+    const onSizesChange = vi.fn();
+    const onSizesChangeEnd = vi.fn();
     function Controlled() {
-      const [size, setSize] = useState(40);
+      const [sizes, setSizes] = useState<readonly number[]>([40, 60]);
       return (
         <>
-          <output>{size}</output>
+          <output>{sizes[0]}</output>
           <SplitView
             panes={panes}
-            size={size}
-            onSizeChange={(next) => {
-              onSizeChange(next);
-              setSize(next);
+            sizes={sizes}
+            onSizesChange={(next) => {
+              onSizesChange(next);
+              setSizes(next);
             }}
-            onSizeChangeEnd={onSizeChangeEnd}
+            onSizesChangeEnd={onSizesChangeEnd}
           >
             {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
           </SplitView>
@@ -204,8 +204,8 @@ describe('SplitView', () => {
     expect(separator).toHaveAttribute('aria-valuenow', '40');
     separator.focus();
     await user.keyboard('{ArrowRight}');
-    expect(onSizeChange).toHaveBeenLastCalledWith(45);
-    expect(onSizeChangeEnd).toHaveBeenLastCalledWith(45);
+    expect(onSizesChange).toHaveBeenLastCalledWith([45, 55]);
+    expect(onSizesChangeEnd).toHaveBeenLastCalledWith([45, 55]);
     expect(screen.getByRole('status')).toHaveTextContent('45');
     expect(separator).toHaveAttribute('aria-valuenow', '45');
     expect(
@@ -220,7 +220,7 @@ describe('SplitView', () => {
     separator.focus();
     await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
     expect(separator).toHaveAttribute('aria-valuenow', '29');
-    rerender(resizable({ defaultSize: 60 }));
+    rerender(resizable({ defaultSizes: [60, 40] }));
     expect(separator).toHaveAttribute('aria-valuenow', '29');
   });
 
@@ -589,18 +589,18 @@ describe('SplitView reopening', () => {
       expect(pane).toHaveAttribute('inert');
       onSizesChangeEnd.mockClear();
       act(() => {
-        requireDefined(handleRef.current).expand(-1);
-        requireDefined(handleRef.current).expand(99);
+        requireDefined(handleRef.current).expand('missing');
+        requireDefined(handleRef.current).expand('');
       });
       expect(onSizesChangeEnd).not.toHaveBeenCalled();
       expect(onExpand).not.toHaveBeenCalled();
       rerender(view(['b', 'a', 'c']));
       expect(pane).toHaveAttribute('data-collapsed', 'true');
-      act(() => requireDefined(handleRef.current).expand(1));
+      act(() => requireDefined(handleRef.current).expand('a'));
       expect(onSizesChangeEnd).toHaveBeenLastCalledWith(
         unit === 'pixel' ? [200, 100, 300] : [50, 20, 30],
       );
-      expect(onExpand).toHaveBeenLastCalledWith(1);
+      expect(onExpand).toHaveBeenLastCalledWith('a');
       expect(pane).not.toHaveAttribute('data-collapsed');
       expect(pane).not.toHaveAttribute('inert');
       expect(screen.getByRole('button', { name: 'Pane a' })).toBeVisible();
@@ -626,14 +626,14 @@ describe('SplitView reopening', () => {
           onSizesChangeEnd,
         });
       const { rerender } = render(view(['a', 'x', 'b', 'y']));
-      act(() => requireDefined(handleRef.current).collapse(0));
-      act(() => requireDefined(handleRef.current).collapse(2));
+      act(() => requireDefined(handleRef.current).collapse('a'));
+      act(() => requireDefined(handleRef.current).collapse('b'));
       rerender(view(['b', 'x', 'a', 'y']));
-      act(() => requireDefined(handleRef.current).expand(0));
+      act(() => requireDefined(handleRef.current).expand('b'));
       expect(onSizesChangeEnd).toHaveBeenLastCalledWith(
         unit === 'pixel' ? [300, 200, 0, 400] : [10, 40, 0, 50],
       );
-      act(() => requireDefined(handleRef.current).expand(2));
+      act(() => requireDefined(handleRef.current).expand('a'));
       expect(onSizesChangeEnd).toHaveBeenLastCalledWith(
         unit === 'pixel' ? [300, 200, 100, 400] : [10, 40, 20, 30],
       );
@@ -651,10 +651,10 @@ describe('SplitView reopening', () => {
       </UiProvider>
     );
     const { rerender } = render(view(first));
-    act(() => requireDefined(handleRef.current).collapse(0));
+    act(() => requireDefined(handleRef.current).collapse('a'));
     rerender(view(second));
     expect(document.getElementById('a')).toHaveAttribute('data-collapsed', 'true');
-    act(() => requireDefined(handleRef.current).expand(0));
+    act(() => requireDefined(handleRef.current).expand('a'));
     expect(onSizesChangeEnd).toHaveBeenLastCalledWith([10, 90]);
     expect(second.getItem('split')).toBe('10');
     expect(first.getItem('split')).toBe('0');
@@ -678,10 +678,10 @@ describe('SplitView reopening', () => {
           onSizesChangeEnd,
         });
       const { rerender } = render(view(false));
-      act(() => requireDefined(handleRef.current).collapse(0));
+      act(() => requireDefined(handleRef.current).collapse('a'));
       rerender(view(true));
       expect(document.getElementById('a')).toHaveAttribute('data-collapsed', 'true');
-      act(() => requireDefined(handleRef.current).expand(0));
+      act(() => requireDefined(handleRef.current).expand('a'));
       expect(onSizesChangeEnd).toHaveBeenLastCalledWith(change === 'bounds' ? [25, 75] : [10, 100]);
     });
   }
@@ -875,7 +875,7 @@ describe('SplitView panes', () => {
     await user.keyboard('{Enter}');
     expect(pane().style.flexBasis).toBe('0px');
     expect(pane()).toHaveAttribute('data-collapsed', 'true');
-    act(() => handle.current?.expand(1));
+    act(() => handle.current?.expand('right'));
     expect(pane().style.flexBasis).toBe('200px');
     expect(onSizesChangeEnd.mock.calls).toEqual([[[100, 0]], [[100, 200]]]);
   });
@@ -887,7 +887,7 @@ describe('SplitView panes', () => {
     const { container } = render(
       <SplitView
         panes={[{ id: 'list' }, { id: 'detail', collapsible: true, minSize: 20 }]}
-        defaultSize={60}
+        defaultSizes={[60, 40]}
         onCollapse={onCollapse}
         onExpand={onExpand}
       >
@@ -910,13 +910,13 @@ describe('SplitView panes', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '100');
     expect(detail).toHaveAttribute('data-collapsed', 'true');
     expect(detail).toHaveAttribute('inert');
-    expect(onCollapse).toHaveBeenLastCalledWith(1);
+    expect(onCollapse).toHaveBeenLastCalledWith('detail');
     pointer('pointerUp', handle, { clientX: 920 });
     expectHooksMatchSpec(container, 'SPLIT-VIEW', { slots: ['pane', 'grip'] });
 
     handle.focus();
     await user.keyboard('{Enter}');
-    expect(onExpand).toHaveBeenLastCalledWith(1);
+    expect(onExpand).toHaveBeenLastCalledWith('detail');
     expect(detail).not.toHaveAttribute('data-collapsed');
     expect(detail).not.toHaveAttribute('inert');
     expect(handle).toHaveAttribute('aria-valuenow', '80');
@@ -932,12 +932,67 @@ describe('SplitView panes', () => {
     expect(onExpand).toHaveBeenCalledTimes(3);
   });
 
+  it('UIC-SPLIT-VIEW-2.6 pairs a collapse reported during an abandoned drag with an opening', () => {
+    const onCollapse = vi.fn();
+    const onExpand = vi.fn();
+    const onSizesChangeCancel = vi.fn();
+    const { container } = render(
+      <SplitView
+        panes={[{ id: 'list' }, { id: 'detail', collapsible: true, minSize: 20 }]}
+        defaultSizes={[60, 40]}
+        onCollapse={onCollapse}
+        onExpand={onExpand}
+        onSizesChangeCancel={onSizesChangeCancel}
+      >
+        {[<p key="a">List</p>, <p key="b">Detail</p>]}
+      </SplitView>,
+    );
+    const detail = requireDefined(document.getElementById('detail'));
+    const { handle } = prepareDrag(container);
+    pointer('pointerDown', handle, { clientX: 600 });
+    pointer('pointerMove', handle, { clientX: 920 });
+    expect(detail).toHaveAttribute('data-collapsed', 'true');
+    expect(onCollapse).toHaveBeenCalledExactlyOnceWith('detail');
+    pointer('pointerCancel', handle, { clientX: 920 });
+    expect(detail).not.toHaveAttribute('data-collapsed');
+    expect(handle).toHaveAttribute('aria-valuenow', '60');
+    expect(onExpand).toHaveBeenCalledExactlyOnceWith('detail');
+    expect(onSizesChangeCancel).toHaveBeenCalledOnce();
+  });
+
+  it('UIC-SPLIT-VIEW-2.3 reports an abandoned drag to a controlled split, which restores its sizes', () => {
+    const onSizesChangeEnd = vi.fn();
+    function Controlled() {
+      const [sizes, setSizes] = useState<readonly number[]>([60, 40]);
+      const [start] = useState(sizes);
+      return (
+        <SplitView
+          panes={panes}
+          sizes={sizes}
+          onSizesChange={setSizes}
+          onSizesChangeEnd={onSizesChangeEnd}
+          onSizesChangeCancel={() => setSizes(start)}
+        >
+          {[<p key="a">Apples</p>, <p key="b">Bananas</p>]}
+        </SplitView>
+      );
+    }
+    const { container } = render(<Controlled />);
+    const { handle } = prepareDrag(container);
+    pointer('pointerDown', handle, { clientX: 600 });
+    pointer('pointerMove', handle, { clientX: 700 });
+    expect(handle).toHaveAttribute('aria-valuenow', '70');
+    pointer('pointerCancel', handle, { clientX: 700 });
+    expect(handle).toHaveAttribute('aria-valuenow', '60');
+    expect(onSizesChangeEnd).not.toHaveBeenCalled();
+  });
+
   it('UIC-SPLIT-VIEW-2.6 keeps a collapsed pane with a size usable', async () => {
     const user = userEvent.setup();
     render(
       <SplitView
         panes={[{ id: 'rail', collapsible: true, collapsedSize: 5, minSize: 20 }, { id: 'main' }]}
-        defaultSize={30}
+        defaultSizes={[30, 70]}
       >
         {[<p key="a">Rail</p>, <p key="b">Main</p>]}
       </SplitView>,
@@ -963,12 +1018,13 @@ describe('SplitView panes', () => {
       }),
     );
     const [first, second] = screen.getAllByRole('separator');
-    act(() => requireDefined(handleRef.current).collapse(1));
+    act(() => requireDefined(handleRef.current).collapse('b'));
     expect(document.getElementById('b')).toHaveAttribute('data-collapsed', 'true');
     expect(onSizesChangeEnd).toHaveBeenLastCalledWith([20, 0, 80]);
-    act(() => requireDefined(handleRef.current).collapse(0));
+    act(() => requireDefined(handleRef.current).collapse('a'));
+    act(() => requireDefined(handleRef.current).collapse('missing'));
     expect(onSizesChangeEnd).toHaveBeenCalledTimes(1);
-    act(() => requireDefined(handleRef.current).expand(1));
+    act(() => requireDefined(handleRef.current).expand('b'));
     expect(onSizesChangeEnd).toHaveBeenLastCalledWith([20, 30, 50]);
     act(() => requireDefined(handleRef.current).resize([50, 25, 25]));
     expect(first).toHaveAttribute('aria-valuenow', '50');
@@ -984,12 +1040,12 @@ describe('ResizeHandle', () => {
     'aria-label': 'Resize details',
   };
 
-  it('UIC-SPLIT-VIEW-3.4 publishes the handle size, md by default, and the split passes separatorSize on', () => {
+  it('UIC-SPLIT-VIEW-3.4 publishes the handle size, md by default, and the split passes its size on', () => {
     const { rerender } = render(<ResizeHandle orientation="vertical" {...handleProps} />);
     expect(screen.getByRole('separator')).toHaveAttribute('data-size', 'md');
     rerender(<ResizeHandle orientation="vertical" size="xs" {...handleProps} />);
     expect(screen.getByRole('separator')).toHaveAttribute('data-size', 'xs');
-    rerender(resizable({ separatorSize: 'lg' }));
+    rerender(resizable({ size: 'lg' }));
     const separator = screen.getByRole('separator');
     expect(separator).toHaveAttribute('data-size', 'lg');
     expect(separator).toHaveAttribute('aria-valuenow', '30');
@@ -1090,7 +1146,7 @@ describe('ResizeHandle', () => {
   });
 
   it('UIC-SPLIT-VIEW-3.1 is a focusable separator across the split reporting its rounded value and bounds', () => {
-    const { container, rerender } = render(resizable({ defaultSize: 33.4 }));
+    const { container, rerender } = render(resizable({ defaultSizes: [33.4, 66.6] }));
     const separator = screen.getByRole('separator');
     expect(separator).toHaveAttribute('tabindex', '0');
     expect(separator).toHaveAttribute('aria-orientation', 'vertical');
@@ -1108,13 +1164,13 @@ describe('ResizeHandle', () => {
 
   it('UIC-SPLIT-VIEW-3.2 steps 5 % with arrows, 1 % with Shift and jumps with Home and End', async () => {
     const user = userEvent.setup();
-    const onSizeChange = vi.fn();
-    render(resizable({ onSizeChange }));
+    const onSizesChange = vi.fn();
+    render(resizable({ onSizesChange }));
     const separator = screen.getByRole('separator');
     separator.focus();
     await user.keyboard('{ArrowRight}');
     expect(separator).toHaveAttribute('aria-valuenow', '35');
-    expect(onSizeChange).toHaveBeenLastCalledWith(35);
+    expect(onSizesChange).toHaveBeenLastCalledWith([35, 65]);
     await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
     expect(separator).toHaveAttribute('aria-valuenow', '34');
     await user.keyboard('{ArrowUp}{ArrowDown}{Enter}');
@@ -1182,9 +1238,9 @@ describe('ResizeHandle', () => {
 
   it('UIC-SPLIT-VIEW-3.3 drags with pointer capture, shields the viewport, ends on release and abandons on cancel', async () => {
     const user = userEvent.setup();
-    const onSizeChange = vi.fn();
-    const onSizeChangeEnd = vi.fn();
-    const { container } = render(resizable({ onSizeChange, onSizeChangeEnd }));
+    const onSizesChange = vi.fn();
+    const onSizesChangeEnd = vi.fn();
+    const { container } = render(resizable({ onSizesChange, onSizesChangeEnd }));
     const { root, handle, capture } = prepareDrag(container);
 
     pointer('pointerDown', handle, { clientX: 100, button: 2 });
@@ -1206,7 +1262,7 @@ describe('ResizeHandle', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '30');
     pointer('pointerMove', handle, { clientX: 300 });
     expect(handle).toHaveAttribute('aria-valuenow', '50');
-    expect(onSizeChange).toHaveBeenLastCalledWith(50);
+    expect(onSizesChange).toHaveBeenLastCalledWith([50, 50]);
     expect(
       requireDefined(container.querySelector<HTMLElement>('[data-pane="first"]')).style.flexBasis,
     ).toBe('50%');
@@ -1219,13 +1275,13 @@ describe('ResizeHandle', () => {
     expect(root).not.toHaveAttribute('data-resizing');
     expect(document.querySelector('.ui-resize-handle__shield')).toBeNull();
     // A cancelled gesture is abandoned: no end, and the split returns to its committed size.
-    expect(onSizeChangeEnd).not.toHaveBeenCalled();
+    expect(onSizesChangeEnd).not.toHaveBeenCalled();
     expect(handle).toHaveAttribute('aria-valuenow', '30');
 
     pointer('pointerDown', handle, { clientX: 800 });
     pointer('pointerUp', handle, { clientX: 700 });
     expect(handle).toHaveAttribute('aria-valuenow', '20');
-    expect(onSizeChangeEnd).toHaveBeenLastCalledWith(20);
+    expect(onSizesChangeEnd).toHaveBeenLastCalledWith([20, 80]);
     expect(document.querySelector('.ui-resize-handle__shield')).toBeNull();
 
     pointer('pointerDown', handle, { clientX: 700 });
