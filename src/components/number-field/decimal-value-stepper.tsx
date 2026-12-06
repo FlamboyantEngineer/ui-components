@@ -2,7 +2,7 @@
 
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import type { HookProps } from '../../core/hooks.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { Button as AriaButton } from '../../primitives/index.js';
 
 interface DecimalValueStepperProps {
@@ -28,7 +28,7 @@ export function DecimalValueStepper({
   isDisabled,
   onStep,
 }: DecimalValueStepperProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const id = `${controlId}-${direction === 1 ? 'increment' : 'decrement'}`;
   return (
     <AriaButton

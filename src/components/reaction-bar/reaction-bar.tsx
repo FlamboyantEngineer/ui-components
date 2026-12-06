@@ -5,7 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { EmojiGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
@@ -94,7 +94,7 @@ function readEmojiName(emoji: string, customEmoji: EmojiPickerProps['customEmoji
 
 /** Names one emoji's reactions by the emoji, the count and who reacted. */
 function useReactionLabel(customEmoji: EmojiPickerProps['customEmoji'], maxNames: number) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (reaction: CountedReaction) =>
     strings.reactionLabel(
       readEmojiName(reaction.emoji, customEmoji),
@@ -169,7 +169,7 @@ interface ReactionSummaryProps extends PickerProps {
  * reader's reaction with it; without `onToggle` it only names the reactions.
  */
 function ReactionSummary({ reactions, maxNames, onToggle, ...picker }: ReactionSummaryProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const labelOf = useReactionLabel(picker.customEmoji, maxNames);
   const total = reactions.reduce((sum, reaction) => sum + reaction.count, 0);
@@ -235,7 +235,7 @@ export function ReactionBar({
   className,
   ...rest
 }: ReactionBarProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const chips = reactions.flatMap((reaction) => {
     const count = normalizeCount(reaction.count ?? reaction.people?.length) ?? 0;
     return count > 0 ? [{ ...reaction, count }] : [];

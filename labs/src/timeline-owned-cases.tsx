@@ -86,7 +86,7 @@ export function ControlledExpansion() {
           aria-label="View"
           size="sm"
           sizing="content"
-          options={Object.entries(views).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(views).map(([value, label]) => ({ id: value, label }))}
           value={view}
           onChange={(value) => {
             if (isView(value)) setView(value);
@@ -145,7 +145,7 @@ export function RowHeightAndSelection() {
           aria-label="Row height"
           size="sm"
           sizing="content"
-          options={Object.entries(heights).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(heights).map(([value, label]) => ({ id: value, label }))}
           value={height}
           onChange={(value) => {
             if (isHeightChoice(value)) setHeight(value);
@@ -155,7 +155,7 @@ export function RowHeightAndSelection() {
           aria-label="Selection"
           size="sm"
           sizing="content"
-          options={Object.entries(modes).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(modes).map(([value, label]) => ({ id: value, label }))}
           value={mode}
           onChange={(value) => {
             if (!isMode(value)) return;

@@ -96,33 +96,32 @@ describe('PeoplePicker', () => {
         description="Who answers for it"
         errorMessage="Choose an owner"
         placeholder="Search people"
-        isInvalid
         isRequired
         size="lg"
         className="caller"
-        id="owner"
         loadItems={async () => []}
       />,
     );
     const root = container.querySelector('.ui-people-picker');
-    expect(root).toHaveClass('ui-combobox', 'ui-people-picker', 'caller');
-    expect(input()).toHaveAttribute('id', 'owner');
-    expect(root).toHaveAttribute('data-size', 'lg');
-    expect(root).toHaveAttribute('data-invalid', 'true');
-    expect(input()).toHaveAccessibleName('Owner');
+    expect(root).toHaveClass('ui-field', 'ui-combobox-field', 'ui-people-picker', 'caller');
+    expect(root?.querySelector('.ui-combobox')).toHaveAttribute('data-size', 'lg');
+    expect(input()).toHaveAccessibleName(expect.stringContaining('Owner'));
     expect(input()).toHaveAttribute('placeholder', 'Search people');
-    expect(input()).toBeRequired();
-    expect(container.querySelector('.ui-combobox__description')).toHaveTextContent(
-      'Who answers for it',
-    );
-    expect(container.querySelector('.ui-combobox__error')).toHaveTextContent('Choose an owner');
+    expect(input()).toHaveAttribute('aria-required', 'true');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
+    expect(input()).toHaveAccessibleDescription(expect.stringContaining('Who answers for it'));
+    expect(input()).toHaveAccessibleDescription(expect.stringContaining('Choose an owner'));
     expectHooksMatchSpec(container, 'PEOPLE-PICKER');
   });
 
   it('UIC-PEOPLE-PICKER-1.1 hands disabled and read-only states to the combobox', () => {
-    const { rerender } = render(<PeoplePicker aria-label="Owner" isDisabled loadItems={vi.fn()} />);
+    const { rerender } = render(
+      <PeoplePicker labelLayout="control-only" label="Owner" isDisabled loadItems={vi.fn()} />,
+    );
     expect(input()).toBeDisabled();
-    rerender(<PeoplePicker aria-label="Owner" isReadOnly loadItems={vi.fn()} />);
+    rerender(
+      <PeoplePicker labelLayout="control-only" label="Owner" isReadOnly loadItems={vi.fn()} />,
+    );
     expect(input()).toHaveAttribute('readonly');
   });
 
@@ -131,7 +130,8 @@ describe('PeoplePicker', () => {
     render(
       <form aria-label="Task">
         <PeoplePicker
-          aria-label="Owner"
+          labelLayout="control-only"
+          label="Owner"
           name="owner"
           defaultValue="ada"
           knownPeople={directory}
@@ -152,7 +152,8 @@ describe('PeoplePicker', () => {
     const onOpenChange = vi.fn();
     render(
       <PeoplePicker
-        aria-label="Owner"
+        labelLayout="control-only"
+        label="Owner"
         currentUser={me}
         isOpen={false}
         onOpenChange={onOpenChange}
@@ -184,7 +185,7 @@ describe('PeoplePicker', () => {
     expect(row?.querySelector('.ui-avatar')).toHaveAttribute('aria-hidden', 'true');
     expectHooksMatchSpec(document.body, 'PEOPLE-PICKER', { slots: ['person'] });
     await user.click(option);
-    expect(onChange).toHaveBeenLastCalledWith('ada', { reason: 'select' });
+    expect(onChange).toHaveBeenLastCalledWith('ada');
     expect(input()).toHaveValue('Ada Moreno');
   });
 
@@ -207,7 +208,7 @@ describe('PeoplePicker', () => {
     await user.click(design);
     await setText(user, 'ben');
     await user.click(await screen.findByRole('option', { name: /Ben Okafor/ }));
-    expect(onChange).toHaveBeenLastCalledWith(['design', 'ben'], { reason: 'select' });
+    expect(onChange).toHaveBeenLastCalledWith(['design', 'ben']);
     await user.keyboard('{Escape}');
     const chips = screen.getByRole('grid', { name: 'Reviewers selected values' });
     const group = within(chips).getByRole('row', { name: 'Design team' });
@@ -287,7 +288,7 @@ describe('PeoplePicker', () => {
     expect(screen.getByRole('option', { name: /Sam Rivera \(you\)/ })).toBeInTheDocument();
     await setText(user, '');
     await user.click(await screen.findByRole('option', { name: /Sam Rivera/ }));
-    expect(onChange).toHaveBeenLastCalledWith('me', { reason: 'select' });
+    expect(onChange).toHaveBeenLastCalledWith('me');
   });
 
   it('UIC-PEOPLE-PICKER-3.5 names known people of a saved value and lists them before a search', async () => {
@@ -392,7 +393,7 @@ describe('PeoplePicker', () => {
       expect(option).not.toHaveAttribute('aria-disabled');
       expect(option).not.toHaveTextContent('Revoked');
       await user.click(option);
-      expect(onChange).toHaveBeenLastCalledWith('a', { reason: 'select' });
+      expect(onChange).toHaveBeenLastCalledWith('a');
       expect(input()).toHaveValue('New Alex');
     });
 

@@ -161,8 +161,8 @@ function Delivery() {
           aria-label="Delivery window"
           defaultValue="morning"
           options={[
-            { value: 'morning', label: 'Morning' },
-            { value: 'evening', label: 'Evening' },
+            { id: 'morning', label: 'Morning' },
+            { id: 'evening', label: 'Evening' },
           ]}
         />
         <Switch>Leave at the door</Switch>
@@ -199,7 +199,7 @@ function ConfirmedReset() {
         <NumberField label="Jars" name="jars" defaultValue={12} data-lab-field="jars" />
         <SearchField label="Label" name="label" defaultValue="Cumin" data-lab-field="label" />
         <Combobox
-          label="Spice"
+          aria-label="Spice"
           name="spice"
           defaultItems={spices}
           defaultValue="cumin"
@@ -291,7 +291,7 @@ function OverlaysInForm() {
       <TextField label="Heading" name="heading" isRequired />
       <DialogTrigger>
         <Button>Rename</Button>
-        <Dialog isDismissable={false} title="Rename">
+        <Dialog isOutsideDismissDisabled title="Rename">
           <Form
             aria-label="Rename"
             validationBehavior="aria"

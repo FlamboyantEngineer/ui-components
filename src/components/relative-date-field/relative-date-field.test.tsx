@@ -13,7 +13,11 @@ import { RelativeDateField } from './relative-date-field.js';
 const getNow = () => new Date(2026, 4, 23, 10, 30, 0);
 
 function renderInLocale(element: ReactElement) {
-  return render(<UiProvider locale="en-US">{element}</UiProvider>);
+  return render(
+    <UiProvider locale="en-US" getNow={getNow}>
+      {element}
+    </UiProvider>,
+  );
 }
 
 function root(container: HTMLElement) {
@@ -28,7 +32,7 @@ function ControlledDue() {
   const [due, setDue] = useState<string | null>('2026-05-24');
   return (
     <form aria-label="Plan">
-      <RelativeDateField label="Due" name="due" value={due} getNow={getNow} />
+      <RelativeDateField label="Due" name="due" value={due} />
       <button type="button" onClick={() => setDue('2026-06-01')}>
         Move
       </button>
@@ -40,14 +44,14 @@ describe('RelativeDateField', () => {
   it.each(['isReadOnly', 'isDisabled'] as const)(
     'UIC-RELATIVE-DATE-FIELD-1.4 keeps an explicitly open list closed while %s',
     (lock) => {
-      render(<RelativeDateField label="Due" getNow={getNow} isOpen {...{ [lock]: true }} />);
+      render(<RelativeDateField label="Due" isOpen {...{ [lock]: true }} />);
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     },
   );
 
   it('UIC-RELATIVE-DATE-FIELD-1.1 reads the value relative to now and previews the absolute date', () => {
     const { container } = renderInLocale(
-      <RelativeDateField id="due" label="Due" defaultValue="2026-05-24" getNow={getNow} />,
+      <RelativeDateField id="due" label="Due" defaultValue="2026-05-24" />,
     );
     const field = root(container);
     expect(field).toHaveClass('ui-field', 'ui-relative-date-field');
@@ -68,8 +72,9 @@ describe('RelativeDateField', () => {
   it('UIC-RELATIVE-DATE-FIELD-1.2 refreshes its words and presets as time passes', async () => {
     vi.useFakeTimers({ now: new Date('2026-04-20T23:59:00Z') });
     try {
-      const { container, unmount } = renderInLocale(
-        <>
+      // The real clock under fake timers, not the suite's fixed one.
+      const { container, unmount } = render(
+        <UiProvider locale="en-US">
           <RelativeDateField
             label="Due"
             timeZone="UTC"
@@ -82,7 +87,7 @@ describe('RelativeDateField', () => {
             timeZone="UTC"
             defaultValue="2026-04-20T23:58:00Z"
           />
-        </>,
+        </UiProvider>,
       );
       expect(screen.getByRole('button', { name: /Due$/ })).toHaveTextContent('Today');
       expect(screen.getByRole('button', { name: /Call$/ })).toHaveTextContent('1 minute ago');
@@ -104,7 +109,7 @@ describe('RelativeDateField', () => {
 
   it('UIC-RELATIVE-DATE-FIELD-1.2 shows the placeholder for no value or one that is not a date', () => {
     const { container, rerender } = renderInLocale(
-      <RelativeDateField label="Due" getNow={getNow} placeholder="No date" />,
+      <RelativeDateField label="Due" placeholder="No date" />,
     );
     const value = () => container.querySelector('.ui-relative-date-field__value');
     expect(value()).toHaveAttribute('data-placeholder', 'true');
@@ -112,14 +117,14 @@ describe('RelativeDateField', () => {
     expect(container.querySelector('time')).toBeNull();
     expect(root(container)).not.toHaveAttribute('data-relation');
     rerender(
-      <UiProvider locale="en-US">
-        <RelativeDateField label="Due" getNow={getNow} value="next-ish" />
+      <UiProvider locale="en-US" getNow={getNow}>
+        <RelativeDateField label="Due" value="next-ish" />
       </UiProvider>,
     );
     expect(value()).toHaveTextContent('Select an option');
     rerender(
-      <UiProvider locale="en-US">
-        <RelativeDateField label="Due" getNow={getNow} mode="date-time" value="2026-05-23T10:25" />
+      <UiProvider locale="en-US" getNow={getNow}>
+        <RelativeDateField label="Due" mode="date-time" value="2026-05-23T10:25" />
       </UiProvider>,
     );
     expect(value()).toHaveTextContent('5 minutes ago');
@@ -130,14 +135,7 @@ describe('RelativeDateField', () => {
   it('UIC-RELATIVE-DATE-FIELD-1.3 lists presets and commits the date each stands for', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    renderInLocale(
-      <RelativeDateField
-        label="Due"
-        defaultValue="2026-04-20"
-        getNow={getNow}
-        onCommit={onCommit}
-      />,
-    );
+    renderInLocale(<RelativeDateField label="Due" defaultValue="2026-04-20" onCommit={onCommit} />);
     await user.click(screen.getByRole('button', { name: /Due$/ }));
     const listbox = screen.getByRole('listbox');
     const popover = htmlElement(listbox.closest('.ui-relative-date-field__popover'));
@@ -164,14 +162,7 @@ describe('RelativeDateField', () => {
   it('UIC-RELATIVE-DATE-FIELD-1.3 commits nothing from the closed trigger', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    renderInLocale(
-      <RelativeDateField
-        label="Due"
-        getNow={getNow}
-        defaultValue="2026-05-30"
-        onCommit={onCommit}
-      />,
-    );
+    renderInLocale(<RelativeDateField label="Due" defaultValue="2026-05-30" onCommit={onCommit} />);
     const trigger = screen.getByRole('button', { name: /Due$/ });
     trigger.focus();
     await user.keyboard('{ArrowRight}{ArrowLeft}{ArrowRight}t');
@@ -195,7 +186,6 @@ describe('RelativeDateField', () => {
           { amount: 3, unit: 'day' },
           { amount: 2, unit: 'month' },
         ]}
-        getNow={getNow}
         onCommit={onCommit}
       />,
     );
@@ -211,7 +201,7 @@ describe('RelativeDateField', () => {
   it('UIC-RELATIVE-DATE-FIELD-1.4 keeps read-only fields closed, disables disabled ones and validates', async () => {
     const user = userEvent.setup();
     const { container, unmount } = renderInLocale(
-      <RelativeDateField label="Due" defaultValue="2026-05-24" getNow={getNow} isReadOnly />,
+      <RelativeDateField label="Due" defaultValue="2026-05-24" isReadOnly />,
     );
     const trigger = screen.getByRole('button', { name: 'Tomorrow Due' });
     expect(trigger).toBeEnabled();
@@ -222,14 +212,12 @@ describe('RelativeDateField', () => {
     expect(container.querySelector('time')).not.toBeNull();
     unmount();
     const { container: disabled, unmount: unmountDisabled } = renderInLocale(
-      <RelativeDateField label="Due" defaultValue="2026-05-24" getNow={getNow} isDisabled />,
+      <RelativeDateField label="Due" defaultValue="2026-05-24" isDisabled />,
     );
     expect(screen.getByRole('button', { name: 'Tomorrow Due' })).toBeDisabled();
     expect(disabled.querySelector('time')).not.toBeNull();
     unmountDisabled();
-    const { container: required } = renderInLocale(
-      <RelativeDateField label="Due" getNow={getNow} isRequired />,
-    );
+    const { container: required } = renderInLocale(<RelativeDateField label="Due" isRequired />);
     expect(root(required)).toHaveAttribute('data-validation', 'invalid');
     expect(required.querySelector('.ui-relative-date-field__select')).toHaveAttribute(
       'data-invalid',
@@ -244,7 +232,6 @@ describe('RelativeDateField', () => {
       <RelativeDateField
         label="Due"
         defaultValue="2026-05-24"
-        getNow={getNow}
         isReadOnly
         onOpenChange={onOpenChange}
       />,
@@ -262,7 +249,6 @@ describe('RelativeDateField', () => {
         showRestoreButton
         label="Due"
         committedValue="2026-05-23"
-        getNow={getNow}
         onCommit={onCommit}
       />,
     );
@@ -284,7 +270,6 @@ describe('RelativeDateField', () => {
         id="due"
         className="caller"
         data-testid="probe"
-        getNow={getNow}
         defaultOpen
         onOpenChange={onOpenChange}
       />,
@@ -310,7 +295,6 @@ describe('RelativeDateField', () => {
           startName="trip-start"
           endName="trip-end"
           defaultValue={{ start: '2026-04-20', end: '2026-04-22' }}
-          getNow={getNow}
         />
         <button type="submit">Save</button>
       </Form>,
@@ -325,8 +309,8 @@ describe('RelativeDateField', () => {
       const user = userEvent.setup();
       renderInLocale(
         <form aria-label="Plan">
-          <RelativeDateField label="Due" name="due" defaultValue="2026-05-24" getNow={getNow} />
-          <RelativeDateField label="Start" defaultValue="2026-05-20" getNow={getNow} />
+          <RelativeDateField label="Due" name="due" defaultValue="2026-05-24" />
+          <RelativeDateField label="Start" defaultValue="2026-05-20" />
           <button type="reset">Reset</button>
         </form>,
       );
@@ -361,7 +345,6 @@ describe('RelativeDateField', () => {
               name="call"
               mode="date-time"
               defaultValue="2026-05-24T09:15"
-              getNow={getNow}
             />
             <RelativeDateField
               label="Trip"
@@ -369,7 +352,6 @@ describe('RelativeDateField', () => {
               endName="trip-end"
               mode="date-range"
               defaultValue={{ start: '2026-05-20', end: '2026-05-27' }}
-              getNow={getNow}
             />
           </form>
           <form aria-label="Typed plan">
@@ -396,22 +378,10 @@ describe('RelativeDateField', () => {
     it('submits a read-only field and leaves out a disabled one, or one in a disabled fieldset', () => {
       renderInLocale(
         <form aria-label="Plan">
-          <RelativeDateField
-            label="Due"
-            name="due"
-            defaultValue="2026-05-24"
-            isReadOnly
-            getNow={getNow}
-          />
-          <RelativeDateField
-            label="Start"
-            name="start"
-            defaultValue="2026-05-20"
-            isDisabled
-            getNow={getNow}
-          />
+          <RelativeDateField label="Due" name="due" defaultValue="2026-05-24" isReadOnly />
+          <RelativeDateField label="Start" name="start" defaultValue="2026-05-20" isDisabled />
           <fieldset disabled>
-            <RelativeDateField label="End" name="end" defaultValue="2026-05-30" getNow={getNow} />
+            <RelativeDateField label="End" name="end" defaultValue="2026-05-30" />
           </fieldset>
         </form>,
       );

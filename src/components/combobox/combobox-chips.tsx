@@ -1,17 +1,10 @@
 'use client';
 
-import {
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type RefObject, useContext, useLayoutEffect, useState } from 'react';
 import { DataSlotNames } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ComboBoxStateContext } from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
@@ -64,8 +57,6 @@ function useChosenOptions(
 }
 
 interface ChipsLabelOptions {
-  /** The combobox's label. */
-  label: ReactNode;
   /** The combobox's own naming. */
   aria: AriaLabellingProps;
   /** The combobox shows chips; otherwise nothing is read. */
@@ -75,30 +66,25 @@ interface ChipsLabelOptions {
 }
 
 /**
- * The text naming a multiple combobox, which names its chips, and the ref for its label element:
- * a text `label` or `aria-label` as given, else the text of the label element or of the elements
- * `aria-labelledby` names, read once they render, so a label drawn as markup or named elsewhere
- * still names the chips.
+ * The text naming a multiple combobox, which names its chips: `aria-label` as given, else the text
+ * of the elements `aria-labelledby` names, read once they render, so a label drawn as markup or
+ * named elsewhere (a field's label) still names the chips.
  */
-export function useChipsLabel({ label, aria, isEnabled, inputRef }: ChipsLabelOptions) {
-  const given = typeof label === 'string' ? label : aria['aria-label'];
+export function useChipsLabel({ aria, isEnabled, inputRef }: ChipsLabelOptions) {
+  const given = aria['aria-label'];
   const labelledBy = aria['aria-labelledby'];
-  const labelRef = useRef<HTMLLabelElement>(null);
   const [read, setRead] = useState('');
   useLayoutEffect(() => {
-    if (!isEnabled || given !== undefined) return;
-    const element = labelRef.current;
-    const sources = labelledBy
-      ? labelledBy.split(/\s+/).map((id) => getElementByIdFrom(element ?? inputRef.current, id))
-      : [element];
+    if (!isEnabled || given !== undefined || !labelledBy) return;
+    const sources = labelledBy.split(/\s+/).map((id) => getElementByIdFrom(inputRef.current, id));
     setRead(
       sources
         .map((source) => source?.textContent?.trim() ?? '')
         .filter(Boolean)
         .join(' '),
     );
-  }, [isEnabled, given, label, labelledBy, inputRef]);
-  return { text: given ?? read, labelRef };
+  }, [isEnabled, given, labelledBy, inputRef]);
+  return given ?? read;
 }
 
 /** The chips are named as shadcn/ui's (UIC-COMBOBOX-3.8). */
@@ -113,7 +99,7 @@ const chipSlotNames = {
  */
 export function ComboboxChips({ label, options, known, size, isEditable }: ComboboxChipsProps) {
   const state = useContext(ComboBoxStateContext);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const chosen = useChosenOptions(options, known);
   const runMarked = useMarkedAction();
   if (!state || chosen.length === 0) return null;

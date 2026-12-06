@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { flattenChildren } from '../../utils/flatten-children.js';
 import { containsComposed, getComposedActiveElement, isFocused } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
@@ -158,7 +158,7 @@ export function DockPanelSeparator({
   resetKey,
   onResizingChange,
 }: DockPanelSeparatorProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <ResizeHandle
       className={hooks.slotClass('handle')}
@@ -277,7 +277,7 @@ function DockPanelDrawer({ position, entry, state, holderRef }: DockPanelDrawerP
   return (
     <Drawer
       className={hooks.slotClass('drawer')}
-      position={position}
+      side={position}
       title={entry.launcher.label}
       showCloseButton
       isOpen={state.isOpen}

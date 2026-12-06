@@ -20,7 +20,7 @@ test.describe('People Picker lab', () => {
     );
     await expect(matrixCell(page, 'state=disabled size=md').getByRole('combobox')).toBeDisabled();
     await expect(
-      matrixCell(page, 'state=invalid size=md').locator('.ui-combobox__error'),
+      matrixCell(page, 'state=invalid size=md').locator('.ui-field__message'),
     ).toHaveText('Choose someone on the team');
     await lab.expectAccessible();
   });

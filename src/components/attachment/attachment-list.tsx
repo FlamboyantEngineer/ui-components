@@ -4,7 +4,7 @@ import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { type FocusTarget, isFocusLost, resolveFocusTarget } from '../../utils/focus-target.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { focusWithRetry } from '../../utils/use-focus-request.js';
@@ -125,7 +125,7 @@ export function AttachmentList({
   id,
   ...rest
 }: AttachmentListProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const removal = useRemovalFocus(attachments, finalFocus);
   const [stored, setViewer] = useState<ViewerState | null>(null);
   const listRef = useRef<HTMLUListElement>(null);

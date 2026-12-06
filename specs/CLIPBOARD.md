@@ -41,14 +41,14 @@ Verification: `src/utils/clipboard.test.ts`
 
 ### UIC-CLIPBOARD-1.6 - Entry
 
-`copyText` and `copyRichText`, with their option and result types, shall be exported from the `./core` entry as well as from the package root, so a library that copies with them imports them without the root entry.
+`copyText` and `copyRichText`, with their option and result types, shall be exported from the `./utils` entry, the one home of the library's utilities, as well as from the package root, so a library that copies with them imports them without the root entry.
 
 Implementation: `src/core/index.ts`
 Verification: `src/utils/clipboard.test.ts`
 
 ### UIC-CLIPBOARD-1.7 - Images
 
-`copyImage(image, options)` shall write one image through `ClipboardItem`, typed as the blob's type even when it came from another window, or `image/png` while the image is a promise, and resolve true once the write succeeds. With `size`, the same item also holds an HTML `<img>` of the image (a `data:` URL) shown at that size in CSS pixels, with `alt` as its text alternative and `attributes` as more attributes (lowercase names only), so editors that paste HTML show a high-density image at its intended size; browsers re-encode a copied PNG and drop any density it records. It builds the clipboard item at once around a pending image, so a browser that takes only writes started during the user's press takes an image still being drawn. It resolves false without the asynchronous Clipboard API or `ClipboardItem`, once `signal` is aborted, when an image or HTML representation fails or when the write is refused; the selection fallback cannot copy images. It takes `owner` as UIC-CLIPBOARD-1.5 describes and is exported from `./core` and the package root.
+`copyImage(image, options)` shall write one image through `ClipboardItem`, typed as the blob's type even when it came from another window, or `image/png` while the image is a promise, and resolve true once the write succeeds. With `size`, the same item also holds an HTML `<img>` of the image (a `data:` URL) shown at that size in CSS pixels, with `alt` as its text alternative and `attributes` as more attributes (lowercase names only), so editors that paste HTML show a high-density image at its intended size; browsers re-encode a copied PNG and drop any density it records. It builds the clipboard item at once around a pending image, so a browser that takes only writes started during the user's press takes an image still being drawn. It resolves false without the asynchronous Clipboard API or `ClipboardItem`, once `signal` is aborted, when an image or HTML representation fails or when the write is refused; the selection fallback cannot copy images. It takes `owner` as UIC-CLIPBOARD-1.5 describes and is exported from `./utils` and the package root.
 
 Implementation: `src/utils/clipboard.ts`, `src/core/index.ts`
 Verification: `src/utils/clipboard.test.ts`

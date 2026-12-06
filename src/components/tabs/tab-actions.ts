@@ -59,7 +59,7 @@ export interface TabsShared {
 
 /** What a list lets its tabs do, for the tabs inside it. */
 export interface TabActions {
-  onRemove: ((keys: Set<Key>) => void) | undefined;
+  onRemove: ((key: Key) => void) | undefined;
   /** The keyboard chords every tab of the list announces in `aria-keyshortcuts`. */
   keyShortcuts: string | undefined;
   rename: TabRename | null;

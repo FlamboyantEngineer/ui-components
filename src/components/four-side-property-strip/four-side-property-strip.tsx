@@ -4,7 +4,7 @@ import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { LinkGlyph } from '../../core/glyphs.js';
 import { createHooks, dataAttributes, mergeClassNames } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Button } from '../button/button.js';
 import {
@@ -234,7 +234,7 @@ function LinkBrackets({
   linked: readonly string[];
   onLinkedChange: (linked: readonly string[]) => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const toggle = (group: LinkGroup, isLinked: boolean) => {
     const rest = linked.filter((axis) => !group.axes.some((each) => each === axis));
     const next = isLinked ? [...rest, ...group.axes] : rest;
@@ -278,7 +278,7 @@ export function FourSidePropertyStrip<T = string>(props: FourSidePropertyStripPr
     errors,
     ...rest
   } = row;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [values, setValues] = useControllableState<FourSideValues<string, T>>(
     value,
     defaultValue ?? {},

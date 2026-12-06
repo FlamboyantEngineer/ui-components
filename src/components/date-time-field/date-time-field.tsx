@@ -1,10 +1,13 @@
 'use client';
 
+import { useCallback, useMemo, useRef } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   Field,
   type FieldInputProps,
@@ -17,7 +20,7 @@ import type {
   DateTimeFieldCalendarPaging,
   DateTimeFieldVisibleMonths,
 } from './calendar-grid.js';
-import { createDateUnavailableCheck } from './date-states.js';
+import { createDateUnavailableCheck, useUnavailableValueCheck } from './date-states.js';
 import type { DateTimeFieldPreset } from './date-time-calendar.js';
 import { dateTimeFieldHooks as hooks } from './date-time-field-hooks.js';
 import { DateFormInputs, toEndpointErrorSources } from './date-time-form.js';
@@ -28,6 +31,7 @@ import {
   TimeControl,
 } from './date-time-pickers.js';
 import {
+  type DateBounds,
   type DateFieldValue,
   type DateRangeValue,
   type DateTimeFieldGranularity,
@@ -37,7 +41,6 @@ import {
   findBoundIssue,
   formatDateValue,
   isReadableValue,
-  isUnavailableValue,
   normalizeDateValue,
   toSingleMode,
 } from './date-values.js';
@@ -63,6 +66,9 @@ export interface DateTimeFieldDateState {
   isTaken?: boolean | undefined;
 }
 
+/** Whether a date and time is written as a wall clock (`floating`) or in a time zone (`zoned`). */
+export type DateTimeFieldValueKind = 'floating' | 'zoned';
+
 export interface DateTimeFieldProps<M extends DateTimeFieldMode = 'date'>
   extends FieldInputProps<DateTimeFieldValue<M>>, OpenStateProps {
   /** `date` (the default), `time`, `date-time`, `date-range` or `date-time-range`. */
@@ -73,8 +79,16 @@ export interface DateTimeFieldProps<M extends DateTimeFieldMode = 'date'>
   maxValue?: string | undefined;
   /** The smallest part of a time the segments edit. Defaults to `minute`. */
   granularity?: DateTimeFieldGranularity | undefined;
-  /** An IANA time zone: the date-time modes edit zoned values in it instead of floating ones. */
+  /**
+   * The IANA time zone the field reads the clock (Today, Now) and offset or zoned texts in, and,
+   * with `valueKind="zoned"`, writes its values in. Defaults to the provider's.
+   */
   timeZone?: string | undefined;
+  /**
+   * Whether the date-time modes write `floating` values (`YYYY-MM-DDTHH:mm`, the default) or
+   * `zoned` ones in `timeZone` (`…+09:00[Asia/Tokyo]`). Date and time modes are always floating.
+   */
+  valueKind?: DateTimeFieldValueKind | undefined;
   /** Shows the hours of a day in a 12 or 24 hour cycle, whatever the locale's. */
   hourCycle?: 12 | 24 | undefined;
   /** Leaves the time zone segment out of a zoned value. */
@@ -127,11 +141,12 @@ function useDateCheck(
   mode: DateTimeFieldMode,
   options: DateValueOptions,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
+  const isUnavailable = useUnavailableValueCheck(props, mode, options);
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
-      return { severity: 'error', message: strings.dateUnreadable };
+      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
     }
     const issue = findBoundIssue(value, mode, { ...props, ...options });
     if (issue) {
@@ -142,15 +157,39 @@ function useDateCheck(
       });
       const message =
         issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-      return { severity: 'error', message };
+      const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
+      return { severity: 'error', message, validity };
     }
-    const isDateUnavailable = createDateUnavailableCheck(props);
-    const { rangeAvailability } = props;
-    if (isUnavailableValue(value, mode, { ...options, isDateUnavailable, rangeAvailability })) {
-      return { severity: 'error', message: strings.dateUnavailable };
+    if (isUnavailable(value)) {
+      return { severity: 'error', message: strings.dateUnavailable, validity: 'customError' };
     }
     return null;
   };
+}
+
+/**
+ * Commits the value when the field would take it: not while a segment group is typed in part (its
+ * draft issue), nor while the value is unreadable, out of bounds or on an unavailable date. A typed
+ * value waits for this until Enter or leaving the field. `state` is the field's state as the pickers
+ * take it, noting the draft they report.
+ */
+function useTypedCommit<T>(state: FieldState<T>, check: (value: T) => FieldIssue | null) {
+  const hasDraft = useRef(false);
+  const { setDraftIssue } = state;
+  const reportDraft = useCallback(
+    (issue: FieldIssue | null) => {
+      hasDraft.current = issue !== null;
+      setDraftIssue(issue);
+    },
+    [setDraftIssue],
+  );
+  const latest = useLatest({ state, check });
+  const finish = useCallback(() => {
+    const current = latest.current;
+    if (hasDraft.current || current.check(current.state.value)) return;
+    current.state.commit();
+  }, [latest]);
+  return { state: { ...state, setDraftIssue: reportDraft }, finish };
 }
 
 function toSettings(
@@ -180,6 +219,25 @@ function toSettings(
 }
 
 /**
+ * The bounds read by their meaning for the mode (`readDateBounds`): a day bounds a date and time
+ * from its start to its end, and a date and time bounds a date by its day. Times stay as given.
+ */
+function useBounds({ minValue, maxValue }: DateBounds, mode: DateTimeFieldMode): DateBounds {
+  const single = toSingleMode(mode);
+  return useMemo(
+    () =>
+      single === 'time'
+        ? { minValue, maxValue }
+        : readDateBounds(
+            { minValue, maxValue },
+            single === 'date' ? 'day' : 'date-time',
+            'DateTimeField',
+          ),
+    [single, minValue, maxValue],
+  );
+}
+
+/**
  * A field for a date, a time of day, a date and time, or a range of dates or of dates and times
  * (React Aria `DatePicker`, `TimeField` and `DateRangePicker`), with the field base's label,
  * validation, dirty state, restore, undo and menu. A value outside `minValue` and `maxValue`, or on
@@ -187,17 +245,19 @@ function toSettings(
  */
 export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateTimeFieldProps<M>) {
   const { locale } = useLocale();
-  const strings = useUiStrings();
+  const strings = useStrings();
   const all = props as AnyDateTimeFieldProps;
   const mode: DateTimeFieldMode = props.mode ?? 'date';
-  // Offset and zoned texts read in the provider's hydration-stable zone, so the server and the
-  // first client render agree; the browser's zone applies once the clock may be read.
+  // Offset and zoned texts read in the field's zone, else the provider's hydration-stable one, so
+  // the server and the first client render agree; the browser's applies once the clock is readable.
+  const zone = useTimeZone(all.timeZone);
   const options = {
-    timeZone: all.timeZone,
-    localZone: useTimeZone(),
+    timeZone: all.valueKind === 'zoned' ? zone : undefined,
+    localZone: zone,
     granularity: all.granularity,
   };
-  const check = useDateCheck(all, mode, options);
+  const bounds = useBounds(all, mode);
+  const check = useDateCheck({ ...all, ...bounds }, mode, options);
   const empty = null as DateTimeFieldValue<M>;
   const { state, field } = useFieldControl<DateTimeFieldValue<M>, DateTimeFieldProps<M>>(props, {
     initialValue: empty,
@@ -217,17 +277,28 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
       : null;
   const Control = controls[mode];
   const normalize = (value: DateFieldValue) => normalizeDateValue(value, mode, options);
-  const pick = (picked: DateFieldValue) => {
-    const value = normalize(picked);
+  const entry = useTypedCommit(state, check);
+  const setNormalized = (next: DateFieldValue) => {
+    const value = normalize(next);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- normalizing for `mode` returns the value shape that mode M gives
     state.setValue(value as DateTimeFieldValue<M>);
-    if (!check(value)) state.commit();
+    return value;
+  };
+  const type = (typed: DateFieldValue) => {
+    setNormalized(typed);
+  };
+  const pick = (picked: DateFieldValue) => {
+    if (!check(setNormalized(picked))) state.commit();
   };
   return (
     <Field
       {...field}
       {...hooks.root({ className: field.className, props: field, data: { mode } })}
       state={state}
+      onLeave={() => {
+        entry.finish();
+        props.onLeave?.();
+      }}
     >
       {(control) => (
         <>
@@ -236,9 +307,9 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             defaultOpen={props.defaultOpen}
             onOpenChange={props.onOpenChange}
             control={control}
-            state={state}
+            state={entry.state}
             mode={mode}
-            bounds={props}
+            bounds={bounds}
             settings={toSettings(
               all,
               { ...options, isPickable: (value) => !check(normalize(value)) },
@@ -246,6 +317,8 @@ export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateT
             )}
             previous={previous}
             onPick={pick}
+            onType={type}
+            onFinish={entry.finish}
           />
           <DateFormInputs value={state.value} names={props} isDisabled={state.isDisabled} />
         </>

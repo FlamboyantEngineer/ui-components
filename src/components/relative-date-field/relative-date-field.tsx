@@ -3,9 +3,10 @@
 import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useClockTick } from '../../core/clock-tick.js';
 import type { OpenStateProps } from '../../core/events.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useLocale } from '../../primitives/index.js';
+import { readDateBounds } from '../../utils/date-bounds.js';
 import { formatStableTime, untilMidnight } from '../../utils/relative-time.js';
 import {
   DateFormInputs,
@@ -72,11 +73,10 @@ export interface RelativeDateFieldProps<K extends RelativeDateFieldMode = 'date'
         RelativeDatePreset | RelativeDateComputedPreset<NonNullable<RelativeDateFieldValue<K>>>
       )[]
     | undefined;
-  /** The clock presets and relative text count from. Defaults to the provider's, else the current time. */
-  getNow?: (() => Date) | undefined;
   /**
-   * The IANA time zone days are read in, such as `Europe/Paris`, as in `DateTimeField`. Defaults to
-   * the provider's, else the browser's.
+   * The IANA time zone the field reads the clock in, such as `Europe/Paris`: where today and now
+   * fall. Values stay floating dates. Defaults to the provider's, else the browser's. Presets and
+   * the relative text count from the provider's clock (`UiProvider` `getNow`).
    */
   timeZone?: string | undefined;
   /** Values this many days away or more read as absolute dates. Defaults to 7. */
@@ -182,18 +182,19 @@ function isPickableValue(
  * reason or the bound in the message.
  */
 function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   return (value: RelativeDateValue | null): FieldIssue | null => {
     if (value !== null && !isReadableRelativeValue(value, kind)) {
-      return { severity: 'error', message: strings.dateUnreadable };
+      return { severity: 'error', message: strings.dateUnreadable, validity: 'badInput' };
     }
     const issue = findRelativeBoundIssue(value, bounds);
     if (!issue) return null;
     const limit = formatDay(issue.limit, locale) ?? issue.limit;
     const message =
       issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit);
-    return { severity: 'error', message };
+    const validity = issue.bound === 'min' ? 'rangeUnderflow' : 'rangeOverflow';
+    return { severity: 'error', message, validity };
   };
 }
 
@@ -202,7 +203,7 @@ function useValueCheck(kind: RelativeDateFieldMode, bounds: ZonedBounds) {
  * `<time>` element per end.
  */
 function Preview({ value, absolute }: { value: RelativeDateValue; absolute: string }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   if (typeof value === 'string') {
     return (
@@ -259,11 +260,11 @@ function usePick<K extends RelativeDateFieldMode>(
 export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   props: RelativeDateFieldProps<K>,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const kind: RelativeDateFieldMode = props.mode ?? 'date';
   const timeZone = useTimeZone(props.timeZone);
-  const bounds = { minValue: props.minValue, maxValue: props.maxValue, timeZone };
+  const bounds = { ...readDateBounds(props, 'day', 'RelativeDateField'), timeZone };
   const check = useValueCheck(kind, bounds);
   const { state, field } = useFieldControl<RelativeDateFieldValue<K>, RelativeDateFieldProps<K>>(
     props,
@@ -274,8 +275,8 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
       errorSources: toEndpointErrorSources(props),
     },
   );
-  const getNow = useGetNow(props.getNow);
-  const now = useNow(props.getNow);
+  const getNow = useGetNow();
+  const now = useNow();
   const presets = (props.presets ??
     (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
   // Presets resolve against the clock read when one is picked; before then they are all enabled.

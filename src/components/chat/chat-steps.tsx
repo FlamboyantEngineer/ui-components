@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { ActivityDisclosure, type ActivityExpansionProps } from './activity-disclosure.js';
 import { toWholeSeconds } from './chat-activity.js';
 import { type ChatToolCallKind, toolCallKindGlyphs } from './chat-tool-call.js';
@@ -45,7 +45,7 @@ export function ChatSteps({
   className,
   ...rest
 }: ChatStepsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const label = isRunning
     ? title || strings.chatStepsRunning
     : strings.chatStepsComplete(

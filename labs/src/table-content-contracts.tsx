@@ -17,7 +17,7 @@ const scales = new Map<string, CSSProperties>([
  * under an ancestor scale or zoom.
  */
 export function ContentWidths() {
-  const [scale, setScale] = useState('none');
+  const [scale, setScale] = useState<'half' | 'none' | 'double' | 'zoom'>('none');
   const [long, setLong] = useState(false);
   const [wideHeader, setWideHeader] = useState(false);
   const [mounted, setMounted] = useState(true);
@@ -47,13 +47,13 @@ export function ContentWidths() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'half', label: 'Scale 0.5' },
-          { value: 'none', label: 'Scale 1' },
-          { value: 'double', label: 'Scale 2' },
-          { value: 'zoom', label: 'Zoom 1.5' },
+          { id: 'half', label: 'Scale 0.5' },
+          { id: 'none', label: 'Scale 1' },
+          { id: 'double', label: 'Scale 2' },
+          { id: 'zoom', label: 'Zoom 1.5' },
         ]}
         value={scale}
-        onChange={(value) => setScale(String(value))}
+        onChange={(value) => setScale(value ?? 'none')}
       />
       <div style={{ height: virtualized ? 240 : undefined, ...scales.get(scale) }}>
         {mounted ? (
@@ -132,7 +132,7 @@ const fluidRows = [
  * layout in the middle of a resize cancels it.
  */
 export function FluidColumns() {
-  const [layout, setLayout] = useState('first');
+  const [layout, setLayout] = useState<'first' | 'second'>('first');
   return (
     <div data-lab="fluid-columns" style={{ display: 'grid', gap: 8 }}>
       <SegmentedChoice
@@ -140,11 +140,11 @@ export function FluidColumns() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'first', label: 'Layout A' },
-          { value: 'second', label: 'Layout B' },
+          { id: 'first', label: 'Layout A' },
+          { id: 'second', label: 'Layout B' },
         ]}
         value={layout}
-        onChange={(value) => setLayout(String(value))}
+        onChange={(value) => setLayout(value ?? 'first')}
       />
       <div style={{ height: 220 }}>
         <SplitView

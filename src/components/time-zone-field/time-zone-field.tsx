@@ -4,7 +4,7 @@ import { type RefObject, startTransition, useEffect, useMemo, useRef, useState }
 import { useNow } from '../../core/clock.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import type { FieldStateOptions } from '../field/field.js';
@@ -19,7 +19,6 @@ import {
   listPlatformZones,
   sortZones,
   type TimeZoneEntry,
-  warmZoneFormats,
 } from './time-zones.js';
 
 const timeZoneFieldHooks = createHooks('time-zone-field', []);
@@ -65,8 +64,22 @@ function toOption(entry: TimeZoneEntry): SelectFieldOption {
 }
 
 /**
- * The options: until the list first opens only the chosen zone, by its identifier alone, so a
- * field that stays closed describes no zone; then every offered zone, described at the reference
+ * The zones a closed field may show on its trigger: its value, default and committed value, each
+ * once and only when the platform reads it as a zone. Restore and undo reach no other value
+ * before the list first opens.
+ */
+function toClosedZones({ value, defaultValue, committedValue }: TimeZoneFieldProps): string[] {
+  const ids = new Set<string>();
+  for (const id of [value, defaultValue, committedValue]) {
+    if (typeof id === 'string' && isTimeZone(id)) ids.add(id);
+  }
+  return [...ids];
+}
+
+/**
+ * The options: until the list first opens only the zones the trigger may show (the value, the
+ * default and the committed value), by their identifiers alone, so a field that stays closed
+ * describes no zone; then every offered zone, described at the reference
  * instant (read to the quarter hour, which every offset change falls on) and in offset order. The
  * offered zones are described once for the list, and a change of the chosen zone describes that
  * zone alone.
@@ -78,26 +91,25 @@ function useZoneOptions(props: TimeZoneFieldProps, isOpened: boolean): SelectFie
   const instant =
     at !== undefined && Number.isFinite(at) ? Math.floor(at / quarterHour) * quarterHour : null;
   const chosen = props.value ?? props.defaultValue ?? null;
+  const closed = toClosedZones(props).join('\u0000');
   const { zones } = props;
-  // The list's formats are made while the page is idle, so the first open only formats.
-  useEffect(() => warmZoneFormats(zones ?? listPlatformZones(), locale), [zones, locale]);
   const offered = useMemo(() => {
     const ids = isOpened ? (zones ?? listPlatformZones()) : [];
-    return describeZones(ids, locale, instant === null ? null : new Date(instant));
+    return describeZones(ids, { locale, at: instant === null ? null : new Date(instant) });
   }, [isOpened, zones, locale, instant]);
   return useMemo(() => {
     if (!isOpened) {
       // The trigger shows the identifier alone; a value that is no zone shows as itself.
-      return chosen !== null && isTimeZone(chosen)
-        ? [toOption({ ...undescribed, id: chosen })]
-        : [];
+      return closed === ''
+        ? []
+        : closed.split('\u0000').map((id) => toOption({ ...undescribed, id }));
     }
     const isOffered = chosen === null || offered.some((entry) => entry.id === chosen);
     const extra = isOffered
       ? []
-      : describeZones([chosen], locale, instant === null ? null : new Date(instant));
+      : describeZones([chosen], { locale, at: instant === null ? null : new Date(instant) });
     return sortZones([...offered, ...extra]).map(toOption);
-  }, [isOpened, offered, chosen, locale, instant]);
+  }, [isOpened, offered, chosen, closed, locale, instant]);
 }
 
 /**
@@ -138,7 +150,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   // The list is built in a transition when the trigger is pointed at or focused, ahead of the open.
   usePrepareOnIntent(triggerRef, isOpened, setOpened);
   const options = useZoneOptions(props, isOpened || props.isOpen === true);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { validate } = props;
   // Every option's id is a string, so the select's keys are the zone identifiers.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every option id is a string zone name, so the select's props fit

@@ -18,7 +18,7 @@ import {
   ThumbsUpGlyph,
 } from '../../core/glyphs.js';
 import type { BaseProps, Key, Selection } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import type { IconSource } from '../icon/icon.js';
@@ -84,7 +84,7 @@ function CommandMenu({
   anchor: RefObject<HTMLElement | null>;
   icons: ChatMessageMenuIcons | undefined;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const icon = (action: ChatMessageMenuAction) =>
     resolveActionIcon(icons, action, commandGlyphs[action]);
   const { commands, rating } = state;
@@ -151,7 +151,7 @@ function CommandMenu({
  * from the menu are placed against the message.
  */
 export function ChatMessageActionsMenu(props: ChatMessageActionsMenuProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [commands, { children, 'aria-label': ariaLabel, menuIcons, ...rest }] =
     splitCommands(props);
   const state = useMessageCommands(commands);

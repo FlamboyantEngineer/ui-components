@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { DateFieldStateContext, TimeFieldStateContext } from '../../primitives/index.js';
 import { useNativeReset } from '../../utils/use-native-reset.js';
 import type { FieldState } from '../field/field.js';
@@ -156,7 +156,7 @@ export function DateDraftScope({
   children: ReactNode;
 }) {
   const register = useGroupReset(root);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [fills, setFills] = useState<Readonly<Record<string, DraftFill>>>({});
   const report = useCallback<ReportFill>((slot, fill) => {
     setFills((previous) => (previous[slot] === fill ? previous : { ...previous, [slot]: fill }));
@@ -169,7 +169,11 @@ export function DateDraftScope({
   const incomplete = isIncomplete(Object.values(fills));
   const { setDraftIssue } = state;
   useLayoutEffect(() => {
-    setDraftIssue(incomplete ? { severity: 'error', message: strings.dateIncomplete } : null);
+    setDraftIssue(
+      incomplete
+        ? { severity: 'error', message: strings.dateIncomplete, validity: 'badInput' }
+        : null,
+    );
   }, [incomplete, setDraftIssue, strings.dateIncomplete]);
   return (
     <DraftContext value={report}>

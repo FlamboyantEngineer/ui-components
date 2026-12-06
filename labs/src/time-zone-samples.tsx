@@ -30,8 +30,8 @@ const isZoneLabel = (value: unknown): value is ZoneLabel =>
 
 /** The override's choices: none, inheriting the provider, or one of the sample zones. */
 const overrideOptions = [
-  { value: 'none', label: 'None' },
-  ...zoneLabels.map((label) => ({ value: label, label })),
+  { id: 'none', label: 'None' },
+  ...zoneLabels.map((label) => ({ id: label, label })),
 ];
 
 interface ZoneChoices {
@@ -59,7 +59,7 @@ export function ZoneComparison({ children }: { children: (zones: ZoneChoices) =>
         aria-label="Provider time zone"
         size="sm"
         sizing="content"
-        options={zoneLabels.map((label) => ({ value: label, label }))}
+        options={zoneLabels.map((label) => ({ id: label, label }))}
         value={provider}
         onChange={(value) => {
           if (isZoneLabel(value)) setProvider(value);

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ControlSize } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { SelectionIndicator, ToggleButton, useLocale } from '../../primitives/index.js';
 import { formatCount, normalizeCount } from '../../utils/count.js';
 import { Badge, type BadgeCountVariant } from '../badge/badge.js';
@@ -41,7 +41,7 @@ export function Segment({
   showZero,
   countVariant,
 }: SegmentProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   const showsIconOnly = iconOnly && hasIcon(option.icon);
   const count = resolveSegmentCount(option.count, showZero);
@@ -53,11 +53,11 @@ export function Segment({
     : strings.labelWithCount(option.label, formatCount(count, locale));
   const segment = (
     <ToggleButton
-      id={option.value}
+      id={option.id}
       isDisabled={option.isDisabled}
       excludeFromTabOrder={isOutOfTabOrder}
       aria-label={showsIconOnly ? name : undefined}
-      {...hooks.slot('segment', { value: option.value })}
+      {...hooks.slot('segment', { value: String(option.id) })}
     >
       <SelectionIndicator className={hooks.slotClass('indicator')} />
       {hasIcon(option.icon) ? (

@@ -3,7 +3,6 @@
 import { createContext, memo, type ReactNode, useContext, useEffect, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 
 /** How urgently a screen reader reads an announcement: after what it is reading, or at once. */
@@ -22,19 +21,20 @@ export interface AnnouncerProps extends RefProps<HTMLElement>, BaseProps {
   children?: ReactNode;
 }
 
-const hooks = createHooks('announcer', ['polite', 'assertive']);
+const hooks = createHooks('announcer', ['polite', 'assertive', 'message']);
 
 const AnnounceContext = createContext<Announce | null>(null);
 
 /** Announcements outside an `Announcer` go nowhere, so a component works without one. */
 function announceNowhere() {}
 
-/** The text a region shows next: a repeat gains an invisible mark so the region still changes. */
-function nextText(current: string, text: string): string {
-  return current === text ? `${text}${REANNOUNCE_MARK}` : text;
+/** One announcement standing in its region; the id keys its element. */
+interface Message {
+  id: number;
+  text: string;
 }
 
-type Messages = Record<AnnouncePoliteness, string>;
+type Messages = Record<AnnouncePoliteness, readonly Message[]>;
 
 /**
  * How long an announcement stays in its region, in milliseconds, as React Aria's announcer keeps
@@ -42,29 +42,48 @@ type Messages = Record<AnnouncePoliteness, string>;
  */
 const clearDelay = 7000;
 
-/** Empties the region `politeness` names once its message has stood for `clearDelay`. */
-function useClearAfterDelay(
-  message: string,
-  politeness: AnnouncePoliteness,
-  setMessages: (update: (current: Messages) => Messages) => void,
-) {
-  useEffect(() => {
-    if (message === '') return;
-    const timer = setTimeout(
-      () => setMessages((current) => ({ ...current, [politeness]: '' })),
-      clearDelay,
-    );
-    return () => clearTimeout(timer);
-  }, [message, politeness, setMessages]);
-}
-
-/** An `announce` that writes into the region its politeness names. */
-function createAnnounce(setMessages: (update: (current: Messages) => Messages) => void): Announce {
-  return (text, { politeness = 'polite' } = {}) =>
-    setMessages((current) => ({ ...current, [politeness]: nextText(current[politeness], text) }));
+/**
+ * An `announce` that adds each text as its own message to the region its politeness names, so
+ * several announced in one tick are all read and a repeated text is read again, and removes each
+ * `clearDelay` after it was added.
+ * `dispose` clears the pending removals.
+ */
+function createAnnouncements(setMessages: (update: (current: Messages) => Messages) => void) {
+  let lastId = 0;
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const announce: Announce = (text, { politeness = 'polite' } = {}) => {
+    lastId += 1;
+    const id = lastId;
+    setMessages((current) => ({
+      ...current,
+      [politeness]: [...current[politeness], { id, text }],
+    }));
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      setMessages((current) => ({
+        ...current,
+        [politeness]: current[politeness].filter((message) => message.id !== id),
+      }));
+    }, clearDelay);
+    timers.add(timer);
+  };
+  const dispose = () => {
+    for (const timer of timers) clearTimeout(timer);
+    timers.clear();
+  };
+  return { announce, dispose };
 }
 
 type AnnouncerRegionsProps = Omit<AnnouncerProps, 'children'> & Messages;
+
+/** A region's messages, each its own atomic element so an added one is read whole. */
+function MessageList({ messages }: { messages: readonly Message[] }) {
+  return messages.map((message) => (
+    <div key={message.id} {...hooks.slot('message')} aria-atomic="true">
+      {message.text}
+    </div>
+  ));
+}
 
 /**
  * The two live regions. Memoized, and given the messages and the caller's props one by one, so an
@@ -80,11 +99,11 @@ const AnnouncerRegions = memo(function AnnouncerRegions({
 }: AnnouncerRegionsProps) {
   return (
     <VisuallyHidden ref={ref} id={id} {...hooks.root({ className, props: rest })}>
-      <div {...hooks.slot('polite')} role="status" aria-live="polite" aria-atomic="true">
-        {polite}
+      <div {...hooks.slot('polite')} role="status" aria-live="polite">
+        <MessageList messages={polite} />
       </div>
-      <div {...hooks.slot('assertive')} role="alert" aria-live="assertive" aria-atomic="true">
-        {assertive}
+      <div {...hooks.slot('assertive')} role="alert" aria-live="assertive">
+        <MessageList messages={assertive} />
       </div>
     </VisuallyHidden>
   );
@@ -96,10 +115,9 @@ const AnnouncerRegions = memo(function AnnouncerRegions({
  * and an inner one serves its own part; nothing is shared through a global.
  */
 export function Announcer({ children, ...regions }: AnnouncerProps) {
-  const [messages, setMessages] = useState<Messages>({ polite: '', assertive: '' });
-  const [announce] = useState(() => createAnnounce(setMessages));
-  useClearAfterDelay(messages.polite, 'polite', setMessages);
-  useClearAfterDelay(messages.assertive, 'assertive', setMessages);
+  const [messages, setMessages] = useState<Messages>({ polite: [], assertive: [] });
+  const [{ announce, dispose }] = useState(() => createAnnouncements(setMessages));
+  useEffect(() => dispose, [dispose]);
   return (
     <AnnounceContext value={announce}>
       {children}

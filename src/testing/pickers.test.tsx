@@ -5,7 +5,7 @@ import { Combobox } from '../components/combobox/combobox.js';
 import { DateTimeField } from '../components/date-time-field/date-time-field.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { UiProvider } from '../core/provider.js';
-import { getHookElement, pickComboboxOption, pickDate, selectOption } from './index.js';
+import { chooseComboboxOption, chooseOption, getHookElement, typeDate } from './index.js';
 
 const fruit = [
   { id: 'apple', label: 'Apple' },
@@ -18,9 +18,9 @@ describe('testing pickers', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(<SelectField label="Fruit" options={fruit} onChange={onChange} />);
-    await selectOption(user, getHookElement(container, 'select-field'), 'Pear');
+    await chooseOption(user, getHookElement(container, 'select-field'), 'Pear');
     expect(onChange).toHaveBeenLastCalledWith('pear');
-    await selectOption(user, screen.getByRole('button', { name: 'Pear Fruit' }), /^Plum/);
+    await chooseOption(user, screen.getByRole('button', { name: 'Pear Fruit' }), /^Plum/);
     expect(onChange).toHaveBeenLastCalledWith('plum');
   });
 
@@ -37,7 +37,7 @@ describe('testing pickers', () => {
       <SelectField label="Symbols" options={options} onChange={onChange} />,
     );
     for (const option of options) {
-      await selectOption(user, getHookElement(container, 'select-field'), option.label);
+      await chooseOption(user, getHookElement(container, 'select-field'), option.label);
       expect(onChange).toHaveBeenLastCalledWith(option.id);
     }
   });
@@ -49,8 +49,8 @@ describe('testing pickers', () => {
       <SelectField label="Fruit" selectionMode="multiple" options={fruit} onChange={onChange} />,
     );
     const field = getHookElement(container, 'select-field');
-    await selectOption(user, field, 'Pear');
-    await selectOption(user, field, 'Plum');
+    await chooseOption(user, field, 'Pear');
+    await chooseOption(user, field, 'Plum');
     expect(onChange).toHaveBeenLastCalledWith(['pear', 'plum']);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
@@ -59,9 +59,9 @@ describe('testing pickers', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const { container } = render(
-      <Combobox label="Fruit" defaultItems={fruit} onChange={onChange} />,
+      <Combobox aria-label="Fruit" defaultItems={fruit} onChange={onChange} />,
     );
-    await selectOption(user, getHookElement(container, 'combobox'), 'Plum');
+    await chooseOption(user, getHookElement(container, 'combobox'), 'Plum');
     expect(onChange).toHaveBeenLastCalledWith('plum', { reason: 'select' });
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveValue('Plum');
   });
@@ -70,12 +70,12 @@ describe('testing pickers', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <Combobox label="Fruit" defaultItems={fruit} defaultValue="apple" onChange={onChange} />,
+      <Combobox aria-label="Fruit" defaultItems={fruit} defaultValue="apple" onChange={onChange} />,
     );
     const input = screen.getByRole('combobox', { name: 'Fruit' });
-    await pickComboboxOption(user, input, { text: 'Pl', option: 'Plum' });
+    await chooseComboboxOption(user, input, { text: 'Pl', option: 'Plum' });
     expect(onChange).toHaveBeenLastCalledWith('plum', { reason: 'select' });
-    await pickComboboxOption(user, input, { text: 'Pear' });
+    await chooseComboboxOption(user, input, { text: 'Pear' });
     expect(onChange).toHaveBeenLastCalledWith('pear', { reason: 'select' });
     expect(input).toHaveValue('Pear');
   });
@@ -85,11 +85,17 @@ describe('testing pickers', () => {
     const name = 'Fruit [ripe] {red}';
     const onChange = vi.fn();
     render(
-      <Combobox label="Fruit" defaultItems={[{ id: 'apple', label: name }]} onChange={onChange} />,
+      <Combobox
+        aria-label="Fruit"
+        defaultItems={[{ id: 'apple', label: name }]}
+        onChange={onChange}
+      />,
     );
-    await pickComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), { text: name });
+    await chooseComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), {
+      text: name,
+    });
     expect(onChange).toHaveBeenLastCalledWith('apple', { reason: 'select' });
-    await pickComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), {
+    await chooseComboboxOption(user, screen.getByRole('combobox', { name: 'Fruit' }), {
       text: '',
       option: name,
     });
@@ -104,17 +110,17 @@ describe('testing pickers', () => {
         <DateTimeField label="Due" onCommit={onCommit} />
       </UiProvider>,
     );
-    await pickDate(user, getHookElement(container, 'date-time-field'), '2026-05-14');
+    await typeDate(user, getHookElement(container, 'date-time-field'), '2026-05-14');
     expect(onCommit).toHaveBeenLastCalledWith('2026-05-14');
     rerender(
       <UiProvider locale="en-US">
         <DateTimeField label="Due" onCommit={onCommit} />
       </UiProvider>,
     );
-    await pickDate(user, getHookElement(container, 'date-time-field'), '2027-11-03');
+    await typeDate(user, getHookElement(container, 'date-time-field'), '2027-11-03');
     expect(onCommit).toHaveBeenLastCalledWith('2027-11-03');
     const field = getHookElement(container, 'date-time-field');
-    await pickDate(user, field, '2028-02-29');
+    await typeDate(user, field, '2028-02-29');
     expect(onCommit).toHaveBeenLastCalledWith('2028-02-29');
     onCommit.mockClear();
     for (const invalid of [
@@ -125,7 +131,7 @@ describe('testing pickers', () => {
       '0000-01-01',
       '10000-01-01',
     ]) {
-      await expect(pickDate(user, field, invalid)).rejects.toThrow(
+      await expect(typeDate(user, field, invalid)).rejects.toThrow(
         `${invalid} is not an ISO 8601 date (YYYY-MM-DD).`,
       );
     }

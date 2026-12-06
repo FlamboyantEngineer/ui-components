@@ -85,7 +85,7 @@ function LoadedBar() {
         aria-label="The loader answers"
         size="sm"
         sizing="content"
-        options={answers.map((value) => ({ value, label: value }))}
+        options={answers.map((value) => ({ id: value, label: value }))}
         value={answer}
         onChange={(value) => {
           const match = answers.find((option) => option === value);

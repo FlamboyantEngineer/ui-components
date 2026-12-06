@@ -54,9 +54,12 @@ afterEach(() => vi.useRealTimers());
 describe('Combobox remote search', () => {
   it('UIC-COMBOBOX-5.1 UIC-COMBOBOX-5.6 searches the initially open text after Strict Mode replays effects', async () => {
     const { calls, loadItems } = createDeferredLoader();
-    render(<Combobox label="City" defaultInputValue="par" defaultOpen loadItems={loadItems} />, {
-      reactStrictMode: true,
-    });
+    render(
+      <Combobox aria-label="City" defaultInputValue="par" defaultOpen loadItems={loadItems} />,
+      {
+        reactStrictMode: true,
+      },
+    );
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls.map(({ query, signal }) => [query, signal.aborted])).toEqual([
       ['par', true],
@@ -69,7 +72,7 @@ describe('Combobox remote search', () => {
   it('UIC-COMBOBOX-5.1 aborts a pending search when the reader closes the list and searches again on opening', async () => {
     const user = userEvent.setup();
     const { calls, loadItems } = createDeferredLoader();
-    render(<Combobox label="City" loadItems={loadItems} searchDelay={0} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await setText(user, 'par');
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -93,7 +96,7 @@ describe('Combobox remote search', () => {
     const loadItems = vi.fn<ComboboxLoader>(async (query) => findCities(query));
     render(
       <Combobox
-        label="Cities"
+        aria-label="Cities"
         selectionMode="multiple"
         value={value}
         onChange={onChange}
@@ -114,7 +117,7 @@ describe('Combobox remote search', () => {
     });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const loadItems = vi.fn<ComboboxLoader>(async (query) => findCities(query));
-    render(<Combobox label="City" loadItems={loadItems} searchDelay={50} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={50} />);
     await user.click(input());
     expect(loadItems).not.toHaveBeenCalled();
     await setText(user, 'l');
@@ -136,7 +139,7 @@ describe('Combobox remote search', () => {
   it('UIC-COMBOBOX-5.1 aborts a search a newer one replaces and never shows its results', async () => {
     const user = userEvent.setup();
     const { calls, loadItems } = createDeferredLoader();
-    render(<Combobox label="City" loadItems={loadItems} searchDelay={0} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await setText(user, 'l');
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -156,7 +159,9 @@ describe('Combobox remote search', () => {
       { id: 'recent', label: 'Recently used', options: [{ id: 'cairo', label: 'Cairo' }] },
       { id: 'found', label: 'Search results', options: findCities(query) },
     ]);
-    render(<Combobox label="City" loadItems={loadItems} searchDelay={0} onChange={onChange} />);
+    render(
+      <Combobox aria-label="City" loadItems={loadItems} searchDelay={0} onChange={onChange} />,
+    );
     await user.click(input());
     await setText(user, 'li');
     await waitFor(() => expect(optionLabels()).toEqual(['Cairo', 'Lima', 'Lisbon']));
@@ -174,13 +179,15 @@ describe('Combobox remote search', () => {
     const first = vi.fn<ComboboxLoader>(async () => cities.slice(0, 2));
     const second = vi.fn<ComboboxLoader>(async () => cities.slice(2, 3));
     const { rerender } = render(
-      <Combobox label="City" loadItems={first} minSearchLength={0} searchDelay={5000} />,
+      <Combobox aria-label="City" loadItems={first} minSearchLength={0} searchDelay={5000} />,
     );
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
     expect(first).toHaveBeenCalledWith('', expect.any(AbortSignal));
-    rerender(<Combobox label="City" loadItems={second} minSearchLength={0} searchDelay={5000} />);
+    rerender(
+      <Combobox aria-label="City" loadItems={second} minSearchLength={0} searchDelay={5000} />,
+    );
     await waitFor(() => expect(optionLabels()).toEqual(['Oslo']));
     expect(second).toHaveBeenCalledWith('', expect.any(AbortSignal));
   });
@@ -189,7 +196,7 @@ describe('Combobox remote search', () => {
     const user = userEvent.setup();
     const loadItems = vi.fn<ComboboxLoader>(async (query) => findCities(query));
     const recent = [{ id: 'recent', label: 'Recently used', options: cities.slice(4) }];
-    render(<Combobox label="City" loadItems={loadItems} items={recent} searchDelay={0} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} items={recent} searchDelay={0} />);
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await waitFor(() => expect(optionLabels()).toEqual(['Cairo']));
@@ -207,7 +214,7 @@ describe('Combobox remote search', () => {
     const user = userEvent.setup();
     const { calls, loadItems } = createDeferredLoader();
     const { container } = render(
-      <Combobox label="City" loadItems={loadItems} minSearchLength={2} searchDelay={0} />,
+      <Combobox aria-label="City" loadItems={loadItems} minSearchLength={2} searchDelay={0} />,
     );
     await user.click(input());
     await user.keyboard('{ArrowDown}');
@@ -249,7 +256,7 @@ describe('Combobox remote search', () => {
       });
       return { items: cities.slice(2, 3) };
     });
-    render(<Combobox label="City" loadItems={loadItems} searchDelay={0} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await setText(user, 'a');
     await waitFor(() => expect(optionLabels()).toEqual(['Paris', 'Lima']));
@@ -270,7 +277,7 @@ describe('Combobox remote search', () => {
     const user = userEvent.setup();
     render(
       <Combobox
-        label="City"
+        aria-label="City"
         defaultItems={cities}
         renderEmptyState={() => <em>No city by that name</em>}
       />,

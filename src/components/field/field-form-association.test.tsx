@@ -188,7 +188,7 @@ const controls: Array<[string, ReactNode, string[][]]> = [
     'Combobox',
     <Combobox
       key="p"
-      label="P"
+      aria-label="P"
       name="p"
       form="owner"
       defaultItems={[{ id: 'kiwi', label: 'Kiwi' }]}
@@ -257,7 +257,7 @@ describe('Field form association', () => {
           aria-label="View"
           name="view"
           form="owner"
-          options={[{ value: 'day', label: 'Day' }]}
+          options={[{ id: 'day', label: 'Day' }]}
           defaultValue="day"
         />
         <ExpressionField label="Ratio" name="ratio" form="owner" defaultValue="1" />

@@ -32,7 +32,7 @@ function HostDraft() {
         aria-label="Submit"
         size="sm"
         sizing="content"
-        options={outcomes.map((value) => ({ value, label: value }))}
+        options={outcomes.map((value) => ({ id: value, label: value }))}
         value={outcome}
         onChange={(value) => {
           const match = outcomes.find((option) => option === value);

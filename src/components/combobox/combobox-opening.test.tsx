@@ -10,19 +10,19 @@ describe('Combobox opening', () => {
     (lock) => {
       vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
       const items = [{ id: 'apple', label: 'Apple' }];
-      const { rerender } = render(<Combobox label="Fruit" defaultItems={items} isOpen />);
+      const { rerender } = render(<Combobox aria-label="Fruit" defaultItems={items} isOpen />);
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-      rerender(<Combobox label="Fruit" defaultItems={items} isOpen {...{ [lock]: true }} />);
+      rerender(<Combobox aria-label="Fruit" defaultItems={items} isOpen {...{ [lock]: true }} />);
       act(() => {
         vi.advanceTimersToNextFrame();
       });
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-      rerender(<Combobox label="Fruit" defaultItems={items} isOpen={false} />);
+      rerender(<Combobox aria-label="Fruit" defaultItems={items} isOpen={false} />);
       act(() => {
         vi.advanceTimersToNextFrame();
       });
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-      rerender(<Combobox label="Fruit" defaultItems={items} isOpen />);
+      rerender(<Combobox aria-label="Fruit" defaultItems={items} isOpen />);
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       act(() => {
         vi.advanceTimersToNextFrame();

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
@@ -54,7 +54,7 @@ export function getConflictId(baseId: string, conflict: number): string {
 
 function ConflictBlock(props: ConflictBlockProps) {
   const { block, conflict, total, state, labels, id, isCurrent, onResolve } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const markers: ConflictMarkers = { ours: labels.ours, theirs: labels.theirs };
   const position = conflict + 1;
   const text = getConflictText(block.chunk, state, markers);

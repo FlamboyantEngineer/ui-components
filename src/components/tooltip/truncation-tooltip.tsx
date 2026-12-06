@@ -15,7 +15,7 @@ import { flushSync } from 'react-dom';
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ContainerProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button as AriaButton, useFocusVisible } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isOverflowing } from '../../utils/is-overflowing.js';
@@ -140,7 +140,7 @@ function ExpandControl({
   textId: string;
   onPress: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <AriaButton
       className={hooks.slotClass('toggle')}

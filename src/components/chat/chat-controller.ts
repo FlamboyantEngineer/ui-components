@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useUiClock, useUiStrings } from '../../core/provider.js';
+import { useClock, useStrings } from '../../core/provider.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useStoreValue } from '../../utils/use-store-value.js';
 import type { AttachmentData } from '../attachment/attachment.js';
@@ -181,8 +181,8 @@ function useChatProps(
  * questions, prompt history and uploads. It keeps no backend of its own.
  */
 export function useChatController(options: ChatControllerOptions): ChatController {
-  const strings = useUiStrings();
-  const { getNow } = useUiClock();
+  const strings = useStrings();
+  const { getNow } = useClock();
   const config = useLatest<ChatEngineConfig>({
     ...options,
     failureText: strings.chatReplyFailed,

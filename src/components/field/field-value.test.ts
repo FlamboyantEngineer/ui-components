@@ -2,6 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { createFrameRealm } from '../../../test/frame-realm.js';
 import { isFieldValueEqual, toFieldValueKey } from './field-value.js';
 
+interface Loop {
+  name: string;
+  self?: Loop;
+}
+
+const adder = (offset: number) => (value: number) => value + offset;
+
 describe('field values', () => {
   it('UIC-FIELD-2.3 compares values by structure, ignoring key order and identity', () => {
     expect(isFieldValueEqual({ b: [1, { c: 2 }], a: 'x' }, { a: 'x', b: [1, { c: 2 }] })).toBe(
@@ -11,6 +18,21 @@ describe('field values', () => {
     expect(isFieldValueEqual([1, 2], [2, 1])).toBe(false);
     expect(isFieldValueEqual(new Date(0), new Date(0))).toBe(true);
     expect(isFieldValueEqual(null, undefined)).toBe(false);
+  });
+
+  it('UIC-FIELD-2.3 compares functions by identity and ends on values that hold themselves', () => {
+    expect(isFieldValueEqual(adder(1), adder(2))).toBe(false);
+    const add = adder(1);
+    expect(isFieldValueEqual({ add }, { add })).toBe(true);
+    const loop: Loop = { name: 'a' };
+    loop.self = loop;
+    const list: unknown[] = [1];
+    list.push(list);
+    expect(isFieldValueEqual(loop, loop)).toBe(true);
+    expect(toFieldValueKey(loop)).toBe(toFieldValueKey(loop));
+    expect(isFieldValueEqual({ loop }, { loop: { name: 'a' } })).toBe(false);
+    expect(isFieldValueEqual([list], [list])).toBe(true);
+    expect(() => toFieldValueKey({ inner: { loop, list } })).not.toThrow();
   });
 
   it('UIC-FIELD-2.3 keys invalid dates and big integers, and compares other objects by identity', () => {

@@ -44,7 +44,7 @@ function FieldState() {
         aria-label="Fields"
         size="sm"
         sizing="content"
-        options={fieldModes.map((value) => ({ value, label: value }))}
+        options={fieldModes.map((value) => ({ id: value, label: value }))}
         value={mode}
         onChange={(value) => setMode(fieldModes.find((option) => option === value) ?? 'editable')}
       />

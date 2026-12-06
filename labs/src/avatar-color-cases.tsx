@@ -30,14 +30,14 @@ function StableColors() {
         <SegmentedChoice
           aria-label="Palette size"
           sizing="content"
-          options={counts.map((value) => ({ value, label: value }))}
+          options={counts.map((value) => ({ id: value, label: value }))}
           value={count}
           onChange={(value) => setCount(readChoice(counts, value, '8'))}
         />
         <SegmentedChoice
           aria-label="Color index"
           sizing="content"
-          options={indexes.map((value) => ({ value, label: value }))}
+          options={indexes.map((value) => ({ id: value, label: value }))}
           value={index}
           onChange={(value) => setIndex(readChoice(indexes, value, 'none'))}
         />

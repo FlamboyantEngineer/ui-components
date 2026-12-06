@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useState } from 'react';
 import type {
   ControlSize,
+  Key,
   Orientation,
   SelectionValue,
   ValueSelectionMode,
@@ -14,7 +15,7 @@ import { choiceGroupHooks as hooks } from './choice-group-hooks.js';
 
 export type ChoiceGroupSelectionMode = ValueSelectionMode;
 export type ChoiceGroupValue<M extends ChoiceGroupSelectionMode = 'single'> = SelectionValue<
-  string,
+  Key,
   M
 >;
 
@@ -43,6 +44,8 @@ interface ChoiceSettings {
   isDisabled: boolean;
   isInvalid: boolean;
   isRequired: boolean;
+  /** Each choice's value by its text, which the inputs carry, so a pick reports the value itself. */
+  values: Map<string, Key> | null;
 }
 
 export const ChoiceContext = createContext<ChoiceSettings>({
@@ -52,6 +55,7 @@ export const ChoiceContext = createContext<ChoiceSettings>({
   isDisabled: false,
   isInvalid: false,
   isRequired: false,
+  values: null,
 });
 
 /**
@@ -60,9 +64,9 @@ export const ChoiceContext = createContext<ChoiceSettings>({
  * server), every stored key counts.
  */
 function createChoiceEmptiness(listed: readonly string[] | null) {
-  return (value: string | null | string[]) => {
+  return (value: Key | null | Key[]) => {
     const keys = value === null ? [] : Array.isArray(value) ? value : [value];
-    return listed ? !keys.some((key) => listed.includes(key)) : keys.length === 0;
+    return listed ? !keys.some((key) => listed.includes(String(key))) : keys.length === 0;
   };
 }
 
@@ -84,6 +88,7 @@ export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ChoiceGroupValue<M> is an array when M is 'multiple' and a value or null otherwise.
   const empty = (selectionMode === 'multiple' ? [] : null) as ChoiceGroupValue<M>;
   const [listed, setListed] = useState<readonly string[] | null>(null);
+  const [values] = useState(() => new Map<string, Key>());
   const { state, field, rest } = useFieldControl(props, {
     initialValue: empty,
     emptyValue: empty,
@@ -96,6 +101,7 @@ export function ChoiceGroup<M extends ChoiceGroupSelectionMode = 'single'>(
     isDisabled: state.isDisabled,
     isInvalid: state.validation.status === 'invalid',
     isRequired: state.isRequired,
+    values,
   };
   return (
     <Field

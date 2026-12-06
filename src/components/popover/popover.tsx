@@ -18,7 +18,7 @@ import type {
 import { CloseGlyph } from '../../core/glyphs.js';
 import { dialogTitleLevel, HeadingLevelContext } from '../../core/heading-level.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Dialog,
   DialogTrigger,
@@ -53,7 +53,7 @@ interface PopoverPanelProps
     BaseProps,
     RefProps<HTMLElement>,
     OverlayPositionProps,
-    Omit<OverlayDismissProps, 'isDismissable'>,
+    Omit<OverlayDismissProps, 'isOutsideDismissDisabled'>,
     Pick<OpenStateProps, 'isOpen' | 'onOpenChange'> {
   /** Internal panel composition, preserving a caller DOM id independently of a dialog's id. */
   render?: ((props: JSX.IntrinsicElements['div']) => ReactElement) | undefined;
@@ -84,7 +84,7 @@ export interface PopoverProps
     RefProps<HTMLElement>,
     BaseProps,
     OverlayPositionProps,
-    Omit<OverlayDismissProps, 'isDismissable'>,
+    Omit<OverlayDismissProps, 'isOutsideDismissDisabled'>,
     Pick<OpenStateProps, 'isOpen' | 'onOpenChange'> {
   /** Outside a `PopoverTrigger`, the element it is placed against; inside one, a different anchor. */
   triggerRef?: RefObject<Element | null> | undefined;
@@ -127,7 +127,7 @@ function useTriggerDismissal(
 }
 
 function DefaultPopoverHeader({ title, showCloseButton, onClose }: DefaultPopoverHeaderProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (isEmptyNode(title) && !showCloseButton) return null;
   return (
     <PopoverHeader>
@@ -193,6 +193,7 @@ export function PopoverPanel({
   isOpen,
   onOpenChange,
   render,
+  isEscapeDismissDisabled,
   ...rest
 }: PopoverPanelProps) {
   const zIndex = useLayerZIndex('dropdown');
@@ -217,6 +218,7 @@ export function PopoverPanel({
       <OverlayTriggerStateContext value={guarded}>
         <AriaPopover
           {...rest}
+          isKeyboardDismissDisabled={isEscapeDismissDisabled}
           style={({ placement }) => ({
             ...style,
             zIndex,

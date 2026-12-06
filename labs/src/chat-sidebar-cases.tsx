@@ -29,8 +29,8 @@ import { getLabReference, labRecords } from './reference-samples.js';
 const records = labRecords.slice(0, 3);
 
 const conversations = [
-  { value: 'lab-records-new', label: 'New chat' },
-  { value: 'lab-records-existing', label: 'Existing conversation' },
+  { id: 'lab-records-new', label: 'New chat' },
+  { id: 'lab-records-existing', label: 'Existing conversation' },
 ];
 
 const initialMessages = new Map<string, readonly ChatMessageData[]>([
@@ -97,7 +97,7 @@ function useRecordsHost() {
 function RecordsDemo() {
   const handle = useRef<ChatComposerHandle>(null);
   const host = useRecordsHost();
-  const [conversationId, setConversationId] = useState(conversations[0]?.value ?? '');
+  const [conversationId, setConversationId] = useState(conversations[0]?.id ?? '');
   const [drafts, setDrafts] = useState<Readonly<Record<string, readonly string[]>>>({});
   const [status, setStatus] = useState('');
   const inDraft = drafts[conversationId] ?? [];

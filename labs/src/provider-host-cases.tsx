@@ -5,9 +5,9 @@ import { List, ListRow } from '../../src/components/list-row/index.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import { createJsonCodec } from '../../src/core/index.js';
 import { type UiLinkRenderer, UiProvider, usePersistentState } from '../../src/core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../src/core/storage.js';
+import { createJsonCodec } from '../../src/utils/index.js';
 
 /**
  * A host link renderer, as a router's Link component: it marks the anchors it draws and routes a
@@ -130,7 +130,7 @@ export function PersistenceLifecycle() {
         aria-label="Write delay"
         size="sm"
         sizing="content"
-        options={Object.entries(delays).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(delays).map(([value, label]) => ({ id: value, label }))}
         value={delay}
         onChange={(value) => {
           if (isDelay(value)) setDelay(value);

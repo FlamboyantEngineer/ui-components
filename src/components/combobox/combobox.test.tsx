@@ -42,7 +42,7 @@ describe('Combobox', () => {
     const { container } = render(
       <form>
         <Combobox
-          label="Types"
+          aria-label="Types"
           defaultItems={items}
           defaultValue={1}
           onChange={onChange}
@@ -51,7 +51,7 @@ describe('Combobox', () => {
       </form>,
     );
     expect(input()).toHaveValue('Numeric');
-    await user.click(screen.getByRole('button', { name: 'Show suggestions Types' }));
+    await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
     await user.click(await screen.findByRole('option', { name: 'Textual' }));
     expect(onChange).toHaveBeenLastCalledWith('1', { reason: 'select' });
     expect(input()).toHaveValue('Textual');
@@ -64,7 +64,7 @@ describe('Combobox', () => {
       const loadItems = vi.fn().mockResolvedValue([]);
       render(
         <Combobox
-          label="Types"
+          aria-label="Types"
           defaultItems={fruit}
           loadItems={loadItems}
           defaultInputValue="a"
@@ -79,64 +79,42 @@ describe('Combobox', () => {
     },
   );
 
-  it('UIC-COMBOBOX-1.1 draws a label and description of zero and none for empty content', () => {
+  it('UIC-COMBOBOX-1.1 is named by aria-label or aria-labelledby and draws no label of its own', () => {
     const { container, rerender } = render(
-      <Combobox label={0} description={0} defaultItems={fruit} />,
-    );
-    expect(input()).toHaveAccessibleName('0');
-    expect(input()).toHaveAccessibleDescription('0');
-    expect(container.querySelector('.ui-combobox__label')).toHaveTextContent('0');
-    expect(container.querySelector('.ui-combobox__description')).toHaveTextContent('0');
-    rerender(
-      <Combobox
-        label={
-          <>
-            <strong>Fresh</strong> fruit
-          </>
-        }
-        defaultItems={fruit}
-      />,
+      <>
+        <span id="fruit-name">
+          <strong>Fresh</strong> fruit
+        </span>
+        <Combobox aria-labelledby="fruit-name" defaultItems={fruit} />
+      </>,
     );
     expect(input()).toHaveAccessibleName('Fresh fruit');
-    rerender(
-      <Combobox label={false} description="" aria-label="Caller name" defaultItems={fruit} />,
-    );
+    rerender(<Combobox aria-label="Caller name" aria-describedby="note" defaultItems={fruit} />);
     expect(input()).toHaveAccessibleName('Caller name');
-    expect(container.querySelector('.ui-combobox__label')).toBeNull();
-    expect(container.querySelector('.ui-combobox__description')).toBeNull();
+    expect(input()).toHaveAttribute('aria-describedby', expect.stringContaining('note'));
+    expect(container.querySelector('label')).toBeNull();
   });
 
-  it('UIC-COMBOBOX-1.1 draws the label, field, input, button, description and error', () => {
+  it('UIC-COMBOBOX-1.1 draws the field, input and button, and marks an invalid input', () => {
     const { container, rerender } = render(
-      <Combobox
-        label="Fruit"
-        description="Pick one or type your own"
-        errorMessage="Choose a fruit"
-        isInvalid
-        defaultItems={fruit}
-        variant="search"
-      />,
+      <Combobox aria-label="Fruit" isInvalid defaultItems={fruit} variant="search" />,
     );
     expect(input()).toHaveAccessibleName('Fruit');
+    expect(input()).toHaveAttribute('aria-invalid', 'true');
     expect(input()).toHaveClass('ui-combobox__input');
     expect(input().closest('.ui-combobox__field')).toHaveAttribute('role', 'group');
     expect(screen.getByRole('button', { name: /Show suggestions/ })).toHaveClass(
       'ui-combobox__button',
-    );
-    expect(input()).toHaveAccessibleDescription(expect.stringContaining('Choose a fruit'));
-    expect(container.querySelector('.ui-combobox__description')).toHaveTextContent(
-      'Pick one or type your own',
     );
     expect(container.querySelector('.ui-combobox__search-icon')).toHaveAttribute(
       'aria-hidden',
       'true',
     );
     expectHooksMatchSpec(container, 'COMBOBOX', {
-      slots: ['label', 'field', 'search-icon', 'input', 'button', 'description', 'error'],
+      slots: ['field', 'search-icon', 'input', 'button'],
     });
     rerender(<Combobox aria-label="Fruit" defaultItems={fruit} />);
-    expect(input()).toHaveAccessibleName('Fruit');
-    expect(container.querySelector('.ui-combobox__label')).toBeNull();
+    expect(input()).not.toHaveAttribute('aria-invalid');
     expect(container.querySelector('.ui-combobox__search-icon')).toBeNull();
   });
 
@@ -273,7 +251,7 @@ describe('Combobox', () => {
       const { container } = render(
         <form>
           <Combobox
-            label="Fruit"
+            aria-label="Fruit"
             defaultItems={fruit}
             allowsCustomValue
             name="fruit"
@@ -292,7 +270,7 @@ describe('Combobox', () => {
     const field = (value: string, inputValue: string) => (
       <form>
         <Combobox
-          label="Fruit"
+          aria-label="Fruit"
           defaultItems={fruit}
           allowsCustomValue
           value={value}
@@ -326,7 +304,7 @@ describe('Combobox', () => {
     const { container } = render(
       <form>
         <Combobox
-          label="Kind"
+          aria-label="Kind"
           defaultItems={items}
           allowsCustomValue
           defaultInputValue="Quince"
@@ -336,7 +314,7 @@ describe('Combobox', () => {
       </form>,
     );
     expect(input()).toHaveValue('Quince');
-    await user.click(screen.getByRole('button', { name: 'Show suggestions Kind' }));
+    await user.click(screen.getByRole('button', { name: 'Show suggestions' }));
     await user.click(await screen.findByRole('option', { name: 'Textual' }));
     expect(onChange).toHaveBeenLastCalledWith('1', { reason: 'select' });
     expect(input()).toHaveValue('Textual');
@@ -373,7 +351,7 @@ describe('Combobox', () => {
     const onPress = vi.fn();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         defaultItems={fruit}
         listHeader={
           <button type="button" onClick={onPress}>
@@ -404,7 +382,7 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         defaultItems={fruit}
         listHeader={<TextField label="Starts with" size="sm" />}
       />,
@@ -427,7 +405,7 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         defaultItems={fruit}
         listHeader={
           <>
@@ -465,7 +443,7 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         defaultItems={fruit}
         listHeader={
           <input
@@ -498,7 +476,7 @@ describe('Combobox', () => {
     const user = userEvent.setup();
     render(
       <Combobox
-        label="Fruit"
+        aria-label="Fruit"
         defaultItems={fruit}
         listHeader={
           <>
@@ -583,7 +561,7 @@ describe('Combobox', () => {
     const field = (cancels: boolean) => (
       <ResetForm cancels={cancels}>
         <Combobox
-          label="Fruit"
+          aria-label="Fruit"
           name="fruit"
           defaultItems={fruit}
           defaultValue="apple"

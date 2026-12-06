@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   ColorArea,
   ColorSlider,
@@ -105,7 +105,7 @@ export function ColorFieldPanel({
   hueControl,
   onHexIssue,
 }: ColorFieldPanelProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       <PopoverPanel

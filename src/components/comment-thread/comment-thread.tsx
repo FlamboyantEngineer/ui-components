@@ -3,7 +3,7 @@
 import { isValidElement, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { flattenChildren } from '../../utils/flatten-children.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
@@ -137,7 +137,7 @@ function CommentList({
   /** Where the opening comment hands its menu to the header, with `firstInMenu`. */
   firstMenu: FirstCommentMenuStore | null;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [isExpanded, setIsExpanded] = useState(false);
   const revealedRef = useRef<HTMLLIElement>(null);
   const highlightedRef = useRef<HTMLLIElement>(null);
@@ -224,7 +224,7 @@ function ThreadComposer({
   isFirst: boolean;
   isHidden: boolean;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const content =
     composer ??
     (onReply ? (
@@ -336,7 +336,7 @@ export function CommentThread({
   className,
   ...rest
 }: CommentThreadProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const threadContext = useThreadContext(isReadOnly, rest.mentions, confirmsDelete);
   const { resolved, isPending, toggle } = useResolvedState({
     isResolved,

@@ -2,7 +2,13 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TimeZoneField } from './time-zone-field.js';
-import { describeZones, isTimeZone, readOffset, sortZones } from './time-zones.js';
+import {
+  type DateFormatMaker,
+  describeZones,
+  isTimeZone,
+  readOffset,
+  sortZones,
+} from './time-zones.js';
 
 const zones = ['Asia/Kathmandu', 'America/New_York', 'UTC', 'Asia/Kolkata', 'Australia/Lord_Howe'];
 const july = new Date('2026-07-01T12:00:00Z');
@@ -16,7 +22,7 @@ const optionLabels = () =>
 
 describe('describeZones', () => {
   it('UIC-TIME-ZONE-FIELD-1.2 reads offsets at the reference instant, half and quarter hours included', () => {
-    const summer = sortZones(describeZones(zones, 'en-US', july));
+    const summer = sortZones(describeZones(zones, { locale: 'en-US', at: july }));
     expect(summer.map(({ id, offset }) => [id, offset])).toEqual([
       ['America/New_York', -240],
       ['UTC', 0],
@@ -27,20 +33,60 @@ describe('describeZones', () => {
     expect(
       summer.map((entry) => entry.offsetText).filter((text) => text !== summer[1]?.offsetText),
     ).toEqual(['GMT-04:00', 'GMT+05:30', 'GMT+05:45', 'GMT+10:30']);
-    const winter = describeZones(zones, 'en-US', january);
+    const winter = describeZones(zones, { locale: 'en-US', at: january });
     expect(winter.find((entry) => entry.id === 'America/New_York')?.offset).toBe(-300);
     expect(winter.find((entry) => entry.id === 'Australia/Lord_Howe')?.offset).toBe(660);
   });
 
   it('UIC-TIME-ZONE-FIELD-1.3 leaves out unreadable zones and offsets without a reference', () => {
-    const entries = describeZones(['Mars/Base', 'Asia/Kolkata', 'Asia/Kolkata'], 'en-US', null);
+    const entries = describeZones(['Mars/Base', 'Asia/Kolkata', 'Asia/Kolkata'], {
+      locale: 'en-US',
+      at: null,
+    });
     expect(entries).toEqual([
       { id: 'Asia/Kolkata', offset: null, offsetText: '', name: 'India Standard Time' },
     ]);
   });
 });
 
+/** Counts the date formats a describing makes, which are the platform's own. */
+function countingMaker() {
+  const made = { count: 0 };
+  const make: DateFormatMaker = (locale, options) => {
+    made.count += 1;
+    return new Intl.DateTimeFormat(locale, options);
+  };
+  return { made, make };
+}
+
+describe('describeZones keeps strings, not formats', () => {
+  it('UIC-TIME-ZONE-FIELD-1.2 makes two formats a zone once per locale and instant, and keeps none', () => {
+    const { made, make } = countingMaker();
+    const at = new Date('2026-03-02T09:15:00Z');
+    const first = describeZones(zones, { locale: 'de', at, make });
+    expect(made.count).toBe(zones.length * 2);
+    // The strings are kept: the same locale and instant make no format.
+    expect(describeZones(zones, { locale: 'de', at, make })).toEqual(first);
+    expect(made.count).toBe(zones.length * 2);
+    // Two other instants push the first out; describing it again makes its formats again, so
+    // no format was kept between the calls.
+    describeZones(zones, { locale: 'de', at: july, make });
+    describeZones(zones, { locale: 'de', at: january, make });
+    made.count = 0;
+    expect(describeZones(zones, { locale: 'de', at, make })).toEqual(first);
+    expect(made.count).toBe(zones.length * 2);
+  });
+});
+
 describe('TimeZoneField', () => {
+  it('UIC-TIME-ZONE-FIELD-1.2 shows a committed zone by its readable identifier before the list opens', () => {
+    const { unmount } = render(<TimeZoneField label="Zone" committedValue="America/New_York" />);
+    expect(trigger()).toHaveTextContent('America/New York');
+    unmount();
+    render(<TimeZoneField label="Zone" value="Asia/Kolkata" committedValue="America/New_York" />);
+    expect(trigger()).toHaveTextContent('Asia/Kolkata');
+  });
+
   it('UIC-TIME-ZONE-FIELD-1.1 UIC-TIME-ZONE-FIELD-1.2 lists zones by offset and finds them by id, name or offset', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -155,12 +201,15 @@ describe('TimeZoneField', () => {
 
   it('UIC-TIME-ZONE-FIELD-1.2 builds the list when the pointer or focus reaches the trigger', async () => {
     const user = userEvent.setup();
+    // Instants no other test describes, so no kept strings stand in for formatting.
+    const may = new Date('2026-05-05T05:05:00Z');
+    const november = new Date('2026-11-05T05:05:00Z');
     const formatted = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
     try {
       render(
         <>
-          <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="UTC" />
-          <TimeZoneField label="Other zone" zones={zones} referenceDate={january} value="UTC" />
+          <TimeZoneField label="Zone" zones={zones} referenceDate={may} value="UTC" />
+          <TimeZoneField label="Other zone" zones={zones} referenceDate={november} value="UTC" />
         </>,
       );
       expect(formatted).not.toHaveBeenCalled();
@@ -207,7 +256,7 @@ describe('time zone checks', () => {
 
   it('UIC-TIME-ZONE-FIELD-1.2 reads offsets in locales that write minus signs or other digits', () => {
     for (const locale of ['fr', 'ar-EG', 'fa', 'bn']) {
-      const entries = sortZones(describeZones(zones, locale, january));
+      const entries = sortZones(describeZones(zones, { locale, at: january }));
       expect(entries.map(({ id, offset }) => [id, offset])).toEqual([
         ['America/New_York', -300],
         ['UTC', 0],

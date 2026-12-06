@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Group, Input } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { containsFocus } from '../../utils/focus-target.js';
@@ -35,7 +35,7 @@ interface PinCodeShape {
 
 /** How the cells look and what they take. */
 interface PinCellOptions extends PinCodeShape {
-  mask: boolean;
+  isConcealed: boolean;
   placeholder: string | undefined;
   /** The first cell's autocomplete hint; the others never autocomplete. */
   autoComplete: string;
@@ -201,7 +201,7 @@ const codeTyping = { spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off
  */
 export function PinInputCells({ control, state, cells, name, onComplete }: PinInputCellsProps) {
   const { length, type } = cells;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [slots] = useState<CellSlots>(() => createSlotRegistry());
   const firstRef = useMemo(
     () => mergeRefs(control.ref, slots.refAt('cell', 0)),
@@ -244,7 +244,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
             {...hooks.slot('cell', { filled: index < value.length, selected: whole.isSelected })}
             ref={index === 0 ? firstRef : slots.refAt('cell', index)}
             id={index === 0 ? control.id : undefined}
-            type={cells.mask ? 'password' : 'text'}
+            type={cells.isConcealed ? 'password' : 'text'}
             inputMode={type === 'numeric' ? 'numeric' : 'text'}
             autoComplete={index === 0 ? cells.autoComplete : 'off'}
             aria-label={strings.characterPosition(index + 1, length)}

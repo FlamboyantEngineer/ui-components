@@ -20,7 +20,7 @@ import {
   EditGlyph,
 } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
@@ -64,7 +64,7 @@ interface TabMenuOptions {
   rename: TabRename | null;
   reorder: TabReorder | null;
   onDuplicate: ((key: Key) => void) | undefined;
-  onRemove: ((keys: Set<Key>) => void) | undefined;
+  onRemove: ((key: Key) => void) | undefined;
   getMenuItems: TabMenuItems | undefined;
   menuIcons: TabMenuIcons | undefined;
 }
@@ -97,7 +97,7 @@ function findMoveDirections(reorder: TabReorder): [MoveDirection, MoveDirection]
  * list and enabled.
  */
 function useStandardEntries(options: TabMenuOptions) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const latestRef = useLatest(options);
   const { rename, reorder, onDuplicate, onRemove } = options;
   return useCallback(
@@ -150,7 +150,7 @@ function useStandardEntries(options: TabMenuOptions) {
               label: strings.delete,
               icon: icon('delete', DeleteGlyph),
               tone: 'danger',
-              onAction: act((current) => current.onRemove?.(new Set([key]))),
+              onAction: act((current) => current.onRemove?.(key)),
             },
           ]
         : [];

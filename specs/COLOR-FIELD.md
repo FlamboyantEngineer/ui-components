@@ -39,6 +39,13 @@ Verification: `src/components/color-field/color-field.test.tsx`
 Implementation: `src/components/color-field/color-field-panel.tsx`, `src/components/color-field/color-field.tsx`, `src/primitives/colors.ts`, `labs/reference/color-field.css`
 Verification: `src/components/color-field/color-field-panel.test.tsx`, `e2e/color-field.spec.ts`
 
+### UIC-COLOR-FIELD-1.6 - Open state
+
+`isOpen`, `defaultOpen` and `onOpenChange` (`OpenStateProps`) shall let an owner open and close the picker and learn of each request; closing commits the picked color as a press outside does (UIC-COLOR-FIELD-2.1). A read-only or disabled field draws the picker closed whatever `isOpen` says and never asks to open it; a picker open when the field locks closes through `onOpenChange(false)` and stays closed when the field unlocks.
+
+Implementation: `src/components/color-field/color-field.tsx`, `src/utils/use-locked-open-state.ts`
+Verification: `src/components/color-field/color-field.test.tsx`
+
 ## UIC-COLOR-FIELD-2 - Value
 
 ### UIC-COLOR-FIELD-2.1 - Picking and committing
@@ -133,7 +140,7 @@ Verification: `src/components/color-field/color-field-entry.test.tsx`, `src/comp
 
 ### UIC-COLOR-FIELD-4.4 - Unreadable drafts
 
-While the typed text of UIC-COLOR-FIELD-4.3 is no color, the field shall report a draft issue (UIC-FIELD-3.11) with the provider's `colorUnreadable` string, and while it is empty in a required field, the `valueRequired` string; the issue ends when the text is corrected, applied or put back.
+While the typed text of UIC-COLOR-FIELD-4.3 is no color, the field shall report a draft issue (UIC-FIELD-3.11) with the provider's `colorUnreadable` string, and while it is empty in a required field, the `valueRequired` string; the issue ends when the text is corrected, applied or put back. An unreadable color, typed or given, carries the validity `badInput` (UIC-FIELD-3.6).
 
 Implementation: `src/components/color-field/color-field-entry.tsx`
 Verification: `src/components/form/form-validity.test.tsx`, `e2e/form.spec.ts`

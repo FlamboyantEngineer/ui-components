@@ -9,6 +9,7 @@ export type {
   DateTimeFieldProps,
   DateTimeFieldRangeAvailability,
   DateTimeFieldValue,
+  DateTimeFieldValueKind,
   DateTimeFieldVisibleMonths,
   DateTimeFieldWeekday,
   DateTimeFieldWeekNumbers,

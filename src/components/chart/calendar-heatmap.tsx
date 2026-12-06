@@ -4,7 +4,7 @@ import { memo, type ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import {
@@ -58,7 +58,7 @@ export interface CalendarHeatmapProps
 /** The legend of levels: a list, each entry a swatch beside the values it stands for. */
 function HeatmapLegend({ geometry, format }: Pick<HeatmapPlotProps, 'geometry' | 'format'>) {
   const items = useHeatmapLegendItems(geometry, format);
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <ul {...hooks.slot('legend')} aria-label={strings.heatmapLegend}>
       {items.map((item) => (
@@ -83,7 +83,7 @@ interface HeatmapPlotProps {
 
 /** A day's value as text: the number, or what stands for its absence. */
 function useValueText(format: Intl.NumberFormat) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (cell: HeatmapCell) =>
     cell.value !== null
       ? format.format(cell.value)
@@ -131,7 +131,7 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
   const { geometry, formats, format } = props;
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const valueText = useValueText(format);
   const active = cells.find((cell) => cell.key === points.activeKey);
   const title = active ? formats.day(active.key) : '';
@@ -201,7 +201,7 @@ export function CalendarHeatmap({
   ref,
   ...rest
 }: CalendarHeatmapProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { width, element, frameRef } = useChartFrame(ref);
   const { locale, direction } = useLocale();
   const format = getNumberFormat(locale, formatOptions);

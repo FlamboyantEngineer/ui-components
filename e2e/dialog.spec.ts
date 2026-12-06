@@ -577,8 +577,14 @@ test('UIC-DIALOG-8.3 places sheets against each viewport edge and restores focus
   lab,
 }) => {
   await lab.open('dialog');
-  for (const side of ['right', 'left', 'top', 'bottom']) {
-    const trigger = page.getByRole('button', { name: `Open ${side} sheet` });
+  const edges = [
+    ['end', 'right'],
+    ['start', 'left'],
+    ['top', 'top'],
+    ['bottom', 'bottom'],
+  ] as const;
+  for (const [name, side] of edges) {
+    const trigger = page.getByRole('button', { name: `Open ${name} sheet` });
     await trigger.click();
     const overlay = page.locator(`.ui-dialog[data-side="${side}"]`);
     const panel = overlay.locator('.ui-dialog__panel');

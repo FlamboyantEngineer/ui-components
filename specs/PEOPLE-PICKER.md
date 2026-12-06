@@ -1,19 +1,19 @@
 # People Picker
 
-`PeoplePicker` is a field for choosing one person or group, or several. It is a configured [Combobox](COMBOBOX.md): it searches through the caller's `loadItems` as the reader types (UIC-COMBOBOX-5.1 to 5.3), lists the current user, the people the caller already knows and the people chosen recently before a search, draws each person with a [User Identity](USER-IDENTITY.md) row and shows the chosen people of a multiple picker as chips with their [Avatar](AVATAR.md). People are plain data (`id`, `name`, the avatar identity fields, `description`, `isDisabled`, `disabledReason`); the value is the chosen `id`, or the list of chosen ids.
+`PeoplePicker` is a field for choosing one person or group, or several. It is a configured `ComboboxField` ([Combobox](COMBOBOX.md), UIC-COMBOBOX-8): it searches through the caller's `loadItems` as the reader types (UIC-COMBOBOX-5.1 to 5.3), lists the current user, the people the caller already knows and the people chosen recently before a search, draws each person with a [User Identity](USER-IDENTITY.md) row and shows the chosen people of a multiple picker as chips with their [Avatar](AVATAR.md). People are plain data (`id`, `name`, the avatar identity fields, `description`, `isDisabled`, `disabledReason`); the value is the chosen `id`, or the list of chosen ids.
 
 ## UIC-PEOPLE-PICKER-1 - Field
 
 ### UIC-PEOPLE-PICKER-1.1 - Combobox field
 
-`PeoplePicker` shall render a `Combobox` whose root also carries `ui-people-picker`, handing it `label`, `description`, `errorMessage`, `placeholder`, `isDisabled`, `isReadOnly`, `isInvalid`, `isRequired`, `size` (`sm`, `md` by default, `lg`), `searchDelay` and `minSearchLength` unchanged, with `name` and `form` to join a form, `autoFocus` and `inputRef` for a host that focuses the input, and `isOpen`, `defaultOpen` and `onOpenChange` for its open state, so the field follows the combobox's structure, states and keyboard behaviour (UIC-COMBOBOX-1 and UIC-COMBOBOX-2), and closes an open list for good when it locks (UIC-COMBOBOX-5.6).
+`PeoplePicker` shall render a `ComboboxField` whose root also carries `ui-people-picker`, so it is a field like every other (`FieldInputProps`: label, description, validation, `errorMessage`, dirty state, restore, undo, menu, `name` and `form`), and hands the combobox `placeholder`, `size` (`sm`, `md` by default, `lg`), `searchDelay`, `minSearchLength`, `inputRef` for a host that focuses the input, and `isOpen`, `defaultOpen` and `onOpenChange` for its open state. The field follows the combobox's structure, states and keyboard behaviour (UIC-COMBOBOX-1 and UIC-COMBOBOX-2), and closes an open list for good when it locks (UIC-COMBOBOX-5.6).
 
 Implementation: `src/components/people-picker/people-picker.tsx`, `labs/reference/people-picker.css`
 Verification: `src/components/people-picker/people-picker.test.tsx`, `src/components/people-picker/people-picker-locking.test.tsx`, `e2e/people-picker.spec.ts`
 
 ### UIC-PEOPLE-PICKER-1.2 - Single and multiple selection
 
-With `selectionMode="single"` (the default) picking a person shall write their name to the input and call `onChange` with their `id` and the combobox's change details (UIC-COMBOBOX-6.1); with explicit `selectionMode="multiple"`, `value`, `defaultValue` and `onChange` hold the list of ids and each chosen person shows as a chip (UIC-COMBOBOX-3.1) that leads with their decorative avatar (`ui-people-picker__avatar`, also `ui-avatar`) in the chip's icon slot (UIC-COMBOBOX-3.5).
+With `selectionMode="single"` (the default) picking a person shall write their name to the input, call `onChange` with their `id` and commit it (UIC-COMBOBOX-8.1); with explicit `selectionMode="multiple"`, `value`, `defaultValue` and `onChange` hold the list of ids and each chosen person shows as a chip (UIC-COMBOBOX-3.1) that leads with their decorative avatar (`ui-people-picker__avatar`, also `ui-avatar`) in the chip's icon slot (UIC-COMBOBOX-3.5).
 
 Implementation: `src/components/people-picker/people-picker.tsx`
 Verification: `src/components/people-picker/people-picker.test.tsx`, `e2e/people-picker.spec.ts`, `test/field-families.test.ts`

@@ -47,7 +47,7 @@ function RecoveryDemo() {
         aria-label="Next retry"
         size="sm"
         sizing="content"
-        options={Object.entries(outcomes).map(([value, label]) => ({ value, label }))}
+        options={Object.entries(outcomes).map(([value, label]) => ({ id: value, label }))}
         value={outcome}
         onChange={(value) => {
           if (isOutcome(value)) setOutcome(value);

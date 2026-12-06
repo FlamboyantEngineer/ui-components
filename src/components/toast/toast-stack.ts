@@ -36,7 +36,7 @@ interface ToastStackValue {
   /** Measured toast heights by key. */
   heights: ReadonlyMap<string, number>;
   report: (key: string, height: number | undefined) => void;
-  /** The region is hovered or holds focus, so its toasts' timers stay paused. */
+  /** The region is hovered, holds focus or its page is hidden, so its toasts' timers stay paused. */
   isPaused: boolean;
 }
 
@@ -86,7 +86,7 @@ export function useToastStack(
   );
 }
 
-/** Whether the toast's stack holds its timers: its region is hovered or holds focus. */
+/** Whether the toast's stack holds its timers: its region is hovered, holds focus or is hidden. */
 export function useIsStackPaused(): boolean {
   return useContext(ToastStackContext).isPaused;
 }
@@ -179,15 +179,34 @@ function useStackPointer(
   };
 }
 
-/** Whether the stack shows expanded, and the props for its region. */
+/**
+ * Whether the document holding the region is hidden (its page is in a background tab or minimized),
+ * followed through `visibilitychange` on that document while the region is drawn.
+ */
+function useIsDocumentHidden(region: RefObject<HTMLElement | null>, hasToasts: boolean): boolean {
+  const [isHidden, setHidden] = useState(false);
+  useEffect(() => {
+    const document = region.current?.ownerDocument;
+    if (!hasToasts || !document) return undefined;
+    const read = () => setHidden(document.visibilityState === 'hidden');
+    read();
+    document.addEventListener('visibilitychange', read);
+    return () => document.removeEventListener('visibilitychange', read);
+  }, [region, hasToasts]);
+  return hasToasts && isHidden;
+}
+
+/** Whether the stack shows expanded, whether its timers hold, and the props for its region. */
 interface StackExpansion {
   isExpanded: boolean;
+  /** Expanded, or the region's page is hidden: the toasts' timers hold. */
+  isPaused: boolean;
   regionProps: HTMLAttributes<HTMLElement> & { ref: RefObject<HTMLElement | null> };
 }
 
 /**
  * Whether the pointer is over the region or focus is inside it, on the region itself included: the
- * stack is expanded and its timers pause. The pointer counts as over the region anywhere in the box
+ * stack is expanded and its timers pause. They also pause while the region's page is hidden. The pointer counts as over the region anywhere in the box
  * around its spread toasts, gaps included (`useStackPointer`). React Aria's hover and focus-within
  * also end when a toast under the pointer or holding focus leaves and the pointer or focus moves on;
  * a region left without toasts has neither. `regionProps` go on the region element.
@@ -204,8 +223,11 @@ export function useStackExpanded(hasToasts: boolean): StackExpansion {
   });
   const { focusWithinProps } = useFocusWithin({ onFocusWithinChange: setFocused });
   if (!hasToasts && isFocused) setFocused(false);
+  const isHidden = useIsDocumentHidden(ref, hasToasts);
+  const isExpanded = (hasToasts && isHovered) || pointer.isOver || isFocused;
   return {
-    isExpanded: (hasToasts && isHovered) || pointer.isOver || isFocused,
+    isExpanded,
+    isPaused: isExpanded || isHidden,
     regionProps: { ...mergeProps(hoverProps, focusWithinProps), ref },
   };
 }

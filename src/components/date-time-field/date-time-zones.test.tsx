@@ -64,7 +64,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     expect(segment(/^hour/)).toHaveTextContent('13');
     expect(screen.queryByRole('spinbutton', { name: /AM\/PM/ })).not.toBeInTheDocument();
     act(() => segment(/^second/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('13:45:11');
     unmount();
     renderInLocale(
@@ -82,6 +82,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         label="Call"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         defaultValue="2026-04-13T12:00:00+09:00[Asia/Tokyo]"
         onCommit={onCommit}
       />,
@@ -91,7 +92,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     const zone = container.querySelector('[data-type="timeZoneName"]');
     expect(zone).toHaveTextContent('GMT+9');
     act(() => segment(/^hour/).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-13T13:00:00+09:00[Asia/Tokyo]');
     rerender(
       <UiProvider locale="en-US">
@@ -99,6 +100,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
           label="Call"
           mode="date-time"
           timeZone="Asia/Tokyo"
+          valueKind="zoned"
           hideTimeZone
           defaultValue="2026-04-13T03:00:00.000Z"
         />
@@ -113,6 +115,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         label="Call"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         value="2026-04-13T03:00:00.000Z"
         committedValue="2026-04-12T15:00:00.000Z"
         maxValue="2026-04-13T01:00:00.000Z"
@@ -134,6 +137,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
         label="Slot"
         mode="date-time-range"
         timeZone="UTC"
+        valueKind="zoned"
         hideTimeZone
         defaultValue={{ start: '2026-04-13T09:00:00.000Z', end: '2026-04-13T17:00:00.000Z' }}
         onCommit={onCommit}
@@ -146,7 +150,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
     expect(container.querySelectorAll('.ui-date-time-field__input')).toHaveLength(2);
     expect(segment(/^hour/, 1)).toHaveTextContent('5');
     act(() => segment(/^hour/, 1).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith({
       start: '2026-04-13T09:00:00+00:00[UTC]',
       end: '2026-04-13T18:00:00+00:00[UTC]',
@@ -170,12 +174,13 @@ describe('DateTimeField time settings, zones and ranges', () => {
           label="When"
           mode="date-time"
           timeZone={zone}
+          valueKind="zoned"
           defaultValue={secondOccurrence}
           onCommit={onCommit}
         />,
       );
       act(() => segment(/^minute/).focus());
-      await user.keyboard('{ArrowUp}');
+      await user.keyboard('{ArrowUp}{Enter}');
       expect(onCommit).toHaveBeenLastCalledWith('2026-11-01T01:31:00-05:00[America/New_York]');
     });
 
@@ -189,6 +194,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
           label="When"
           mode="date-time"
           timeZone={zone}
+          valueKind="zoned"
           granularity="hour"
           onCommit={onCommit}
         />,
@@ -203,6 +209,7 @@ describe('DateTimeField time settings, zones and ranges', () => {
           label="Window"
           mode="date-time-range"
           timeZone={zone}
+          valueKind="zoned"
           defaultValue={{
             start: secondOccurrence,
             end: '2026-11-01T03:00:00-05:00[America/New_York]',
@@ -211,12 +218,39 @@ describe('DateTimeField time settings, zones and ranges', () => {
         />,
       );
       act(() => segment(/^minute/).focus());
-      await user.keyboard('{ArrowUp}');
+      await user.keyboard('{ArrowUp}{Enter}');
       expect(onRange).toHaveBeenLastCalledWith({
         start: '2026-11-01T01:31:00-05:00[America/New_York]',
         end: '2026-11-01T03:00:00-05:00[America/New_York]',
       });
     });
+  });
+
+  it('UIC-DATE-TIME-FIELD-1.2 UIC-DATE-TIME-FIELD-2.2 reads the clock in its own zone and keeps floating values', async () => {
+    const user = userEvent.setup();
+    const onCommit = vi.fn();
+    render(
+      <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
+        <DateTimeField label="Tokyo day" timeZone="Asia/Tokyo" onCommit={onCommit} />
+        <DateTimeField
+          label="Tokyo time"
+          mode="date-time"
+          timeZone="Asia/Tokyo"
+          defaultValue="2026-04-13T03:00:00Z"
+          onCommit={onCommit}
+        />
+      </UiProvider>,
+    );
+    const [day, time] = screen.getAllByRole('button', { name: /Calendar/ });
+    // Kiritimati is already on the 21st; Tokyo is still on the 21st at 00:30, its wall clock.
+    await user.click(requireDefined(day));
+    await user.click(await screen.findByRole('button', { name: 'Today' }));
+    expect(onCommit).toHaveBeenLastCalledWith('2026-04-21');
+    // An offset text reads as Tokyo wall time, and Now is Tokyo's, written without a zone.
+    expect(segment(/^hour/, 0)).toHaveTextContent('12');
+    await user.click(requireDefined(time));
+    await user.click(await screen.findByRole('button', { name: 'Now' }));
+    expect(onCommit).toHaveBeenLastCalledWith('2026-04-21T00:30');
   });
 
   it('UIC-DATE-TIME-FIELD-2.2 reads Today and Now from the provider clock and zone', async () => {
@@ -226,7 +260,13 @@ describe('DateTimeField time settings, zones and ranges', () => {
       <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
         <DateTimeField label="Due" onCommit={onCommit} />
         <DateTimeField label="When" mode="date-time" onCommit={onCommit} />
-        <DateTimeField label="Call" mode="date-time" timeZone="Asia/Tokyo" onCommit={onCommit} />
+        <DateTimeField
+          label="Call"
+          mode="date-time"
+          timeZone="Asia/Tokyo"
+          valueKind="zoned"
+          onCommit={onCommit}
+        />
       </UiProvider>,
     );
     const [due, when, call] = screen.getAllByRole('button', { name: /Calendar/ });

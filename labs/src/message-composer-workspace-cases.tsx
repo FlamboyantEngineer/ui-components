@@ -10,8 +10,8 @@ import { requireDefined } from './require-defined.js';
 const draft = JSON.stringify({ text: 'Same text in both', tokens: [] });
 
 const workspaces = [
-  { value: 'north', label: 'North', storage: createMemoryStorage({ draft }) },
-  { value: 'south', label: 'South', storage: createMemoryStorage({ draft }) },
+  { id: 'north', label: 'North', storage: createMemoryStorage({ draft }) },
+  { id: 'south', label: 'South', storage: createMemoryStorage({ draft }) },
 ];
 
 /**
@@ -22,7 +22,7 @@ const workspaces = [
 function WorkspaceComposer() {
   const [workspace, setWorkspace] = useState('north');
   const [sent, setSent] = useState<string[]>([]);
-  const current = requireDefined(workspaces.find((item) => item.value === workspace));
+  const current = requireDefined(workspaces.find((item) => item.id === workspace));
   const send = (text: string) =>
     new Promise<void>((resolve) => {
       setTimeout(() => {
@@ -54,14 +54,14 @@ function WorkspaceComposer() {
 }
 
 const richWorkspaces = [
-  { value: 'east', label: 'East', storage: createMemoryStorage({ draft }) },
-  { value: 'west', label: 'West', storage: createMemoryStorage({ draft }) },
+  { id: 'east', label: 'East', storage: createMemoryStorage({ draft }) },
+  { id: 'west', label: 'West', storage: createMemoryStorage({ draft }) },
 ];
 
 /** One rich composer under two storage adapters holding the same text: each has its own undo. */
 function RichWorkspaceComposer() {
   const [workspace, setWorkspace] = useState('east');
-  const current = requireDefined(richWorkspaces.find((item) => item.value === workspace));
+  const current = requireDefined(richWorkspaces.find((item) => item.id === workspace));
   return (
     <>
       <SegmentedChoice

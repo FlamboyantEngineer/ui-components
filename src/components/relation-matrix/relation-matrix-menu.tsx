@@ -8,7 +8,7 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import type { GlyphComponent } from '../../core/glyph-types.js';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { Key, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/composed-focus.js';
@@ -278,7 +278,7 @@ export function useMatrixMenu(
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   },
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { direction } = useLocale();
   const controller = useMenuController();
   const targetRef = useRef<HTMLElement | null>(null);

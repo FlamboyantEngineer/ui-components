@@ -16,7 +16,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { I18nProvider, RouterProvider, useLocale } from '../primitives/index.js';
+import { I18nProvider, RouterProvider, useLocale as useAriaLocale } from '../primitives/index.js';
 import { omitUndefined } from '../utils/omit-undefined.js';
 import { useIsClient } from '../utils/use-is-client.js';
 import { useLatest } from '../utils/use-latest.js';
@@ -51,7 +51,7 @@ export type UiHref = (href: string) => string;
 export type UiFormatMessage = (message: string, values?: MessageValues) => string;
 
 /**
- * The provider's settings. `icons` and `messages` are compared by their entries; the services
+ * The provider's settings. `glyphs` and `messages` are compared by their entries; the services
  * (`renderLink`, `navigate`, `useHref`, `storage`, `getNow`) are compared by identity, so define
  * them once, outside the component that renders the provider, or memoize them: a new function or
  * adapter on each render makes the components that use it render, and read storage, again.
@@ -61,7 +61,7 @@ export interface UiProviderProps {
    * Replaces built-in glyphs by name. Unlisted glyphs keep their default (or the outer provider's).
    * Compared by its entries, so an object written inline costs nothing while they stay the same.
    */
-  icons?: Partial<GlyphMap> | undefined;
+  glyphs?: Partial<GlyphMap> | undefined;
   /**
    * A language file, or part of one: built-in text by key, as ICU MessageFormat messages. Unlisted
    * keys keep the outer provider's text, and English below every provider. Compared by its entries,
@@ -104,7 +104,7 @@ export interface GlyphProps {
  * throws on anything else, so stale or corrupted data falls back to the initial value; build one
  * with `createJsonCodec`, or use `booleanCodec`, `numberCodec`, `keyCodec` or `keyListCodec`.
  */
-export interface PersistCodec<T> {
+export interface PersistentStateCodec<T> {
   parse(raw: string): T;
   stringify(value: T): string;
 }
@@ -112,7 +112,7 @@ export interface PersistCodec<T> {
 /** How `usePersistentState` stores its value. */
 export interface PersistentStateOptions<T> {
   /** How the value is written to and read from the adapter, checking its shape as it is read. */
-  codec: PersistCodec<T>;
+  codec: PersistentStateCodec<T>;
   /**
    * Milliseconds the adapter write waits after the last change, so a burst of changes, such as
    * typing, writes once. The state itself changes at once. Defaults to 0, writing each change.
@@ -246,7 +246,7 @@ function useShallowStableOption<T extends object>(option: T | undefined): T | un
  * present, and inherit the outer ones while their option is absent.
  */
 export function UiProvider({
-  icons: iconsProp,
+  glyphs: glyphsProp,
   messages: messagesProp,
   locale,
   renderLink,
@@ -263,11 +263,11 @@ export function UiProvider({
   const parentClock = useContext(ClockContext);
   const parentRenderLink = useContext(LinkContext);
   const parentStorage = useContext(StorageContext);
-  const icons = useShallowStableOption(iconsProp);
+  const glyphOverrides = useShallowStableOption(glyphsProp);
   const messages = useShallowStableOption(messagesProp);
   // The locale React Aria uses below: this provider's, else the outer one's (a parent provider's,
   // a host's I18nProvider or the browser's), so the text formats as the components do.
-  const outerLocale = useLocale().locale;
+  const outerLocale = useAriaLocale().locale;
   const resolvedLocale = locale ?? outerLocale;
   const text = useMemo<UiText>(() => {
     const merged = messages
@@ -281,8 +281,8 @@ export function UiProvider({
     };
   }, [parentText, messages, resolvedLocale]);
   const glyphs = useMemo(
-    () => (icons ? { ...parentGlyphs, ...omitUndefined(icons) } : parentGlyphs),
-    [icons, parentGlyphs],
+    () => (glyphOverrides ? { ...parentGlyphs, ...omitUndefined(glyphOverrides) } : parentGlyphs),
+    [glyphOverrides, parentGlyphs],
   );
   // Each field merges over the outer provider's, as every other option does.
   const router = useMemo(
@@ -330,7 +330,7 @@ export function useGlyph(name: GlyphName, fallback: GlyphComponent): GlyphCompon
 }
 
 /** The built-in text in the provider's language. */
-export function useUiStrings(): UiStrings {
+export function useStrings(): UiStrings {
   return useContext(TextContext).strings;
 }
 
@@ -347,17 +347,17 @@ export function useFormatMessage(): UiFormatMessage {
  * The provider's locale: its `locale`, else the outer one. Its text, `useFormatMessage` and the
  * components below format in it, so a host formats its own dates and numbers to match.
  */
-export function useUiLocale(): string {
+export function useLocale(): string {
   return useContext(TextContext).locale;
 }
 
 /** The provider's clock and time zone, inherited from outer providers. */
-export function useUiClock(): UiClock {
+export function useClock(): UiClock {
   return useContext(ClockContext);
 }
 
 /** The storage adapter for persisted layout state. */
-export function useUiStorage(): UiStorage {
+export function useStorage(): UiStorage {
   return useContext(StorageContext);
 }
 
@@ -391,7 +391,7 @@ export function usePersistentState<T>(
   options: PersistentStateOptions<T>,
 ): PersistentState<T> {
   const { codec, writeDelay = 0 } = options;
-  const adapter = useUiStorage();
+  const adapter = useStorage();
   // Neither the server render nor hydration reads the store, so both show the fallback; the render
   // after hydration reads it as an adapter change would.
   const isClient = useIsClient();

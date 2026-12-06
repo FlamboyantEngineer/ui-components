@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { assignOccurrenceKeys, type KeyedValue } from '../../utils/stable-keys.js';
 import { getDisplayName } from '../avatar/avatar.js';
 import type { AvatarGroupManagedProps, AvatarGroupPerson } from './avatar-group.js';
@@ -57,7 +57,7 @@ export function usePresenceLabels({
   hidden,
   overflow,
 }: PresenceLabelOptions) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const displayName = (person: AvatarGroupPerson) => getDisplayName(person.name, strings.unnamed);
   const extraNames = hiddenNames.map((name) => name.trim()).filter(Boolean);
   const allNames = [...people.map(displayName), ...extraNames];

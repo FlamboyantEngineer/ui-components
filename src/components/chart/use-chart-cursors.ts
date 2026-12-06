@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { type DrawnChannel, type LinkedChartReadout, readCursors } from './linked-model.js';
 
@@ -53,7 +53,7 @@ export function useChartCursors(
   model: { extent: ScaleInterval; lanes: DrawnChannel[] },
   selectCursor: (name: string) => void,
 ) {
-  const s = useUiStrings();
+  const s = useStrings();
   const [list, setList] = useControllableState(props.cursorList, props.defaultCursorList);
   const pairInput = props.cursorList === undefined ? props.cursors : undefined;
   const [initialPair] = useState(props.defaultCursors);

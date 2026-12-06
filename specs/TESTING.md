@@ -20,16 +20,16 @@ Verification: `src/testing/index.test.tsx`
 
 ## UIC-TESTING-2 - Widget drivers
 
-### UIC-TESTING-2.1 - Select an option
+### UIC-TESTING-2.1 - Choose an option
 
-`selectOption(user, field, option)` shall press the button that opens a list box (`aria-haspopup="listbox"`) in `field`, which is a `SelectField` or `Combobox` root or that button itself, unless its control is already expanded (`aria-expanded="true"`), wait for the list box it opened (the one its control names in `aria-controls`, else the last in the document; see UIC-TESTING-2.3 for how popups are found) and press the option named `option`. A multiple selection stays open, so consecutive calls pick several options without closing the list.
+`chooseOption(user, field, option)` shall press the button that opens a list box (`aria-haspopup="listbox"`) in `field`, which is a `SelectField` or `Combobox` root or that button itself, unless its control is already expanded (`aria-expanded="true"`), wait for the list box it opened (the one its control names in `aria-controls`, else the last in the document; see UIC-TESTING-2.3 for how popups are found) and press the option named `option`. A multiple selection stays open, so consecutive calls pick several options without closing the list.
 
 Implementation: `src/testing/pickers.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/pickers.test.tsx`
 
-### UIC-TESTING-2.2 - Pick a combobox suggestion
+### UIC-TESTING-2.2 - Choose a combobox suggestion
 
-`pickComboboxOption(user, input, { text, option })` shall clear a combobox input, type `text` literally, including square brackets and braces, wait for the list box and press the option named `option` (`text` when omitted). The typed text and the option travel in one object, since helpers take at most three parameters.
+`chooseComboboxOption(user, input, { text, option })` shall clear a combobox input, type `text` literally, including square brackets and braces, wait for the list box and press the option named `option` (`text` when omitted). The typed text and the option travel in one object, since helpers take at most three parameters.
 
 Implementation: `src/testing/pickers.ts`, `src/testing/popups.ts`, `src/testing/tree-scope.ts`
 Verification: `src/testing/pickers.test.tsx`
@@ -43,7 +43,7 @@ Verification: `src/testing/menus.test.tsx`
 
 ### UIC-TESTING-2.4 - Type a date
 
-`pickDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, and reject any other text before changing the field. The date must exist in the Gregorian calendar within the field’s supported years 0001 through 9999. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range.
+`typeDate(user, field, isoDate)` shall type an ISO 8601 date (`YYYY-MM-DD`) into the year, month and day segments (`data-type`) of a date field, pressing each segment in the order the locale draws them, then press Enter, which commits a complete date as a reader finishing the entry does (UIC-DATE-TIME-FIELD-1.3), and reject any other text before changing the field. The date must exist in the Gregorian calendar within the field’s supported years 0001 through 9999. `field` holds one run of segments: a `DateTimeField` root, or one input (`ui-date-time-field__input`) of a range.
 
 Implementation: `src/testing/pickers.ts`
 Verification: `src/testing/pickers.test.tsx`

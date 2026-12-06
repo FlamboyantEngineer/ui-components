@@ -14,6 +14,7 @@ import {
 } from '../../src/components/signature-pad/signature-pad.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
 import { UserIdentity } from '../../src/components/user-identity/user-identity.js';
+import type { Key } from '../../src/core/props.js';
 
 export function TransitionComposition() {
   const [state, setState] = useState('Available');
@@ -35,7 +36,7 @@ export function TransitionComposition() {
         />
       </Cluster>
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={open}
         onOpenChange={setOpen}
         title="Archive item"
@@ -135,7 +136,7 @@ export function ReviewComposition() {
 }
 
 export function DecisionComposition() {
-  const [value, setValue] = useState<string | null>(null);
+  const [value, setValue] = useState<Key | null>(null);
   const [reason, setReason] = useState('');
   const [result, setResult] = useState('No response');
   return (
@@ -172,7 +173,7 @@ export function SigningComposition() {
       >
         <Button>Add signature</Button>
         <Dialog
-          isDismissable={false}
+          isOutsideDismissDisabled
           title="Sign sample item"
           description="For this example, enter orchard to simulate verification."
           primaryAction={{

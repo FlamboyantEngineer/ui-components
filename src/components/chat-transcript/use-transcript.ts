@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -229,7 +229,7 @@ function createNavigation(
 
 /** The transcript's behaviour: everything but its markup. */
 export function useTranscript({ children, ...options }: TranscriptOptions): TranscriptModel {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [runtime] = useState(createTranscriptRuntime);
   const items = useMemo(() => collectTranscriptItems(children), [children]);
   // New children with the same keys, as each streamed token brings, keep the same keys array.

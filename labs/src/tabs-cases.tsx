@@ -72,10 +72,7 @@ export function DisabledRemovalTabs() {
     <div data-lab-demo="disabled-removal">
       <Button onPress={() => setDisabled(!isDisabled)}>Toggle disabled tabs</Button>
       <Tabs isDisabled={isDisabled} disabledKeys={disabledKeys}>
-        <TabsList
-          aria-label="Removable seasons"
-          onRemove={(keys) => setRemoved([...keys].join(', '))}
-        >
+        <TabsList aria-label="Removable seasons" onRemove={(key) => setRemoved(String(key))}>
           <TabsTrigger id="spring">Spring</TabsTrigger>
           <TabsTrigger id="summer">Summer</TabsTrigger>
           <TabsTrigger id="autumn" isDisabled>
@@ -133,11 +130,11 @@ export function MealTabs() {
     setNextId(nextId + 1);
     return `meal-${nextId}`;
   };
-  const remove = (keys: Set<Key>) => {
-    const remaining = meals.filter((meal) => !keys.has(meal.id));
+  const remove = (key: Key) => {
+    const remaining = meals.filter((meal) => meal.id !== key);
     if (remaining.length === 0) return;
     setMeals(remaining);
-    if (keys.has(selected) && remaining[0]) setSelected(remaining[0].id);
+    if (key === selected && remaining[0]) setSelected(remaining[0].id);
   };
   return (
     <div data-lab-demo="meals" style={{ width: 480 }}>
@@ -261,9 +258,9 @@ export function LockingTabs() {
             setLast(`renamed ${String(key)}`);
             setNames((current) => current.map((item) => (item === key ? name : item)));
           }}
-          onRemove={(keys) => {
-            setLast(`deleted ${[...keys].join(', ')}`);
-            setNames((current) => current.filter((item) => !keys.has(item)));
+          onRemove={(key) => {
+            setLast(`deleted ${String(key)}`);
+            setNames((current) => current.filter((item) => item !== key));
           }}
           getMenuItems={(_key, standard) => standard}
         >
@@ -411,9 +408,9 @@ export function IconMenuTabs() {
             setLast(`renamed ${String(key)}`);
             setNames((current) => current.map((item) => (item === key ? name : item)));
           }}
-          onRemove={(keys) => {
-            setLast(`deleted ${[...keys].join(', ')}`);
-            setNames((current) => current.filter((item) => !keys.has(item)));
+          onRemove={(key) => {
+            setLast(`deleted ${String(key)}`);
+            setNames((current) => current.filter((item) => item !== key));
           }}
           menuIcons={{ rename: StarGlyph, delete: null }}
           getMenuItems={(key, standard) => [

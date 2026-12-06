@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
-import { createDialogController, type DialogController, DialogHost } from './controller.js';
 import { Dialog } from './dialog.js';
+import { createDialogController, type DialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 function renderHost(controller: DialogController = createDialogController()) {
   const view = render(<DialogHost controller={controller} />);
@@ -82,11 +83,12 @@ describe('Dialog controller', () => {
     let custom!: Promise<boolean | undefined>;
     act(() => {
       custom = controller.open<boolean>({
-        render: ({ isOpen, onOpenChange, close }) => (
+        render: ({ isOpen, onOpenChange, onExitComplete, close }) => (
           <Dialog
             title="Custom"
             isOpen={isOpen}
             onOpenChange={onOpenChange}
+            onExitComplete={onExitComplete}
             primaryAction={{ label: 'Keep', onPress: () => close(true) }}
           />
         ),
@@ -209,6 +211,25 @@ describe('Dialog controller', () => {
     expect(titles()).toEqual(['Second']);
   });
 
+  it('UIC-DIALOG-25.1 mounts one new modal per commit when as many close as open in one tick', async () => {
+    const controller = createDialogController();
+    controller.open({ title: 'A', content: <button type="button">One</button> });
+    controller.open({ title: 'B', content: <button type="button">Two</button> });
+    renderHost(controller);
+    expect(titles()).toEqual(['A', 'B']);
+    act(() => {
+      controller.closeAll();
+      controller.open({ title: 'C', content: <button type="button">Three</button> });
+      controller.open({ title: 'D', content: <button type="button">Four</button> });
+    });
+    await waitFor(() => expect(titles()).toEqual(['C', 'D']));
+    const [lower, upper] = [...document.querySelectorAll('body > .ui-dialog:not([data-exiting])')];
+    expect(lower).toHaveAttribute('aria-hidden', 'true');
+    expect(upper).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('D');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Four' })).toHaveFocus());
+  });
+
   it('UIC-DIALOG-25.2 stacks the newest on top, keeps the one beneath and returns focus', async () => {
     const controller = createDialogController();
     render(
@@ -230,7 +251,7 @@ describe('Dialog controller', () => {
     act(() => {
       upper = controller.open({
         title: 'Upper',
-        isDismissable: true,
+        isOutsideDismissDisabled: false,
         content: <button type="button">Upper field</button>,
       }).result;
     });

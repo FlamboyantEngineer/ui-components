@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import type { Key } from '../../core/props.js';
 import { Form } from '../form/form.js';
 import { Choice, ChoiceGroup } from './choice-group.js';
 
@@ -20,7 +21,7 @@ function root(container: HTMLElement) {
 }
 
 function Toppings() {
-  const [value, setValue] = useState(['truffle']);
+  const [value, setValue] = useState<Key[]>(['truffle']);
   return (
     <ChoiceGroup
       selectionMode="multiple"

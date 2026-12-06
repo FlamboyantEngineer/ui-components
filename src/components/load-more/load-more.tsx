@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, CallbackResult, ControlSize, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { normalizeCount } from '../../utils/count.js';
 import { isThenable } from '../../utils/is-thenable.js';
@@ -151,7 +151,7 @@ export function LoadMore({
   ref,
   ...rest
 }: LoadMoreProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const text = toVisibleText(label ?? strings.loadMore, remainingCount, strings);
   const collection = itemLabel?.trim();
   const [button, setButton] = useState<HTMLButtonElement | null>(null);

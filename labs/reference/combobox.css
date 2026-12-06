@@ -19,10 +19,6 @@
   vertical-align: top;
 }
 
-.ui-combobox__label {
-  font-weight: var(--ref-font-weight-medium);
-}
-
 .ui-combobox__field {
   display: flex;
   align-items: center;
@@ -133,16 +129,6 @@
 
 .ui-combobox__button[data-focus-visible] {
   box-shadow: var(--ref-focus-halo);
-}
-
-.ui-combobox__description {
-  color: var(--ref-muted);
-  font-size: var(--ref-font-size-sm);
-}
-
-.ui-combobox__error {
-  color: var(--ref-danger);
-  font-size: var(--ref-font-size-sm);
 }
 
 /* Filters above the options stay put while the listbox scrolls. */
@@ -340,4 +326,13 @@
   min-height: var(--ref-control-height);
   padding: 2px 8px;
   color: var(--ref-muted);
+}
+
+/* In a field, the combobox fills the field's control column; a dirty field marks its frame. */
+.ui-combobox-field .ui-combobox {
+  width: 100%;
+}
+
+.ui-combobox-field[data-dirty] .ui-combobox__field {
+  border-color: var(--ref-dirty);
 }

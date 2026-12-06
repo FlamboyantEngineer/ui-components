@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { parseIsoDate, useLocale } from '../../primitives/index.js';
 import { clamp } from '../../utils/clamp.js';
 import { isFocused } from '../../utils/focus-target.js';
@@ -279,7 +279,7 @@ interface EventEdgeProps {
  * steps it by the arrow keys, changing that end of the event alone.
  */
 export function EventEdge({ placed, edge, placement, context, isTabbable }: EventEdgeProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const ref = useRef<HTMLButtonElement>(null);
   const { event } = placed;
   const drag = useEventDrag({

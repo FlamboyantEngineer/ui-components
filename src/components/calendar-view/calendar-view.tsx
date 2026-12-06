@@ -8,7 +8,7 @@ import { useGetNow, useNow, useTimeZone } from '../../core/clock.js';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps, Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { toPlanningDate } from '../../utils/planning-dates.js';
 import { Button } from '../button/button.js';
@@ -206,7 +206,7 @@ function CalendarToolbar(props: {
   onModeChange: (mode: CalendarViewMode) => void;
 }) {
   const { mode, period, views, title, titleId, onMove, onModeChange } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { direction } = useLocale();
   const isRightToLeft = direction === 'rtl';
   return (
@@ -236,7 +236,7 @@ function CalendarToolbar(props: {
           aria-label={strings.calendarViews}
           size="sm"
           sizing="content"
-          options={views.map((value) => ({ value, label: strings[value] }))}
+          options={views.map((value) => ({ id: value, label: strings[value] }))}
           value={mode}
           onChange={(value) => {
             if (value !== null && isViewMode(value)) onModeChange(value);

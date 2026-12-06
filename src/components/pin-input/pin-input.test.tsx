@@ -131,7 +131,7 @@ describe('PinInput', () => {
 
   it('UIC-PIN-INPUT-1.4 masks the characters and shows a placeholder in empty cells', () => {
     const { container } = render(
-      <PinInput label="Code" length={3} mask placeholder="○" defaultValue="1" />,
+      <PinInput label="Code" length={3} isConcealed placeholder="○" defaultValue="1" />,
     );
     const masked = [...container.querySelectorAll('.ui-pin-input__cell')];
     expect(masked).toHaveLength(3);
@@ -445,14 +445,16 @@ describe('PinInput', () => {
 
   it('UIC-PIN-INPUT-2.8 deletes from masked cells, erases once with Backspace and refuses while read-only', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" mask />);
+    const { rerender } = render(
+      <PinInput label="Code" length={4} defaultValue="1234" isConcealed />,
+    );
     await user.click(htmlElement(masked()[3]));
     await user.keyboard('{Delete}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '2', '3', '']);
     await user.click(htmlElement(masked()[1]));
     await user.keyboard('{Backspace}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '3', '', '']);
-    rerender(<PinInput label="Code" length={4} defaultValue="1234" mask isReadOnly />);
+    rerender(<PinInput label="Code" length={4} defaultValue="1234" isConcealed isReadOnly />);
     await user.click(htmlElement(masked()[0]));
     await user.keyboard('{Delete}');
     expect(masked().map((cell) => cell.value)).toEqual(['1', '3', '', '']);

@@ -3,7 +3,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { FocusEventProps, KeyboardEventProps } from '../../core/events.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { TextField as AriaTextField } from '../../primitives/index.js';
 import { isAutoGrowing } from '../../utils/use-auto-grow.js';
@@ -130,7 +130,7 @@ function checkTextType(value: string, type: TextFieldType | undefined, strings: 
 function useTextFieldControl<
   P extends FieldInputProps<string> & { type?: TextFieldType | undefined },
 >(props: P, rules: StringRules) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return useFieldControl(props, {
     initialValue: '',
     emptyValue: '',

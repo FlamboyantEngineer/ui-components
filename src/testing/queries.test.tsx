@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { elementOf } from '../../test/elements.js';
-import { Combobox } from '../components/combobox/combobox.js';
+import { ComboboxField } from '../components/combobox/combobox.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { getFieldDescription, getFieldError, getHookElement } from './index.js';
 
@@ -50,11 +50,10 @@ describe('testing queries', () => {
     const trigger = screen.getByRole('button', { name: 'Pear Fruit' });
     expect(getFieldError(trigger)).toBeNull();
     rerender(
-      <Combobox
+      <ComboboxField
         label="Fruit"
         description="Type a fruit."
         errorMessage="Choose a fruit."
-        isInvalid
         defaultItems={fruit}
       />,
     );

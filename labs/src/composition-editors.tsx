@@ -33,7 +33,7 @@ export function CalendarEditorComposition() {
         }
       />
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={draft !== null}
         onOpenChange={(open) => {
           if (!open) setDraft(null);
@@ -94,7 +94,7 @@ export function TimelineEditorComposition() {
         }
       />
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={draft !== null}
         onOpenChange={(open) => {
           if (!open) setDraft(null);
@@ -203,7 +203,7 @@ export function AssetPlacementComposition() {
               aria-label="Alignment"
               value={align}
               onChange={(value) => setAlign(value ?? 'start')}
-              options={['start', 'center', 'end'].map((value) => ({ value, label: value }))}
+              options={['start', 'center', 'end'].map((value) => ({ id: value, label: value }))}
             />
           </Cluster>
           <Checkbox isSelected={constrain} onChange={setConstrain}>

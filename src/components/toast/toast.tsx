@@ -5,7 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks, measuredProperty, pickDataAttributes } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getToneGlyph } from '../../core/tone-glyphs.js';
 import {
   type QueuedToast,
@@ -157,7 +157,7 @@ function ToastActionButton({
  * queue; it follows in-place updates, plays its enter and exit, and can be swiped away.
  */
 function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const state = useContext(ToastStateContext);
   const lifecycle = getToastLifecycle(toast.content);
   const snapshot = useToastSnapshot(lifecycle);
@@ -228,7 +228,7 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
 /**
  * The live region for a queue: a landmark (reachable with F6) portalled into the overlay container
  * on the `toast` layer while it has toasts, pausing every timer and publishing `data-expanded` while
- * it is hovered or holds focus.
+ * it is hovered or holds focus, and pausing the timers while its page is hidden.
  */
 export function ToastRegion({
   queue,
@@ -239,8 +239,8 @@ export function ToastRegion({
 }: ToastRegionProps) {
   const ariaQueue = getAriaQueue(queue);
   const hasToasts = useVisibleToasts(ariaQueue).length > 0;
-  const { isExpanded, regionProps } = useStackExpanded(hasToasts);
-  const stack = useToastStack({ swipeDirection, swipeThreshold }, isExpanded);
+  const { isExpanded, isPaused, regionProps } = useStackExpanded(hasToasts);
+  const stack = useToastStack({ swipeDirection, swipeThreshold }, isPaused);
   const zIndex = useLayerZIndex('toast');
   return (
     <ToastStackProvider value={stack}>

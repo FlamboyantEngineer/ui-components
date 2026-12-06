@@ -8,13 +8,14 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ErrorGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { createDialogController, DialogHost } from './controller.js';
 import { DialogTrigger } from './dialog.js';
 import {
   AlertDialogConfirmation,
   type AlertDialogConfirmationProps,
   confirm,
 } from './dialog-confirm.js';
+import { createDialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 
 function Harness(
   props: Omit<AlertDialogConfirmationProps, 'isOpen' | 'title'> & { title?: string },
@@ -111,7 +112,7 @@ describe('AlertDialogConfirmation', () => {
       <AlertDialogConfirmation
         title="Archive?"
         isOpen
-        isDismissable
+        isOutsideDismissDisabled={false}
         onCancel={onCancel}
         confirmLabel="Archive"
         pendingLabel="Archiving"
@@ -153,7 +154,14 @@ describe('AlertDialogConfirmation', () => {
     );
     await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
-    rerender(<AlertDialogConfirmation title="Discard?" isOpen isDismissable onCancel={onCancel} />);
+    rerender(
+      <AlertDialogConfirmation
+        title="Discard?"
+        isOpen
+        isOutsideDismissDisabled={false}
+        onCancel={onCancel}
+      />,
+    );
     await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

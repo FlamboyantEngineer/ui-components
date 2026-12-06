@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Dialog, Heading } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -30,7 +30,7 @@ interface TourPanelProps {
 
 /** The step's readiness, a polite live region kept in place so its changes are announced. */
 function TourStatus({ status }: { status: TourStepStatus }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const text =
     status === 'pending'
       ? strings.tourStepPreparing
@@ -88,7 +88,7 @@ export function TourPanel({
   onNext,
   onSkip,
 }: TourPanelProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isLast = step === count - 1;
   const { dialogRef, nextRef } = useTourPanelKeyboard(onSkip);
   return (
