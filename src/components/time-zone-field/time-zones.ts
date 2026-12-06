@@ -49,7 +49,10 @@ export function isTimeZone(id: string): boolean {
 }
 
 /** Makes a date format; the platform's by default, a counting one in a test. */
-export type DateFormatMaker = (locale: string, options: Intl.DateTimeFormatOptions) => Intl.DateTimeFormat;
+export type DateFormatMaker = (
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+) => Intl.DateTimeFormat;
 
 const makePlatformFormat: DateFormatMaker = (locale, options) =>
   new Intl.DateTimeFormat(locale, options);
@@ -140,7 +143,11 @@ function neutralOffset(make: DateFormatMaker, { id, at }: { id: string; at: Date
  */
 export function describeZones(
   ids: readonly string[],
-  { locale, at, make = makePlatformFormat }: { locale: string; at: Date | null; make?: DateFormatMaker | undefined },
+  {
+    locale,
+    at,
+    make = makePlatformFormat,
+  }: { locale: string; at: Date | null; make?: DateFormatMaker | undefined },
 ): TimeZoneEntry[] {
   const instant = at ?? new Date(0);
   const texts = describedFor(`${locale}\u0000${instant.getTime()}`);

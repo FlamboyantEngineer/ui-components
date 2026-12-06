@@ -142,7 +142,14 @@ function InForm() {
   };
   return (
     <Form aria-label="Unlock" validationBehavior="aria" onSubmit={submit} data-lab-form="unlock">
-      <PinInput label="Unlock PIN" length={4} name="pin" isConcealed isRequired data-lab-field="form" />
+      <PinInput
+        label="Unlock PIN"
+        length={4}
+        name="pin"
+        isConcealed
+        isRequired
+        data-lab-field="form"
+      />
       <Button type="submit" variant="primary">
         Unlock
       </Button>
