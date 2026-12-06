@@ -88,7 +88,7 @@ describe('partitionFiles', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const again = file('a.txt', 'text/plain');
-    const result = sort([a, b, again], { validate: unique, maxFiles: 2 });
+    const result = sort([a, b, again], { validateFile: unique, maxFiles: 2 });
     expect(result.accepted).toEqual([a, b]);
     expect(result.rejections).toEqual([
       { file: again, reason: 'invalid', message: 'Already chosen.' },
@@ -99,7 +99,7 @@ describe('partitionFiles', () => {
     const a = file('a.png', 'image/png');
     const b = file('b.png', 'image/png');
     const result = partitionFiles([a, b], {
-      validate: async (candidate) => (candidate.name === 'b.png' ? 'Too narrow.' : null),
+      validateFile: async (candidate) => (candidate.name === 'b.png' ? 'Too narrow.' : null),
     });
     expect(result).toBeInstanceOf(Promise);
     expect(await result).toEqual({
@@ -111,7 +111,7 @@ describe('partitionFiles', () => {
   it('UIC-FILE-UPLOAD-2.7 refuses as unchecked a file whose caller check throws, and sorts the rest', () => {
     const broken = file('broken.txt', 'text/plain');
     const fine = file('fine.txt', 'text/plain');
-    expect(sort([broken, fine], { validate: failOnBroken })).toEqual({
+    expect(sort([broken, fine], { validateFile: failOnBroken })).toEqual({
       accepted: [fine],
       rejections: [{ file: broken, reason: 'unchecked' }],
     });
@@ -121,7 +121,7 @@ describe('partitionFiles', () => {
     const a = file('a.txt', 'text/plain');
     const b = file('b.txt', 'text/plain');
     const c = file('c.txt', 'text/plain');
-    const result = partitionFiles([a, b, c], { validate: checkInTurn, maxFiles: 2 });
+    const result = partitionFiles([a, b, c], { validateFile: checkInTurn, maxFiles: 2 });
     expect(result).toBeInstanceOf(Promise);
     await expect(result).resolves.toEqual({
       accepted: [a, c],

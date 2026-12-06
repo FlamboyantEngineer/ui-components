@@ -105,6 +105,38 @@ function RatingGroup({ control, state, name, max, step, icon, emptyIcon }: Ratin
 }
 
 /**
+ * The field's state on the pick a value selects (UIC-RATING-FIELD-1.2): a given value, default or
+ * committed value is read as its pick, so validation, dirty state, every callback and the form see
+ * the rating the glyphs draw, and a held value off the picks (the step or maximum changed) moves
+ * onto them as a change, not a commit.
+ */
+function useRatingControl(
+  props: FieldInputProps<number | null>,
+  max: number,
+  step: RatingFieldStep,
+) {
+  const normalize = (value: number | null | undefined) =>
+    value === undefined ? undefined : toRatingPick(value, max, step);
+  const control = useFieldControl(
+    {
+      ...props,
+      value: normalize(props.value),
+      defaultValue: normalize(props.defaultValue),
+      committedValue: normalize(props.committedValue),
+    },
+    { initialValue: null, emptyValue: null },
+  );
+  const held = props.value === undefined ? control.state.value : props.value;
+  const settled = toRatingPick(held, max, step);
+  // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
+  const { setValue } = control.state;
+  useLayoutEffect(() => {
+    if (!Object.is(settled, held)) setValue(settled);
+  });
+  return control;
+}
+
+/**
  * A field that rates with glyphs, in whole or half steps up to `maxValue`. Its value is the picked
  * rating, or `null` while there is none; each pick commits, and Clear in the field menu removes it.
  * It is a radio group, so the arrow keys step through the ratings and a form submits the picked one.
@@ -118,11 +150,7 @@ export function RatingField({
   ...props
 }: RatingFieldProps) {
   const max = resolveRatingMax(maxValue);
-  const { state, field, rest } = useFieldControl(props, {
-    initialValue: null,
-    emptyValue: null,
-    isEmpty: (value) => toRatingPick(value, max, step) === null,
-  });
+  const { state, field, rest } = useRatingControl(props, max, step);
   return (
     <Field
       {...field}

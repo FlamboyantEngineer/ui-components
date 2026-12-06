@@ -27,10 +27,14 @@ export interface FieldControlHandle {
 /** An element that takes part in the browser's constraint validation. */
 type ValidatableElement = HTMLElement & Pick<HTMLInputElement, 'setCustomValidity'>;
 
-/** Whether the value has an error or is still being checked; a disabled field never blocks. */
+/**
+ * Whether the value has an error or is still being checked. A disabled or read-only field never
+ * blocks: the reader cannot correct it (UIC-FORM-1.2), as the browser bars such controls from
+ * constraint validation.
+ */
 function isFieldBlocking(state: FieldState<unknown>): boolean {
   const { status } = state.realtimeValidation;
-  return !state.isDisabled && (status === 'invalid' || status === 'pending');
+  return !state.isDisabled && !state.isReadOnly && (status === 'invalid' || status === 'pending');
 }
 
 const focusableSelector = [
@@ -113,8 +117,8 @@ function readResetContract(state: FieldState<unknown>): FieldResetContract<unkno
  * own controls, so every field control resets alike whatever element it renders. The field holds
  * its changes from the moment the reset starts (the capture phase of its tree's root) until every listener
  * has seen it, so a building block that resets itself waits too; then a reset a listener cancelled
- * (`preventDefault`) changes nothing, and any other puts the initial value back unless the field's
- * own value equality finds it already there.
+ * (`preventDefault`) changes nothing, and any other resets the field: the initial value, as its
+ * committed value too, with no error revealed, whether the field is locked or not.
  */
 function useFormReset(state: FieldState<unknown>, slots: FieldSlots, form: string | undefined) {
   const latest = useLatest({ state, form });
@@ -129,8 +133,13 @@ function useFormReset(state: FieldState<unknown>, slots: FieldSlots, form: strin
       },
       onReset: () => {
         const current = latest.current.state;
-        const isEqual = readResetContract(current)?.isEqual ?? isFieldValueEqual;
-        if (!isEqual(current.value, initial)) current.setValue(initial);
+        const contract = readResetContract(current);
+        if (contract) {
+          contract.reset(initial);
+          return;
+        }
+        // A state built by hand has no reset of its own: put the value back as an edit.
+        if (!isFieldValueEqual(current.value, initial)) current.setValue(initial);
       },
     });
   }, [slots, initial, latest]);

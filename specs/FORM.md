@@ -9,11 +9,11 @@
 `Form` shall render a `<form>` element (`ui-form`) around its children, with `action` (where a native submit sends the data), `method` (`FormMethod`: `get`, `post` or `dialog`) and the labelling props (`aria-label`, `aria-labelledby`, `aria-describedby`, `aria-details`), append the caller's `className` and forward caller `data-*` attributes and `id` to it.
 
 Implementation: `src/components/form/form.tsx`, `labs/reference/form.css`
-Verification: `src/components/form/form.test.tsx`, `e2e/form.spec.ts`
+Verification: `src/components/form/form.test.tsx`, `src/components/form/form-reset.test.tsx`, `e2e/form.spec.ts`
 
 ### UIC-FORM-1.2 - Submit validation
 
-On submit, `Form` shall show the validation of every field inside it (`revealValidation`, UIC-FIELD-3.7). While any enabled field's value has an error or is being checked (its `realtimeValidation` is `invalid` or `pending`), it prevents the submit, does not call `onSubmit` and moves focus to the first such field's control in document order. Otherwise it calls `onSubmit` with the event. A disabled field never blocks a submit.
+On submit, `Form` shall show the validation of every field inside it (`revealValidation`, UIC-FIELD-3.7). While any enabled field's value has an error or is being checked (its `realtimeValidation` is `invalid` or `pending`), it prevents the submit, does not call `onSubmit` and moves focus to the first such field's control in document order. Otherwise it calls `onSubmit` with the event. A disabled or read-only field never blocks a submit and never takes its focus, since the reader cannot correct it (the browser bars such controls from constraint validation too); a read-only field still shows its validation and lists its error in a `ProblemList`.
 
 Implementation: `src/components/form/form.tsx`, `src/components/field/field-form.ts`, `src/components/field/field-scope.ts`
 Verification: `src/components/form/form.test.tsx`, `e2e/form.spec.ts`
@@ -71,7 +71,7 @@ Verification: `src/components/form/form-validity.test.tsx`, `e2e/form.spec.ts`
 
 ### UIC-FORM-2.2 - Reading the verdict
 
-`useFormValidity()` shall return the enclosing form's `FormValidity` (`null` outside a form): `isBlocked()` and `getBlockers()` read, at the moment they are called, the fields that a submit would block on, in document order, each a `FormBlocker` with its label, `invalid` or `pending` status, error message and `focus()`; `subscribe(listener)` calls the listener after that list changes, once for changes made in one commit; and `onValidityChange` receives the list as it changes. A field blocks as it blocks a submit (UIC-FORM-1.2): an error, including a required value, or a check in progress; a warning never blocks and a disabled field never counts. Fields that mount, unmount, move in the document, reset, become disabled or enabled, or finish a check update the verdict. A blocker belongs to its field: a field replaced by another with the same label and error gives a new blocker, whose `focus()` reaches the new field, and notifies the listeners. Reading or subscribing reveals no validation, moves no focus, touches no field and submits nothing, in every validation mode.
+`useFormValidity()` shall return the enclosing form's `FormValidity` (`null` outside a form): `isBlocked()` and `getBlockers()` read, at the moment they are called, the fields that a submit would block on, in document order, each a `FormBlocker` with its label, `invalid` or `pending` status, error message and `focus()`; `subscribe(listener)` calls the listener after that list changes, once for changes made in one commit; and `onValidityChange` receives the list as it changes. A field blocks as it blocks a submit (UIC-FORM-1.2): an error, including a required value, or a check in progress; a warning never blocks and a disabled or read-only field never counts. Fields that mount, unmount, move in the document, reset, become disabled or enabled, or finish a check update the verdict. A blocker belongs to its field: a field replaced by another with the same label and error gives a new blocker, whose `focus()` reaches the new field, and notifies the listeners. Reading or subscribing reveals no validation, moves no focus, touches no field and submits nothing, in every validation mode.
 
 Implementation: `src/components/form/form-validity.ts`, `src/components/form/form.tsx`, `src/components/field/field-form.ts`
 Verification: `src/components/form/form-validity.test.tsx`, `e2e/form.spec.ts`

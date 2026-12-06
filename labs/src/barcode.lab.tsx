@@ -33,7 +33,7 @@ function LiveValue() {
       <SegmentedChoice
         aria-label="Format"
         sizing="content"
-        options={formats.map((id) => ({ value: id, label: formatLabels[id] }))}
+        options={formats.map((id) => ({ id, label: formatLabels[id] }))}
         value={format}
         onChange={(next) => {
           if (next !== null && isFormat(next)) setFormat(next);

@@ -77,6 +77,30 @@ describe('RatingField', () => {
     expectHooksMatchSpec(container, 'RATING-FIELD');
   });
 
+  it('UIC-RATING-FIELD-1.3 holds the pick a given value selects, for the form, dirty state and callbacks', () => {
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const { container } = render(
+      <form aria-label="Review">
+        <Quality name="stars" defaultValue={2.3} committedValue={2.3} onCommit={onCommit} />
+        <Quality label="Service" name="service" value={9} onChange={onChange} />
+        <Quality label="Value" name="value" defaultValue={0.2} isRequired />
+      </form>,
+    );
+    const data = new FormData(screen.getByRole<HTMLFormElement>('form', { name: 'Review' }));
+    expect(data.get('stars')).toBe('2');
+    expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-dirty');
+    expect(onCommit).not.toHaveBeenCalled();
+    // A controlled value off the picks moves onto them as a change, not a commit.
+    expect(onChange).toHaveBeenCalledWith(5);
+    expect(data.get('service')).toBe('5');
+    expect(screen.getByRole('radiogroup', { name: 'Value' })).toBeRequired();
+    expect(container.querySelectorAll('.ui-field')[2]).toHaveAttribute(
+      'data-validation',
+      'invalid',
+    );
+  });
+
   it('UIC-RATING-FIELD-1.3 rounds a given value to a pick and reads zero or less as none', () => {
     const { container, rerender } = render(<Quality value={3.4} />);
     expect(radio('3 out of 5')).toBeChecked();

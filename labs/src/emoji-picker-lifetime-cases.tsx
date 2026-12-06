@@ -60,7 +60,7 @@ function FocusOnMount() {
         aria-label="autoFocus"
         size="sm"
         sizing="content"
-        options={focusChoices.map((value) => ({ value, label: value }))}
+        options={focusChoices.map((value) => ({ id: value, label: value }))}
         value={focus}
         onChange={(value) => {
           const match = focusChoices.find((option) => option === value);

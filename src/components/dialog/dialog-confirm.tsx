@@ -14,7 +14,13 @@ export interface AlertDialogConfirmationProps
   extends
     Pick<
       DialogProps,
-      'isOpen' | 'defaultOpen' | 'onOpenChange' | 'isDismissable' | 'size' | 'placement'
+      | 'isOpen'
+      | 'defaultOpen'
+      | 'onOpenChange'
+      | 'onExitComplete'
+      | 'isOutsideDismissDisabled'
+      | 'size'
+      | 'placement'
     >,
     Pick<DialogAction, 'pendingLabel'>,
     RefProps<HTMLDivElement>,
@@ -48,7 +54,7 @@ export interface AlertDialogConfirmationProps
 /** `AlertDialogConfirmation`'s props, less those the controller owns. */
 export type ConfirmOptions = Omit<
   AlertDialogConfirmationProps,
-  'isOpen' | 'defaultOpen' | 'onOpenChange' | 'onCancel'
+  'isOpen' | 'defaultOpen' | 'onOpenChange' | 'onExitComplete' | 'onCancel'
 >;
 
 const toneGlyphs: Partial<Record<Tone, IconSource>> = {
@@ -152,11 +158,12 @@ export function AlertDialogConfirmation({
  */
 export function confirm(controller: DialogController, options: ConfirmOptions): Promise<boolean> {
   const handle = controller.open<boolean>({
-    render: ({ isOpen, onOpenChange, close }) => (
+    render: ({ isOpen, onOpenChange, onExitComplete, close }) => (
       <AlertDialogConfirmation
         {...options}
         isOpen={isOpen}
         onOpenChange={onOpenChange}
+        onExitComplete={onExitComplete}
         onConfirm={async () => {
           await options.onConfirm?.();
           close(true);

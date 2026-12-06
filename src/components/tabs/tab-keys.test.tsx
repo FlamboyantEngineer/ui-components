@@ -140,7 +140,7 @@ describe('Tab key identities', () => {
       position: 'after',
     });
     await user.keyboard('{Delete}');
-    expect(onRemove).toHaveBeenCalledExactlyOnceWith(new Set([1]));
+    expect(onRemove).toHaveBeenCalledExactlyOnceWith(1);
     await user.keyboard('{F2}');
     const field = screen.getByRole('textbox', { name: 'Rename Numeric' });
     await user.clear(field);
@@ -191,7 +191,7 @@ describe('Tab key identities', () => {
     const text = screen.getByRole('tab', { name: 'Text' });
     await user.click(text);
     await user.keyboard('{Delete}');
-    expect(onRemove).toHaveBeenLastCalledWith(new Set(['1']));
+    expect(onRemove).toHaveBeenLastCalledWith('1');
     await user.keyboard('{F2}');
     const field = screen.getByRole('textbox', { name: 'Rename Text' });
     await user.clear(field);

@@ -62,11 +62,11 @@ describe('Fieldset', () => {
         <SegmentedChoice
           aria-label="View"
           options={[
-            { value: 'day', label: 'Day' },
-            { value: 'week', label: 'Week' },
+            { id: 'day', label: 'Day' },
+            { id: 'week', label: 'Week' },
           ]}
         />
-        <Combobox label="Fruit" defaultItems={[{ id: 1, label: 'Apple' }]} />
+        <Combobox aria-label="Fruit" defaultItems={[{ id: 1, label: 'Apple' }]} />
         <SearchField label="Search" />
         <InlineEdit label="Title" value="Rye loaf" onSave={() => {}} />
         <GridSizePicker onSelect={onSelect} />

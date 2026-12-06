@@ -15,7 +15,8 @@ export function useToastSnapshot(lifecycle: ToastLifecycle): ToastSnapshot {
  * an update gives a new lifetime. A lifetime starts once, the first time it is shown: a toast shown
  * again after it was displaced or its list remounted runs on with the time that remained. While
  * `isPaused` (its region is hovered or holds focus) the timer holds, also when it starts or restarts
- * meanwhile, and runs on with the time that remained after.
+ * meanwhile, and runs on with the time that remained after. Every renderer of the toast (a region
+ * and a list may show one queue) holds the timer running; it pauses once none does.
  */
 export function useToastTimer(
   { timer }: ToastLifecycle,
@@ -24,8 +25,7 @@ export function useToastTimer(
 ) {
   useEffect(() => {
     if (!isOpen || isPaused) return undefined;
-    timer.resume();
-    return () => timer.pause();
+    return timer.run();
   }, [timer, lifetime, isOpen, isPaused]);
 }
 

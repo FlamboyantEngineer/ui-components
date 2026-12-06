@@ -26,6 +26,19 @@ function ThreeState() {
 }
 
 describe('Checkbox', () => {
+  it('UIC-CHECKBOX-1.1 submits with the native form its form prop names', () => {
+    render(
+      <>
+        <form id="elsewhere" aria-label="Elsewhere" />
+        <Checkbox name="sealed" form="elsewhere" defaultSelected>
+          Sealed
+        </Checkbox>
+      </>,
+    );
+    const form = screen.getByRole<HTMLFormElement>('form', { name: 'Elsewhere' });
+    expect(new FormData(form).get('sealed')).toBe('on');
+  });
+
   it('UIC-CHECKBOX-1.1 focuses its input with autoFocus, as Switch does', () => {
     render(<Checkbox autoFocus>Subscribe</Checkbox>);
     expect(screen.getByRole('checkbox', { name: 'Subscribe' })).toHaveFocus();

@@ -74,7 +74,7 @@ describe('An open tab menu as the list changes', { timeout: 15_000 }, () => {
     rerender({ onRemove: second });
     await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(first).not.toHaveBeenCalled();
-    expect(second).toHaveBeenCalledWith(new Set(['apple']));
+    expect(second).toHaveBeenCalledWith('apple');
   });
 
   it('UIC-TABS-3.9 moves the tab from the current order', async () => {

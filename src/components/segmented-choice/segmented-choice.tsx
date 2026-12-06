@@ -5,6 +5,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
   ControlSize,
+  Key,
   Orientation,
   RefProps,
   ValueSelectionModeProps,
@@ -41,8 +42,9 @@ export type SegmentedChoiceVariant = 'default' | 'outline';
 /** `joined` sets the segments edge to edge; `spaced` a small gap apart (shadcn/ui's `spacing`). */
 export type SegmentedChoiceSpacing = 'joined' | 'spaced';
 
-export interface SegmentedChoiceOption {
-  value: string;
+export interface SegmentedChoiceOption<K extends Key = Key> {
+  /** The stored value, as a picker option's `id`. Submitted with a form as text. */
+  id: K;
   /** The segment's text and accessible name. */
   label: string;
   /** A decorative icon before the label, or the whole segment with `iconOnly`. */
@@ -62,19 +64,19 @@ export interface SegmentedChoiceRenderState {
   isDisabled: boolean;
 }
 
-interface SegmentedChoiceOptions<M extends SegmentedChoiceSelectionMode>
+interface SegmentedChoiceOptions<M extends SegmentedChoiceSelectionMode, K extends Key>
   extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
   /** The segments, in order. */
-  options: readonly SegmentedChoiceOption[];
+  options: readonly SegmentedChoiceOption<K>[];
   /** The value in effect (controlled): one value or `null`, or a list with `multiple`. */
-  value?: SegmentedChoiceValue<M> | undefined;
+  value?: NoInfer<SegmentedChoiceValue<M, K>> | undefined;
   /** The initial value when uncontrolled. */
-  defaultValue?: SegmentedChoiceValue<M> | undefined;
+  defaultValue?: NoInfer<SegmentedChoiceValue<M, K>> | undefined;
   /**
    * Receives the new value: the picked value or `null`, or the pressed values in option order. A
    * returned promise keeps the choice pending until it settles; a rejection puts the value back.
    */
-  onChange?: PendingChangeHandler<SegmentedChoiceValue<M>> | undefined;
+  onChange?: PendingChangeHandler<NoInfer<SegmentedChoiceValue<M, K>>> | undefined;
   /** Single selection: the value comes from elsewhere; picking its segment again commits it. */
   isInherited?: boolean | undefined;
   /** Single selection: picking the selected segment of an explicit value clears it to `null`. */
@@ -116,10 +118,13 @@ interface SegmentedChoiceOptions<M extends SegmentedChoiceSelectionMode>
 }
 
 /** One choice by default, or independent toggles with `selectionMode="multiple"`. */
-export type SegmentedChoiceProps<M extends SegmentedChoiceSelectionMode = 'single'> = {
+export type SegmentedChoiceProps<
+  M extends SegmentedChoiceSelectionMode = 'single',
+  K extends Key = Key,
+> = {
   selectionMode?: M | undefined;
 } & {
-  [Mode in M]: SegmentedChoiceOptions<Mode> & ValueSelectionModeProps<Mode>;
+  [Mode in M]: SegmentedChoiceOptions<Mode, K> & ValueSelectionModeProps<Mode>;
 }[M];
 
 interface GroupState {
@@ -129,7 +134,7 @@ interface GroupState {
   isInvalid: boolean;
   isPending: boolean;
   /** Picks the segment an arrow key moved focus to, as a radio group does. */
-  onArrowPick: (value: string) => void;
+  onArrowPick: (id: Key) => void;
 }
 
 const arrowKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
@@ -138,13 +143,14 @@ const arrowKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
  * After the building block's own capture handler moves focus for an arrow key, picks the segment
  * that took focus, so one choice behaves as every radio group does.
  */
-function pickOnArrow(onArrowPick: (value: string) => void) {
+function pickOnArrow(onArrowPick: (id: Key) => void, options: readonly SegmentedChoiceOption[]) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
     if (!arrowKeys.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
     const focused = getComposedActiveElement(event.currentTarget);
-    const value =
+    const text =
       focused && event.currentTarget.contains(focused) ? focused.getAttribute('data-value') : null;
-    if (value !== null) onArrowPick(value);
+    const option = options.find((candidate) => String(candidate.id) === text);
+    if (option) onArrowPick(option.id);
   };
 }
 
@@ -155,7 +161,7 @@ function pickOnArrow(onArrowPick: (value: string) => void) {
  */
 function renderGroupState(
   { isSingle, isReadOnly, isInvalid, isPending, onArrowPick }: GroupState,
-  render: SegmentedChoiceProps['render'],
+  { render, options }: Pick<SegmentedChoiceProps, 'render' | 'options'>,
 ): Pick<SegmentedChoiceProps, 'render'> {
   const statesReadOnly = isSingle && isReadOnly;
   if (!isSingle && !isInvalid && !isPending) return render ? { render } : {};
@@ -168,7 +174,7 @@ function renderGroupState(
           'aria-invalid': isInvalid || undefined,
           'aria-busy': isPending || undefined,
         },
-        { onKeyDownCapture: isSingle ? pickOnArrow(onArrowPick) : undefined },
+        { onKeyDownCapture: isSingle ? pickOnArrow(onArrowPick, options) : undefined },
       );
       return render ? render(merged, state) : <div {...merged} />;
     },
@@ -198,10 +204,10 @@ function toGroupState(
 function findTabStop(
   { selectionMode, selectedKeys }: Pick<ChoiceSelection, 'selectionMode' | 'selectedKeys'>,
   options: readonly SegmentedChoiceOption[],
-): string | null {
+): Key | null {
   const [picked] = selectedKeys;
   if (selectionMode !== 'single' || picked === undefined) return null;
-  const option = options.find((candidate) => candidate.value === picked);
+  const option = options.find((candidate) => candidate.id === picked);
   return option && !option.isDisabled ? picked : null;
 }
 
@@ -221,7 +227,10 @@ function toGroupSelection({
  * `selectionMode="multiple"` a group of toggles that press independently. A selection indicator
  * slides between segments as the choice moves.
  */
-export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single'>({
+export function SegmentedChoice<
+  M extends SegmentedChoiceSelectionMode = 'single',
+  K extends Key = Key,
+>({
   options,
   selectionMode,
   value,
@@ -245,8 +254,8 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
   className,
   ref,
   ...rest
-}: SegmentedChoiceProps<M>) {
-  const selection = useChoiceSelection<M>({
+}: SegmentedChoiceProps<M, K>) {
+  const selection = useChoiceSelection<M, K>({
     options,
     selectionMode,
     value,
@@ -285,17 +294,17 @@ export function SegmentedChoice<M extends SegmentedChoiceSelectionMode = 'single
         },
       })}
       {...toGroupSelection(selection)}
-      {...renderGroupState(toGroupState(selection, { isReadOnly, isInvalid }), render)}
+      {...renderGroupState(toGroupState(selection, { isReadOnly, isInvalid }), { render, options })}
     >
       {options.map((option) => (
         <Segment
-          key={option.value}
+          key={option.id}
           option={option}
-          isOutOfTabOrder={tabStop !== null && option.value !== tabStop}
+          isOutOfTabOrder={tabStop !== null && option.id !== tabStop}
           {...{ size, countMax, showZero, countVariant, iconOnly: showsIcons }}
         />
       ))}
-      <FieldFormValue {...{ name, form, isDisabled }} value={selection.selectedKeys} />
+      <FieldFormValue {...{ name, form, isDisabled }} value={selection.selectedKeys.map(String)} />
     </ToggleButtonGroup>
   );
 }

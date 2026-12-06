@@ -12,7 +12,9 @@ import type {
   Size,
   Tone,
 } from '../../core/props.js';
-import { DialogTrigger as AriaDialogTrigger } from '../../primitives/index.js';
+import { DialogTrigger as AriaDialogTrigger, useLocale } from '../../primitives/index.js';
+import { type OverlayEdge, resolveOverlayEdge } from '../../utils/overlay-edge.js';
+import type { OverlaySide } from '../../utils/overlay-position.js';
 import type { ButtonProps, ButtonVariant } from '../button/button.js';
 import type { DialogFocusTarget } from './dialog-focus.js';
 import { dialogHooks, dialogSlotNames } from './dialog-hooks.js';
@@ -89,8 +91,11 @@ export interface DialogProps
   'aria-label'?: string | undefined;
   /** Describes the dialog when it has no `description`. */
   'aria-describedby'?: string | undefined;
-  /** Outside presses close an ordinary dialog by default, except while a built-in action is pending. */
-  isDismissable?: boolean | undefined;
+  /**
+   * Keeps outside presses from closing the dialog. Defaults to `true` for an alert dialog and `false`
+   * otherwise; outside presses never close one while a built-in action is pending.
+   */
+  isOutsideDismissDisabled?: boolean | undefined;
   /** Refuses every way of dismissing: Cancel, the close button, Escape and outside presses. */
   isDismissDisabled?: boolean | undefined;
   /** The built-in heading. Omit it to compose the header and body with the named dialog parts. */
@@ -127,7 +132,7 @@ export interface DialogProps
   initialFocus?: DialogInitialFocus | undefined;
   /** Where focus goes on close, instead of the element focused when the dialog opened. */
   finalFocus?: DialogFocusTarget | undefined;
-  /** Asked when Escape would close the dialog; returning false keeps it open. */
+  /** Asked each time Escape would close the dialog; returning false keeps it open. */
   shouldCloseOnEscape?: (() => boolean) | undefined;
   /** Called once the dialog has closed and its exit animation has ended. */
   onExitComplete?: (() => void) | undefined;
@@ -144,23 +149,26 @@ export interface DialogProps
 
 export type AlertDialogProps = Omit<DialogProps, 'role'>;
 
-export type SheetSide = 'top' | 'right' | 'bottom' | 'left';
+export type { OverlayEdge } from '../../utils/overlay-edge.js';
 
 export interface SheetProps extends Omit<DialogProps, 'role' | 'placement' | 'isNonModal'> {
-  /** The viewport edge that holds the sheet. Defaults to `right`. */
-  side?: SheetSide | undefined;
+  /**
+   * The viewport edge that holds the sheet; `start` and `end` follow the reading direction.
+   * Defaults to `end`.
+   */
+  side?: OverlayEdge | undefined;
 }
 
 function canDismissOutside({
-  isDismissable,
+  isOutsideDismissDisabled,
   role,
   primaryAction,
   secondaryAction,
   running,
-}: Pick<DialogProps, 'isDismissable' | 'role' | 'primaryAction' | 'secondaryAction'> &
+}: Pick<DialogProps, 'isOutsideDismissDisabled' | 'role' | 'primaryAction' | 'secondaryAction'> &
   Pick<DialogActions, 'running'>) {
   return (
-    (isDismissable ?? role !== 'alertdialog') &&
+    !(isOutsideDismissDisabled ?? role === 'alertdialog') &&
     running === null &&
     !primaryAction?.isPending &&
     !secondaryAction?.isPending
@@ -168,7 +176,7 @@ function canDismissOutside({
 }
 
 /** The part names of the presentation: an alert dialog's, a sheet's or a dialog's. */
-function toSlotNames(role: DialogRole | undefined, side: SheetSide | undefined) {
+function toSlotNames(role: DialogRole | undefined, side: OverlaySide | undefined) {
   if (role === 'alertdialog') return dialogSlotNames.alertDialog;
   return side ? dialogSlotNames.sheet : dialogSlotNames.dialog;
 }
@@ -177,8 +185,8 @@ function DialogOverlay({
   isOpen,
   defaultOpen,
   onOpenChange,
-  isDismissable,
-  isKeyboardDismissDisabled = false,
+  isOutsideDismissDisabled,
+  isEscapeDismissDisabled = false,
   isDismissDisabled = false,
   shouldCloseOnInteractOutside,
   isNonModal = false,
@@ -192,7 +200,7 @@ function DialogOverlay({
   ref,
   side,
   ...rest
-}: DialogProps & { side?: SheetSide | undefined }) {
+}: DialogProps & { side?: OverlaySide | undefined }) {
   const ownState = useDialogOpenState({ isOpen, defaultOpen, onOpenChange });
   const actionState = useDialogActions(ownState, rest);
   const isRetained = useRetention(ownState, keepMounted && !placement);
@@ -215,8 +223,12 @@ function DialogOverlay({
     ref,
   };
   const dismissal = resolveDismissal({
-    isDismissable: canDismissOutside({ ...rest, isDismissable, running: actionState.running }),
-    isKeyboardDismissDisabled,
+    isDismissable: canDismissOutside({
+      ...rest,
+      isOutsideDismissDisabled,
+      running: actionState.running,
+    }),
+    isKeyboardDismissDisabled: isEscapeDismissDisabled,
     isDismissDisabled,
     shouldCloseOnInteractOutside,
   });
@@ -257,8 +269,9 @@ export function AlertDialog(props: AlertDialogProps) {
 }
 
 /** A blocking dialog positioned at a viewport edge. */
-export function Sheet({ side = 'right', ...props }: SheetProps) {
-  return <DialogOverlay side={side} {...props} />;
+export function Sheet({ side = 'end', ...props }: SheetProps) {
+  const { direction } = useLocale();
+  return <DialogOverlay side={resolveOverlayEdge(side, direction)} {...props} />;
 }
 
 /**

@@ -70,7 +70,7 @@ export function CallerFilterTree() {
         aria-label="Matcher"
         size="sm"
         sizing="content"
-        options={Object.entries(matchers).map(([value, { label }]) => ({ value, label }))}
+        options={Object.entries(matchers).map(([value, { label }]) => ({ id: value, label }))}
         value={matcher}
         onChange={(value) => {
           if (isMatcherChoice(value)) setMatcher(value);

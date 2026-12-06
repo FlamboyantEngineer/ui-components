@@ -111,7 +111,7 @@ function NewProjectModal() {
     <div data-lab-demo="modal">
       <DialogTrigger>
         <Button>New project</Button>
-        <Dialog isDismissable={false} title="New project" size="lg">
+        <Dialog isOutsideDismissDisabled title="New project" size="lg">
           {({ close }) => (
             <Wizard
               steps={projectSteps(project, setProject)}
@@ -268,8 +268,8 @@ function WorkflowSwitch() {
 }
 
 const records = [
-  { value: 'north', label: 'North office' },
-  { value: 'south', label: 'South office' },
+  { id: 'north', label: 'North office' },
+  { id: 'south', label: 'South office' },
 ];
 
 /**
@@ -280,7 +280,7 @@ function RecordSwitcher() {
   const [record, setRecord] = useState('north');
   const [log, setLog] = useState<string[]>([]);
   const note = (line: string) => setLog((lines) => [...lines, line]);
-  const label = records.find((item) => item.value === record)?.label ?? record;
+  const label = records.find((item) => item.id === record)?.label ?? record;
   return (
     <div data-lab-demo="records">
       <SegmentedChoice

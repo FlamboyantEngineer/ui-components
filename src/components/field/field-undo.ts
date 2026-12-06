@@ -1,7 +1,8 @@
 'use client';
 
-import { type KeyboardEvent, useEffect } from 'react';
+import { type KeyboardEvent, useEffect, useState } from 'react';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { readCommandKey } from '../shortcut/shortcut.js';
 import { isOwnFieldTarget } from './field-root.js';
 
@@ -55,10 +56,23 @@ function undoDirection(event: KeyboardEvent): FieldUndoDirection | null {
  * the root's key handler, which applies undo and redo chords pressed inside the field.
  */
 export function useFieldUndo(getRoot: () => Element | null, undo: FieldUndo) {
+  // The field's state is a new object on every render: the root registers one handle for its whole
+  // life, which reads the latest state, instead of registering again after each render.
+  const latest = useLatest(undo);
+  const [handle] = useState<FieldUndo>(() => ({
+    get canUndo() {
+      return latest.current.canUndo;
+    },
+    get canRedo() {
+      return latest.current.canRedo;
+    },
+    undo: () => latest.current.undo(),
+    redo: () => latest.current.redo(),
+  }));
   useEffect(() => {
     const root = getRoot();
-    return root ? registerFieldUndo(root, undo) : undefined;
-  }, [getRoot, undo]);
+    return root ? registerFieldUndo(root, handle) : undefined;
+  }, [getRoot, handle]);
 
   return (event: KeyboardEvent<HTMLElement>) => {
     const direction = undoDirection(event);

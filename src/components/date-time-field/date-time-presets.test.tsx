@@ -36,9 +36,9 @@ describe('DateTimeField availability and presets', () => {
     expect(onCommit).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     act(() => screen.getByRole('spinbutton', { name: /^day/ }).focus());
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-17');
-    await user.keyboard('{ArrowUp}');
+    await user.keyboard('{ArrowUp}{Enter}');
     expect(onCommit).toHaveBeenCalledTimes(1);
     expect(container.querySelector('.ui-date-time-field')).toHaveAttribute(
       'data-validation',
@@ -104,6 +104,7 @@ describe('DateTimeField availability and presets', () => {
         label="When"
         mode="date-time"
         timeZone="Asia/Tokyo"
+        valueKind="zoned"
         granularity="hour"
         presets={[{ label: 'Offset', value: '2026-04-20T03:42:33Z' }]}
         onCommit={onCommit}

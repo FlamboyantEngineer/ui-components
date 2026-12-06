@@ -44,7 +44,7 @@ function useHourCycle(hourCycle: 12 | 24 | undefined): 12 | 24 {
 function useDayPeriodNames(): readonly [string, string] {
   const { locale } = useLocale();
   return useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, {
+    const format = getDateTimeFormat(locale, {
       hour: 'numeric',
       hourCycle: 'h12',
       timeZone: 'UTC',

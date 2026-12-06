@@ -208,7 +208,7 @@ export function SelectionModes() {
         aria-label="Selection"
         size="sm"
         sizing="content"
-        options={Object.entries(selectionModes).map(([value, { label }]) => ({ value, label }))}
+        options={Object.entries(selectionModes).map(([value, { label }]) => ({ id: value, label }))}
         value={choice}
         onChange={(value) => {
           if (!isSelectionChoice(value)) return;

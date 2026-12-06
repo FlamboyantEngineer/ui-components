@@ -47,6 +47,33 @@ test.describe('Form lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-FIELD-2.6 UIC-FORM-1.2 resets a submitted form and saves past a read-only error', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('form');
+    const stock = page.locator('[data-lab-form="stock"]');
+    const shelf = stock.getByRole('textbox', { name: 'Shelf' });
+    await stock.getByRole('button', { name: 'Save' }).click();
+    await expect(shelf).toHaveAttribute('aria-invalid', 'true');
+    await expect(shelf).toBeFocused();
+    await shelf.fill('Top');
+    await shelf.press('Tab');
+    await expect(output(page, 'Shelf commit')).toHaveText('Top');
+    await stock.getByRole('button', { name: 'Reset' }).click();
+    await expect(shelf).toHaveValue('');
+    await expect(shelf).not.toHaveAttribute('aria-invalid');
+    await expect(stock.locator('.ui-field').first()).not.toHaveAttribute('data-touched');
+    await expect(output(page, 'Shelf commit')).toHaveText('empty');
+    await shelf.fill('Top');
+    await stock.getByRole('button', { name: 'Save' }).click();
+    await expect(output(page, 'Stock check')).toHaveText('shelf=Top, code=');
+    await expect(stock.getByRole('textbox', { name: 'Code' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
   test('UIC-FORM-1.4 shows a required field message in each validation mode', async ({
     page,
     lab,

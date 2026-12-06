@@ -25,7 +25,7 @@ test.describe('Dialog lab coverage', () => {
     await expect(output(page, 'Mount events')).toHaveText('dialog closed, trigger closed');
   });
 
-  test('UIC-DIALOG-2.1 isKeyboardDismissDisabled refuses Escape while Cancel and outside presses close', async ({
+  test('UIC-DIALOG-2.1 isEscapeDismissDisabled refuses Escape while Cancel and outside presses close', async ({
     page,
     lab,
   }) => {

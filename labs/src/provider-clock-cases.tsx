@@ -17,12 +17,12 @@ function ZoneReadout() {
 
 /** One provider clock and zone read by every component below it; the zone choice switches it. */
 export function ProviderClock() {
-  const [zone, setZone] = useState<string>('UTC');
+  const [zone, setZone] = useState<(typeof zones)[number]>('UTC');
   return (
     <>
       <SegmentedChoice
         aria-label="Time zone"
-        options={zones.map((value) => ({ value, label: value }))}
+        options={zones.map((value) => ({ id: value, label: value }))}
         value={zone}
         onChange={(value) => {
           if (value !== null) setZone(value);

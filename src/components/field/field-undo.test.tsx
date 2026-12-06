@@ -159,6 +159,20 @@ describe('Field undo and redo', () => {
     expect(fruit).toHaveValue('Figs');
   });
 
+  it("UIC-FIELD-5.3 registers one handle for the field's life, which follows its latest history", async () => {
+    const user = userEvent.setup();
+    render(<TwoFields />);
+    const fruit = screen.getByRole('textbox', { name: 'Fruit' });
+    const handle = getFieldUndo(fruit);
+    expect(handle?.canUndo).toBe(false);
+    await user.type(fruit, 'sh');
+    expect(getFieldUndo(fruit)).toBe(handle);
+    expect(handle?.canUndo).toBe(true);
+    act(() => handle?.undo());
+    expect(fruit).toHaveValue('Figs');
+    expect(handle?.canRedo).toBe(true);
+  });
+
   it('UIC-FIELD-5.3 resolves the nearest registered root among nested elements', () => {
     const outer = document.createElement('div');
     const inner = document.createElement('div');

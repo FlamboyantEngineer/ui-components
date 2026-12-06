@@ -52,7 +52,7 @@ function Filtered() {
   const items = cities.filter((city) => city.label.toLowerCase().includes(text.toLowerCase()));
   return (
     <Form>
-      <Combobox label="City" name="city" items={items} onInputChange={setTextState} />
+      <Combobox aria-label="City" name="city" items={items} onInputChange={setTextState} />
     </Form>
   );
 }
@@ -66,7 +66,7 @@ describe('Combobox picked options', () => {
       render(
         <Form>
           <Combobox
-            label="City"
+            aria-label="City"
             name="city"
             loadItems={findCities}
             searchDelay={0}
@@ -88,7 +88,7 @@ describe('Combobox picked options', () => {
     render(
       <Form>
         <Combobox
-          label="Cities"
+          aria-label="Cities"
           name="cities"
           selectionMode="multiple"
           loadItems={findCities}
@@ -119,7 +119,7 @@ describe('Combobox picked options', () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <Form>
-        <Combobox label="City" name="city" loadItems={findCities} searchDelay={0} />
+        <Combobox aria-label="City" name="city" loadItems={findCities} searchDelay={0} />
       </Form>,
     );
     await pickThenSearchAgain(user);
@@ -129,7 +129,7 @@ describe('Combobox picked options', () => {
     expect(submitted('city')).toEqual(['']);
     rerender(
       <Form>
-        <Combobox label="City" name="city" value="atlantis" loadItems={findCities} />
+        <Combobox aria-label="City" name="city" value="atlantis" loadItems={findCities} />
       </Form>,
     );
     expect(input()).toHaveValue('');
@@ -138,7 +138,9 @@ describe('Combobox picked options', () => {
   it('UIC-COMBOBOX-5.1 opens after a pick on the empty search, not the picked label', async () => {
     const user = userEvent.setup();
     const loadItems = vi.fn(findCities);
-    render(<Combobox label="City" loadItems={loadItems} minSearchLength={0} searchDelay={0} />);
+    render(
+      <Combobox aria-label="City" loadItems={loadItems} minSearchLength={0} searchDelay={0} />,
+    );
     await user.click(input());
     await setText(user, 'par');
     await user.click(await screen.findByRole('option', { name: 'Paris' }));
@@ -156,7 +158,7 @@ describe('Combobox picked options', () => {
     const user = userEvent.setup();
     const loadItems = vi.fn(findCities);
     const recent = cities.slice(3);
-    render(<Combobox label="City" loadItems={loadItems} items={recent} searchDelay={0} />);
+    render(<Combobox aria-label="City" loadItems={loadItems} items={recent} searchDelay={0} />);
     await user.click(input());
     await setText(user, 'par');
     await user.click(await screen.findByRole('option', { name: 'Paris' }));

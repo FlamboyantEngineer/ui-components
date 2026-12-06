@@ -45,15 +45,19 @@ export const getDateFormatter = createFormatCache<
   DateFormat<Date>
 >((locale, options) => withPlainSpaces(new DateFormatter(locale, options)));
 
-/** A shared `Intl.DateTimeFormat`. Its texts write every space as a plain space. */
+/** A shared `Intl.DateTimeFormat`. Its texts, and the values of its parts, write every space as a plain space. */
 export const getDateTimeFormat = createFormatCache<
   string | undefined,
   Intl.DateTimeFormatOptions,
-  DateFormat<Date | number> & Pick<Intl.DateTimeFormat, 'resolvedOptions'>
+  DateFormat<Date | number> & Pick<Intl.DateTimeFormat, 'resolvedOptions' | 'formatToParts'>
 >((locale, options) => {
   const format = new Intl.DateTimeFormat(locale, options);
   return {
     ...withPlainSpaces<Date | number>(format),
+    formatToParts: (date) =>
+      format
+        .formatToParts(date)
+        .map((part) => ({ ...part, value: normalizeIntlSpaces(part.value) })),
     resolvedOptions: () => format.resolvedOptions(),
   };
 });

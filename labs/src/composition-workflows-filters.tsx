@@ -7,7 +7,7 @@ import { CheckGlyph, MoreGlyph, RefreshGlyph } from '../../src/core/glyphs.js';
 import { isComposingKey } from '../../src/utils/is-composing-key.js';
 
 export function FilterComposition() {
-  const [value, setValue] = useState<string | null>('all');
+  const [value, setValue] = useState<'all' | 'flagged' | 'waiting' | null>('all');
   const [error, setError] = useState('');
   const [fail, setFail] = useState(true);
   return (
@@ -40,9 +40,9 @@ export function FilterComposition() {
             iconOnly="auto"
             showZero
             options={[
-              { value: 'all', label: 'All items', count: 12 },
-              { value: 'flagged', label: 'Flagged items', count: 0 },
-              { value: 'waiting', label: 'Waiting for another detailed response', count: 128 },
+              { id: 'all', label: 'All items', count: 12 },
+              { id: 'flagged', label: 'Flagged items', count: 0 },
+              { id: 'waiting', label: 'Waiting for another detailed response', count: 128 },
             ]}
             value={value}
             onChange={async (next) => {
