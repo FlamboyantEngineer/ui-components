@@ -169,7 +169,7 @@ test.describe('Chat native embedded controls', () => {
     }).toPass();
   });
 
-  test('UIC-CHAT-3.15 hints Send for a quoted reply while a response runs', async ({
+  test('UIC-CHAT-3.15 UIC-CHAT-2.4 queues a quoted reply while a response runs and keeps its quote', async ({
     page,
     lab,
   }) => {
@@ -182,9 +182,11 @@ test.describe('Chat native embedded controls', () => {
     const quoted = demo.locator('article[data-message-id="long-999"]');
     await quoted.hover();
     await quoted.getByRole('button', { name: 'Reply', exact: true }).click();
-    await expect(hint).toHaveAttribute('data-placeholder', 'Write a follow-up · Enter to send');
+    await expect(hint).toHaveAttribute('data-placeholder', 'Write a follow-up · Enter to queue');
     await composer.fill('Which market stalls are open?');
     await page.keyboard.press('Enter');
+    await expect(demo.getByRole('list', { name: '3 queued messages' })).toBeVisible();
+    await demo.getByRole('button', { name: 'Steer with queued message 3' }).click();
     const sent = demo.getByRole('article').filter({ hasText: 'Which market stalls are open?' });
     await expect(sent.locator('.ui-chat-quote')).toContainText('Is there a market on Sunday?');
     await expect(demo.getByRole('list', { name: '2 queued messages' })).toBeVisible();

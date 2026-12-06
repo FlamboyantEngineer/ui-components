@@ -193,6 +193,58 @@ function EndlessList({
   );
 }
 
+/** How long the following list's host takes to answer a request. */
+const followDelay = 250;
+
+/**
+ * Pages of four cities that answer by themselves after a short wait, in a frame that loads one
+ * height ahead: each page leaves the control within reach, so the next one follows until the
+ * list fills the reach, and the rest loads as the reader scrolls.
+ */
+function FollowingList() {
+  const [loaded, setLoaded] = useState(4);
+  const [requests, setRequests] = useState(0);
+  const remaining = cities.length - loaded;
+  const request = () =>
+    new Promise<void>((resolve) => {
+      setRequests((count) => count + 1);
+      window.setTimeout(() => {
+        setLoaded((count) => Math.min(cities.length, count + 4));
+        resolve();
+      }, followDelay);
+    });
+  return (
+    <div data-lab-demo="following">
+      {/* Lab-only scrolling frame; the control loads ahead inside it. */}
+      <div
+        data-lab-scroller=""
+        role="region"
+        aria-label="Cities loaded page after page"
+        tabIndex={0}
+        style={{ height: 160, overflow: 'auto', border: '1px solid' }}
+      >
+        <ul data-lab-output="cities">
+          {cities.slice(0, loaded).map((name) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+        {remaining > 0 ? (
+          <LoadMore
+            autoLoad
+            scrollOffset={1}
+            itemLabel="cities"
+            remainingCount={remaining}
+            onLoadMore={request}
+          />
+        ) : (
+          <p data-lab-output="done">All cities loaded.</p>
+        )}
+      </div>
+      <output data-lab-output="requests">Requests: {requests}</output>
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -268,6 +320,12 @@ mountLab(
       description="With scrollOffset={0.5}, the last eight cities are requested once the control is within half a frame height below the visible area, before it scrolls into view. This distance follows the frame's height when resized, independently of its width."
     >
       <EndlessList demo="ahead" scrollOffset={0.5} initial={cityPage * 2} />
+    </LabSection>
+    <LabSection
+      title="Loading page after page"
+      description="With scrollOffset={1}, a page that leaves the control within reach is followed by the next one, without scrolling, until the list fills one frame height below the visible area; the rest loads as the reader scrolls. A page that adds nothing would end the run."
+    >
+      <FollowingList />
     </LabSection>
   </>,
 );

@@ -127,6 +127,36 @@ test.describe('Load More lab', () => {
     await expect(demo.locator('[data-lab-output="done"]')).toBeAttached();
   });
 
+  test('UIC-LOAD-MORE-1.8 loads page after page while each one leaves the control within reach', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('load-more');
+    const demo = page.locator('[data-lab-demo="following"]');
+    const scroller = demo.locator('[data-lab-scroller]');
+    const items = demo.locator('[data-lab-output="cities"] li');
+    await scroller.scrollIntoViewIfNeeded();
+    // Four rows to start; the pages that follow fill the reach without any scrolling.
+    await expect.poll(() => items.count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(12);
+    const reach = await scroller.evaluate((node: HTMLElement) => node.clientHeight * 2);
+    await expect
+      .poll(() =>
+        scroller.evaluate((node: HTMLElement) => {
+          const control = node.querySelector<HTMLElement>('.ui-load-more');
+          return control ? control.offsetTop - node.offsetTop : Number.POSITIVE_INFINITY;
+        }),
+      )
+      .toBeGreaterThan(reach);
+    const settled = await items.count();
+    await expect(demo.locator('.ui-load-more')).not.toHaveAttribute('data-pending');
+    await page.waitForTimeout(600);
+    await expect(items).toHaveCount(settled);
+    await scroller.evaluate((node: HTMLElement) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await expect.poll(() => items.count()).toBeGreaterThan(settled);
+  });
+
   test('UIC-LOAD-MORE-1.4 hands a failed page to onError and loads it on retry', async ({
     page,
     lab,
