@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useEffect, useState } from 'react';
+import { createRef, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,6 +59,39 @@ describe('DockPanel structure', () => {
     expect(container.querySelector('.ui-dock-panel__fade')).toBeNull();
     rerender(<Panel />);
     expect(container.querySelectorAll('.ui-dock-panel__fade')).toHaveLength(2);
+  });
+
+  it('UIC-DOCK-PANEL-1.1 reads panes inside fragments and leaves other elements out', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const isAdmin = true;
+    render(
+      <DockPanel label="Tools">
+        <DockPanelPane id="a" label="Alpha" icon={InfoGlyph}>
+          Alpha content
+        </DockPanelPane>
+        {isAdmin && (
+          <>
+            <DockPanelPane id="b" label="Bravo" icon={EditGlyph}>
+              Bravo content
+            </DockPanelPane>
+            <>
+              <DockPanelPane id="c" label="Charlie" icon={FolderGlyph}>
+                Charlie content
+              </DockPanelPane>
+            </>
+          </>
+        )}
+        <aside>Stray note</aside>
+      </DockPanel>,
+    );
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Alpha',
+      'Bravo',
+      'Charlie',
+    ]);
+    expect(screen.queryByText('Stray note')).not.toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('<aside> is left out'));
+    warn.mockRestore();
   });
 
   it('UIC-DOCK-PANEL-1.1 publishes each position', () => {
@@ -149,6 +182,7 @@ describe('DockPanel structure', () => {
   });
 
   it('UIC-DOCK-PANEL-1.4 UIC-DOCK-PANEL-1.5 takes caller hooks and renders alone', () => {
+    const alone = createRef<HTMLDivElement>();
     const { container } = render(
       <>
         <DockPanel label="Nested">
@@ -156,11 +190,13 @@ describe('DockPanel structure', () => {
             Text
           </DockPanelPane>
         </DockPanel>
-        <DockPanelPane id="alone" label="Alone" icon={InfoGlyph}>
+        <DockPanelPane ref={alone} id="alone" label="Alone" icon={InfoGlyph}>
           Standalone
         </DockPanelPane>
       </>,
     );
+    expect(alone.current).toHaveClass('ui-dock-panel__pane');
+    expect(alone.current).toContainElement(screen.getByText('Standalone'));
     const notes = screen.getByRole('tabpanel', { name: 'Notes' });
     expect(notes).toHaveClass('ui-dock-panel__pane', 'notes');
     expect(notes).toHaveAttribute('data-kind', 'text');

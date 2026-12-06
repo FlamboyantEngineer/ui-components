@@ -32,6 +32,19 @@ const noEdges: ScrollEdges = { yStart: 0, yEnd: 0, xStart: 0, xEnd: 0 };
 
 const edgeDistance = (value: number) => Math.max(0, Math.round(value));
 
+/**
+ * The farthest edge distance a region publishes. A stylesheet reads only how near an edge is (the
+ * reference sheet up to 8 pixels), so beyond this the region stops rendering on each scroll.
+ */
+const SCROLL_EDGE_DISTANCE_CAP = 64;
+
+const capEdges = (edges: ScrollEdges): ScrollEdges => ({
+  yStart: Math.min(SCROLL_EDGE_DISTANCE_CAP, edges.yStart),
+  yEnd: Math.min(SCROLL_EDGE_DISTANCE_CAP, edges.yEnd),
+  xStart: Math.min(SCROLL_EDGE_DISTANCE_CAP, edges.xStart),
+  xEnd: Math.min(SCROLL_EDGE_DISTANCE_CAP, edges.xEnd),
+});
+
 /** The distances from the viewport's edges to the content's, in whole pixels. */
 export function readScrollEdges(element: HTMLElement): ScrollEdges {
   const rtl = element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl';
@@ -78,6 +91,7 @@ export function useScrollEdges(
 ) {
   const [edges, setEdges] = useState(noEdges);
   const previous = useRef(noEdges);
+  const published = useRef(noEdges);
   const isPinned = useRef(true);
   const lastRange = useRef(0);
   const latestRef = useLatest({ stickToBottom, onTopReached, onBottomReached });
@@ -98,8 +112,12 @@ export function useScrollEdges(
       previous.current = next;
       if (isReader) isPinned.current = next.yEnd <= 1;
       if (fromScroll) reportEdgesReached(before, next, latestRef.current);
-      // Compared with the last read, not in an updater, which would still render and commit.
-      if (!isShallowEqual(before, next)) setEdges(next);
+      // Compared with the last published edges, not in an updater, which would still render and
+      // commit; capped, so scrolling far from every edge renders nothing.
+      const capped = capEdges(next);
+      if (isShallowEqual(published.current, capped)) return;
+      published.current = capped;
+      setEdges(capped);
     },
     [viewportRef, latestRef],
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { type MouseEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, type RefObject, useEffect, useRef, useState } from 'react';
 import { createHooks, measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { measureScale } from '../../utils/element-scale.js';
@@ -31,10 +31,11 @@ export type {
 export interface ScrollOverviewProps extends RefProps<HTMLDivElement>, BaseProps {
   /** The element that scrolls, whose content the markers mark. */
   scrollRef: RefObject<HTMLElement | null>;
-  /** Markers by content range or by element. */
-  markers?: readonly ScrollOverviewSource[] | undefined;
-  /** Named marker layers, combined with equal weight where they meet. Replaces `markers`. */
-  layers?: readonly ScrollOverviewSourceLayer[] | undefined;
+  /**
+   * Named marker layers, by content range or by element, combined with equal weight where they
+   * meet. One list of markers is one layer.
+   */
+  overviewLayers?: readonly ScrollOverviewSourceLayer[] | undefined;
   /**
    * Makes the markers pressable: a press on a marker scrolls the container to it and calls this
    * with the marker as given. Without it a press on the track pages the container toward it.
@@ -43,6 +44,8 @@ export interface ScrollOverviewProps extends RefProps<HTMLDivElement>, BaseProps
 }
 
 const hooks = createHooks('scroll-overview', ['thumb']);
+
+const noLayers: readonly ScrollOverviewSourceLayer[] = [];
 
 const noMetrics: OverviewMetrics = { height: 0, scrollHeight: 0, layers: [] };
 
@@ -98,8 +101,7 @@ function useOverviewMetrics(
  */
 export function ScrollOverview({
   scrollRef,
-  markers,
-  layers,
+  overviewLayers = noLayers,
   onMarkerActivate,
   className,
   ref,
@@ -107,10 +109,7 @@ export function ScrollOverview({
 }: ScrollOverviewProps) {
   // Markers written inline are new objects each render: equal ones keep the measured sources, so
   // the observers are not rebuilt and every marker measured again on each parent render.
-  const sources = useEqualValue(
-    useMemo(() => layers ?? (markers ? [{ name: 'markers', markers }] : []), [layers, markers]),
-    isSameOverviewLayers,
-  );
+  const sources = useEqualValue(overviewLayers, isSameOverviewLayers);
   const metrics = useOverviewMetrics(scrollRef, sources);
   const image = buildScrollOverviewImage(
     resolveLayeredScrollOverviewSegments(metrics.layers, metrics.height, metrics.scrollHeight),

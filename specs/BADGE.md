@@ -108,7 +108,7 @@ Verification: `src/components/badge/badge.test.tsx`, `e2e/badge.spec.ts`
 
 ### UIC-BADGE-3.4 - Hiding zero
 
-`showZero={false}` shall render nothing while a count badge's normalized count is zero and `more` is not set, so a corner count disappears once everything is read; it renders again as soon as the count is above zero. `showZero` defaults to `true`, which shows `0`.
+`showZero={false}` shall render nothing while a count badge's normalized count is zero and `more` is not set, so a corner count disappears once everything is read; it renders again as soon as the count is above zero. `showZero` defaults to `true`, which shows `0`. A count that is not finite (`NaN`, an infinity) renders nothing, whatever `showZero` and `more` say.
 
 Implementation: `src/components/badge/badge.tsx`
 Verification: `src/components/badge/badge.test.tsx`, `e2e/badge.spec.ts`

@@ -160,9 +160,11 @@ function toMenuEntry({ action, key, press }: KeyedAction): MenuItemEntry {
     isDisabled: action.isDisabled,
     isPending: press.isPending,
   };
-  return action.items?.length
-    ? { ...entry, items: bindMenuEntries(action.items, action) }
-    : { ...entry, onPress: press.onPress };
+  if (action.items?.length) return { ...entry, items: bindMenuEntries(action.items, action) };
+  // A toggle action stays a toggle: a check item of its own, checked while it is on.
+  return action.isSelected === undefined
+    ? { ...entry, onPress: press.onPress }
+    : { ...entry, onPress: press.onPress, isSelected: action.isSelected };
 }
 
 interface KeyedAction {

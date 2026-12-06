@@ -157,11 +157,12 @@ function CountBadge({
 }: BadgeCountProps) {
   const strings = useUiStrings();
   const { locale } = useLocale();
+  const exact = normalizeCount(count);
+  if (exact === undefined || (!showZero && exact === 0 && !more)) return null;
   const visible = formatCount(count, locale, { max, more });
   const spoken = describeCount({ count, more, 'aria-label': ariaLabel }, strings, locale);
   const isSeparate = !isAriaHidden(rest['aria-hidden']) && spoken !== visible;
   const data = { variant, count: true, tone, size, placement, bare };
-  if (!showZero && normalizeCount(count) === 0 && !more) return null;
 
   return (
     <span {...rest} {...hooks.root({ className, data })}>

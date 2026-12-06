@@ -7,16 +7,11 @@ import {
   buildScrollOverviewImage,
   resolveLayeredScrollOverviewSegments,
   type ScrollOverviewLayer,
-  type ScrollOverviewMarker,
 } from '../../utils/scroll-overview.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import type { SharedViewportObserver } from './use-shared-viewport-observer.js';
 
-interface ScrollOverviewOptions {
-  markers: readonly ScrollOverviewMarker[] | undefined;
-  /** Named marker layers; they replace `markers`. */
-  layers: readonly ScrollOverviewLayer[] | undefined;
-}
+const noLayers: readonly ScrollOverviewLayer[] = [];
 
 export interface ScrollOverviewPaint {
   visible: boolean;
@@ -34,17 +29,11 @@ export interface ScrollOverviewPaint {
 export function useScrollOverview(
   viewport: RefObject<HTMLDivElement | null>,
   observer: SharedViewportObserver,
-  { markers, layers }: ScrollOverviewOptions,
+  layers: readonly ScrollOverviewLayer[] = noLayers,
 ): ScrollOverviewPaint {
-  // Markers written inline are new objects each render: equal ones keep the subscription and the
+  // Layers written inline are new objects each render: equal ones keep the subscription and the
   // painted image.
-  const activeLayers = useEqualValue(
-    useMemo<readonly ScrollOverviewLayer[]>(
-      () => layers ?? (markers ? [{ name: 'markers', markers }] : []),
-      [layers, markers],
-    ),
-    isSameOverviewLayers,
-  );
+  const activeLayers = useEqualValue(layers, isSameOverviewLayers);
   const hasMarkers = activeLayers.some((layer) => layer.markers.length > 0);
   const [metrics, setMetrics] = useState({ height: 0, scrollHeight: 0 });
   // The last measure, compared here: an updater that returns the previous state still renders
