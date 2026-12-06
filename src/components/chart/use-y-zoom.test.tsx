@@ -196,7 +196,7 @@ it('UIC-CHART-15.7 holds the widest gutter while zoomed and narrows it after a r
   expect(plotLeft()).toBe(home);
 });
 
-it('UIC-CHART-15.7 adds a pinch’s small deltas up to steps and zooms with Meta too', () => {
+it('UIC-CHART-14.1 UIC-CHART-15.7 adds a pinch’s small deltas up to steps and zooms with Meta too', () => {
   const ranges = vi.fn<(value: ReadonlyMap<Key, ScaleInterval>) => void>();
   const [plot] = renderChart({ onYRangesChange: ranges });
   if (!plot) throw new Error('no plot');

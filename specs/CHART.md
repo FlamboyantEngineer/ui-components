@@ -378,7 +378,7 @@ The viewport’s `data-gesture` identifies the interaction as `idle`, `pan`, `pa
 On the focused viewport, Left/Right pan one fifth of the visible span, +/− zoom at the center and Home resets. All moves operate in the displayed scale and remain within the capture extent. Secondary click, long touch, Shift+F10 and the Context Menu key open the existing ContextMenu.
 
 Implementation: `src/components/chart/numeric-axis.ts`, `src/components/chart/chart-viewport.tsx`, `src/components/chart/use-plot-pointer.ts`, `labs/reference/chart.css`
-Verification: `src/components/chart/numeric-axis.test.ts`, `src/components/chart/event-chart.test.tsx`, `e2e/chart-measurements.spec.ts`
+Verification: `src/components/chart/numeric-axis.test.ts`, `src/components/chart/use-y-zoom.test.tsx`, `src/components/chart/event-chart.test.tsx`, `e2e/chart-measurements.spec.ts`
 
 ## UIC-CHART-15 - Linked line chart
 
