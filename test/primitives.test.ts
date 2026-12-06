@@ -4,12 +4,10 @@ import { join, relative } from 'node:path';
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as primitives from '../src/primitives/index.js';
 import { requireDefined } from '../src/utils/require-defined.js';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
-import { walk as walkFiles } from '../tooling/lib/script.mjs';
-
-const walk = walkFiles as (dir: string) => string[];
+import { walk } from '../tooling/lib/script.mjs';
 const root = process.cwd();
 const primitivesDir = join(root, 'src', 'primitives');
 const ARIA_SOURCE =
@@ -103,7 +101,7 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
     const index = readFileSync(join(primitivesDir, 'index.ts'), 'utf8');
     expect(index).not.toMatch(/^export \*/m);
     const listed = [...index.matchAll(AREA_EXPORT)].map(([, , list = '', from = '']) => ({
-      area: from.replace(/^\.\/|\.js$/g, ''),
+      area: from.replaceAll(/^\.\/|\.js$/g, ''),
       names: names(list),
     }));
     expect(listed.map(({ area }) => `${area}.ts`).sort()).toEqual(areas.sort());
@@ -137,10 +135,9 @@ describe('primitives boundary', { timeout: 30_000 }, () => {
 
   it('UIC-PRIMITIVES-1.3 resolves every value building block under its stable name', () => {
     const { exported } = areaExports();
-    const values = [...exported].filter(([, entry]) => !entry.isType).map(([name]) => name);
-    const missing = values.filter(
-      (name) => (primitives as Record<string, unknown>)[name] === undefined,
-    );
+    const values = [...exported].flatMap(([name, entry]) => (entry.isType ? [] : [name]));
+    const resolved = new Map(Object.entries(primitives));
+    const missing = values.filter((name) => resolved.get(name) === undefined);
     expect(values.length).toBeGreaterThan(0);
     expect(missing).toEqual([]);
   });

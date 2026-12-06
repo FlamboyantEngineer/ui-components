@@ -231,7 +231,7 @@ describe('Button', () => {
         <Button
           icon={CopyGlyph}
           label="Copy"
-          render={(props) => <button {...props} data-swapped="true" />}
+          render={(props) => <button type="button" {...props} data-swapped="true" />}
         />
       </>,
     );

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as ParseModule from '../markdown/parse-markdown.js';
 import { writeTokenSource } from './chat-text-tokens.js';
 
 const parsed = vi.hoisted(() => ({ length: 0 }));
 
 // Counts the source the token analysis parses, to check that a growing text parses only its end.
+// oxlint-disable-next-line anti-slop/no-module-mocking -- wraps the real parser, unchanged, to count the source a growing text parses; nothing is replaced.
 vi.mock('../markdown/parse-markdown.js', async (importOriginal) => {
   const actual = await importOriginal<typeof ParseModule>();
   return {

@@ -127,7 +127,11 @@ export function FilterBar({
 
 export type { FilterOperator } from '../../core/strings/query.js';
 export { FilterConditionFields } from './filter-editor.js';
-export type { FilterRecordValue, FilterValueGetter } from './filter-matching.js';
+export type {
+  FilterMatchOptions,
+  FilterRecordValue,
+  FilterValueGetter,
+} from './filter-matching.js';
 export { createFilterMatcher, matchesFilterCondition } from './filter-matching.js';
 export type {
   FilterCondition,

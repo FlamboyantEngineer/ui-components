@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { ReactionBar, type ReactionBarProps } from './reaction-bar.js';
@@ -43,6 +45,33 @@ beforeAll(() => {
   }
 });
 
+function ToggledReactions() {
+  const [entries, setEntries] = useState([
+    { emoji: '👍', count: 2 },
+    { emoji: '🎉', count: 1, isReacted: true },
+    { emoji: '🍐', count: 1, isReacted: true },
+  ]);
+  return (
+    <ReactionBar
+      reactions={entries}
+      onToggle={(emoji, isReacted) =>
+        setEntries((current) =>
+          current.map((entry) =>
+            entry.emoji === emoji
+              ? { ...entry, isReacted, count: entry.count + (isReacted ? 1 : -1) }
+              : entry,
+          ),
+        )
+      }
+    />
+  );
+}
+
+function LastReaction() {
+  const [entries, setEntries] = useState([{ emoji: '🎉', count: 1, isReacted: true }]);
+  return <ReactionBar reactions={entries} onToggle={() => setEntries([])} />;
+}
+
 describe('ReactionBar', () => {
   it('UIC-REACTION-BAR-1.1 draws a chip per emoji with a count, skipping those counting nobody', () => {
     const { container } = render(
@@ -69,7 +98,7 @@ describe('ReactionBar', () => {
       <ReactionBar reactions={reactions} customEmoji={[otter]} onToggle={() => {}} />,
     );
     const emoji = () => container.querySelectorAll('.ui-reaction-bar__emoji')[2];
-    fireEvent.error(emoji()?.querySelector('img') as HTMLImageElement);
+    fireEvent.error(elementOf(emoji()?.querySelector('img'), 'HTMLImageElement'));
     expect(emoji()?.querySelector('img')).toBeNull();
     expect(emoji()).toHaveTextContent(':otter:');
     rerender(
@@ -149,28 +178,7 @@ describe('ReactionBar', () => {
 
   it('UIC-REACTION-BAR-1.3 keeps focus in the bar when the reader removes the last reaction of a chip', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [entries, setEntries] = useState([
-        { emoji: '👍', count: 2 },
-        { emoji: '🎉', count: 1, isReacted: true },
-        { emoji: '🍐', count: 1, isReacted: true },
-      ]);
-      return (
-        <ReactionBar
-          reactions={entries}
-          onToggle={(emoji, isReacted) =>
-            setEntries((current) =>
-              current.map((entry) =>
-                entry.emoji === emoji
-                  ? { ...entry, isReacted, count: entry.count + (isReacted ? 1 : -1) }
-                  : entry,
-              ),
-            )
-          }
-        />
-      );
-    }
-    render(<Host />);
+    render(<ToggledReactions />);
     screen.getByRole('button', { name: /^🎉/ }).focus();
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('button', { name: /^🎉/ })).not.toBeInTheDocument();
@@ -183,11 +191,7 @@ describe('ReactionBar', () => {
 
   it('UIC-REACTION-BAR-1.3 moves focus to the add button when the last chip leaves', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [entries, setEntries] = useState([{ emoji: '🎉', count: 1, isReacted: true }]);
-      return <ReactionBar reactions={entries} onToggle={() => setEntries([])} />;
-    }
-    render(<Host />);
+    render(<LastReaction />);
     screen.getByRole('button', { name: /^🎉/ }).focus();
     await user.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: 'Add reaction' })).toHaveFocus();
@@ -198,6 +202,8 @@ describe('ReactionBar', () => {
     'UIC-REACTION-BAR-1.4 adds a reaction from the emoji picker',
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const onToggle = vi.fn();
       const onRecentEmojiChange = vi.fn();
       render(
@@ -217,7 +223,7 @@ describe('ReactionBar', () => {
       const grids = await within(picker).findAllByRole('grid');
       expect(grids[0]).toHaveAccessibleName('Recently used');
       await userEvent.click(
-        within(grids[0] as HTMLElement).getByRole('row', { name: 'grinning face' }),
+        within(htmlElement(grids[0])).getByRole('row', { name: 'grinning face' }),
       );
       expect(onToggle).toHaveBeenLastCalledWith('😀', true);
       expect(onRecentEmojiChange).toHaveBeenCalledWith(['😀']);
@@ -290,6 +296,8 @@ describe('ReactionBar summary', () => {
     'UIC-REACTION-BAR-1.7 draws one chip with a stack and the total that opens the picker',
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const user = userEvent.setup();
       const onToggle = vi.fn();
       const many = [...reactions, { emoji: '🙂', count: 1200 }];

@@ -7,7 +7,7 @@ import {
 } from '../../src/components/html-markup/index.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { HtmlMarkupCoverageSections } from './html-markup-coverage-cases.js';
 import { LargeInputDemo } from './large-input-demo.js';
 
@@ -86,10 +86,10 @@ mountLab(
       description="Rich text, a table, a table written in shorthand (columns without a column group, rows without a body), lists with a disclosure and code, at body size and at a small size."
     >
       <StateMatrix
-        axes={{ content: Object.keys(samples), text: ['body', 'small'] }}
+        axes={{ content: namesOf(samples), text: ['body', 'small'] }}
         render={({ content, text }) => (
           <div style={text === 'small' ? { fontSize: 12, maxWidth: 360 } : { maxWidth: 420 }}>
-            <HtmlMarkup markup={samples[content as keyof typeof samples]} />
+            <HtmlMarkup markup={samples[content]} />
           </div>
         )}
       />
@@ -105,12 +105,9 @@ mountLab(
       description="The default policy against a text-only policy that keeps paragraphs and line breaks."
     >
       <StateMatrix
-        axes={{ policy: Object.keys(policies) }}
+        axes={{ policy: namesOf(policies) }}
         render={({ policy }) => (
-          <HtmlMarkup
-            markup={samples['rich text']}
-            policy={policies[policy as keyof typeof policies]}
-          />
+          <HtmlMarkup markup={samples['rich text']} policy={policies[policy]} />
         )}
       />
     </LabSection>
@@ -191,7 +188,7 @@ mountLab(
     >
       <LargeInputDemo
         label="96 KB of unbalanced tags"
-        build={() => '<div>'.repeat(300) + '</span>'.repeat(7_000) + '<' + 'a'.repeat(45_000)}
+        build={() => '<div>'.repeat(300) + '</span>'.repeat(7000) + '<' + 'a'.repeat(45_000)}
       >
         {(markup) => <HtmlMarkup markup={markup} />}
       </LargeInputDemo>
@@ -204,7 +201,7 @@ mountLab(
         name="deep-nesting"
         label="5,000 nested elements"
         build={() =>
-          '<div><b>'.repeat(2_500) + 'Deepest text' + '</b></div>'.repeat(2_500) + ' After'
+          '<div><b>'.repeat(2500) + 'Deepest text' + '</b></div>'.repeat(2500) + ' After'
         }
       >
         {(markup) => <HtmlMarkup markup={markup} />}

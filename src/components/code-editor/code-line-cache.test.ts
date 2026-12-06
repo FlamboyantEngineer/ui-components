@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { requireDefined } from '../../utils/require-defined.js';
 import { resolveCodeTokenizer } from './code-languages.js';
 import type { CodeTokenizer } from './code-layers.js';
 import { createCodeLineCache } from './code-line-cache.js';
@@ -44,9 +45,9 @@ function wholeLines(tokenize: CodeTokenizer, source: string) {
 describe('code line cache', () => {
   it('UIC-CODE-EDITOR-1.2 tokenizes edits to the same lines as the whole source, checked once typing pauses', () => {
     let seed = 7;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
     for (const language of languages) {
-      const tokenize = resolveCodeTokenizer({ language }) as CodeTokenizer;
+      const tokenize = requireDefined(resolveCodeTokenizer({ language }));
       const cache = createCodeLineCache();
       let source = sample.repeat(3);
       cache.update(source, tokenize);
@@ -69,9 +70,9 @@ describe('code line cache', () => {
 
   it('UIC-CODE-EDITOR-1.2 reads a preset only as far as the lines asked for, the rest once typing pauses', () => {
     let seed = 11;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
     for (const language of languages) {
-      const tokenize = resolveCodeTokenizer({ language }) as CodeTokenizer;
+      const tokenize = requireDefined(resolveCodeTokenizer({ language }));
       const cache = createCodeLineCache();
       let source = sample.repeat(4);
       cache.update(source, tokenize, 3);
@@ -98,7 +99,7 @@ describe('code line cache', () => {
   });
 
   it('UIC-CODE-EDITOR-1.2 leaves the lines past those asked for unread until typing pauses', () => {
-    const tokenize = resolveCodeTokenizer({ language: 'javascript' }) as CodeTokenizer;
+    const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const source = Array.from({ length: 5000 }, (_, index) => `let row${index} = 1`).join('\n');
     const cache = createCodeLineCache();
     const exec = vi.spyOn(RegExp.prototype, 'exec');
@@ -113,7 +114,7 @@ describe('code line cache', () => {
   });
 
   it('UIC-CODE-EDITOR-1.2 reads a preset again only around a typed key in a long source', () => {
-    const tokenize = resolveCodeTokenizer({ language: 'javascript' }) as CodeTokenizer;
+    const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const lines = Array.from(
       { length: 5000 },
       (_, index) => `let row${index} = "pear" // ${index}`,
@@ -127,7 +128,7 @@ describe('code line cache', () => {
   });
 
   it('UIC-CODE-EDITOR-1.2 draws again when a quote typed far below pairs with an earlier one', () => {
-    const tokenize = resolveCodeTokenizer({ language: 'javascript' }) as CodeTokenizer;
+    const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const cache = createCodeLineCache();
     const before = ['let a = "open', ...Array<string>(20).fill('let b = 1'), 'let c = 2'].join(
       '\n',

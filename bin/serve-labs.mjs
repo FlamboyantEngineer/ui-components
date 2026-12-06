@@ -26,7 +26,7 @@ try {
   const moved = port !== 0 && !url.endsWith(`:${port}/`);
   console.log(`Serving ${values.dir} at ${url}${moved ? ` (port ${port} was in use)` : ''}`);
 } catch (error) {
-  const busy = /** @type {NodeJS.ErrnoException} */ (error).code === 'EADDRINUSE';
+  const busy = error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
   if (!busy) throw error;
   console.error(
     values['strict-port']

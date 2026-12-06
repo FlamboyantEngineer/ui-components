@@ -2,15 +2,23 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
 import type { FieldIssues } from '../field/field.js';
 import { SearchField } from './search-field.js';
 
+const validate = (value: string): FieldIssues =>
+  value === 'xx' ? { severity: 'error', message: 'No such city.' } : null;
+const validateCity = (value: string): FieldIssues => {
+  if (value.length > 0 && value.length < 3) return { severity: 'error', message: 'Too short.' };
+  return value === 'paris' ? { severity: 'warning', message: 'Did you mean Paris?' } : null;
+};
+
 describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.1 draws a glyph and a search input named by its label', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<(value: string) => void>();
     const { container } = render(
       <SearchField label="Filter fruit" placeholder="Search fruit" onChange={onChange} />,
     );
@@ -145,7 +153,7 @@ describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.4 leaves a composing Enter to the input method', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <form onKeyDown={(event) => outer(event.key)}>
         <SearchField label="Find" onSubmit={onSubmit} />
@@ -166,7 +174,7 @@ describe('SearchField', () => {
   it('UIC-SEARCH-FIELD-1.4 clears on Escape and submits on Enter', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <SearchField label="Find" onSubmit={onSubmit} />
@@ -221,16 +229,12 @@ describe('SearchField', () => {
 
   it('UIC-SEARCH-FIELD-2.2 checks the query with field issues and shows the message below the box', async () => {
     const user = userEvent.setup();
-    const validate = (value: string): FieldIssues => {
-      if (value.length > 0 && value.length < 3) return { severity: 'error', message: 'Too short.' };
-      return value === 'paris' ? { severity: 'warning', message: 'Did you mean Paris?' } : null;
-    };
     const { container } = render(
       <SearchField
         label="Find a city"
         labelLayout="label-control"
         description="Type at least three letters."
-        validate={validate}
+        validate={validateCity}
       />,
     );
     const root = container.querySelector('.ui-search-field');
@@ -258,14 +262,11 @@ describe('SearchField', () => {
     expect(root).not.toHaveAttribute('data-invalid');
     expect(root).toHaveAttribute('data-validation', 'warning');
   });
-
   it('UIC-SEARCH-FIELD-2.2 checks a controlled query and refuses a form submit only with native validation', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
-    const validate = (value: string): FieldIssues =>
-      value === 'xx' ? { severity: 'error', message: 'No such city.' } : null;
     const { rerender } = render(
-      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <SearchField label="Find" value="xx" validate={validate} />
         <button type="submit">Go</button>
       </form>,
@@ -276,7 +277,7 @@ describe('SearchField', () => {
     await user.click(screen.getByRole('button', { name: 'Go' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     rerender(
-      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <SearchField label="Find" value="xx" validate={validate} validationBehavior="native" />
         <button type="submit">Go</button>
       </form>,
@@ -286,7 +287,7 @@ describe('SearchField', () => {
     await user.click(screen.getByRole('button', { name: 'Go' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     rerender(
-      <form onSubmit={(event) => onSubmit(event.nativeEvent as SubmitEvent)}>
+      <form onSubmit={(event) => onSubmit(event.nativeEvent)}>
         <SearchField label="Find" value="oslo" validate={validate} validationBehavior="native" />
         <button type="submit">Go</button>
       </form>,
@@ -315,7 +316,7 @@ describe('SearchField', () => {
     const { rerender } = render(
       <SearchField label="Search" defaultValue="draft" inputRef={inputRef} />,
     );
-    const input = screen.getByRole('searchbox', { name: 'Search' }) as HTMLInputElement;
+    const input = elementOf(screen.getByRole('searchbox', { name: 'Search' }), 'HTMLInputElement');
     await user.click(input);
     input.setSelectionRange(1, 3);
     rerender(
@@ -327,7 +328,10 @@ describe('SearchField', () => {
         description="Matches names"
       />,
     );
-    const labelled = screen.getByRole('searchbox', { name: 'Search' }) as HTMLInputElement;
+    const labelled = elementOf(
+      screen.getByRole('searchbox', { name: 'Search' }),
+      'HTMLInputElement',
+    );
     expect(labelled).toBe(input);
     expect(inputRef.current).toBe(input);
     expect(labelled).toHaveFocus();

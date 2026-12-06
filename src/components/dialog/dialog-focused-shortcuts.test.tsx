@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from '../button/button.js';
 import { Dialog } from './dialog.js';
 
+const consume = (event: KeyboardEvent) => {
+  if (event.key === 'Enter') event.preventDefault();
+};
+
 describe('Dialog primary keys from buttons', { timeout: 15_000 }, () => {
   it.each(['Control', 'Meta'])(
     'UIC-DIALOG-6.1 runs the primary action from focused Cancel with %s+Enter',
@@ -60,9 +64,6 @@ describe('Dialog primary keys from buttons', { timeout: 15_000 }, () => {
       const primary = vi.fn();
       const pressed = vi.fn();
       const keys = vi.fn();
-      const consume = (event: KeyboardEvent) => {
-        if (event.key === 'Enter') event.preventDefault();
-      };
       render(
         <Dialog title="Edit entry" isOpen primaryAction={{ label: 'Save', onPress: primary }}>
           <div onKeyDown={owner === 'ancestor' ? consume : undefined}>
@@ -72,7 +73,7 @@ describe('Dialog primary keys from buttons', { timeout: 15_000 }, () => {
                 keys(event.key);
                 if (owner === 'button') consume(event);
               }}
-              render={(props) => <button {...props} />}
+              render={(props) => <button type="button" {...props} />}
             >
               Review
             </Button>

@@ -15,7 +15,7 @@ function draw(samples: LinkedChartSample[], x = axis) {
 }
 
 it('UIC-CHART-15.2 snaps to full-resolution samples omitted by drawing reduction', () => {
-  const samples = Array.from({ length: 10001 }, (_, i) => ({ x: i / 100, y: i % 71 }));
+  const samples = Array.from({ length: 10_001 }, (_, i) => ({ x: i / 100, y: i % 71 }));
   const lane = draw(samples);
   const sample = samples.find((p) => !lane.line.displayed.includes(p));
   if (!sample) throw new Error('Expected the dense trace to be reduced');
@@ -46,7 +46,7 @@ it('UIC-CHART-15.2 preserves null breaks and omits values outside the data or vi
   const lane = draw([
     { x: 1, y: 1 },
     { x: 30, y: null },
-    { x: 60, y: NaN },
+    { x: 60, y: Number.NaN },
     { x: 70, y: 8 },
   ]);
   for (const x of [0, 20, 30, 50, 60, 65, 80]) expect(readCursorSample(lane, x)).toBeNull();

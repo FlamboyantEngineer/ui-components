@@ -2,6 +2,7 @@
 
 import { createValueStore } from '../../utils/value-store.js';
 import {
+  type ChatControllerState,
   type ChatEngineConfig,
   type ChatEngineContext,
   type ChatQueuedMessage,
@@ -120,12 +121,10 @@ function takeOutgoing(
 ): ChatQueuedMessage | undefined {
   if (!text.trim() && !hasUploadedFiles(engine)) return undefined;
   const attachments = takeUploadedFiles(engine);
-  return {
-    id: engine.createId(),
-    text,
-    ...(tokens?.length ? { tokens } : {}),
-    ...(attachments.length ? { attachments } : {}),
-  };
+  const message: ChatQueuedMessage = { id: engine.createId(), text };
+  if (tokens?.length) message.tokens = tokens;
+  if (attachments.length) message.attachments = attachments;
+  return message;
 }
 
 function send(engine: ChatEngineContext, text: string, tokens?: readonly ChatTextToken[]) {
@@ -152,7 +151,8 @@ function sendNow(
   const outgoing = takeOutgoing(engine, text, tokens);
   if (!outgoing) return;
   if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
-  startTurn(engine, { ...outgoing, ...(replyTo === undefined ? {} : { replyTo }) });
+  if (replyTo !== undefined) outgoing.replyTo = replyTo;
+  startTurn(engine, outgoing);
 }
 
 /**
@@ -231,7 +231,7 @@ export function createChatEngine(
   initialMessages: readonly ChatMessageData[],
 ) {
   const engine: ChatEngineContext = {
-    store: createValueStore({
+    store: createValueStore<ChatControllerState>({
       messages: initialMessages,
       isPending: false,
       queue: [],

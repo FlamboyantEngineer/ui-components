@@ -2,6 +2,9 @@ import type { useUiStrings } from '../../core/provider.js';
 import type { LinkedChartChannel } from './linked-channel.js';
 import type { LinkedLineChartProps } from './linked-line-chart.js';
 
+const writeCell = (n: number | null | undefined) =>
+  n === null || n === undefined || !Number.isFinite(n) ? '' : String(n);
+
 export function toCaptureTable(
   channels: readonly LinkedChartChannel[],
   axisLabel: string,
@@ -16,18 +19,16 @@ export function toCaptureTable(
       strings.chartUpper,
     ],
     rows: channels.flatMap((c) => {
-      const write = (n: number | null | undefined) =>
-        n == null || !Number.isFinite(n) ? '' : String(n);
       const name = c.label + (c.unit ? ' (' + c.unit + ')' : '');
       const rows = c.samples.map((p) => [
         name,
         String(p.x),
-        write(p.y),
-        write(p.lower),
-        write(p.upper),
+        writeCell(p.y),
+        writeCell(p.lower),
+        writeCell(p.upper),
       ]);
       for (const p of c.reference ?? [])
-        rows.push([name + ' · ' + strings.chartComparison, String(p.x), write(p.y), '', '']);
+        rows.push([name + ' · ' + strings.chartComparison, String(p.x), writeCell(p.y), '', '']);
       return rows;
     }),
   };

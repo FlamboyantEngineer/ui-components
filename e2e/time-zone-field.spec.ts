@@ -25,7 +25,10 @@ test('UIC-TIME-ZONE-FIELD-1.1 UIC-TIME-ZONE-FIELD-1.2 orders zones by offset at 
   await search.fill('india');
   await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(1);
   await search.fill('+05:45');
-  await option(/Kathmandu/).click();
+  // Typing moves the list's virtual focus to the first match and scrolls it into view a moment
+  // later; a pointer press racing that scroll can release off the row, so choose it with Enter.
+  await expect(option(/Kathmandu/)).toHaveAttribute('data-focused', 'true');
+  await page.keyboard.press('Enter');
   await expect(demo.locator('[data-lab-output="zone"]')).toHaveText('Asia/Kathmandu');
   await expect(trigger).toBeFocused();
   await expect(trigger).toContainText('Asia/Kathmandu');

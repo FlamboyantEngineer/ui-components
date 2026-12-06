@@ -93,8 +93,7 @@ export async function bundleConsumer(consumer, contents, { externals = {}, name 
     });
     return {
       code: chunks
-        .filter((chunk) => chunk.initial && chunk.files.length > 0)
-        .map((chunk) => chunk.code)
+        .flatMap((chunk) => (chunk.initial && chunk.files.length > 0 ? [chunk.code] : []))
         .join('\n'),
       chunks,
     };

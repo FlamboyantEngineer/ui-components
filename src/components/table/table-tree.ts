@@ -17,6 +17,19 @@ export interface TableNode<T> {
 /** Reads a row's child rows; without one every row is a leaf. */
 export type TableChildRows<T> = ((row: T) => readonly T[] | null | undefined) | undefined;
 
+/** Whether two lists hold the same items in the same order. */
+function isSameList<T>(left: readonly T[], right: readonly T[]): boolean {
+  return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
+/**
+ * The node itself when its children are the ones it holds, else a copy with the new children. A
+ * kept node keeps its identity, so the rows drawn from it are not drawn again (UIC-TABLE-2.11).
+ */
+function withChildren<T>(node: TableNode<T>, children: readonly TableNode<T>[]): TableNode<T> {
+  return isSameList(node.children, children) ? node : { ...node, children };
+}
+
 /** The rows as nodes, each holding its child rows as nodes, depth first. */
 export function buildTableNodes<T extends TableRow>(
   rows: readonly T[],
@@ -41,7 +54,7 @@ export function filterTableNodes<T extends TableRow>(
     nodes,
     (node) => node.children,
     (node, children: TableNode<T>[]) =>
-      matches(node.row) || children.length > 0 ? { ...node, children } : null,
+      matches(node.row) || children.length > 0 ? withChildren(node, children) : null,
   );
 }
 
@@ -55,6 +68,6 @@ export function sortTableNodes<T extends TableRow>(
   return mapTree(
     ordered(nodes),
     (node) => ordered(node.children),
-    (node, children: TableNode<T>[]) => ({ ...node, children }),
+    (node, children: TableNode<T>[]) => withChildren(node, children),
   );
 }

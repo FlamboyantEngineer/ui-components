@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { UiProvider } from '../../core/provider.js';
 import { resetLocalTimeZone, setLocalTimeZone } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -14,8 +15,37 @@ function renderInLocale(element: ReactElement) {
 }
 
 function segment(name: RegExp, index = 0) {
-  return screen.getAllByRole('spinbutton', { name })[index] as HTMLElement;
+  return htmlElement(screen.getAllByRole('spinbutton', { name })[index]);
 }
+
+const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
+
+function hourSegments(host: HTMLElement) {
+  return [...host.querySelectorAll('[data-type="hour"]')].map((part) => part.textContent);
+}
+
+async function hydrateAcrossZones(element: ReactElement) {
+  const host = document.createElement('div');
+  document.body.append(host);
+  setLocalTimeZone('UTC');
+  host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
+  const serverHours = hourSegments(host);
+  setLocalTimeZone('America/New_York');
+  const recoverable: unknown[] = [];
+  let app: ReturnType<typeof hydrateRoot> | undefined;
+  await act(async () => {
+    app = hydrateRoot(host, <UiProvider locale="en-US">{element}</UiProvider>, {
+      onRecoverableError: (error) => recoverable.push(error),
+    });
+  });
+  const unmount = () => {
+    act(() => app?.unmount());
+    host.remove();
+  };
+  return { host, serverHours, recoverable, unmount };
+}
+
+const getNow = () => new Date('2026-04-20T15:30:45Z');
 
 describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-4.1 edits seconds and forces the hour cycle', async () => {
@@ -88,7 +118,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
         maxValue="2026-04-13T01:00:00.000Z"
       />,
     );
-    const plain = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
     expect(plain(container.querySelector('.ui-date-time-field__previous')?.textContent)).toBe(
       'Apr 13, 2026, 12:00 AM',
     );
@@ -193,7 +222,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
   it('UIC-DATE-TIME-FIELD-2.2 reads Today and Now from the provider clock and zone', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const getNow = () => new Date('2026-04-20T15:30:45Z');
     const { unmount } = render(
       <UiProvider locale="en-US" getNow={getNow} timeZone="Pacific/Kiritimati">
         <DateTimeField label="Due" onCommit={onCommit} />
@@ -240,31 +268,6 @@ describe('DateTimeField time settings, zones and ranges', () => {
 
   describe('when the server and the browser are in different time zones', () => {
     afterEach(() => resetLocalTimeZone());
-
-    function hourSegments(host: HTMLElement) {
-      return [...host.querySelectorAll('[data-type="hour"]')].map((part) => part.textContent);
-    }
-
-    /** Renders on a server in UTC, then hydrates in a browser in New York. */
-    async function hydrateAcrossZones(element: ReactElement) {
-      const host = document.body.appendChild(document.createElement('div'));
-      setLocalTimeZone('UTC');
-      host.innerHTML = renderToString(<UiProvider locale="en-US">{element}</UiProvider>);
-      const serverHours = hourSegments(host);
-      setLocalTimeZone('America/New_York');
-      const recoverable: unknown[] = [];
-      let app: ReturnType<typeof hydrateRoot> | undefined;
-      await act(async () => {
-        app = hydrateRoot(host, <UiProvider locale="en-US">{element}</UiProvider>, {
-          onRecoverableError: (error) => recoverable.push(error),
-        });
-      });
-      const unmount = () => {
-        act(() => app?.unmount());
-        host.remove();
-      };
-      return { host, serverHours, recoverable, unmount };
-    }
 
     it.each([
       { name: 'an offset', value: '2026-11-01T06:30:00Z' },

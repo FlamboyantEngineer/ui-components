@@ -12,8 +12,8 @@ function isCapitalized(word: string): boolean {
  */
 export function formatToolName(name: string): string {
   const words = name
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .split(/[\s_.\-/:]+/)
     .filter(Boolean)
     .map((word) => (isCapitalized(word) ? word : word.toLowerCase()));
@@ -32,6 +32,7 @@ function formatJsonText(text: string): string {
   return formatJson(trimmed, 2) ?? text;
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters, quality/no-unknown-returns -- JSON data is any value; this walks it by its runtime type.
 function replaceBigInt(_key: string, value: unknown): unknown {
   return typeof value === 'bigint' ? value.toString() : value;
 }
@@ -42,6 +43,7 @@ function replaceBigInt(_key: string, value: unknown): unknown {
  * strings show as given. A value
  * JSON cannot hold (a cycle, a function) shows as `String(value)`.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON data is any value; this walks it by its runtime type.
 export function formatToolValue(value: unknown): string {
   if (typeof value === 'string') return formatJsonText(value);
   try {

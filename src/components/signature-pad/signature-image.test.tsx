@@ -1,10 +1,12 @@
 import { createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Form } from '../form/form.js';
 import { type ImageSignature, SignaturePad } from './signature-pad.js';
+import type { SignatureValue } from './signature-path.js';
 
 const image: ImageSignature = {
   kind: 'image',
@@ -30,6 +32,7 @@ beforeEach(() => {
   Object.defineProperty(HTMLImageElement.prototype, 'src', {
     configurable: true,
     get(this: HTMLImageElement) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter, called on its own kind of object, returns its documented type
       return srcDescriptor.get?.call(this) as string;
     },
     set(this: HTMLImageElement, value: string) {
@@ -53,21 +56,12 @@ function png(name = 'signature.png', size = 64) {
   return new File([new Uint8Array(size)], name, { type: 'image/png' });
 }
 
-/** A promise and the function that settles it, for work that finishes when a test says so. */
-function deferred<T>() {
-  let settle: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((resolve) => {
-    settle = resolve;
-  });
-  return { promise, settle };
-}
-
 /** A clipboard whose reads each wait until the test hands them their image; set up after the user. */
 function stubClipboard() {
   const reads: Array<(file: Blob) => void> = [];
   const read = vi.fn(() => {
     const pending = deferred<Blob>();
-    reads.push(pending.settle);
+    reads.push(pending.resolve);
     return pending.promise.then((file) => [
       { types: ['image/png'], getType: () => Promise.resolve(file) },
     ]);
@@ -77,7 +71,10 @@ function stubClipboard() {
 }
 
 /** Lets pending reads and decodes run. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 
 function fileInput(container: HTMLElement) {
   return requireDefined(container.querySelector<HTMLInputElement>('input[type="file"]'));
@@ -217,7 +214,9 @@ describe('SignaturePad image mode', () => {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
     paste(screen.getByRole('img', { name: 'Signature' }), [png()]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
@@ -270,14 +269,15 @@ describe('SignaturePad image mode', () => {
 
   it('UIC-SIGNATURE-PAD-4.2 keeps the latest image when an earlier clipboard read settles last', async () => {
     const user = userEvent.setup();
-    const onCommit = vi.fn();
+    const onCommit = vi.fn<(value: SignatureValue | null) => void>();
     const reads = stubClipboard();
     render(<SignaturePad label="Signature" modes={['image']} onCommit={onCommit} />);
     // Paste image waits on the clipboard while a paste brings a newer image at once.
     await user.click(screen.getByRole('button', { name: 'Paste image' }));
     paste(screen.getByRole('img', { name: 'Signature' }), [png('newer.png', 40)]);
     await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
-    const newer = onCommit.mock.lastCall?.[0] as ImageSignature;
+    const newer = requireDefined(onCommit.mock.lastCall)[0];
+    if (newer?.kind !== 'image') throw new Error('The newer paste committed no image.');
     reads[0]?.(png('older.png', 90));
     await settle();
     expect(onCommit).toHaveBeenCalledOnce();
@@ -302,7 +302,7 @@ describe('SignaturePad image mode', () => {
     rerender(
       <SignaturePad label="Signature" modes={['image']} value={image} onCommit={onCommit} />,
     );
-    decoding.settle(undefined);
+    decoding.resolve(undefined);
     await settle();
     expect(onCommit).not.toHaveBeenCalled();
     const locking = deferred<undefined>();
@@ -319,7 +319,7 @@ describe('SignaturePad image mode', () => {
         onCommit={onCommit}
       />,
     );
-    locking.settle(undefined);
+    locking.resolve(undefined);
     await settle();
     expect(onCommit).not.toHaveBeenCalled();
   });

@@ -56,7 +56,7 @@ export function readSourceSample(
     const exact = measured[findStart(measured, coordinate)];
     return exact?.x === coordinate ? exact : null;
   }
-  if (!a || !b || a.y == null || b.y == null) return null;
+  if (!a || !b || a.y === null || b.y === null) return null;
   const start = x.map(a.x);
   const fraction = (x.map(at) - start) / (x.map(b.x) - start);
   const left = y.map(a.y);
@@ -90,7 +90,7 @@ export function sampleLinkedChannel(
   let samples = ordered.get(channel);
   if (!samples) {
     const source = orderSamples(channel.samples);
-    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? NaN, kind)) };
+    samples = { source, measured: source.filter((p) => isAxisValue(p.y ?? Number.NaN, kind)) };
     ordered.set(channel, samples);
   }
   return readSourceSample({ ...samples, x: shapeOf(xScale), y: shapeOf(kind) }, x);

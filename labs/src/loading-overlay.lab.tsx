@@ -11,21 +11,23 @@ import {
 import { Menu, MenuPopover, MenuTrigger } from '../../src/components/menu/menu.js';
 import { Table } from '../../src/components/table/table.js';
 import { useEnterExit } from '../../src/utils/use-enter-exit.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { ShadowRootHost } from './shadow-root-host.js';
 
 const progressStates = ['indeterminate', 'determinate'] as const;
 const longHint = 'Measuring the layout of every page in the quarterly report';
 
 function cardProps(progress: (typeof progressStates)[number], extras: string): LoadingCardProps {
-  return {
-    label: 'Loading report',
-    ...(progress === 'determinate'
-      ? { progress: { value: 42, valueLabel: 'Estimated progress: 42%' } }
-      : {}),
-    ...(extras !== 'label only' ? { description: 'Preparing pages and figures.' } : {}),
-    ...(extras === 'hint and step' ? { hint: longHint, step: { current: 6, total: 9 } } : {}),
-  };
+  const props: LoadingCardProps = { label: 'Loading report' };
+  if (progress === 'determinate') {
+    props.progress = { value: 42, valueLabel: 'Estimated progress: 42%' };
+  }
+  if (extras !== 'label only') props.description = 'Preparing pages and figures.';
+  if (extras === 'hint and step') {
+    props.hint = longHint;
+    props.step = { current: 6, total: 9 };
+  }
+  return props;
 }
 
 /** The published progress options beyond a plain value, each passed to an otherwise equal card. */
@@ -53,7 +55,7 @@ function HostEnterExitDemo() {
   const [log, setLog] = useState<LifecyclePhase[]>(['closed']);
   if (log.at(-1) !== phase) setLog([...log, phase]);
   // A slower reference duration, so each phase lasts long enough to watch.
-  const slow = { '--ref-duration': '0.8s' } as CSSProperties;
+  const slow: CSSProperties & { '--ref-duration': string } = { '--ref-duration': '0.8s' };
   return (
     <div data-lab-demo="host-enter-exit">
       <Button onPress={() => setOpen((open) => !open)}>
@@ -424,7 +426,7 @@ mountLab(
       description="A range from 200 to 800 (500 reads 50%), a unit formatter that words the bar's value text in megabytes, a value marked indeterminate (no percentage, no level) and a progress aria-label that names the bar apart from the card's label. The code column shows what each card receives."
     >
       <StateMatrix
-        axes={{ progress: Object.keys(progressOptions) as (keyof typeof progressOptions)[] }}
+        axes={{ progress: namesOf(progressOptions) }}
         render={({ progress }) => (
           <div style={{ width: 320 }}>
             <LoadingCard label="Loading report" progress={progressOptions[progress]} />

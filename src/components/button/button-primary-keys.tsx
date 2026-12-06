@@ -18,7 +18,7 @@ export function usePrimaryActionKeys<P extends ButtonStateProps>(given: P): P {
         } else props.onKeyDown?.(event);
       },
     };
-    return render ? render(forwarded, state) : <button {...forwarded} />;
+    return render ? render(forwarded, state) : <button type="button" {...forwarded} />;
   };
   return { ...given, render: renderButton };
 }

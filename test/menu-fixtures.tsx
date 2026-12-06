@@ -51,7 +51,7 @@ export const fruitEntries: MenuEntry[] = [
 ];
 
 /** The keys an `onAction` handler received, in order. */
-export function actionKeys(handler: Mock) {
+export function actionKeys(handler: Mock<(key: string | number) => void>) {
   return handler.mock.calls.map((call) => call[0]);
 }
 

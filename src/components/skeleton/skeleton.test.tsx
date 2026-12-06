@@ -1,13 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Skeleton, SkeletonText } from './skeleton.js';
 
 describe('Skeleton', () => {
   it('UIC-SKELETON-1.1 UIC-SKELETON-4.1 is a decorative block without children', () => {
     const { container, rerender } = render(<Skeleton />);
-    const block = container.firstElementChild as HTMLElement;
+    const block = htmlElement(container.firstElementChild);
     expect(block.tagName).toBe('DIV');
     expect(block).toHaveClass('ui-skeleton');
     expect(block).toBeEmptyDOMElement();
@@ -22,7 +23,7 @@ describe('Skeleton', () => {
 
   it('UIC-SKELETON-1.2 publishes the shape, a rectangle by default', () => {
     const { container, rerender } = render(<Skeleton />);
-    const block = container.firstElementChild as HTMLElement;
+    const block = htmlElement(container.firstElementChild);
     expect(block).toHaveAttribute('data-shape', 'rectangle');
     for (const shape of ['text', 'rectangle', 'circle'] as const) {
       rerender(<Skeleton shape={shape} />);
@@ -33,7 +34,7 @@ describe('Skeleton', () => {
 
   it('UIC-SKELETON-1.3 lets the stylesheet animate only while loading and allowed', () => {
     const { container, rerender } = render(<Skeleton />);
-    const block = container.firstElementChild as HTMLElement;
+    const block = htmlElement(container.firstElementChild);
     expect(block).toHaveAttribute('data-animated', 'true');
     rerender(<Skeleton animated={false} />);
     expect(block).not.toHaveAttribute('data-animated');
@@ -73,8 +74,8 @@ describe('Loading content', () => {
         <button type="button">After</button>
       </>,
     );
-    const root = container.firstElementChild as HTMLElement;
-    const content = root.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
+    const content = htmlElement(root.firstElementChild);
     expect(root).toHaveClass('ui-skeleton');
     expect(root).toHaveAttribute('data-loading', 'true');
     expect(root).toHaveAttribute('data-shape', 'circle');
@@ -95,14 +96,14 @@ describe('Loading content', () => {
         <input aria-label="City" defaultValue="Lisbon" />
       </Skeleton>,
     );
-    const root = container.firstElementChild as HTMLElement;
-    const input = root.querySelector('input') as HTMLInputElement;
+    const root = htmlElement(container.firstElementChild);
+    const input = elementOf(root.querySelector('input'), 'HTMLInputElement');
     rerender(
       <Skeleton shape="text" isLoading={false}>
         <input aria-label="City" defaultValue="Lisbon" />
       </Skeleton>,
     );
-    const content = root.querySelector('.ui-skeleton__content') as HTMLElement;
+    const content = htmlElement(root.querySelector('.ui-skeleton__content'));
     for (const attribute of ['data-loading', 'data-animated', 'aria-busy']) {
       expect(root).not.toHaveAttribute(attribute);
     }
@@ -128,7 +129,7 @@ describe('Loading content', () => {
 describe('SkeletonText', () => {
   it('UIC-SKELETON-3.1 draws decorative text lines', () => {
     const { container, rerender } = render(<SkeletonText />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-skeleton-text');
     expect(root).toHaveAttribute('aria-hidden', 'true');
     const lines = () => root.querySelectorAll('.ui-skeleton-text__line');

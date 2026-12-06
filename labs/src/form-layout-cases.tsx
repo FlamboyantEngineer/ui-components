@@ -10,7 +10,7 @@ import {
 } from '../../src/components/form-layout/index.js';
 import { TextField } from '../../src/components/text-field/index.js';
 import type { ControlSize } from '../../src/core/index.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const satisfies readonly ControlSize[];
@@ -169,7 +169,7 @@ export function FormLayoutCorners() {
       description="One field, four levels of nesting, empty containers, many grid columns (also in a narrow column), long labels, locked nodes, and a layout that breaks the rules: an unknown type, a field with children and a group inside a row."
     >
       <StateMatrix
-        axes={{ layout: Object.keys(layouts) as LayoutName[], view: ['form', 'designer'] }}
+        axes={{ layout: namesOf(layouts), view: ['form', 'designer'] }}
         render={({ layout, view }) => {
           const value: FormLayoutValue = layouts[layout];
           return (

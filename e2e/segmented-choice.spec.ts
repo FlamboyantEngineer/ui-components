@@ -32,7 +32,7 @@ test.describe('Segmented Choice lab', () => {
     expect((await day.boundingBox())?.width).toBe(before);
   });
 
-  test('UIC-SEGMENTED-CHOICE-2.1 UIC-SEGMENTED-CHOICE-3.4 moves focus with arrows and picks with Space', async ({
+  test('UIC-SEGMENTED-CHOICE-2.1 UIC-SEGMENTED-CHOICE-3.4 picks with the arrows, as a radio group', async ({
     page,
     lab,
   }) => {
@@ -45,12 +45,13 @@ test.describe('Segmented Choice lab', () => {
     await page.keyboard.press('ArrowRight');
     await expect(week).toBeFocused();
     await expect(week).toHaveAttribute('data-focus-visible', 'true');
+    await expect(week).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('ArrowRight');
     await expect(month).toBeFocused();
-    await expect(month).toHaveAttribute('aria-checked', 'false');
-    await page.keyboard.press('Space');
     await expect(month).toHaveAttribute('aria-checked', 'true');
     await expect(week).toHaveAttribute('aria-checked', 'false');
+    await page.keyboard.press('Space');
+    await expect(month).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Tab');
     expect(await group.evaluate((node) => node.contains(document.activeElement))).toBe(false);
     await month.hover();
@@ -335,6 +336,7 @@ test('UIC-SEGMENTED-CHOICE-1.3 keeps descenders and accents whole in labels and 
     // Inside the frame, away from its rounded corners, the drawing is the same with nothing clipped.
     const changed = await page.evaluate(
       async ({ first, second }) => {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const read = async (data: string) => {
           const image = new Image();
           image.src = `data:image/png;base64,${data}`;

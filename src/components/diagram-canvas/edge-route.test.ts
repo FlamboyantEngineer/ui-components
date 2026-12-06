@@ -11,6 +11,56 @@ const left = { x: 0, y: 0, width: 100, height: 40 };
 const right = { x: 200, y: 0, width: 100, height: 40 };
 const below = { x: 0, y: 200, width: 100, height: 40 };
 
+const end = (rect: DiagramRect, side: DiagramPortSide): DiagramEdgeEnd => ({
+  rect,
+  port: { side, position: 0.5 },
+});
+
+const pointsOf = (path: string) =>
+  [...path.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({
+    x: Number(x),
+    y: Number(y),
+  }));
+
+const runsInside = (a: { x: number; y: number }, b: { x: number; y: number }, rect: DiagramRect) =>
+  Math.min(a.x, b.x) < rect.x + rect.width &&
+  Math.max(a.x, b.x) > rect.x &&
+  Math.min(a.y, b.y) < rect.y + rect.height &&
+  Math.max(a.y, b.y) > rect.y;
+
+const offsets = (count: number) =>
+  Array.from({ length: count }, (_, index) => (index - (count - 1) / 2) * 24);
+
+const ends = (path: string) => {
+  const numbers = [...path.matchAll(/-?[\d.]+/g)].map(Number);
+  return { start: numbers.slice(0, 2), end: numbers.slice(-2) };
+};
+
+function expectDetour(
+  source: DiagramEdgeEnd,
+  target: DiagramEdgeEnd,
+  targetSide = target.port?.side,
+) {
+  const route = routeDiagramEdge({ source, target, routing: 'orthogonal' });
+  const points = pointsOf(route.path);
+  for (const [index, point] of points.slice(1).entries()) {
+    const before = points[index] ?? point;
+    expect(before.x === point.x || before.y === point.y).toBe(true);
+    expect(runsInside(before, point, source.rect)).toBe(false);
+    expect(runsInside(before, point, target.rect)).toBe(false);
+  }
+  const [first, second] = points;
+  const [last, beforeLast] = [points.at(-1), points.at(-2)];
+  const normal = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] } as const;
+  const [sx, sy] = normal[source.port?.side ?? 'right'];
+  const [tx, ty] = normal[targetSide ?? 'left'];
+  expect(Math.sign((second?.x ?? 0) - (first?.x ?? 0))).toBe(sx);
+  expect(Math.sign((second?.y ?? 0) - (first?.y ?? 0))).toBe(sy);
+  expect(Math.sign((beforeLast?.x ?? 0) - (last?.x ?? 0))).toBe(tx);
+  expect(Math.sign((beforeLast?.y ?? 0) - (last?.y ?? 0))).toBe(ty);
+  return route;
+}
+
 describe('routeDiagramEdge', () => {
   it('UIC-DIAGRAM-CANVAS-2.1 draws a straight edge between the box boundaries', () => {
     const route = routeDiagramEdge({
@@ -69,49 +119,6 @@ describe('routeDiagramEdge', () => {
   });
 
   describe('UIC-DIAGRAM-CANVAS-2.1 orthogonal detours', () => {
-    const end = (rect: DiagramRect, side: DiagramPortSide): DiagramEdgeEnd => ({
-      rect,
-      port: { side, position: 0.5 },
-    });
-    const pointsOf = (path: string) =>
-      [...path.matchAll(/[ML] (-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({
-        x: Number(x),
-        y: Number(y),
-      }));
-    const runsInside = (
-      a: { x: number; y: number },
-      b: { x: number; y: number },
-      rect: DiagramRect,
-    ) =>
-      Math.min(a.x, b.x) < rect.x + rect.width &&
-      Math.max(a.x, b.x) > rect.x &&
-      Math.min(a.y, b.y) < rect.y + rect.height &&
-      Math.max(a.y, b.y) > rect.y;
-    /** Checks that the route clears both boxes and leaves and reaches each port along its side. */
-    function expectDetour(
-      source: DiagramEdgeEnd,
-      target: DiagramEdgeEnd,
-      targetSide = target.port?.side,
-    ) {
-      const route = routeDiagramEdge({ source, target, routing: 'orthogonal' });
-      const points = pointsOf(route.path);
-      for (const [index, point] of points.slice(1).entries()) {
-        const before = points[index] ?? point;
-        expect(before.x === point.x || before.y === point.y).toBe(true);
-        expect(runsInside(before, point, source.rect)).toBe(false);
-        expect(runsInside(before, point, target.rect)).toBe(false);
-      }
-      const [first, second] = points;
-      const [last, beforeLast] = [points.at(-1), points.at(-2)];
-      const normal = { top: [0, -1], right: [1, 0], bottom: [0, 1], left: [-1, 0] } as const;
-      const [sx, sy] = normal[source.port?.side ?? 'right'];
-      const [tx, ty] = normal[targetSide ?? 'left'];
-      expect(Math.sign((second?.x ?? 0) - (first?.x ?? 0))).toBe(sx);
-      expect(Math.sign((second?.y ?? 0) - (first?.y ?? 0))).toBe(sy);
-      expect(Math.sign((beforeLast?.x ?? 0) - (last?.x ?? 0))).toBe(tx);
-      expect(Math.sign((beforeLast?.y ?? 0) - (last?.y ?? 0))).toBe(ty);
-      return route;
-    }
     const a = { x: 0, y: 0, width: 100, height: 50 };
     const b = { x: 200, y: 0, width: 100, height: 50 };
 
@@ -197,12 +204,6 @@ describe('routeDiagramEdge', () => {
   describe('UIC-DIAGRAM-CANVAS-2.3 parallel edges', () => {
     const a = { x: 0, y: 0, width: 100, height: 48 };
     const b = { x: 300, y: 0, width: 100, height: 48 };
-    const offsets = (count: number) =>
-      Array.from({ length: count }, (_, index) => (index - (count - 1) / 2) * 24);
-    const ends = (path: string) => {
-      const numbers = [...path.matchAll(/-?[\d.]+/g)].map(Number);
-      return { start: numbers.slice(0, 2), end: numbers.slice(-2) };
-    };
     const routings = ['bezier', 'orthogonal'] as const;
 
     it.each(routings)('keeps %s ends on their boxes and apart, however many', (routing) => {

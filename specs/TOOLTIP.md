@@ -6,7 +6,7 @@
 
 ### UIC-TOOLTIP-1.1 - Trigger and panel
 
-`Tooltip` shall wrap one focusable trigger (a library `Button` or `Link`) and render its `content` in the `ui-tooltip__content` slot of a panel with `role="tooltip"`, portalled to the end of the overlay container ([UIC-PORTAL-1.2](PORTAL.md#uic-portal-12---choosing-the-container)): the document body, or the container a `PortalHost` or `PortalContainerProvider` above chooses. The panel never takes focus, holds no interactive content and adds no wrapper element around the trigger. Inside a caller's own `Tooltip` or `HoverCardTrigger`, a `Tooltip` renders its trigger alone (still named by a `label` hint), so the caller's trigger keeps its hover, focus and long-press handling and its popup semantics; the outer trigger wins.
+`Tooltip` shall wrap one focusable trigger (a library `Button` or `Link`) and render its `content` in the `ui-tooltip__content` slot of a panel with `role="tooltip"`, portalled to the end of the overlay container ([UIC-PORTAL-1.2](PORTAL.md#uic-portal-12---choosing-the-container)): the document body, or the container a `PortalHost` or `PortalContainerProvider` above chooses. The panel never takes focus, holds no interactive content and adds no wrapper element around the trigger. The panel is first rendered when the tooltip first opens and stays rendered after, so it can animate out; a trigger that is never hovered or focused renders no panel. Inside a caller's own `Tooltip` or `HoverCardTrigger`, a `Tooltip` renders its trigger alone (still named by a `label` hint), so the caller's trigger keeps its hover, focus and long-press handling and its popup semantics; the outer trigger wins.
 
 `TooltipTrigger` shall also accept a focusable element (including a native button or link) followed by its `TooltipContent`, with the same timing, outside ownership, focus and description behavior. It owns the open state and adds no wrapper. The `TooltipContent` owns the panel's placement, variant and attributes. A caller's ref reaches the panel when open.
 
@@ -116,7 +116,7 @@ Verification: `src/components/tooltip/truncation-tooltip.test.tsx`, `e2e/tooltip
 
 ### UIC-TOOLTIP-3.2 - Only when cut
 
-When a mouse or pen rests on the text for `delay` milliseconds (500 by default), the component shall show the tooltip only if the text overflows its box, horizontally or vertically. Text that fits shows nothing, a pending opening is cancelled when the pointer leaves, and touch never opens it.
+When a mouse or pen rests on the text for `delay` milliseconds (500 by default), the component shall show the tooltip only if the text overflows its box, horizontally or vertically. Text that fits shows nothing, a pending opening is cancelled when the pointer leaves, and touch never opens it. Its panel is first rendered when it first opens. Whether the text is cut is read when the tooltip could open; text that is not `expandable` ([UIC-TOOLTIP-4.1](#uic-tooltip-41---show-more-and-show-less)) is not measured before, so mounting it forces no layout and holds no observers.
 
 Implementation: `src/components/tooltip/truncation-tooltip.tsx`
 Verification: `src/components/tooltip/truncation-tooltip.test.tsx`, `e2e/tooltip-truncation-tooltip.spec.ts`

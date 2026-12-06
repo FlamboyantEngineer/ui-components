@@ -4,6 +4,7 @@
 import { getCollator } from './intl-format.js';
 import { summarizeNumbers } from './summarize-numbers.js';
 /** A record a pivot reads: plain data whose fields are named by key. */
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the caller's own records, of any shape; the pivot reads each named field as a key or a number before use
 export type PivotRecord = Readonly<Record<string, unknown>>;
 
 /** The value a group's records share in a row or column field; `null` for an empty value. */
@@ -86,6 +87,7 @@ interface KeyGroup {
 }
 
 /** A record's own value in a field; a member it inherits, such as `toString`, is no field. */
+// oxlint-disable-next-line quality/no-unknown-returns -- a caller's record field, read as a key or a number by the caller before use
 function readField(record: PivotRecord, field: string): unknown {
   return Object.hasOwn(record, field) ? record[field] : undefined;
 }
@@ -126,6 +128,7 @@ function groupRecords(
   return [...groups.values()].sort((left, right) => compareKeys(left.key, right.key, collator));
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function isPresent(value: unknown): boolean {
   return value !== undefined && value !== null && value !== '';
 }

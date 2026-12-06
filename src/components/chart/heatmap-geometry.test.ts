@@ -91,7 +91,7 @@ describe('resolveHeatmapGeometry', () => {
 describe('heatmap levels', () => {
   it('UIC-CHART-11.2 scales large inputs and uses four levels for a nonfinite count', () => {
     const values = Array.from({ length: 160_001 }, (_, index) => index - 80_000);
-    for (const levels of [Infinity, NaN]) {
+    for (const levels of [Infinity, Number.NaN]) {
       const scale = resolveHeatmapScale(values, { levels });
       expect(scale.axis.domain).toEqual([-80_000, 80_000]);
       expect(scale.levels).toBe(4);

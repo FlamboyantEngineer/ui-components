@@ -23,13 +23,13 @@ test.describe('Calendar View event editing', () => {
     await lab.expectAccessible('[role="menu"]');
     await page.getByRole('menuitem', { name: 'Duplicate' }).click();
     await expect(output(page)).toHaveText('duplicate on Dentist');
-    await expect(event(page, 'Dentist \\(copy\\)')).toBeVisible();
-    await event(page, 'Dentist \\(copy\\)').click({ button: 'right' });
+    await expect(event(page, String.raw`Dentist \(copy\)`)).toBeVisible();
+    await event(page, String.raw`Dentist \(copy\)`).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Delete' }).click();
-    await expect(event(page, 'Dentist \\(copy\\)')).toHaveCount(0);
+    await expect(event(page, String.raw`Dentist \(copy\)`)).toHaveCount(0);
 
     // A locked event offers only the host's entries.
-    await event(page, 'Release 2\\.4 \\(locked\\)').click({ button: 'right' });
+    await event(page, String.raw`Release 2\.4 \(locked\)`).click({ button: 'right' });
     expect(await menuItems(page, 'Release 2.4 (locked) actions')).toEqual(['Duplicate', 'Delete']);
     await page.keyboard.press('Escape');
 

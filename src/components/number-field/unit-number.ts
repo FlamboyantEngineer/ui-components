@@ -1,6 +1,7 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
 import { bidiMarks } from '../../utils/bidi-marks.js';
+import { hasMalformedGrouping } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */
 export interface NumberFieldUnits {
@@ -66,20 +67,17 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
   if (known) return known;
   const formatter = new Intl.NumberFormat(locale, options);
   // A small number's negative exponent shows the exponent's minus sign too.
-  const parts = [...formatter.formatToParts(-12345.6), ...formatter.formatToParts(-0.000123)];
+  const parts = [...formatter.formatToParts(-12_345.6), ...formatter.formatToParts(-0.000123)];
   const find = (type: string, fallback: string) =>
     parts.find((part) => part.type === type)?.value ?? fallback;
   const { numberingSystem } = formatter.resolvedOptions();
   const digitFormat = new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false });
   const decimal =
     digitFormat.formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.';
-  const literals = parts
-    .filter((part) => part.type === 'literal')
-    .map((part) => part.value)
-    .join('');
+  const literals = parts.flatMap((part) => (part.type === 'literal' ? [part.value] : [])).join('');
   const digits =
-    numberingSystem === 'latn' ? [] : [...'0123456789'].map((d) => digitFormat.format(+d));
-  const exponent = find('exponentSeparator', '').replace(spaces, '');
+    numberingSystem === 'latn' ? [] : Array.from('0123456789').map((d) => digitFormat.format(+d));
+  const exponent = find('exponentSeparator', '').replaceAll(spaces, '');
   const notation: NumberNotation = {
     group: find('group', ''),
     decimal: find('decimal', decimal),
@@ -89,8 +87,10 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     exponentMinus: find('exponentMinusSign', '-'),
     affixes: parts
       .filter((part) => !numberParts.has(part.type) && !exponentParts.test(part.type))
-      .map((part) => part.value.replace(spaces, '').replace(/[()]/g, ''))
-      .filter((value) => value !== ''),
+      .flatMap((part) => {
+        const value = part.value.replaceAll(spaces, '').replaceAll(/[()]/g, '');
+        return value !== '' ? [value] : [];
+      }),
     accounting: literals.includes('(') && literals.includes(')'),
     scale: options.style === 'percent' ? 100 : 1,
   };
@@ -114,7 +114,8 @@ const plainNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
  * `1 234,5`, `١٢٫٥`, `25%`, `١٫٢أس٤`), as a number; `NaN` when it is none. The locale's grouping is
  * ignored, its decimal sign, minus sign, digits and exponent signs read alongside ASCII ones, and the signs the format adds
  * (a percent or currency sign) dropped; a percent format reads the number as hundredths. The minus
- * sign (U+2212) counts as a hyphen. Accounting parentheses enclose a negative magnitude when the
+ * sign (U+2212) counts as a hyphen. Grouping no locale writes (`1.5` in German) is unreadable
+ * (`hasMalformedGrouping`). Accounting parentheses enclose a negative magnitude when the
  * format uses them; unmatched parentheses or a second leading sign are unreadable.
  */
 export function parseLocaleNumber(
@@ -122,15 +123,16 @@ export function parseLocaleNumber(
   locale: string,
   options?: Intl.NumberFormatOptions,
 ): number {
+  if (hasMalformedGrouping(text, locale)) return Number.NaN;
   const notation = readNotation(locale, options);
   const { group, decimal, minus, digits, affixes, accounting, scale } = notation;
-  let plain = text.replace(spaces, '');
+  let plain = text.replaceAll(spaces, '');
   for (const affix of affixes) plain = plain.replaceAll(affix, '');
   // The exponent separator may hold the locale's digits (`×۱۰^`), so it goes before they do.
   for (const exponent of notation.exponents) plain = plain.replaceAll(exponent, 'e');
   plain = toAsciiDigits(plain, digits);
   plain = plain.replaceAll(notation.exponentMinus, '-');
-  const groupSign = group.replace(spaces, '');
+  const groupSign = group.replaceAll(spaces, '');
   if (groupSign && groupSign !== decimal) plain = plain.replaceAll(groupSign, '');
   plain = plain.replaceAll(minus, '-').replaceAll('\u2212', '-').replace(decimal, '.');
   let sign = 1;

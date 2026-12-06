@@ -29,6 +29,7 @@ function listPinnedRows(grid: HTMLElement): HTMLElement[] {
  */
 function measureRowOffsets(grid: HTMLElement, hasStickyEdges: boolean): TablePinOffsets {
   // No prototype: a row key such as `__proto__` is a key like any other.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const offsets = Object.create(null) as Record<string, number>;
   const rows = listPinnedRows(grid);
   const stack = (pinned: readonly HTMLElement[], start: number) => {

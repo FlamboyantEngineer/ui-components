@@ -103,7 +103,7 @@ function toPair(size: number | undefined): number[] | undefined {
 }
 
 /** Stored positions belong to a persistence owner; within it, committed sizes follow pane IDs. */
-function useStoredPaneIds(owner: object, ids: readonly string[]): [readonly string[], () => void] {
+function useStoredPaneIds(owner: WeakKey, ids: readonly string[]): [readonly string[], () => void] {
   const [state, setState] = useState({ owner, ids });
   let current = state;
   if (state.owner !== owner) {

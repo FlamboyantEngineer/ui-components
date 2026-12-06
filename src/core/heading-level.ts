@@ -18,6 +18,12 @@ export const dialogTitleLevel: HeadingLevel = 2;
 /** The level used outside any section when none is given. */
 const defaultHeadingLevel = 3;
 
+/** The level one below each level, down to 6. */
+const nextLevels = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 } as const satisfies Record<
+  HeadingLevel,
+  HeadingLevel
+>;
+
 /**
  * A heading's level: the explicit `level`, else one below the enclosing section's (down to 6),
  * else 3 outside any section.
@@ -25,5 +31,5 @@ const defaultHeadingLevel = 3;
 export function useHeadingLevel(level: HeadingLevel | undefined): HeadingLevel {
   const parent = useContext(HeadingLevelContext);
   if (level !== undefined) return level;
-  return parent === undefined ? defaultHeadingLevel : (Math.min(parent + 1, 6) as HeadingLevel);
+  return parent === undefined ? defaultHeadingLevel : nextLevels[parent];
 }

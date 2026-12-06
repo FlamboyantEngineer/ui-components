@@ -65,7 +65,7 @@ describe('code ranges', () => {
   it('UIC-CODE-EDITOR-6.5 skips many comment ranges while scanning brackets', () => {
     const tokens = [
       { text: '(' },
-      ...Array.from({ length: 20000 }, () => ({ text: '/* [ */\n', type: 'comment' })),
+      ...Array.from({ length: 20_000 }, () => ({ text: '/* [ */\n', type: 'comment' })),
       { text: ')' },
     ];
     const text = tokens.map((token) => token.text).join('');
@@ -88,7 +88,7 @@ describe('code ranges', () => {
     const text = `${plain}([item])`;
     const match = createBracketMatcher(text, () =>
       createCodeMask([
-        ...Array<typeof token>(count).fill(token),
+        ...Array.from({ length: count }, () => ({ ...token })),
         { type: 'code', text: '([item])' },
       ]),
     );

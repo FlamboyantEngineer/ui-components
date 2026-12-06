@@ -1,6 +1,7 @@
 'use client';
 
 import { type FocusEvent, type Ref, useCallback, useRef } from 'react';
+import type { CallbackResult } from '../../../core/props.js';
 import type { AvatarIdentity } from '../../avatar/avatar.js';
 import { ComposerFrame } from '../composer-frame.js';
 import { composerHooks as hooks } from '../composer-hooks.js';
@@ -67,13 +68,13 @@ export interface RichMessageComposerProps extends MessageComposerSharedProps {
    * Called with the message when the reader sends it; the composer then empties. A returned
    * promise holds sending until it settles, and the composer empties once it resolves.
    */
-  onSubmit?: ((value: MessageComposerMessage) => void | Promise<unknown>) | undefined;
+  onSubmit?: ((value: MessageComposerMessage) => CallbackResult) | undefined;
   /**
    * Called with the message when the reader sends it at once while a reply runs (the `sendNow`
    * chord), for a host that stops the reply and sends it ahead of its queue; it settles as
    * `onSubmit` does. Without it, that chord sends through `onSubmit`.
    */
-  onSubmitNow?: ((value: MessageComposerMessage) => void | Promise<unknown>) | undefined;
+  onSubmitNow?: ((value: MessageComposerMessage) => CallbackResult) | undefined;
   /** The message being edited: while set, the composer shows it in place of the draft, with Save and Cancel. */
   editValue?: MessageComposerMessage | undefined;
   /** The people `@` mentions. */

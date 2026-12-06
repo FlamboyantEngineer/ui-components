@@ -8,6 +8,7 @@ import {
   matchesFilterCondition,
 } from '../../src/components/filter-bar/filter-bar.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
+import { useTimeZone } from '../../src/core/clock.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { FilterBarCompletenessCases } from './filter-bar-completeness-cases.js';
 import { bookFields, getBookValue, sampleBooks } from './filter-samples.js';
@@ -47,6 +48,7 @@ function Catalogue() {
     conditions: filters,
     fields: bookFields,
     getValue: getBookValue,
+    timeZone: useTimeZone(),
   });
   const books = sampleBooks.filter(
     (book) => matches(book) && book.title.toLowerCase().includes(query.trim().toLowerCase()),
@@ -87,8 +89,21 @@ const pagesRange: FilterField = {
   type: 'number',
   operators: ['between'],
 };
+// Two conditions made for the same range field, to show each starts from its own empty range.
+const firstPagesRange = createFilterCondition(pagesRange).value;
+const secondPagesRange = createFilterCondition(pagesRange).value;
 const padded: FilterCondition = { field: 'title', operator: 'equals', value: ' Alpha ' };
 const earlyDay: FilterCondition = { field: 'published', operator: 'equals', value: '0099-01-02' };
+const pagesField: FilterField = { id: 'pages', label: 'Pages', type: 'number' };
+const cafe: FilterCondition = { field: 'title', operator: 'contains', value: 'cafe' };
+const longBooks: FilterCondition = { field: 'pages', operator: 'at-least', value: 300 };
+const tokyoDay: FilterCondition = { field: 'published', operator: 'equals', value: '2024-03-03' };
+const inTokyo = createFilterMatcher({
+  conditions: [tokyoDay],
+  fields: [publishedField],
+  getValue: (value: string | Date) => value,
+  timeZone: 'Asia/Tokyo',
+});
 const earlyDate = new Date(2000, 0, 2, 12);
 earlyDate.setFullYear(99);
 
@@ -136,7 +151,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Matching helpers"
-      description="Text compares without case but as written, spaces included; a Date in any year from 1 to 9999 reads as its four-digit day; each new condition gets its own empty range."
+      description="Text compares without case or accents but as written, spaces included; numbers read plainly written numeric text; an instant falls on its day in the given time zone, as a text or a Date; a Date in any year from 1 to 9999 reads as its four-digit day; each new condition gets its own empty range."
     >
       <LabHelperCalls
         calls={[
@@ -147,6 +162,22 @@ mountLab(
           [
             "matchesFilterCondition('Alpha', { operator: 'equals', value: ' Alpha ' }, title)",
             String(matchesFilterCondition('Alpha', padded, titleField)),
+          ],
+          [
+            "matchesFilterCondition('Le Café', { operator: 'contains', value: 'cafe' }, title)",
+            String(matchesFilterCondition('Le Café', cafe, titleField)),
+          ],
+          [
+            "matchesFilterCondition('320', { operator: 'at-least', value: 300 }, pages)",
+            String(matchesFilterCondition('320', longBooks, pagesField)),
+          ],
+          [
+            "createFilterMatcher({ conditions: [{ field: 'published', operator: 'equals', value: '2024-03-03' }], fields, getValue, timeZone: 'Asia/Tokyo' })('2024-03-02T23:30:00Z')",
+            String(inTokyo('2024-03-02T23:30:00Z')),
+          ],
+          [
+            "the same matcher with new Date('2024-03-02T23:30:00Z')",
+            String(inTokyo(new Date('2024-03-02T23:30:00Z'))),
           ],
           [
             "matchesFilterCondition(new Date(99, 0, 2), { operator: 'equals', value: '0099-01-02' }, published)",
@@ -164,9 +195,7 @@ mountLab(
           ],
           [
             'createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value',
-            String(
-              createFilterCondition(pagesRange).value === createFilterCondition(pagesRange).value,
-            ),
+            String(firstPagesRange === secondPagesRange),
           ],
         ]}
       />

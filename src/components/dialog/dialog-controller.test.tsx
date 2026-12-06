@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createDialogController, type DialogController, DialogHost } from './controller.js';
 import { Dialog } from './dialog.js';
@@ -15,6 +16,11 @@ const titles = () =>
   [...document.querySelectorAll('body > .ui-dialog .ui-dialog__title')].map(
     (node) => node.textContent,
   );
+
+function Field() {
+  const [text, setText] = useState('');
+  return <input aria-label="Note" value={text} onChange={(event) => setText(event.target.value)} />;
+}
 
 describe('Dialog controller', () => {
   it('UIC-DIALOG-24.1 creates independent controllers', () => {
@@ -205,12 +211,6 @@ describe('Dialog controller', () => {
 
   it('UIC-DIALOG-25.2 stacks the newest on top, keeps the one beneath and returns focus', async () => {
     const controller = createDialogController();
-    function Field() {
-      const [text, setText] = useState('');
-      return (
-        <input aria-label="Note" value={text} onChange={(event) => setText(event.target.value)} />
-      );
-    }
     render(
       <>
         <button
@@ -236,7 +236,7 @@ describe('Dialog controller', () => {
     });
     const overlays = [...document.querySelectorAll<HTMLElement>('body > .ui-dialog')];
     expect(overlays).toHaveLength(2);
-    expect(within(overlays[1] as HTMLElement).getByRole('dialog')).toHaveAccessibleName('Upper');
+    expect(within(htmlElement(overlays[1])).getByRole('dialog')).toHaveAccessibleName('Upper');
     expect(overlays.map((overlay) => overlay.dataset.stackIndex)).toEqual(['0', '1']);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Upper field' })).toHaveFocus());
     await userEvent.keyboard('{Escape}');

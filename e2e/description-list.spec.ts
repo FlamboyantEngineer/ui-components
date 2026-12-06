@@ -1,10 +1,6 @@
-import type { Locator } from '@playwright/test';
 import { requireDefined } from '../src/utils/require-defined.js';
 import { cellSelector, expect, matrixCell, test } from './fixtures.js';
-
-async function rects(locator: Locator) {
-  return locator.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
-}
+import { viewportBoxes } from './rects.js';
 
 test.describe('Description List lab', () => {
   test('UIC-DESCRIPTION-LIST-1.1 UIC-DESCRIPTION-LIST-1.3 aligns inline tracks and stacks values', async ({
@@ -14,9 +10,9 @@ test.describe('Description List lab', () => {
     await lab.open('description-list');
     const inline = matrixCell(page, 'layout=inline columns=1').locator('.ui-description-list');
     await expect(inline).toHaveAttribute('data-layout', 'inline');
-    const values = (await rects(inline.locator('.ui-description-list__value'))) as DOMRect[];
+    const values = await viewportBoxes(inline.locator('.ui-description-list__value'));
     expect(new Set(values.map((box) => Math.round(box.left))).size).toBe(1);
-    const labels = (await rects(inline.locator('.ui-description-list__label'))) as DOMRect[];
+    const labels = await viewportBoxes(inline.locator('.ui-description-list__label'));
     expect(labels[0]?.right ?? 0).toBeLessThan(values[0]?.left ?? 0);
     const secondary = inline.locator('.ui-description-list__secondary');
     expect((await secondary.boundingBox())?.x).toBe(values[0]?.left);
@@ -41,11 +37,11 @@ test.describe('Description List lab', () => {
     const rows = page.locator(
       `${cellSelector('layout=inline columns=2')} .ui-description-list__row`,
     );
-    let boxes = (await rects(rows)) as DOMRect[];
+    let boxes = await viewportBoxes(rows);
     expect(Math.round(boxes[0]?.top ?? 0)).toBe(Math.round(boxes[1]?.top ?? 1));
     expect(boxes[1]?.left ?? 0).toBeGreaterThan(boxes[0]?.left ?? 0);
     await page.setViewportSize({ width: 600, height: 900 });
-    boxes = (await rects(rows)) as DOMRect[];
+    boxes = await viewportBoxes(rows);
     expect(boxes[1]?.top ?? 0).toBeGreaterThan(boxes[0]?.top ?? 0);
     expect(Math.round(boxes[1]?.left ?? 0)).toBe(Math.round(boxes[0]?.left ?? 1));
   });
@@ -80,7 +76,7 @@ test.describe('Description List lab', () => {
       const list = page.locator(
         `${cellSelector(`layout=${layout} columns=4`)} .ui-description-list`,
       );
-      const rows = (await rects(list.locator('.ui-description-list__row'))) as DOMRect[];
+      const rows = await viewportBoxes(list.locator('.ui-description-list__row'));
       const listBox = requireDefined(await list.boundingBox());
       expect(new Set(rows.slice(0, 4).map((box) => Math.round(box.top))).size).toBe(1);
       const [single, pair, full] = [
@@ -93,7 +89,7 @@ test.describe('Description List lab', () => {
       expect(full.top).toBeGreaterThan(pair.top);
     }
     const three = matrixCell(page, 'layout=inline columns=3').locator('.ui-description-list');
-    const rows = (await rects(three.locator('.ui-description-list__row'))) as DOMRect[];
+    const rows = await viewportBoxes(three.locator('.ui-description-list__row'));
     expect(requireDefined(rows[3]).top).toBeGreaterThan(requireDefined(rows[0]).top);
   });
 
@@ -108,7 +104,7 @@ test.describe('Description List lab', () => {
           `${cellSelector(`outer=${outer} inner=${inner}`)} [data-lab-inner]`,
         );
         const rows = list.locator(':scope > .ui-description-list__row');
-        const boxes = (await rects(rows)) as DOMRect[];
+        const boxes = await viewportBoxes(rows);
         const [carrier, crates, route] = boxes.map((box) => requireDefined(box));
         const listBox = requireDefined(await list.boundingBox());
         // Two columns of rows, and a row spanning both.
@@ -144,7 +140,7 @@ test.describe('Description List lab', () => {
     const rows = page.locator(
       `${cellSelector('outer=stacked inner=inline')} [data-lab-inner] > .ui-description-list__row`,
     );
-    const boxes = (await rects(rows)) as DOMRect[];
+    const boxes = await viewportBoxes(rows);
     expect(requireDefined(boxes[1]).top).toBeGreaterThan(requireDefined(boxes[0]).top);
   });
 

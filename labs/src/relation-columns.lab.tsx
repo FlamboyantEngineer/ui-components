@@ -9,6 +9,7 @@ import {
 import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { requireDefined } from './require-defined.js';
 
 interface TraceItem {
   id: string;
@@ -29,23 +30,23 @@ const items: TraceItem[] = [
   { id: 'test-9', title: 'Test 9: Postcode finds the street', type: 'Test' },
 ];
 
-const downstream: Record<string, string[]> = {
-  'goal-1': ['req-13'],
-  'goal-2': ['req-12', 'req-13'],
-  'req-12': ['des-4'],
-  'req-13': ['des-5', 'des-6'],
-  'des-4': ['test-7'],
-  'des-5': ['test-8'],
-  'des-6': ['test-9'],
-};
+const downstream = new Map<string, string[]>([
+  ['goal-1', ['req-13']],
+  ['goal-2', ['req-12', 'req-13']],
+  ['req-12', ['des-4']],
+  ['req-13', ['des-5', 'des-6']],
+  ['des-4', ['test-7']],
+  ['des-5', ['test-8']],
+  ['des-6', ['test-9']],
+]);
 
 const byId = new Map(items.map((item) => [item.id, item]));
 
 function getRelated(item: TraceItem, direction: RelationDirection): TraceItem[] {
   const keys =
     direction === 'downstream'
-      ? (downstream[item.id] ?? [])
-      : Object.keys(downstream).filter((key) => downstream[key]?.includes(item.id));
+      ? (downstream.get(item.id) ?? [])
+      : [...downstream.keys()].filter((key) => downstream.get(key)?.includes(item.id));
   return keys.flatMap((key) => byId.get(key) ?? []);
 }
 
@@ -65,14 +66,15 @@ function renderItem(item: TraceItem) {
   );
 }
 
-const paths: Record<string, RelationColumnsPath> = {
-  start: { upstream: [], downstream: [] },
-  downstream: { upstream: [], downstream: ['des-5', 'test-8'] },
-  'both sides': { upstream: ['goal-2'], downstream: ['des-6'] },
-};
+const paths = new Map<string, RelationColumnsPath>([
+  ['start', { upstream: [], downstream: [] }],
+  ['downstream', { upstream: [], downstream: ['des-5', 'test-8'] }],
+  ['both sides', { upstream: ['goal-2'], downstream: ['des-6'] }],
+]);
+
+const titles = (keys: readonly Key[]) => keys.map((key) => byId.get(String(key))?.title ?? '');
 
 function describePath(path: RelationColumnsPath): string {
-  const titles = (keys: readonly Key[]) => keys.map((key) => byId.get(String(key))?.title ?? '');
   return `Upstream: ${titles(path.upstream).join(' › ') || 'none'}; downstream: ${titles(path.downstream).join(' › ') || 'none'}`;
 }
 
@@ -83,7 +85,7 @@ function TraceWalk() {
     <div data-lab-demo="walk">
       <RelationColumns
         aria-label="Trace"
-        item={byId.get(focus) as TraceItem}
+        item={requireDefined(byId.get(focus))}
         getRelated={getRelated}
         getTextValue={getTextValue}
         renderItem={renderItem}
@@ -117,16 +119,16 @@ mountLab(
       description="A walk at its start, two steps downstream, and one step on each side, left to right and right to left. A side without related items shows an empty column; the columns scroll sideways."
     >
       <StateMatrix
-        axes={{ path: Object.keys(paths), locale: ['en-US', 'ar-EG'] }}
+        axes={{ path: [...paths.keys()], locale: ['en-US', 'ar-EG'] }}
         render={({ path, locale }) => (
           <UiProvider locale={locale}>
             <div style={frame} dir={locale === 'ar-EG' ? 'rtl' : 'ltr'}>
               <RelationColumns
                 aria-label={`Trace, ${path}, ${locale}`}
-                item={byId.get('req-13') as TraceItem}
+                item={requireDefined(byId.get('req-13'))}
                 getRelated={getRelated}
                 getTextValue={getTextValue}
-                defaultPath={paths[path]}
+                defaultPath={paths.get(path)}
               />
             </div>
           </UiProvider>

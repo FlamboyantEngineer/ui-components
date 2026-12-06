@@ -1,28 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { dataTransfer } from '../../../test/data-transfer.js';
+import { stubElementSize } from '../../../test/element-size.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MessageComposerAttachButton, MessageComposerEmojiButton } from './composer-tools.js';
 import { MessageComposer } from './message-composer.js';
 
 const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const root = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('.ui-message-composer') as HTMLElement;
+  htmlElement(container.querySelector<HTMLElement>('.ui-message-composer'));
 
 function file(name: string, type = 'text/plain'): File {
   return new File(['x'], name, { type });
-}
-
-/** A native data transfer carrying files, as a drag or a paste reads it. */
-function filesTransfer(files: File[]) {
-  return {
-    types: ['Files'],
-    files,
-    items: files.map((entry) => ({ kind: 'file', type: entry.type, getAsFile: () => entry })),
-    dropEffect: 'none',
-    effectAllowed: 'all',
-    getData: () => '',
-  };
 }
 
 describe('MessageComposer frame', () => {
@@ -38,7 +29,7 @@ describe('MessageComposer frame', () => {
             <MessageComposerAttachButton />
           </>
         }
-        endControls={<button>Model</button>}
+        endControls={<button type="button">Model</button>}
       />,
     );
     const banner = container.querySelector('.ui-message-composer__banner');
@@ -61,15 +52,15 @@ describe('MessageComposer frame', () => {
       <MessageComposer isDisabled={isDisabled} onAttach={onAttach} onSubmit={() => undefined} />
     );
     const { container, rerender } = render(compose(false));
-    const dataTransfer = filesTransfer([file('Note.txt')]);
-    fireEvent.dragEnter(input(), { dataTransfer });
+    const transfer = dataTransfer({ files: [file('Note.txt')] });
+    fireEvent.dragEnter(input(), { dataTransfer: transfer });
     expect(root(container)).toHaveAttribute('data-drop-target');
     rerender(compose(true));
-    fireEvent.dragLeave(root(container), { dataTransfer });
+    fireEvent.dragLeave(root(container), { dataTransfer: transfer });
     rerender(compose(false));
     expect(root(container)).not.toHaveAttribute('data-drop-target');
-    fireEvent.dragEnter(input(), { dataTransfer });
-    fireEvent.dragLeave(input(), { dataTransfer });
+    fireEvent.dragEnter(input(), { dataTransfer: transfer });
+    fireEvent.dragLeave(input(), { dataTransfer: transfer });
     expect(root(container)).not.toHaveAttribute('data-drop-target');
     expect(onAttach).not.toHaveBeenCalled();
   });
@@ -90,14 +81,14 @@ describe('MessageComposer frame', () => {
     expect(onAttach).toHaveBeenLastCalledWith([notes]);
 
     const photo = file('Photo.png', 'image/png');
-    const dataTransfer = filesTransfer([photo]);
-    fireEvent.dragEnter(input(), { dataTransfer });
+    const transfer = dataTransfer({ files: [photo] });
+    fireEvent.dragEnter(input(), { dataTransfer: transfer });
     expect(root(container)).toHaveAttribute('data-drop-target', 'true');
     expectHooksMatchSpec(container, 'MESSAGE-COMPOSER');
-    fireEvent.dragLeave(input(), { dataTransfer });
+    fireEvent.dragLeave(input(), { dataTransfer: transfer });
     expect(root(container)).not.toHaveAttribute('data-drop-target');
-    fireEvent.dragEnter(root(container), { dataTransfer });
-    fireEvent.drop(root(container), { dataTransfer });
+    fireEvent.dragEnter(root(container), { dataTransfer: transfer });
+    fireEvent.drop(root(container), { dataTransfer: transfer });
     expect(onAttach).toHaveBeenLastCalledWith([photo]);
     expect(root(container)).not.toHaveAttribute('data-drop-target');
 
@@ -105,7 +96,7 @@ describe('MessageComposer frame', () => {
     expect(root(container)).not.toHaveAttribute('data-drop-target');
 
     await user.click(input());
-    await user.paste(filesTransfer([notes]) as unknown as DataTransfer);
+    await user.paste(dataTransfer({ files: [notes] }));
     expect(onAttach).toHaveBeenLastCalledWith([notes]);
     await user.paste('Plain text');
     expect(input()).toHaveValue('Plain text');
@@ -117,20 +108,14 @@ describe('MessageComposer frame', () => {
     const onAttach = vi.fn();
     render(<MessageComposer onAttach={onAttach} />);
     const picture = file('Copied.png', 'image/png');
-    const clipboard = (data: Record<string, string>) => ({
-      ...filesTransfer([picture]),
-      types: ['Files', ...Object.keys(data)],
-      getData: (type: string) => data[type === 'text' ? 'text/plain' : type] ?? '',
-    });
+    const clipboard = (data: Record<string, string>) => dataTransfer({ files: [picture], data });
     await user.click(input());
-    await user.paste(
-      clipboard({ 'text/html': '<b>Pears</b>', 'text/plain': 'Pears' }) as unknown as DataTransfer,
-    );
+    await user.paste(clipboard({ 'text/html': '<b>Pears</b>', 'text/plain': 'Pears' }));
     expect(onAttach).not.toHaveBeenCalled();
     expect(input()).toHaveValue('Pears');
-    await user.paste(clipboard({ 'text/html': '<img src="x.png">' }) as unknown as DataTransfer);
+    await user.paste(clipboard({ 'text/html': '<img src="x.png">' }));
     expect(onAttach).toHaveBeenLastCalledWith([picture]);
-    await user.paste(clipboard({ 'text/plain': 'Copied.png' }) as unknown as DataTransfer);
+    await user.paste(clipboard({ 'text/plain': 'Copied.png' }));
     expect(onAttach).toHaveBeenCalledTimes(2);
     expect(input()).toHaveValue('Pears');
   });
@@ -144,11 +129,11 @@ describe('MessageComposer frame', () => {
     const user = userEvent.setup();
     const onAttach = vi.fn();
     const { container } = render(<MessageComposer isDisabled onAttach={onAttach} />);
-    const dataTransfer = filesTransfer([file('Notes.txt')]);
-    fireEvent.dragEnter(root(container), { dataTransfer });
+    const transfer = dataTransfer({ files: [file('Notes.txt')] });
+    fireEvent.dragEnter(root(container), { dataTransfer: transfer });
     expect(root(container)).not.toHaveAttribute('data-drop-target');
-    fireEvent.drop(root(container), { dataTransfer });
-    await user.paste(dataTransfer as unknown as DataTransfer);
+    fireEvent.drop(root(container), { dataTransfer: transfer });
+    await user.paste(transfer);
     expect(onAttach).not.toHaveBeenCalled();
   });
 
@@ -157,6 +142,8 @@ describe('MessageComposer frame', () => {
     // The bundled emoji set loads on first open; slow on a busy machine.
     { timeout: 15_000 },
     async () => {
+      // The picker's grids are virtualized: a tall picker draws every emoji.
+      stubElementSize(304, 4000);
       const user = userEvent.setup();
       const onChange = vi.fn();
       render(

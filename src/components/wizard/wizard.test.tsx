@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Button } from '../button/button.js';
@@ -36,7 +37,7 @@ function renderWizard(props: Partial<WizardProps> = {}) {
 }
 
 const action = (name: string) => screen.getByRole('button', { name });
-const heading = () => document.querySelector('.ui-wizard__heading') as HTMLElement;
+const heading = () => htmlElement(document.querySelector('.ui-wizard__heading'));
 const statuses = () =>
   within(screen.getByRole('list', { name: 'Steps' }))
     .getAllByRole('listitem')
@@ -47,6 +48,34 @@ async function passCity() {
   await userEvent.type(screen.getByRole('textbox', { name: 'City name' }), 'Lisbon');
   await userEvent.click(action('Next'));
 }
+
+function TripModal() {
+  const [finished, setFinished] = useState(false);
+  return (
+    <>
+      <DialogTrigger>
+        <Button>Plan a trip</Button>
+        <Dialog title="Plan a trip">
+          {({ close }) => (
+            <Wizard
+              steps={tripSteps()}
+              onCancel={close}
+              onFinish={() => {
+                setFinished(true);
+                close();
+              }}
+            />
+          )}
+        </Dialog>
+      </DialogTrigger>
+      {finished ? <p>Trip booked</p> : null}
+    </>
+  );
+}
+
+const record = (validate: WizardStep['validate'], text: string): WizardStep[] => [
+  { id: 'confirm', label: 'Confirm', content: <p>{text}</p>, validate },
+];
 
 describe('Wizard', () => {
   it('UIC-WIZARD-2.1 keeps numeric and text step IDs separate when replacing an uncontrolled field', async () => {
@@ -309,8 +338,11 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.2 keeps Next pending while an asynchronous check runs', async () => {
-    let settle: (value: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (settle = resolve));
+    let settle!: (value: boolean) => void;
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     const onCurrentKeyChange = vi.fn();
     const { container } = render(
       <Wizard
@@ -334,8 +366,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.2 finishes once the last step passes', async () => {
-    let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    let settle!: () => void;
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -345,8 +382,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.7 settles every step and disables Finish once the finish succeeds', async () => {
-    let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    let settle!: () => void;
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     const { container } = render(<Wizard steps={tripSteps()} onFinish={onFinish} />);
     await passCity();
     await userEvent.click(action('Skip'));
@@ -358,7 +400,9 @@ describe('Wizard', () => {
     expect(document.querySelector('[aria-current]')).toBeNull();
     expect(container.firstElementChild).toHaveAttribute('data-finished', 'true');
     expect(action('Finish')).toBeDisabled();
-    act(() => (document.querySelector('.ui-wizard__form') as HTMLFormElement).requestSubmit());
+    act(() =>
+      elementOf(document.querySelector('.ui-wizard__form'), 'HTMLFormElement').requestSubmit(),
+    );
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 
@@ -400,8 +444,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.7 does not finish from a finish the wizard left', async () => {
-    let settle: () => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    let settle!: () => void;
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     const props = { 'aria-label': 'Plan a trip', steps: tripSteps(), onFinish };
     const { container, rerender } = render(<Wizard {...props} currentKey="summary" />);
     await userEvent.click(action('Finish'));
@@ -427,11 +476,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 never finishes from a check the wizard left by unmounting', async () => {
-    let settle: (value: boolean) => void = () => {};
+    let settle!: (value: boolean) => void;
     let signal: AbortSignal | undefined;
     const validate = (next: AbortSignal) => {
       signal = next;
-      return new Promise<boolean>((resolve) => (settle = resolve));
+      return new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     };
     const onFinish = vi.fn();
     const { unmount } = renderWizard({
@@ -450,7 +501,9 @@ describe('Wizard', () => {
   it('UIC-WIZARD-2.6 drops a pending check once a controlled wizard shows another step', async () => {
     const checks: { settle: (value: boolean | string) => void; signal: AbortSignal }[] = [];
     const validate = (signal: AbortSignal) =>
-      new Promise<boolean | string>((resolve) => checks.push({ settle: resolve, signal }));
+      new Promise<boolean | string>((resolve) => {
+        checks.push({ settle: resolve, signal });
+      });
     const onCurrentKeyChange = vi.fn();
     const steps = tripSteps({ note: { validate } });
     const { rerender, container } = render(
@@ -471,8 +524,11 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running when equal steps are given again', async () => {
-    let pass: (result: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (pass = resolve));
+    let pass!: (result: boolean) => void;
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        pass = resolve;
+      });
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -495,8 +551,11 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 ignores a late refusal or error from a check whose workflow was replaced', async () => {
-    let refuse: (error: Error) => void = () => {};
-    const validate = () => new Promise<boolean>((_, reject) => (refuse = reject));
+    let refuse!: (error: Error) => void;
+    const validate = () =>
+      new Promise<boolean>((_, reject) => {
+        refuse = reject;
+      });
     const onFinish = vi.fn();
     const { rerender } = render(
       <Wizard
@@ -520,8 +579,13 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 lets a started finish run while ignoring its outcome after the wizard leaves it', async () => {
-    let fail: (error: Error) => void = () => {};
-    const onFinish = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    let fail!: (error: Error) => void;
+    const onFinish = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          fail = reject;
+        }),
+    );
     const { unmount } = renderWizard({ defaultCurrentKey: 'summary', onFinish });
     await userEvent.click(action('Finish'));
     expect(onFinish).toHaveBeenCalledTimes(1);
@@ -531,14 +595,14 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 finishes a passed check through the workflow it checked, not a replacement', async () => {
-    let settleA: (value: boolean) => void = () => {};
-    const validateA = () => new Promise<boolean>((resolve) => (settleA = resolve));
+    let settleA!: (value: boolean) => void;
+    const validateA = () =>
+      new Promise<boolean>((resolve) => {
+        settleA = resolve;
+      });
     const validateB = vi.fn(() => false);
     const onFinishA = vi.fn();
     const onFinishB = vi.fn();
-    const record = (validate: WizardStep['validate'], text: string): WizardStep[] => [
-      { id: 'confirm', label: 'Confirm', content: <p>{text}</p>, validate },
-    ];
     const { rerender } = render(
       <Wizard steps={record(validateA, 'Record A')} onFinish={onFinishA} />,
     );
@@ -557,8 +621,10 @@ describe('Wizard', () => {
       signal: AbortSignal;
     }[] = [];
     const validate = (signal: AbortSignal) =>
-      new Promise<boolean>((settle, fail) => checks.push({ settle, fail, signal }));
-    const onFinish = vi.fn();
+      new Promise<boolean>((settle, fail) => {
+        checks.push({ settle, fail, signal });
+      });
+    const onFinish = vi.fn<(id: string) => void>();
     const record = (id: string) => (
       <Wizard
         key={id}
@@ -583,8 +649,11 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-2.6 keeps a check running through ordinary rerenders with new steps and callbacks', async () => {
-    let settle: (value: boolean) => void = () => {};
-    const validate = () => new Promise<boolean>((resolve) => (settle = resolve));
+    let settle!: (value: boolean) => void;
+    const validate = () =>
+      new Promise<boolean>((resolve) => {
+        settle = resolve;
+      });
     const finishes: number[] = [];
     const view = (round: number) => (
       <Wizard
@@ -667,29 +736,6 @@ describe('Wizard', () => {
   });
 
   it('UIC-WIZARD-3.2 works as the body of a modal', async () => {
-    function TripModal() {
-      const [finished, setFinished] = useState(false);
-      return (
-        <>
-          <DialogTrigger>
-            <Button>Plan a trip</Button>
-            <Dialog title="Plan a trip">
-              {({ close }) => (
-                <Wizard
-                  steps={tripSteps()}
-                  onCancel={close}
-                  onFinish={() => {
-                    setFinished(true);
-                    close();
-                  }}
-                />
-              )}
-            </Dialog>
-          </DialogTrigger>
-          {finished ? <p>Trip booked</p> : null}
-        </>
-      );
-    }
     render(<TripModal />);
     await userEvent.click(action('Plan a trip'));
     const dialog = screen.getByRole('dialog', { name: 'Plan a trip' });

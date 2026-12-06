@@ -171,7 +171,8 @@ describe('DockPanel structure', () => {
   it('UIC-DOCK-PANEL-1.1 renders the panes in place on the server and hydrates without errors', async () => {
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(<Panel />);
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = markup;
     expect(host.querySelectorAll('.ui-dock-panel__body > .ui-dock-panel__pane')).toHaveLength(3);
     const hydrateErrors: unknown[] = [];
@@ -261,7 +262,7 @@ describe('DockPanel panes', () => {
   });
 
   it('UIC-DOCK-PANEL-2.3 keeps every pane mounted, hidden and inert through switching and collapsing', async () => {
-    const mounts = vi.fn();
+    const mounts = vi.fn<(label: string) => void>();
     function Draft({ label }: { label: string }) {
       const [value, setValue] = useState('');
       useEffect(() => mounts(label), [label]);
@@ -334,21 +335,22 @@ describe('DockPanel keyboard and focus', () => {
   });
 });
 
+const renderPanel = (isExpanded: boolean, custom = false) => (
+  <DockPanel label="Counts" isExpanded={isExpanded}>
+    <DockPanelPane
+      id="notes"
+      label="Notes"
+      icon={InfoGlyph}
+      count={128}
+      countVariant={custom ? 'solid' : undefined}
+      launcherCountVariant={custom ? 'subtle' : undefined}
+    >
+      Content
+    </DockPanelPane>
+  </DockPanel>
+);
+
 it('UIC-DOCK-PANEL-1.2 UIC-DOCK-PANEL-1.3 propagates independent expanded and collapsed count variants', () => {
-  const renderPanel = (isExpanded: boolean, custom = false) => (
-    <DockPanel label="Counts" isExpanded={isExpanded}>
-      <DockPanelPane
-        id="notes"
-        label="Notes"
-        icon={InfoGlyph}
-        count={128}
-        countVariant={custom ? 'solid' : undefined}
-        launcherCountVariant={custom ? 'subtle' : undefined}
-      >
-        Content
-      </DockPanelPane>
-    </DockPanel>
-  );
   const { container, rerender } = render(renderPanel(true));
   expect(container.querySelector('.ui-tabs__count')).toHaveAttribute('data-variant', 'subtle');
   rerender(renderPanel(false));

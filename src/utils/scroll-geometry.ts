@@ -55,8 +55,8 @@ export function scrollToStartWithin(target: Element, boundary: HTMLElement): voi
   const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
   for (let node = composedParent(target); node; node = composedParent(node)) {
     const isBoundary = node === boundary;
-    if (isBoundary || scrollsVertically(node)) {
-      const scroller = node as HTMLElement;
+    const scroller = isBoundary ? boundary : scrollsVertically(node) ? node : null;
+    if (scroller) {
       const padding = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
       const top = measureInScroller(target, scroller).top - margin - padding;
       scroller.scrollTo({ top: Math.max(0, top) });

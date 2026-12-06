@@ -12,22 +12,26 @@ interface ListOptions {
   ids?: string[];
 }
 
-const names: Record<string, string> = { apple: 'Apple', banana: 'Banana', cherry: 'Cherry' };
+const names = new Map([
+  ['apple', 'Apple'],
+  ['banana', 'Banana'],
+  ['cherry', 'Cherry'],
+]);
 
 function list({ onRename, isDisabled, disabledKeys, disabledTab, ids }: ListOptions) {
-  const shown = ids ?? Object.keys(names);
+  const shown = ids ?? [...names.keys()];
   return (
     <Tabs isDisabled={isDisabled} disabledKeys={disabledKeys}>
       <TabsList aria-label="Fruit" onRename={onRename}>
         {shown.map((id) => (
           <TabsTrigger key={id} id={id} isDisabled={id === disabledTab}>
-            {names[id]}
+            {names.get(id)}
           </TabsTrigger>
         ))}
       </TabsList>
       {shown.map((id) => (
         <TabsContent key={id} id={id}>
-          About {names[id]}
+          About {names.get(id)}
         </TabsContent>
       ))}
     </Tabs>

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { ExpressionField, type ExpressionFieldResult } from './expression-field.js';
@@ -17,6 +18,37 @@ const tokenize = (source: string): CodeToken[] =>
 
 const resultOf = (container: HTMLElement) =>
   container.querySelector('.ui-expression-field__result');
+
+function Controlled() {
+  const [source, setSource] = useState('1 + 1');
+  return (
+    <>
+      <ExpressionField label="Value" value={source} onChange={setSource} />
+      <button type="button" onClick={() => setSource('7e300')}>
+        Replace
+      </button>
+    </>
+  );
+}
+
+function Host() {
+  const [result, setResult] = useState<ExpressionFieldResult>({
+    status: 'ready',
+    source: '1 + 1',
+    value: '2',
+  });
+  return (
+    <>
+      <ExpressionField label="Value" defaultValue="1 + 1" result={result} />
+      <button
+        type="button"
+        onClick={() => setResult({ status: 'ready', source: '1 + 1', value: '2.0' })}
+      >
+        Late answer
+      </button>
+    </>
+  );
+}
 
 describe('ExpressionField', () => {
   it('UIC-EXPRESSION-FIELD-1.1 UIC-EXPRESSION-FIELD-1.4 UIC-EXPRESSION-FIELD-2.1 UIC-EXPRESSION-FIELD-2.3 renders the source, unit, actions and result', () => {
@@ -95,14 +127,14 @@ describe('ExpressionField', () => {
     await user.keyboard('{Enter}');
     expect(onCommit).toHaveBeenLastCalledWith(exact);
     expect(input).toHaveValue(exact);
-    const form = screen.getByRole('form', { name: 'Sample' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Sample' }), 'HTMLFormElement');
     expect(new FormData(form).get('tolerance')).toBe(exact);
   });
 
   it('UIC-EXPRESSION-FIELD-1.3 commits on Enter and blur and restores on Escape', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       // A dialog-like container that would close on an Escape reaching it.
       <div role="group" aria-label="Panel" onKeyDown={(event) => onKeyDown(event.key)}>
@@ -153,17 +185,6 @@ describe('ExpressionField', () => {
 
   it('UIC-EXPRESSION-FIELD-1.3 follows external source replacement', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [source, setSource] = useState('1 + 1');
-      return (
-        <>
-          <ExpressionField label="Value" value={source} onChange={setSource} />
-          <button type="button" onClick={() => setSource('7e300')}>
-            Replace
-          </button>
-        </>
-      );
-    }
     render(<Controlled />);
     await user.click(screen.getByRole('button', { name: 'Replace' }));
     expect(screen.getByRole('textbox', { name: 'Value' })).toHaveValue('7e300');
@@ -171,24 +192,6 @@ describe('ExpressionField', () => {
 
   it('UIC-EXPRESSION-FIELD-2.2 marks a result for older source stale and never touches the draft', async () => {
     const user = userEvent.setup();
-    function Host() {
-      const [result, setResult] = useState<ExpressionFieldResult>({
-        status: 'ready',
-        source: '1 + 1',
-        value: '2',
-      });
-      return (
-        <>
-          <ExpressionField label="Value" defaultValue="1 + 1" result={result} />
-          <button
-            type="button"
-            onClick={() => setResult({ status: 'ready', source: '1 + 1', value: '2.0' })}
-          >
-            Late answer
-          </button>
-        </>
-      );
-    }
     const { container } = render(<Host />);
     const input = screen.getByRole('textbox', { name: 'Value' });
     expect(resultOf(container)).not.toHaveAttribute('data-stale');
@@ -196,10 +199,10 @@ describe('ExpressionField', () => {
     expect(resultOf(container)).toHaveAttribute('data-stale', 'true');
     expect(container.querySelector('.ui-expression-field')).toHaveAttribute('data-stale', 'true');
     expect(input).toHaveAccessibleDescription('Result 2 (Out of date)');
-    const caret = (input as HTMLTextAreaElement).selectionStart;
+    const caret = elementOf(input, 'HTMLTextAreaElement').selectionStart;
     await user.click(screen.getByRole('button', { name: 'Late answer' }));
     expect(input).toHaveValue('1 + 10');
-    expect((input as HTMLTextAreaElement).selectionStart).toBe(caret);
+    expect(elementOf(input, 'HTMLTextAreaElement').selectionStart).toBe(caret);
     expect(input).toHaveAccessibleDescription('Result 2.0 (Out of date)');
   });
 

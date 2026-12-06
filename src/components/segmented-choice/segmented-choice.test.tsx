@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
 import { DragHandleGlyph, FitPageGlyph, SortAscendingGlyph } from '../../core/glyphs.js';
@@ -22,7 +23,69 @@ beforeAll(() => {
   }
 });
 
+function Setting() {
+  const inherited = 'day';
+  const [explicit, setExplicit] = useState<string | null>(null);
+  return (
+    <SegmentedChoice
+      aria-label="View"
+      options={views}
+      value={explicit ?? inherited}
+      isInherited={explicit === null}
+      isClearable
+      onChange={setExplicit}
+    />
+  );
+}
+
+const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
+  { value: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
+  { value: 'week', label: 'Week', icon: FitPageGlyph },
+  { value: 'month', label: 'Month', isDisabled: true },
+];
+
+const draw = (iconOnly: boolean, icon = true) => (
+  <SegmentedChoice
+    aria-label="View"
+    options={withIcons(icon)}
+    iconOnly={iconOnly}
+    defaultValue="day"
+  />
+);
+
 describe('SegmentedChoice', () => {
+  it('UIC-SEGMENTED-CHOICE-1.6 reads no layout when picked choices unmount', () => {
+    const groups = Array.from({ length: 200 }, (_, index) => (
+      <SegmentedChoice
+        key={index}
+        aria-label={`View ${index}`}
+        options={views}
+        defaultValue="week"
+      />
+    ));
+    const { unmount } = render(<>{groups}</>);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    unmount();
+    expect(style).not.toHaveBeenCalled();
+    expect(box).not.toHaveBeenCalled();
+    style.mockRestore();
+    box.mockRestore();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-1.6 measures the indicator it leaves so the next one slides', async () => {
+    const user = userEvent.setup();
+    render(<SegmentedChoice aria-label="View" options={views} defaultValue="day" />);
+    const style = vi.spyOn(window, 'getComputedStyle');
+    await user.click(screen.getByRole('radio', { name: 'Month' }));
+    const indicators = style.mock.calls.filter(([element]) =>
+      element.classList.contains('ui-segmented-choice__indicator'),
+    );
+    style.mockRestore();
+    expect(indicators.length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-exiting]')).toBeNull();
+  });
+
   it('UIC-SEGMENTED-CHOICE-1.1 renders one named segment per option and marks the value', () => {
     const { container } = render(
       <SegmentedChoice aria-label="View" options={views} value="week" />,
@@ -182,7 +245,7 @@ describe('SegmentedChoice', () => {
     expectHooksMatchSpec(document.body, 'SEGMENTED-CHOICE', { callerAttributes: ['data-sample'] });
   });
 
-  it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop with arrow-key focus and Space or Enter to pick', async () => {
+  it('UIC-SEGMENTED-CHOICE-2.1 is one tab stop whose arrow keys pick, as a radio group', async () => {
     const onChange = vi.fn();
     render(
       <>
@@ -196,13 +259,77 @@ describe('SegmentedChoice', () => {
     expect(screen.getByRole('radio', { name: 'Day' })).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
-    expect(onChange).not.toHaveBeenCalled();
-    await userEvent.keyboard(' ');
-    expect(onChange).toHaveBeenLastCalledWith('week');
-    await userEvent.keyboard('{ArrowRight}{Enter}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('week');
+    await userEvent.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith('month');
+    // Space or Enter on the picked segment, and an arrow past the last one, change nothing.
+    await userEvent.keyboard(' {Enter}{ArrowRight}');
+    expect(onChange).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(onChange).toHaveBeenLastCalledWith('week');
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-2.1 moves focus only with the arrows of a multiple choice, and reads only while read-only', async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <SegmentedChoice
+        aria-label="Days"
+        selectionMode="multiple"
+        options={views}
+        defaultValue={['day']}
+        onChange={onChange}
+      />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Week' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(onChange).toHaveBeenLastCalledWith(['day', 'week']);
+    unmount();
+
+    onChange.mockClear();
+    render(
+      <SegmentedChoice
+        aria-label="View"
+        options={views}
+        value="day"
+        isReadOnly
+        onChange={onChange}
+      />,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-SEGMENTED-CHOICE-2.1 enters a single choice on its picked segment, and a multiple one on the first', async () => {
+    const { unmount } = render(
+      <SegmentedChoice aria-label="View" options={views} defaultValue="month" />,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveFocus();
+    unmount();
+
+    render(
+      <SegmentedChoice
+        aria-label="Days"
+        selectionMode="multiple"
+        options={views}
+        defaultValue={['month']}
+      />,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Day' })).toHaveFocus();
   });
 
   it('UIC-SEGMENTED-CHOICE-2.1 mirrors the arrow keys in right-to-left locales', async () => {
@@ -253,20 +380,6 @@ describe('SegmentedChoice', () => {
   });
 
   it('UIC-SEGMENTED-CHOICE-2.2 UIC-SEGMENTED-CHOICE-2.3 overrides an inherited value and clears back to it', async () => {
-    function Setting() {
-      const inherited = 'day';
-      const [explicit, setExplicit] = useState<string | null>(null);
-      return (
-        <SegmentedChoice
-          aria-label="View"
-          options={views}
-          value={explicit ?? inherited}
-          isInherited={explicit === null}
-          isClearable
-          onChange={setExplicit}
-        />
-      );
-    }
     const { container } = render(<Setting />);
     const group = screen.getByRole('radiogroup');
     expect(group).toHaveAttribute('data-inherited', 'true');
@@ -320,6 +433,8 @@ describe('SegmentedChoice', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Month' })).toHaveFocus();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('month');
+    onChange.mockClear();
     await userEvent.click(screen.getByRole('radio', { name: 'Week' }));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -523,7 +638,7 @@ describe('SegmentedChoice', () => {
         />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('view')).toEqual(['week']);
     expect(new FormData(form).getAll('days')).toEqual(['day', 'month']);
     await userEvent.click(screen.getByRole('radio', { name: 'Month' }));
@@ -553,7 +668,7 @@ describe('SegmentedChoice', () => {
         <button type="reset">Reset</button>
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     const data = () =>
       [...new FormData(form).entries()].map(([key, value]) => `${key}=${String(value)}`);
     const view = screen.getByRole('radiogroup', { name: 'View' });
@@ -565,7 +680,12 @@ describe('SegmentedChoice', () => {
 
     isCancelling = true;
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(
+      async () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        }),
+    );
     expect(data()).toEqual(['view=week', 'filter=month', 'days=day']);
 
     isCancelling = false;
@@ -588,7 +708,7 @@ describe('SegmentedChoice', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event's pointer does not reach a React input inside a shadow root
     fireEvent.click(inShadow('panel').getByRole('radio', { name: 'Week' }));
     expect(new FormData(form).get('view')).toBe('week');
@@ -599,7 +719,7 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-2.6 UIC-SEGMENTED-CHOICE-2.7 drops a pending change on a reset and reports a controlled reset', async () => {
     const user = userEvent.setup();
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const onChange = vi.fn((next: string | null) =>
       next === 'week'
         ? new Promise<void>((resolve) => {
@@ -631,7 +751,7 @@ describe('SegmentedChoice', () => {
         <Controlled />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     const view = screen.getByRole('radiogroup', { name: 'View' });
     const shown = screen.getByRole('radiogroup', { name: 'Shown' });
     await user.click(within(view).getByRole('radio', { name: 'Week' }));
@@ -650,19 +770,6 @@ describe('SegmentedChoice', () => {
 
   it('UIC-SEGMENTED-CHOICE-1.7 keeps each segment and its focus as icon-only presentation changes', async () => {
     const user = userEvent.setup();
-    const withIcons = (icon: boolean): SegmentedChoiceOption[] => [
-      { value: 'day', label: 'Day', icon: icon ? SortAscendingGlyph : undefined },
-      { value: 'week', label: 'Week', icon: FitPageGlyph },
-      { value: 'month', label: 'Month', isDisabled: true },
-    ];
-    const draw = (iconOnly: boolean, icon = true) => (
-      <SegmentedChoice
-        aria-label="View"
-        options={withIcons(icon)}
-        iconOnly={iconOnly}
-        defaultValue="day"
-      />
-    );
     const { rerender } = render(draw(false));
     await user.tab();
     const day = screen.getByRole('radio', { name: 'Day' });

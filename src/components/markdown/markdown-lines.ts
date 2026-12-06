@@ -54,7 +54,7 @@ export function toBlockLine(line: string): string {
  */
 export function decodeBlockText(text: string): string {
   if (!text.includes('\u0000')) return text;
-  return text.replace(/\t\0+/g, '\t').replaceAll('\u0000', ' ');
+  return text.replaceAll(/\t\0+/g, '\t').replaceAll('\u0000', ' ');
 }
 
 export function isBlank(line: string): boolean {
@@ -164,8 +164,8 @@ export function readListMarker(line: string): ListMarker | null {
 export function splitTableCells(line: string): string[] {
   let row = decodeBlockText(line).trim();
   if (row.startsWith('|')) row = row.slice(1);
-  if (row.endsWith('|') && !row.endsWith('\\|')) row = row.slice(0, -1);
-  return row.split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll('\\|', '|'));
+  if (row.endsWith('|') && !row.endsWith(String.raw`\|`)) row = row.slice(0, -1);
+  return row.split(/(?<!\\)\|/).map((cell) => cell.trim().replaceAll(String.raw`\|`, '|'));
 }
 
 /** The column alignments of a table divider row, or null when the line is not one. */

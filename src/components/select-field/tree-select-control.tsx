@@ -99,6 +99,7 @@ function useChosenNodes<T extends TreeItemData>(props: TreeSelectControlProps<T>
   const keys = cascade ? settleCascadeKeys(held, index) : held;
   // A chosen branch whose children loaded or were added later takes them along as a change, so the
   // value, the rows and the form agree.
+  // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
   const { setValue } = state;
   const isUnsettled = keys.length !== held.length;
   useLayoutEffect(() => {
@@ -207,6 +208,7 @@ export function TreeSelectControl<T extends TreeItemData>(props: TreeSelectContr
             getTextValue={props.getTextValue}
             hasChildItems={props.hasChildItems}
             onLoadChildren={props.onLoadChildren}
+            virtualized={props.virtualized}
             isMultiple={isMultiple}
             getChildren={nodes.getChildren}
             keys={nodes.display}

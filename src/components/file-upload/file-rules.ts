@@ -1,6 +1,7 @@
 // Which offered files a file upload accepts: by type, size, count and the caller's own check.
 
 import { isThenable } from '../../utils/is-thenable.js';
+import { requireDefined } from '../../utils/require-defined.js';
 
 /** Why an offered file was refused; `unchecked` when `validate` failed (it threw or its promise rejected). */
 export type FileRejectionReason = 'type' | 'size' | 'min-size' | 'count' | 'invalid' | 'unchecked';
@@ -45,7 +46,7 @@ type FileDecision = { file: File; reason?: undefined } | FileRejection;
 
 interface FileIntakeCapacity {
   isCurrent(): boolean;
-  readRemaining(): number;
+  readRemaining: () => number;
   report(result: FilePartition): void;
 }
 
@@ -134,7 +135,7 @@ export function partitionFiles(
     for (let at = index; at < files.length; at += 1) {
       if (typeof capacity !== 'number' && !capacity.isCurrent())
         return { accepted: [], rejections: [] };
-      const file = files[at] as File;
+      const file = requireDefined(files[at]);
       const reason = checkFileRules(file, rules);
       if (reason) {
         decisions.push({ file, reason });

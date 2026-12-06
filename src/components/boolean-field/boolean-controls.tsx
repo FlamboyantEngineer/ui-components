@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useId, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useId, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { ControlSize } from '../../core/props.js';
 import { type Key, ToggleButton } from '../../primitives/index.js';
@@ -52,7 +52,7 @@ const controls = {
   segmented: SegmentedControl,
   dropdown: DropdownControl,
   'toggle-button': ToggleButtonControl,
-} satisfies Record<BooleanFieldVariant, (props: BooleanControlProps) => unknown>;
+} satisfies Record<BooleanFieldVariant, (props: BooleanControlProps) => ReactNode>;
 
 function labelOf(value: boolean | null, labels: BooleanLabels): string {
   if (value === null) return labels.unset;
@@ -76,8 +76,12 @@ function pressedValue({ state, allowsUnset }: BooleanControlProps): boolean | nu
   return allowsUnset ? cycleCheckState(state.value) : state.value !== true;
 }
 
-function toKey(value: boolean | null): Key | null {
+function toText(value: boolean | null): string | null {
   return value === null ? null : String(value);
+}
+
+function toKey(value: boolean | null): Key | null {
+  return toText(value);
 }
 
 /** The boolean state seen as a select's keys: `'true'`, `'false'`, or `null` while unset. */
@@ -138,9 +142,7 @@ function SegmentedControl({
           { value: 'false', label: labels.false },
           { value: 'true', label: labels.true },
         ]}
-        value={
-          state.value === null && allowsUnset ? 'unset' : (toKey(state.value) as string | null)
-        }
+        value={state.value === null && allowsUnset ? 'unset' : toText(state.value)}
         onChange={(next) => pick(state, next === null || next === 'unset' ? null : next === 'true')}
       />
       <FormValue name={name} state={state} />

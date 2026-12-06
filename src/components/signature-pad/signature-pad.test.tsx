@@ -198,7 +198,9 @@ describe('SignaturePad', () => {
     pointer('pointerMove', target, { clientX: 200, clientY: 90 });
     await act(async () => {
       form.reset();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(surface()).not.toHaveAttribute('data-drawing');
     expect(strokes(container)).toEqual([]);
@@ -223,7 +225,9 @@ describe('SignaturePad', () => {
     pointer('pointerDown', target, { clientX: 110, clientY: 60 });
     await act(async () => {
       requireDefined(container.querySelector('form')).reset();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(surface()).toHaveAttribute('data-drawing', 'true');
     pointer('pointerUp', target, { clientX: 250, clientY: 90 });

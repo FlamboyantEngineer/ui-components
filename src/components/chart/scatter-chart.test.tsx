@@ -51,6 +51,7 @@ describe('ScatterChart', () => {
     const props = { label: 'Yield', series: samples, xLabel: 'Rain', yLabel: 'Crop' };
     const { rerender } = render(<ScatterChart {...props} />);
     // `format` is a getter that binds the method, though the types read it as a plain method.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- format is an accessor at runtime though the types call it a method, so the spy needs the accessor form
     const prototype = Intl.NumberFormat.prototype as unknown as { format: unknown };
     const formats = vi.spyOn(prototype, 'format', 'get');
     try {

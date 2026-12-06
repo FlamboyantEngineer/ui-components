@@ -6,31 +6,37 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { FilterConditionFields, type FilterEditorLabelLayout } from './filter-editor.js';
 import type { FilterCondition, FilterField } from './filter-model.js';
 
-const fields: Record<string, FilterField> = {
-  title: { id: 'title', label: 'Title', type: 'text' },
-  pages: { id: 'pages', label: 'Pages', type: 'number' },
-  published: { id: 'published', label: 'Published', type: 'date' },
-  genre: {
-    id: 'genre',
-    label: 'Genre',
-    type: 'choice',
-    options: [
-      { value: 'history', label: 'History' },
-      { value: 'travel', label: 'Travel' },
-    ],
-  },
-  readers: {
-    id: 'readers',
-    label: 'Reader',
-    type: 'person',
-    options: [
-      { value: 'maria', label: 'Maria Santos', description: 'Editor' },
-      { value: 'jon', label: 'Jon Berg' },
-      { value: 'zoe', label: 'Zoe\u0308 Adler' },
-    ],
-  },
-  available: { id: 'available', label: 'Available', type: 'boolean' },
-};
+const fields = new Map<string, FilterField>([
+  ['title', { id: 'title', label: 'Title', type: 'text' }],
+  ['pages', { id: 'pages', label: 'Pages', type: 'number' }],
+  ['published', { id: 'published', label: 'Published', type: 'date' }],
+  [
+    'genre',
+    {
+      id: 'genre',
+      label: 'Genre',
+      type: 'choice',
+      options: [
+        { value: 'history', label: 'History' },
+        { value: 'travel', label: 'Travel' },
+      ],
+    },
+  ],
+  [
+    'readers',
+    {
+      id: 'readers',
+      label: 'Reader',
+      type: 'person',
+      options: [
+        { value: 'maria', label: 'Maria Santos', description: 'Editor' },
+        { value: 'jon', label: 'Jon Berg' },
+        { value: 'zoe', label: 'Zoe\u0308 Adler' },
+      ],
+    },
+  ],
+  ['available', { id: 'available', label: 'Available', type: 'boolean' }],
+]);
 
 function Editor({
   initial,
@@ -45,7 +51,7 @@ function Editor({
   return (
     <div role="group" aria-label="Editor">
       <FilterConditionFields
-        field={requireDefined(fields[condition.field])}
+        field={requireDefined(fields.get(condition.field))}
         condition={condition}
         onChange={(next) => {
           setCondition(next);
@@ -221,7 +227,12 @@ describe('FilterConditionFields', () => {
     expect(slot('value')).toHaveClass('ui-people-picker');
     const input = screen.getByRole('combobox', { name: 'Value' });
     await user.type(input, 'mar');
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        }),
+    );
     await user.click(await screen.findByRole('option', { name: /Maria Santos/ }));
     expect(onChange).toHaveBeenLastCalledWith({
       field: 'readers',
@@ -239,7 +250,12 @@ describe('FilterConditionFields', () => {
       />,
     );
     await user.type(screen.getByRole('combobox', { name: 'Value' }), 'ZOË');
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 400);
+        }),
+    );
     expect(await screen.findByRole('option', { name: /Adler/ })).toBeInTheDocument();
   });
 

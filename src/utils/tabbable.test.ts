@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { htmlElement } from '../../test/elements.js';
 import { listTabbables, listTabStops } from './tabbable.js';
 
 const checkVisibility = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility');
@@ -20,6 +21,14 @@ afterEach(() => {
     Reflect.deleteProperty(Element.prototype, 'checkVisibility');
   }
 });
+
+// Shadow the API even if the DOM implementation gains it in a future release.
+function omitCheckVisibility() {
+  Object.defineProperty(Element.prototype, 'checkVisibility', {
+    configurable: true,
+    value: undefined,
+  });
+}
 
 describe('listTabbables', () => {
   it('UIC-PORTAL-3.4 lists the elements Tab reaches, in document order', () => {
@@ -55,7 +64,7 @@ describe('listTabbables', () => {
 
   it('UIC-PORTAL-3.4 skips controls assigned to an inert slot or inside an inert shadow host', () => {
     const root = mount('<div><button>Slotted</button></div><button>Visible</button>');
-    const host = root.firstElementChild as HTMLElement;
+    const host = htmlElement(root.firstElementChild);
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML = '<div inert><slot></slot></div><button>Inner</button>';
     expect(listTabbables(root).map((element) => element.textContent)).toEqual(['Visible']);
@@ -80,14 +89,6 @@ describe('listTabbables', () => {
   }
 
   describe('without checkVisibility', () => {
-    // Shadow the API even if the DOM implementation gains it in a future release.
-    function omitCheckVisibility() {
-      Object.defineProperty(Element.prototype, 'checkVisibility', {
-        configurable: true,
-        value: undefined,
-      });
-    }
-
     it('UIC-PORTAL-3.4 excludes CSS-hidden controls and ancestors, preserving visible overrides', () => {
       omitCheckVisibility();
       const root = mount(`

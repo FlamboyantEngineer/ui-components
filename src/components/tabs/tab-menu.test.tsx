@@ -88,7 +88,12 @@ describe('Tab menu', { timeout: 15_000 }, () => {
     expect(onDuplicate).toHaveBeenCalledWith('banana');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     // The click focused the tab, so the closing menu returns focus to it.
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(banana).toHaveFocus();
 
     fireEvent.contextMenu(tab('Apple'));
@@ -114,7 +119,12 @@ describe('Tab menu', { timeout: 15_000 }, () => {
     await userEvent.keyboard('{Shift>}{F10}{/Shift}');
     expect(menuItems()).toEqual(['Rename']);
     await userEvent.keyboard('{Enter}');
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(screen.getByRole('textbox', { name: 'Rename Apple' })).toHaveFocus();
   });
 

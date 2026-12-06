@@ -18,11 +18,11 @@ export function useCodeLines(value: string, tokenize: CodeTokenizer | undefined,
     const listeners = new Set<() => void>();
     return {
       ...created,
-      subscribe(listener: () => void) {
+      subscribe: (listener: () => void) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      check() {
+      check: () => {
         if (created.verify()) listeners.forEach((listener) => listener());
       },
     };

@@ -37,6 +37,7 @@ export interface SelectTreeFieldProps<
   /** Whether a node without loaded children has some, so expanding it loads them. */
   hasChildItems?: ((item: T) => boolean) | undefined;
   /** Loads the children of an expanded node that has some but none loaded (see `Tree`). */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the field awaits a returned promise for its loading state and reads nothing from it; any function the host has fits
   onLoadChildren?: ((item: T) => unknown) | undefined;
   /** `single` (the default) or `multiple`, which draws a checkbox in each row and chosen chips. */
   selectionMode?: M | undefined;
@@ -61,6 +62,11 @@ export interface SelectTreeFieldProps<
   triggerRef?: Ref<HTMLButtonElement> | undefined;
   /** Attributes and hook classes for the portalled popover, independent of the field. */
   popoverProps?: BaseProps | undefined;
+  /**
+   * Renders only the rows in view. Defaults to on once the tree holds more than 100 nodes (and
+   * stays on while the list is open); `false` or `true` forces either way.
+   */
+  virtualized?: boolean | undefined;
 }
 
 /**
@@ -74,6 +80,7 @@ export function SelectTreeField<
   M extends SelectFieldSelectionMode = 'single',
 >(props: SelectTreeFieldProps<T, M>) {
   const isMultiple = props.selectionMode === 'multiple';
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SelectFieldValue<M> is a key array when M is 'multiple' and a key or null otherwise, as isMultiple says.
   const empty = (isMultiple ? [] : null) as SelectFieldValue<M>;
   const { state, field, rest } = useFieldControl<SelectFieldValue<M>, SelectTreeFieldProps<T, M>>(
     props,

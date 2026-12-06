@@ -175,6 +175,7 @@ export function CodeField(props: CodeEditorFieldProps) {
           {...toSurfaceControlProps(control)}
           ref={control.ref}
           value={value}
+          // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
           onChange={state.setValue}
           tokenize={code.tokenizer}
           diagnostics={code.diagnostics}

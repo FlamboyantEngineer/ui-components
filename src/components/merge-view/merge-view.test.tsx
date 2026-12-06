@@ -2,13 +2,17 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { en } from '../../core/locales/index.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as messageFormat from '../../core/message-format.js';
 import { formatMessage } from '../../core/message-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { MergeView } from './merge-view.js';
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real formatter, unchanged, to count the messages a render formats; nothing is replaced.
 vi.mock('../../core/message-format.js', async (importOriginal) => {
   const actual = await importOriginal<typeof messageFormat>();
   return { ...actual, formatMessage: vi.fn(actual.formatMessage) };
@@ -30,6 +34,9 @@ const lineTexts = (scope: Element) =>
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const drawsLine = () =>
+  vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
 
 // Full field and button trees driven by userEvent are slow in jsdom on a busy machine.
 describe('MergeView', { timeout: 15_000 }, () => {
@@ -135,10 +142,10 @@ describe('MergeView', { timeout: 15_000 }, () => {
       this: Element,
     ) {
       const scroller = this.closest<HTMLElement>('.ui-scroll-region__viewport');
-      if (!scroller || this === scroller) return { top: 0 } as DOMRect;
+      if (!scroller || this === scroller) return boxRect({ top: 0 });
       const items = [...scroller.querySelectorAll('.ui-merge-view__chunk, .ui-merge-view__block')];
       const isResult = scroller.querySelector('.ui-merge-view__block') !== null;
-      return { top: items.indexOf(this) * (isResult ? 40 : 20) - scroller.scrollTop } as DOMRect;
+      return boxRect({ top: items.indexOf(this) * (isResult ? 40 : 20) - scroller.scrollTop });
     });
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
@@ -276,7 +283,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
       onChange.mockClear();
       const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
       const editor = within(conflict).getByRole('textbox');
-      const fresh = (editor as HTMLTextAreaElement).value;
+      const fresh = elementOf(editor, 'HTMLTextAreaElement').value;
       await user.click(editor);
       await user.keyboard('{Control>}z{/Control}');
       expect(editor).toHaveValue(fresh);
@@ -338,8 +345,6 @@ describe('MergeView', { timeout: 15_000 }, () => {
 
   it('UIC-MERGE-VIEW-2.4 does not redraw the input sides while a result is typed', async () => {
     const user = userEvent.setup();
-    const drawsLine = () =>
-      vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
     render(<MergeView base={base} ours={ours} theirs={theirs} />);
     const editor = within(
       screen.getByRole('group', { name: 'Conflict 1 of 1' }),

@@ -5,6 +5,17 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { CodeEditor, type CodeLanguage } from './code-editor.js';
 import { createCodeTokenizer, resolveCodeTokenizer } from './code-languages.js';
 
+const kinds = (language: CodeLanguage, source: string) =>
+  requireDefined(resolveCodeTokenizer({ language }))(source)
+    .filter((token) => token.type)
+    .map((token) => `${token.type}:${token.text}`);
+
+const tokenize = (language: CodeLanguage, source: string) => {
+  const tokens = requireDefined(resolveCodeTokenizer({ language }))(source);
+  expect(tokens.map((token) => token.text).join('')).toBe(source);
+  return tokens.filter((token) => token.type).map((token) => `${token.type}:${token.text}`);
+};
+
 describe('CodeEditor languages', () => {
   it('UIC-CODE-EDITOR-12.1 highlights every preset without losing any source text', () => {
     const samples = {
@@ -25,6 +36,7 @@ describe('CodeEditor languages', () => {
     } as const;
     for (const [language, source] of Object.entries(samples)) {
       const tokenize = requireDefined(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the sample keys are the code language names the samples cover
         resolveCodeTokenizer({ language: language as keyof typeof samples }),
       );
       const tokens = tokenize(source);
@@ -51,10 +63,6 @@ describe('CodeEditor languages', () => {
     ]);
   });
   it('UIC-CODE-EDITOR-12.1 marks the kinds of the C, C++, YAML, XML and shell presets', () => {
-    const kinds = (language: CodeLanguage, source: string) =>
-      requireDefined(resolveCodeTokenizer({ language }))(source)
-        .filter((token) => token.type)
-        .map((token) => `${token.type}:${token.text}`);
     expect(kinds('c', '#include <stdio.h>\nreturn 0; // done')).toEqual([
       'keyword:#include',
       'keyword:return',
@@ -86,11 +94,6 @@ describe('CodeEditor languages', () => {
     ]);
   });
   it('UIC-CODE-EDITOR-12.1 highlights hostile lines in linear time, keeping every character', () => {
-    const tokenize = (language: CodeLanguage, source: string) => {
-      const tokens = requireDefined(resolveCodeTokenizer({ language }))(source);
-      expect(tokens.map((token) => token.text).join('')).toBe(source);
-      return tokens.filter((token) => token.type).map((token) => `${token.type}:${token.text}`);
-    };
     // Each of these took seconds when every rule rescanned the rest of the line at every offset.
     expect(tokenize('html', `<a${' '.repeat(4000)}`)).toEqual([]);
     expect(tokenize('html', '<a href="x">Pear</a><br/><br />')).toEqual([

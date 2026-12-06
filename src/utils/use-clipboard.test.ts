@@ -18,7 +18,10 @@ function createClipboard(fails = false) {
 function createDeferredClipboard() {
   const writes: { resolve: () => void; reject: (error: Error) => void }[] = [];
   const clipboard: ClipboardWriter = {
-    writeText: () => new Promise<void>((resolve, reject) => writes.push({ resolve, reject })),
+    writeText: () =>
+      new Promise<void>((resolve, reject) => {
+        writes.push({ resolve, reject });
+      }),
   };
   return { clipboard, writes };
 }
@@ -30,6 +33,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** Records the text each selection-fallback copy supplies. */
+function installFallback() {
+  const copied: string[] = [];
+  const execCommand = vi.fn(() => {
+    copied.push(document.getSelection()?.toString() ?? '');
+    return true;
+  });
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
+  return copied;
+}
 
 describe('useClipboard', () => {
   it('UIC-CLIPBOARD-2.1 reports a copy for the timeout, then returns to idle', async () => {
@@ -140,17 +154,6 @@ describe('useClipboard', () => {
   });
 
   describe('UIC-CLIPBOARD-2.3 superseded copies', () => {
-    /** Records the text each selection-fallback copy supplies. */
-    function installFallback() {
-      const copied: string[] = [];
-      const execCommand = vi.fn(() => {
-        copied.push(document.getSelection()?.toString() ?? '');
-        return true;
-      });
-      Object.defineProperty(document, 'execCommand', { configurable: true, value: execCommand });
-      return copied;
-    }
-
     afterEach(() => {
       Reflect.deleteProperty(document, 'execCommand');
     });

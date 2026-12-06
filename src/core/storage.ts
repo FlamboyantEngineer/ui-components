@@ -59,3 +59,9 @@ export function createSafeStorage(storage: UiStorage): UiStorage {
   safeStorages.set(storage, safe);
   return safe;
 }
+
+/** A persisted value as read, with the stored text it came from (`null` when nothing was stored). */
+export interface StoredRead<T> {
+  value: T;
+  raw: string | null;
+}

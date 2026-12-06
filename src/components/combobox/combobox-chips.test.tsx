@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { FolderGlyph, PlusGlyph } from '../../core/glyphs.js';
@@ -44,6 +45,16 @@ function chipLabels() {
     .map((row) => row.textContent);
 }
 
+const view = (items: Iterable<ComboboxItem>, description: string) => (
+  <Combobox
+    aria-label="Fruit"
+    description={description}
+    selectionMode="multiple"
+    items={items}
+    defaultValue={['a']}
+  />
+);
+
 describe('Combobox suggestion sources', () => {
   it('UIC-COMBOBOX-2.9 reads a generator once for the chips, the list and the chosen keys', async () => {
     const user = userEvent.setup();
@@ -70,15 +81,6 @@ describe('Combobox suggestion sources', () => {
 
   it('UIC-COMBOBOX-2.9 reads a source again only when it is replaced', () => {
     const first = countedItems([{ id: 'a', label: 'Apple' }]);
-    const view = (items: Iterable<ComboboxItem>, description: string) => (
-      <Combobox
-        aria-label="Fruit"
-        description={description}
-        selectionMode="multiple"
-        items={items}
-        defaultValue={['a']}
-      />
-    );
     const { rerender } = render(view(first, 'One'));
     rerender(view(first, 'Two'));
     expect(first.reads).toBe(1);
@@ -87,6 +89,36 @@ describe('Combobox suggestion sources', () => {
     expect(chipLabels()).toEqual(['Apricot']);
   });
 });
+
+function Cities() {
+  const [value, setValue] = useState<Key[]>(['paris', 'lima', 'oslo']);
+  return (
+    <Combobox
+      aria-label="Cities"
+      selectionMode="multiple"
+      defaultItems={cities}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
+function Remote() {
+  const [items, setItems] = useState(cities);
+  return (
+    <Combobox
+      aria-label="Cities"
+      selectionMode="multiple"
+      items={items}
+      defaultValue={['ghost']}
+      onInputChange={(text) =>
+        setItems(cities.filter((city) => city.label.toLowerCase().includes(text.toLowerCase())))
+      }
+    />
+  );
+}
+
+const chips = () => screen.getByRole('grid', { name: 'Cities selected values' });
 
 describe('Combobox chips', () => {
   it.each(['xs', 'sm'] as const)(
@@ -200,21 +232,9 @@ describe('Combobox chips', () => {
 
   it('UIC-COMBOBOX-3.1 removes a chip by its button or by Backspace', async () => {
     const user = userEvent.setup();
-    function Cities() {
-      const [value, setValue] = useState<Key[]>(['paris', 'lima', 'oslo']);
-      return (
-        <Combobox
-          aria-label="Cities"
-          selectionMode="multiple"
-          defaultItems={cities}
-          value={value}
-          onChange={setValue}
-        />
-      );
-    }
     render(<Cities />);
     const chips = screen.getByRole('grid', { name: 'Cities selected values' });
-    await user.click(within(chips).getAllByRole('button', { name: /^Remove/ })[1] as HTMLElement);
+    await user.click(htmlElement(within(chips).getAllByRole('button', { name: /^Remove/ })[1]));
     expect(
       within(chips)
         .getAllByRole('row')
@@ -231,22 +251,7 @@ describe('Combobox chips', () => {
 
   it('UIC-COMBOBOX-3.1 keeps the label of a chosen option the caller filtered out', async () => {
     const user = userEvent.setup();
-    function Remote() {
-      const [items, setItems] = useState(cities);
-      return (
-        <Combobox
-          aria-label="Cities"
-          selectionMode="multiple"
-          items={items}
-          defaultValue={['ghost']}
-          onInputChange={(text) =>
-            setItems(cities.filter((city) => city.label.toLowerCase().includes(text.toLowerCase())))
-          }
-        />
-      );
-    }
     render(<Remote />);
-    const chips = () => screen.getByRole('grid', { name: 'Cities selected values' });
     // A key no suggestion lists shows itself.
     expect(within(chips()).getByRole('row', { name: 'ghost' })).toBeInTheDocument();
     await user.type(screen.getByRole('combobox'), 'lis');

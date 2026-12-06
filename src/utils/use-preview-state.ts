@@ -36,7 +36,7 @@ export interface PreviewStateOptions {
 const minCooldown = 500;
 
 /** The open cards, each with the function that closes it at once. */
-const openCards = new Map<object, () => void>();
+const openCards = new Map<WeakKey, () => void>();
 let isWarm = false;
 let cooldown: ReturnType<typeof setTimeout> | null = null;
 
@@ -57,7 +57,7 @@ function coolDown(closeDelay: number) {
   );
 }
 
-function release(card: object, closeDelay: number) {
+function release(card: WeakKey, closeDelay: number) {
   if (openCards.delete(card) && openCards.size === 0) coolDown(closeDelay);
 }
 

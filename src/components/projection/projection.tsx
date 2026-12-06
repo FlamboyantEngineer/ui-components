@@ -72,7 +72,7 @@ function createProjectionStore(): ProjectionStore {
   const update = (slot: string, next: readonly ProjectionEntry[]) => {
     if (next.length > 0) entries.set(slot, next);
     else entries.delete(slot);
-    for (const listener of [...(listeners.get(slot) ?? [])]) listener();
+    for (const listener of Array.from(listeners.get(slot) ?? [])) listener();
   };
   return {
     get: (slot) => entries.get(slot),

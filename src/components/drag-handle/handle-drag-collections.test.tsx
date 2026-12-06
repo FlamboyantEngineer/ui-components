@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
+import { boxRect } from '../../../test/rects.js';
 import { Board } from '../board/board.js';
 import { ListView, ListViewItem } from '../list-row/list-view.js';
 import { TextField } from '../text-field/text-field.js';
@@ -33,13 +34,13 @@ function release(user: UserEvent) {
 function placeHandle(row: HTMLElement) {
   const handle = row.querySelector('.ui-drag-handle');
   if (!handle) throw new Error('The row has no drag handle.');
-  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({
-    ...{ left: 0, right: 20, top: 0, bottom: 20, width: 20, height: 20, x: 0, y: 0 },
-  } as DOMRect);
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(
+    boxRect({ left: 0, top: 0, width: 20, height: 20 }),
+  );
 }
 
-const surfaces: Record<string, (handle: boolean) => ReactNode> = {
-  Board: (handle) => (
+const surfaces = {
+  Board: (handle: boolean) => (
     <Board
       aria-label="Chores"
       columns={[{ id: 'open', title: 'Open' }]}
@@ -51,7 +52,7 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
       dragTrigger={handle ? 'handle' : undefined}
     />
   ),
-  ListView: (handle) => (
+  ListView: (handle: boolean) => (
     <ListView
       aria-label="Chores"
       items={notes}
@@ -60,7 +61,7 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
       {(note) => <ListViewItem id={note.id} title={note.title} trailing={noteField(note)} />}
     </ListView>
   ),
-  Tree: (handle) => (
+  Tree: (handle: boolean) => (
     <Tree<Note>
       aria-label="Chores"
       items={notes}
@@ -71,14 +72,14 @@ const surfaces: Record<string, (handle: boolean) => ReactNode> = {
   ),
 };
 
-const rowOf = (field: HTMLElement) => field.closest<HTMLElement>('[role="row"]') as HTMLElement;
+const rowOf = (field: HTMLElement) => htmlElement(field.closest<HTMLElement>('[role="row"]'));
 
 describe('handle-only drags', () => {
-  it.each(Object.keys(surfaces))(
+  it.each(Object.entries(surfaces))(
     'UIC-BOARD-2.2 UIC-LIST-ROW-3.5 UIC-TREE-REORDER-1.1 drags a %s row by its handle only',
-    async (name) => {
+    async (_name, surface) => {
       const user = userEvent.setup();
-      render(<>{surfaces[name]?.(true)}</>);
+      render(<>{surface(true)}</>);
       const field = screen.getByRole('textbox', { name: 'Note for Wash' });
       const row = rowOf(field);
       expect(row).not.toHaveAttribute('draggable');
@@ -93,10 +94,10 @@ describe('handle-only drags', () => {
     },
   );
 
-  it.each(Object.keys(surfaces))(
+  it.each(Object.entries(surfaces))(
     'UIC-BOARD-2.2 UIC-LIST-ROW-3.5 UIC-TREE-REORDER-1.1 keeps a %s row draggable from anywhere by default',
-    (name) => {
-      render(<>{surfaces[name]?.(false)}</>);
+    (_name, surface) => {
+      render(<>{surface(false)}</>);
       const row = rowOf(screen.getByRole('textbox', { name: 'Note for Wash' }));
       expect(row).toHaveAttribute('draggable', 'true');
     },

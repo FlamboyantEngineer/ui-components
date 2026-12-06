@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MinusGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { ZoomControl } from './zoom-control.js';
 import { defaultZoomLevels, findNearestZoomLevelIndex, findNextZoomLevel } from './zoom-levels.js';
@@ -18,6 +19,17 @@ function slider() {
 function value(container: HTMLElement) {
   return container.querySelector('.ui-zoom-control__value');
 }
+
+function Controlled() {
+  const [zoom, setZoom] = useState(125);
+  return <ZoomControl levels={levels} value={zoom} onChange={setZoom} />;
+}
+
+const notch = () => {
+  const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
+  screen.getByRole('group', { name: 'Zoom' }).dispatchEvent(event);
+  return event;
+};
 
 describe('ZoomControl', () => {
   it('UIC-ZOOM-CONTROL-1.1 orders zoom out, slider, zoom in and value in a named group', () => {
@@ -100,7 +112,7 @@ describe('ZoomControl', () => {
   it('UIC-ZOOM-CONTROL-1.2 UIC-ZOOM-CONTROL-1.4 normalises finite levels for helpers and repeated controlled values', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const unordered = [150, NaN, 50, Infinity, 100, 100, -Infinity];
+    const unordered = [150, Number.NaN, 50, Infinity, 100, 100, -Infinity];
     const { rerender } = render(<ZoomControl levels={unordered} value={75} onChange={onChange} />);
     // The levels 50, 100 and 150, with 75 as a stop of its own between them.
     expect(slider()).toHaveAttribute('max', '3');
@@ -148,10 +160,6 @@ describe('ZoomControl', () => {
   });
 
   it('UIC-ZOOM-CONTROL-1.3 disables a step at the last level but keeps it focusable', async () => {
-    function Controlled() {
-      const [zoom, setZoom] = useState(125);
-      return <ZoomControl levels={levels} value={zoom} onChange={setZoom} />;
-    }
     const { container } = render(<Controlled />);
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
     zoomIn.focus();
@@ -167,7 +175,7 @@ describe('ZoomControl', () => {
     expectHooksMatchSpec(container, 'ZOOM-CONTROL');
 
     for (const index of [0, 2, 4]) {
-      const level = levels[index] as number;
+      const level = requireDefined(levels[index]);
       const { container: control, unmount } = render(
         <ZoomControl levels={levels} value={level} aria-label={`At ${level}`} />,
       );
@@ -436,11 +444,6 @@ describe('ZoomControl', () => {
     const { rerender } = render(
       <ZoomControl levels={levels} value={100} onChange={onChange} zoomsOnWheel={false} />,
     );
-    const notch = () => {
-      const event = new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true });
-      screen.getByRole('group', { name: 'Zoom' }).dispatchEvent(event);
-      return event;
-    };
     expect(notch().defaultPrevented).toBe(false);
     rerender(<ZoomControl levels={levels} value={100} onChange={onChange} isDisabled />);
     expect(notch().defaultPrevented).toBe(false);

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { applyTreeMove, type TreeMove } from '../../utils/tree-reorder.js';
 import { Tree } from './tree.js';
@@ -14,11 +15,11 @@ interface Shelf {
   children?: Shelf[];
 }
 
-const shelf = (id: string, children?: Shelf[]): Shelf => ({
-  id,
-  name: id[0]?.toUpperCase() + id.slice(1),
-  ...(children ? { children } : {}),
-});
+function shelf(id: string, children?: Shelf[]): Shelf {
+  const made: Shelf = { id, name: id[0]?.toUpperCase() + id.slice(1) };
+  if (children) made.children = children;
+  return made;
+}
 
 /** `plum` is fixed, `fig` disabled, `berries` an open branch; `garden` sits beside `pantry`. */
 const PANTRY: Shelf[] = [
@@ -115,24 +116,16 @@ type Transfer = ReturnType<typeof createTransfer>;
 
 const ROW_HEIGHT = 20;
 
+const fixedRect = (top: number, height: number) => () =>
+  boxRect({ top, left: 0, width: 200, height });
+
 /** jsdom has no layout: give the tree and each row a 20px box in document order. */
 function layout() {
   const tree = screen.getByRole('treegrid');
   const rows = [...tree.querySelectorAll<HTMLElement>('[role="row"][data-key]')];
-  const box = (top: number, height: number) => () =>
-    ({
-      x: 0,
-      y: top,
-      top,
-      left: 0,
-      width: 200,
-      height,
-      right: 200,
-      bottom: top + height,
-    }) as DOMRect;
-  tree.getBoundingClientRect = box(0, rows.length * ROW_HEIGHT);
+  tree.getBoundingClientRect = fixedRect(0, rows.length * ROW_HEIGHT);
   rows.forEach((element, index) => {
-    element.getBoundingClientRect = box(index * ROW_HEIGHT, ROW_HEIGHT);
+    element.getBoundingClientRect = fixedRect(index * ROW_HEIGHT, ROW_HEIGHT);
   });
   return { tree, rows };
 }
@@ -199,13 +192,15 @@ function endDrag(transfer: Transfer, source: string) {
 
 /** Drop targets on screen: rows (`on`) and indicators (`before`/`after` beside their row). */
 function dropTargets() {
-  return [...document.querySelectorAll('[data-drop-target]')]
-    .filter((element) => element.getAttribute('role') === 'row')
-    .map((element) =>
-      element.classList.contains('ui-tree__drop-indicator')
-        ? element.getAttribute('data-position')
-        : `on ${element.getAttribute('aria-label')}`,
-    );
+  return [...document.querySelectorAll('[data-drop-target]')].flatMap((element) =>
+    element.getAttribute('role') === 'row'
+      ? [
+          element.classList.contains('ui-tree__drop-indicator')
+            ? element.getAttribute('data-position')
+            : `on ${element.getAttribute('aria-label')}`,
+        ]
+      : [],
+  );
 }
 
 /** The sibling order a move produces, read through the pure utility. */
@@ -221,6 +216,31 @@ function orderAfter(items: Shelf[], move: TreeMove | undefined, parent: string):
   };
   return (find(applyTreeMove(items, move))?.children ?? []).map((item) => item.id);
 }
+
+function Owner() {
+  const [items, setItems] = useState([shelf('apple'), shelf('pear'), shelf('plum')]);
+  return (
+    <ShelfTree
+      items={items}
+      expandedKeys={[]}
+      reorder={{ onMove: (move) => setItems((current) => [...applyTreeMove(current, move)]) }}
+    />
+  );
+}
+
+const press = (name: string, key: string) => {
+  act(() => row(name).focus());
+  const event = new KeyboardEvent('keydown', {
+    key,
+    altKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  act(() => {
+    row(name).dispatchEvent(event);
+  });
+  return event.defaultPrevented;
+};
 
 // Simulated drags re-render the whole tree many times; allow for a loaded test machine.
 describe('Tree reordering', { timeout: 20_000 }, () => {
@@ -253,9 +273,9 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       container.querySelector('[draggable], [aria-keyshortcuts], .ui-tree__drag-handle'),
     ).toBeNull();
     expect(screen.getByRole('treegrid')).not.toHaveAttribute('data-reordering');
-    const apple = row('Apple');
+    expect(row('Apple')).not.toHaveAttribute('data-allows-dragging');
 
-    // Turning reordering on keeps the rows mounted and adds their drag affordances.
+    // Turning reordering on for the first time mounts the rows afresh with their drag affordances.
     rerender(
       <ShelfTree
         reorder={{ canMove: (item) => item.id !== 'plum' && item.id !== 'pantry', onMove() {} }}
@@ -276,7 +296,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       'Drag Apple',
     );
     expect(row('Apple').querySelector('.ui-tree__drag-handle')).toHaveAttribute('tabindex', '-1');
-    expect(row('Apple')).toBe(apple);
+    const apple = row('Apple');
     expect(screen.getByRole('treegrid')).toHaveAttribute('data-reordering', 'true');
     expectHooksMatchSpec(container, 'TREE', { slots: ['drag-handle'] });
 
@@ -570,19 +590,6 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       </UiProvider>
     );
     const { rerender } = render(view());
-    const press = (name: string, key: string) => {
-      act(() => row(name).focus());
-      const event = new KeyboardEvent('keydown', {
-        key,
-        altKey: true,
-        bubbles: true,
-        cancelable: true,
-      });
-      act(() => {
-        row(name).dispatchEvent(event);
-      });
-      return event.defaultPrevented;
-    };
     expect(press('Bottle', 'ArrowRight')).toBe(true);
     expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['cellar', 'box-a', 'box-c']));
     expect(press('Box-inner', 'ArrowLeft')).toBe(true);
@@ -612,16 +619,6 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
 
   it('UIC-TREE-REORDER-1.3 keeps focus on the moved row across the owner re-render', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [items, setItems] = useState([shelf('apple'), shelf('pear'), shelf('plum')]);
-      return (
-        <ShelfTree
-          items={items}
-          expandedKeys={[]}
-          reorder={{ onMove: (move) => setItems((current) => [...applyTreeMove(current, move)]) }}
-        />
-      );
-    }
     render(<Owner />);
     await user.tab();
     expect(row('Apple')).toHaveFocus();

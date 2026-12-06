@@ -121,7 +121,9 @@ test('UIC-PROGRESS-BAR-11.4 circular indeterminate arcs rotate around the ring c
         return {
           x: inner.x + inner.width / 2 - outer.x - outer.width / 2,
           y: inner.y + inner.height / 2 - outer.y - outer.height / 2,
-          fillAnimations: fill.getAnimations().map((each) => (each as CSSAnimation).animationName),
+          fillAnimations: fill
+            .getAnimations()
+            .map((each) => (each instanceof CSSAnimation ? each.animationName : null)),
         };
       });
     });

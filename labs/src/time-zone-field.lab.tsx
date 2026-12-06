@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { TimeZoneField } from '../../src/components/time-zone-field/index.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { FieldBehaviours } from './field-behaviours.js';
 import { LabForm } from './lab-form.js';
 import { LabOutput } from './lab-output.js';
@@ -33,7 +33,7 @@ const supported = [
 const seasons = {
   January: new Date('2028-01-15T12:00:00Z'),
   July: new Date('2028-07-15T12:00:00Z'),
-  Unknown: new Date(NaN),
+  Unknown: new Date(Number.NaN),
 };
 
 function SupportedZones() {
@@ -60,7 +60,7 @@ function SupportedZones() {
           { value: 'Unknown', label: 'Unknown' },
         ]}
         value={season}
-        onChange={(next) => setSeason(next as keyof typeof seasons)}
+        onChange={(next) => setSeason(readChoice(namesOf(seasons), next, season))}
       />
       <LabOutput name="zone">{zone ?? 'none'}</LabOutput>
     </div>
@@ -75,7 +75,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          state: Object.keys(states) as Array<keyof typeof states>,
+          state: namesOf(states),
           size: ['sm', 'md', 'lg'],
         }}
         render={({ state, size }) => <TimeZoneField label="Zone" size={size} {...states[state]} />}

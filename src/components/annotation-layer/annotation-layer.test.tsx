@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect, rectList } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -15,11 +17,8 @@ import {
 } from './annotation-layer.js';
 
 /** Viewport boxes by element id, and card heights by card text. */
-let boxes: Record<string, { top: number; left: number; width?: number; height?: number }>;
-let targetRects: Record<
-  string,
-  Array<{ top: number; left: number; width: number; height: number }>
->;
+let boxes: Map<string, { top: number; left: number; width?: number; height?: number }>;
+let targetRects: Map<string, Array<{ top: number; left: number; width: number; height: number }>>;
 let cardHeight: number;
 
 class FakeResizeObserver {
@@ -42,27 +41,33 @@ class FakeResizeObserver {
 function resize() {
   act(() => {
     for (const observer of FakeResizeObserver.observers) {
-      observer.callback([], observer as unknown as ResizeObserver);
+      observer.callback([], observer);
     }
   });
 }
 
 beforeEach(() => {
-  boxes = { layer: { top: 100, left: 50 }, margin: { top: 100, left: 450 } };
-  targetRects = {
-    phrase: [
-      { top: 140, left: 90, width: 200, height: 20 },
-      { top: 160, left: 50, width: 80, height: 20 },
+  boxes = new Map([
+    ['layer', { top: 100, left: 50 }],
+    ['margin', { top: 100, left: 450 }],
+  ]);
+  targetRects = new Map([
+    [
+      'phrase',
+      [
+        { top: 140, left: 90, width: 200, height: 20 },
+        { top: 160, left: 50, width: 80, height: 20 },
+      ],
     ],
-  };
+  ]);
   cardHeight = 40;
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    const box = boxes[this.getAttribute('data-box') ?? ''] ?? { top: 0, left: 0 };
-    return { ...box, width: box.width ?? 0, height: box.height ?? 0 } as DOMRect;
+    const box = boxes.get(this.getAttribute('data-box') ?? '') ?? { top: 0, left: 0 };
+    return boxRect({ ...box, width: box.width ?? 0, height: box.height ?? 0 });
   });
   vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
-    return (targetRects[this.id] ?? []) as unknown as DOMRectList;
+    return rectList((targetRects.get(this.id) ?? []).map(boxRect));
   });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
@@ -108,7 +113,12 @@ function Notes(props: Partial<AnnotationLayerProps> & { withMargin?: boolean }) 
 
 /** Lets the scheduled measurement of the next animation frame run. */
 async function nextFrame() {
-  await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
+  await act(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => resolve(undefined));
+      }),
+  );
 }
 
 const marks = (container: HTMLElement) => [
@@ -118,10 +128,37 @@ const cards = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-annotation-layer__card'),
 ];
 
+function Article() {
+  const [isLong, setLong] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setLong(true)}>
+        Add a paragraph
+      </button>
+      <section aria-label="Article" style={{ overflow: 'auto' }}>
+        {isLong ? <p>Wash the apples first.</p> : null}
+        <span id="phrase">slice them thin</span>
+      </section>
+    </>
+  );
+}
+
+function Controlled() {
+  const [active, setActive] = useState<Key | null>('figure');
+  return (
+    <>
+      <Notes currentKey={active} onCurrentKeyChange={setActive} />
+      <button type="button" onClick={() => setActive(null)}>
+        Clear
+      </button>
+    </>
+  );
+}
+
 describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.1 draws a hidden mark per anchor rectangle over the content', () => {
     const { container } = render(<Notes withMargin={false} defaultCurrentKey="phrase" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-annotation-layer');
     expect(root).toHaveStyle({ position: 'relative' });
     const layer = container.querySelector('.ui-annotation-layer__marks');
@@ -150,7 +187,7 @@ describe('AnnotationLayer', () => {
     const { container } = render(<Notes withMargin={false} />);
     expect(marks(container)[1]).toHaveStyle({ top: '40px', left: '40px', width: '200px' });
     expect(marks(container)[2]).toHaveStyle({ top: '60px', left: '0px', width: '80px' });
-    targetRects.phrase = [{ top: 200, left: 60, width: 120, height: 20 }];
+    targetRects.set('phrase', [{ top: 200, left: 60, width: 120, height: 20 }]);
     resize();
     expect(marks(container)).toHaveLength(2);
     expect(marks(container)[1]).toHaveStyle({ top: '100px', left: '10px', width: '120px' });
@@ -159,20 +196,6 @@ describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.4 follows a target moved by a child render and by a nested scroll', async () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
-    function Article() {
-      const [isLong, setLong] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setLong(true)}>
-            Add a paragraph
-          </button>
-          <section aria-label="Article" style={{ overflow: 'auto' }}>
-            {isLong ? <p>Wash the apples first.</p> : null}
-            <span id="phrase">slice them thin</span>
-          </section>
-        </>
-      );
-    }
     const { container } = render(
       <AnnotationLayer
         annotations={[{ id: 'phrase', targetId: 'phrase' }]}
@@ -183,11 +206,11 @@ describe('AnnotationLayer', () => {
       </AnnotationLayer>,
     );
     expect(marks(container)[0]).toHaveStyle({ top: '40px' });
-    targetRects.phrase = [{ top: 180, left: 90, width: 200, height: 20 }];
+    targetRects.set('phrase', [{ top: 180, left: 90, width: 200, height: 20 }]);
     await user.click(screen.getByRole('button', { name: 'Add a paragraph' }));
     await nextFrame();
     expect(marks(container)[0]).toHaveStyle({ top: '80px' });
-    targetRects.phrase = [{ top: 120, left: 90, width: 200, height: 20 }];
+    targetRects.set('phrase', [{ top: 120, left: 90, width: 200, height: 20 }]);
     act(() => {
       screen.getByRole('region', { name: 'Article' }).dispatchEvent(new Event('scroll'));
     });
@@ -232,7 +255,7 @@ describe('AnnotationLayer', () => {
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     try {
       const { container, unmount } = render(<Notes withMargin={false} />);
-      targetRects.phrase = [{ top: 300, left: 50, width: 10, height: 20 }];
+      targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
       act(() => {
         fonts.dispatchEvent(new Event('loadingdone'));
       });
@@ -252,7 +275,7 @@ describe('AnnotationLayer', () => {
   it('UIC-ANNOTATION-LAYER-1.4 measures again on demand through its handle', () => {
     const handle = createRef<AnnotationLayerHandle>();
     const { container } = render(<Notes withMargin={false} handleRef={handle} />);
-    targetRects.phrase = [{ top: 300, left: 50, width: 10, height: 20 }];
+    targetRects.set('phrase', [{ top: 300, left: 50, width: 10, height: 20 }]);
     act(() => requireDefined(handle.current).remeasure());
     expect(marks(container)[1]).toHaveStyle({ top: '200px', left: '0px', width: '10px' });
   });
@@ -269,7 +292,7 @@ describe('AnnotationLayer', () => {
         onCurrentKeyChange={onCurrentKeyChange}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.pointer({
       keys: '[MouseLeft]',
       target: root,
@@ -300,17 +323,6 @@ describe('AnnotationLayer', () => {
 
   it('UIC-ANNOTATION-LAYER-1.3 follows a controlled active annotation', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [active, setActive] = useState<Key | null>('figure');
-      return (
-        <>
-          <Notes currentKey={active} onCurrentKeyChange={setActive} />
-          <button type="button" onClick={() => setActive(null)}>
-            Clear
-          </button>
-        </>
-      );
-    }
     const { container } = render(<Controlled />);
     expect(marks(container)[0]).toHaveAttribute('data-active', 'true');
     await user.click(screen.getByRole('button', { name: 'Clear' }));
@@ -318,13 +330,16 @@ describe('AnnotationLayer', () => {
   });
 });
 
+const at = (top: number) => [{ top, left: 20, width: 10, height: 10 }];
+
+const renderCard = (annotation: Annotation) => `${typeof annotation.id} card`;
+
 describe('AnnotationMargin', () => {
   it('UIC-ANNOTATION-LAYER-2.1 keeps numeric and text IDs distinct when a card is removed', () => {
     const entries: Annotation[] = [
       { id: 1, rects: [{ top: 10, left: 20, width: 10, height: 10 }] },
       { id: '1', rects: [{ top: 30, left: 20, width: 10, height: 10 }] },
     ];
-    const renderCard = (annotation: Annotation) => `${typeof annotation.id} card`;
     const { rerender } = render(
       <AnnotationLayer annotations={entries}>
         <AnnotationMargin renderCard={renderCard} />
@@ -341,7 +356,6 @@ describe('AnnotationMargin', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-2.1 draws again only the cards whose annotation, state or place changed', () => {
-    const at = (top: number) => [{ top, left: 20, width: 10, height: 10 }];
     const entries: Annotation[] = Array.from({ length: 50 }, (_, index) => ({
       id: index,
       rects: at(index * 100),
@@ -439,7 +453,7 @@ describe('AnnotationMargin', () => {
 
   it('UIC-ANNOTATION-LAYER-2.3 lays out again when the margin moves or a card resizes', () => {
     const { container } = render(<Notes />);
-    boxes.margin = { top: 80, left: 450 };
+    boxes.set('margin', { top: 80, left: 450 });
     cardHeight = 60;
     resize();
     expect(cards(container).map((card) => card.style.top)).toEqual(['30px', '98px', '166px']);
@@ -502,16 +516,17 @@ describe('AnnotationMargin', () => {
   });
 });
 
+const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
+  if (element.getAttribute('data-box') === 'layer') return layerSize;
+  return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
+};
+
 describe('AnnotationLayer under a scale', () => {
   // The layer is 400 by 200 CSS pixels, drawn 1.5 times wider and twice taller.
   beforeEach(() => {
-    boxes.layer = { top: 100, left: 50, width: 600, height: 400 };
-    boxes.margin = { top: 120, left: 650 };
-    targetRects.phrase = [{ top: 180, left: 95, width: 300, height: 40 }];
-    const ownSize = (element: HTMLElement, layerSize: number, cardSize: number) => {
-      if (element.getAttribute('data-box') === 'layer') return layerSize;
-      return element.classList.contains('ui-annotation-layer__card') ? cardSize : 0;
-    };
+    boxes.set('layer', { top: 100, left: 50, width: 600, height: 400 });
+    boxes.set('margin', { top: 120, left: 650 });
+    targetRects.set('phrase', [{ top: 180, left: 95, width: 300, height: 40 }]);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -547,7 +562,7 @@ describe('AnnotationLayer under a scale', () => {
     expect(cards(container)[0]?.style.top).toBe('30px');
 
     // Presses in the layer's pixels: just past the mark's right and bottom edges, then just inside.
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const press = (x: number, y: number) =>
       user.pointer({
         keys: '[MouseLeft]',
@@ -563,11 +578,29 @@ describe('AnnotationLayer under a scale', () => {
   });
 });
 
+function Steps({ onCurrentKeyChange }: { onCurrentKeyChange?: (id: Key | null) => void }) {
+  return (
+    <AnnotationLayer
+      annotations={[{ id: 'fold', targetId: 'fold' }]}
+      data-box="layer"
+      onCurrentKeyChange={onCurrentKeyChange}
+    >
+      <div data-box="scroller" style={{ overflowX: 'auto', overflowY: 'auto' }}>
+        <span id="fold">Fold in the egg whites</span>
+      </div>
+      <AnnotationMargin
+        data-box="margin"
+        renderCard={(annotation, { isOrphaned }) => `Note${isOrphaned ? ' (orphaned)' : ''}`}
+      />
+    </AnnotationLayer>
+  );
+}
+
 describe('AnnotationLayer inside clipping elements', () => {
   beforeEach(() => {
-    boxes.scroller = { top: 120, left: 50, width: 200, height: 80 };
+    boxes.set('scroller', { top: 120, left: 50, width: 200, height: 80 });
     const clientSize = (element: HTMLElement, axis: 'width' | 'height') =>
-      boxes[element.getAttribute('data-box') ?? '']?.[axis] ?? 0;
+      boxes.get(element.getAttribute('data-box') ?? '')?.[axis] ?? 0;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -580,28 +613,10 @@ describe('AnnotationLayer inside clipping elements', () => {
     });
   });
 
-  function Steps({ onCurrentKeyChange }: { onCurrentKeyChange?: (id: Key | null) => void }) {
-    return (
-      <AnnotationLayer
-        annotations={[{ id: 'fold', targetId: 'fold' }]}
-        data-box="layer"
-        onCurrentKeyChange={onCurrentKeyChange}
-      >
-        <div data-box="scroller" style={{ overflowX: 'auto', overflowY: 'auto' }}>
-          <span id="fold">Fold in the egg whites</span>
-        </div>
-        <AnnotationMargin
-          data-box="margin"
-          renderCard={(annotation, { isOrphaned }) => `Note${isOrphaned ? ' (orphaned)' : ''}`}
-        />
-      </AnnotationLayer>
-    );
-  }
-
   it('UIC-ANNOTATION-LAYER-1.5 draws and hits only the part of an anchor its scroller shows', async () => {
     const user = userEvent.setup();
     const onCurrentKeyChange = vi.fn();
-    targetRects.fold = [{ top: 180, left: 60, width: 260, height: 40 }];
+    targetRects.set('fold', [{ top: 180, left: 60, width: 260, height: 40 }]);
     const { container } = render(<Steps onCurrentKeyChange={onCurrentKeyChange} />);
     // Cut at the scroller's bottom (200) and right edge (250).
     expect(marks(container)).toHaveLength(1);
@@ -611,7 +626,7 @@ describe('AnnotationLayer inside clipping elements', () => {
       width: '190px',
       height: '20px',
     });
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     await user.pointer({
       keys: '[MouseLeft]',
       target: root,
@@ -632,7 +647,7 @@ describe('AnnotationLayer inside clipping elements', () => {
   });
 
   it('UIC-ANNOTATION-LAYER-1.5 hides a scrolled-out anchor, keeps its card, and shows it again', async () => {
-    targetRects.fold = [{ top: 230, left: 60, width: 100, height: 20 }];
+    targetRects.set('fold', [{ top: 230, left: 60, width: 100, height: 20 }]);
     const { container } = render(<Steps />);
     expect(marks(container)).toHaveLength(0);
     const card = requireDefined(cards(container)[0]);
@@ -641,7 +656,7 @@ describe('AnnotationLayer inside clipping elements', () => {
     // The card stays level with where the anchor is.
     expect(card.style.top).toBe('130px');
 
-    targetRects.fold = [{ top: 150, left: 60, width: 100, height: 20 }];
+    targetRects.set('fold', [{ top: 150, left: 60, width: 100, height: 20 }]);
     act(() => {
       container.querySelector('[data-box="scroller"]')?.dispatchEvent(new Event('scroll'));
     });

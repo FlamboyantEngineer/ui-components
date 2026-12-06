@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Tabs, TabsContent, TabsList, type TabsListProps, TabsTrigger } from './tabs.js';
@@ -60,6 +61,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const wheel = (init: WheelEventInit) => {
+  const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    screen.getByRole('tab', { name: 'Banana' }).dispatchEvent(event);
+  });
+  return event.defaultPrevented;
+};
+
+function Editable() {
+  const [names, setNames] = useState(['Apple', 'Banana', 'Cherry']);
+  return (
+    <Tabs>
+      <TabsList
+        aria-label="Fruit"
+        onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+        onAdd={() => setNames((current) => [...current, `Fruit ${current.length + 1}`])}
+      >
+        {names.map((name) => (
+          <TabsTrigger key={name} id={name}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
+  );
+}
+
 describe('TabsList', () => {
   it('UIC-TABS-2.6 UIC-OVERFLOW-LIST-1.7 collapses the tabs that do not fit into a menu after the list', async () => {
     stubBar(160);
@@ -68,7 +96,7 @@ describe('TabsList', () => {
     expect(shownTabs()).toEqual(['Apple', 'Banana']);
     const list = screen.getByRole('tablist', { name: 'Fruit' });
     expect(list).toHaveAttribute('data-overflowing', 'true');
-    const bar = list.parentElement as HTMLElement;
+    const bar = htmlElement(list.parentElement);
     expect(bar).toHaveClass('ui-tabs__bar');
     expect(bar).toHaveAttribute('data-overflow', 'menu');
     const more = screen.getByRole('button', { name: '3 more items' });
@@ -152,11 +180,16 @@ describe('TabsList', () => {
     try {
       const { container } = render(<Fruit scrollButtons />);
       const list = screen.getByRole('tablist');
-      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      await act(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          }),
+      );
       const buttons = container.querySelectorAll('.ui-tabs__scroll-button');
       expect(buttons).toHaveLength(2);
-      const back = buttons[0] as HTMLButtonElement;
-      const forward = buttons[1] as HTMLButtonElement;
+      const back = elementOf(buttons[0], 'HTMLButtonElement');
+      const forward = elementOf(buttons[1], 'HTMLButtonElement');
       expect(back).toHaveAttribute('aria-label', 'Scroll backward');
       expect(back).toHaveAttribute('hidden');
       expect(forward).toHaveAttribute('aria-label', 'Scroll forward');
@@ -166,7 +199,12 @@ describe('TabsList', () => {
       await userEvent.click(forward);
       expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
       fireEvent.scroll(list);
-      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      await act(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          }),
+      );
       expect(back).not.toHaveAttribute('hidden');
       expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'scroll-button'] });
     } finally {
@@ -183,13 +221,6 @@ describe('TabsList', () => {
         scrollWidth: { configurable: true, value: scrollWidth },
         scrollLeft: { configurable: true, value: scrollLeft, writable: true },
       });
-    const wheel = (init: WheelEventInit) => {
-      const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
-      act(() => {
-        screen.getByRole('tab', { name: 'Banana' }).dispatchEvent(event);
-      });
-      return event.defaultPrevented;
-    };
     stub(500);
     expect(wheel({ deltaY: 120 })).toBe(true);
     expect(list.scrollLeft).toBe(120);
@@ -219,7 +250,12 @@ describe('TabsList', () => {
       return this.getAttribute('role') === 'tablist' ? 200 : 0;
     });
     const { container, rerender } = render(<Fruit />);
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     const fades = container.querySelectorAll('.ui-tabs__fade');
     expect(fades).toHaveLength(2);
     expect(fades[0]).toHaveAttribute('data-edge', 'start');
@@ -230,7 +266,12 @@ describe('TabsList', () => {
     const list = screen.getByRole('tablist');
     list.scrollLeft = 100;
     fireEvent.scroll(list);
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(fades[0]).not.toHaveAttribute('hidden');
     expectHooksMatchSpec(container, 'TABS', { slots: ['bar', 'list', 'fade'] });
     rerender(<Fruit showEdgeFades={false} />);
@@ -278,13 +319,23 @@ describe('TabsList', () => {
       </Tabs>,
     );
     const list = screen.getByRole('tablist');
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-    const back = container.querySelector('.ui-tabs__scroll-button') as HTMLElement;
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
+    const back = htmlElement(container.querySelector('.ui-tabs__scroll-button'));
     expect(back).toHaveAttribute('hidden');
     renders.mockClear();
     list.scrollLeft = 160;
     fireEvent.scroll(list);
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        }),
+    );
     expect(back).not.toHaveAttribute('hidden');
     expect(renders).not.toHaveBeenCalled();
   });
@@ -295,7 +346,7 @@ describe('TabsList', () => {
     const { container } = render(<Fruit onRemove={onRemove} onAdd={onAdd} />);
     const banana = screen.getByRole('tab', { name: 'Banana' });
     expect(banana).toHaveAttribute('aria-keyshortcuts', 'Delete');
-    const mark = banana.querySelector('.ui-tabs__remove') as HTMLElement;
+    const mark = htmlElement(banana.querySelector('.ui-tabs__remove'));
     expect(mark).toHaveAttribute('aria-hidden', 'true');
     await userEvent.click(mark);
     expect(onRemove).toHaveBeenLastCalledWith(new Set(['banana']));
@@ -344,7 +395,7 @@ describe('TabsList', () => {
       );
       const { rerender } = render(tabs(false));
       const banana = screen.getByRole('tab', { name: 'Banana' });
-      const mark = banana.querySelector('.ui-tabs__remove') as HTMLElement;
+      const mark = htmlElement(banana.querySelector('.ui-tabs__remove'));
       await user.click(banana);
       rerender(tabs(true));
       await user.click(mark);
@@ -357,25 +408,40 @@ describe('TabsList', () => {
     },
   );
 
+  it.each([true, false])(
+    'UIC-TABS-2.8 keeps focus in place when the last tab closes (add button %s)',
+    async (hasAdd) => {
+      const user = userEvent.setup();
+      function Closing() {
+        const [names, setNames] = useState(['Apple', 'Banana']);
+        return (
+          <Tabs>
+            <TabsList
+              aria-label="Fruit"
+              onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+              onAdd={hasAdd ? () => {} : undefined}
+            >
+              {names.map((name) => (
+                <TabsTrigger key={name} id={name}>
+                  {name}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        );
+      }
+      render(<Closing />);
+      await user.click(screen.getByRole('tab', { name: 'Apple' }));
+      await user.keyboard('{Delete}');
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Banana' })).toHaveFocus());
+      await user.keyboard('{Delete}');
+      expect(screen.queryAllByRole('tab')).toHaveLength(0);
+      if (hasAdd) expect(screen.getByRole('button', { name: 'Add tab' })).toHaveFocus();
+      else expect(screen.getByRole('tablist', { name: 'Fruit' })).toHaveFocus();
+    },
+  );
+
   it('UIC-TABS-2.8 removes tabs a caller drops from its list', async () => {
-    function Editable() {
-      const [names, setNames] = useState(['Apple', 'Banana', 'Cherry']);
-      return (
-        <Tabs>
-          <TabsList
-            aria-label="Fruit"
-            onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
-            onAdd={() => setNames((current) => [...current, `Fruit ${current.length + 1}`])}
-          >
-            {names.map((name) => (
-              <TabsTrigger key={name} id={name}>
-                {name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      );
-    }
     render(<Editable />);
     await userEvent.click(screen.getByRole('button', { name: 'Add tab' }));
     expect(shownTabs()).toEqual(['Apple', 'Banana', 'Cherry', 'Fruit 4']);
@@ -429,15 +495,17 @@ describe('TabsList', () => {
         expect(screen.getByRole('tab', { name: 'Delta' })).toHaveAttribute('aria-selected', 'true'),
       );
       expect(screen.getByRole('tabpanel')).toHaveTextContent('About Delta');
-      expect(onSelectionChange).toHaveBeenLastCalledWith('Delta');
+      // The first tab, which React Aria picks while the removed key is gone, is not reported.
+      expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('Delta');
       // The close mark of the last tab, now selected, selects the one before it.
       await user.click(
-        screen.getByRole('tab', { name: 'Delta' }).querySelector('.ui-tabs__remove') as HTMLElement,
+        htmlElement(screen.getByRole('tab', { name: 'Delta' }).querySelector('.ui-tabs__remove')),
       );
       await waitFor(() =>
         expect(screen.getByRole('tab', { name: 'Bravo' })).toHaveAttribute('aria-selected', 'true'),
       );
       expect(screen.getByRole('tabpanel')).toHaveTextContent('About Bravo');
+      expect(onSelectionChange.mock.calls).toEqual([['Delta'], ['Bravo']]);
     },
   );
 

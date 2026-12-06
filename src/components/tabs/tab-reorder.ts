@@ -12,6 +12,7 @@ import {
 } from 'react';
 import type { Key, Orientation } from '../../core/props.js';
 import { isFocused } from '../../utils/focus-target.js';
+import { isElement } from '../../utils/is-element.js';
 import { resolveDropPosition } from '../../utils/pointer-drag.js';
 import { useItemDrag } from '../../utils/use-item-drag.js';
 import { isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
@@ -133,11 +134,11 @@ export function useTabReorderKeys({ state, listRef, reorder }: TabReorderKeyOpti
   return (event: KeyboardEvent<HTMLElement>) => {
     const step = stepKeys[orientation][event.key];
     const key = state.selectionManager.focusedKey;
-    const isTab = (event.target as Element).getAttribute('role') === 'tab';
+    const isTab = isElement(event.target) && event.target.getAttribute('role') === 'tab';
     if (!step || !isMoveChord(event) || !isTab || key === null) return;
     event.preventDefault();
     event.stopPropagation();
-    const towardEnd = orientation === 'horizontal' && isRtl ? (-step as -1 | 1) : step;
+    const towardEnd = orientation === 'horizontal' && isRtl ? (step === 1 ? -1 : 1) : step;
     const move = state.selectionManager.isDisabled(key)
       ? null
       : stepTabMove(reorder.listKeys(), key, towardEnd);

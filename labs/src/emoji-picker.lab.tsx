@@ -33,7 +33,7 @@ const customEmoji: CustomEmoji[] = [
   { shortcode: 'on_it', src: badge('ON', '#b45309'), label: 'On it' },
 ];
 
-const regionalIndicatorA = 0x1f1e6;
+const regionalIndicatorA = 0x1_f1_e6;
 
 /** Draws a flag as its two-letter region code, as a host might on a system without flag glyphs. */
 function regionCode(unicode: string): string | null {
@@ -164,10 +164,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Virtualized"
-      description="Only the emoji in view of each grid render; the grid scrolls itself, and Home and End still reach every emoji. Down in the search field returns to the first emoji however far the grid scrolled."
+      description="By default only the emoji in view of each grid render; the grid scrolls itself, and Home and End still reach every emoji. Down in the search field returns to the first emoji however far the grid scrolled. The second picker opts out with virtualized={false}: every emoji renders and the section scrolls."
     >
       <div data-lab-demo="virtualized">
-        <EmojiPicker aria-label="Emoji, virtualized" virtualized />
+        <EmojiPicker aria-label="Emoji, virtualized" />
+      </div>
+      <div data-lab-demo="every-cell">
+        <EmojiPicker aria-label="Emoji, every cell" virtualized={false} />
       </div>
     </LabSection>
     <LabSection

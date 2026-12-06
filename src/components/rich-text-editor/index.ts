@@ -37,6 +37,7 @@ export type {
   RichTextPluginContribution,
   RichTextSchema,
   RichTextSchemaOptions,
+  RichTextViews,
 } from './rich-text-editor.js';
 export { RichTextEditor, useRichTextController } from './rich-text-editor.js';
 export type {

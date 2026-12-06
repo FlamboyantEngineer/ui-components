@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { cloneElement, createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -45,9 +46,9 @@ function KeyboardConversation({ onEscape }: { onEscape?: () => void }) {
 }
 
 const message = (name: string) =>
-  screen
-    .getAllByRole('article')
-    .find((article) => article.textContent?.includes(name)) as HTMLElement;
+  htmlElement(
+    screen.getAllByRole('article').find((article) => article.textContent?.includes(name)),
+  );
 
 describe('ChatTranscript keyboard', () => {
   it('UIC-CHAT-TRANSCRIPT-3.1 UIC-CHAT-TRANSCRIPT-3.7 is one tab stop entered at the newest message', async () => {
@@ -203,7 +204,7 @@ describe('ChatTranscript keyboard', () => {
   it('UIC-CHAT-TRANSCRIPT-3.4 calls onEscape on Escape from a message, which goes no further', async () => {
     const user = userEvent.setup();
     const onEscape = vi.fn();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <KeyboardConversation onEscape={onEscape} />
@@ -219,7 +220,7 @@ describe('ChatTranscript keyboard', () => {
 
   it('UIC-CHAT-TRANSCRIPT-3.4 leaves Escape to the page without onEscape', async () => {
     const user = userEvent.setup();
-    const onOuterKey = vi.fn();
+    const onOuterKey = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onOuterKey(event.key)}>
         <KeyboardConversation />
@@ -244,7 +245,7 @@ describe('ChatTranscript keyboard', () => {
     );
     const viewport = getViewport();
     const feed = screen.getByRole('feed');
-    const last = within(feed).getByText('Message 8').closest('article') as HTMLElement;
+    const last = htmlElement(within(feed).getByText('Message 8').closest('article'));
     act(() => last.focus());
     await user.keyboard('{PageUp}');
     scrollViewport(viewport, 120);
@@ -262,7 +263,7 @@ describe('ChatTranscript keyboard', () => {
   it('UIC-CHAT-TRANSCRIPT-3.7 keeps the ref a wrapper gives the message', () => {
     const ref = createRef<HTMLElement>();
     // A wrapper such as the actions menu clones the message with its own ref.
-    const message = cloneElement(<ChatMessage id="m1">Hello</ChatMessage>, { ref } as object);
+    const message = cloneElement(<ChatMessage id="m1">Hello</ChatMessage>, { ref });
     render(<ChatTranscript>{message}</ChatTranscript>);
     expect(ref.current).toBe(screen.getByRole('article'));
     expect(ref.current).toHaveAttribute('tabindex', '0');

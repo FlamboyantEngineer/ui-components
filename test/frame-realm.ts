@@ -5,7 +5,9 @@ import { onTestFinished } from 'vitest';
 
 /** The globals of a new same-origin frame, removed when the test finishes. */
 export function createFrameRealm(): Window & typeof globalThis {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   onTestFinished(() => frame.remove());
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an attached same-origin frame's contentWindow is a whole window with its own globals.
   return frame.contentWindow as Window & typeof globalThis;
 }

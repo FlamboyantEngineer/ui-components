@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type JSX, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Fieldset } from '../field/field.js';
@@ -34,6 +35,15 @@ function Sizes(props: Omit<ChoiceGroupProps, 'label' | 'children'>) {
       </Choice>
     </ChoiceGroup>
   );
+}
+
+const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => (
+  <div {...props} data-swapped={state.isSelected ? 'selected' : 'idle'} />
+);
+
+function Saved() {
+  const [value, setValue] = useState<string | null>('small');
+  return <Sizes showRestoreButton value={value} onChange={setValue} committedValue="small" />;
 }
 
 describe('ChoiceGroup', () => {
@@ -75,7 +85,7 @@ describe('ChoiceGroup', () => {
     expect(button).toHaveClass('ui-choice__button');
     expect(button?.querySelector('.ui-choice__indicator')).toHaveAttribute('aria-hidden', 'true');
     expect(button?.querySelector('.ui-choice__label strong')).toHaveTextContent('free');
-    await user.click(container.querySelectorAll('.ui-choice__indicator')[1] as HTMLElement);
+    await user.click(htmlElement(container.querySelectorAll('.ui-choice__indicator')[1]));
     expect(radio('Team plan')).toBeChecked();
     expectHooksMatchSpec(container, 'CHOICE-GROUP', {
       slots: ['button', 'indicator', 'label'],
@@ -84,9 +94,6 @@ describe('ChoiceGroup', () => {
   });
 
   it('UIC-CHOICE-GROUP-1.2 swaps a radio element through render with its state', () => {
-    const swap = (props: JSX.IntrinsicElements['div'], state: ChoiceRenderState) => (
-      <div {...props} data-swapped={state.isSelected ? 'selected' : 'idle'} />
-    );
     render(
       <ChoiceGroup label="Plan" defaultValue="basic">
         <Choice value="basic" render={swap}>
@@ -265,10 +272,6 @@ describe('ChoiceGroup', () => {
 
   it('UIC-CHOICE-GROUP-3.1 shows dirty state, restores, undoes and clears from the menu', async () => {
     const user = userEvent.setup();
-    function Saved() {
-      const [value, setValue] = useState<string | null>('small');
-      return <Sizes showRestoreButton value={value} onChange={setValue} committedValue="small" />;
-    }
     const { container } = render(<Saved />);
     await user.click(screen.getByText('Large'));
     expect(root(container)).toHaveAttribute('data-dirty', 'true');

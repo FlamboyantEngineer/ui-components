@@ -18,10 +18,10 @@ describe('SVG animation timing', () => {
   it('UIC-SVG-MARKUP-1.4 reads the element IDs browsers look up in a timing item', () => {
     expect(readTimingReferences('123.click')).toEqual(['123']);
     expect(readTimingReferences('é.click+1s')).toEqual(['é']);
-    expect(readTimingReferences('a\\.b.end')).toEqual(['a.b']);
+    expect(readTimingReferences(String.raw`a\.b.end`)).toEqual(['a.b']);
     // Chromium splits at the first sign; SMIL keeps a `-` in the ID unless an offset follows.
     expect(readTimingReferences('host-status.click')).toEqual(['host-status']);
-    expect(readTimingReferences('a\\-b.click')).toEqual(['a-b']);
+    expect(readTimingReferences(String.raw`a\-b.click`)).toEqual(['a-b']);
     expect(readTimingReferences('dot.click-0.5s')).toEqual(['dot']);
     for (const item of ['2s', '1.5s', '-1s', '+ 00:01.5', '01:02:03.25', 'indefinite', 'click']) {
       expect(readTimingReferences(item)).toEqual([]);
@@ -31,8 +31,8 @@ describe('SVG animation timing', () => {
   });
 
   it('UIC-SVG-MARKUP-1.4 scopes local numeric, Unicode and punctuated IDs and drops the rest', () => {
-    expect(scope('9.click; ñ.click+1s; a:b.end-2s; a\\.b.begin; a\\-b.click')).toBe(
-      'p_9.click;p_ñ.click+1s;p_a:b.end-2s;p_a\\.b.begin;p_a\\-b.click',
+    expect(scope(String.raw`9.click; ñ.click+1s; a:b.end-2s; a\.b.begin; a\-b.click`)).toBe(
+      String.raw`p_9.click;p_ñ.click+1s;p_a:b.end-2s;p_a\.b.begin;p_a\-b.click`,
     );
     expect(scope('123.click; é.click; host-status.click; 1s; click')).toBe('1s;click');
     expect(scope('123.click;é.end')).toBeNull();

@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const fruit: SelectFieldOption[] = [
@@ -27,7 +29,7 @@ const orchard: SelectFieldOption[] = [
   'Lime',
   'Mango',
 ].map((label) => ({ id: label.toLowerCase(), label }));
-orchard[3] = { ...orchard[3], description: 'A small plum' } as SelectFieldOption;
+orchard[3] = { ...requireDefined(orchard[3]), description: 'A small plum' };
 
 function trigger(name: RegExp | string = /Fruit$/) {
   return screen.getByRole('button', { name });
@@ -39,6 +41,9 @@ function optionNames() {
     .map((option) => fromCollectionKey(option.getAttribute('data-key') ?? ''));
 }
 
+const items = (length: number): SelectFieldOption[] =>
+  Array.from({ length }, (_, index) => ({ id: `item-${index}`, label: `Item ${index}` }));
+
 describe('SelectField list', () => {
   it('UIC-SELECT-FIELD-3.1 opens the options in a dropdown-layer popover and closes on Escape', async () => {
     const user = userEvent.setup();
@@ -48,7 +53,7 @@ describe('SelectField list', () => {
     );
     await user.click(trigger('Pear Fruit'));
     const listbox = screen.getByRole('listbox');
-    const popover = listbox.closest('.ui-select-field__popover') as HTMLElement;
+    const popover = htmlElement(listbox.closest('.ui-select-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
@@ -291,5 +296,41 @@ describe('SelectField list', () => {
     await user.type(search, 'Item 4');
     expect(screen.getAllByRole('option')[0]).toHaveAccessibleName('Item 4');
     expect(reads).toBeLessThan(many.length / 10);
+  });
+
+  it('UIC-SELECT-FIELD-7.3 renders a list over 100 options virtualized unless told not to', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    const user = userEvent.setup();
+    const cases = [
+      { options: items(100), virtualized: undefined, isVirtual: false },
+      { options: items(101), virtualized: undefined, isVirtual: true },
+      { options: items(500), virtualized: false, isVirtual: false },
+      { options: items(20), virtualized: true, isVirtual: true },
+    ];
+    for (const { options, virtualized, isVirtual } of cases) {
+      const { unmount } = render(
+        <SelectField
+          label="Fruit"
+          options={options}
+          filterable={false}
+          virtualized={virtualized}
+          defaultValue="item-0"
+        />,
+      );
+      await user.click(trigger('Item 0 Fruit'));
+      const listbox = screen.getByRole('listbox');
+      expect(listbox.dataset.virtualized !== undefined, `${options.length} options`).toBe(
+        isVirtual,
+      );
+      const rendered = screen.getAllByRole('option');
+      expect(rendered.length < options.length).toBe(isVirtual);
+      // A virtual list announces the whole count; a full one has every option in the page.
+      if (isVirtual) expect(rendered[0]).toHaveAttribute('aria-setsize', String(options.length));
+      await user.keyboard('{Escape}');
+      unmount();
+    }
   });
 });

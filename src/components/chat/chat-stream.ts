@@ -162,7 +162,7 @@ function upsertToolCall(
   );
 }
 
-const handlers: { [T in ChatStreamEventType]: Handler<T> } = {
+const handlers = {
   'text-delta': appendText,
   'reasoning-delta': appendReasoning,
   'reasoning-end': (message, { id, durationMs }, context) =>
@@ -224,7 +224,7 @@ const handlers: { [T in ChatStreamEventType]: Handler<T> } = {
   finish: (message, _event, context) => endChatReply(message, { status: 'complete' }, context),
   error: (message, { message: error }, context) =>
     endChatReply(message, { status: 'error', error }, context),
-};
+} satisfies { [T in ChatStreamEventType]: Handler<T> };
 
 /**
  * Folds one stream event into the assistant's reply and returns the new reply, leaving the given
@@ -236,6 +236,7 @@ export function reduceChatStream(
   event: ChatStreamEvent,
   context: ChatStreamContext = {},
 ): ChatMessageData {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each handler is stored under the event type it handles, so it takes this event
   const handler = handlers[event.type] as Handler<ChatStreamEventType>;
   return handler(message, event, context);
 }

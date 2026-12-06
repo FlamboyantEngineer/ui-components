@@ -6,7 +6,7 @@ import {
 } from '../../src/components/chat-transcript/index.js';
 import { useTimeZone } from '../../src/core/clock.js';
 import { at, getNow, helper, team } from './chat-transcript-message-samples.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 /** A received message with its time in a footer that keeps its line or collapses it until shown. */
 function FooterTimeMessage({ line }: { line: 'reserved' | 'collapsing' }) {
@@ -109,7 +109,7 @@ export function ChatTranscriptOptionCases() {
         description="maxVisible caps the avatars of five readers; the rest join the +N count, and none shows once all fit."
       >
         <StateMatrix
-          axes={{ 'max visible': Object.keys(limits) as Array<keyof typeof limits> }}
+          axes={{ 'max visible': namesOf(limits) }}
           render={({ 'max visible': limit }) => (
             <ChatReadReceipts readers={readers} maxVisible={limits[limit]} />
           )}
@@ -120,7 +120,7 @@ export function ChatTranscriptOptionCases() {
         description="groupChatMessages groups one author's messages while each follows the last within maxGap. Ana writes at 10:00, 10:04, 10:12 and 10:30: by default (5 minutes) only the first two group; with 15 minutes the first three do."
       >
         <StateMatrix
-          axes={{ 'max gap': Object.keys(gaps) as Array<keyof typeof gaps> }}
+          axes={{ 'max gap': namesOf(gaps) }}
           render={({ 'max gap': gap }) => <GappedConversation maxGap={gaps[gap]} />}
         />
       </LabSection>

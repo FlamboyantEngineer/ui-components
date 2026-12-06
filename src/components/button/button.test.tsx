@@ -8,11 +8,15 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ChevronDownGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog, DialogTrigger, Popover } from '../../primitives/index.js';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as primitives from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { HoverCard, HoverCardTrigger } from '../hover-card/hover-card.js';
 import { Tooltip } from '../tooltip/tooltip.js';
 import { Button, type ButtonProps } from './button.js';
+
+const glyph = (name: RegExp) =>
+  screen.getByRole('link', { name }).querySelector('.ui-button__end-icon [data-glyph]');
 
 describe('Button', () => {
   it('UIC-HOOKS-2.3 keeps inactive hooks clear when caller attributes conflict', () => {
@@ -319,7 +323,8 @@ describe('Button', () => {
     // eslint-disable-next-line testing-library/render-result-naming-convention -- renderToString returns an HTML string, not a render result
     const markup = renderToString(print);
     expect(markup).toContain('aria-keyshortcuts="Control+P"');
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = markup;
     const errors = vi.spyOn(console, 'error');
     const hydrateErrors: unknown[] = [];
@@ -504,7 +509,7 @@ describe('Button', () => {
         onPress={onPress}
         render={(props, state) => {
           states.push(state.isHovered, state.isPressed, state.isFocusVisible, state.isPending);
-          return <button {...mergeProps(props, { 'data-caller': 'yes' })} />;
+          return <button type="button" {...mergeProps(props, { 'data-caller': 'yes' })} />;
         }}
       >
         Bold
@@ -682,8 +687,6 @@ describe('Button', () => {
         <Button href="/share" isExternal icon={PlusGlyph} label="Share" />
       </>,
     );
-    const glyph = (name: RegExp) =>
-      screen.getByRole('link', { name }).querySelector('.ui-button__end-icon [data-glyph]');
     const reports = screen.getByRole('link', { name: 'Reports' });
     expect(reports.querySelector('.ui-button__end-icon')).toBeNull();
     const help = screen.getByRole('link', { name: 'Help (opens in a new tab)' });

@@ -280,6 +280,7 @@ export function Menu(props: MenuProps) {
  * ignores `focusableWhenDisabled`: hover and the arrow key would still open the submenu.
  */
 export function SubmenuTrigger({ children }: SubmenuTriggerProps) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SubmenuTriggerProps types children as the item and its popover, in that order
   const [item, popover] = children as [ReactElement<MenuItemProps>, ReactElement];
   return (
     <AriaSubmenuTrigger>

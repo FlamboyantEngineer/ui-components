@@ -132,3 +132,22 @@ export function VirtualMeasuredRows() {
     </div>
   );
 }
+
+/**
+ * 300 readings with no `virtualized` prop: the table virtualizes by itself and follows the page's
+ * scroll. Pinning the Name column draws every row again, since a virtualized table pins nothing.
+ */
+export function AutomaticVirtualizing() {
+  const [isPinned, setPinned] = useState(false);
+  const columns = readingColumns.map((column) =>
+    column.id === 'name' && isPinned ? { ...column, pin: 'start' as const } : column,
+  );
+  return (
+    <div data-lab="auto-virtualized">
+      <Button size="sm" variant="secondary" onPress={() => setPinned((current) => !current)}>
+        {isPinned ? 'Unpin the Name column' : 'Pin the Name column'}
+      </Button>
+      <Table aria-label="Readings, 300 rows" rows={readings.slice(0, 300)} columns={columns} />
+    </div>
+  );
+}

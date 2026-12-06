@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -30,7 +31,7 @@ function Calendar(props: Partial<CalendarViewProps>) {
 }
 
 /** Formatted ranges set thin spaces around their dash; tests read them as plain spaces. */
-const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string | null) => (text ?? '').replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const named = (text: string) => (name: string) => plain(name) === text;
 const cell = (name: string) =>
   screen.getByRole('gridcell', { name: (text) => plain(text).startsWith(name) });
@@ -39,6 +40,12 @@ const eventNames = (element: HTMLElement) =>
   [...element.querySelectorAll('.ui-calendar-view__event')].map((node) =>
     plain(node.querySelector('.ui-visually-hidden')?.textContent ?? null),
   );
+
+const at = (id: string, title: string) => ({ id, title, start: '2026-11-02' });
+
+const view = (date: string) => <Calendar date={date} onDateChange={() => {}} />;
+
+const button = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name},`) });
 
 describe('CalendarView', () => {
   it('UIC-CALENDAR-VIEW-2.1 UIC-CALENDAR-VIEW-2.2 keeps numeric and text event identities in the week view', async () => {
@@ -65,7 +72,6 @@ describe('CalendarView', () => {
     const alpha = { id: 'alpha', title: 'Alpha', start: '2026-11-02' };
     const bravo = { id: 'bravo', title: 'Bravo', start: '2026-11-02' };
     const props = { date: '2026-11-02', view, maxEvents: 5 };
-    const button = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name},`) });
 
     it('UIC-CALENDAR-VIEW-2.2 keeps its button and focus when an event is packed before it', async () => {
       const user = userEvent.setup();
@@ -108,7 +114,6 @@ describe('CalendarView', () => {
   });
 
   it('UIC-CALENDAR-VIEW-2.4 hands focus to the day when a focused event moves behind the more button', () => {
-    const at = (id: string, title: string) => ({ id, title, start: '2026-11-02' });
     const props = { date: '2026-11-02', maxEvents: 2 };
     const { rerender } = render(
       <Calendar {...props} events={[at('charlie', 'Charlie'), at('delta', 'Delta')]} />,
@@ -427,17 +432,16 @@ describe('CalendarView', () => {
   it('UIC-CALENDAR-VIEW-4.2 moves from the cell that has focus, also a day of another month', async () => {
     render(<Calendar defaultDate="2026-04-15" />);
     const user = userEvent.setup();
-    await user.click(document.querySelector('[data-date="2026-03-30"]') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('[data-date="2026-03-30"]')));
     await user.keyboard('{ArrowRight}');
     expect(document.querySelector('[data-date="2026-03-31"]')).toHaveFocus();
     expect(screen.getByRole('grid', { name: 'March 2026' })).toBeInTheDocument();
-    await user.click(document.querySelector('[data-date="2026-04-01"]') as HTMLElement);
+    await user.click(htmlElement(document.querySelector('[data-date="2026-04-01"]')));
     await user.keyboard('{ArrowLeft}');
     expect(document.querySelector('[data-date="2026-03-31"]')).toHaveFocus();
   });
 
   it('UIC-CALENDAR-VIEW-4.2 leaves focus alone after a keyboard move the owner refuses', async () => {
-    const view = (date: string) => <Calendar date={date} onDateChange={() => {}} />;
     const { rerender } = render(view('2026-03-18'));
     const user = userEvent.setup();
     act(() => cell('Wednesday, March 18, 2026').focus());

@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -30,6 +31,8 @@ function bodies(): string[] {
     .getAllByRole('article')
     .map((article) => article.querySelector('.ui-comment-thread-reply__body')?.textContent ?? '');
 }
+
+const flags = () => screen.getAllByRole('listitem').map((item) => item.getAttribute('data-reply'));
 
 describe('CommentThread', () => {
   it('UIC-COMMENT-THREAD-1.1 forwards ref to its root', () => {
@@ -98,7 +101,7 @@ describe('CommentThread', () => {
         {replies(2)}
       </CommentThread>,
     );
-    const thread = container.querySelector('.ui-comment-thread') as HTMLElement;
+    const thread = htmlElement(container.querySelector('.ui-comment-thread'));
     await userEvent.click(screen.getByRole('button', { name: 'Resolve' }));
     expect(onResolvedChange).toHaveBeenLastCalledWith(true);
     expect(thread).toHaveAttribute('data-resolved', 'true');
@@ -125,7 +128,7 @@ describe('CommentThread', () => {
     const { container } = render(
       <CommentThread onResolvedChange={onResolvedChange}>{replies(1)}</CommentThread>,
     );
-    const thread = container.querySelector('.ui-comment-thread') as HTMLElement;
+    const thread = htmlElement(container.querySelector('.ui-comment-thread'));
     const resolve = screen.getByRole('button', { name: 'Resolve' });
     await user.click(resolve);
     expect(resolve).toHaveAttribute('data-pending', 'true');
@@ -290,8 +293,6 @@ describe('CommentThread', () => {
       </CommentThread>,
     );
     expect(root).toHaveAttribute('data-indent-replies', 'true');
-    const flags = () =>
-      screen.getAllByRole('listitem').map((item) => item.getAttribute('data-reply'));
     expect(flags()).toEqual([null, 'true', 'true']);
     await user.click(screen.getByRole('button', { name: 'Show 2 more replies' }));
     expect(flags()).toEqual([null, 'true', 'true', 'true']);

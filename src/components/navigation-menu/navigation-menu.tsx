@@ -48,7 +48,7 @@ function toPanelSize(size: { width: number; height: number } | null): CSSPropert
   return {
     ...measuredProperty('navigation-menu-panel-width', size.width),
     ...measuredProperty('navigation-menu-panel-height', size.height),
-  } as CSSProperties;
+  };
 }
 
 interface MenuStateOptions {
@@ -161,7 +161,7 @@ export function NavigationMenu({
   // a panel's text) leaves it open, and a press outside closes it on its own.
   const closeOnFocusLeave = (event: FocusEvent<HTMLElement>) => {
     const next = event.relatedTarget;
-    if (isOpen && next !== null && !event.currentTarget.contains(next as Node)) {
+    if (isOpen && next !== null && !event.currentTarget.contains(next)) {
       state.setOpen(null, 'press');
     }
   };

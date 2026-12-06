@@ -10,6 +10,25 @@ const box = (bar: { x: number; y: number; width: number; height: number }) => [
   bar.height,
 ];
 
+const large = (
+  series: Array<{ id: number; values: number[] }>,
+  options: Partial<BarGeometryInput> = {},
+) =>
+  resolveBarGeometry({
+    categories: ['A', 'B'],
+    series: series.map(({ id, values }) => ({ series: id, id, values })),
+    layout: 'stacked',
+    orientation: 'vertical',
+    width: 220,
+    height: 120,
+    margin,
+    locale: 'en-US',
+    ...options,
+  });
+
+const isFiniteBox = (bar: { x: number; y: number; width: number; height: number }) =>
+  box(bar).every(Number.isFinite);
+
 describe('resolveBarGeometry', () => {
   it('UIC-CHART-5.1 UIC-CHART-5.2 splits each band between grouped series from zero', () => {
     const input: BarGeometryInput = {
@@ -77,24 +96,6 @@ describe('resolveBarGeometry', () => {
     expect(geometry.values.ticks().at(-1)?.label).toBe('100%');
   });
 
-  const large = (
-    series: Array<{ id: number; values: number[] }>,
-    options: Partial<BarGeometryInput> = {},
-  ) =>
-    resolveBarGeometry({
-      categories: ['A', 'B'],
-      series: series.map(({ id, values }) => ({ series: id, id, values })),
-      layout: 'stacked',
-      orientation: 'vertical',
-      width: 220,
-      height: 120,
-      margin,
-      locale: 'en-US',
-      ...options,
-    });
-  const isFiniteBox = (bar: { x: number; y: number; width: number; height: number }) =>
-    box(bar).every(Number.isFinite);
-
   it('UIC-CHART-5.1 stacks values whose total passes the largest number in proportion', () => {
     const geometry = large([
       { id: 0, values: [1e308, 1e308] },
@@ -128,6 +129,21 @@ describe('resolveBarGeometry', () => {
     expect(down?.width).toBeCloseTo(up?.width ?? 0, 1);
     // Tiny values beside huge ones draw no length but stay finite.
     expect(geometry.bars.slice(3).every((bar) => bar.width === 0)).toBe(true);
+  });
+
+  it('UIC-CHART-5.1 leaves out ticks past the largest number, so none repeats', () => {
+    const geometry = large(
+      [
+        { id: 0, values: [Number.MAX_VALUE, -Number.MAX_VALUE] },
+        { id: 1, values: [Number.MAX_VALUE, -1] },
+      ],
+      { height: 240 },
+    );
+    const values = geometry.values.ticks().map((tick) => tick.value);
+    expect(values.length).toBeGreaterThan(1);
+    expect(values.every(Number.isFinite)).toBe(true);
+    expect(new Set(values).size).toBe(values.length);
+    expect(geometry.values.ticks().some((tick) => tick.label.includes('∞'))).toBe(false);
   });
 
   it('UIC-CHART-5.1 keeps grouped huge values and ordinary stacks exact', () => {

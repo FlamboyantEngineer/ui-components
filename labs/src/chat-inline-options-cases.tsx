@@ -65,6 +65,7 @@ function replyAfter(count: number): ChatMessageData {
 
 /** A place a custom part draws, reporting each render it commits. */
 function SavedPlace({ name, onDraw }: { name: string; onDraw: () => void }) {
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- reports every commit, which is what the lab shows.
   useEffect(() => {
     onDraw();
   });

@@ -46,7 +46,7 @@ interface Match {
 }
 
 function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 /** The matches of `query` in `text`, with case and whole words as the options say. */
@@ -104,8 +104,8 @@ function markMatches(
   const parts: ReactNode[] = [];
   let offset = 0;
   matches.forEach((match, index) => {
-    parts.push(text.slice(offset, match.start));
     parts.push(
+      text.slice(offset, match.start),
       <mark
         key={match.start}
         data-lab-current={index === current || undefined}

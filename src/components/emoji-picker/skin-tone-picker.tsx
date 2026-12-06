@@ -3,7 +3,8 @@
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { Radio, RadioGroup } from '../../primitives/index.js';
-import { type SkinTone, skinTones, withSkinTone } from './emoji-catalog.js';
+import { isOneOf } from '../../utils/is-one-of.js';
+import { skinTones, withSkinTone } from './emoji-catalog.js';
 import { useEmojiPickerContext } from './emoji-picker-context.js';
 import { emojiPickerHooks as hooks } from './emoji-picker-hooks.js';
 
@@ -21,7 +22,9 @@ export function EmojiPickerSkinTones({ className, ...rest }: EmojiPickerSkinTone
       aria-label={strings.skinTone}
       orientation="horizontal"
       value={tone}
-      onChange={(value) => setTone(value as SkinTone)}
+      onChange={(value) => {
+        if (isOneOf(skinTones, value)) setTone(value);
+      }}
     >
       {skinTones.map((item) => (
         <Radio

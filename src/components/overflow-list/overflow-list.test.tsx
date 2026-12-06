@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { resizeEntry } from '../../../test/observers.js';
 import { stubTextLayout } from '../../../test/overflow-fixtures.js';
 import { mergeProps } from '../../utils/merge-props.js';
 import { resolveOverflowCount } from '../../utils/overflow-measure.js';
@@ -9,7 +10,7 @@ import { OverflowList } from './overflow-list.js';
 
 const fruit = ['Apple', 'Banana', 'Cherry', 'Fig'];
 
-class FakeObserver {
+class FakeObserver implements ResizeObserver {
   static instances: FakeObserver[] = [];
   constructor(readonly callback: ResizeObserverCallback) {
     FakeObserver.instances.push(this);
@@ -18,7 +19,7 @@ class FakeObserver {
   unobserve(): void {}
   disconnect(): void {}
   report(target: Element): void {
-    this.callback([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+    this.callback([resizeEntry(target)], this);
   }
 }
 
@@ -167,6 +168,7 @@ describe('OverflowList', () => {
       }, [name]);
       return <span>{name}</span>;
     }
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Counted, which records this test's mounts (a JSX use the rule does not count)
     function Rebuilt({ tick }: { tick: number }) {
       // A new object for each item on every render, as when the host builds them inline.
       const items = fruit.map((name) => ({ name, tick }));

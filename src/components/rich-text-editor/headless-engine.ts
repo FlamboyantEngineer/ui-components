@@ -161,8 +161,10 @@ function createView(engine: () => Engine): EditorView {
     focus: () => undefined,
     endOfTextblock: (direction: HeadlessDirection, state?: EditorState) =>
       isAtTextblockEnd(state ?? engine().state, direction),
-    someProp: (name: string, select?: (value: never) => unknown) =>
-      findProp({ props: engine().props, plugins: engine().state.plugins }, name, select),
+    someProp: <P extends keyof EditorProps, T>(
+      name: P,
+      select?: (value: NonNullable<EditorProps[P]>) => T,
+    ) => findProp({ props: engine().props, plugins: engine().state.plugins }, name, select),
     updateState: (state: EditorState) => commit(engine(), state, false),
     setProps: ({ state, ...props }: Partial<DirectEditorProps>) => {
       engine().props = { ...engine().props, ...props };
@@ -175,11 +177,13 @@ function createView(engine: () => Engine): EditorView {
     destroy: () => destroy(engine()),
   };
   headlessViews.add(view);
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- the headless view implements every member the engine reads, and throws for the rest
   return view as unknown as EditorView;
 }
 
 /** Whether a plugin is the `reactKeys` plugin of a rendered view. */
 export function isReactKeysPlugin(plugin: Plugin): boolean {
+  // oxlint-disable-next-line quality/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- plugins carry a string key at runtime, which the engine's types keep private
   return (plugin as unknown as { key: string }).key.startsWith(reactKeysKey);
 }
 
@@ -193,6 +197,7 @@ export function withoutReactKeys(state: EditorState): EditorState {
 }
 
 /** Whether a view is a headless engine's, which renders no document. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any thrown value may be asked about; only the marked ones match.
 export function isRichTextHeadlessView(view: unknown): boolean {
   return typeof view === 'object' && view !== null && headlessViews.has(view);
 }
@@ -204,8 +209,10 @@ export function isRichTextHeadlessView(view: unknown): boolean {
  * dispatch body returns. Members that need a rendered document, such as `coordsAtPos`, throw.
  */
 export function createRichTextHeadlessEngine(options: RichTextEngineOptions): RichTextEngineHandle {
-  let settleDestroyed = () => undefined as void;
-  const destroyed = new Promise<void>((resolve) => (settleDestroyed = resolve));
+  let settleDestroyed!: () => void;
+  const destroyed = new Promise<void>((resolve) => {
+    settleDestroyed = resolve;
+  });
   const engine: Engine = {
     options,
     view: createView(() => engine),

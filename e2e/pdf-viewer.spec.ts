@@ -45,7 +45,9 @@ function countScrollPageReads(document: Locator) {
         };
       }
       scroller.scrollTop += 32;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      });
       return reads;
     } finally {
       for (const page of pages) Reflect.deleteProperty(page, 'getBoundingClientRect');
@@ -522,13 +524,13 @@ test.describe('PDF Viewer lab', () => {
     page,
     lab,
   }) => {
-    const request = page.waitForRequest(
-      (sent) =>
-        sent.url().endsWith('seasonal-report.pdf') &&
-        sent.headers()['x-lab-sample'] === 'seasonal-report',
-    );
+    // Other demos on the lab load the same document without the caller headers.
+    const samples: (string | undefined)[] = [];
+    page.on('request', (sent) => {
+      if (sent.url().endsWith('seasonal-report.pdf')) samples.push(sent.headers()['x-lab-sample']);
+    });
     await openReader(page, lab);
-    await request;
+    await expect.poll(() => samples).toContain('seasonal-report');
   });
 
   test('UIC-PDF-VIEWER-1.6 asks for the password of a protected document', async ({
@@ -765,9 +767,13 @@ test.describe('PDF Viewer lab', () => {
       const press = (name: string) =>
         [...root.querySelectorAll('button')].find((button) => button.textContent === name)?.click();
       press('Go to varieties');
-      await new Promise((resolve) => setTimeout(resolve));
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
       press('Back to the first page');
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 500);
+      });
     });
     await expect(field).toHaveValue('1');
 
@@ -833,6 +839,7 @@ test.describe('PDF Viewer lab', () => {
       Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
         configurable: true,
         get(this: HTMLIFrameElement) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the original getter of this property, called on its own kind of object, returns its documented type
           const frameWindow = descriptor?.get?.call(this) as Window | null;
           if (frameWindow) {
             frameWindow.print = () => {
@@ -1057,7 +1064,7 @@ test.describe('PDF Viewer lab', () => {
       long
         .locator('.ui-pdf-viewer__page canvas')
         .evaluateAll(
-          (canvases) => canvases.filter((canvas) => (canvas as HTMLCanvasElement).width > 0).length,
+          (canvases: HTMLCanvasElement[]) => canvases.filter((canvas) => canvas.width > 0).length,
         );
     expect(await drawnPages()).toBeLessThan(10);
     const top = long.locator('[data-lab-output="Top of long report"]');

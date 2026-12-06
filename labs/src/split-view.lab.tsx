@@ -405,20 +405,18 @@ mountLab(
       description="The window-splitter key rules, for a host that draws its own separator."
     >
       <LabHelperCalls
-        calls={[
-          ...(['ArrowRight', 'Shift+ArrowRight', 'End'] as const).map(
-            (press) =>
-              [
-                `resolveResizeKeyboardValue({ key: '${press.replace('Shift+', '')}', shiftKey: ${String(press.startsWith('Shift+'))} }, input)`,
-                String(
-                  resolveResizeKeyboardValue(
-                    { key: press.replace('Shift+', ''), shiftKey: press.startsWith('Shift+') },
-                    { orientation: 'vertical', value: 50, minValue: 20, maxValue: 80, extent: 100 },
-                  ),
+        calls={(['ArrowRight', 'Shift+ArrowRight', 'End'] as const).map(
+          (press) =>
+            [
+              `resolveResizeKeyboardValue({ key: '${press.replace('Shift+', '')}', shiftKey: ${String(press.startsWith('Shift+'))} }, input)`,
+              String(
+                resolveResizeKeyboardValue(
+                  { key: press.replace('Shift+', ''), shiftKey: press.startsWith('Shift+') },
+                  { orientation: 'vertical', value: 50, minValue: 20, maxValue: 80, extent: 100 },
                 ),
-              ] as const,
-          ),
-        ]}
+              ),
+            ] as const,
+        )}
       />
     </LabSection>
     <LabSection

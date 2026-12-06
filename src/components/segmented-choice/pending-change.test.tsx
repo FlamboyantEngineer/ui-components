@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { type Deferred, deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { FilterGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -19,17 +20,6 @@ beforeAll(() => {
     Element.prototype.getAnimations = () => [];
   }
 });
-
-/** A promise and the functions that settle it. */
-function deferred() {
-  let resolve!: () => void;
-  let reject!: (reason: Error) => void;
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 const radio = (name: string) => screen.getByRole('radio', { name });
 
@@ -130,7 +120,7 @@ describe('SegmentedChoice asynchronous change', () => {
 
   it('UIC-SEGMENTED-CHOICE-2.6 shows a controlled pick until the caller settles it', async () => {
     const user = userEvent.setup();
-    const pending: Array<ReturnType<typeof deferred>> = [];
+    const pending: Deferred[] = [];
     function Saved() {
       const [value, setValue] = useState<string | null>('open');
       return (

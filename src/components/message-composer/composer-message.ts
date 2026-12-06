@@ -63,28 +63,53 @@ export const tokenTriggers: Readonly<Record<MessageComposerTokenKind, string>> =
 
 const tokenKinds: ReadonlySet<unknown> = new Set(Object.keys(tokenTriggers));
 
+/** Whether a value names a kind of pill. */
+export function isTokenKind(value: unknown): value is MessageComposerTokenKind {
+  return tokenKinds.has(value);
+}
+
 export const emptyMessage: MessageComposerMessage = { text: '', tokens: [] };
 
-function isToken(value: unknown): value is MessageComposerToken {
-  const token = value as Partial<MessageComposerToken> | null;
+/** Whether `value` has a token's required fields. */
+function hasTokenFields(
+  value: unknown,
+): value is Pick<MessageComposerToken, 'start' | 'end' | 'kind' | 'id' | 'label'> {
   return (
-    typeof token?.start === 'number' &&
-    typeof token.end === 'number' &&
-    tokenKinds.has(token.kind) &&
-    typeof token.id === 'string' &&
-    typeof token.label === 'string' &&
-    (token.recordType === undefined || typeof token.recordType === 'string') &&
-    (token.trigger === undefined || typeof token.trigger === 'string')
+    typeof value === 'object' &&
+    value !== null &&
+    'start' in value &&
+    typeof value.start === 'number' &&
+    'end' in value &&
+    typeof value.end === 'number' &&
+    'kind' in value &&
+    isTokenKind(value.kind) &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'label' in value &&
+    typeof value.label === 'string'
+  );
+}
+
+function isToken(value: unknown): value is MessageComposerToken {
+  return (
+    hasTokenFields(value) &&
+    (!('recordType' in value) ||
+      value.recordType === undefined ||
+      typeof value.recordType === 'string') &&
+    (!('trigger' in value) || value.trigger === undefined || typeof value.trigger === 'string')
   );
 }
 
 /** Whether a value read back from storage is a message. */
 function isMessage(value: unknown): value is MessageComposerMessage {
-  const message = value as Partial<MessageComposerMessage> | null;
   return (
-    typeof message?.text === 'string' &&
-    Array.isArray(message.tokens) &&
-    message.tokens.every(isToken)
+    typeof value === 'object' &&
+    value !== null &&
+    'text' in value &&
+    typeof value.text === 'string' &&
+    'tokens' in value &&
+    Array.isArray(value.tokens) &&
+    value.tokens.every(isToken)
   );
 }
 

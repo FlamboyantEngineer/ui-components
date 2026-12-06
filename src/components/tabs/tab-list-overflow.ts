@@ -84,6 +84,7 @@ export function useCenterSelectedTab(
   // Tabs mount after the collection is built, so this checks every commit. Centering waits a frame:
   // the first press into the list moves focus there, and React Aria then restores the list's
   // previous scroll position.
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- tabs mount after the collection is built, so every commit checks the selected tab.
   useEffect(() => {
     latestKey.current = selectedKey;
     if (selectedKey === null || centeredKey.current === selectedKey || frame.current !== null)

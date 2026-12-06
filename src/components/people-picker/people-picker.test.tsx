@@ -3,6 +3,7 @@ import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   PeoplePicker,
   type PeoplePickerLoader,
@@ -45,6 +46,47 @@ async function setText(user: UserEvent, text: string) {
   await user.clear(input());
   if (text) await user.paste(text);
 }
+
+function renderWith(
+  sources: Pick<PeoplePickerProps, 'currentUser' | 'knownPeople' | 'recent'>,
+  result: PeoplePickerPerson,
+) {
+  const onChange = vi.fn();
+  const view = render(
+    <PeoplePicker
+      label="Owner"
+      {...sources}
+      loadItems={async () => [result]}
+      searchDelay={0}
+      onChange={onChange}
+    />,
+  );
+  return { ...view, onChange };
+}
+
+async function searchAlexThenBlair(user: UserEvent) {
+  await user.click(input());
+  await setText(user, 'alex');
+  await screen.findByRole('option', { name: /Alex Lund/ });
+  await setText(user, 'blair');
+  await screen.findByRole('option', { name: /Blair Ito/ });
+  expect(screen.queryByRole('option', { name: /Alex Lund/ })).not.toBeInTheDocument();
+}
+
+const chips = () => screen.getByRole('grid', { name: 'Owner selected values' });
+
+const loadItems = async () => [{ id: 'a', name: 'New Alex' }];
+
+const picker = (people: PeoplePickerPerson[]) => (
+  <PeoplePicker
+    label="Owner"
+    selectionMode="multiple"
+    knownPeople={people}
+    loadItems={loadItems}
+    value={['a', 'b']}
+    searchDelay={0}
+  />
+);
 
 describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-1.1 UIC-PEOPLE-PICKER-3.4 renders a combobox field with the caller hooks', () => {
@@ -198,7 +240,7 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.2 UIC-PEOPLE-PICKER-3.3 UIC-PEOPLE-PICKER-3.5 lists each id once across repeated idle records', async () => {
     const user = userEvent.setup();
-    const current = { id: NaN, name: 'Morgan' };
+    const current = { id: Number.NaN, name: 'Morgan' };
     const known = { id: 1, name: 'Noor' };
     const recent = { id: '1', name: 'Sal' };
     render(
@@ -224,7 +266,7 @@ describe('PeoplePicker', () => {
       <PeoplePicker
         label="Owner"
         currentUser={me}
-        recent={[directory[1] as PeoplePickerPerson, me]}
+        recent={[requireDefined(directory[1]), me]}
         loadItems={loadItems}
         searchDelay={0}
         onChange={onChange}
@@ -251,8 +293,8 @@ describe('PeoplePicker', () => {
   it('UIC-PEOPLE-PICKER-3.5 names known people of a saved value and lists them before a search', async () => {
     const user = userEvent.setup();
     const loadItems = vi.fn<PeoplePickerLoader>(async (query) => findPeople(query));
-    const ada = directory[0] as PeoplePickerPerson;
-    const ben = directory[1] as PeoplePickerPerson;
+    const ada = requireDefined(directory[0]);
+    const ben = requireDefined(directory[1]);
     render(
       <PeoplePicker
         label="Reviewers"
@@ -275,7 +317,7 @@ describe('PeoplePicker', () => {
 
   it('UIC-PEOPLE-PICKER-3.1 keeps a searched person known after later results leave them out', async () => {
     const user = userEvent.setup();
-    let release: (people: PeoplePickerPerson[]) => void = () => {};
+    let release!: (people: PeoplePickerPerson[]) => void;
     const loadItems = vi.fn<PeoplePickerLoader>((query) =>
       query === 'ad'
         ? Promise.resolve(findPeople(query))
@@ -312,23 +354,6 @@ describe('PeoplePicker', () => {
       isDisabled: true,
       disabledReason: 'Access revoked',
     };
-
-    function renderWith(
-      sources: Pick<PeoplePickerProps, 'currentUser' | 'knownPeople' | 'recent'>,
-      result: PeoplePickerPerson,
-    ) {
-      const onChange = vi.fn();
-      const view = render(
-        <PeoplePicker
-          label="Owner"
-          {...sources}
-          loadItems={async () => [result]}
-          searchDelay={0}
-          onChange={onChange}
-        />,
-      );
-      return { ...view, onChange };
-    }
 
     it.each([
       ['knownPeople', { knownPeople: [oldCopy] }],
@@ -373,19 +398,7 @@ describe('PeoplePicker', () => {
 
     it('UIC-PEOPLE-PICKER-3.6 keeps a searched copy over the caller copy given later', async () => {
       const user = userEvent.setup();
-      const loadItems = async () => [{ id: 'a', name: 'New Alex' }];
-      const picker = (people: PeoplePickerPerson[]) => (
-        <PeoplePicker
-          label="Owner"
-          selectionMode="multiple"
-          knownPeople={people}
-          loadItems={loadItems}
-          value={['a', 'b']}
-          searchDelay={0}
-        />
-      );
       const { rerender } = render(picker([oldCopy, { id: 'b', name: 'Blair Ito' }]));
-      const chips = () => screen.getByRole('grid', { name: 'Owner selected values' });
       expect(within(chips()).getByRole('row', { name: 'Old Alex' })).toBeInTheDocument();
       await user.click(input());
       await setText(user, 'new');
@@ -426,15 +439,6 @@ describe('PeoplePicker', () => {
           searchDelay={0}
         />
       );
-    }
-
-    async function searchAlexThenBlair(user: UserEvent) {
-      await user.click(input());
-      await setText(user, 'alex');
-      await screen.findByRole('option', { name: /Alex Lund/ });
-      await setText(user, 'blair');
-      await screen.findByRole('option', { name: /Blair Ito/ });
-      expect(screen.queryByRole('option', { name: /Alex Lund/ })).not.toBeInTheDocument();
     }
 
     it('UIC-PEOPLE-PICKER-3.1 names a controlled single value found by an earlier search', async () => {

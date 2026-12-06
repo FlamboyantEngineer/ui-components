@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../test/canvas.js';
 import { useWidestTextWidth } from './use-widest-text-width.js';
 
 function Probe({ texts, fontKey }: { texts: readonly string[]; fontKey?: string }) {
@@ -44,12 +45,7 @@ function stubCanvas() {
       fonts.push(value);
     },
   };
-  vi.stubGlobal(
-    'OffscreenCanvas',
-    vi.fn(function () {
-      return { getContext: () => context };
-    }),
-  );
+  stubOffscreenCanvas(context);
   return { measureText, fonts };
 }
 
@@ -82,7 +78,7 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 measures again once the fonts load', async () => {
     const { measureText } = stubCanvas();
-    let loaded: () => void = () => {};
+    let loaded!: () => void;
     const ready = new Promise<void>((resolve) => {
       loaded = resolve;
     });
@@ -112,7 +108,7 @@ describe('useWidestTextWidth', () => {
 
   it('UIC-MEASUREMENT-3.1 ignores font readiness after unmount', async () => {
     const { measureText } = stubCanvas();
-    let loaded = () => {};
+    let loaded!: () => void;
     const ready = new Promise<void>((resolve) => {
       loaded = resolve;
     });
@@ -192,12 +188,7 @@ describe('useWidestTextWidth', () => {
         },
       },
     );
-    vi.stubGlobal(
-      'OffscreenCanvas',
-      vi.fn(function () {
-        return { getContext: () => context };
-      }),
-    );
+    stubOffscreenCanvas(context);
     render(createElement(StyledProbe, { texts: ['fig tree', 'plum'] }));
     await waitFor(() => expect(probe()).toHaveTextContent('52'));
     expect(measured).toContain('FIG TREE');

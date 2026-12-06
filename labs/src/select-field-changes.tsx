@@ -6,7 +6,7 @@ import {
 } from '../../src/components/select-field/select-field.js';
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import type { ControlSize, Key } from '../../src/core/props.js';
-import { StateMatrix } from './chrome/index.js';
+import { namesOf, StateMatrix } from './chrome/index.js';
 
 const produce: SelectFieldOption[] = [
   { id: 'apple', label: 'Apple', icon: PlusGlyph },
@@ -28,7 +28,7 @@ const edits = {
 
 type EditName = keyof typeof edits;
 
-const editNames = Object.keys(edits) as EditName[];
+const editNames = namesOf(edits);
 
 const changeLayouts: readonly FieldChangeLayout[] = ['inline', 'stacked', 'hidden'];
 
@@ -39,6 +39,11 @@ interface ChangeSampleProps {
   size?: ControlSize;
   isInvalid?: boolean;
 }
+
+const listOf = (value: Key | readonly Key[] | null): Key[] =>
+  value === null ? [] : typeof value === 'object' ? [...value] : [value];
+const singleOf = (value: Key | readonly Key[] | null): Key | null =>
+  value === null || typeof value !== 'object' ? value : (value[0] ?? null);
 
 /** A select that starts dirty with `edit`: Save commits the current value, Reset puts the saved one back. */
 function ChangeSample({ edit, changeLayout, labelLayout, size, isInvalid }: ChangeSampleProps) {
@@ -61,16 +66,16 @@ function ChangeSample({ edit, changeLayout, labelLayout, size, isInvalid }: Chan
     <SelectField
       {...shared}
       selectionMode="multiple"
-      value={value as Key[]}
+      value={listOf(value)}
       onChange={setValue}
-      committedValue={start.committed as unknown as Key[]}
+      committedValue={listOf(start.committed)}
     />
   ) : (
     <SelectField
       {...shared}
-      value={value as Key | null}
+      value={singleOf(value)}
       onChange={setValue}
-      committedValue={start.committed as Key | null}
+      committedValue={singleOf(start.committed)}
     />
   );
 }

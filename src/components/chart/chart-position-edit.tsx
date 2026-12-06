@@ -14,10 +14,11 @@ interface PositionFormat {
 /** Bare numbers are in source units. An optional suffix must match a host-supplied unit exactly. */
 function parsePosition(text: string, units: PositionFormat['units']) {
   const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)\s*(.*)$/i.exec(text.trim());
-  if (!match) return NaN;
+  if (!match) return Number.NaN;
   const suffix = match[2] ?? '';
-  const scale = suffix && units && Object.hasOwn(units, suffix) ? units[suffix] : suffix ? NaN : 1;
-  return Number(match[1]) * (scale ?? NaN);
+  const scale =
+    suffix && units && Object.hasOwn(units, suffix) ? units[suffix] : suffix ? Number.NaN : 1;
+  return Number(match[1]) * (scale ?? Number.NaN);
 }
 
 export function ChartPositionEdit({

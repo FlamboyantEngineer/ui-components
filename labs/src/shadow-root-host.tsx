@@ -32,7 +32,8 @@ export function ShadowRootApp({ demo, children }: { demo: string; children: Reac
     if (!host) return undefined;
     enableShadowRoots();
     const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-    const container = shadow.appendChild(document.createElement('div'));
+    const container = document.createElement('div');
+    shadow.append(container);
     const app = createRoot(container);
     appRef.current = app;
     return () => {

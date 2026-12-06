@@ -80,14 +80,20 @@ export function useMatrixWindow(options: MatrixWindowOptions): MatrixWindow {
   const resolveSpans = (offsets: { top: number; left: number }) => ({
     rows: virtualized
       ? resolveMatrixSpan({
-          ...{ offset: offsets.top, extent: bodyHeight },
-          ...{ size: rowHeight, count: rowCount, overscan },
+          offset: offsets.top,
+          extent: bodyHeight,
+          size: rowHeight,
+          count: rowCount,
+          overscan,
         })
       : { start: 0, end: rowCount },
     columns: virtualized
       ? resolveMatrixSpan({
-          ...{ offset: offsets.left, extent: view.width - cornerWidth },
-          ...{ size: columnWidth, count: columnCount, overscan },
+          offset: offsets.left,
+          extent: view.width - cornerWidth,
+          size: columnWidth,
+          count: columnCount,
+          overscan,
         })
       : { start: 0, end: columnCount },
   });

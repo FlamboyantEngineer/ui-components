@@ -4,6 +4,7 @@ import { render, renderHook, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
@@ -38,12 +39,12 @@ const article = [
 describe('Markdown', () => {
   it('UIC-MARKDOWN-2.1 renders each node as its HTML element', () => {
     const { container } = render(<Markdown source={article} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     expect(screen.getByRole('heading', { level: 1, name: 'Orchard guide' })).not.toHaveAttribute(
       'id',
     );
-    const paragraph = root.querySelector('p') as HTMLElement;
+    const paragraph = htmlElement(root.querySelector('p'));
     expect(paragraph.querySelector('em')).toHaveTextContent('ripe');
     expect(paragraph.querySelector('strong')).toHaveTextContent('gently');
     expect(paragraph.querySelector('del')).toHaveTextContent('quickly');
@@ -245,7 +246,7 @@ describe('Markdown', () => {
     const { container, rerender } = render(
       <Markdown source={'Pack **light** and *warm layers, see [the gu'} isStreaming />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-streaming', 'true');
     expect(root.querySelector('em')).toHaveTextContent('warm layers, see the gu');
     expect(root).not.toHaveTextContent(/[*[]/);

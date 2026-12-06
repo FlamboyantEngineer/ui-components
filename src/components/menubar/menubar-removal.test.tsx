@@ -4,20 +4,23 @@ import { describe, expect, it } from 'vitest';
 import type { MenuEntry } from '../menu/menu.js';
 import { Menubar, MenubarMenu } from './menubar.js';
 
-const menus: Record<string, MenuEntry[]> = {
-  File: [
-    { id: 'new', label: 'New' },
-    { id: 'open', label: 'Open recent', items: [{ id: 'report', label: 'Report.pdf' }] },
+const menus = new Map<string, MenuEntry[]>([
+  [
+    'File',
+    [
+      { id: 'new', label: 'New' },
+      { id: 'open', label: 'Open recent', items: [{ id: 'report', label: 'Report.pdf' }] },
+    ],
   ],
-  Edit: [{ id: 'undo', label: 'Undo' }],
-  View: [{ id: 'ruler', label: 'Ruler' }],
-};
+  ['Edit', [{ id: 'undo', label: 'Undo' }]],
+  ['View', [{ id: 'ruler', label: 'Ruler' }]],
+]);
 
 function bar(labels: string[]) {
   return (
     <Menubar aria-label="Editor">
       {labels.map((label) => (
-        <MenubarMenu key={label} label={label} items={menus[label]} />
+        <MenubarMenu key={label} label={label} items={menus.get(label)} />
       ))}
     </Menubar>
   );

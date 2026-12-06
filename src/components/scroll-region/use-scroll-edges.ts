@@ -30,6 +30,8 @@ interface ScrollEdgesOptions {
 
 const noEdges: ScrollEdges = { yStart: 0, yEnd: 0, xStart: 0, xEnd: 0 };
 
+const edgeDistance = (value: number) => Math.max(0, Math.round(value));
+
 /** The distances from the viewport's edges to the content's, in whole pixels. */
 export function readScrollEdges(element: HTMLElement): ScrollEdges {
   const rtl = element.ownerDocument.defaultView?.getComputedStyle(element).direction === 'rtl';
@@ -37,12 +39,11 @@ export function readScrollEdges(element: HTMLElement): ScrollEdges {
   // Right-to-left positions run from 0 down to the negative range; measure from the left.
   const fromLeft = rtl ? rangeX + element.scrollLeft : element.scrollLeft;
   const toRight = rangeX - fromLeft;
-  const distance = (value: number) => Math.max(0, Math.round(value));
   return {
-    yStart: distance(element.scrollTop),
-    yEnd: distance(element.scrollHeight - element.clientHeight - element.scrollTop),
-    xStart: distance(rtl ? toRight : fromLeft),
-    xEnd: distance(rtl ? fromLeft : toRight),
+    yStart: edgeDistance(element.scrollTop),
+    yEnd: edgeDistance(element.scrollHeight - element.clientHeight - element.scrollTop),
+    xStart: edgeDistance(rtl ? toRight : fromLeft),
+    xEnd: edgeDistance(rtl ? fromLeft : toRight),
   };
 }
 
@@ -74,7 +75,7 @@ export function useScrollEdges(
   viewportRef: RefObject<HTMLDivElement | null>,
   observer: SharedViewportObserver,
   { enabled, stickToBottom, onTopReached, onBottomReached }: ScrollEdgesOptions,
-): { edges: ScrollEdges; onScroll: () => void } {
+) {
   const [edges, setEdges] = useState(noEdges);
   const previous = useRef(noEdges);
   const isPinned = useRef(true);

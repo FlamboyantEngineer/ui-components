@@ -74,7 +74,7 @@ describe('MessageComposer', () => {
   it('UIC-MESSAGE-COMPOSER-1.2 leaves Shift+Enter to the draft and keeps send from its host', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    const onHostEnter = vi.fn();
+    const onHostEnter = vi.fn<(shiftKey: boolean) => void>();
     render(
       <div onKeyDown={(event) => event.key === 'Enter' && onHostEnter(event.shiftKey)}>
         <MessageComposer completions={people} onSubmit={onSubmit} />
@@ -443,7 +443,7 @@ describe('MessageComposer', () => {
     const { container } = render(
       <MessageComposer
         attachments={<span>Report.pdf</span>}
-        startControls={<button>Tone</button>}
+        startControls={<button type="button">Tone</button>}
       />,
     );
     const attachments = container.querySelector('.ui-message-composer__attachments');

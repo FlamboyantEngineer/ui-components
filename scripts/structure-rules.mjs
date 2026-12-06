@@ -53,7 +53,7 @@ function checkComponentHooks(root, name, problems) {
   if (!existsSync(spec)) return;
   const index = join(root, 'src', 'components', name, 'index.ts');
   const roots = specRoots(spec);
-  const pascal = name.replace(/(^|-)([a-z0-9])/g, (_, _dash, letter) => letter.toUpperCase());
+  const pascal = name.replaceAll(/(^|-)([a-z0-9])/g, (_, _dash, letter) => letter.toUpperCase());
   const exportsNamesake =
     existsSync(index) && new RegExp(`\\b${pascal}\\b`).test(readFileSync(index, 'utf8'));
   if (exportsNamesake && roots.length > 0 && !roots.includes(`ui-${name}`)) {

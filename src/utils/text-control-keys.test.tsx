@@ -29,7 +29,7 @@ function noteFor(item: Fruit): ReactNode {
   ) : null;
 }
 
-const surfaces: Record<string, () => ReactNode> = {
+const surfaces = {
   ListView: () => (
     <ListView aria-label="Fruit" items={fruit}>
       {(item) => <ListViewItem id={item.id} title={item.name} trailing={noteFor(item)} />}
@@ -66,11 +66,11 @@ const surfaces: Record<string, () => ReactNode> = {
 };
 
 describe('text controls inside collections', () => {
-  it.each(Object.keys(surfaces))(
+  it.each(Object.entries(surfaces))(
     'UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.2 UIC-CARD-5.1 UIC-TREE-3.6 UIC-TABLE-3.4 leaves the caret keys and characters to a text field in a %s item',
-    async (name) => {
+    async (_name, surface) => {
       const user = userEvent.setup();
-      render(<>{surfaces[name]?.()}</>);
+      render(<>{surface()}</>);
       const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note for Apple' });
       await user.click(field);
       await user.keyboard('{End}{ArrowLeft}');
@@ -158,7 +158,9 @@ describe('text controls inside collections', () => {
       render(
         <div onKeyDown={enclosing}>
           <div {...keepTextControlKeys({ onKeyDown: collection, onKeyDownCapture: collection })}>
-            <button aria-haspopup="listbox">Pick fruit</button>
+            <button type="button" aria-haspopup="listbox">
+              Pick fruit
+            </button>
           </div>
         </div>,
       );

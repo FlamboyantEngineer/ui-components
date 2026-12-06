@@ -3,18 +3,23 @@ import {
   NumberField,
   type NumberFieldRadix,
 } from '../../src/components/number-field/number-field.js';
-import { StateMatrix } from './chrome/index.js';
+import { namesOf, StateMatrix } from './chrome/index.js';
+
+const radices = { '10': 10, '2': 2, '8': 8, '16': 16 } as const satisfies Record<
+  string,
+  NumberFieldRadix
+>;
 
 export function Radices() {
   const [value, setValue] = useState<number | null>(42);
   return (
     <>
       <StateMatrix
-        axes={{ radix: ['10', '2', '8', '16'] as const, unit: ['none', 'bytes'] as const }}
+        axes={{ radix: namesOf(radices), unit: ['none', 'bytes'] as const }}
         render={({ radix, unit }) => (
           <NumberField
             label={`${radix === '10' ? 'Decimal' : radix === '2' ? 'Binary' : radix === '8' ? 'Octal' : 'Hexadecimal'}${unit === 'bytes' ? ' bytes' : ''}`}
-            radix={Number(radix) as NumberFieldRadix}
+            radix={radices[radix]}
             value={value}
             onChange={setValue}
             endAdornment={unit === 'bytes' ? 'B' : undefined}

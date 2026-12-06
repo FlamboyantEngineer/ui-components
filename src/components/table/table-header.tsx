@@ -72,6 +72,7 @@ export const selectionColumnWidth = 44;
 /** The pin of every drawn column, fixed ones included, by column key. */
 function collectPins<T>(structure: TableStructure<T>): Record<string, TableColumnPin | undefined> {
   // No prototype: a column id such as `__proto__` is a key like any other.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const pins: Record<string, TableColumnPin | undefined> = Object.create(null) as Record<
     string,
     TableColumnPin | undefined

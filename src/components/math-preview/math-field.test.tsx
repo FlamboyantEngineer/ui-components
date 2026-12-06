@@ -46,7 +46,7 @@ describe('MathField', () => {
   it('UIC-MATH-PREVIEW-2.2 commits on blur, restores on Escape and announces errors', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     const { container } = render(
       <div role="group" aria-label="Dialog" onKeyDown={(event) => onKeyDown(event.key)}>
         <MathField label="Formula" defaultValue="x" onCommit={onCommit} />
@@ -55,7 +55,7 @@ describe('MathField', () => {
     );
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     await user.click(editor);
-    await user.keyboard('{End}\\frac{{1');
+    await user.keyboard(String.raw`{End}\frac{{1`);
     await waitFor(() =>
       expect(container.querySelector('.ui-math-field__status')).toHaveTextContent(/expected '}'/),
     );
@@ -92,7 +92,7 @@ describe('MathField', () => {
     const onSubmit = vi.fn();
     const onCommit = vi.fn();
     const onCancel = vi.fn();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     const controlRef = createRef<FieldControlHandle>();
     render(
       <div role="group" aria-label="Document" onKeyDown={(event) => onKeyDown(event.key)}>
@@ -109,7 +109,7 @@ describe('MathField', () => {
     );
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     expect(editor).not.toHaveFocus();
-    await act(() => controlRef.current?.focus());
+    await act(async () => controlRef.current?.focus());
     expect(editor).toHaveFocus();
     await user.keyboard('{End}+1{Shift>}{Enter}{/Shift}');
     expect(onSubmit).toHaveBeenLastCalledWith('x+1');

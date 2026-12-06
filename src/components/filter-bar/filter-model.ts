@@ -171,6 +171,12 @@ export function isFilterConditionComplete(condition: FilterCondition, field: Fil
   return completeValueTests[getFilterValueKind(field.type, condition.operator)](condition.value);
 }
 
+/** The values of a list condition, or none when it holds another shape. */
+export function readList(value: FilterValue): readonly string[] {
+  return typeof value === 'object' && value !== null && 'length' in value ? value : [];
+}
+
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 const readNumber = (value: unknown) => (isNumber(value) ? value : null);
 
 const valueReaders: Readonly<Record<FilterValueKind, (value: FilterValue) => FilterValue>> = {

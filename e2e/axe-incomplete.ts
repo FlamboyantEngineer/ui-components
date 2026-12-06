@@ -31,51 +31,93 @@ export const acceptedEverywhere: readonly AcceptedPattern[] = [
   },
 ];
 
-export const acceptedIncomplete: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  'boolean-field': {
-    'form-field-multiple-labels':
-      "The checkbox has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
-  },
-  'form-layout': {
-    'form-field-multiple-labels':
-      "The sample toggles' checkboxes have the field's label and React Aria's wrapping label; aria-labelledby names them by the field's.",
-  },
-  form: {
-    'form-field-multiple-labels':
-      "The checkbox has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
-  },
-  field: {
-    'form-field-multiple-labels':
-      "The custom reminder control's switch has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
-  },
-  switch: {
-    'form-field-multiple-labels':
-      "The Boolean Field switches beside the bare ones have the field's label and React Aria's wrapping label; aria-labelledby names them by the field's.",
-  },
-  pagination: {
-    'label-content-name-mismatch':
-      'Under an Arabic locale a page button shows Arabic-Indic digits (٦) and is named "Page ٦", which axe cannot match to its visible text.',
-  },
-  'segmented-choice': {
-    'label-content-name-mismatch':
-      'A segment with a count is named "Open, 3", which holds its visible text "Open 3".',
-  },
-  'tree-compare': {
-    'aria-valid-attr-value': 'The lab nests a tree deeper than six levels on purpose.',
-  },
-  table: {
-    'th-has-data-cells': 'The loading, empty and error tables have headers and no data cells.',
-  },
-  'pivot-table': {
-    'th-has-data-cells': 'The empty pivot has headers and no data cells.',
-  },
-  board: {
-    'aria-required-children': "An empty column's virtualized card grid has no rows.",
-  },
-  'drag-handle': {
-    'th-has-data-cells': 'A table emptied by dragging has headers and no data cells.',
-  },
-  'file-field': {
-    'video-caption': 'The video is a sample attachment preview; captions belong to its content.',
-  },
-};
+export const acceptedIncomplete: ReadonlyMap<string, Readonly<Record<string, string>>> = new Map<
+  string,
+  Readonly<Record<string, string>>
+>([
+  [
+    'boolean-field',
+    {
+      'form-field-multiple-labels':
+        "The checkbox has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
+    },
+  ],
+  [
+    'form-layout',
+    {
+      'form-field-multiple-labels':
+        "The sample toggles' checkboxes have the field's label and React Aria's wrapping label; aria-labelledby names them by the field's.",
+    },
+  ],
+  [
+    'form',
+    {
+      'form-field-multiple-labels':
+        "The checkbox has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
+    },
+  ],
+  [
+    'field',
+    {
+      'form-field-multiple-labels':
+        "The custom reminder control's switch has the field's label and React Aria's wrapping label; aria-labelledby names it by the field's.",
+    },
+  ],
+  [
+    'switch',
+    {
+      'form-field-multiple-labels':
+        "The Boolean Field switches beside the bare ones have the field's label and React Aria's wrapping label; aria-labelledby names them by the field's.",
+    },
+  ],
+  [
+    'pagination',
+    {
+      'label-content-name-mismatch':
+        'Under an Arabic locale a page button shows Arabic-Indic digits (٦) and is named "Page ٦", which axe cannot match to its visible text.',
+    },
+  ],
+  [
+    'segmented-choice',
+    {
+      'label-content-name-mismatch':
+        'A segment with a count is named "Open, 3", which holds its visible text "Open 3".',
+    },
+  ],
+  [
+    'tree-compare',
+    {
+      'aria-valid-attr-value': 'The lab nests a tree deeper than six levels on purpose.',
+    },
+  ],
+  [
+    'table',
+    {
+      'th-has-data-cells': 'The loading, empty and error tables have headers and no data cells.',
+    },
+  ],
+  [
+    'pivot-table',
+    {
+      'th-has-data-cells': 'The empty pivot has headers and no data cells.',
+    },
+  ],
+  [
+    'board',
+    {
+      'aria-required-children': "An empty column's virtualized card grid has no rows.",
+    },
+  ],
+  [
+    'drag-handle',
+    {
+      'th-has-data-cells': 'A table emptied by dragging has headers and no data cells.',
+    },
+  ],
+  [
+    'file-field',
+    {
+      'video-caption': 'The video is a sample attachment preview; captions belong to its content.',
+    },
+  ],
+]);

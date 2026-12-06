@@ -12,6 +12,7 @@ import {
   type CommandPage,
   type CommandPaletteEntry,
   type CommandPaletteFilter,
+  countCommands,
   isBranchCommand,
   rankCommands,
   resolveCommandPage,
@@ -41,7 +42,7 @@ export function useCommandPages(options: CommandPagesOptions) {
   const [requested, setPath] = useControllableState<readonly Key[]>(
     options.path,
     options.defaultPath ?? [],
-    options.onPathChange as ((path: readonly Key[]) => void) | undefined,
+    options.onPathChange && ((path) => options.onPathChange?.([...path])),
   );
   const [savedQueries, setSavedQueries] = useState<readonly string[]>([]);
   const { startsWith, contains } = useFilter({ sensitivity: 'base' });
@@ -83,6 +84,8 @@ export function useCommandPages(options: CommandPagesOptions) {
   return {
     pages: page.pages,
     menuItems: items ? toMenuEntries(ranked) : undefined,
+    /** The commands of the current page, before the query narrows them. */
+    commandCount: countCommands(page.entries),
     /** The search field's own filter: off while the palette ranks its `items`. */
     usesOwnFilter: items === undefined,
     onAction: (key: Key) => {

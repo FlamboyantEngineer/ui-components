@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { DonutChart, type DonutChartSegment } from './donut-chart.js';
@@ -46,7 +47,7 @@ describe('DonutChart', () => {
   it('UIC-CHART-4.3 UIC-CHART-4.4 steps through slices with a tooltip of the value and share', async () => {
     const user = userEvent.setup();
     render(<DonutChart aria-label="Fruit sold" segments={sold} showLegend={false} />);
-    act(() => (slices()[0] as SVGElement).focus());
+    act(() => elementOf(slices()[0], 'SVGElement').focus());
     expect(tooltip()?.querySelector('.ui-chart__tooltip-title')).toBeNull();
     expect(tooltip()?.querySelector('.ui-chart__tooltip-label')).toHaveTextContent('Apples');
     expect(tooltip()?.querySelector('.ui-chart__tooltip-value')).toHaveTextContent('60 (50%)');

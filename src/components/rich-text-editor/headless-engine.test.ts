@@ -37,6 +37,8 @@ const textOf = (view: EditorView) => view.state.doc.textContent;
 const append = (view: EditorView, text: string) =>
   view.state.tr.insertText(text, view.state.doc.content.size - 1);
 
+const handleTextInput = () => true;
+
 describe('createRichTextHeadlessEngine', () => {
   it('UIC-RICH-TEXT-EDITOR-14.3 creates, updates and destroys plugin views', async () => {
     const log: string[] = [];
@@ -351,6 +353,7 @@ describe('createRichTextHeadlessEngine', () => {
     for (const member of members) {
       let caught: unknown;
       try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-unknown-returns -- the members named here are the view's position methods, each taking a position
         (view[member] as (pos: number) => unknown)(1);
       } catch (error) {
         caught = error;
@@ -363,6 +366,7 @@ describe('createRichTextHeadlessEngine', () => {
 
   it('UIC-RICH-TEXT-EDITOR-14.4 stands in for the element, focus and editability', () => {
     const { view } = createRichTextHeadlessEngine({ state: createState('abc') });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions, quality/no-unknown-returns -- the members named here are the view DOM's string methods the test calls through its name
     const dom = view.dom as unknown as Record<string, (value: string) => unknown>;
     expect(view.dom.nodeType).toBe(0);
     expect(dom.contains?.('x')).toBe(false);
@@ -375,7 +379,6 @@ describe('createRichTextHeadlessEngine', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-14.4 finds view props before plugin props and merges new ones', () => {
-    const handleTextInput = () => true;
     const fromPlugin = new Plugin({
       props: { handleKeyDown: () => true, handleTextInput: () => false },
     });

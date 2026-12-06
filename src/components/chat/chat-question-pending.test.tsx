@@ -7,6 +7,7 @@ import {
   featuresQuestion,
   nameQuestion,
 } from '../../../test/chat-question-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   ChatQuestion,
@@ -150,7 +151,7 @@ describe('ChatQuestion answering', () => {
 
   it('UIC-CHAT-32.5 shows the Other field’s message once focus leaves it, with no restore button', async () => {
     const user = userEvent.setup();
-    const onKeyDown = vi.fn();
+    const onKeyDown = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => onKeyDown(event.key)}>
         <ChatQuestion id="ask" questions={[databaseQuestion]} status="pending" onSubmit={vi.fn()} />
@@ -226,7 +227,7 @@ describe('ChatQuestion with several questions', () => {
     expect(tabs[0]).toHaveClass('ui-chat-question__tab', 'ui-tabs__tab');
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
     expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
-    const counter = container.querySelector('.ui-chat-question__progress') as HTMLElement;
+    const counter = htmlElement(container.querySelector('.ui-chat-question__progress'));
     expect(within(counter).getByText('1/3')).toHaveAttribute('aria-hidden', 'true');
     expect(within(counter).getByText('Question 1 of 3')).toBeInTheDocument();
     const panel = screen.getByRole('tabpanel');

@@ -29,13 +29,11 @@ interface TableColumnBounds {
 const relativeSize = /^\d+(?:\.\d+)?(?:%|fr)$/;
 const defaultWidth: TableColumnSize = '1fr';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function listEntries(source: unknown): Iterable<[unknown, unknown]> {
   if (source instanceof Map) return source.entries();
-  return isRecord(source) ? Object.entries(source) : [];
+  const isRecord = typeof source === 'object' && source !== null && !Array.isArray(source);
+  return isRecord ? Object.entries(source) : [];
 }
 
 /** Whether `value` is a usable width: a positive pixel count, percentage or share. */
@@ -65,6 +63,7 @@ export function clampColumnWidth(
 /** The width a column renders at: a usable stored width, else its declared width, else `1fr`. */
 export function resolveColumnWidth(
   column: TableColumnSizing,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   stored?: unknown,
   contentWidth?: number,
 ): Exclude<TableColumnSize, 'content'> {
@@ -75,6 +74,7 @@ export function resolveColumnWidth(
 /** The sizing mode of the declared width, or a usable resize that overrides it. */
 export function getColumnSizing(
   column: TableColumnSizing,
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   stored?: unknown,
 ): 'content' | 'flex' | 'fixed' {
   const width = isColumnSize(stored) ? stored : (column.width ?? defaultWidth);
@@ -88,11 +88,13 @@ export function getColumnSizing(
  * unusable values are dropped.
  */
 export function pickColumnWidths(
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
   source: unknown,
   columns: readonly TableColumnSizing[],
 ): TableColumnWidths {
   const byId = new Map(columns.map((column) => [column.id, column]));
   // No prototype: a column id such as `__proto__` is a key like any other.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const widths = Object.create(null) as Record<string, Exclude<TableColumnSize, 'content'>>;
   for (const [key, value] of listEntries(source)) {
     const column = byId.get(String(key));

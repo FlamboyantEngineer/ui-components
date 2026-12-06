@@ -98,12 +98,12 @@ it('UIC-PDF-VIEWER-3.7 clamps the transient and committed pinch to the caller en
   );
   const options = requireDefined(engine.touch.options);
   const column = requireDefined(container.querySelector<HTMLElement>('.ui-pdf-viewer__pages'));
-  act(() => options.onPinching([0, 0], 100, 10000));
+  act(() => options.onPinching([0, 0], 100, 10_000));
   expect(column.style.transform).toBe('scale(4)');
   act(() => options.onPinchEnd());
   expect(onZoomChange).toHaveBeenLastCalledWith(400);
   act(() => {
-    options.onPinching([0, 0], 10000, 1);
+    options.onPinching([0, 0], 10_000, 1);
     options.onPinchEnd();
   });
   expect(onZoomChange).toHaveBeenLastCalledWith(25);

@@ -6,7 +6,7 @@ import { Button } from './button.js';
 describe('Caller key handlers', () => {
   it('UIC-BUTTON-1.10 lets a key the handler does not stop go on, and stops one it stops', async () => {
     const user = userEvent.setup();
-    const around = vi.fn();
+    const around = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => around(event.key)}>
         <Button onKeyDown={() => undefined}>Watch</Button>

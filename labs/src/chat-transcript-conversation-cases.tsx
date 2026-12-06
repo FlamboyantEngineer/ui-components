@@ -15,17 +15,17 @@ const conversations = [
   { value: 'garden', label: 'Garden' },
 ];
 
-const lines: Readonly<Record<string, readonly [string, string]>> = {
-  kitchen: ['The tap still drips.', 'I will order a new washer.'],
-  garden: ['The hedge needs trimming.', 'Saturday morning works.'],
-};
+const lines = new Map<string, readonly [string, string]>([
+  ['kitchen', ['The tap still drips.', 'I will order a new washer.']],
+  ['garden', ['The hedge needs trimming.', 'Saturday morning works.']],
+]);
 
 /** One transcript that switches between two conversations with the same message ids. */
 function ConversationSwitchCase() {
   const [conversationId, setConversationId] = useState('kitchen');
   const [requests, setRequests] = useState<Readonly<Record<string, number>>>({});
   const [lastRead, setLastRead] = useState('none');
-  const [first, second] = lines[conversationId] ?? ['', ''];
+  const [first, second] = lines.get(conversationId) ?? ['', ''];
   return (
     <div data-lab-demo="conversation-switch">
       <SegmentedChoice

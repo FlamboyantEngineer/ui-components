@@ -42,9 +42,10 @@ describe('useDelayedFlag', () => {
 
   it('UIC-SAVE-STATUS-1.4 stops and resets when the delay is removed', () => {
     vi.useFakeTimers();
-    const { result, rerender } = renderHook(({ delay }) => useDelayedFlag(true, delay), {
-      initialProps: { delay: 100 as number | undefined },
-    });
+    const { result, rerender } = renderHook<boolean, { delay: number | undefined }>(
+      ({ delay }) => useDelayedFlag(true, delay),
+      { initialProps: { delay: 100 } },
+    );
     act(() => {
       vi.advanceTimersByTime(100);
     });

@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useRef, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { Outline, type OutlineProps } from './outline.js';
@@ -18,14 +20,14 @@ const headings: readonly OutlineHeading[] = [
 ];
 
 const item = (name: string) =>
-  screen.getByRole('link', { name: new RegExp(`${name}$`) }).closest('li') as HTMLElement;
+  htmlElement(screen.getByRole('link', { name: new RegExp(`${name}$`) }).closest('li'));
 const toggle = (name: string) => screen.getByRole('button', { name: `Sections in ${name}` });
 
-let scrollIntoView: ReturnType<typeof vi.fn>;
+let scrollIntoView: Mock<Element['scrollIntoView']>;
 
 beforeEach(() => {
-  scrollIntoView = vi.fn();
-  Element.prototype.scrollIntoView = scrollIntoView as unknown as Element['scrollIntoView'];
+  scrollIntoView = vi.fn<Element['scrollIntoView']>();
+  Element.prototype.scrollIntoView = scrollIntoView;
 });
 
 afterEach(() => {
@@ -33,13 +35,83 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const currentName = () =>
+  document.querySelector('.ui-outline [aria-current="location"]')?.textContent;
+
+function Late({ viewportKey }: { viewportKey: string | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <Outline headings={headings.slice(0, 2)} viewportRef={ref} />
+      {viewportKey === null ? null : (
+        <div key={viewportKey} ref={ref} role="region" aria-label={viewportKey}>
+          <h2 id="intro">Introduction</h2>
+          <h2 id="scope">Scope</h2>
+        </div>
+      )}
+    </>
+  );
+}
+
+const preventLeave = (event: Event) => event.preventDefault();
+
+function Embedded({ hasViewport }: { hasViewport: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <Outline headings={headings.slice(0, 3)} viewportRef={hasViewport ? ref : undefined} />
+      <div ref={ref} role="region" aria-label="Viewport">
+        <h2 id="intro">Introduction</h2>
+        <h2 id="terms" tabIndex={-1}>
+          Terms
+        </h2>
+      </div>
+    </>
+  );
+}
+
+const pause = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 550);
+  });
+
+function Controlled(props: Partial<OutlineProps>) {
+  const [keys, setKeys] = useState<Set<Key>>(new Set(['intro']));
+  return (
+    <>
+      <output aria-label="Expanded">{[...keys].join(',')}</output>
+      <Outline
+        {...props}
+        headings={headings}
+        expandedKeys={keys}
+        onExpandedChange={(next) => setKeys(new Set([...next].filter((key) => key !== 'terms')))}
+      />
+    </>
+  );
+}
+
+const link = (name: string) => screen.getByRole('link', { name });
+
+const outlineExpanded = (expandedKeys: string[]) => (
+  <Outline headings={headings} expandedKeys={expandedKeys} />
+);
+
+const outlineOf = (list: readonly OutlineHeading[]) => <Outline headings={list} />;
+
+const outlineBesideButton = (expandedKeys: string[]) => (
+  <>
+    <Outline headings={headings} expandedKeys={expandedKeys} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('Outline', () => {
   it('UIC-OUTLINE-1.1 renders a named navigation landmark of nested heading links', () => {
     const { container } = render(<Outline headings={headings} />);
     const nav = screen.getByRole('navigation', { name: 'Outline' });
     expect(nav).toHaveClass('ui-outline');
     expect(nav.tagName).toBe('NAV');
-    const top = nav.querySelector(':scope > ol.ui-outline__list') as HTMLElement;
+    const top = htmlElement(nav.querySelector(':scope > ol.ui-outline__list'));
     expect([...top.children].map((child) => child.tagName)).toEqual(['LI', 'LI']);
     const link = screen.getByRole('link', { name: 'Scope' });
     expect(link).toHaveAttribute('href', '#scope');
@@ -76,6 +148,7 @@ describe('Outline', () => {
       { id: 'd', label: 'D', level: 2 },
       { id: 'e', label: 'E', level: 3 },
     ]);
+    // oxlint-disable-next-line quality/no-unknown-returns -- a nested description compared with toEqual
     const describe = (entries: typeof tree): unknown =>
       entries.map((entry) => [entry.heading.id, entry.path.join('.'), describe(entry.children)]);
     expect(describe(tree)).toEqual([
@@ -171,20 +244,25 @@ describe('Outline', () => {
       fireEvent.scroll(element);
       act(() => frames.splice(0).forEach((callback) => callback(0)));
     };
-    const tops: Record<string, number> = { intro: 0, scope: 300, terms: 600, design: 900 };
+    const tops = new Map([
+      ['intro', 0],
+      ['scope', 300],
+      ['terms', 600],
+      ['design', 900],
+    ]);
     let scrollTop = 0;
     function Reader({ currentKey, offset }: { currentKey?: string; offset?: number }) {
       const ref = useRef<HTMLDivElement>(null);
       return (
         <>
           <Outline
-            headings={headings.filter((heading) => heading.id in tops)}
+            headings={headings.filter((heading) => tops.has(heading.id))}
             viewportRef={ref}
             currentKey={currentKey}
             trackingOffset={offset}
           />
           <div ref={ref} role="region" aria-label="Viewport">
-            {Object.keys(tops).map((id) => (
+            {[...tops.keys()].map((id) => (
               <h2 key={id} id={id}>
                 {id}
               </h2>
@@ -200,13 +278,11 @@ describe('Outline', () => {
       scrollHeight: { configurable: true, get: () => 2000 },
       clientHeight: { configurable: true, get: () => 200 },
     });
-    viewport.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    viewport.getBoundingClientRect = () => boxRect({ top: 0 });
     for (const heading of viewport.querySelectorAll('h2')) {
       heading.getBoundingClientRect = () =>
-        ({ top: (tops[heading.id] ?? 0) - scrollTop }) as DOMRect;
+        boxRect({ top: (tops.get(heading.id) ?? 0) - scrollTop });
     }
-    const currentName = () =>
-      document.querySelector('.ui-outline [aria-current="location"]')?.textContent;
     scroll(viewport);
     expect(currentName()).toBe('Introduction');
     scrollTop = 620;
@@ -233,22 +309,6 @@ describe('Outline', () => {
       callback(0);
       return 0;
     });
-    function Late({ viewportKey }: { viewportKey: string | null }) {
-      const ref = useRef<HTMLDivElement>(null);
-      return (
-        <>
-          <Outline headings={headings.slice(0, 2)} viewportRef={ref} />
-          {viewportKey === null ? null : (
-            <div key={viewportKey} ref={ref} role="region" aria-label={viewportKey}>
-              <h2 id="intro">Introduction</h2>
-              <h2 id="scope">Scope</h2>
-            </div>
-          )}
-        </>
-      );
-    }
-    const currentName = () =>
-      document.querySelector('.ui-outline [aria-current="location"]')?.textContent;
     const { rerender } = render(<Late viewportKey={null} />);
     expect(currentName()).toBeUndefined();
     // Without layout every heading's top has reached the viewport's: the last is current.
@@ -261,7 +321,7 @@ describe('Outline', () => {
       clientHeight: { configurable: true, get: () => 200 },
     });
     const scope = within(viewport).getByRole('heading', { name: 'Scope' });
-    scope.getBoundingClientRect = () => ({ top: 500 }) as DOMRect;
+    scope.getBoundingClientRect = () => boxRect({ top: 500 });
     fireEvent.scroll(viewport);
     expect(currentName()).toBe('Introduction');
   });
@@ -297,7 +357,6 @@ describe('Outline', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
 
     const modified = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
-    const preventLeave = (event: Event) => event.preventDefault();
     document.addEventListener('click', preventLeave);
     scope.dispatchEvent(modified);
     document.removeEventListener('click', preventLeave);
@@ -309,27 +368,14 @@ describe('Outline', () => {
       callback(0);
       return 0;
     });
-    const decoy = document.body.appendChild(document.createElement('h2'));
+    const decoy = document.createElement('h2');
+    document.body.append(decoy);
     decoy.id = 'scope';
     decoy.tabIndex = -1;
-    const host = document.body.appendChild(document.createElement('div'));
-    const container = host
-      .attachShadow({ mode: 'open' })
-      .appendChild(document.createElement('div'));
-    function Embedded({ hasViewport }: { hasViewport: boolean }) {
-      const ref = useRef<HTMLDivElement>(null);
-      return (
-        <>
-          <Outline headings={headings.slice(0, 3)} viewportRef={hasViewport ? ref : undefined} />
-          <div ref={ref} role="region" aria-label="Viewport">
-            <h2 id="intro">Introduction</h2>
-            <h2 id="terms" tabIndex={-1}>
-              Terms
-            </h2>
-          </div>
-        </>
-      );
-    }
+    const host = document.createElement('div');
+    document.body.append(host);
+    const container = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(container);
     try {
       const { rerender } = render(<Embedded hasViewport />, { container });
       const view = within(container);
@@ -409,7 +455,6 @@ describe('Outline', () => {
 
   it('UIC-OUTLINE-5.1 moves between headings, collapses and expands with the arrow keys', async () => {
     const user = userEvent.setup();
-    const link = (name: string) => screen.getByRole('link', { name });
     render(<Outline headings={headings} />);
     act(() => link('Introduction').focus());
     await user.keyboard('{ArrowDown}');
@@ -438,8 +483,6 @@ describe('Outline', () => {
 
   it('UIC-OUTLINE-5.1 jumps to the next heading starting with the typed letters', async () => {
     const user = userEvent.setup();
-    const link = (name: string) => screen.getByRole('link', { name });
-    const pause = () => new Promise((resolve) => setTimeout(resolve, 550));
     render(<Outline headings={headings} />);
     act(() => link('Introduction').focus());
     await user.keyboard('t');
@@ -508,12 +551,9 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-4.1 moves focus to the shown ancestor when the host collapses it', () => {
-    const outline = (expandedKeys: string[]) => (
-      <Outline headings={headings} expandedKeys={expandedKeys} />
-    );
-    const { rerender } = render(outline(['intro', 'terms', 'design']));
+    const { rerender } = render(outlineExpanded(['intro', 'terms', 'design']));
     act(() => screen.getByRole('link', { name: 'Abbreviations' }).focus());
-    rerender(outline(['terms', 'design']));
+    rerender(outlineExpanded(['terms', 'design']));
     expect(screen.getByRole('link', { name: 'Introduction' })).toHaveFocus();
   });
 
@@ -521,47 +561,24 @@ describe('Outline', () => {
     ['its parent', 'scope', 'Introduction'],
     ['the entry before it', 'design', 'Abbreviations'],
   ])('UIC-OUTLINE-4.1 moves focus to %s when its heading is removed', (_, removed, next) => {
-    const outline = (list: readonly OutlineHeading[]) => <Outline headings={list} />;
-    const { rerender } = render(outline(headings));
+    const { rerender } = render(outlineOf(headings));
     const name = headings.find((heading) => heading.id === removed)?.label ?? '';
     act(() => screen.getByRole('link', { name }).focus());
     rerender(
-      outline(headings.filter((heading) => heading.id !== removed && heading.id !== 'layout')),
+      outlineOf(headings.filter((heading) => heading.id !== removed && heading.id !== 'layout')),
     );
     expect(screen.getByRole('link', { name: next })).toHaveFocus();
   });
 
   it('UIC-OUTLINE-4.1 leaves focus elsewhere when the host collapses an entry', async () => {
-    const outline = (expandedKeys: string[]) => (
-      <>
-        <Outline headings={headings} expandedKeys={expandedKeys} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const { rerender } = render(outline(['intro', 'terms', 'design']));
+    const { rerender } = render(outlineBesideButton(['intro', 'terms', 'design']));
     act(() => screen.getByRole('link', { name: 'Abbreviations' }).focus());
     await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
-    rerender(outline(['terms', 'design']));
+    rerender(outlineBesideButton(['terms', 'design']));
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 
   it('UIC-OUTLINE-4.2 lets the caller control the expanded entries', async () => {
-    function Controlled(props: Partial<OutlineProps>) {
-      const [keys, setKeys] = useState<Set<Key>>(new Set(['intro']));
-      return (
-        <>
-          <output aria-label="Expanded">{[...keys].join(',')}</output>
-          <Outline
-            {...props}
-            headings={headings}
-            expandedKeys={keys}
-            onExpandedChange={(next) =>
-              setKeys(new Set([...next].filter((key) => key !== 'terms')))
-            }
-          />
-        </>
-      );
-    }
     render(<Controlled />);
     expect(toggle('Design')).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle('Design'));

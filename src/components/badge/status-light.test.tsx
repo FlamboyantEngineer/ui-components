@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { StatusLight } from './status-light.js';
@@ -8,7 +9,7 @@ import { StatusLight } from './status-light.js';
 describe('StatusLight', () => {
   it('UIC-BADGE-5.1 draws a decorative dot before its label', () => {
     const { container } = render(<StatusLight tone="success">Running</StatusLight>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveClass('ui-status-light');
     expect(root.firstElementChild).toHaveClass('ui-status-light__dot');
@@ -22,7 +23,7 @@ describe('StatusLight', () => {
 
   it('UIC-BADGE-5.2 publishes the tone, neutral by default', () => {
     const { container, rerender } = render(<StatusLight>Unknown</StatusLight>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-tone', 'neutral');
     for (const tone of ['neutral', 'info', 'success', 'warning', 'danger'] as const) {
       rerender(<StatusLight tone={tone}>State</StatusLight>);
@@ -33,7 +34,7 @@ describe('StatusLight', () => {
 
   it('UIC-BADGE-5.3 publishes the size, medium by default', () => {
     const { container, rerender } = render(<StatusLight>Idle</StatusLight>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-size', 'md');
     for (const size of ['sm', 'md', 'lg'] as const) {
       rerender(<StatusLight size={size}>Idle</StatusLight>);
@@ -44,7 +45,7 @@ describe('StatusLight', () => {
 
   it('UIC-BADGE-5.4 labels a presence state from the provider strings', () => {
     const { container, rerender } = render(<StatusLight status="away" />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-status', 'away');
     expect(root).toHaveTextContent('Away');
     const labels = (['active', 'away', 'busy', 'idle'] as const).map((status) => {
@@ -66,7 +67,7 @@ describe('StatusLight', () => {
 
   it('UIC-BADGE-5.5 publishes the pending state', () => {
     const { container, rerender } = render(<StatusLight tone="info">Deploying</StatusLight>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).not.toHaveAttribute('data-pending');
     rerender(
       <StatusLight tone="info" isPending>

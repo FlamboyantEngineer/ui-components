@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readPngText } from '../../utils/png-text.js';
-import * as entry from './index.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import { copyMath as entryCopyMath, readMathImage as entryReadMathImage } from './index.js';
 import { copyMath, copyMathImage, mathMarkup, readMathImage } from './math-copy.js';
 import { sanitizeMathMarkup } from './math-sanitize.js';
 
@@ -19,8 +20,8 @@ class Item {
 function recorder() {
   const writes: Array<Record<string, Blob | Promise<Blob>>> = [];
   const clipboard = {
-    write: vi.fn(async (items: never[]) => {
-      writes.push((items[0] as unknown as Item).values);
+    write: vi.fn(async (items: Item[]) => {
+      writes.push(requireDefined(items[0]).values);
     }),
   };
   return { writes, clipboard };
@@ -69,7 +70,7 @@ describe('copyMath', () => {
     const markup = mathMarkup(math, 'a/b');
     await expect((await formats['text/plain'])?.text()).resolves.toBe(markup);
     await expect((await formats['text/html'])?.text()).resolves.toBe(markup);
-    expect(entry.copyMath).toBe(copyMath);
+    expect(entryCopyMath).toBe(copyMath);
   });
 });
 
@@ -142,6 +143,6 @@ describe('math images', () => {
     );
     await expect(readMathImage(pixel())).resolves.toBeNull();
     await expect(readMathImage(new Blob(['x'], { type: 'image/jpeg' }))).resolves.toBeNull();
-    expect(entry.readMathImage).toBe(readMathImage);
+    expect(entryReadMathImage).toBe(readMathImage);
   });
 });

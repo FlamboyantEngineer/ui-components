@@ -150,7 +150,7 @@ describe('Tree async renaming', () => {
 
   it('UIC-TREE-7.3 keeps a pending draft read-only and ignores duplicate submits', async () => {
     const user = userEvent.setup();
-    const rename = vi.fn(() => new Promise<void>(() => undefined));
+    const rename = vi.fn(() => new Promise<void>(() => {}));
     const { container } = render(<FoodTree onRename={rename} />);
     await user.tab();
     await user.keyboard('{F2}Berries{Enter}{Enter}');
@@ -166,7 +166,7 @@ describe('Tree async renaming', () => {
 
 it('UIC-TREE-7.3 ignores a pending rename after its row was revoked and edited again', async () => {
   const user = userEvent.setup();
-  let settle: () => void = () => {};
+  let settle!: () => void;
   const pending = new Promise<void>((resolve) => {
     settle = resolve;
   });

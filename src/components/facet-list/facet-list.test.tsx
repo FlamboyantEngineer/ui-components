@@ -22,6 +22,23 @@ const names = () =>
     .getAllByRole('checkbox')
     .map((box) => box.getAttribute('aria-label') ?? box.closest('label')?.textContent);
 
+function Controlled() {
+  const [value, setValue] = useState<string[]>(['cork']);
+  return (
+    <>
+      <FacetList
+        label="City"
+        options={cities}
+        limit={10}
+        value={value}
+        onChange={setValue}
+        selectedFirst
+      />
+      <button type="button">Elsewhere</button>
+    </>
+  );
+}
+
 describe('FacetList', () => {
   it('UIC-FACET-LIST-1.1 UIC-FACET-LIST-2.1 names a group of values with their counts', () => {
     render(<FacetList label="City" options={cities.slice(0, 3)} />);
@@ -143,22 +160,6 @@ describe('FacetList', () => {
 
   it('UIC-FACET-LIST-1.5 lists ticked values first, holding the order while focus is inside', async () => {
     const user = userEvent.setup();
-    function Controlled() {
-      const [value, setValue] = useState<string[]>(['cork']);
-      return (
-        <>
-          <FacetList
-            label="City"
-            options={cities}
-            limit={10}
-            value={value}
-            onChange={setValue}
-            selectedFirst
-          />
-          <button type="button">Elsewhere</button>
-        </>
-      );
-    }
     render(<Controlled />);
     expect(names()[0]).toBe('Cork, 12');
     await user.click(screen.getByRole('checkbox', { name: 'Hanoi, 52' }));

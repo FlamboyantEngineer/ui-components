@@ -48,7 +48,10 @@ export function useColumnDrag({
       const box = ref.current?.getBoundingClientRect() ?? { width: 0, height: 0 };
       const { width, height } = box;
       const position = resolveDropPosition({
-        ...{ width, height, x, y },
+        width,
+        height,
+        x,
+        y,
         orientation: 'horizontal',
         isRtl: drag.isRtl,
       });

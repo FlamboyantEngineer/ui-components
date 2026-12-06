@@ -17,7 +17,7 @@ describe('scroll overview', () => {
           { top: 9999, height: 1, color: 'purple', priority: 3 },
         ],
         1000,
-        10000,
+        10_000,
       ),
     ).toEqual([
       { top: 0, height: 2, color: 'red' },

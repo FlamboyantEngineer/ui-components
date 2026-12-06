@@ -5,12 +5,12 @@ import { SplitView } from '../../src/components/split-view/index.js';
 import { applyTableMove, Table, type TableColumn } from '../../src/components/table/index.js';
 
 /** The ancestor scales the content widths demo offers: content widths stay the same in each. */
-const scales: Record<string, CSSProperties> = {
-  half: { transform: 'scale(0.5)', transformOrigin: '0 0' },
-  none: {},
-  double: { transform: 'scale(2)', transformOrigin: '0 0' },
-  zoom: { zoom: 1.5 },
-};
+const scales = new Map<string, CSSProperties>([
+  ['half', { transform: 'scale(0.5)', transformOrigin: '0 0' }],
+  ['none', {}],
+  ['double', { transform: 'scale(2)', transformOrigin: '0 0' }],
+  ['zoom', { zoom: 1.5 }],
+]);
 
 /**
  * Content tracks beside an omitted-width flexible track, with bounded and persisted resizing,
@@ -55,7 +55,7 @@ export function ContentWidths() {
         value={scale}
         onChange={(value) => setScale(String(value))}
       />
-      <div style={{ height: virtualized ? 240 : undefined, ...scales[scale] }}>
+      <div style={{ height: virtualized ? 240 : undefined, ...scales.get(scale) }}>
         {mounted ? (
           <Table
             aria-label="Content widths"
@@ -79,9 +79,7 @@ export function ContentWidths() {
           />
         ) : null}
       </div>
-      <output role="status" aria-label="Content column resize">
-        {resized}
-      </output>
+      <output aria-label="Content column resize">{resized}</output>
     </div>
   );
 }
@@ -118,9 +116,7 @@ export function GroupedReordering() {
           },
         }}
       />
-      <output role="status" aria-label="Grouped move">
-        {last}
-      </output>
+      <output aria-label="Grouped move">{last}</output>
     </div>
   );
 }

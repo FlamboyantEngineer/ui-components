@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SvgMarkup } from './svg-markup.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as SvgReferencesModule from './svg-references.js';
 import { createSvgReferenceScope } from './svg-references.js';
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real scoping, unchanged, to count how often a drawing is scoped (UIC-SVG-MARKUP-2.1); nothing is replaced.
 vi.mock('./svg-references.js', async (importOriginal) => {
   const original = await importOriginal<typeof SvgReferencesModule>();
   return { ...original, createSvgReferenceScope: vi.fn(original.createSvgReferenceScope) };

@@ -180,7 +180,7 @@ function longLineEnd(source: string, offset: number): number | null {
 function createScanStep(syntax: CodeSyntax, { wordStarts }: TokenizerOptions): CodeScanStep {
   const rules = syntax.map((rule) => ({
     ...rule,
-    pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replace(/[gy]/g, '') + 'y'),
+    pattern: new RegExp(rule.pattern.source, rule.pattern.flags.replaceAll(/[gy]/g, '') + 'y'),
   }));
   const matchAt = (source: string, offset: number) => {
     for (const rule of rules) {
@@ -228,6 +228,7 @@ export function createCodeTokenizer(
 ): CodeTokenizer {
   return tokenizerFromStep(createScanStep(syntax, options));
 }
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the presets table is keyed by CodeLanguage, so the built table has the same keys
 const tokenizers = Object.fromEntries(
   Object.entries(presets).map(([language, syntax]) => [
     language,

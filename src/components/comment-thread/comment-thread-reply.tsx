@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { DeleteGlyph, EditGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -31,7 +31,7 @@ export interface CommentEditorOptions {
    * the failure shown, and this call throws or returns a rejected promise so the editor keeps its
    * text. A custom editor handles that rejection, as `CommentComposer` does.
    */
-  onSubmit: (text: string) => void | Promise<unknown>;
+  onSubmit: (text: string) => CallbackResult;
   /** Closes the editor without saving. */
   onCancel: () => void;
 }
@@ -62,12 +62,12 @@ export interface CommentThreadReplyProps
    * returned promise keeps the editor open until it settles: it closes once it resolves, and stays
    * open with the failure when it rejects.
    */
-  onEdit?: ((text: string) => void | Promise<unknown>) | undefined;
+  onEdit?: ((text: string) => CallbackResult) | undefined;
   /**
    * Offers Delete in the menu, which asks for confirmation before calling it. A returned promise
    * keeps the confirmation pending until it resolves, and open with the failure when it rejects.
    */
-  onDelete?: (() => void | Promise<unknown>) | undefined;
+  onDelete?: (() => CallbackResult) | undefined;
   /**
    * Whether Delete asks for confirmation first; with `false` it calls `onDelete` at once, and a
    * rejected promise is the caller's to report. Defaults to the thread's, which defaults to `true`.
@@ -243,11 +243,11 @@ function useReplyEditing(onEdit: CommentThreadReplyProps['onEdit'], canEdit: boo
     setSession(current);
     const settle = (failure: string | null) =>
       setSession((open) => (open === current ? (failure === null ? null : { failure }) : open));
-    const fail = (error: unknown) => {
-      settle(toErrorMessage(error, strings.actionFailed));
-      throw error;
+    const fail = (cause: unknown) => {
+      settle(toErrorMessage(cause, strings.actionFailed));
+      throw cause;
     };
-    let result: void | Promise<unknown>;
+    let result: CallbackResult;
     try {
       result = onEdit(edited);
     } catch (error) {

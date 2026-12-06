@@ -55,6 +55,7 @@ export function FilterChip({
             condition={condition}
             onChange={actions.onChange}
             labelLayout="label-control"
+            // oxlint-disable-next-line typescript/unbound-method -- slotClass is a closure from createHooks, so it needs no `this`.
             slotClass={hooks.slotClass}
           />
         </Popover>

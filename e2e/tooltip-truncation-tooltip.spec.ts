@@ -80,7 +80,10 @@ test.describe('Truncation Tooltip lab', () => {
     await expect(link).toBeFocused();
     // The panel would open at once; give it a frame or two to show if it were going to.
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     await expect(tooltip(page)).toHaveCount(0);
   });

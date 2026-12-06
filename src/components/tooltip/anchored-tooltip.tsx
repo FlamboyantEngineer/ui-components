@@ -114,7 +114,8 @@ function useAnchorElement(anchor: TooltipAnchor | null | undefined, isOpen: bool
     // eslint-disable-next-line react-hooks/set-state-in-effect -- A ref's element is known only once the commit has attached it.
     setElement(read.current());
   });
-  const isElementAnchor = isOpen && anchor != null && !isVirtualAnchor(anchor);
+  const isElementAnchor =
+    isOpen && anchor !== null && anchor !== undefined && !isVirtualAnchor(anchor);
   useLayoutEffect(() => {
     if (!isElementAnchor) return undefined;
     // Until the tooltip has an element, the script's document stands in.
@@ -194,12 +195,12 @@ function arrowStyle(
 ): CSSProperties {
   const isVertical = placement === 'top' || placement === 'bottom';
   const side = placement === 'center' ? undefined : placement;
-  return {
+  const style: CSSProperties = {
     position: 'absolute',
     transform: isVertical ? 'translateX(-50%)' : 'translateY(-50%)',
-    ...(side ? { [side]: '100%' } : {}),
-    ...measured,
   };
+  if (side) style[side] = '100%';
+  return { ...style, ...measured };
 }
 
 /**

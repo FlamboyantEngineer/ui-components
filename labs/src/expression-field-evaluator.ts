@@ -3,7 +3,11 @@
 
 import type { CodeToken } from '../../src/components/code-editor/code-editor.js';
 
-export const constants: Readonly<Record<string, number>> = { width: 12.5, height: 3, rate: 0.07 };
+export const constants = new Map<string, number>([
+  ['width', 12.5],
+  ['height', 3],
+  ['rate', 0.07],
+]);
 
 const tokenPattern = /\s*(?:(\d+(?:\.\d*)?(?:e[+-]?\d+)?)|([A-Za-z_]\w*)|(.))/giy;
 
@@ -18,7 +22,7 @@ export function tokenizeExpression(source: string): CodeToken[] {
     type: match[2]
       ? 'number'
       : match[3]
-        ? match[3] in constants
+        ? constants.has(match[3])
           ? 'variable'
           : 'invalid'
         : match[4]
@@ -29,6 +33,10 @@ export function tokenizeExpression(source: string): CodeToken[] {
   }));
 }
 
+const fail = (message: string): never => {
+  throw new Error(message);
+};
+
 /** Evaluates the source, or says why it cannot. */
 export function evaluateExpression(source: string): Read {
   const tokens: string[] = [];
@@ -36,9 +44,6 @@ export function evaluateExpression(source: string): Read {
   for (const match of source.matchAll(tokenPattern)) tokens.push(match[0].trim());
   let at = 0;
   const peek = () => tokens[at];
-  const fail = (message: string): never => {
-    throw new Error(message);
-  };
   const primary = (): number => {
     const token = tokens[at++];
     if (token === undefined) return fail('The expression ends early.');
@@ -49,7 +54,7 @@ export function evaluateExpression(source: string): Read {
     }
     if (token === '-') return -primary();
     if (/^\d/.test(token)) return Number(token);
-    if (token in constants) return constants[token] ?? 0;
+    if (constants.has(token)) return constants.get(token) ?? 0;
     return fail(`Unknown name “${token}”.`);
   };
   const product = (): number => {

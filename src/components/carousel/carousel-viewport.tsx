@@ -3,12 +3,14 @@
 import {
   type Children,
   type CSSProperties,
+  type HTMLAttributes,
   isValidElement,
   type Key,
   type ReactNode,
   useRef,
   useState,
 } from 'react';
+import { measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useFocusRecovery } from '../../utils/use-focus-recovery.js';
@@ -27,10 +29,11 @@ interface CarouselViewportProps {
   isRotating: boolean;
   mountSlides: CarouselMountSlides;
   /** Pointer handlers for swiping, and the drag's measured offset while one is under way. */
-  swipe: { handlers: Record<string, unknown>; offset: number | null; isEnabled: boolean };
+  swipe: { handlers: HTMLAttributes<Element>; offset: number | null; isEnabled: boolean };
 }
 
 /** A slide's key: the child's own key, else its position. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the host's own value, passed through unread.
 function toSlideKey(slide: unknown, position: number): Key {
   return isValidElement(slide) && slide.key !== null ? slide.key : position;
 }
@@ -88,10 +91,11 @@ export function CarouselViewport({
   const keys = slides.map(toSlideKey);
   const shownKeys = keys.slice(index, index + perPage);
   const visited = useVisitedKeys(shownKeys, keys, mountSlides === 'visited');
-  const style = {
-    ...(swipe.isEnabled ? { touchAction: 'pan-y pinch-zoom' } : {}),
-    ...(swipe.offset === null ? {} : { '--ui-carousel-swipe-offset': `${swipe.offset}px` }),
-  } as CSSProperties;
+  const style: CSSProperties & MeasuredStyle = {};
+  if (swipe.isEnabled) style.touchAction = 'pan-y pinch-zoom';
+  if (swipe.offset !== null) {
+    Object.assign(style, measuredProperty('carousel-swipe-offset', swipe.offset));
+  }
   return (
     <div
       {...hooks.slot('viewport', { swiping: swipe.offset !== null })}
@@ -119,9 +123,7 @@ export function CarouselViewport({
             hidden={!isShown}
             inert={!isShown}
             style={
-              isShown
-                ? ({ '--ui-carousel-slot': position - index + 1 } as CSSProperties)
-                : undefined
+              isShown ? measuredProperty('carousel-slot', String(position - index + 1)) : undefined
             }
           >
             {content}

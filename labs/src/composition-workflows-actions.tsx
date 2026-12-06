@@ -91,7 +91,9 @@ export function ReviewComposition() {
               ) : (
                 <Button
                   onPress={async () => {
-                    await new Promise<void>((resolve) => window.setTimeout(resolve, 200));
+                    await new Promise<void>((resolve) => {
+                      window.setTimeout(resolve, 200);
+                    });
                     setAttempts((value) => value + 1);
                     if (attempts === 0) {
                       setReminder('Delivery failed; retry the reminder.');
@@ -177,7 +179,9 @@ export function SigningComposition() {
             label: 'Save signature',
             isDisabled: !signature || !credential,
             onPress: async (close) => {
-              await new Promise<void>((resolve) => window.setTimeout(resolve, 250));
+              await new Promise<void>((resolve) => {
+                window.setTimeout(resolve, 250);
+              });
               if (credential !== 'orchard')
                 throw new Error('The credential was not accepted. Try again.');
               setResult('Signature saved');

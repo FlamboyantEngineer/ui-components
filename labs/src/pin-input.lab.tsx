@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Form } from '../../src/components/form/form.js';
 import { PinInput, type PinInputType } from '../../src/components/pin-input/pin-input.js';
+import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
   fieldLayouts,
@@ -213,8 +214,18 @@ mountLab(
       <PinInput label="Code in pairs" length={6} separators={[2, 4]} />
     </LabSection>
     <LabSection
+      title="Right-to-left page"
+      description="In Hebrew the label and the message run right to left, while the cells keep the code's left-to-right order and the arrow keys move as the cells run. Digits of other scripts, such as ١٢٣ or ４５６, are entered as ASCII digits."
+    >
+      <UiProvider locale="he-IL">
+        <div dir="rtl" data-lab-demo="rtl">
+          <PinInput label="קוד אימות" length={6} description="הקוד נשלח בהודעה" />
+        </div>
+      </UiProvider>
+    </LabSection>
+    <LabSection
       title="One-time code"
-      description="Type, paste or autofill a code; onComplete runs once per complete code."
+      description="Type, paste or autofill a code. onComplete runs when the code is finished or pasted whole, and on Enter; retyping a cell of a full code only commits. Ctrl+A then Backspace empties every cell."
     >
       <OneTimeCode />
     </LabSection>

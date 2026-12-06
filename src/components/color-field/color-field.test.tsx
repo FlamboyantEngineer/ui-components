@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
@@ -10,8 +11,10 @@ function root(container: HTMLElement) {
 }
 
 function trigger() {
-  return document.querySelector<HTMLElement>('.ui-color-field__trigger') as HTMLElement;
+  return htmlElement(document.querySelector<HTMLElement>('.ui-color-field__trigger'));
 }
+
+const form = () => elementOf(screen.getByRole('form', { name: 'Theme' }), 'HTMLFormElement');
 
 describe('ColorField', () => {
   it('UIC-COLOR-FIELD-1.1 is a field that starts with no color', () => {
@@ -194,7 +197,6 @@ describe('ColorField', () => {
         <ColorField label="Accent" name="accent" defaultValue="#336699" format="rgb" />
       </form>,
     );
-    const form = () => screen.getByRole('form', { name: 'Theme' }) as HTMLFormElement;
     expect(new FormData(form()).getAll('accent')).toEqual(['#336699']);
     trigger().focus();
     await user.keyboard('{Backspace}');

@@ -126,13 +126,13 @@ export interface ChatEngineContext {
 interface Deferred<T> {
   promise: Promise<T>;
   resolve: (value: T) => void;
-  reject: (reason: unknown) => void;
+  reject: (cause: unknown) => void;
 }
 
 /** A promise settled from outside; an unawaited rejection is not reported as unhandled. */
 export function createDeferred<T>(): Deferred<T> {
-  let resolve: (value: T) => void = () => {};
-  let reject: (reason: unknown) => void = () => {};
+  let resolve!: (value: T) => void;
+  let reject!: (cause: unknown) => void;
   const promise = new Promise<T>((onResolve, onReject) => {
     resolve = onResolve;
     reject = onReject;

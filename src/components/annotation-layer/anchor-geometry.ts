@@ -59,7 +59,12 @@ interface LayerPoint {
  */
 interface LayerFrame {
   toLocalPoint(x: number, y: number): LayerPoint;
-  toLocalRect(box: { top: number; left: number; width: number; height: number }): AnnotationRect;
+  toLocalRect: (box: {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  }) => AnnotationRect;
 }
 
 /** The layer's frame as laid out now. */

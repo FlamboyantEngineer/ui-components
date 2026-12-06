@@ -4,13 +4,12 @@
 // library's own grid that windows both axes, since React Aria's table renders every column of a
 // row. Its keyboard contract is in specs/RELATION-MATRIX.md (UIC-RELATION-MATRIX-4.2).
 
-import { useCallback, useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
-import { useLatest } from '../../utils/use-latest.js';
 import type { MatrixPosition } from './matrix-navigation.js';
 import { RelationMatrixHeader } from './relation-matrix-header.js';
 import { relationMatrixHooks as hooks } from './relation-matrix-hooks.js';
@@ -23,10 +22,15 @@ import {
   type RelationMatrixMenuIcons,
   useMatrixMenu,
 } from './relation-matrix-menu.js';
-import { indexRelations, type RelationMatrixRelation } from './relation-matrix-model.js';
-import { RelationMatrixRow, type RelationMatrixRowContext } from './relation-matrix-row.js';
+import type { RelationMatrixRelation } from './relation-matrix-model.js';
+import {
+  RelationMatrixRow,
+  type RelationMatrixRowContext,
+  useRowContext,
+} from './relation-matrix-row.js';
 import { useMatrixNavigation } from './use-matrix-navigation.js';
 import { useMatrixWindow } from './use-matrix-window.js';
+import { useRelationIndex } from './use-relation-index.js';
 
 export type {
   RelationMatrixAxisAction,
@@ -113,7 +117,7 @@ function RelationMatrixBody({
       style={virtualized ? { position: 'relative', height: rows.length * rowHeight } : undefined}
     >
       {rowIndices.map((rowIndex) => {
-        const row = rows[rowIndex] as RelationMatrixItem;
+        const row = requireDefined(rows[rowIndex]);
         const isFocusedRow = focus.row === rowIndex;
         return (
           <RelationMatrixRow
@@ -125,26 +129,6 @@ function RelationMatrixBody({
         );
       })}
     </div>
-  );
-}
-
-/**
- * The context every row shares. It keeps its identity while focus moves and while a scroll keeps
- * the same columns; a press goes to the latest `onCellPress`.
- */
-function useRowContext(options: RelationMatrixRowContext): RelationMatrixRowContext {
-  const { columns, indices, tracks, index, kinds, isActionable, virtualized, rowHeight } = options;
-  const latestPress = useLatest(options.onCellPress);
-  const onCellPress = useCallback(
-    (position: MatrixPosition) => latestPress.current(position),
-    [latestPress],
-  );
-  return useMemo(
-    () => ({
-      ...{ columns, indices, tracks, index, kinds, isActionable, onCellPress },
-      ...{ virtualized, rowHeight },
-    }),
-    [columns, indices, tracks, index, kinds, isActionable, onCellPress, virtualized, rowHeight],
   );
 }
 
@@ -174,37 +158,37 @@ export function RelationMatrix({
   ref,
   ...rest
 }: RelationMatrixProps) {
-  const strings = useUiStrings();
   const [root, setRoot] = useForwardedRef(ref);
   const header = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
-  const index = useMemo(
-    () => indexRelations(relations, { rows, columns }),
-    [relations, rows, columns],
+  const { index, kindMap, onCellPress, rowIds, columnIds } = useRelationIndex(
+    { rows, columns, relations, kinds },
+    onCellAction,
   );
-  const kindMap = useMemo(() => new Map(kinds?.map((kind) => [kind.id, kind])), [kinds]);
-  const onCellPress = ({ row, column }: MatrixPosition) => {
-    const rowItem = rows[row];
-    const columnItem = columns[column];
-    if (!onCellAction || !rowItem || !columnItem) return;
-    const relation = index.get(rowItem.id, columnItem.id) ?? null;
-    onCellAction({ row: rowItem.id, column: columnItem.id, relation });
-  };
   const counts = { rowCount: rows.length, columnCount: columns.length };
-  const rowIds = useMemo(() => rows.map((row) => toKeyIdentity(row.id)), [rows]);
-  const columnIds = useMemo(() => columns.map((column) => toKeyIdentity(column.id)), [columns]);
   const navigation = useMatrixNavigation({ root, rowIds, columnIds, onCellAction: onCellPress });
   const view = useMatrixWindow({
-    ...{ root, header, corner, virtualized, ...counts, rowHeight, columnWidth },
+    root,
+    header,
+    corner,
+    virtualized,
+    ...counts,
+    rowHeight,
+    columnWidth,
     focus: navigation.focus,
   });
   const menus = useMatrixMenu(
     { root, rows, columns, index, kinds, onRelationChange, onAxisAction, axisActions, menuIcons },
     { ownRef: setRoot, onKeyDown: navigation.gridProps.onKeyDown },
   );
-  const context = useRowContext({
-    ...{ columns, indices: view.columns, tracks: view.tracks, index, kinds: kindMap },
-    ...{ isActionable: Boolean(onCellAction), onCellPress, virtualized, rowHeight },
+  const context = useRowContext(view, {
+    columns,
+    index,
+    kinds: kindMap,
+    isActionable: Boolean(onCellAction),
+    onCellPress,
+    virtualized,
+    rowHeight,
   });
   return (
     <div
@@ -223,7 +207,7 @@ export function RelationMatrix({
     >
       <RelationMatrixHeader
         {...{ headerRef: header, cornerRef: corner, columns, indices: view.columns }}
-        {...{ tracks: view.tracks, index, rowsLabel: rowsLabel ?? strings.relationItems }}
+        {...{ tracks: view.tracks, index, rowsLabel }}
         {...{ focus: navigation.focus, isFocusWithin: navigation.isFocusWithin }}
       />
       <RelationMatrixBody

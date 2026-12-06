@@ -36,6 +36,15 @@ function layoutOf(options: { lanes?: boolean } = {}) {
   });
 }
 
+const item = (key: string, dropPosition: 'before' | 'after' | 'on') =>
+  ({ type: 'item', key, dropPosition }) as const;
+
+const place = (task: Task, cell: { column: unknown; lane: unknown }) => ({
+  ...task,
+  column: String(cell.column),
+  lane: String(cell.lane ?? task.lane),
+});
+
 describe('board moves', () => {
   it('UIC-BOARD-2.1 sorts cards into cells in order and leaves out unknown columns', () => {
     const plain = layoutOf();
@@ -56,8 +65,6 @@ describe('board moves', () => {
     const todo = { column: 'todo', lane: null };
     const doing = { column: 'doing', lane: null };
     const done = { column: 'done', lane: null };
-    const item = (key: string, dropPosition: 'before' | 'after' | 'on') =>
-      ({ type: 'item', key, dropPosition }) as const;
     expect(
       resolveBoardDrop(layout, { key: 'a', address: todo, target: item('c', 'after') }),
     ).toEqual({ key: 'a', column: 'todo', lane: null, targetKey: 'c', position: 'after' });
@@ -78,8 +85,6 @@ describe('board moves', () => {
   it('UIC-BOARD-2.2 refuses drops on cards, in place, elsewhere or of unknown cards', () => {
     const layout = layoutOf();
     const todo = { column: 'todo', lane: null };
-    const item = (key: string, dropPosition: 'before' | 'after' | 'on') =>
-      ({ type: 'item', key, dropPosition }) as const;
     expect(
       resolveBoardDrop(layout, { key: 'a', address: todo, target: item('b', 'on') }),
     ).toBeNull();
@@ -184,11 +189,6 @@ describe('board moves', () => {
   });
 
   it('UIC-BOARD-2.4 applies card and column moves to the owner data', () => {
-    const place = (task: Task, cell: { column: unknown; lane: unknown }) => ({
-      ...task,
-      column: String(cell.column),
-      lane: String(cell.lane ?? task.lane),
-    });
     const moved = applyBoardMove(
       tasks,
       { key: 'a', column: 'doing', lane: null, targetKey: 'd', position: 'after' },

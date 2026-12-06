@@ -1,6 +1,7 @@
 // The highlighted copy line by line: each line keeps its key and its token list while its text and
 // tokens stay, so an edit draws again only the lines it changed.
 
+import { requireDefined } from '../../utils/require-defined.js';
 import type { CodeToken } from './code-layers.js';
 import type { CodeDecorations } from './code-segments.js';
 
@@ -31,7 +32,7 @@ export function splitTokenLines(tokens: readonly CodeToken[]): CodeToken[][] {
     const pieces = text.split('\n');
     pieces.forEach((piece, index) => {
       if (index > 0) lines.push([]);
-      if (piece) (lines.at(-1) as CodeToken[]).push(type ? { text: piece, type } : { text: piece });
+      if (piece) requireDefined(lines.at(-1)).push(type ? { text: piece, type } : { text: piece });
     });
   }
   return lines;
@@ -107,8 +108,8 @@ function sameRanges(a: readonly Ranged[], b: readonly Ranged[]): boolean {
   return (
     a.length === b.length &&
     a.every((range, index) => {
-      const other = b[index] as Record<string, unknown> | undefined;
-      return Object.entries(range).every(([name, value]) => other?.[name] === value);
+      const other = new Map(Object.entries(b[index] ?? {}));
+      return Object.entries(range).every(([name, value]) => other.get(name) === value);
     })
   );
 }

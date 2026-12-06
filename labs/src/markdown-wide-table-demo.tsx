@@ -14,7 +14,7 @@ export function MarkdownWideTableDemo() {
         build={() => {
           const header = Array.from({ length: 128 }, (_, column) => `Column ${column + 1}`);
           const row = Array.from({ length: 128 }, (_, column) => `Value ${column + 1}`);
-          row[0] = 'A\\|B';
+          row[0] = String.raw`A\|B`;
           row[127] = '`c\\|d`';
           return [
             `|${header.join('|')}|`,

@@ -2,15 +2,8 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { nameQuestion } from '../../../test/chat-question-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { ChatQuestion, type ChatQuestionStatus } from './chat-question.js';
-
-function deferred() {
-  let reject!: (error: unknown) => void;
-  const promise = new Promise<void>((_, fail) => {
-    reject = fail;
-  });
-  return { promise, reject };
-}
 
 const name = `Question: ${nameQuestion.question}`;
 

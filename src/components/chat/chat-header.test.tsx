@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ana, ben, helper } from '../../../test/chat-fixtures.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HeadingLevelContext } from '../section-header/section-header.js';
 import { ChatHeader } from './chat-header.js';
@@ -19,7 +20,7 @@ describe('ChatHeader', () => {
         actions={<button type="button">Mute</button>}
       />,
     );
-    const root = container.querySelector('.ui-chat-header') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-chat-header'));
     expect(root).toHaveAttribute('id', 'header');
     expect(root).toHaveClass('caller');
     expect(screen.getByRole('heading', { level: 3, name: 'Ana Lopez' })).toBeVisible();

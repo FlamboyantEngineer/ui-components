@@ -14,6 +14,7 @@ import {
   UsersGlyph,
 } from '../src/core/glyphs.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { resizeEntry } from './observers.js';
 
 export const addFile = vi.fn();
 
@@ -100,15 +101,10 @@ export function resizeFrame(width: number, height: number) {
     clientWidth: { configurable: true, value: width },
     clientHeight: { configurable: true, value: height },
   });
-  const entry = {
-    target: frame,
-    contentRect: { width, height },
-    borderBoxSize: [{ inlineSize: width, blockSize: height }],
-  } as unknown as ResizeObserverEntry;
+  const entry = resizeEntry(frame, { width, height });
   act(() => {
     for (const observer of FakeResizeObserver.observers) {
-      if (observer.elements.has(frame))
-        observer.callback([entry], observer as unknown as ResizeObserver);
+      if (observer.elements.has(frame)) observer.callback([entry], observer);
     }
   });
   flushFrames();
@@ -132,7 +128,9 @@ export async function settleDrawer() {
     for (const scroller of document.querySelectorAll('[data-sheet-scroll]')) {
       scroller.dispatchEvent(new Event('scrollend'));
     }
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 60);
+    });
   });
   flushFrames();
 }

@@ -8,6 +8,7 @@ import {
 import { VisuallyHidden } from '../components/visually-hidden/visually-hidden.js';
 import { EditGlyph, ThemeDarkGlyph, ThemeLightGlyph, ThemeSystemGlyph } from '../core/glyphs.js';
 import type { RefProps } from '../core/props.js';
+import { isOneOf } from '../utils/is-one-of.js';
 import {
   DEFAULT_THEME_ATTRIBUTE,
   isValidThemeAttribute,
@@ -33,6 +34,8 @@ type Kind = LabStylesheet['kind'];
 /** The theme choices the switch names; any other value is a custom one typed in. */
 const themeChoices = [SYSTEM_THEME, 'light', 'dark'] as const;
 type ThemeChoice = (typeof themeChoices)[number] | 'custom';
+const kinds: readonly Kind[] = ['none', 'reference', 'shadcn', 'custom'];
+const allThemeChoices: readonly ThemeChoice[] = [...themeChoices, 'custom'];
 
 const themeOptions: readonly SegmentedChoiceOption[] = [
   { value: SYSTEM_THEME, label: 'System', icon: ThemeSystemGlyph },
@@ -42,7 +45,7 @@ const themeOptions: readonly SegmentedChoiceOption[] = [
 ];
 
 function toThemeChoice(theme: string): ThemeChoice {
-  return (themeChoices as readonly string[]).includes(theme) ? (theme as ThemeChoice) : 'custom';
+  return isOneOf(allThemeChoices, theme) ? theme : 'custom';
 }
 
 /** The bar's draft values and the actions that commit them. */
@@ -86,7 +89,7 @@ function useBarState(initial: LabSettings, onChange: (settings: LabSettings) => 
       if (next === 'custom') commitUrl();
       else commit({ ...settings, stylesheet: { kind: next } });
     },
-    commitAttribute() {
+    commitAttribute: () => {
       const name = attribute.trim() || DEFAULT_THEME_ATTRIBUTE;
       if (!isValidThemeAttribute(name)) {
         setAttribute(settings.themeAttribute);
@@ -106,7 +109,10 @@ function StylesheetFields({ bar }: { bar: BarState }) {
       <select
         id={ids.stylesheet}
         value={bar.kind}
-        onChange={(event) => bar.chooseKind(event.target.value as Kind)}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (isOneOf(kinds, next)) bar.chooseKind(next);
+        }}
       >
         <option value="none">Unstyled</option>
         <option value="reference">Reference</option>
@@ -146,7 +152,7 @@ function ThemeFields({ bar }: { bar: BarState }) {
         options={themeOptions}
         value={bar.themeChoice}
         onChange={(next) => {
-          if (next !== null) bar.chooseTheme(next as ThemeChoice);
+          if (isOneOf(allThemeChoices, next)) bar.chooseTheme(next);
         }}
         size="sm"
         sizing="content"

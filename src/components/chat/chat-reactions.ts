@@ -42,11 +42,13 @@ function toChangedReactions(
   const next: ChatReaction = {
     ...found,
     participantIds: isReacted ? [...ids, participantId] : ids.filter((id) => id !== participantId),
-    ...(found.count === undefined ? {} : { count: found.count + step }),
   };
-  return reactions
-    .map((reaction) => (reaction === found ? next : reaction))
-    .filter((reaction) => reaction !== next || hasReactors(next));
+  if (found.count !== undefined) next.count = found.count + step;
+  // The changed reaction takes its place, or leaves once nobody reacts with it.
+  return reactions.flatMap((reaction) => {
+    if (reaction !== found) return [reaction];
+    return hasReactors(next) ? [next] : [];
+  });
 }
 
 /**

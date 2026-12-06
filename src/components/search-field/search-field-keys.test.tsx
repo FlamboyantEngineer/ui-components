@@ -6,7 +6,7 @@ import { SearchField } from './search-field.js';
 describe('SearchField key handlers', () => {
   it('UIC-SEARCH-FIELD-1.1 lets a key the handler does not stop go on to the elements around it', async () => {
     const user = userEvent.setup();
-    const around = vi.fn();
+    const around = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => around(event.key)}>
         <SearchField label="Filter" onKeyDown={() => undefined} />

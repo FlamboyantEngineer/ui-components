@@ -63,6 +63,13 @@ beforeEach(() => {
   stubTextLayout();
 });
 
+const content = (room: number) => (
+  <>
+    <Row items={[ab, cd, ef, gh]} room={room} />
+    <button type="button">Elsewhere</button>
+  </>
+);
+
 describe('OverflowList item identity', () => {
   it.each([
     { collapseFrom: 'end' as const, items: [ab, cd, ef, gh], reordered: [cd, ab, ef, gh] },
@@ -137,12 +144,6 @@ describe('OverflowList item identity', () => {
 
   it('UIC-OVERFLOW-LIST-1.8 leaves focus outside the row when a previously focused item collapses', async () => {
     const user = userEvent.setup();
-    const content = (room: number) => (
-      <>
-        <Row items={[ab, cd, ef, gh]} room={room} />
-        <button type="button">Elsewhere</button>
-      </>
-    );
     const { rerender } = render(content(500));
     await user.click(draft('Gh'));
     const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });

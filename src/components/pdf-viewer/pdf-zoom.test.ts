@@ -58,14 +58,14 @@ it('UIC-PDF-VIEWER-3.7 clamps every zoom mode to a caller ladder', () => {
 });
 
 it('UIC-PDF-VIEWER-3.7 rejects invalid ladders and clamps fitted zooms', () => {
-  for (const levels of [[], [25], [50, 25], [25, 25], [0, 100], [25, NaN], [25, Infinity]])
+  for (const levels of [[], [25], [50, 25], [25, 25], [0, 100], [25, Number.NaN], [25, Infinity]])
     expect(resolveZoomLevels(levels)).toBe(pdfZoomLevels);
   const zoomLevels = [75, 100, 150];
   expect(
     resolveZoomPercent({
       zoom: 'page-fit',
       page: a5,
-      available: { width: 10000, height: 10000 },
+      available: { width: 10_000, height: 10_000 },
       zoomLevels,
     }),
   ).toBe(150);

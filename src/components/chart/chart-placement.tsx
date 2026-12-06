@@ -109,14 +109,14 @@ export function moveMarkByKey(
 /** A slider percentage stays a valid ARIA decimal even when the data uses scientific notation. */
 export function markPercent(axis: LinearScale, value: number) {
   const [start, end] = axis.range;
-  return Math.round((10000 * (axis.map(value) - start)) / (end - start)) / 100;
+  return Math.round((10_000 * (axis.map(value) - start)) / (end - start)) / 100;
 }
 
 /** The readings at a mark, named by channel when one plot draws several. */
 function describeReadings(lanes: readonly DrawnChannel[], x: number) {
   return lanes.flatMap((lane) => {
     const sample = readCursorSample(lane, x);
-    if (sample?.y == null) return [];
+    if (sample?.y === null || sample?.y === undefined) return [];
     const value =
       (sample.interpolated ? '≈ ' : '') +
       (lane.channel.formatY ?? String)(sample.y) +
@@ -128,7 +128,12 @@ function describeReadings(lanes: readonly DrawnChannel[], x: number) {
 function MarkDots({ lanes, x }: { lanes: readonly DrawnChannel[]; x: number }) {
   return lanes.map((lane, index) => {
     const sample = readCursorSample(lane, x);
-    if (sample?.y == null || sample.y < lane.y.domain[0] || sample.y > lane.y.domain[1])
+    if (
+      sample?.y === null ||
+      sample?.y === undefined ||
+      sample.y < lane.y.domain[0] ||
+      sample.y > lane.y.domain[1]
+    )
       return null;
     return (
       <circle

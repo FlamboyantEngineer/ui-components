@@ -419,9 +419,8 @@ test('UIC-DATE-TIME-FIELD-1.1 keeps the label beside the control and a range ins
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+const time = (page: Page) => page.locator('[data-lab-output="Time"]');
 test.describe('Date Time Field time picker', () => {
-  const time = (page: Page) => page.locator('[data-lab-output="Time"]');
-
   test('UIC-DATE-TIME-FIELD-4.6 steps time segments with the wheel and the step buttons, without scrolling the page', async ({
     page,
     lab,

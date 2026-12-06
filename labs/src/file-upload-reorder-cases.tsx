@@ -17,12 +17,12 @@ function textFile(name: string): File {
 }
 
 const documents: FileUploadItem[] = [
-  { id: 1, name: 'Agenda.txt', size: 1_200, file: textFile('Agenda.txt') },
-  { id: '1', name: 'Minutes.txt', size: 3_400, progress: 60, file: textFile('Minutes.txt') },
+  { id: 1, name: 'Agenda.txt', size: 1200, file: textFile('Agenda.txt') },
+  { id: '1', name: 'Minutes.txt', size: 3400, progress: 60, file: textFile('Minutes.txt') },
   {
     id: 'budget',
     name: 'Budget.txt',
-    size: 2_100,
+    size: 2100,
     error: 'The server refused the file.',
     file: textFile('Budget.txt'),
   },
@@ -45,7 +45,9 @@ export function ReorderDocuments() {
   const [sent, setSent] = useState('nothing');
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget).getAll('documents') as File[];
+    const data = new FormData(event.currentTarget)
+      .getAll('documents')
+      .filter((entry) => entry instanceof File);
     setSent(data.map((file) => file.name).join(', ') || 'no files');
   };
   return (

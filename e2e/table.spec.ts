@@ -6,6 +6,14 @@ const names = (table: Locator) =>
   table.getByRole('rowheader').evaluateAll((cells) => cells.map((cell) => cell.textContent));
 const width = async (locator: Locator) => Math.round((await locator.boundingBox())?.width ?? 0);
 
+const appleRowHeight = async (grid: Locator) =>
+  (await grid.getByRole('row', { name: 'Apple' }).boundingBox())?.height;
+
+const overflowsCell = (cell: Locator) =>
+  cell.evaluate((element) => element.scrollWidth > element.clientWidth);
+
+const cellHeight = async (cell: Locator) => Math.round((await cell.boundingBox())?.height ?? 0);
+
 test.describe('Table lab', () => {
   test('UIC-TABLE-3.4 opens a cell picker without moving its cell or selecting its row', async ({
     page,
@@ -143,8 +151,8 @@ test.describe('Table lab', () => {
     await expect(header('Maker')).toHaveAttribute('data-pinned', 'start');
     const offsets = await Promise.all(
       ['Code', 'Maker'].map((name) =>
-        header(name).evaluate((cell) =>
-          (cell as HTMLElement).style.getPropertyValue('--ui-table-pin-offset'),
+        header(name).evaluate((cell: HTMLElement) =>
+          cell.style.getPropertyValue('--ui-table-pin-offset'),
         ),
       ),
     );
@@ -167,10 +175,8 @@ test.describe('Table lab', () => {
     const small = page.getByRole('grid', { name: 'Fruit, rows, sm' });
     await expect(medium.getByRole('columnheader')).toHaveCount(4);
     await expect(medium.getByRole('row')).toHaveCount(4);
-    const height = async (grid: Locator) =>
-      (await grid.getByRole('row', { name: 'Apple' }).boundingBox())?.height;
-    expect(await height(medium)).toBe(40);
-    expect(await height(small)).toBe(32);
+    expect(await appleRowHeight(medium)).toBe(40);
+    expect(await appleRowHeight(small)).toBe(32);
     await lab.expectAccessible();
   });
 
@@ -268,18 +274,15 @@ test.describe('Table lab', () => {
     await expect(name).toHaveAttribute('data-wrap', 'nowrap');
     await expect(note).toHaveAttribute('data-wrap', 'wrap');
     await expect(reference).toHaveAttribute('data-wrap', 'anywhere');
-    const overflows = (cell: Locator) =>
-      cell.evaluate((element) => element.scrollWidth > element.clientWidth);
-    const height = async (cell: Locator) => Math.round((await cell.boundingBox())?.height ?? 0);
-    expect(await overflows(name)).toBe(true);
-    expect(await overflows(note)).toBe(false);
-    expect(await overflows(reference)).toBe(false);
-    expect(await height(row)).toBeGreaterThan(40);
+    expect(await overflowsCell(name)).toBe(true);
+    expect(await overflowsCell(note)).toBe(false);
+    expect(await overflowsCell(reference)).toBe(false);
+    expect(await cellHeight(row)).toBeGreaterThan(40);
     const scroll = root.locator('.ui-table__scroll');
-    expect(await overflows(scroll)).toBe(false);
+    expect(await overflowsCell(scroll)).toBe(false);
 
     const header = root.getByRole('columnheader', { name: /^Reference/ });
-    const before = await height(row);
+    const before = await cellHeight(row);
     const resizer = header.locator('.ui-table__resizer');
     await resizer.scrollIntoViewIfNeeded();
     const box = await resizer.boundingBox();
@@ -290,8 +293,8 @@ test.describe('Table lab', () => {
     await page.mouse.up();
     expect(await width(header)).toBeLessThan(130);
     await expect(reference).toHaveAttribute('data-wrap', 'anywhere');
-    expect(await overflows(reference)).toBe(false);
-    expect(await height(row)).toBeGreaterThan(before);
+    expect(await overflowsCell(reference)).toBe(false);
+    expect(await cellHeight(row)).toBeGreaterThan(before);
     await lab.expectAccessible('[data-lab="cell-wrap"]');
   });
 

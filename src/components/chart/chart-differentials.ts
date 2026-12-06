@@ -91,7 +91,9 @@ export function readDifferential(
       : sources.lanes.find((l) => l.channel.id === cursor.channelId)?.y;
   const value = (end: LinkedChartEndpoint) => {
     const n = anchoredValue(cursor, end, sources);
-    return n != null && Number.isFinite(n) && Number.isFinite(scale?.map(n)) ? n : null;
+    return n !== null && n !== undefined && Number.isFinite(n) && Number.isFinite(scale?.map(n))
+      ? n
+      : null;
   };
   const from = value(cursor.from),
     to = value(cursor.to);

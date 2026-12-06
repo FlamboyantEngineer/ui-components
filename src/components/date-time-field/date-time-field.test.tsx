@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent, ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -22,7 +23,15 @@ function segment(name: RegExp) {
   return screen.getByRole('spinbutton', { name });
 }
 
-const plain = (text: string | null | undefined) => (text ?? '').replace(/\s/g, ' ');
+const plain = (text: string | null | undefined) => (text ?? '').replaceAll(/\s/g, ' ');
+
+/** The previous value a field shows, read once and then unmounted. */
+function previousOf(element: ReactElement) {
+  const { container, unmount } = renderInLocale(element);
+  const text = plain(container.querySelector('.ui-date-time-field__previous del')?.textContent);
+  unmount();
+  return text;
+}
 
 describe('DateTimeField field', () => {
   it('UIC-DATE-TIME-FIELD-2.1 honors Escape before an ignored page scroll can commit', async () => {
@@ -332,13 +341,6 @@ describe('DateTimeField field', () => {
   });
 
   it('UIC-DATE-TIME-FIELD-1.6 writes the previous value at the editor precision and hour cycle', () => {
-    /** The previous value a field shows, read once and then unmounted. */
-    function previousOf(element: ReactElement) {
-      const { container, unmount } = renderInLocale(element);
-      const text = plain(container.querySelector('.ui-date-time-field__previous del')?.textContent);
-      unmount();
-      return text;
-    }
     expect(
       previousOf(
         <DateTimeField
@@ -425,6 +427,8 @@ describe('DateTimeField field', () => {
   });
 });
 
+const pad = (part: number) => String(part).padStart(2, '0');
+
 describe('DateTimeField calendar', () => {
   it('UIC-DATE-TIME-FIELD-2.1 opens a calendar dialog and picks a day with the keyboard', async () => {
     const user = userEvent.setup();
@@ -432,7 +436,7 @@ describe('DateTimeField calendar', () => {
     renderInLocale(<DateTimeField label="Due" defaultValue="2026-04-13" onCommit={onCommit} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     const dialog = screen.getByRole('dialog');
-    const popover = dialog.closest('.ui-date-time-field__popover') as HTMLElement;
+    const popover = htmlElement(dialog.closest('.ui-date-time-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(dialog).toHaveClass('ui-date-time-field__dialog');
@@ -521,7 +525,6 @@ describe('DateTimeField calendar', () => {
     expect(today).toHaveClass('ui-button', 'ui-date-time-field__action');
     await user.click(today);
     const date = new Date();
-    const pad = (part: number) => String(part).padStart(2, '0');
     expect(onCommit).toHaveBeenLastCalledWith(
       `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
     );
@@ -531,11 +534,11 @@ describe('DateTimeField calendar', () => {
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(onCommit).toHaveBeenLastCalledWith(null);
     unmount();
-    const instant = vi.fn();
+    const instant = vi.fn<(value: string | null) => void>();
     renderInLocale(<DateTimeField label="When" mode="date-time" onCommit={instant} />);
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     await user.click(screen.getByRole('button', { name: 'Now' }));
-    const text = instant.mock.calls[0]?.[0] as string;
+    const text = requireDefined(requireDefined(instant.mock.calls[0])[0]);
     expect(text).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
     const picked = new Date(text);
     expect(Math.abs(picked.getTime() - Date.now())).toBeLessThan(61_000);

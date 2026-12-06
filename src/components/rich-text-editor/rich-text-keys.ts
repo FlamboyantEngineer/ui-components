@@ -121,13 +121,18 @@ function markRules(schema: Schema): InputRule[] {
   ].filter((rule): rule is InputRule => Boolean(rule));
 }
 
+/** Commands by key name, as a keymap plugin takes them. */
+interface KeyBindings {
+  [key: string]: Command;
+}
+
 /** Enter, Tab and Shift+Tab in list items, and a hard break on Shift+Enter or Mod+Enter. */
-function structureKeys(schema: Schema): Record<string, Command> {
+function structureKeys(schema: Schema): KeyBindings {
   const items = [schema.nodes.listItem, schema.nodes.taskItem].filter((type): type is NodeType =>
     Boolean(type),
   );
   const either = (build: (type: NodeType) => Command) => chainCommands(...items.map(build));
-  const keys: Record<string, Command> = {
+  const keys: KeyBindings = {
     Enter: either(splitListItem),
     'Mod-[': either(liftListItem),
     'Mod-]': either(sinkListItem),

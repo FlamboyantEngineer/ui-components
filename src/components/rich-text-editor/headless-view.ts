@@ -43,18 +43,19 @@ export function isRichTextHeadlessDomError(error: unknown): error is RichTextHea
   return error instanceof Error && error.name === headlessDomErrorName;
 }
 
+const doNothing = () => undefined;
+
 /**
  * A stand-in for the view's element: not an element, and every listener, class and query on it
  * does nothing, so a plugin view that listens to its editor's element runs unchanged.
  */
 export function createHeadlessDom() {
-  const none = () => undefined;
   return {
     nodeType: 0,
     isConnected: false,
-    classList: { add: none, remove: none, toggle: () => false, contains: () => false },
-    addEventListener: none,
-    removeEventListener: none,
+    classList: { add: doNothing, remove: doNothing, toggle: () => false, contains: () => false },
+    addEventListener: doNothing,
+    removeEventListener: doNothing,
     contains: () => false,
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -69,6 +70,7 @@ export function createDomMembers(): Record<(typeof domMembers)[number], () => ne
       throw headlessDomError(member);
     },
   ]);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the entries are built from domMembers, one per member
   return Object.fromEntries(members) as Record<(typeof domMembers)[number], () => never>;
 }
 
@@ -85,25 +87,23 @@ export function isAtTextblockEnd(state: EditorState, direction: HeadlessDirectio
   return $head.parentOffset === $head.parent.content.size;
 }
 
-type PropHolder = Readonly<Record<string, unknown>> | undefined;
-
 /**
  * The first value of a view prop, as a rendered view's `someProp` finds it: the view's own props
  * first, then each plugin's. With `select`, the first truthy result of it instead.
  */
-export function findProp(
+export function findProp<P extends keyof EditorProps, T = NonNullable<EditorProps[P]>>(
   sources: { props: Readonly<EditorProps>; plugins: readonly Plugin[] },
-  name: string,
-  select?: (value: never) => unknown,
-): unknown {
-  const holders: PropHolder[] = [
-    sources.props as PropHolder,
-    ...sources.plugins.map((plugin) => plugin.props as PropHolder),
+  name: P,
+  select?: (value: NonNullable<EditorProps[P]>) => T,
+): T | NonNullable<EditorProps[P]> | undefined {
+  const holders: readonly Readonly<EditorProps>[] = [
+    sources.props,
+    ...sources.plugins.map((plugin) => plugin.props),
   ];
   for (const holder of holders) {
-    const value = holder?.[name];
-    if (value == null) continue;
-    const result = select ? select(value as never) : value;
+    const value = holder[name];
+    if (value === null || value === undefined) continue;
+    const result = select ? select(value) : value;
     if (result) return result;
   }
   return undefined;

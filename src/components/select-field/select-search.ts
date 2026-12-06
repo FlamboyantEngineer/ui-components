@@ -62,6 +62,6 @@ export function useSelectSearch({
     if (searchedWith.current === loadItems) return;
     searchedWith.current = loadItems;
     if (loadItems) search.searchNow(search.query);
-  });
+  }, [loadItems, search]);
   return { ...search, isRemote: Boolean(loadItems), seen };
 }

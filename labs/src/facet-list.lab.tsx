@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from 'react';
 import { FacetList, type FacetListOption } from '../../src/components/facet-list/facet-list.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const column: CSSProperties = { width: 240 };
 
@@ -57,7 +57,7 @@ mountLab(
       description="A short facet, a folded facet with a show more button, a facet with a search field (Québec, written with a combining accent, answers a search typed with a composed one), and one listing the ticked values first. Counts are formatted for the locale; a value without a count shows none."
     >
       <StateMatrix
-        axes={{ mode: Object.keys(modes) as Array<keyof typeof modes> }}
+        axes={{ mode: namesOf(modes) }}
         render={({ mode }) => {
           const config = modes[mode];
           return (

@@ -1,5 +1,6 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubOffscreenCanvas } from '../../../test/canvas.js';
 import { SelectField, type SelectFieldOption } from './select-field.js';
 
 const styles: SelectFieldOption[] = [
@@ -11,16 +12,13 @@ const styles: SelectFieldOption[] = [
 function stubCanvas() {
   const context = {
     font: '',
+    measured: [] as string[],
     measureText(text: string) {
+      context.measured.push(text);
       return { width: text.length * (context.font.includes('700') ? 9 : 7) };
     },
   };
-  vi.stubGlobal(
-    'OffscreenCanvas',
-    vi.fn(function () {
-      return { getContext: () => context };
-    }),
-  );
+  stubOffscreenCanvas(context);
   return context;
 }
 
@@ -70,5 +68,68 @@ describe('SelectField label font', () => {
     await waitFor(() =>
       expect(select()?.style.getPropertyValue('--ui-select-field-label-width')).toBe('63px'),
     );
+  });
+
+  it('UIC-SELECT-FIELD-2.2 measures each label once across selects and re-renders', async () => {
+    const canvas = stubCanvas();
+    let reads = 0;
+    // Options that count how often anything reads their labels.
+    const counted = styles.map((style) => ({
+      id: style.id,
+      get label() {
+        reads += 1;
+        return style.label;
+      },
+    }));
+    // A new element each time, so React renders the selects again.
+    const form = () => (
+      <>
+        <SelectField label="First" options={counted} placeholder="Pick" />
+        <SelectField label="Second" options={counted} placeholder="Pick" />
+      </>
+    );
+    const { container, rerender } = render(form());
+    await waitFor(() =>
+      expect(
+        container
+          .querySelector<HTMLElement>('.ui-select-field__select')
+          ?.style.getPropertyValue('--ui-select-field-label-width'),
+      ).toBe('49px'),
+    );
+    // The placeholder and the two labels, measured by the first select only.
+    expect([...canvas.measured].sort()).toEqual(['Body', 'Heading', 'Pick']);
+    const read = reads;
+    rerender(form());
+    rerender(form());
+    expect(canvas.measured).toHaveLength(3);
+    // Rendering again with the same options neither measures nor reads them.
+    expect(reads).toBe(read);
+  });
+
+  it("UIC-SELECT-FIELD-2.2 keeps a multiple select's chips while its choices stay the same", () => {
+    stubCanvas();
+    let reads = 0;
+    const counted = styles.map((style) => ({
+      id: style.id,
+      get label() {
+        reads += 1;
+        return style.label;
+      },
+    }));
+    const form = () => (
+      <SelectField
+        label="Styles"
+        selectionMode="multiple"
+        options={counted}
+        defaultValue={['body', 'heading']}
+      />
+    );
+    const { rerender } = render(form());
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    const read = reads;
+    rerender(form());
+    rerender(form());
+    // Neither the measured texts, the list's rows nor the chips read the options again.
+    expect(reads).toBe(read);
   });
 });

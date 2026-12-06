@@ -9,6 +9,26 @@ function upload(page: Page, variant: string): Locator {
   return page.locator(`[data-lab-upload="${variant}"]`);
 }
 
+const pdfSample = (name: string) => ({
+  name,
+  mimeType: 'application/pdf',
+  buffer: Buffer.from('x'),
+});
+
+const textFile = (name: string, content: string) => ({
+  name,
+  mimeType: 'text/plain',
+  buffer: Buffer.from(content),
+});
+
+const blankPdf = (name: string) => ({
+  name,
+  mimeType: 'application/pdf',
+  buffer: Buffer.alloc(64),
+});
+
+const textSample = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('x') });
+
 test.describe('File Upload lab', () => {
   test('UIC-FILE-UPLOAD-1.5 shows a folder read failure and notifies the host', async ({
     page,
@@ -20,12 +40,15 @@ test.describe('File Upload lab', () => {
       const data = new DataTransfer();
       data.items.add(new File(['x'], 'Documents'));
       DataTransferItem.prototype.webkitGetAsEntry = () =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         ({
           isDirectory: true,
           name: 'Documents',
           createReader: () => ({
-            readEntries: (_success: unknown, fail: (error: Error) => void) =>
-              fail(new Error('Folder access was refused.')),
+            readEntries: (
+              _success: (entries: FileSystemEntry[]) => void,
+              fail: (error: Error) => void,
+            ) => fail(new Error('Folder access was refused.')),
           }),
         }) as unknown as FileSystemEntry;
       return data;
@@ -41,6 +64,7 @@ test.describe('File Upload lab', () => {
       const data = new DataTransfer();
       data.items.add(new File(['notes'], 'Notes.txt', { type: 'text/plain' }));
       DataTransferItem.prototype.webkitGetAsEntry = () =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         ({ isFile: true, isDirectory: false }) as FileSystemEntry;
       return data;
     });
@@ -60,18 +84,15 @@ test.describe('File Upload lab', () => {
     await expect(chooser).not.toHaveAttribute('multiple');
     await expect(chooser).toHaveAttribute('accept', '.pdf');
     await page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
     const zone = target.locator('.ui-file-upload__dropzone');
-    const sample = (name: string) => ({
-      name,
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('x'),
-    });
     for (const selected of [false, true]) {
-      if (selected) await chooser.setInputFiles(sample('Current.pdf'));
+      if (selected) await chooser.setInputFiles(pdfSample('Current.pdf'));
       const dataTransfer = await page.evaluateHandle(() => {
         const transfer = new DataTransfer();
         for (const name of ['First.pdf', 'Second.pdf']) {
@@ -82,14 +103,16 @@ test.describe('File Upload lab', () => {
       await zone.dispatchEvent('dragenter', { dataTransfer });
       await expect(zone).toHaveAttribute('data-drop-reject', 'true');
       await zone.dispatchEvent('drop', { dataTransfer });
-      await expect(target.getByRole('alert')).toHaveText('2 files are over the file limit.');
+      await expect(target.getByRole('alert')).toHaveText(
+        'First.pdf and Second.pdf are over the file limit.',
+      );
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText(
         'First.pdf (count), Second.pdf (count)',
       );
       await expect(target.locator('.ui-file-upload__file-name')).toHaveText(
         selected ? ['Current.pdf'] : [],
       );
-      await chooser.setInputFiles(sample('Accepted.pdf'));
+      await chooser.setInputFiles(pdfSample('Accepted.pdf'));
       await expect(target.locator('.ui-file-upload__file-name')).toHaveText(['Accepted.pdf']);
       await expect(target.getByRole('alert')).toHaveCount(0);
       await expect(page.locator('[data-lab-output="single-refused"]')).toHaveText('none');
@@ -107,7 +130,7 @@ test.describe('File Upload lab', () => {
     const zone = cell(page, 'described', 'dropzone').locator('.ui-file-upload__dropzone');
     await expect(zone.locator('.ui-file-upload__label')).toHaveText('Drop files here');
     await expect(zone.locator('.ui-file-upload__description')).toHaveText(
-      '.pdf, image/* · Up to 5.0 MB',
+      'PDF, images · Up to 5.0 MB',
     );
     await expect(zone).toHaveCSS('border-top-style', 'dashed');
     const disabled = cell(page, 'disabled', 'dropzone');
@@ -175,7 +198,9 @@ test.describe('File Upload lab', () => {
     const zone = target.locator('.ui-file-upload__dropzone');
     // A drop from the system carries file entries; a scripted transfer has none, so give it some.
     await page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
@@ -192,7 +217,7 @@ test.describe('File Upload lab', () => {
     await expect(zone).not.toHaveAttribute('data-drop-target');
     await expect(target.locator('.ui-file-upload__file-name')).toHaveText(['Harbour.png']);
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is not an accepted type.',
+      'Notes.txt is not an accepted type.',
     );
     await expect(page.locator('[data-lab-output="dropzone-refused"]')).toHaveText(
       'Notes.txt (type)',
@@ -229,7 +254,7 @@ test.describe('File Upload lab', () => {
     ]);
     await expect(rows).toHaveCount(4);
     await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is over the file limit. Notes.txt: A file with this name is already chosen.',
+      'Three.txt is over the file limit. Notes.txt: A file with this name is already chosen.',
     );
     await expect(page.locator('[data-lab-output="rules-refused"]')).toHaveText(
       'Notes.txt (invalid), Three.txt (count)',
@@ -272,7 +297,9 @@ test.describe('File Upload lab', () => {
     const zone = upload(page, 'dropzone').locator('.ui-file-upload__dropzone');
     // A drop from the system carries file entries; a scripted transfer has none, so give it some.
     await page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });
@@ -299,7 +326,7 @@ test.describe('File Upload lab', () => {
     await zone.dispatchEvent('drop', { dataTransfer: mixed });
     await expect(zone).not.toHaveAttribute('data-drop-reject');
     await expect(upload(page, 'dropzone').locator('.ui-file-upload__rejections')).toHaveText(
-      '1 file is not an accepted type.',
+      'Notes.txt is not an accepted type.',
     );
   });
 
@@ -312,6 +339,7 @@ test.describe('File Upload lab', () => {
     await expect(target.locator('input[type="file"]')).toHaveAttribute('webkitdirectory', '');
     // A scripted drop carries no file system entries: give the folder placeholder some.
     await page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const fileEntry = (name: string) => ({
         isFile: true,
         isDirectory: false,
@@ -319,6 +347,7 @@ test.describe('File Upload lab', () => {
         file: (resolve: (file: File) => void) =>
           resolve(new File(['x'], name, { type: 'text/plain' })),
       });
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       const folder = (name: string, children: unknown[]) => {
         let read = false;
         return {
@@ -334,6 +363,7 @@ test.describe('File Upload lab', () => {
         };
       };
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return folder('Recipes', [
           fileEntry('Soup.txt'),
           folder('Desserts', [fileEntry('Tart.txt')]),
@@ -403,6 +433,7 @@ test.describe('File Upload lab', () => {
           // the shadowing names this test set by hand.
           const firstEntries = Array.from(new FormData(element));
           const repeatedEntries = Array.from(new FormData(element));
+          // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
           const describe = (entries: [string, FormDataEntryValue][]) =>
             Promise.all(
               entries.map(async ([name, value]) => [
@@ -442,20 +473,15 @@ test.describe('File Upload lab', () => {
       }
       await lab.open('file-upload');
       const form = page.locator('[data-lab-form="shared-uploads"]');
-      const sample = (name: string, content: string) => ({
-        name,
-        mimeType: 'text/plain',
-        buffer: Buffer.from(content),
-      });
       await form
         .getByLabel('Native document', { exact: true })
-        .setInputFiles(sample('zero.txt', ''));
+        .setInputFiles(textFile('zero.txt', ''));
       await upload(page, 'shared-first')
         .locator('input[type="file"]:not([hidden])')
-        .setInputFiles([sample('a.txt', 'first'), sample('b.txt', 'second')]);
+        .setInputFiles([textFile('a.txt', 'first'), textFile('b.txt', 'second')]);
       await upload(page, 'shared-second')
         .locator('input[type="file"]:not([hidden])')
-        .setInputFiles(sample('c.txt', 'third'));
+        .setInputFiles(textFile('c.txt', 'third'));
       await expect(form.locator('.ui-file-upload__file-name')).toHaveText([
         'a.txt',
         'b.txt',
@@ -608,14 +634,12 @@ test.describe('File Upload lab', () => {
     await lab.open('file-upload');
     const form = page.locator('[data-lab-form="upload"]');
     const sent = page.locator('[data-lab-output="form-sent"]');
-    const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.alloc(64) });
-    await form.locator('input[type="file"]:not([hidden])').setInputFiles([pdf('Signed.pdf')]);
+    await form.locator('input[type="file"]:not([hidden])').setInputFiles([blankPdf('Signed.pdf')]);
     await expect(form.locator('.ui-file-upload__file')).toHaveCount(1);
     const formData = () =>
       form.evaluate((element: HTMLFormElement) =>
         new FormData(element).getAll('attachments').map((entry) => {
-          const file = entry as File;
-          return `${file.name}:${file.size}`;
+          return typeof entry === 'string' ? entry : `${entry.name}:${entry.size}`;
         }),
       );
     expect(await formData()).toEqual(['Signed.pdf:64']);
@@ -632,7 +656,7 @@ test.describe('File Upload lab', () => {
       const valid = element.checkValidity();
       const names = new FormData(element)
         .getAll('attachments')
-        .map((entry) => (entry as File).name);
+        .map((entry) => (typeof entry === 'string' ? entry : entry.name));
       return { valid, names };
     });
     expect(immediate).toEqual({ valid: true, names: ['Signed.pdf'] });
@@ -667,7 +691,7 @@ test.describe('File Upload lab', () => {
     });
     await page.getByRole('button', { name: 'Supply existing file' }).click();
     await page.clock.runFor(2000);
-    await expect(upload.getByRole('alert')).toHaveText('1 file is over the file limit.');
+    await expect(upload.getByRole('alert')).toHaveText('Pending.txt is over the file limit.');
     await expect(upload.getByRole('listitem')).toHaveText('Existing.txt');
   });
 
@@ -680,28 +704,31 @@ test.describe('File Upload lab', () => {
     const chooser = page.locator('[data-lab-upload="slow"] input[type="file"]');
     const listed = page.locator('[data-lab-output="slow-listed"]');
     const refused = page.locator('[data-lab-output="slow-refused"]');
-    const sample = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('x') });
-    await chooser.setInputFiles([sample('notes.txt')]);
+    await chooser.setInputFiles([textSample('notes.txt')]);
     await page.getByRole('button', { name: 'Close the editor' }).click();
     await page.clock.runFor(2000);
     await page.getByRole('button', { name: 'Open the editor' }).click();
     await expect(listed).toHaveText('0');
     await expect(refused).toHaveText('none');
 
-    await chooser.setInputFiles([sample('offline.txt'), sample('plan.txt')]);
+    await chooser.setInputFiles([textSample('offline.txt'), textSample('plan.txt')]);
     await page.clock.runFor(3100);
     await expect(listed).toHaveText('1');
     await expect(refused).toHaveText('offline.txt (unchecked)');
     await expect(page.locator('[data-lab-upload="slow"] [role="alert"]')).toHaveText(
-      '1 file could not be checked.',
+      'offline.txt could not be checked.',
     );
 
-    await chooser.setInputFiles([sample('broken.txt'), sample('offline.txt'), sample('notes.txt')]);
+    await chooser.setInputFiles([
+      textSample('broken.txt'),
+      textSample('offline.txt'),
+      textSample('notes.txt'),
+    ]);
     await page.clock.runFor(3100);
     await expect(listed).toHaveText('2');
     await expect(refused).toHaveText('broken.txt (unchecked), offline.txt (unchecked)');
     await expect(page.locator('[data-lab-upload="slow"] [role="alert"]')).toHaveText(
-      '2 files could not be checked.',
+      'broken.txt and offline.txt could not be checked.',
     );
   });
 });

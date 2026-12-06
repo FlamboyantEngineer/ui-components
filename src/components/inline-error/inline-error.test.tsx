@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HistoryGlyph, RefreshGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { InlineError } from './inline-error.js';
 
 describe('InlineError', () => {
@@ -100,7 +102,7 @@ describe('InlineError', () => {
     await userEvent.click(retry);
     expect(onRetry).not.toHaveBeenCalled();
 
-    let settle: () => void = () => {};
+    let settle!: () => void;
     const slow = vi.fn(
       () =>
         new Promise<void>((resolve) => {
@@ -133,7 +135,7 @@ describe('InlineError', () => {
         Unavailable
       </InlineError>,
     );
-    const root = screen.getByRole('alert').parentElement as HTMLElement;
+    const root = htmlElement(screen.getByRole('alert').parentElement);
     expect(root).toHaveClass('ui-inline-error', 'caller');
     expect(root).toHaveAttribute('id', 'error');
     expectHooksMatchSpec(container, 'INLINE-ERROR', { callerAttributes: [] });
@@ -176,7 +178,9 @@ describe('InlineError', () => {
       'Keep a copy',
       'Get help',
     ]);
-    const [, first, second, third] = links as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    const first = requireDefined(links[1]);
+    const second = requireDefined(links[2]);
+    const third = requireDefined(links[3]);
     for (const link of [first, second, third]) {
       expect(link).toHaveClass('ui-button', 'ui-inline-error__action');
       expect(link).toHaveAttribute('data-variant', 'link');
@@ -195,7 +199,7 @@ describe('InlineError', () => {
 
   it('UIC-INLINE-ERROR-2.1 draws each tone with its glyph and urgency on one element', () => {
     const { container, rerender } = render(<InlineError>Name is taken</InlineError>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-tone', 'danger');
     for (const [tone, glyph, role, live] of [
       ['warning', 'warning', 'status', 'polite'],
@@ -219,7 +223,7 @@ describe('InlineError', () => {
     const { container, rerender } = render(<InlineError isPending>Checking the name…</InlineError>);
     const message = screen.getByRole('status');
     expect(message).toHaveAttribute('aria-live', 'polite');
-    const root = message.parentElement as HTMLElement;
+    const root = htmlElement(message.parentElement);
     expect(root).toHaveAttribute('data-pending', 'true');
     expect(root).not.toHaveAttribute('aria-busy');
     const spinner = root.querySelector('.ui-inline-error__spinner');

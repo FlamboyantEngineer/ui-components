@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { Form } from '../form/form.js';
 import { TextField } from './text-field.js';
 
@@ -147,7 +148,7 @@ describe('TextField type checks', () => {
     const input = screen.getByRole('textbox', { name: 'Owner' });
     expect(input).toHaveValue('Account owner');
     expect(input).toHaveAttribute('type', 'text');
-    const form = screen.getByRole('form', { name: 'Owner' }) as HTMLFormElement;
+    const form = elementOf(screen.getByRole('form', { name: 'Owner' }), 'HTMLFormElement');
     act(() => form.requestSubmit());
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(new FormData(form).get('owner')).toBe('ada@example.com');

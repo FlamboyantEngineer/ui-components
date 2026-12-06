@@ -54,7 +54,8 @@ interface Check {
 function typeOf(node: JsonNode): JsonSchemaType {
   if (node.kind !== 'scalar') return node.kind;
   if (node.value === null) return 'null';
-  return typeof node.value as 'string' | 'number' | 'boolean';
+  if (typeof node.value === 'string') return 'string';
+  return typeof node.value === 'number' ? 'number' : 'boolean';
 }
 
 function hasType(node: JsonNode, type: JsonSchemaType): boolean {
@@ -100,6 +101,7 @@ function matchesPattern(pattern: string, value: string): boolean {
   }
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function checkScalar(check: Check, value: unknown) {
   const { schema, strings } = check;
   if (typeof value === 'number') {
@@ -109,7 +111,7 @@ function checkScalar(check: Check, value: unknown) {
       report(check, strings.rangeOverflow(String(schema.maximum)));
   }
   if (typeof value !== 'string') return;
-  const length = [...value].length;
+  const length = Array.from(value).length;
   if (schema.minLength !== undefined && length < schema.minLength)
     report(check, strings.tooShort(schema.minLength));
   if (schema.maxLength !== undefined && length > schema.maxLength)

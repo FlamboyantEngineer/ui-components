@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { CheckGlyph, MinusGlyph } from '../../core/glyphs.js';
 import type { Key, SelectableState } from '../../core/props.js';
 import { Glyph, useUiStrings } from '../../core/provider.js';
@@ -74,6 +74,21 @@ function OptionRow({
   );
 }
 
+interface SelectListItemsProps {
+  items: readonly SelectFieldItem[];
+  display: SelectOptionsDisplay;
+}
+
+/** Whether two renders of the list draw the same rows: the same items and the same display. */
+function isSameList(before: SelectListItemsProps, after: SelectListItemsProps): boolean {
+  return (
+    before.items === after.items &&
+    toDisplayDependencies(before.display).every((value, at) =>
+      Object.is(value, toDisplayDependencies(after.display)[at]),
+    )
+  );
+}
+
 /** What the rows depend on beyond their own item, so a cached row is drawn again when it changes. */
 function toDisplayDependencies(display: SelectOptionsDisplay): unknown[] {
   return [display.isMultiple, display.blockedKeys, display.renderOption];
@@ -83,15 +98,14 @@ function toDisplayDependencies(display: SelectOptionsDisplay): unknown[] {
  * Draws the list's items in a React Aria `Collection`, which keeps each item's row while the item
  * and the display stay the same, so filtering a long list does not draw every row again: an option
  * row, or a group as a section (React Aria `ListBoxSection`) led by its heading, when it has one,
- * and holding its options. Rows carry their collection key as `id`, which also keys them.
+ * and holding its options. Rows carry their collection key as `id`, which also keys them. The
+ * whole list is skipped while its items and display stay the same, so a long closed list costs
+ * nothing when the field renders again.
  */
-export function SelectListItems({
+export const SelectListItems = memo(function SelectListItems({
   items,
   display,
-}: {
-  items: readonly SelectFieldItem[];
-  display: SelectOptionsDisplay;
-}) {
+}: SelectListItemsProps) {
   return (
     <Collection items={items} dependencies={toDisplayDependencies(display)}>
       {(item) =>
@@ -112,4 +126,4 @@ export function SelectListItems({
       }
     </Collection>
   );
-}
+}, isSameList);

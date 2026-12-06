@@ -139,6 +139,13 @@ it('UIC-CHART-15.2 keeps one current row for a cursor shared by channels and a n
   expect(aRow).toHaveAttribute('aria-current', 'true');
 });
 
+const ticks = (name: string) =>
+  [
+    ...screen
+      .getByRole('region', { name })
+      .querySelectorAll('.ui-chart-axis[data-position="bottom"] text'),
+  ].map((node) => [node.getAttribute('x'), node.textContent]);
+
 it('UIC-CHART-15.1 repeats one formatted horizontal axis on every channel after a controlled range change', () => {
   const channels = [channel('v', 'Voltage'), channel('i', 'Current')];
   const plot = (to: number) => (
@@ -151,12 +158,6 @@ it('UIC-CHART-15.1 repeats one formatted horizontal axis on every channel after 
     />
   );
   const { rerender } = render(plot(2));
-  const ticks = (name: string) =>
-    [
-      ...screen
-        .getByRole('region', { name })
-        .querySelectorAll('.ui-chart-axis[data-position="bottom"] text'),
-    ].map((node) => [node.getAttribute('x'), node.textContent]);
   const before = ticks('Voltage');
   expect(before.length).toBeGreaterThan(1);
   expect(before).toEqual(ticks('Current'));

@@ -50,7 +50,7 @@ test.describe('Button asynchronous actions', () => {
       await expect(submits).toHaveText('1');
       await page.keyboard.press('Space');
       await page.keyboard.press('Enter');
-      await send.evaluate((node) => (node as HTMLButtonElement).click());
+      await send.evaluate((node: HTMLButtonElement) => node.click());
       await expect(submits).toHaveText('1');
       await cases.locator('[data-lab-action="finish-send"]').click();
       await expect(send).not.toHaveAttribute('data-pending', 'true');
@@ -96,7 +96,7 @@ test.describe('Button asynchronous actions', () => {
       await expect(pending).toHaveAccessibleDescription('Publish the draft Control Enter', {
         timeout: 2000,
       });
-    }).toPass({ timeout: 20000 });
+    }).toPass({ timeout: 20_000 });
     await lab.expectAccessible();
   });
 

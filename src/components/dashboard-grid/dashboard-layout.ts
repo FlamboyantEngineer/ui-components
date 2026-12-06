@@ -28,8 +28,9 @@ function isFiniteNumber(value: unknown): value is number {
 /** Whether stored data is a layout item: a key `id` and finite `x`, `y`, `w` and `h`. */
 function isDashboardGridItem(value: unknown): value is DashboardGridItem {
   if (typeof value !== 'object' || value === null) return false;
-  const { id, x, y, w, h } = value as Partial<Record<keyof DashboardGridItem, unknown>>;
-  return isKey(id) && [x, y, w, h].every(isFiniteNumber);
+  if (!('id' in value && 'x' in value && 'y' in value && 'w' in value && 'h' in value))
+    return false;
+  return isKey(value.id) && [value.x, value.y, value.w, value.h].every(isFiniteNumber);
 }
 
 /** A stored layout; one entry that is not a layout item refuses the whole layout. */
@@ -49,7 +50,7 @@ function fitItem(item: DashboardGridItem, columns: number): DashboardGridItem {
   return { ...item, x, y, w, h };
 }
 
-function overlaps(a: DashboardGridItem, b: DashboardGridItem): boolean {
+function overlaps(a: GridBox, b: GridBox): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
@@ -57,17 +58,21 @@ function byPosition(a: DashboardGridItem, b: DashboardGridItem): number {
   return a.y - b.y || a.x - b.x;
 }
 
+type GridBox = Pick<DashboardGridItem, 'x' | 'y' | 'w' | 'h'>;
+
 function settleItem(item: DashboardGridItem, settled: ReadonlyMap<Key, DashboardGridItem>) {
-  let placed = item;
-  let previous: DashboardGridItem;
-  do {
-    previous = placed;
+  const box = { x: item.x, y: item.y, w: item.w, h: item.h };
+  let moved = true;
+  // A later push can reach a tile we have already visited, such as the tile the reader moved.
+  while (moved) {
+    moved = false;
     for (const other of settled.values()) {
-      if (overlaps(other, placed)) placed = { ...placed, y: other.y + other.h };
+      if (!overlaps(other, box)) continue;
+      box.y = other.y + other.h;
+      moved = true;
     }
-    // A later push can reach a tile we have already visited, such as the tile the reader moved.
-  } while (placed !== previous);
-  return placed;
+  }
+  return box.y === item.y ? item : { ...item, y: box.y };
 }
 
 /**

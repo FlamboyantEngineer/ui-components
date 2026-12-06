@@ -1,6 +1,7 @@
 'use client';
 
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import type { PersistCodec } from '../../core/provider.js';
 import { useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { matchesComposerSubmitKey, useComposerKeys } from './composer-keys.js';
@@ -11,9 +12,9 @@ export interface PromptSubmissionOptions {
   /** Updates the prompt as it is edited, and clears it once accepted. */
   onChange: (value: string) => void;
   /** Accepts the prompt. Returning a promise holds sending until that promise settles. */
-  onSubmit: (value: string) => void | Promise<unknown>;
+  onSubmit: (value: string) => CallbackResult;
   /** Receives a thrown error or rejected promise. Without it the error is rethrown. */
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   /** Blocks sending while a reply is running. */
   isPending?: boolean | undefined;
   /** Blocks sending. Set the controls' disabled props separately as needed. */

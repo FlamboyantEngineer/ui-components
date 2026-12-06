@@ -1,41 +1,53 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { intersectionEntry } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { useNearPages } from './use-near-pages.js';
 
+/** An observer whose methods are spies; `report` tells its callback whether a target is in view. */
+class RecordingObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = '0px';
+  readonly scrollMargin = '0px';
+  readonly thresholds = [0];
+  readonly observe = vi.fn<(target: Element) => void>();
+  readonly unobserve = vi.fn<(target: Element) => void>();
+  readonly disconnect = vi.fn<() => void>();
+
+  constructor(private readonly callback: IntersectionObserverCallback) {}
+
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  report(target: Element, isIntersecting: boolean): void {
+    this.callback([intersectionEntry(target, isIntersecting)], this);
+  }
+}
+
 function createObserver() {
-  const instances: Array<{
-    observe: ReturnType<typeof vi.fn>;
-    unobserve: ReturnType<typeof vi.fn>;
-    disconnect: ReturnType<typeof vi.fn>;
-    report(target: Element, isIntersecting: boolean): void;
-  }> = [];
-  const Observer = vi.fn(function (callback: IntersectionObserverCallback) {
-    const instance = {
-      observe: vi.fn(),
-      unobserve: vi.fn(),
-      disconnect: vi.fn(),
-      report(target: Element, isIntersecting: boolean) {
-        callback(
-          [{ target, isIntersecting } as IntersectionObserverEntry],
-          instance as unknown as IntersectionObserver,
-        );
-      },
-    };
-    instances.push(instance);
-    return instance;
-  });
+  const instances: RecordingObserver[] = [];
+  const Observer = vi.fn(
+    class extends RecordingObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        super(callback);
+        instances.push(this);
+      }
+    },
+  );
   return { Observer, instances };
 }
 
-function createScroller(Observer: unknown) {
-  const frame = document.body.appendChild(document.createElement('iframe'));
+function createScroller(Observer: typeof IntersectionObserver | undefined) {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
   const owner = requireDefined(frame.contentDocument);
   Object.defineProperty(frame.contentWindow, 'IntersectionObserver', {
     configurable: true,
     value: Observer,
   });
-  const scroller = owner.body.appendChild(owner.createElement('div'));
+  const scroller = owner.createElement('div');
+  owner.body.append(scroller);
   Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 600 });
   return scroller;
 }
@@ -77,10 +89,15 @@ describe('useNearPages', () => {
     const { Observer, instances } = createObserver();
     const scroller = createScroller(Observer);
     const resized = vi.fn();
-    const ResizeObserver = vi.fn(function (callback: ResizeObserverCallback) {
-      resized.mockImplementation(callback);
-      return { observe: vi.fn(), disconnect: vi.fn() };
-    });
+    const ResizeObserver = vi.fn(
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: ResizeObserverCallback) {
+          resized.mockImplementation(callback);
+        }
+      },
+    );
     Object.defineProperty(scroller.ownerDocument.defaultView, 'ResizeObserver', {
       configurable: true,
       value: ResizeObserver,

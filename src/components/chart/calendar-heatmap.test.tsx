@@ -16,6 +16,10 @@ const readings: CalendarHeatmapDay[] = [
 
 const cell = (name: string) => screen.getByRole('img', { name });
 
+const heatmap = (showLegend: boolean) => (
+  <CalendarHeatmap label="Readings" days={readings} levels={500} showLegend={showLegend} />
+);
+
 describe('CalendarHeatmap', () => {
   it('UIC-CHART-11.2 keeps finite legend boundaries for a wide signed range', () => {
     render(
@@ -42,9 +46,6 @@ describe('CalendarHeatmap', () => {
     // The standard exposes format as a getter returning a bound function.
     const prototype: { readonly format: unknown } = Intl.NumberFormat.prototype;
     const format = vi.spyOn(prototype, 'format', 'get');
-    const heatmap = (showLegend: boolean) => (
-      <CalendarHeatmap label="Readings" days={readings} levels={500} showLegend={showLegend} />
-    );
     const { rerender } = render(heatmap(false));
     expect(format.mock.calls.length).toBeLessThan(500);
     format.mockClear();

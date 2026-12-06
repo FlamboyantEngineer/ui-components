@@ -62,7 +62,7 @@ function toFinite(value: number | undefined, fallback: number): number {
  */
 export function resolveProgressRange(
   range: Pick<ProgressRangeProps, 'value' | 'minValue' | 'maxValue'>,
-): { value: number; minValue: number; maxValue: number } {
+) {
   const minValue = toFinite(range.minValue, 0);
   const maxValue = Math.max(
     minValue,

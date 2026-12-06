@@ -3,7 +3,6 @@ import { Button } from '../../src/components/button/button.js';
 import {
   type CodeDiagnostic,
   CodeEditor,
-  type CodeEditorSize,
   type CodeEditorSurfaceProps,
   type CodeEditorWrap,
   type CodeToken,
@@ -38,7 +37,7 @@ function checkBrackets(source: string): CodeDiagnostic[] {
   const open: Array<{ line: number; column: number }> = [];
   const problems: CodeDiagnostic[] = [];
   source.split('\n').forEach((text, index) => {
-    [...text].forEach((character, offset) => {
+    Array.from(text).forEach((character, offset) => {
       const place = { line: index + 1, column: offset + 1 };
       if (character === '(') open.push(place);
       if (character === ')' && !open.pop()) problems.push({ ...place, message: 'Unmatched ")".' });
@@ -104,16 +103,16 @@ const completeSample: CompletionSource = ({ value, caret, query, isExplicit }) =
   return (query || isExplicit) && !query.includes('.') ? statements : [];
 };
 
-const hoverNotes: Record<string, string> = {
-  basket: 'basket: the chosen basket, a text.',
-  pick: 'pick(test, yes, no): yes when the test holds, else no.',
-};
+const hoverNotes = new Map<string, string>([
+  ['basket', 'basket: the chosen basket, a text.'],
+  ['pick', 'pick(test, yes, no): yes when the test holds, else no.'],
+]);
 
 /** The note on the word under an offset, for the hover tip. */
 function describeWordAt(source: string, offset: number) {
   const start = source.slice(0, offset + 1).search(/\w+$/);
   const word = start === -1 ? '' : (/^\w+/.exec(source.slice(start))?.[0] ?? '');
-  return hoverNotes[word] ?? null;
+  return hoverNotes.get(word) ?? null;
 }
 
 /** An unknown name on the second line, and a warning on the first line's text. */
@@ -229,7 +228,11 @@ const stalls: Completion[] = [
 
 /** An asynchronous source: the matching stalls arrive after 300 milliseconds. */
 const askMarket: CompletionSource = ({ query, isExplicit }) =>
-  query || isExplicit ? new Promise((resolve) => setTimeout(() => resolve(stalls), 300)) : [];
+  query || isExplicit
+    ? new Promise((resolve) => {
+        setTimeout(() => resolve(stalls), 300);
+      })
+    : [];
 
 /**
  * Autocomplete, as a reader first meets it: a word list, a source that answers later with a
@@ -490,11 +493,7 @@ mountLab(
         <StateMatrix
           axes={{ wrap: wraps, state: states, size: sizes }}
           render={({ wrap, state, size }) => (
-            <Editor
-              size={size as CodeEditorSize}
-              wrap={wrap as CodeEditorWrap}
-              {...stateProps[state]}
-            />
+            <Editor size={size} wrap={wrap} {...stateProps[state]} />
           )}
         />
       </LabSection>

@@ -18,6 +18,8 @@ describe('formatToolName', () => {
   });
 });
 
+const action = () => 1;
+
 describe('formatToolValue', () => {
   it('UIC-CHAT-40.1 writes values as JSON indented by two spaces', () => {
     expect(formatToolValue({ city: 'Porto', days: [1, 2] })).toBe(
@@ -41,17 +43,20 @@ describe('formatToolValue', () => {
     );
     expect(formatToolValue('[1.0,-0,1e2,2E-3]')).toBe('[\n  1.0,\n  -0,\n  1e2,\n  2E-3\n]');
     expect(formatToolValue('{"a":1,"a":2}')).toBe('{\n  "a": 1,\n  "a": 2\n}');
-    expect(formatToolValue('{"text":"\\u0041 \\/"}')).toBe('{\n  "text": "\\u0041 \\/"\n}');
+    expect(formatToolValue(String.raw`{"text":"\u0041 \/"}`)).toBe('{\n  "text": "\\u0041 \\/"\n}');
     expect(formatToolValue('{"empty":{},"none":[]}')).toBe('{\n  "empty": {},\n  "none": []\n}');
     expect(formatToolValue('[1,]')).toBe('[1,]');
     expect(formatToolValue('{"a":1} trailing')).toBe('{"a":1} trailing');
   });
 
   it('UIC-CHAT-40.1 falls back to String for values JSON cannot hold', () => {
-    const cycle: Record<string, unknown> = { name: 'loop' };
+    interface Cycle {
+      name: string;
+      self?: Cycle;
+    }
+    const cycle: Cycle = { name: 'loop' };
     cycle.self = cycle;
     expect(formatToolValue(cycle)).toBe('[object Object]');
-    const action = () => 1;
     expect(formatToolValue(action)).toBe(String(action));
   });
 });

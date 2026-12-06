@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -37,7 +38,18 @@ function History({ first = 21, ...props }: { first?: number } & ChatTranscriptPr
   );
 }
 
-const article = (id: string) => document.getElementById(id) as HTMLElement;
+const article = (id: string) => htmlElement(document.getElementById(id));
+
+const view = (highlighted?: string) => (
+  <>
+    <input aria-label="Find" />
+    <History highlightedMessageId={highlighted} />
+  </>
+);
+
+function Wrapped({ messageId }: { messageId: string }) {
+  return <ChatMessage id={messageId}>Message {messageId}</ChatMessage>;
+}
 
 describe('ChatTranscript history', () => {
   it('UIC-CHAT-TRANSCRIPT-4.1 asks for older messages once near the top and shows them loading', () => {
@@ -134,12 +146,6 @@ describe('ChatTranscript history', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-4.3 leaves focus in a field outside, such as a find box', () => {
-    const view = (highlighted?: string) => (
-      <>
-        <input aria-label="Find" />
-        <History highlightedMessageId={highlighted} />
-      </>
-    );
     const { rerender } = render(view());
     const find = screen.getByRole('textbox', { name: 'Find' });
     act(() => find.focus());
@@ -152,9 +158,6 @@ describe('ChatTranscript history', () => {
   it('UIC-CHAT-TRANSCRIPT-3.7 knows a message by its own id inside a wrapper without a key', () => {
     vi.useFakeTimers();
     const onRead = vi.fn();
-    function Wrapped({ messageId }: { messageId: string }) {
-      return <ChatMessage id={messageId}>Message {messageId}</ChatMessage>;
-    }
     const thread = (highlighted?: string) => (
       <ChatTranscript onRead={onRead} highlightedMessageId={highlighted}>
         {['a', 'b', 'c', 'd', 'e', 'f'].map((name) => (

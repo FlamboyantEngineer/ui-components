@@ -11,6 +11,7 @@ import type {
 } from '../../src/components/chat/index.js';
 import { kindSamples, tripAttachments } from './attachment-samples.js';
 import { ForecastCard, recipeArgs, recipeResult } from './chat-tool-call-samples.js';
+import { namesOf } from './chrome/index.js';
 import { labRecords } from './reference-samples.js';
 import { requireDefined } from './require-defined.js';
 
@@ -145,9 +146,21 @@ export const weatherCard: ChatCustomPart = {
   data: { city: 'Porto', high: 21 },
 };
 
+function forecastOf({ data }: ChatCustomPart): { city: string; high: number } | undefined {
+  return typeof data === 'object' &&
+    data !== null &&
+    'city' in data &&
+    typeof data.city === 'string' &&
+    'high' in data &&
+    typeof data.high === 'number'
+    ? { city: data.city, high: data.high }
+    : undefined;
+}
+
 /** Draws the lab's custom parts: a small weather card. */
 export function renderLabPart(part: ChatCustomPart) {
-  const data = part.data as { city: string; high: number };
+  const data = forecastOf(part);
+  if (!data) return null;
   return (
     <p data-lab-custom={part.name}>
       <strong>{data.city}</strong> · {data.high} °C tomorrow
@@ -216,4 +229,4 @@ export const partSamples = {
   custom: [weatherCard],
 } satisfies Record<string, ChatPart[]>;
 
-export const partTypes = Object.keys(partSamples) as Array<keyof typeof partSamples>;
+export const partTypes = namesOf(partSamples);

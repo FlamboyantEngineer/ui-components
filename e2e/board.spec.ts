@@ -85,7 +85,8 @@ test.describe('Board lab', () => {
     await board.getByRole('row', { name: 'Text card' }).focus();
     await handle.evaluate((button: HTMLElement) => {
       const onFocusIn = (event: FocusEvent) => {
-        const row = event.target as HTMLElement;
+        const row = event.target;
+        if (!(row instanceof HTMLElement)) return;
         if (row.getAttribute('role') !== 'row' || !row.textContent?.includes('Text card')) return;
         document.removeEventListener('focusin', onFocusIn, true);
         queueMicrotask(() => button.focus());

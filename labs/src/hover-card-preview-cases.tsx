@@ -158,9 +158,10 @@ function HoverCards() {
 const inlineNames = ['Lena Ortiz', 'Tom Li', 'Priya Nair'] as const;
 const textSizes = { small: '0.8125rem', body: '1rem', large: '1.375rem' } as const;
 
+const card = (name: string) => <PreviewSample name={name} />;
+
 /** Names inside running text, in a narrow column so the sentence wraps, at three text sizes. */
 function InlineNames() {
-  const card = (name: string) => <PreviewSample name={name} />;
   return (
     <div>
       {Object.entries(textSizes).map(([size, fontSize]) => (

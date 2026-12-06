@@ -15,6 +15,7 @@ import type {
   TreeSize,
 } from './tree-props.js';
 import { useTreeHandle } from './tree-reveal.js';
+import { resolveTreeVirtualized } from './tree-virtualization.js';
 import { useTreeExpansion } from './use-tree-expansion.js';
 import { useTreeFilter } from './use-tree-filter.js';
 import { useTreeKeyDown } from './use-tree-key-down.js';
@@ -154,7 +155,21 @@ function useOwnerLoads<T extends TreeItemData>(
       }),
     isListed,
   );
-  return onLoadChildren ? loads : null;
+  return { loads: onLoadChildren ? loads : null, itemCount: itemsByKey?.size };
+}
+
+/**
+ * The props with `virtualized` resolved, and the owner's loads: both read one index of the items.
+ * A tree that virtualizes by itself measures its rows, so they keep the heights the stylesheet gives.
+ */
+function useResolvedProps<T extends TreeItemData>(props: TreeProps<T>) {
+  const { loads, itemCount } = useOwnerLoads(props.items, {
+    getChildren: props.getChildren ?? readTreeChildren,
+    onLoadChildren: props.onLoadChildren,
+  });
+  const virtualized = resolveTreeVirtualized(props, itemCount);
+  const measuredRows = virtualized && props.virtualized === undefined && !props.rowHeight;
+  return { resolved: { ...props, virtualized }, loads, measuredRows };
 }
 
 /** A section of the tree as it draws it: its heading and its top-level items, in order. */
@@ -169,7 +184,7 @@ export interface TreeShownSection<T> {
 function groupSections<T extends TreeItemData>(
   items: readonly T[],
   getSection: (item: T) => TreeSectionData | undefined,
-): { loose: T[]; sections: TreeShownSection<T>[] } {
+) {
   const loose: T[] = [];
   const sections = new Map<string, { section: TreeSectionData; items: T[] }>();
   for (const item of items) {
@@ -189,7 +204,8 @@ function groupSections<T extends TreeItemData>(
 
 /** Everything the tree draws from its props: the rows shown, their selection and their keys. */
 export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
-  const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(props);
+  const { resolved, loads, measuredRows } = useResolvedProps(props);
+  const { row, expansion: expansionOptions, state, features, ...parts } = splitTreeProps(resolved);
   const { getTextValue, getChildren: getAllChildren } = row;
   const { items, getChildren, expansion } = useTreeFilter({
     items: state.items,
@@ -209,7 +225,6 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
     getChildren: getAllChildren,
     disabledKeys,
   });
-  const loads = useOwnerLoads(state.items, { getChildren: getAllChildren, ...features });
   const rename = useTreeRename({ ...parts.rename, getTextValue, items, getChildren, disabledKeys });
   const { reordering, dragAndDrop } = useTreeReorder({
     items,
@@ -245,7 +260,7 @@ export function useTreeModel<T extends TreeItemData>(props: TreeProps<T>) {
   });
   return {
     ...parts,
-    root: { ...parts.root, ...reveal },
+    root: { ...parts.root, ...reveal, data: { ...parts.root.data, measuredRows } },
     state: { ...state, disabledKeys },
     items,
     shown,

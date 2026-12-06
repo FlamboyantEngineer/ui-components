@@ -68,6 +68,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const rect = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
+
 describe('AnnotationMargin', () => {
   it('UIC-ANNOTATION-LAYER-2.10 opens a card menu without making the card active', async () => {
     const user = userEvent.setup();
@@ -104,7 +106,12 @@ describe('AnnotationMargin', () => {
     const user = userEvent.setup();
     render(<MenuCards onNote={() => screen.getByRole('button', { name: 'Outside' }).focus()} />);
     await user.click(screen.getByRole('button', { name: 'Note second' }));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 10);
+        }),
+    );
     expect(screen.getByRole('status')).toHaveTextContent('null');
   });
 
@@ -172,7 +179,6 @@ describe('AnnotationMargin', () => {
   it.each(['cards', 'icons'] as const)(
     'UIC-ANNOTATION-LAYER-2.7 starts each %s entry where getInlineOffset places it',
     (presentation) => {
-      const rect = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
       const anchors = [
         { annotation: { id: 'first' }, rects: rect(0), top: 0 },
         { annotation: { id: 'second' }, rects: rect(40), top: 40 },

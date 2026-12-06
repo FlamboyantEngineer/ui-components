@@ -3,7 +3,7 @@
 import { type ReactNode, useId } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
+import type { BaseProps, CallbackResult, Key, Orientation, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { Button } from '../button/button.js';
@@ -52,7 +52,7 @@ export interface WizardProps extends RefProps<HTMLDivElement>, BaseProps, AriaLa
    * skipped, none as current, and Finish is disabled until the reader shows another step or the
    * steps change.
    */
-  onFinish?: (() => void | Promise<unknown>) | undefined;
+  onFinish?: (() => CallbackResult) | undefined;
   /** Draws a Cancel button that calls it. */
   onCancel?: (() => void) | undefined;
   /** The last step's button. Defaults to the provider's `finish` string. */

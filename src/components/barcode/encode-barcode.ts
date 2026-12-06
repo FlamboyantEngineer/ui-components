@@ -38,7 +38,7 @@ const code128QuietZone = [10, 10] as const;
 function encodeCode128(value: string): BarcodeResult {
   if (value.length === 0 || value.length > code128MaxLength) return { invalid: 'length' };
   // Code sets A and B hold ASCII; Latin-1 through FNC4 is left out, as readers vary in reading it.
-  if ([...value].some((character) => (character.codePointAt(0) ?? 0) > 127)) {
+  if (Array.from(value).some((character) => (character.codePointAt(0) ?? 0) > 127)) {
     return { invalid: 'characters' };
   }
   const modules = code128Modules(code128Values(value));

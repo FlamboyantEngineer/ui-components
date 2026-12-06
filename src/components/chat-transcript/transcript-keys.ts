@@ -1,3 +1,4 @@
+import { requireDefined } from '../../utils/require-defined.js';
 import type { TranscriptOrder } from './transcript-heights.js';
 import {
   isTranscriptMessage,
@@ -54,7 +55,7 @@ export function countUnread(
   if (start === undefined) return 0;
   let count = 0;
   for (let index = start; index < keys.length; index += 1) {
-    if (isTranscriptMessage(runtime, keys[index] as string, parts)) count += 1;
+    if (isTranscriptMessage(runtime, requireDefined(keys[index]), parts)) count += 1;
   }
   return count;
 }

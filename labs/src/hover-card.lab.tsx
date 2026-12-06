@@ -10,6 +10,7 @@ import { Link } from '../../src/components/link/link.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { HoverCardCoverageSections } from './hover-card-coverage-cases.js';
 import { HoverCardPreviewCases } from './hover-card-preview-cases.js';
+import { requireDefined } from './require-defined.js';
 
 interface City {
   name: string;
@@ -102,7 +103,8 @@ function LinksInText() {
 function ControlledAndDisabled() {
   const [isOpen, setOpen] = useState(false);
   const [isLocked, setLocked] = useState(false);
-  const [first, second] = cities as [City, City];
+  const first = requireDefined(cities[0]);
+  const second = requireDefined(cities[1]);
   return (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
       <Button size="sm" data-lab-toggle="" onPress={() => setOpen(!isOpen)}>
@@ -124,7 +126,7 @@ function ControlledAndDisabled() {
 
 /** A trigger with a hint of its own still opens the card, on hover and on keyboard focus. */
 function HintedTrigger() {
-  const city = cities[2] as City;
+  const city = requireDefined(cities[2]);
   return (
     <div data-lab-demo="hinted-trigger">
       <HoverCardTrigger>
@@ -154,7 +156,7 @@ mountLab(
         render={({ placement, arrow }) => (
           <div style={{ padding: 24 }}>
             <CityPreview
-              city={cities[0] as City}
+              city={requireDefined(cities[0])}
               placement={placement}
               showArrow={arrow === 'arrow'}
               data-lab-card={`${placement}-${arrow}`}
@@ -177,7 +179,7 @@ mountLab(
         axes={{ delay: delays }}
         render={({ delay }) => (
           <CityPreview
-            city={cities[1] as City}
+            city={requireDefined(cities[1])}
             data-lab-card={delay}
             triggerProps={delayProps(delay)}
           />

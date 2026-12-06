@@ -31,7 +31,7 @@ function Calendar(props: Partial<CalendarViewProps>) {
 }
 
 /** Formatted ranges set thin spaces around their dash; tests read them as plain spaces. */
-const plain = (text: string | null) => (text ?? '').replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string | null) => (text ?? '').replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const named = (text: string) => (name: string) => plain(name) === text;
 const shownView = (container: HTMLElement) =>
   container.querySelector('.ui-calendar-view')?.getAttribute('data-view');
@@ -44,7 +44,7 @@ const shownTexts = (section: HTMLElement) =>
   [...section.querySelectorAll('.ui-calendar-view__event')].map((node) =>
     plain([...node.querySelectorAll('[aria-hidden]')].map((part) => part.textContent).join(' | ')),
   );
-const agendaDay = (heading: string) => screen.getByRole('group', { name: heading }) as HTMLElement;
+const agendaDay = (heading: string) => screen.getByRole('group', { name: heading });
 
 describe('CalendarView day view', () => {
   it('UIC-CALENDAR-VIEW-1.7 shows the focused day with its all-day bars and time grid', () => {

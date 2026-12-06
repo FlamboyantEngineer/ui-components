@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { Fieldset } from '../field/field.js';
@@ -14,7 +15,22 @@ const rates: SelectFieldOption[] = [
 ];
 
 function optionTexts(select: HTMLElement): string[] {
-  return [...(select as HTMLSelectElement).options].map((option) => option.text);
+  return [...elementOf(select, 'HTMLSelectElement').options].map((option) => option.text);
+}
+
+function Changing({ options }: { options: SelectFieldOption[] }) {
+  const [value, setValue] = useState<Key | null>('medium');
+  return (
+    <SelectField
+      mode="native"
+      label="Rate"
+      options={options}
+      value={value}
+      onChange={setValue}
+      isRequired
+      placeholder="No rate available"
+    />
+  );
 }
 
 describe('SelectField native presentation', () => {
@@ -179,20 +195,6 @@ describe('SelectField native presentation', () => {
   });
 
   it('UIC-SELECT-FIELD-14.3 keeps the choice while options change and shows a placeholder without it', () => {
-    function Changing({ options }: { options: SelectFieldOption[] }) {
-      const [value, setValue] = useState<Key | null>('medium');
-      return (
-        <SelectField
-          mode="native"
-          label="Rate"
-          options={options}
-          value={value}
-          onChange={setValue}
-          isRequired
-          placeholder="No rate available"
-        />
-      );
-    }
     const { rerender, container } = render(<Changing options={rates} />);
     const select = screen.getByRole('combobox', { name: 'Rate' });
     expect(select).toHaveValue('medium');

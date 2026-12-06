@@ -76,8 +76,12 @@ describe('shortcut formatting', () => {
   });
 
   it('UIC-SHORTCUT-1.3 takes replacement key names', () => {
-    const names: Record<string, string> = { Command: 'Commande', Shift: 'Maj', '↑': 'Flèche haut' };
-    const keyName = (key: string) => names[key] ?? key;
+    const names = new Map<string, string>([
+      ['Command', 'Commande'],
+      ['Shift', 'Maj'],
+      ['↑', 'Flèche haut'],
+    ]);
+    const keyName = (key: string) => names.get(key) ?? key;
     expect(formatShortcutAccessibleText('Ctrl+Shift+↑', { platform: 'mac', keyName })).toBe(
       'Maj Commande Flèche haut',
     );

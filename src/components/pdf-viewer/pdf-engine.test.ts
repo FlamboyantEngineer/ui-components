@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { describe, expect, it } from 'vitest';
+import { createFrameRealm } from '../../../test/frame-realm.js';
+import { readManifest } from '../../../test/manifest.js';
 import {
   isTextItem,
   type PdfEngine,
@@ -14,10 +17,11 @@ function acceptEngine<V extends PdfViewport, C extends PdfTextContent>(engine: P
   return engine;
 }
 
+// Compiles only while the real module satisfies the structural contract.
+const check = (engine: typeof Pdfjs) => acceptEngine(engine);
+
 describe('PDF engine contract', () => {
   it('UIC-PDF-VIEWER-1.1 is satisfied by the engine module itself', () => {
-    // Compiles only while the real module satisfies the structural contract.
-    const check = (engine: typeof Pdfjs) => acceptEngine(engine);
     expect(check).toBeTypeOf('function');
   });
 
@@ -30,10 +34,7 @@ describe('PDF engine contract', () => {
         .filter((line) => !/^\s*(\*|\/\/|\/\*)/.test(line));
       expect(code.join('\n')).not.toMatch(/['"]pdfjs-dist/);
     }
-    const manifest = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
-      peerDependenciesMeta: Record<string, { optional: boolean }>;
-    };
-    expect(manifest.peerDependenciesMeta['pdfjs-dist']?.optional).toBe(true);
+    expect(readManifest().peerDependenciesMeta?.['pdfjs-dist']?.optional).toBe(true);
   });
 
   it('UIC-PDF-VIEWER-1.1 opens a URL unchanged and bytes from a copy of their own', () => {
@@ -60,8 +61,7 @@ describe('PDF engine contract', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 reads URLs and bytes made in a same-origin frame', () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const view = frame.contentWindow as Window & typeof globalThis;
+    const view = createFrameRealm();
     expect(toDocumentParams(new view.URL('https://example.com/report.pdf'))).toEqual({
       url: 'https://example.com/report.pdf',
     });
@@ -74,7 +74,6 @@ describe('PDF engine contract', () => {
       expect(params.data.buffer).not.toBe(bytes.buffer);
     }
     expect(bytes.byteLength).toBe(4);
-    frame.remove();
   });
 
   it('UIC-PDF-VIEWER-1.1 tells text runs from marked-content boundaries', () => {

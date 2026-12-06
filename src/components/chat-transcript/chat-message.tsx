@@ -237,6 +237,48 @@ function resolveDeliveryPresentation(
   return origin === 'sent' ? presentation : 'label';
 }
 
+/** The message's header, body with its footer, and readers, in the bubble's column. */
+function ChatMessageMain({
+  display,
+  identity,
+  body,
+  state: { origin, status, isDeleted, delivery, deliveryPresentation },
+  readers,
+  getNow,
+  bodyRef,
+}: {
+  display: ReturnType<typeof resolveDisplay>;
+  identity: ReturnType<typeof useMessageIdentity>;
+  body: ReturnType<typeof splitBodyProps>[0];
+  state: Required<Pick<ChatMessageProps, 'origin' | 'status' | 'isDeleted'>> &
+    Pick<ChatMessageProps, 'delivery' | 'deliveryPresentation'>;
+  readers: ReactNode;
+  getNow: ChatMessageProps['getNow'];
+  bodyRef: RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <MessageContent ref={bodyRef} className={hooks.slotClass('body')}>
+      <ChatMessageHeader
+        authorName={display.showsName ? identity.authorName : undefined}
+        time={display.headerTime}
+        getNow={getNow}
+      />
+      <ChatMessageBody
+        {...body}
+        origin={origin}
+        variant={display.variant}
+        isDeleted={isDeleted}
+        isCancelled={status === 'cancelled'}
+        delivery={delivery}
+        deliveryPresentation={resolveDeliveryPresentation(origin, deliveryPresentation)}
+        time={display.footerTime}
+        getNow={getNow}
+      />
+      {isEmptyNode(readers) ? null : <div {...hooks.slot('readers')}>{readers}</div>}
+    </MessageContent>
+  );
+}
+
 /**
  * One message in a conversation: an `<article>` named by its author and absolute time, with the
  * author's avatar and name at the start of a group and a relative time (each unless hidden), the content
@@ -266,15 +308,27 @@ export function ChatMessage({
   const bodyRef = useRef<HTMLDivElement>(null);
   const identity = useMessageIdentity({ ...rest, author, time, origin, status, isDeleted });
   const display = resolveDisplay({
-    ...{ author, groupPosition, variant, time },
-    ...{ showAvatar, showAuthorName, timePlacement },
+    author,
+    groupPosition,
+    variant,
+    time,
+    showAvatar,
+    showAuthorName,
+    timePlacement,
   });
   const [body, own] = splitBodyProps(rest);
   const data = {
-    ...{ variant: display.variant, origin, status, groupPosition },
-    ...{ delivery, deliveryPresentation },
-    ...{ deleted: isDeleted, hovered: isHovered, focusWithin: isFocusWithin },
-    ...{ avatarHidden: display.avatarHidden, collapseFooterTime },
+    variant: display.variant,
+    origin,
+    status,
+    groupPosition,
+    delivery,
+    deliveryPresentation,
+    deleted: isDeleted,
+    hovered: isHovered,
+    focusWithin: isFocusWithin,
+    avatarHidden: display.avatarHidden,
+    collapseFooterTime,
     streamingCaret: showsCaret({ streamingCaret: rest.streamingCaret, status, origin, isDeleted }),
   };
   return (
@@ -292,25 +346,10 @@ export function ChatMessage({
           <ChatMessageAvatar author={display.avatar} />
         </MessageAvatar>
       ) : null}
-      <MessageContent ref={bodyRef} className={hooks.slotClass('body')}>
-        <ChatMessageHeader
-          authorName={display.showsName ? identity.authorName : undefined}
-          time={display.headerTime}
-          getNow={getNow}
-        />
-        <ChatMessageBody
-          {...body}
-          origin={origin}
-          variant={display.variant}
-          isDeleted={isDeleted}
-          isCancelled={status === 'cancelled'}
-          delivery={delivery}
-          deliveryPresentation={resolveDeliveryPresentation(origin, deliveryPresentation)}
-          time={display.footerTime}
-          getNow={getNow}
-        />
-        {isEmptyNode(readers) ? null : <div {...hooks.slot('readers')}>{readers}</div>}
-      </MessageContent>
+      <ChatMessageMain
+        {...{ display, identity, body, readers, getNow, bodyRef }}
+        state={{ origin, status, isDeleted, delivery, deliveryPresentation }}
+      />
       <MessageTimeTooltip
         time={display.tooltipTime}
         getNow={getNow}

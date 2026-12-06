@@ -10,6 +10,7 @@ const source = { html: '<p>Total: <output>0</output></p>' };
 interface FramePort {
   port: MessagePort;
   replies: unknown[];
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
   send: (message: unknown) => void;
 }
 
@@ -43,7 +44,7 @@ function rootOf(frame: HTMLElement): HTMLElement {
  */
 function connect(
   frame: HTMLIFrameElement,
-  { data = { type: 'ui-mini-app:connect' } as unknown, source = frame.contentWindow } = {},
+  { data = { type: 'ui-mini-app:connect' }, source = frame.contentWindow } = {},
 ): FramePort {
   const channel = new MessageChannel();
   window.dispatchEvent(new MessageEvent('message', { data, source, ports: [channel.port2] }));
@@ -51,6 +52,7 @@ function connect(
   openPorts.push(port, channel.port2);
   const replies: unknown[] = [];
   port.onmessage = (event) => replies.push(event.data);
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
   return { port, replies, send: (message: unknown) => port.postMessage(message) };
 }
 
@@ -155,7 +157,9 @@ describe('MiniApp', () => {
   });
 
   it('UIC-MINI-APP-2.2 answers calls with the named capability’s result', async () => {
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
     const double = vi.fn((args: unknown) => Number(args) * 2);
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- messages and call arguments cross the frame as untyped data, which the app under test parses
     const later = vi.fn(async (args: unknown) => `rate for ${String(args)}`);
     renderMiniApp({ capabilities: { double, later } });
     const { send, replies } = connect(frameOf());
@@ -325,7 +329,9 @@ describe('MiniApp', () => {
     const { send, port } = connect(frame);
     send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     const root = rootOf(frame);
     fireEvent.load(frame);
     expect(root).toHaveAttribute('data-error', 'navigation');
@@ -346,7 +352,12 @@ describe('MiniApp', () => {
     const bridge = connect(frame);
     const late = connect(frame);
     for (const other of [stranger, unknown, late]) other.send({ type: 'ready' });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        }),
+    );
     expect(rootOf(frame)).toHaveAttribute('data-status', 'loading');
     bridge.send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
@@ -382,7 +393,9 @@ describe('MiniApp', () => {
     const { send, port } = connect(first);
     send({ type: 'ready' });
     await waitFor(() => expect(rootOf(first)).toHaveAttribute('data-status', 'ready'));
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     rerender(
       <MiniApp title="Loan calculator" source={{ html: '<p>Version 2</p>' }} initialState={2} />,
     );
@@ -413,9 +426,11 @@ describe('MiniApp', () => {
   it('UIC-MINI-APP-3.3 closes the channel when unmounted', async () => {
     const { unmount } = renderMiniApp();
     const { port } = connect(frameOf());
-    const closed = new Promise((resolve) => port.addEventListener('close', resolve));
+    const closed = new Promise<Event>((resolve) => {
+      port.addEventListener('close', resolve);
+    });
     unmount();
-    await closed;
+    await expect(closed).resolves.toMatchObject({ type: 'close' });
   });
 
   it('UIC-MINI-APP-1.4 keeps each instance on its own channel', async () => {

@@ -10,6 +10,7 @@ import type { Key } from '../core/props.js';
 import { toCollectionKey } from './to-collection-key.js';
 import { toKeyIdentity } from './to-key-identity.js';
 
+// oxlint-disable-next-line quality/no-object-parameters -- React Aria hands each item of the caller's `items`, of any shape
 type CollectionChildren = ReactNode | ((item: object) => ReactElement);
 
 interface CollectionElementProps {
@@ -29,6 +30,7 @@ interface CollectionItemSlotProps {
   value?: unknown;
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- an item of the caller's `items`, of any shape; only `key` and `id` are read
 function getItemKey(item: object): Key | undefined {
   const value = item as { key?: unknown; id?: unknown };
   const key = value.key ?? value.id;
@@ -40,8 +42,8 @@ function CollectionItemSlot({ element, itemId, value }: CollectionItemSlotProps)
   return cloneElement(element, value === undefined ? { id: itemId } : { id: itemId, value });
 }
 
-function keyElement(element: ReactElement): ReactElement {
-  const node = element as ReactElement<CollectionElementProps>;
+function keyElement(node: ReactElement): ReactElement {
+  if (!isValidElement<CollectionElementProps>(node)) return node;
   if (node.type === Fragment) {
     return cloneElement(node, { children: keyCollectionChildren(node.props.children) });
   }
@@ -50,8 +52,9 @@ function keyElement(element: ReactElement): ReactElement {
 }
 
 /** Wraps an element drawn from `items` so React Aria keys it by its encoded collection key. */
-function keyItemElement(element: ReactElement, item: object): ReactElement {
-  const node = element as ReactElement<CollectionElementProps>;
+// oxlint-disable-next-line quality/no-object-parameters -- an item of the caller's `items`, of any shape
+function keyItemElement(node: ReactElement, item: object): ReactElement {
+  if (!isValidElement<CollectionElementProps>(node)) return node;
   const itemId = node.props.id ?? getItemKey(item);
   if (itemId === undefined) return node;
   return <CollectionItemSlot id={toCollectionKey(itemId)} element={node} itemId={itemId} />;

@@ -1,10 +1,11 @@
+import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 
 /** Where a revealed message sits: just into view, at the top, or in the middle. */
 export type RevealAlignment = 'nearest' | 'start' | 'center';
 
 /** The viewport's paddings, inside which the content starts and ends. */
-export function readViewportPadding(viewport: HTMLElement): { top: number; bottom: number } {
+export function readViewportPadding(viewport: HTMLElement) {
   const style = viewport.ownerDocument.defaultView?.getComputedStyle(viewport);
   return {
     top: Number.parseFloat(style?.paddingTop ?? '') || 0,
@@ -16,10 +17,7 @@ export function readViewportPadding(viewport: HTMLElement): { top: number; botto
  * How far an element's top edge sits below the top of the viewport's padding box, and its height,
  * in the viewport's own pixels under any ancestor scale.
  */
-export function readOffsetBox(
-  element: Element,
-  viewport: HTMLElement,
-): { top: number; height: number } {
+export function readOffsetBox(element: Element, viewport: HTMLElement) {
   const box = measureInScroller(element, viewport);
   return { top: box.top - viewport.scrollTop, height: box.height };
 }
@@ -68,7 +66,7 @@ export function findFirstVisible(elements: readonly Element[], viewport: HTMLEle
   let high = elements.length;
   while (low < high) {
     const middle = (low + high) >> 1;
-    const element = elements[middle] as Element;
+    const element = requireDefined(elements[middle]);
     const box = readOffsetBox(element, viewport);
     const bottom = box.top + box.height;
     if (bottom > 0) high = middle;
@@ -83,7 +81,8 @@ export function findLastVisible(elements: readonly Element[], viewport: HTMLElem
   let high = elements.length;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (readOffset(elements[middle] as Element, viewport) < viewport.clientHeight) low = middle + 1;
+    if (readOffset(requireDefined(elements[middle]), viewport) < viewport.clientHeight)
+      low = middle + 1;
     else high = middle;
   }
   return low - 1;

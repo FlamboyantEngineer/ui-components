@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Dialog } from '../dialog/dialog.js';
@@ -138,7 +139,7 @@ describe('LoadingOverlay', () => {
     const { container } = render(
       <LoadingOverlay label="Loading table" description="Fetching cities" />,
     );
-    const overlay = container.firstElementChild as HTMLElement;
+    const overlay = htmlElement(container.firstElementChild);
     expect(overlay).toHaveClass('ui-loading-overlay');
     expect(overlay).toHaveAttribute('data-presentation', 'card');
     expect(overlay).not.toHaveAttribute('aria-hidden');
@@ -151,7 +152,7 @@ describe('LoadingOverlay', () => {
     const { container } = render(
       <LoadingOverlay label="Loading side panel" presentation="scrim" />,
     );
-    const overlay = container.firstElementChild as HTMLElement;
+    const overlay = htmlElement(container.firstElementChild);
     expect(overlay).toHaveAttribute('data-presentation', 'scrim');
     expect(overlay).toHaveAttribute('aria-hidden', 'true');
     expect(overlay).toBeEmptyDOMElement();
@@ -159,6 +160,15 @@ describe('LoadingOverlay', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });
+
+const regionWith = (isLoading: boolean) => (
+  <>
+    <LoadingRegion label="Saving" isLoading={isLoading}>
+      <button type="button">Apply</button>
+    </LoadingRegion>
+    <button type="button">Elsewhere</button>
+  </>
+);
 
 describe('LoadingRegion', () => {
   it('UIC-LOADING-OVERLAY-3.1 marks itself busy, makes content inert and shows the overlay while loading', async () => {
@@ -170,7 +180,7 @@ describe('LoadingRegion', () => {
         </button>
       </LoadingRegion>,
     );
-    const region = container.firstElementChild as HTMLElement;
+    const region = htmlElement(container.firstElementChild);
     const content = region.querySelector('.ui-loading-region__content');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region).not.toHaveAttribute('data-loading');
@@ -215,14 +225,6 @@ describe('LoadingRegion', () => {
 
   it('UIC-LOADING-OVERLAY-3.1 keeps keyboard focus on the region while blocking and returns it after', async () => {
     const user = userEvent.setup();
-    const regionWith = (isLoading: boolean) => (
-      <>
-        <LoadingRegion label="Saving" isLoading={isLoading}>
-          <button type="button">Apply</button>
-        </LoadingRegion>
-        <button type="button">Elsewhere</button>
-      </>
-    );
     const { container, rerender } = render(regionWith(false));
     const region = container.querySelector<HTMLElement>('.ui-loading-region');
     const apply = screen.getByRole('button', { name: 'Apply' });
@@ -296,6 +298,18 @@ describe('Loading overlay hooks', () => {
   });
 });
 
+function Saving() {
+  const [isSaving, setSaving] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setSaving(true)}>
+        Save
+      </button>
+      {isSaving ? <LoadingOverlay fullscreen label="Saving" /> : null}
+    </>
+  );
+}
+
 describe('LoadingOverlay presence', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -305,7 +319,7 @@ describe('LoadingOverlay presence', () => {
   it('UIC-LOADING-OVERLAY-2.3 covers the viewport from a portal when fullscreen', () => {
     const { container } = render(<LoadingOverlay fullscreen label="Opening the cookbook" />);
     expect(container.querySelector('.ui-loading-overlay')).toBeNull();
-    const cover = document.querySelector('.ui-loading-overlay') as HTMLElement;
+    const cover = htmlElement(document.querySelector('.ui-loading-overlay'));
     expect(cover).toHaveAttribute('data-fullscreen', 'true');
     expect(cover.parentElement).toHaveClass('ui-portal');
     expect(cover.parentElement).toHaveAttribute('data-layer', 'modal');
@@ -314,17 +328,6 @@ describe('LoadingOverlay presence', () => {
   });
 
   it('UIC-LOADING-OVERLAY-2.3 announces a full-screen cover shown over an open modal', async () => {
-    function Saving() {
-      const [isSaving, setSaving] = useState(false);
-      return (
-        <>
-          <button type="button" onClick={() => setSaving(true)}>
-            Save
-          </button>
-          {isSaving ? <LoadingOverlay fullscreen label="Saving" /> : null}
-        </>
-      );
-    }
     render(
       <Dialog title="Edit" defaultOpen>
         <Saving />
@@ -344,7 +347,7 @@ describe('LoadingOverlay presence', () => {
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    const region = document.querySelector('.ui-loading-region') as HTMLElement;
+    const region = htmlElement(document.querySelector('.ui-loading-region'));
     expect(region.querySelector('.ui-loading-region__content')).toHaveAttribute('inert');
     expect(region.querySelector('.ui-loading-overlay')).toBeNull();
     expect(document.querySelector('.ui-portal .ui-loading-overlay')).toHaveAttribute(
@@ -362,7 +365,7 @@ describe('LoadingOverlay presence', () => {
     expect(cover()).not.toHaveAttribute('data-entering');
     expectHooksMatchSpec(container, 'LOADING-OVERLAY');
 
-    let finish = () => {};
+    let finish!: () => void;
     const exit = new Promise<void>((resolve) => {
       finish = resolve;
     });
@@ -397,7 +400,7 @@ describe('LoadingOverlay presence', () => {
         <button type="button">Edit</button>
       </LoadingRegion>,
     );
-    const region = container.querySelector('.ui-loading-region') as HTMLElement;
+    const region = htmlElement(container.querySelector('.ui-loading-region'));
     const content = region.querySelector('.ui-loading-region__content');
     expect(region?.querySelector('.ui-loading-region__content')).not.toHaveAttribute('aria-busy');
     expect(region).not.toHaveAttribute('data-loading');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as core from '../core/index.js';
+import { isComposingKey as coreIsComposingKey } from '../core/index.js';
 import { isComposingKey } from './is-composing-key.js';
 
 describe('isComposingKey', () => {
@@ -10,6 +10,6 @@ describe('isComposingKey', () => {
   });
 
   it('UIC-COMPOSING-KEY-1.1 is exported from the core entry', () => {
-    expect(core.isComposingKey).toBe(isComposingKey);
+    expect(coreIsComposingKey).toBe(isComposingKey);
   });
 });

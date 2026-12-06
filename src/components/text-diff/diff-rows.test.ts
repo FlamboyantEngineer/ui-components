@@ -26,6 +26,9 @@ const describeSplit = (rows: SplitRow[]) =>
       : `${row.old?.oldNumber ?? '-'}|${row.new?.newNumber ?? '-'}`,
   );
 
+// Twenty pairs of long lines, each pair 10,000 characters: the first ten fit the budget.
+const long = (word: string, index: number) => `${index} ${word} ${'shared words '.repeat(384)}`;
+
 describe('text diff rows', () => {
   it('UIC-TEXT-DIFF-1.1 groups the line diff into unchanged runs and changes with line numbers', () => {
     const blocks = createDiffBlocks('apple\nbanana\ncherry\ndate', 'apple\nblueberry\ncherry\nfig');
@@ -77,8 +80,6 @@ describe('text diff rows', () => {
   });
 
   it('UIC-TEXT-DIFF-1.2 shares one word budget across the comparison', () => {
-    // Twenty pairs of long lines, each pair 10,000 characters: the first ten fit the budget.
-    const long = (word: string, index: number) => `${index} ${word} ${'shared words '.repeat(384)}`;
     const before = Array.from({ length: 40 }, (_, index) =>
       index % 2 ? `kept ${index}` : long('old', index),
     );

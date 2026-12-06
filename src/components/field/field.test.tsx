@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { chooseFieldMenuItem, TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { namesOf } from '../../../test/records.js';
 import { fr, ja } from '../../core/locales/index.js';
 import type { ControlSize } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -19,6 +20,60 @@ function parts(container: HTMLElement) {
     node.className.replace(/^.*ui-field__([a-z-]+).*$/, '$1'),
   );
 }
+
+const sizesOf = (size?: ControlSize) => {
+  const { container, unmount } = render(
+    <TextField
+      showRestoreButton
+      size={size}
+      options={{ value: 'Pear', committedValue: 'Apple' }}
+      help="Tip"
+    />,
+  );
+  expectHooksMatchSpec(container, 'FIELD');
+  const sizes = [
+    root(container),
+    ...['.ui-field-restore-button', '.ui-field__help'].map((selector) =>
+      container.querySelector(selector),
+    ),
+  ].map((element) => element?.getAttribute('data-size'));
+  unmount();
+  return sizes;
+};
+
+function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
+  const state = useFieldState<string>({ defaultValue: 'Fig', committedValue: 'Fig' });
+  return (
+    <Field state={state} label="Fruit" showRestoreButton={showRestoreButton}>
+      {(control) => (
+        <>
+          <Input
+            {...control}
+            value={state.value}
+            onChange={(event) => state.setValue(event.target.value)}
+          />
+          <FieldPreviousValue onRestore={() => state.restore()}>Fig</FieldPreviousValue>
+        </>
+      )}
+    </Field>
+  );
+}
+
+const colon = () => document.querySelector('.ui-field__colon');
+
+const validateFruit = (value: string) => {
+  if (value === 'Stone') return { severity: 'error' as const, message: 'Not a fruit.' };
+  if (value === 'Lime') return { severity: 'warning' as const, message: 'Very sour.' };
+  return null;
+};
+
+const validateLength = (value: string) =>
+  value.length > 3
+    ? [
+        { severity: 'error' as const, message: 'Too long.', validity: 'tooLong' as const },
+        { severity: 'error' as const, message: 'Use capitals.' },
+      ]
+    : null;
 
 describe('Field', () => {
   it('UIC-FIELD-1.1 labels the control it renders and focuses it from the label', async () => {
@@ -53,7 +108,7 @@ describe('Field', () => {
       'control-only': ['control', 'message'],
       responsive: ['label', 'control', 'message'],
     };
-    for (const layout of Object.keys(order) as FieldLabelLayout[]) {
+    for (const layout of namesOf(order)) {
       const { container, unmount } = render(<TextField labelLayout={layout} />);
       expect(root(container)).toHaveAttribute('data-label-layout', layout);
       expect(parts(container)).toEqual(order[layout]);
@@ -73,7 +128,6 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-1.2 writes the label colon with the punctuation of the language', () => {
-    const colon = () => document.querySelector('.ui-field__colon');
     const { rerender } = render(<TextField labelLayout="label-colon-control" />);
     expect(colon()).toHaveTextContent(/^:$/);
     rerender(
@@ -183,25 +237,6 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-1.10 publishes its size and sizes its buttons one step below', () => {
-    const sizesOf = (size?: ControlSize) => {
-      const { container, unmount } = render(
-        <TextField
-          showRestoreButton
-          size={size}
-          options={{ value: 'Pear', committedValue: 'Apple' }}
-          help="Tip"
-        />,
-      );
-      expectHooksMatchSpec(container, 'FIELD');
-      const sizes = [
-        root(container),
-        ...['.ui-field-restore-button', '.ui-field__help'].map((selector) =>
-          container.querySelector(selector),
-        ),
-      ].map((element) => element?.getAttribute('data-size'));
-      unmount();
-      return sizes;
-    };
     expect(sizesOf()).toEqual(['md', 'sm', 'sm']);
     expect(sizesOf('xs')).toEqual(['xs', 'xs', 'xs']);
     expect(sizesOf('sm')).toEqual(['sm', 'xs', 'xs']);
@@ -263,13 +298,12 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-3.2 UIC-FIELD-3.3 publishes each status with its message and control ARIA', () => {
-    const validate = (value: string) => {
-      if (value === 'Stone') return { severity: 'error' as const, message: 'Not a fruit.' };
-      if (value === 'Lime') return { severity: 'warning' as const, message: 'Very sour.' };
-      return null;
-    };
     const { container, rerender } = render(
-      <TextField id="f" description="Any fruit" options={{ value: 'Kiwi', validate }} />,
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Kiwi', validate: validateFruit }}
+      />,
     );
     const input = screen.getByRole('textbox');
     const message = container.querySelector('.ui-field__message');
@@ -279,7 +313,13 @@ describe('Field', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).toHaveAttribute('aria-describedby', 'f-description');
 
-    rerender(<TextField id="f" description="Any fruit" options={{ value: 'Stone', validate }} />);
+    rerender(
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Stone', validate: validateFruit }}
+      />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'invalid');
     expect(message).toHaveTextContent('Not a fruit.');
     expect(message).toHaveAttribute('data-severity', 'error');
@@ -288,14 +328,22 @@ describe('Field', () => {
     expect(input).toHaveAttribute('aria-describedby', 'f-description f-message');
     expectHooksMatchSpec(container, 'FIELD');
 
-    rerender(<TextField id="f" description="Any fruit" options={{ value: 'Lime', validate }} />);
+    rerender(
+      <TextField
+        id="f"
+        description="Any fruit"
+        options={{ value: 'Lime', validate: validateFruit }}
+      />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'warning');
     expect(message).toHaveAttribute('data-severity', 'warning');
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).not.toHaveAttribute('aria-errormessage');
     expect(input).toHaveAccessibleDescription('Any fruit Very sour.');
 
-    rerender(<TextField id="f" options={{ value: 'Kiwi', validate, isPending: true }} />);
+    rerender(
+      <TextField id="f" options={{ value: 'Kiwi', validate: validateFruit, isPending: true }} />,
+    );
     expect(root(container)).toHaveAttribute('data-validation', 'pending');
     expect(message).toHaveTextContent('Validating');
     expect(message).not.toHaveAttribute('data-severity');
@@ -304,17 +352,10 @@ describe('Field', () => {
   });
 
   it('UIC-FIELD-3.6 renders the message from the validation and its issues', () => {
-    const validate = (value: string) =>
-      value.length > 3
-        ? [
-            { severity: 'error' as const, message: 'Too long.', validity: 'tooLong' as const },
-            { severity: 'error' as const, message: 'Use capitals.' },
-          ]
-        : null;
     const { container, rerender } = render(
       <TextField
         id="f"
-        options={{ value: 'Plum!', validate }}
+        options={{ value: 'Plum!', validate: validateLength }}
         renderMessage={(validation, issues) => (
           <ul data-status={validation.status}>
             {issues.map((issue) => (
@@ -336,7 +377,11 @@ describe('Field', () => {
       'Four letters at most. Use capitals.',
     );
     rerender(
-      <TextField id="f" options={{ value: 'Fig', validate }} renderMessage={() => 'Unused'} />,
+      <TextField
+        id="f"
+        options={{ value: 'Fig', validate: validateLength }}
+        renderMessage={() => 'Unused'}
+      />,
     );
     expect(message).toBeEmptyDOMElement();
   });
@@ -370,23 +415,6 @@ describe('Field', () => {
 
   it('UIC-FIELD-4.1 UIC-FIELD-9.2 draws no restore button without showRestoreButton, and keeps Reset in the menu', async () => {
     const user = userEvent.setup();
-    function Marked({ showRestoreButton }: { showRestoreButton?: boolean }) {
-      const state = useFieldState<string>({ defaultValue: 'Fig', committedValue: 'Fig' });
-      return (
-        <Field state={state} label="Fruit" showRestoreButton={showRestoreButton}>
-          {(control) => (
-            <>
-              <Input
-                {...control}
-                value={state.value}
-                onChange={(event) => state.setValue(event.target.value)}
-              />
-              <FieldPreviousValue onRestore={() => state.restore()}>Fig</FieldPreviousValue>
-            </>
-          )}
-        </Field>
-      );
-    }
     const { container, unmount } = render(<Marked />);
     const input = screen.getByRole('textbox');
     await user.type(input, 's');

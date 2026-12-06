@@ -4,6 +4,8 @@ import { type ReactNode, StrictMode, useEffect, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { HelpGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -80,7 +82,7 @@ describe('ToastQueue', () => {
     await advance(1);
     expect(titles()).toEqual(['Sticky']);
     expect(onClose).toHaveBeenCalledTimes(1);
-    await advance(60000);
+    await advance(60_000);
     expect(titles()).toEqual(['Sticky']);
   });
 
@@ -99,7 +101,7 @@ describe('ToastQueue', () => {
     const region = screen.getByRole('region');
     await advance(2000);
     await user.hover(region);
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Paused']);
     await user.unhover(region);
     await advance(2999);
@@ -112,7 +114,7 @@ describe('ToastQueue', () => {
     });
     await advance(1000);
     act(() => screen.getByRole('button', { name: 'Open' }).focus());
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Focused']);
     act(() => screen.getByRole('button', { name: 'Outside' }).focus());
     await advance(3999);
@@ -126,7 +128,7 @@ describe('ToastQueue', () => {
     const queue = createToastQueue();
     render(<ToastRegion queue={queue} />);
     let key = '';
-    let finish: (value: string) => void = () => {};
+    let finish!: (value: string) => void;
     const work = new Promise<string>((resolve) => {
       finish = resolve;
     });
@@ -170,7 +172,7 @@ describe('ToastQueue', () => {
     const region = screen.getByRole('region');
     act(() => region.focus());
     expect(region).toHaveAttribute('data-expanded', 'true');
-    await advance(10000);
+    await advance(10_000);
     expect(titles()).toEqual(['Landmark']);
     await user.click(screen.getByRole('button', { name: 'Outside' }));
     expect(region).not.toHaveAttribute('data-expanded');
@@ -287,6 +289,9 @@ describe('ToastQueue', () => {
   });
 });
 
+const contentRole = (name: string) =>
+  screen.getByRole('alertdialog', { name }).querySelector('.ui-toast__content');
+
 describe('ToastRegion', () => {
   it('UIC-TOAST-2.1 portals a named landmark only while it has toasts and keeps focus', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
@@ -337,8 +342,6 @@ describe('ToastRegion', () => {
     expect(info).toHaveAttribute('aria-modal', 'false');
     expect(info).toHaveAttribute('tabindex', '0');
     expect(info).toHaveAccessibleDescription('Saved to Report.pdf');
-    const contentRole = (name: string) =>
-      screen.getByRole('alertdialog', { name }).querySelector('.ui-toast__content');
     expect(contentRole('Draft saved')).toHaveAttribute('role', 'status');
     expect(contentRole('Sent')).toHaveAttribute('role', 'status');
     expect(contentRole('Almost full')).toHaveAttribute('role', 'alert');
@@ -393,7 +396,8 @@ describe('ToastRegion', () => {
 
   it('UIC-TOAST-2.4 renders into an iframe body, a container of another window', async () => {
     const user = userEvent.setup();
-    const frame = document.body.appendChild(document.createElement('iframe'));
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
     const body = requireFrameBody(frame);
     expect(body).not.toBeInstanceOf(HTMLElement);
     const queue = createToastQueue({ defaultTimeout: 0 });
@@ -423,7 +427,8 @@ describe('ToastRegion', () => {
         <ToastRegion queue={queue} />
       </PortalHost>
     );
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(app);
     const recoverable: unknown[] = [];
     const errors = vi.spyOn(console, 'error');
@@ -459,7 +464,7 @@ describe('ToastRegion', () => {
     const { container } = render(
       <ToastList queue={queue} className="caller" data-testid="stack" />,
     );
-    const list = container.firstElementChild as HTMLElement;
+    const list = htmlElement(container.firstElementChild);
     expect(list.tagName).toBe('OL');
     expect(list).toHaveClass('ui-toast-list', 'caller');
     expect(list).toHaveAttribute('data-testid', 'stack');
@@ -596,7 +601,7 @@ describe('Toast', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     queue.add({ title: 'Saved' });
     const { container } = render(<ToastList queue={queue} id="preview" data-testid="list" />);
-    const list = container.firstElementChild as HTMLElement;
+    const list = htmlElement(container.firstElementChild);
     expect(list).toHaveAttribute('id', 'preview');
     expect(list).toHaveAttribute('data-testid', 'list');
   });
@@ -612,10 +617,9 @@ function pointer(
 
 /** Gives every element one running animation until `finish` is called, as an exit would. */
 function holdAnimations() {
-  let finish = () => {};
-  const finished = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
+  const exit = deferred();
+  const finished = exit.promise;
+  const finish = () => exit.resolve();
   let isHolding = false;
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,
@@ -677,8 +681,8 @@ describe('Toast updates and motion', () => {
   it('UIC-TOAST-1.6 turns a pending promise toast into a success or error toast', async () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
-    let resolve: (count: number) => void = () => {};
-    let reject: (reason: Error) => void = () => {};
+    let resolve!: (count: number) => void;
+    let reject!: (reason: Error) => void;
     let key = '';
     act(() => {
       key = queue.promise(
@@ -698,7 +702,9 @@ describe('Toast updates and motion', () => {
         {
           pending: { title: 'Sharing' },
           success: { title: 'Shared' },
-          error: (reason) => ({ title: `Not shared: ${(reason as Error).message}` }),
+          error: (reason) => ({
+            title: `Not shared: ${reason instanceof Error ? reason.message : String(reason)}`,
+          }),
         },
       );
     });
@@ -714,7 +720,7 @@ describe('Toast updates and motion', () => {
     expect(shared).toHaveAttribute('data-tone', 'danger');
     expect(within(shared).getByRole('alert')).toHaveTextContent('Not shared: offline');
 
-    let finish: () => void = () => {};
+    let finish!: () => void;
     act(() => {
       key = queue.promise(
         new Promise<void>((settle) => {
@@ -767,7 +773,7 @@ describe('Toast updates and motion', () => {
     expect(toast.querySelector('.ui-toast__icon')).toBeNull();
     expect(within(toast).getByRole('status')).toHaveTextContent('Exporting report');
     expectHooksMatchSpec(document.body, 'TOAST', { slots: ['spinner', 'content', 'title'] });
-    await advance(60000);
+    await advance(60_000);
     expect(titles()).toEqual(['Exporting report']);
     act(() => queue.update(key, { tone: 'success', title: 'Report exported' }));
     await advance(4999);
@@ -1175,7 +1181,7 @@ describe('Toast lifetimes when shown again', () => {
     render(<ToastRegion queue={queue} />);
     let edited = '';
     let retimed = '';
-    let settle: () => void = () => {};
+    let settle!: () => void;
     act(() => {
       queue.promise(
         new Promise<void>((resolve) => {
@@ -1209,21 +1215,21 @@ describe('Toast lifetimes when shown again', () => {
   });
 });
 
+/** A queue, drawn by a `ToastList` when `isMounted`, else holding its entries unrendered. */
+function setUp(isMounted: boolean) {
+  const queue = createToastQueue({ defaultTimeout: 0 });
+  let isDrawn = isMounted;
+  if (isMounted) render(<ToastList queue={queue} />);
+  const show = () => {
+    if (!isDrawn) render(<ToastList queue={queue} />);
+    isDrawn = true;
+    return titles();
+  };
+  return { queue, show };
+}
+
 describe('Toast close callbacks', () => {
   afterEach(() => vi.unstubAllGlobals());
-
-  /** A queue, drawn by a `ToastList` when `isMounted`, else holding its entries unrendered. */
-  function setUp(isMounted: boolean) {
-    const queue = createToastQueue({ defaultTimeout: 0 });
-    let isDrawn = isMounted;
-    if (isMounted) render(<ToastList queue={queue} />);
-    const show = () => {
-      if (!isDrawn) render(<ToastList queue={queue} />);
-      isDrawn = true;
-      return titles();
-    };
-    return { queue, show };
-  }
 
   it.each([
     { state: 'hidden', isMounted: false },

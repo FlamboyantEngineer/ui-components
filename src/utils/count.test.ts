@@ -45,8 +45,8 @@ describe('formatCount', () => {
   });
 
   it('UIC-COUNT-1.4 writes counts and caps in the locale digits and grouping', () => {
-    expect(formatCount(12345, 'en-US')).toBe('12,345');
-    expect(formatCount(12345, 'fr-FR')).toBe('12\u202f345');
+    expect(formatCount(12_345, 'en-US')).toBe('12,345');
+    expect(formatCount(12_345, 'fr-FR')).toBe('12\u202f345');
     expect(formatCount(1200, 'ar-EG', { max: 999 })).toBe('٩٩٩+');
     expect(formatCount(7, 'ar-EG', { more: true })).toBe('٧+');
   });

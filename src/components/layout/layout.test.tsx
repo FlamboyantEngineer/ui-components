@@ -22,17 +22,22 @@ const spaces: LayoutSpace[] = ['none', '3xs', '2xs', 'xs', 'sm', 'md', 'lg', 'xl
 // Compile-time checks: `as` chooses the element's native props and ref type.
 export function typeChecks() {
   return [
-    <Stack as="form" action="/save" ref={(node: HTMLFormElement | null) => void node} />,
-    <Cluster as="a" href="/fruit" ref={(node: HTMLAnchorElement | null) => void node} />,
-    <Grid as="ol" start={2} ref={(node: HTMLOListElement | null) => void node} />,
+    <Stack key="form" as="form" action="/save" ref={(node: HTMLFormElement | null) => void node} />,
+    <Cluster
+      key="anchor"
+      as="a"
+      href="/fruit"
+      ref={(node: HTMLAnchorElement | null) => void node}
+    />,
+    <Grid key="list" as="ol" start={2} ref={(node: HTMLOListElement | null) => void node} />,
     // @ts-expect-error A default div does not take anchor props.
-    <Cluster href="/fruit" />,
+    <Cluster key="div-href" href="/fruit" />,
     // @ts-expect-error An anchor does not take a div ref.
-    <Cluster as="a" ref={(node: HTMLDivElement | null) => void node} />,
+    <Cluster key="anchor-div-ref" as="a" ref={(node: HTMLDivElement | null) => void node} />,
     // @ts-expect-error Inputs are outside the semantic element set.
-    <Grid as="input" />,
+    <Grid key="input" as="input" />,
     // @ts-expect-error Layout primitives take no style.
-    <Stack style={{ gap: 4 }} />,
+    <Stack key="style" style={{ gap: 4 }} />,
   ];
 }
 

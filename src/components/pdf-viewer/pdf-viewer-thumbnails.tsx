@@ -19,7 +19,7 @@ interface PdfViewerThumbnailsProps<
   /** The open document as the reader turned it. */
   view: LoadedPdf<V, C>;
   currentPage: number;
-  onPageChange(pageIndex: number): void;
+  onPageChange: (pageIndex: number) => void;
   scrollerRef: RefObject<HTMLElement | null>;
 }
 

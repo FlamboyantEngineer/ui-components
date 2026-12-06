@@ -116,7 +116,9 @@ export function TableWorkflowComposition() {
             current.map((row) =>
               edits
                 .filter((edit) => edit.row.id === row.id)
-                .reduce((next, edit) => ({ ...next, [edit.columnId]: edit.value }), row),
+                .reduce((next, edit) => Object.assign(next, { [edit.columnId]: edit.value }), {
+                  ...row,
+                }),
             ),
           )
         }

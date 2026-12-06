@@ -1,7 +1,7 @@
 // The default node and mark types, named as most ProseMirror-based editors name them so their JSON
 // documents load as they are.
 
-import type { MarkSpec, NodeSpec } from 'prosemirror-model';
+import type { Attrs, MarkSpec, NodeSpec } from 'prosemirror-model';
 import { clamp } from '../../utils/clamp.js';
 import { isSafeUrl } from '../../utils/safe-url.js';
 
@@ -18,20 +18,35 @@ function toListStart(value: string | null) {
   return Number.isSafeInteger(start) ? start : 1;
 }
 
-/** A default link's anchor attributes: its `href` when it is safe, and its `title`. */
-export function toLinkAttributes(attrs: Readonly<Record<string, unknown>>): {
+/** The attributes a default link's anchor takes. */
+interface LinkAnchorAttributes {
   href?: string;
   title?: string;
-} {
+}
+
+/** The attributes of a task item's checkbox; `checked` only when the item is done. */
+interface TaskCheckboxAttributes {
+  type: 'checkbox';
+  disabled: '';
+  checked?: '';
+}
+
+/** A default link's anchor attributes: its `href` when it is safe, and its `title`. */
+export function toLinkAttributes(attrs: Attrs) {
   const href = String(attrs.href);
-  return {
-    ...(isSafeUrl(href) ? { href } : {}),
-    ...(attrs.title === null || attrs.title === undefined ? {} : { title: String(attrs.title) }),
-  };
+  const anchor: LinkAnchorAttributes = {};
+  if (isSafeUrl(href)) anchor.href = href;
+  if (attrs.title !== null && attrs.title !== undefined) anchor.title = String(attrs.title);
+  return anchor;
+}
+
+/** Node or mark specs by type name, in the order the schema tries them. */
+export interface SpecsByName<S> {
+  [name: string]: S;
 }
 
 /** The default block and inline node types, in the order the schema tries them. */
-export const defaultNodes: Record<string, NodeSpec> = {
+export const defaultNodes: SpecsByName<NodeSpec> = {
   doc: { content: 'block+' },
   paragraph: {
     group: 'block',
@@ -114,22 +129,16 @@ export const defaultNodes: Record<string, NodeSpec> = {
         getAttrs: (element) => ({ checked: element.getAttribute('data-checked') === 'true' }),
       },
     ],
-    toDOM: (node) => [
-      'li',
-      { 'data-type': 'taskItem', 'data-checked': String(node.attrs.checked === true) },
-      [
-        'label',
-        [
-          'input',
-          {
-            type: 'checkbox',
-            disabled: '',
-            ...(node.attrs.checked === true ? { checked: '' } : {}),
-          },
-        ],
-      ],
-      ['div', 0],
-    ],
+    toDOM: (node) => {
+      const checkbox: TaskCheckboxAttributes = { type: 'checkbox', disabled: '' };
+      if (node.attrs.checked === true) checkbox.checked = '';
+      return [
+        'li',
+        { 'data-type': 'taskItem', 'data-checked': String(node.attrs.checked === true) },
+        ['label', ['input', checkbox]],
+        ['div', 0],
+      ];
+    },
   },
   text: { group: 'inline' },
   hardBreak: {
@@ -143,7 +152,7 @@ export const defaultNodes: Record<string, NodeSpec> = {
 };
 
 /** The default marks, in the order they nest: a link wraps bold text, which wraps italic text. */
-export const defaultMarks: Record<string, MarkSpec> = {
+export const defaultMarks: SpecsByName<MarkSpec> = {
   link: {
     attrs: { href: {}, title: { default: null } },
     inclusive: false,

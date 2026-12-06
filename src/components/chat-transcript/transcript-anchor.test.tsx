@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   distanceToBottom,
@@ -59,7 +60,7 @@ function Chat({
   );
 }
 
-const article = (id: string) => document.getElementById(id) as HTMLElement;
+const article = (id: string) => htmlElement(document.getElementById(id));
 const spacer = () => document.querySelector<HTMLElement>('.ui-chat-transcript__spacer');
 
 describe('ChatTranscript anchor mode', () => {

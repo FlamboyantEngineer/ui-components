@@ -7,7 +7,7 @@
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
-import { isHTMLElement } from '../../utils/is-element.js';
+import { isElement, isHTMLElement } from '../../utils/is-element.js';
 import type { TreeIndex } from './tree-index.js';
 
 /** The row a press started on, until a handler takes it. */
@@ -51,21 +51,24 @@ export function useBranchPress({ selectableBranches, isMultiple }: BranchPressOp
     claimed.current = false;
   };
   const onPointerDownCapture = (event: PointerEvent<HTMLElement>) => {
-    const target = event.target as Element;
+    const target = event.target;
+    if (!isElement(target)) return start(null, false);
     // The expand button opens and closes on its own.
     if (target.closest('[slot="chevron"]')) return start(null, false);
     start(target.closest('[role="row"]'), target.closest('[slot="selection"]') !== null);
   };
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     if (isComposingKey(event.nativeEvent)) return;
-    const target = event.target as Element;
+    const target = event.target;
     const isPressKey = event.key === 'Enter' || (event.key === ' ' && !isMultiple);
-    start(isPressKey && target.getAttribute('role') === 'row' ? target : null, false);
+    const isRow = isElement(target) && target.getAttribute('role') === 'row';
+    start(isPressKey && isRow ? target : null, false);
   };
   const onClickCapture = (event: MouseEvent<HTMLElement>) => {
     // A real click follows the pointer press it ends; a virtual one has no press before it.
     if (event.detail !== 0) return;
-    const target = event.target as Element;
+    const target = event.target;
+    if (!isElement(target)) return start(null, false);
     // The expand button's click, also the one a claim sends, leaves the press in flight alone.
     if (target.closest('[slot="chevron"]')) return;
     start(target.closest('[role="row"]'), target.closest('[slot="selection"]') !== null);

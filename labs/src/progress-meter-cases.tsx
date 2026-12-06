@@ -1,7 +1,7 @@
 import { type CSSProperties, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { Meter } from '../../src/components/progress-bar/progress-bar.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const column = (width: number): CSSProperties => ({ width });
 
@@ -94,7 +94,7 @@ export function ProgressMeterCases() {
         >
           <StateMatrix
             axes={{
-              optimum: Object.keys(thresholdCases) as Array<keyof typeof thresholdCases>,
+              optimum: namesOf(thresholdCases),
               value: ['10', '55', '90'],
             }}
             render={({ optimum, value }) => {

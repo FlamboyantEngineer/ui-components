@@ -16,7 +16,7 @@ export function useRetainedKey<K>(
 ): K | null {
   const [shown, setShown] = useState<K | null>(null);
   let key: K | null = fallback ?? null;
-  if (chosen != null && isEligible(chosen)) key = chosen;
+  if (chosen !== null && chosen !== undefined && isEligible(chosen)) key = chosen;
   else if (shown !== null && isEligible(shown)) key = shown;
   // A render-time update: the next render returns the same key, so it settles at once.
   if (!Object.is(key, shown)) setShown(key);

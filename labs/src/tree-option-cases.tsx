@@ -2,6 +2,7 @@
 // matcher, selection that may not become empty, and a virtualized tree with a row height of its own.
 
 import { useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { Tree, type TreeProps } from '../../src/components/tree/index.js';
 import type { Key, Selection } from '../../src/core/props.js';
@@ -132,15 +133,39 @@ const BINS: Shelf[] = Array.from({ length: 12 }, (_, bin) => ({
  */
 export function TallRowsTree() {
   return (
-    <Tree
-      aria-label="Storage bins, tall rows"
-      items={BINS}
-      getTextValue={name}
-      defaultExpandedKeys={BINS.map((bin) => bin.id)}
-      size="lg"
-      virtualized
-      rowHeight={44}
-      data-lab-tree="tall-rows"
-    />
+    <div style={{ height: 240 }}>
+      <Tree
+        aria-label="Storage bins, tall rows"
+        items={BINS}
+        getTextValue={name}
+        defaultExpandedKeys={BINS.map((bin) => bin.id)}
+        size="lg"
+        virtualized
+        rowHeight={44}
+        data-lab-tree="tall-rows"
+      />
+    </div>
+  );
+}
+
+/**
+ * The same 132 bins with no `virtualized` prop: the tree virtualizes by itself and follows the
+ * page's scroll. Wrapping labels draws every row again, since a virtualized row keeps its height.
+ */
+export function AutomaticVirtualizingTree() {
+  const [wraps, setWraps] = useState(false);
+  return (
+    <div data-lab-demo="auto-virtualized">
+      <Button size="sm" variant="secondary" onPress={() => setWraps((current) => !current)}>
+        {wraps ? 'Keep labels on one line' : 'Wrap labels'}
+      </Button>
+      <Tree
+        aria-label="Storage bins, 132 rows"
+        items={BINS}
+        getTextValue={name}
+        defaultExpandedKeys={BINS.map((bin) => bin.id)}
+        wrap={wraps}
+      />
+    </div>
   );
 }

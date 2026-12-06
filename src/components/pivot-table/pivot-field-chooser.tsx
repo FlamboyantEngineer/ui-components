@@ -1,6 +1,7 @@
 'use client';
 
 import { UiProvider, useUiStrings } from '../../core/provider.js';
+import { isOneOf } from '../../utils/is-one-of.js';
 import type { PivotAggregateName, PivotLayout } from '../../utils/pivot.js';
 import { Board, type BoardColumn } from '../board/board.js';
 import { SelectField } from '../select-field/select-field.js';
@@ -40,11 +41,9 @@ function FieldCard({
           options={aggregates.map((id) => ({ id, label: strings.pivotAggregate(id) }))}
           value={aggregate}
           tracksChanges={false}
-          onChange={(id) =>
-            id === null
-              ? undefined
-              : onLayoutChange(setValueAggregate(layout, value.index, id as PivotAggregateName))
-          }
+          onChange={(id) => {
+            if (isOneOf(aggregates, id)) onLayoutChange(setValueAggregate(layout, value.index, id));
+          }}
         />
       ) : null}
     </div>

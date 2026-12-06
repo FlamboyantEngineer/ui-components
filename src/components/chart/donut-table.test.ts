@@ -15,7 +15,7 @@ describe('toDonutTable', () => {
       { id: 'a', label: 'First', value: 1 },
       { id: 'b', label: 'Negative', value: -2 },
       { id: 'c', label: 'Infinite', value: Infinity },
-      { id: 'd', label: 'Missing', value: NaN },
+      { id: 'd', label: 'Missing', value: Number.NaN },
       { id: 'e', label: 'Last', value: 3 },
     ];
     expect(toDonutTable(segments, options)).toEqual({

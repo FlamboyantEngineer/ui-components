@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../../test/elements.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
+import type { CallbackResult } from '../../../core/props.js';
 import { UiProvider } from '../../../core/provider.js';
 import { createMemoryStorage } from '../../../core/storage.js';
 import type { MessageComposerMessage } from '../composer-message.js';
@@ -22,7 +24,7 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
   const user = userEvent.setup();
   const handle = createRef<MessageComposerHandle>();
   const onChange = vi.fn<(message: MessageComposerMessage) => void>();
-  const onSubmit = vi.fn<(message: MessageComposerMessage) => void | Promise<unknown>>();
+  const onSubmit = vi.fn<(message: MessageComposerMessage) => CallbackResult>();
   const view = render(
     <RichMessageComposer handleRef={handle} onChange={onChange} onSubmit={onSubmit} {...props} />,
   );
@@ -39,7 +41,7 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
 
 /** Puts the caret after `offset` characters of the first line, as a click there does. */
 async function placeCaret(user: ReturnType<typeof userEvent.setup>, offset: number) {
-  const line = box().querySelector('p') as HTMLElement;
+  const line = htmlElement(box().querySelector('p'));
   await user.pointer({ keys: '[MouseLeft]', target: line, offset });
 }
 
@@ -152,7 +154,7 @@ describe('RichMessageComposer handle', () => {
       'draft',
       JSON.stringify({ text: '@Ana Lopez ', tokens: [{ ...ana, start: 0, end: 10 }] }),
     );
-    let accept: () => void = () => undefined;
+    let accept!: () => void;
     const user = userEvent.setup();
     const handle = createRef<MessageComposerHandle>();
     const onSubmit = () =>

@@ -8,6 +8,7 @@ import { Menu, MenuItem, MenuPopover, MenuTrigger } from '../menu/menu.js';
 import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { Button } from './button.js';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
 type Press = (event: unknown) => void;
 
 function InMenu(props: { button: ReactNode; onOpenChange: (isOpen: boolean) => void }) {
@@ -93,7 +94,7 @@ describe('Button refusing a trigger it sits in', () => {
         focusableWhenDisabled
         render={(props, state) => {
           states.push(state.isDisabled);
-          return <button {...props} />;
+          return <button type="button" {...props} />;
         }}
       >
         Actions
@@ -152,8 +153,13 @@ describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-21.7 refuses its menu while its own action runs, and opens it once the action settles', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    let settle: () => void = () => undefined;
-    const onPress = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+    let settle!: () => void;
+    const onPress = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }),
+    );
     render(
       <InMenu
         onOpenChange={onOpenChange}
@@ -180,8 +186,11 @@ describe('Button refusing a trigger it sits in', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     const onError = vi.fn();
-    let fail: (reason: Error) => void = () => undefined;
-    const onPress = () => new Promise<void>((_resolve, reject) => (fail = reject));
+    let fail!: (reason: Error) => void;
+    const onPress = () =>
+      new Promise<void>((_resolve, reject) => {
+        fail = reject;
+      });
     render(
       <InMenu
         onOpenChange={onOpenChange}
@@ -229,8 +238,11 @@ describe('Button refusing a trigger it sits in', () => {
   it('UIC-BUTTON-21.7 stays shut when a running action is followed by the button being disabled', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    let settle: () => void = () => undefined;
-    const onPress = () => new Promise<void>((resolve) => (settle = resolve));
+    let settle!: () => void;
+    const onPress = () =>
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      });
     const menu = (isDisabled: boolean) => (
       <InMenu
         onOpenChange={onOpenChange}

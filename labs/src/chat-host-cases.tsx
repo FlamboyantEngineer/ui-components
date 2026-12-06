@@ -90,10 +90,10 @@ function useAcceptingHost(isPlanning: boolean) {
     onSend: (text: string, tokens: readonly ChatTextToken[] = []) => accept(text, tokens),
     onReply: (id: string, text: string, tokens: readonly ChatTextToken[]) =>
       accept(text, tokens, id),
-    onSendError: (reason: unknown) => {
+    onSendError: (cause: unknown) => {
       setRefuseNext(false);
       setError(
-        `Not sent: ${reason instanceof Error ? reason.message : 'unknown error'}. Your message is kept; send it again.`,
+        `Not sent: ${cause instanceof Error ? cause.message : 'unknown error'}. Your message is kept; send it again.`,
       );
     },
   };

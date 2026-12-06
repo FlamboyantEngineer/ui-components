@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -10,6 +10,13 @@ import {
   type StepListEditorProps,
   type StepListEditorStep,
 } from './step-list-editor.js';
+
+type StepsHandler = (steps: readonly StepListEditorStep[]) => void;
+
+/** The steps of a handler's latest call. */
+function lastSteps(handler: Mock<StepsHandler>) {
+  return requireDefined(handler.mock.lastCall)[0];
+}
 
 const columns: StepListEditorColumn[] = [
   { id: 'action', label: 'Action', placeholder: 'What to do' },
@@ -108,7 +115,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-1.3 reports each edit as new plain steps', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     await user.type(field(2, 'Expected result'), 'Ok');
     expect(onValue.mock.lastCall?.[0][1]).toEqual({
@@ -120,21 +127,21 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-2.1 adds and inserts steps, moving focus', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     await user.click(screen.getByRole('button', { name: 'Add step' }));
-    let next = onValue.mock.lastCall?.[0] as StepListEditorStep[];
+    let next = lastSteps(onValue);
     expect(next).toHaveLength(4);
     expect(next[3]?.values).toEqual({});
     expect(field(4, 'Action')).toHaveFocus();
 
     await runAction(user, 1, 'Insert step above');
-    next = onValue.mock.lastCall?.[0];
+    next = lastSteps(onValue);
     expect(idsOf(next)?.slice(1)).toEqual(['open', 'type', 'save', requireDefined(next[4]).id]);
     expect(field(1, 'Action')).toHaveFocus();
 
     await runAction(user, 2, 'Insert step below');
-    next = onValue.mock.lastCall?.[0];
+    next = lastSteps(onValue);
     expect(next[1]?.id).toBe('open');
     expect(next[2]?.values).toEqual({});
     expect(field(3, 'Action')).toHaveFocus();
@@ -142,10 +149,10 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-1.3 gives added steps ids no restored step holds', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<StepsHandler>();
     const view = render(<StepListEditor columns={columns} value={steps} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: 'Add step' }));
-    const first = requireDefined((onChange.mock.lastCall?.[0] as StepListEditorStep[])[3]).id;
+    const first = requireDefined(lastSteps(onChange)[3]).id;
     // A list saved earlier holds the ids this editor would make next.
     const base = first.slice(0, -1);
     const restored: StepListEditorStep[] = [
@@ -155,15 +162,15 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
     ];
     view.rerender(<StepListEditor columns={columns} value={restored} onChange={onChange} />);
     await user.click(screen.getByRole('button', { name: 'Add step' }));
-    const added = onChange.mock.lastCall?.[0] as StepListEditorStep[];
+    const added = lastSteps(onChange);
     expect(new Set(idsOf(added)).size).toBe(6);
     view.rerender(<StepListEditor columns={columns} value={added} onChange={onChange} />);
     await runAction(user, 4, 'Duplicate');
-    const duplicated = onChange.mock.lastCall?.[0] as StepListEditorStep[];
+    const duplicated = lastSteps(onChange);
     expect(new Set(idsOf(duplicated)).size).toBe(7);
     view.rerender(<StepListEditor columns={columns} value={added} onChange={onChange} />);
     await user.type(field(6, 'Action'), 'N');
-    const edited = onChange.mock.lastCall?.[0] as StepListEditorStep[];
+    const edited = lastSteps(onChange);
     expect(edited.map((item) => item.values.action)).toEqual([
       'Open the form',
       'Type a name',
@@ -176,16 +183,16 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-2.1 duplicates and deletes steps, moving focus', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     await runAction(user, 1, 'Duplicate');
-    let next = onValue.mock.lastCall?.[0] as StepListEditorStep[];
+    let next = lastSteps(onValue);
     expect(next[1]?.values).toEqual(requireDefined(steps[0]).values);
     expect(new Set(idsOf(next)).size).toBe(next.length);
     expect(field(2, 'Action')).toHaveFocus();
 
     await runAction(user, 2, 'Delete');
-    next = onValue.mock.lastCall?.[0];
+    next = lastSteps(onValue);
     expect(idsOf(next)).toEqual(['open', 'type', 'save']);
     expect(field(2, 'Action')).toHaveFocus();
   });
@@ -200,7 +207,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-2.2 moves a step from its menu, refusing moves past the ends', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     await user.click(screen.getByRole('button', { name: 'Actions for step 1' }));
     expect(await screen.findByRole('menuitem', { name: 'Move up' })).toHaveAttribute(
@@ -219,7 +226,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-2.3 UIC-STEP-LIST-EDITOR-4.1 moves the step with Alt+Arrow keys, keeping focus and announcing it', async () => {
     const user = userEvent.setup();
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     const handle = screen.getByRole('button', { name: 'Move step 1' });
     act(() => handle.focus());
@@ -243,7 +250,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
   });
 
   it("UIC-STEP-LIST-EDITOR-2.3 leaves Alt+Arrow keys to a step's text field", () => {
-    const onValue = vi.fn();
+    const onValue = vi.fn<StepsHandler>();
     render(<Controlled onValue={onValue} />);
     // eslint-disable-next-line testing-library/prefer-user-event -- the test reads whether the keydown was prevented
     const isKept = fireEvent.keyDown(field(1, 'Action'), { key: 'ArrowDown', altKey: true });
@@ -257,7 +264,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
   ])(
     'UIC-STEP-LIST-EDITOR-2.3 leaves Alt+Arrow keys an input method composes, %s',
     (_, composition) => {
-      const onValue = vi.fn();
+      const onValue = vi.fn<StepsHandler>();
       render(<Controlled onValue={onValue} />);
       // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode on a keydown
       fireEvent.keyDown(field(1, 'Action'), { key: 'ArrowDown', altKey: true, ...composition });
@@ -344,7 +351,7 @@ describe('StepListEditor', { timeout: 15_000 }, () => {
 
   it('UIC-STEP-LIST-EDITOR-3.2 shows read-only steps without handles, menus or the add button', async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
+    const onChange = vi.fn<StepsHandler>();
     render(
       <StepListEditor columns={columns} defaultValue={steps} onChange={onChange} isReadOnly />,
     );

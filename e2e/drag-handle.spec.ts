@@ -33,20 +33,19 @@ test.describe('Drag Handle lab', () => {
       list.evaluate((root) => {
         const view = root.querySelector('.ui-list-view')?.getBoundingClientRect();
         const indicators = [...root.querySelectorAll('.ui-list-view__drop-indicator')];
-        const lines = indicators
-          .filter(
-            (node) => getComputedStyle(node, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)',
-          )
-          .map((node) => {
-            const style = getComputedStyle(node, '::before');
-            const box = node.getBoundingClientRect();
-            const top = box.top + Number.parseFloat(style.top);
-            return {
+        const lines = indicators.flatMap((node) => {
+          const style = getComputedStyle(node, '::before');
+          if (style.backgroundColor === 'rgba(0, 0, 0, 0)') return [];
+          const box = node.getBoundingClientRect();
+          const top = box.top + Number.parseFloat(style.top);
+          return [
+            {
               thickness: style.height,
               inside: !!view && top >= view.top && top + 2 <= view.bottom,
               isTarget: node.hasAttribute('data-drop-target'),
-            };
-          });
+            },
+          ];
+        });
         return {
           lines,
           targets: indicators.filter((node) => node.hasAttribute('data-drop-target')).length,

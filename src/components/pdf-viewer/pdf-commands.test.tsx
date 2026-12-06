@@ -58,7 +58,12 @@ describe('PdfViewer commands', () => {
   });
 
   it('UIC-PDF-VIEWER-9.4 saves the document bytes', async () => {
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const clicked: HTMLAnchorElement[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(this);
+    });
     const engine = createEngine();
     await renderReady({ source: new Uint8Array([1, 2]) }, engine);
     // Fake timers that still follow real time, so the address's lifetime can be skipped.
@@ -66,7 +71,7 @@ describe('PdfViewer commands', () => {
     try {
       await chooseCommand('Download');
       await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
-      const link = click.mock.contexts[0] as HTMLAnchorElement;
+      const link = requireDefined(clicked[0]);
       expect(link.download).toBe('Report.pdf');
       expect(link.href).toBe('blob:page-1');
       expect(engine.pdf.getData).toHaveBeenCalled();
@@ -83,7 +88,7 @@ describe('PdfViewer commands', () => {
 
   it('UIC-PDF-VIEWER-9.3 prints every page as an image in a hidden frame and removes it after', async () => {
     const blobs: Array<() => void> = [];
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (callback) {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => {
       blobs.push(() => callback(new Blob(['png'])));
     });
     const engine = createEngine();
@@ -162,6 +167,21 @@ describe('PdfViewer commands', () => {
   });
 });
 
+/** Makes the printed renders of the pages settle as `settle` decides, page by page. */
+function holdPrintedPages(engine: TestEngine) {
+  const tasks: Array<{ resolve: () => void; reject: (cause: Error) => void; cancel: Mock }> = [];
+  const viewerRender = engine.render.getMockImplementation();
+  engine.render.mockImplementation((params: PdfRenderParams) => {
+    if (params.viewport.scale !== 150 / 72) return requireDefined(viewerRender)(params);
+    const cancel = vi.fn();
+    const promise = new Promise<void>((resolve, reject) => {
+      tasks.push({ resolve: () => resolve(), reject, cancel });
+    });
+    return { promise, cancel };
+  });
+  return tasks;
+}
+
 describe('PdfViewer print failures', () => {
   beforeEach(() => {
     let created = 0;
@@ -179,21 +199,6 @@ describe('PdfViewer print failures', () => {
     Reflect.deleteProperty(URL, 'createObjectURL');
     Reflect.deleteProperty(URL, 'revokeObjectURL');
   });
-
-  /** Makes the printed renders of the pages settle as `settle` decides, page by page. */
-  function holdPrintedPages(engine: TestEngine) {
-    const tasks: Array<{ resolve: () => void; reject: (cause: Error) => void; cancel: Mock }> = [];
-    const viewerRender = engine.render.getMockImplementation();
-    engine.render.mockImplementation((params: PdfRenderParams) => {
-      if (params.viewport.scale !== 150 / 72) return requireDefined(viewerRender)(params);
-      const cancel = vi.fn();
-      const promise = new Promise<void>((resolve, reject) => {
-        tasks.push({ resolve: () => resolve(), reject, cancel });
-      });
-      return { promise, cancel };
-    });
-    return tasks;
-  }
 
   it('UIC-PDF-VIEWER-9.3 releases the frame and the pages drawn so far when a later page fails', async () => {
     const onCommandError = vi.fn();

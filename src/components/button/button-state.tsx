@@ -13,6 +13,7 @@ import type {
 import type { InteractionState, NativeProps, RefProps } from '../../core/props.js';
 import { ButtonContext, useSlottedContext } from '../../primitives/index.js';
 import { mergeSafeRel } from '../../utils/merge-safe-rel.js';
+import { omitUndefined } from '../../utils/omit-undefined.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { renderLinkElement } from '../link/link.js';
 import {
@@ -52,6 +53,7 @@ export interface ButtonStateProps
     ButtonAriaAttributes,
     RefProps<HTMLButtonElement | HTMLAnchorElement | HTMLSpanElement> {
   /** Runs the command; a returned promise keeps the button pending until it settles. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- a press handler may return anything; a returned promise is awaited for the pending state and its value unread
   onPress?: ((event: PressEvent) => unknown) | undefined;
   /** The native button type. Defaults to `button`. */
   type?: 'button' | 'submit' | 'reset' | undefined;
@@ -183,6 +185,7 @@ export function toKeyShortcuts(
   return shortcut ? formatAriaKeyShortcuts(shortcut, platform) || undefined : undefined;
 }
 
+// oxlint-disable-next-line quality/no-object-parameters -- counts the entries of any object
 function hasEntries(value: object): boolean {
   return Object.keys(value).length > 0;
 }
@@ -215,9 +218,10 @@ function renderPassThrough({
   render,
 }: PassThrough): Pick<ButtonElementProps, 'render'> {
   const isBlocked = focusableDisabled || Boolean(isBusy);
-  const extra: Record<string, unknown> = Object.fromEntries(
-    Object.entries(attributes).filter(([, value]) => value !== undefined),
-  );
+  const extra: PassThroughAttributes & {
+    'data-disabled'?: string;
+    'aria-describedby'?: string | undefined;
+  } = omitUndefined(attributes);
   if (focusableDisabled) extra['data-disabled'] = 'true';
   if (describedBy) extra['aria-describedby'] = describedBy.value;
   if (!hasEntries(extra) && !isBlocked) return render ? { render } : {};
@@ -226,7 +230,7 @@ function renderPassThrough({
       const allowed = isBlocked ? withoutActivation(props) : props;
       const merged = { ...allowed, ...extra } as ButtonDomProps;
       const shown = focusableDisabled ? { ...state, isDisabled: true } : state;
-      return render ? render(merged, shown) : <button {...merged} />;
+      return render ? render(merged, shown) : <button type="button" {...merged} />;
     },
   };
 }
@@ -295,15 +299,14 @@ export function toAriaButtonProps(
   } = omitOwnProps(props);
   const focusableDisabled = isDisabled && focusableWhenDisabled;
   const nativeDisabled = isDisabled && !focusableWhenDisabled;
-  return {
+  const elementProps: ButtonElementProps = {
     ...rest,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLButtonElement> | undefined,
     type: focusableDisabled ? 'button' : type,
     isDisabled: nativeDisabled,
     onPress: focusableDisabled ? undefined : onPress,
     ...toDisabledPressProps(nativeDisabled),
-    ...(isSelected && !statesToggle(props) ? { 'aria-pressed': true } : {}),
-    ...(focusableDisabled ? { 'aria-disabled': true } : {}),
     ...renderPassThrough({
       attributes: {
         role,
@@ -317,6 +320,9 @@ export function toAriaButtonProps(
       render,
     }),
   };
+  if (isSelected && !statesToggle(props)) elementProps['aria-pressed'] = true;
+  if (focusableDisabled) elementProps['aria-disabled'] = true;
+  return elementProps;
 }
 
 /**
@@ -394,7 +400,7 @@ export function toAriaLinkProps(
   { isTooltipName = false, platform }: ButtonStateOptions = {},
 ): ButtonLinkElementProps {
   const { shortcut, ref, target, rel, ...rest } = omitButtonOnlyProps(props);
-  const extra: Record<string, unknown> = {
+  const extra: Pick<AnchorDomProps, 'aria-keyshortcuts' | 'aria-describedby'> = {
     'aria-keyshortcuts': toKeyShortcuts(shortcut, platform),
   };
   if (isTooltipName) extra['aria-describedby'] = rest['aria-describedby'];
@@ -402,8 +408,10 @@ export function toAriaLinkProps(
     ...rest,
     target,
     rel: mergeSafeRel(target, rel),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
     ref: ref as Ref<HTMLAnchorElement> | undefined,
     // The building block draws a `<span>` without `href`; its props fit an anchor's.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- without href the building block draws a span whose props all fit an anchor
     render: (element) => renderLinkElement({ ...(element as AnchorDomProps), ...extra }),
   };
 }

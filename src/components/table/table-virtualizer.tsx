@@ -105,6 +105,7 @@ type TableVirtualLayout = Pick<
   keyof Layout | 'getDropTargetFromPoint' | 'getDropTargetLayoutInfo' | 'useLayoutOptions'
 >;
 
+// oxlint-disable-next-line quality/no-object-parameters -- React Aria hands the layout options untyped; the reader picks the known fields
 function readOptions(options: object | undefined) {
   const { groupRowHeight, rowHeight, estimatedRowHeight }: Partial<TableLayoutOptions> =
     options ?? {};
@@ -153,6 +154,7 @@ function createTableLayout(): TableVirtualLayout {
   let moved = new WeakMap<LayoutInfo, LayoutInfo>();
   let summaries = new Map<Key, LayoutInfo>();
   const move = (info: LayoutInfo) => moveBelowHeader({ info, shift, moved });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this layout serves table collections only
   const collection = () => layout.virtualizer?.collection as TableCollection | undefined;
   const table: TableVirtualLayout = {
     get virtualizer() {

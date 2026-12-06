@@ -55,7 +55,7 @@ interface PickerOptionRowProps extends Omit<BaseProps, 'id'>, RefProps<HTMLDivEl
  */
 export function usePickerEmptyContent(
   search: PickerSearchStatus | null,
-  renderEmptyState?: (() => ReactNode) | undefined,
+  renderEmptyState?: () => ReactNode,
 ): () => ReactNode {
   const strings = useUiStrings();
   return () => {
@@ -73,7 +73,7 @@ export function usePickerEmptyContent(
 export function usePickerPopoverStyle(): CSSProperties {
   const zIndex = useLayerZIndex('dropdown');
   const context = useSlottedContext(PopoverContext);
-  const contextStyle = typeof context?.style === 'object' ? (context.style as CSSProperties) : {};
+  const contextStyle = typeof context?.style === 'object' ? context.style : {};
   return { ...contextStyle, ...triggerWidthProperty, zIndex };
 }
 

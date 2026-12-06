@@ -37,6 +37,7 @@ export function AvatarRoot({
       <PreviewTrigger
         {...rest}
         // The root is this button or the span below, so each takes the ref as its own element's.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
         ref={ref as Ref<HTMLButtonElement> | undefined}
         preview={card}
         previewLabel={previewLabel}
@@ -47,7 +48,7 @@ export function AvatarRoot({
       </PreviewTrigger>
     );
   const image = (
-    <span {...rest} ref={ref as Ref<HTMLSpanElement> | undefined} {...toImageProps(imageLabel)}>
+    <span {...rest} ref={ref} {...toImageProps(imageLabel)}>
       {children}
     </span>
   );

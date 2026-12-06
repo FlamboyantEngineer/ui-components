@@ -34,20 +34,22 @@ test.describe('Mini App lab', () => {
     const frame = await handle?.contentFrame();
     if (!frame) throw new Error('No mini-app frame.');
     const reach = await frame.evaluate(() => {
-      const attempt = (read: () => unknown) => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
+      const attempt = (read: () => string | number) => {
         try {
           return String(read());
         } catch {
           return 'blocked';
         }
       };
+      const bridge: unknown = 'miniApp' in window ? window.miniApp : undefined;
       return {
         origin: window.origin,
         parentDocument: attempt(() => window.parent.document.title),
         storage: attempt(() => window.localStorage.length),
         cookie: attempt(() => document.cookie),
-        bridge: Object.keys(Reflect.get(window, 'miniApp') as object).join(' '),
-        frozen: Object.isFrozen(Reflect.get(window, 'miniApp')),
+        bridge: Object.keys(Object(bridge)).join(' '),
+        frozen: Object.isFrozen(bridge),
       };
     });
     expect(reach).toEqual({

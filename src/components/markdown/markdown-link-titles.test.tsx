@@ -9,7 +9,7 @@ describe('Markdown link titles', () => {
         source={[
           '[Guide](/guide "Context for the reader") and [catalogue][seeds].',
           '',
-          "[seeds]: https://example.com/seeds 'Seed \\'catalogue\\''",
+          String.raw`[seeds]: https://example.com/seeds 'Seed \'catalogue\''`,
         ].join('\n')}
       />,
     );
@@ -23,9 +23,7 @@ describe('Markdown link titles', () => {
   it('UIC-MARKDOWN-2.3 leaves out an absent or empty title and keeps escaped text', () => {
     render(
       <Markdown
-        source={
-          '[none](/a) [empty](/b "") [escaped](/c "Say \\"hi\\" & *wave*") [paren](/d (Aside))'
-        }
+        source={String.raw`[none](/a) [empty](/b "") [escaped](/c "Say \"hi\" & *wave*") [paren](/d (Aside))`}
       />,
     );
     expect(screen.getByRole('link', { name: 'none' })).not.toHaveAttribute('title');

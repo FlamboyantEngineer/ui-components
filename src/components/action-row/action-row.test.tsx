@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import {
@@ -27,6 +28,38 @@ function buttons(container: HTMLElement) {
   return Array.from(container.querySelectorAll<HTMLButtonElement>('.ui-action-row__action'));
 }
 
+function Example() {
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(true);
+  return (
+    <>
+      <button ref={targetRef} type="button">
+        Collection
+      </button>
+      {visible ? (
+        <ActionRow
+          finalFocus={targetRef}
+          actions={[{ id: 'clear', label: 'Clear', onPress: () => setVisible(false) }]}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const tree = (shown: ActionRowAction[]) => (
+  <ShadowHost name="page">
+    <ActionRow overflow="menu" actions={shown} />
+  </ShadowHost>
+);
+
+const row = (leadOverflow: 'truncate' | 'scroll') => (
+  <ActionRow
+    leadOverflow={leadOverflow}
+    lead={<input aria-label="Filter text" />}
+    actions={[{ id: 'refresh', label: 'Refresh' }]}
+  />
+);
+
 describe('ActionRow', () => {
   it('UIC-ACTION-ROW-1.1 UIC-ACTION-ROW-1.3 renders caller labels and icons in the given order', () => {
     const { container } = render(
@@ -45,23 +78,6 @@ describe('ActionRow', () => {
   });
   it('UIC-ACTION-ROW-3.1 returns focus when the host unmounts a focused row', async () => {
     const user = userEvent.setup();
-    function Example() {
-      const targetRef = useRef<HTMLButtonElement>(null);
-      const [visible, setVisible] = useState(true);
-      return (
-        <>
-          <button ref={targetRef} type="button">
-            Collection
-          </button>
-          {visible ? (
-            <ActionRow
-              finalFocus={targetRef}
-              actions={[{ id: 'clear', label: 'Clear', onPress: () => setVisible(false) }]}
-            />
-          ) : null}
-        </>
-      );
-    }
     render(<Example />);
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Collection' })).toHaveFocus());
@@ -271,11 +287,6 @@ describe('ActionRow', () => {
       { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
       { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: noop },
     ];
-    const tree = (shown: ActionRowAction[]) => (
-      <ShadowHost name="page">
-        <ActionRow overflow="menu" actions={shown} />
-      </ShadowHost>
-    );
     try {
       const { rerender } = render(tree(actions));
       inShadow('page').getByRole('button', { name: 'Delete' }).focus();
@@ -370,16 +381,16 @@ describe('ActionRow', () => {
     expect(byId('Edit')).toHaveAttribute('aria-disabled', 'true');
     expect(byId('Save')).toHaveAttribute('data-pending', 'true');
     expect(byId('Save')).toHaveAccessibleName(/^Save/);
-    expect(within(byId('Save') as HTMLElement).getByRole('progressbar')).toHaveAccessibleName(
+    expect(within(htmlElement(byId('Save'))).getByRole('progressbar')).toHaveAccessibleName(
       'Saving',
     );
     expect(byId('Details')).toHaveAttribute('aria-expanded', 'false');
     expect(byId('Details')).toHaveAttribute('aria-haspopup', 'dialog');
     expect(byId('Details')).toHaveAttribute('data-section', 'details');
-    await userEvent.click(byId('Edit') as HTMLButtonElement);
-    await userEvent.click(byId('Save') as HTMLButtonElement);
+    await userEvent.click(elementOf(byId('Edit'), 'HTMLButtonElement'));
+    await userEvent.click(elementOf(byId('Save'), 'HTMLButtonElement'));
     expect(onPress).not.toHaveBeenCalled();
-    await userEvent.click(byId('Details') as HTMLButtonElement);
+    await userEvent.click(elementOf(byId('Details'), 'HTMLButtonElement'));
     expect(onPress).toHaveBeenCalledTimes(1);
     expectHooksMatchSpec(container, 'ACTION-ROW', { callerAttributes: ['data-section'] });
   });
@@ -481,7 +492,7 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-1.6 opens a menu of typed items from an action', async () => {
     const user = userEvent.setup();
-    const onAction = vi.fn();
+    const onAction = vi.fn<(key: string | number) => void>();
     const onPress = vi.fn();
     const onArchive = vi.fn();
     render(
@@ -627,7 +638,7 @@ describe('ActionRow', () => {
         actions={[{ id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop }]}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(Array.from(root.children, (child) => child.className)).toEqual([
       'ui-action-row__lead',
       'ui-action-row__actions',
@@ -655,13 +666,6 @@ describe('ActionRow', () => {
 
   it('UIC-ACTION-ROW-2.1 switches lead overflow without losing its draft or focus', async () => {
     const user = userEvent.setup();
-    const row = (leadOverflow: 'truncate' | 'scroll') => (
-      <ActionRow
-        leadOverflow={leadOverflow}
-        lead={<input aria-label="Filter text" />}
-        actions={[{ id: 'refresh', label: 'Refresh' }]}
-      />
-    );
     const { container, rerender } = render(row('truncate'));
     const input = screen.getByRole('textbox', { name: 'Filter text' });
     await user.type(input, 'Long label');
@@ -783,7 +787,7 @@ describe('ActionRow', () => {
           ]}
         />,
       );
-      const row = container.querySelector('.ui-action-row') as HTMLElement;
+      const row = htmlElement(container.querySelector('.ui-action-row'));
       expect(row).toHaveAttribute('data-overflow', 'menu');
       // Two 30px actions fit in 70px; the rest go into the menu after them.
       expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([

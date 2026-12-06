@@ -4,10 +4,14 @@ import { expect, test } from './fixtures.js';
 /** Where the actions bar sits against the bubble's upper corners, in pixels. */
 const offsets = (message: Locator) =>
   message.evaluate((node) => {
-    const rect = (slot: string) =>
-      (node.querySelector(`.ui-chat-message__${slot}`) as HTMLElement).getBoundingClientRect();
+    const rectOf = (selector: string) => {
+      const part = node.querySelector(selector);
+      if (!part) throw new Error(`The message has no ${selector}.`);
+      return part.getBoundingClientRect();
+    };
+    const rect = (slot: string) => rectOf(`.ui-chat-message__${slot}`);
     const [bar, bubble, body] = [rect('actions'), rect('content'), rect('body')];
-    const text = (node.querySelector('.ui-bubble__content') as HTMLElement).getBoundingClientRect();
+    const text = rectOf('.ui-bubble__content');
     return {
       start: bar.left - bubble.left,
       end: bubble.right - bar.right,

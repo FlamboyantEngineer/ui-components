@@ -37,6 +37,7 @@ export interface CopyOptions {
 
 export interface RichCopyOptions extends CopyOptions {
   /** The `ClipboardItem` constructor. Defaults to the owner window's. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the item is handed to the clipboard unread; tests pass a fake constructor
   ClipboardItem?: (new (items: Record<string, Blob>) => unknown) | undefined;
   /** Copy the plain text when the rich write is refused, instead of reporting the refusal. */
   fallbackOnRichFailure?: boolean | undefined;
@@ -156,9 +157,7 @@ export async function copyRichText(
   const { text, html } = content;
   if (!text && !html) return 'failed';
   const clipboard = getDefaultClipboard(options);
-  const Item =
-    options.ClipboardItem ??
-    (getCopyWindow(options.owner)?.ClipboardItem as unknown as RichCopyOptions['ClipboardItem']);
+  const Item = options.ClipboardItem ?? getCopyWindow(options.owner)?.ClipboardItem;
 
   if (typeof clipboard?.write === 'function' && Item) {
     try {
@@ -166,6 +165,7 @@ export async function copyRichText(
         'text/plain': new Blob([text], { type: 'text/plain' }),
         'text/html': new Blob([html], { type: 'text/html' }),
       });
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Item is the clipboard's own window's ClipboardItem constructor, so the item is the ClipboardItem that window's clipboard.write takes.
       await clipboard.write([item as never]);
       return 'rich';
     } catch {
@@ -180,6 +180,7 @@ export async function copyRichText(
 
 export interface ImageCopyOptions extends CopyOptions {
   /** The `ClipboardItem` constructor. Defaults to the owner window's. */
+  // oxlint-disable-next-line quality/no-unknown-returns -- the item is handed to the clipboard unread; tests pass a fake constructor
   ClipboardItem?: (new (items: Record<string, Blob | Promise<Blob>>) => unknown) | undefined;
   /**
    * The size to show the image at, in CSS pixels. With it, an HTML `<img>` of that size holding the
@@ -202,7 +203,7 @@ function readDataUrl(blob: Blob): Promise<string> {
 }
 
 const escapeAttribute = (value: string) =>
-  value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /** The image as an HTML `<img>` shown at `size`. */
 async function imageHtml(
@@ -232,24 +233,23 @@ export async function copyImage(
   options: ImageCopyOptions = {},
 ): Promise<boolean> {
   const clipboard = getDefaultClipboard(options);
-  const Item =
-    options.ClipboardItem ??
-    (getCopyWindow(options.owner)?.ClipboardItem as unknown as ImageCopyOptions['ClipboardItem']);
+  const Item = options.ClipboardItem ?? getCopyWindow(options.owner)?.ClipboardItem;
   const blob = Promise.resolve(image);
   // A refused image still settles here, so it never surfaces as an unhandled rejection.
   blob.catch(() => undefined);
   if (typeof clipboard?.write !== 'function' || !Item || options.signal?.aborted) return false;
   try {
     const type = 'type' in image && image.type ? image.type : 'image/png';
-    const formats: Record<string, Promise<Blob>> = { [type]: blob };
+    const formats = { [type]: blob } satisfies Record<string, Promise<Blob>>;
     if (options.size) formats['text/html'] = imageHtml(blob, options.size, options);
     // An early refusal or a writer that skips the HTML must still observe every format's result.
     const readable = Promise.all(Object.values(formats)).then(
       () => true,
       () => false,
     );
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Item is the clipboard's own window's ClipboardItem constructor, so the item is the ClipboardItem that window's clipboard.write takes.
     await clipboard.write([new Item(formats) as never]);
-    return readable;
+    return await readable;
   } catch {
     return false;
   }

@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { DateTimeField } from './date-time-field.js';
@@ -84,7 +85,7 @@ describe('DateTimeField availability and presets', () => {
     );
     await user.click(screen.getByRole('button', { name: /Calendar/ }));
     const dialog = screen.getByRole('dialog');
-    const presets = dialog.querySelector('.ui-date-time-field__presets') as HTMLElement;
+    const presets = htmlElement(dialog.querySelector('.ui-date-time-field__presets'));
     expect(presets.nextElementSibling).toHaveClass('ui-date-time-field__calendar');
     const first = within(presets).getByRole('button', { name: 'First week' });
     expect(first).toHaveClass('ui-button', 'ui-date-time-field__preset');
@@ -160,7 +161,7 @@ describe('DateTimeField availability and presets', () => {
     rerender(<UiProvider locale="en-US">{field('Vendredi')}</UiProvider>);
     expect(screen.getByRole('button', { name: 'Vendredi' })).toBe(friday);
     expect(friday).toHaveFocus();
-    await user.click(soon[1] as HTMLElement);
+    await user.click(htmlElement(soon[1]));
     expect(onCommit).toHaveBeenLastCalledWith('2026-04-21');
   });
 

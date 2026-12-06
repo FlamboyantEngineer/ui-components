@@ -114,7 +114,15 @@ const hooks = createHooks(
  * The clear button. React Aria's own clear button is left out of the tab order and moves focus as a
  * press starts, which a keyboard press cannot survive, so this one stays outside its context.
  */
-function ClearButton({ label, text, onPress }: { label: string; text?: string; onPress(): void }) {
+function ClearButton({
+  label,
+  text,
+  onPress,
+}: {
+  label: string;
+  text?: string;
+  onPress: () => void;
+}) {
   const shared = { className: hooks.slotClass('clear'), size: 'xs' as const, onPress };
   return (
     <ButtonContext value={null}>
@@ -215,7 +223,7 @@ function useQueryValidation(
  * it changes: a description that arrives with a label layout change then still describes the input.
  * The building block takes it at runtime though its types leave it out.
  */
-function toDescriptionSlot(description: ReactNode): object {
+function toDescriptionSlot(description: ReactNode) {
   return { description: isEmptyNode(description) ? undefined : true };
 }
 
@@ -295,6 +303,11 @@ export function SearchField({
   const hasMessage = hasLabel && validation.message !== undefined;
   const data = { size, labelLayout, pending: isPending, validation: validation.status };
   const isDisabled = useScopedDisabled(rest.isDisabled);
+  const clear = () => {
+    input.current?.focus();
+    change('');
+    onClear?.();
+  };
   return (
     <AriaSearchField
       {...rest}
@@ -312,11 +325,6 @@ export function SearchField({
       {...toDescriptionSlot(hasLabel ? description : undefined)}
     >
       {({ isEmpty, isDisabled, isReadOnly }) => {
-        const clear = () => {
-          input.current?.focus();
-          change('');
-          onClear?.();
-        };
         const box = (
           <SearchBox
             inputRef={setInput}

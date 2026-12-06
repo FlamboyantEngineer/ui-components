@@ -41,6 +41,9 @@ export function toReadableDates(dates: readonly string[]): string[] {
   return normalizeDates(dates).filter(isReadableDate);
 }
 
+// Dates of one format compare as text.
+const compareText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
+
 /**
  * The first reason the set is refused: a text that is no `YYYY-MM-DD` date, a date outside the
  * bounds, an unavailable date, or more dates than `maxValues`.
@@ -50,14 +53,12 @@ export function findDatesIssue(
   { minValue, maxValue, isDateUnavailable, maxValues }: MultiDateRules,
 ): MultiDateIssue | null {
   if (!dates.every(isReadableDate)) return { kind: 'unreadable' };
-  // Dates of one format compare as text.
-  const compare = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
   const limits = {
     minValue: parseIsoDate(minValue)?.toString(),
     maxValue: parseIsoDate(maxValue)?.toString(),
   };
   for (const date of dates) {
-    const bound = findOrderedBoundIssue(date, compare, limits);
+    const bound = findOrderedBoundIssue(date, compareText, limits);
     if (bound) return { kind: 'bound', ...bound };
   }
   if (isDateUnavailable && dates.some(isDateUnavailable)) return { kind: 'unavailable' };

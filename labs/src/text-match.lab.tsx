@@ -120,7 +120,7 @@ mountLab(
         }}
         render={({ text, query, accents }) => (
           <TextMatchProvider query={query} ignoreAccents={accents === 'ignored'}>
-            <TextMatch>{compositions[text as keyof typeof compositions]}</TextMatch>
+            <TextMatch>{compositions[text]}</TextMatch>
           </TextMatchProvider>
         )}
       />
@@ -146,7 +146,7 @@ mountLab(
             JSON.stringify(findWordMatches('tea, steam, teapot', 'tea')),
           ],
           [
-            "textMatchesTerms('字\\u{E0100}', ['字'])",
+            String.raw`textMatchesTerms('字\u{E0100}', ['字'])`,
             String(textMatchesTerms('字\u{E0100}', ['字'])),
           ],
           ["isWordMatchAt('steam', 1, 'tea')", String(isWordMatchAt('steam', 1, 'tea'))],

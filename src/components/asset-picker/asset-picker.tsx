@@ -32,6 +32,7 @@ export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, A
  * A new `search` function ends the running search (it is the search's source), so the picker
  * searches its current query again with it rather than sitting idle with no results.
  */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 function useSearchAgainWith<T>(load: unknown, search: RemoteSearch<T>) {
   const previousRef = useRef(load);
   useEffect(() => {

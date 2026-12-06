@@ -131,7 +131,7 @@ export function layoutWeek(
   days: readonly string[],
   events: readonly PlacedEvent[],
   { spansOnly }: { spansOnly: boolean },
-): { segments: WeekSegment[]; laneCount: number; previews: WeekSegment[] } {
+) {
   const [first, last] = [days[0], days.at(-1)];
   if (!first || !last) return { segments: [], laneCount: 0, previews: [] };
   const inWeek = events.filter(
@@ -146,9 +146,9 @@ export function layoutWeek(
       const lane = takeFreeLane(lanes, column, span);
       return { placed, column, span, lane, ...ends };
     });
-  const previews = inWeek
-    .filter((placed) => placed.isPreview)
-    .map((placed) => ({ placed, lane: 0, ...readWeekSpan(placed, days) }));
+  const previews = inWeek.flatMap((placed) =>
+    placed.isPreview ? [{ placed, lane: 0, ...readWeekSpan(placed, days) }] : [],
+  );
   return { segments, laneCount: lanes.length, previews };
 }
 
@@ -221,26 +221,26 @@ export function layoutDay(
   const to = getDayStart(shiftDay(day, { days: 1 }), timeZone);
   const place = (instant: number) =>
     instant >= to ? 100 : (getWallHours(instant, timeZone) / 24) * 100;
-  const shown = events
-    .filter(
-      (placed) =>
-        !placed.isSpan && placed.start < to && (placed.end > from || placed.start >= from),
-    )
-    .map((placed) => {
-      const start = Math.max(placed.start, from);
-      const end = Math.min(placed.end, to);
-      const top = place(start);
-      const bottom = place(end);
-      const elapsed = ((end - start) / dayMs) * 100;
-      const height = bottom >= top ? bottom - top : Math.min(100 - top, elapsed);
-      return {
+  const shown = events.flatMap((placed) => {
+    const isShown =
+      !placed.isSpan && placed.start < to && (placed.end > from || placed.start >= from);
+    if (!isShown) return [];
+    const start = Math.max(placed.start, from);
+    const end = Math.min(placed.end, to);
+    const top = place(start);
+    const bottom = place(end);
+    const elapsed = ((end - start) / dayMs) * 100;
+    const height = bottom >= top ? bottom - top : Math.min(100 - top, elapsed);
+    return [
+      {
         placed,
         top,
         height: Math.min(100 - top, Math.max(height, minHeight)),
         continuesBefore: placed.start < from,
         continuesAfter: placed.end > to,
-      };
-    });
+      },
+    ];
+  });
   const blocks = shown
     .filter((block) => !block.placed.isPreview)
     // Packed in the order drawn: by place on the ruler, the taller first, then by instant. During a
@@ -253,9 +253,9 @@ export function layoutDay(
         second.placed.end - first.placed.end,
     );
   // A preview is drawn last, over the day's whole width from its inline start, packed with nothing.
-  const previews = shown
-    .filter((block) => block.placed.isPreview)
-    .map((block) => ({ ...block, left: 0, width: 100 }));
+  const previews = shown.flatMap((block) =>
+    block.placed.isPreview ? [{ ...block, left: 0, width: 100 }] : [],
+  );
   return [...packColumns(blocks), ...previews];
 }
 
@@ -286,10 +286,11 @@ export function layoutAgenda(
   { emptyDays }: { emptyDays: 'hide' | 'show' },
 ): AgendaDay[] {
   const listed = events.filter((placed) => !placed.isPreview).sort(compareAgendaEvents);
-  return days
-    .map((date) => ({
+  return days.flatMap((date) => {
+    const day = {
       date,
       events: listed.filter((placed) => placed.startDay <= date && placed.endDay >= date),
-    }))
-    .filter((day) => emptyDays === 'show' || day.events.length > 0);
+    };
+    return emptyDays === 'show' || day.events.length > 0 ? [day] : [];
+  });
 }

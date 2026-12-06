@@ -4,6 +4,7 @@ import {
   type CompositionEvent,
   type KeyboardEvent,
   type RefObject,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useReducer,
@@ -13,8 +14,10 @@ import {
 import { useControllableState } from '../../core/controllable-state.js';
 import { createHooks } from '../../core/hooks.js';
 import { useUiStrings } from '../../core/provider.js';
-import { isComposingKey } from '../../utils/is-composing-key.js';
+import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useAnnounce } from '../announcer/announcer.js';
 import { FieldFormValue, type FieldIssues, useScopedDisabled } from '../field/field.js';
 import {
   TextField,
@@ -29,6 +32,7 @@ import {
   maskPlaceholder,
   maskText,
   type MaskToken,
+  overfillsMask,
   parseTextMask,
   readMaskValue,
   type TextMask,
@@ -110,6 +114,47 @@ function useLiteralDeletion({
   };
 }
 
+/** The input events that insert text, and those of them that bring it from elsewhere. */
+const insertions = new Set(['insertText', 'insertFromPaste', 'insertFromDrop']);
+const pastes = new Set(['insertFromPaste', 'insertFromDrop']);
+
+/**
+ * Refuses an insertion that brings more accepted characters than the slots left free
+ * (UIC-MASKED-TEXT-FIELD-2.1), before the browser writes it: a key typed into a full mask changes
+ * nothing, and a paste or a drop too long for the mask is refused whole rather than cut, which the
+ * field says (`isPasteRefused`, announced too) until `clear` is called for the next edit it takes.
+ * The capture phase on the input runs before React's own listener.
+ */
+function useOverfillRefusal(input: RefObject<HTMLInputElement | null>, mask: TextMask) {
+  const strings = useUiStrings();
+  const announce = useAnnounce();
+  const [isPasteRefused, setPasteRefused] = useState(false);
+  const refusePaste = useLatest(() => {
+    setPasteRefused(true);
+    announce(strings.maskTooLong);
+  });
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    const onBeforeInput = (event: Event) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this listener is added for beforeinput, which browsers send as an InputEvent
+      const { inputType, data, dataTransfer } = event as InputEvent;
+      if (!insertions.has(inputType) || isComposingInput(event) || element.readOnly) return;
+      const inserted = data ?? dataTransfer?.getData('text/plain') ?? '';
+      const text = element.value;
+      const start = element.selectionStart ?? text.length;
+      const end = element.selectionEnd ?? start;
+      const edit = { before: text.slice(0, start), inserted, after: text.slice(end) };
+      if (!overfillsMask(edit, mask)) return;
+      event.preventDefault();
+      if (pastes.has(inputType)) refusePaste.current();
+    };
+    element.addEventListener('beforeinput', onBeforeInput, { capture: true });
+    return () => element.removeEventListener('beforeinput', onBeforeInput, { capture: true });
+  }, [input, mask, refusePaste]);
+  return { isPasteRefused, clear: () => setPasteRefused(false) };
+}
+
 /**
  * The text of an input method composition, kept as the browser writes it: the mask reads it once
  * the composition ends, so an upper-case token never rewrites a candidate the reader is choosing.
@@ -168,6 +213,7 @@ export function MaskedTextField({
   inputRef,
   controlProps,
   className,
+  description,
   ...props
 }: MaskedTextFieldProps) {
   const strings = useUiStrings();
@@ -184,7 +230,13 @@ export function MaskedTextField({
   );
   const input = useRef<HTMLInputElement | null>(null);
   const ref = useMergedRefs(input, inputRef);
-  const composition = useComposition({ controlProps, onEnd: (text) => setRaw(toRaw(text)) });
+  // A refused paste says so in place of the description until the next edit the field takes.
+  const refusal = useOverfillRefusal(input, mask);
+  const takeRaw = (next: string) => {
+    refusal.clear();
+    setRaw(next);
+  };
+  const composition = useComposition({ controlProps, onEnd: (text) => takeRaw(toRaw(text)) });
   const isComplete = isMaskComplete(raw, mask);
   const check = (text: string): FieldIssues => {
     const characters = toRaw(text);
@@ -193,7 +245,7 @@ export function MaskedTextField({
     }
     return validate?.(characters);
   };
-  const deleteKey = useLiteralDeletion({ input, mask, setRaw });
+  const deleteKey = useLiteralDeletion({ input, mask, setRaw: takeRaw });
   // The hidden raw value follows a disabled scope (a fieldset, a form section) as the field does.
   const isScopeDisabled = useScopedDisabled(props.isDisabled);
   return (
@@ -201,10 +253,13 @@ export function MaskedTextField({
       <TextField
         {...props}
         {...hooks.root({ className, data: { complete: isComplete } })}
+        description={refusal.isPasteRefused ? strings.maskTooLong : description}
         value={composition.text ?? maskText(raw, mask)}
         defaultValue={toText(defaultValue)}
         committedValue={toText(committedValue)}
-        onChange={(text) => (composition.isActive() ? composition.edit(text) : setRaw(toRaw(text)))}
+        onChange={(text) =>
+          composition.isActive() ? composition.edit(text) : takeRaw(toRaw(text))
+        }
         controlProps={composition.controlProps}
         onCommit={onCommit ? (text) => onCommit(toRaw(text)) : undefined}
         validate={check}

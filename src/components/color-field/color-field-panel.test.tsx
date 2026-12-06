@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { ColorField } from './color-field.js';
 
@@ -33,7 +34,7 @@ describe('ColorField picker', () => {
     expect(swatches).toHaveAttribute('data-size', 'sm');
     const options = within(swatches).getAllByRole('option');
     expect(options[1]).toHaveAttribute('aria-selected', 'true');
-    await user.click(options[2] as HTMLElement);
+    await user.click(htmlElement(options[2]));
     expect(onChange).toHaveBeenLastCalledWith('#336699');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onCommit).not.toHaveBeenCalled();
@@ -59,11 +60,11 @@ describe('ColorField picker', () => {
     });
     const options = within(swatches).getAllByRole('option');
     expect(options).toHaveLength(3);
-    await user.click(options[2] as HTMLElement);
+    await user.click(htmlElement(options[2]));
     expect(onChange).toHaveBeenLastCalledWith('#ffffff');
     expect(options[2]).toHaveAttribute('aria-selected', 'true');
-    await user.click(options[1] as HTMLElement);
-    await user.click(options[0] as HTMLElement);
+    await user.click(htmlElement(options[1]));
+    await user.click(htmlElement(options[0]));
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
@@ -141,7 +142,7 @@ describe('ColorField picker', () => {
     expect(wheel.closest('.ui-color-field__wheel')).not.toBeNull();
     expectHooksMatchSpec(document.body, 'COLOR-FIELD', { slots: ['wheel', 'wheel-track'] });
     await user.click(
-      dialog.querySelector('.ui-color-field__wheel .ui-color-field__thumb') as Element,
+      elementOf(dialog.querySelector('.ui-color-field__wheel .ui-color-field__thumb'), 'Element'),
     );
     expect(wheel).toHaveFocus();
     await user.keyboard('{ArrowLeft}');
@@ -173,7 +174,7 @@ describe('ColorField picker', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveAttribute('data-hue-control', 'slider');
     await user.click(
-      dialog.querySelector('.ui-color-field__slider .ui-color-field__thumb') as Element,
+      elementOf(dialog.querySelector('.ui-color-field__slider .ui-color-field__thumb'), 'Element'),
     );
     const slider = within(dialog).getByRole('slider', { name: 'Hue' });
     expect(slider).toHaveFocus();

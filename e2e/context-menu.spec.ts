@@ -19,6 +19,13 @@ async function centre(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
+const touchOn = async (target: Locator) => {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y } = await centre(target);
+  const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: x, clientY: y };
+  await target.dispatchEvent('pointerdown', touch);
+  return async () => target.dispatchEvent('pointerup', touch);
+};
 test.describe('Context Menu lab', () => {
   test('UIC-CONTEXT-MENU-1.8 preserves selected text in a non-modal menu action', async ({
     page,
@@ -131,19 +138,11 @@ test.describe('Context Menu lab', () => {
     await target.dispatchEvent('pointerup', touch);
     await expect(popovers(page)).toHaveCount(1);
   });
-
   test('UIC-CONTEXT-MENU-1.3 UIC-CONTEXT-MENU-1.7 opens at a resting touch on a button inside the target', async ({
     page,
     lab,
   }) => {
     await lab.open('context-menu');
-    const touchOn = async (target: Locator) => {
-      await target.scrollIntoViewIfNeeded();
-      const { x, y } = await centre(target);
-      const touch = { pointerType: 'touch', pointerId: 7, isPrimary: true, clientX: x, clientY: y };
-      await target.dispatchEvent('pointerdown', touch);
-      return async () => target.dispatchEvent('pointerup', touch);
-    };
     const row = page.getByRole('group', { name: 'Report row' });
     let release = await touchOn(row.getByRole('button', { name: 'Preview' }));
     await expect(page.getByRole('menu', { name: 'Row' })).toBeVisible({ timeout: 2000 });

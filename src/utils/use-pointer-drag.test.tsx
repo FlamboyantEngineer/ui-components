@@ -41,7 +41,11 @@ function Gesture({
     },
     onEnd: (_event, _start, isCancelled) => onEnd(isCancelled),
   });
-  return <button {...handlers}>Move</button>;
+  return (
+    <button type="button" {...handlers}>
+      Move
+    </button>
+  );
 }
 
 function observeCapture(element: Element) {

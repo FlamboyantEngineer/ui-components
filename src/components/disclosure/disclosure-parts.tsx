@@ -16,6 +16,7 @@ import {
   type KeyboardEvent,
   useFocusManager,
 } from '../../primitives/index.js';
+import { isElement } from '../../utils/is-element.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
@@ -70,14 +71,12 @@ export interface DisclosurePanelProps extends RefProps<HTMLDivElement>, BaseProp
 }
 
 /** The keys that move focus between the triggers of a group, and where each one moves it. */
-const groupKeys: Readonly<
-  Record<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>
-> = {
-  ArrowDown: 'focusNext',
-  ArrowUp: 'focusPrevious',
-  Home: 'focusFirst',
-  End: 'focusLast',
-};
+const groupKeys = new Map<string, 'focusNext' | 'focusPrevious' | 'focusFirst' | 'focusLast'>([
+  ['ArrowDown', 'focusNext'],
+  ['ArrowUp', 'focusPrevious'],
+  ['Home', 'focusFirst'],
+  ['End', 'focusLast'],
+]);
 
 /** While collapsed a start indicator points to the inline end and an end one down; open, they turn. */
 function useIndicatorGlyph(
@@ -98,12 +97,15 @@ function useGroupNavigation() {
   const group = useContext(DisclosureGroupStateContext);
   const focusManager = useFocusManager();
   return (event: KeyboardEvent) => {
-    const move = groupKeys[event.key];
+    const move = groupKeys.get(event.key);
     if (!group || !focusManager || !move || !isFreeEditKey(event.nativeEvent)) {
       event.continuePropagation();
       return;
     }
-    const ownGroup = (event.target as Element).closest(`.${disclosureGroupHooks.className}`);
+    const target = event.target;
+    const ownGroup = isElement(target)
+      ? target.closest(`.${disclosureGroupHooks.className}`)
+      : null;
     event.preventDefault();
     focusManager[move]({
       wrap: true,

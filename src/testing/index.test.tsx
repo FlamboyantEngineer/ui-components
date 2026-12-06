@@ -30,9 +30,9 @@ describe('testing entry point', () => {
       (name) => name.endsWith('.ts') && !name.includes('.test.'),
     );
     const loaded = sources.flatMap((name) =>
-      [...readFileSync(join(testingDir, name), 'utf8').matchAll(MODULE_REFERENCE)]
-        .filter((match) => !match[1])
-        .map((match) => match[2] ?? ''),
+      [...readFileSync(join(testingDir, name), 'utf8').matchAll(MODULE_REFERENCE)].flatMap(
+        (match) => (!match[1] ? [match[2] ?? ''] : []),
+      ),
     );
     expect(new Set(loaded.filter((source) => !source.startsWith('./')))).toEqual(
       new Set(['@testing-library/dom', '../core/storage.js']),

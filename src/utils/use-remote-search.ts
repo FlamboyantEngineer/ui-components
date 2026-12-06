@@ -52,13 +52,13 @@ export interface RemoteSearch<T> {
   /** The shortest query that searches. */
   minSearchLength: number;
   /** Searches `query` once typing pauses for the search delay. */
-  search(query: string): void;
+  search: (query: string) => void;
   /** Searches `query` at once, as when a list opens or the source changes. */
   searchNow(query: string): void;
   /** Stops pending work and keeps the results already shown. */
   cancel(): void;
   /** Loads the next page of the latest results. */
-  loadMore(): void;
+  loadMore: () => void;
 }
 
 const defaultSearchDelay = 240;
@@ -108,11 +108,13 @@ interface SearchState<T> {
 const canPage = (status: SearchState<unknown>['status']) =>
   status === 'idle' || status === 'loadingMore';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 function createState<T>(query: string, source: unknown, items: readonly T[] = []): SearchState<T> {
   return { query, source, items, cursor: undefined, status: 'idle', scope: new AbortController() };
 }
 
 /** The search state, read synchronously by the handlers and rendered from React state. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
 function useSearchState<T>(source: unknown) {
   const [state, setState] = useState<SearchState<T>>(() => createState('', source));
   const current = useRef(state);

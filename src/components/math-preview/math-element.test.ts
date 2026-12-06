@@ -31,7 +31,7 @@ describe('renderMathElement', () => {
   });
 
   it('UIC-MATH-PREVIEW-3.2 typesets with KaTeX by default', async () => {
-    const result = await typesetElement('\\frac{a}{b}', {
+    const result = await typesetElement(String.raw`\frac{a}{b}`, {
       displayMode: true,
       ownerDocument: document,
     });
@@ -43,8 +43,8 @@ describe('renderMathElement', () => {
 
   it('UIC-MATH-PREVIEW-3.2 answers the renderer message for invalid source', async () => {
     expect(
-      await typesetElement('\\frac{1', { displayMode: false, ownerDocument: document }),
-    ).toMatchObject({ ok: false, message: expect.any(String) as string });
+      await typesetElement(String.raw`\frac{1`, { displayMode: false, ownerDocument: document }),
+    ).toMatchObject({ ok: false, message: expect.any(String) });
   });
 
   it('UIC-MATH-PREVIEW-3.2 takes a renderer and never throws', async () => {
@@ -66,11 +66,12 @@ describe('renderMathElement', () => {
 
   it('UIC-MATH-PREVIEW-3.2 fails gracefully when KaTeX is not installed', async () => {
     vi.resetModules();
+    // oxlint-disable-next-line anti-slop/no-module-mocking -- simulates the optional KaTeX peer being absent; no seam can uninstall a package.
     vi.doMock('katex', () => {
       throw new Error('Cannot find package katex');
     });
     const { renderMathElement: typesetWithoutKatex } = await import('./math-element.js');
     const result = await typesetWithoutKatex('x', { displayMode: false, ownerDocument: document });
-    expect(result).toMatchObject({ ok: false, message: expect.any(String) as string });
+    expect(result).toMatchObject({ ok: false, message: expect.any(String) });
   });
 });

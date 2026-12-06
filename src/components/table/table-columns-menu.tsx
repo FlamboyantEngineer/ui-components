@@ -24,7 +24,7 @@ function toHidden<T>(
   const isShown = (id: string) => shown === 'all' || shown.has(id);
   return [
     ...hidden.filter((id) => !isHideable(id)),
-    ...hideable.filter((column) => !isShown(column.id)).map((column) => column.id),
+    ...hideable.flatMap((column) => (!isShown(column.id) ? [column.id] : [])),
   ];
 }
 

@@ -57,6 +57,7 @@ export async function drawSvgImage(
   const { width, height } = svgImageSize(svg, options);
   const scale = options.scale ?? 2;
   if (!(width > 0 && height > 0)) throw new Error('The drawing has no size.');
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a deep clone of an svg element is an svg element
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.setAttribute('width', String(width));
   copy.setAttribute('height', String(height));
@@ -76,7 +77,9 @@ export async function drawSvgImage(
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  const png = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, 'image/png');
+  });
   canvas.width = 0;
   canvas.height = 0;
   if (!png) throw new Error('The drawing could not be encoded.');

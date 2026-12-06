@@ -4,6 +4,7 @@
 
 import { createContext, useContext } from 'react';
 import { type Bounded, useWithinBoundary } from '../../utils/form-boundary.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import type { FieldIssue, FieldRegistration } from '../field/field.js';
 
 /** One issue a field inside a form shows, with the field's label and a way to reach it. */
@@ -14,14 +15,14 @@ export interface FormProblem {
   label: string;
   issue: FieldIssue;
   /** Moves focus to the field's control. */
-  focus(): void;
+  focus: () => void;
 }
 
 /** The fields' problems in document order, and a subscription to their changes. */
 export interface FormProblemSource {
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
   /** The same list until a field's problems change. */
-  getProblems(): readonly FormProblem[];
+  getProblems: () => readonly FormProblem[];
 }
 
 /** The source the form updates: it reads the fields again after each notification, when asked. */
@@ -63,7 +64,7 @@ export function createFormProblemStore(fields: ReadonlySet<FieldRegistration>): 
   let isStale = false;
   const numberOf = (field: FieldRegistration) => {
     if (!numbers.has(field)) numbers.set(field, (next += 1));
-    return numbers.get(field) as number;
+    return requireDefined(numbers.get(field));
   };
   const read = () =>
     inDocumentOrder(fields).flatMap((field) =>

@@ -83,11 +83,11 @@ const DARK_RELOAD_SYNTAX = {
 // e2e/fixtures.ts owns the lab's cell and family addresses (matrix, matrixCell and their selectors).
 const LAB_ADDRESS_SYNTAX = [
   {
-    selector: 'Literal[value=/\\[data-lab-(?:family|cell)=/]',
+    selector: String.raw`Literal[value=/\[data-lab-(?:family|cell)=/]`,
     message: 'Address a lab section or cell through the e2e/fixtures.ts helpers (UIC-LABS-3.2).',
   },
   {
-    selector: 'TemplateElement[value.raw=/\\[data-lab-(?:family|cell)=/]',
+    selector: String.raw`TemplateElement[value.raw=/\[data-lab-(?:family|cell)=/]`,
     message: 'Address a lab section or cell through the e2e/fixtures.ts helpers (UIC-LABS-3.2).',
   },
 ];
@@ -127,8 +127,7 @@ const SOURCE_SYNTAX = [
   },
   {
     // A frame's or a popup window's nodes come from other constructors.
-    selector:
-      "BinaryExpression[operator='instanceof'][right.name=/^(Node|Element|ShadowRoot|(HTML|SVG)\\w*Element|\\w*Event)$/]",
+    selector: String.raw`BinaryExpression[operator='instanceof'][right.name=/^(Node|Element|ShadowRoot|(HTML|SVG)\w*Element|\w*Event)$/]`,
     message:
       'Use isNode, isElement, isHTMLElement or isShadowRoot (src/utils/is-element.ts), or test an event by its fields, which hold for any window.',
   },
@@ -163,7 +162,14 @@ export default tseslint.config(
       'eslint-rules/**/*.js',
       '*.config.{js,mjs,ts}',
     ],
-    ignores: ['labs/build/', 'playwright-report/'],
+    // StrykerJS writes reports/ and its sandbox; the vendored anti-slop rules keep upstream's code.
+    ignores: [
+      'labs/build/',
+      'playwright-report/',
+      'reports/',
+      '.stryker-tmp/',
+      'tooling/oxlint/anti-slop/',
+    ],
     components: true,
   }),
   {

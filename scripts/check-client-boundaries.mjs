@@ -76,7 +76,7 @@ const fix = flag('fix');
 
 /** The module a declaration imports or re-exports from; the caller has checked it names one. */
 const specifierOf = (statement) =>
-  /** @type {import('typescript').StringLiteral} */ (statement.moduleSpecifier).text;
+  ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : '';
 
 const isFunction = (node) =>
   node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));

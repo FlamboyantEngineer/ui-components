@@ -12,9 +12,9 @@ test.describe('User Identity lab avatar options and badges', () => {
       await expect(avatar.locator('.ui-avatar__initials')).toHaveText('MF');
     }
     await expect(
-      matrixCell(page, 'option=color\\ slot shape=circle').locator('.ui-avatar'),
+      matrixCell(page, String.raw`option=color\ slot shape=circle`).locator('.ui-avatar'),
     ).toHaveAttribute('data-color', '4');
-    const image = matrixCell(page, 'option=image\\ props shape=circle').locator(
+    const image = matrixCell(page, String.raw`option=image\ props shape=circle`).locator(
       '.ui-avatar__image',
     );
     await expect(image).toHaveAttribute('srcset', /1x, .* 2x$/);

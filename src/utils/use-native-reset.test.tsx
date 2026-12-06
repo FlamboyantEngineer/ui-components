@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { ShadowHost, shadowRootOf } from '../../test/shadow-fixtures.js';
 import { listenForNativeReset, useNativeReset } from './use-native-reset.js';
 
@@ -10,16 +11,24 @@ function Control({ form, onReset }: { form?: string; onReset: () => void }) {
   return <input ref={ref} form={form} aria-label="Note" />;
 }
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+const settle = () =>
+  act(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      }),
+  );
 
 function resetForm(id: string, cancel = false) {
-  const form = document.getElementById(id) as HTMLFormElement;
+  const form = elementOf(document.getElementById(id), 'HTMLFormElement');
   const onReset = (event: Event) => {
     if (cancel) event.preventDefault();
   };
   form.addEventListener('reset', onReset, { once: true });
   act(() => form.reset());
 }
+
+const cancel = (event: Event) => event.preventDefault();
 
 describe('useNativeReset', () => {
   it('UIC-FIELD-2.6 resets with the form the control belongs to at each reset', async () => {
@@ -63,8 +72,6 @@ describe('useNativeReset', () => {
     const held: boolean[] = [];
     const onReset = vi.fn();
     const attempt = () => form.dispatchEvent(new Event('reset', { cancelable: true }));
-    // The first two attempts, including one made during capture, are cancelled.
-    const cancel = (event: Event) => event.preventDefault();
     form.addEventListener('reset', cancel);
     const onStart = vi.fn().mockImplementationOnce(attempt);
     const stop = listenForNativeReset(form, () => form, {
@@ -201,7 +208,7 @@ describe('useNativeReset', () => {
         </form>
       </ShadowHost>,
     );
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
     act(() => form.reset());
     await settle();

@@ -241,7 +241,7 @@ test.describe('Form lab', () => {
     await expect(month).toHaveText('4');
     const lid = form.getByRole('textbox', { name: 'Lid color' });
     await lid.fill('#12');
-    await form.evaluate((node) => (node as HTMLFormElement).reset());
+    await form.evaluate((node: HTMLFormElement) => node.reset());
     await expect(page.locator('[data-lab-output="Reset"]')).toHaveText('cancelled');
     await expect(lid).toHaveValue('#12');
     await lid.press('Escape');

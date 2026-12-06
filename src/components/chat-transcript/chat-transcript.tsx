@@ -126,8 +126,16 @@ function TranscriptView({
   ...rest
 }: Omit<ChatTranscriptProps, 'conversationId'>) {
   const model = useTranscript({
-    ...{ children, scrollMode, onEscape, onLoadOlder, hasOlder, isLoadingOlder },
-    ...{ highlightedMessageId, firstUnreadId, onRead, virtualized },
+    children,
+    scrollMode,
+    onEscape,
+    onLoadOlder,
+    hasOlder,
+    isLoadingOlder,
+    highlightedMessageId,
+    firstUnreadId,
+    onRead,
+    virtualized,
   });
   const isEmpty = model.items.length === 0;
   const { ui, runtime } = model;

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { CallbackResult } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import {
   Collection,
@@ -28,7 +29,7 @@ export interface TableBodyProps<T> {
   status: TableStatus | null;
   /** The notice's text or content. */
   message: ReactNode;
-  onRetry?: (() => void | Promise<unknown>) | undefined;
+  onRetry?: (() => CallbackResult) | undefined;
   /** Asks for more rows when the end of the rows scrolls into view. */
   onLoadMore?: (() => void) | undefined;
   /** More rows are loading: a loading row follows the rows. */

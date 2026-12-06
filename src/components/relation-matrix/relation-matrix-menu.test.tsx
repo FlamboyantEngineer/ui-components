@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { readMenuIcons } from '../../../test/menu-fixtures.js';
 import { CloseGlyph, DeleteGlyph, PlusGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -55,9 +56,11 @@ function Matrix({
 }
 
 const cell = (row: number, column: number) =>
-  document.querySelector<HTMLElement>(
-    `[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`,
-  ) as HTMLElement;
+  htmlElement(
+    document.querySelector<HTMLElement>(
+      `[role="row"][aria-rowindex="${row + 2}"] > [aria-colindex="${column + 2}"]`,
+    ),
+  );
 
 describe('RelationMatrix menus', () => {
   it('UIC-RELATION-MATRIX-2.4 sets, changes and removes a cell relation by kind', async () => {
@@ -117,22 +120,22 @@ describe('RelationMatrix menus', () => {
   });
 });
 
-describe('RelationMatrix header menus', () => {
-  function Headers(props: Partial<RelationMatrixProps>) {
-    const onAxisAction = vi.fn<(action: RelationMatrixAxisAction) => void>();
-    render(
-      <RelationMatrix
-        aria-label="Coverage"
-        rows={rows}
-        columns={columns}
-        relations={[]}
-        onAxisAction={onAxisAction}
-        {...props}
-      />,
-    );
-    return onAxisAction;
-  }
+function Headers(props: Partial<RelationMatrixProps>) {
+  const onAxisAction = vi.fn<(action: RelationMatrixAxisAction) => void>();
+  render(
+    <RelationMatrix
+      aria-label="Coverage"
+      rows={rows}
+      columns={columns}
+      relations={[]}
+      onAxisAction={onAxisAction}
+      {...props}
+    />,
+  );
+  return onAxisAction;
+}
 
+describe('RelationMatrix header menus', () => {
   it('UIC-RELATION-MATRIX-2.5 moves, inserts and removes rows by key, with the ends unavailable', async () => {
     const user = userEvent.setup();
     const onAxisAction = Headers({});
@@ -203,7 +206,7 @@ describe('RelationMatrix header menus', () => {
         />
       </UiProvider>,
     );
-    const header = screen.getAllByRole('columnheader')[2] as HTMLElement;
+    const header = htmlElement(screen.getAllByRole('columnheader')[2]);
     header.focus();
     await user.keyboard('{Shift>}{F10}{/Shift}');
     const menu = await screen.findByRole('menu');
@@ -221,6 +224,6 @@ describe('RelationMatrix header menus', () => {
       action: 'move-before',
     });
     // The corner has no menu.
-    expect(fireEvent.contextMenu(screen.getAllByRole('columnheader')[0] as HTMLElement)).toBe(true);
+    expect(fireEvent.contextMenu(htmlElement(screen.getAllByRole('columnheader')[0]))).toBe(true);
   });
 });

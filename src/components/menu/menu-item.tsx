@@ -171,6 +171,7 @@ function createRowRender(own: OwnItemState) {
             'data-selected': checked || undefined,
           };
     if (own.focusableDisabled) return renderFocusableDisabled(row);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's menu item hands DOM props for the div this branch renders
     return <div {...(row as ComponentPropsWithRef<'div'>)} />;
   };
 }
@@ -190,6 +191,7 @@ function renderFocusableDisabled(domProps: ItemDomProps) {
     onClick: _onClick,
     onKeyDown,
     ...props
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's menu item hands DOM props for the div this branch renders
   } = domProps as ComponentPropsWithRef<'div'>;
   return (
     <div

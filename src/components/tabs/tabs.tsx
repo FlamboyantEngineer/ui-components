@@ -1,8 +1,12 @@
 'use client';
 
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useContext, useMemo } from 'react';
 import type { BaseProps, Key, Orientation, RefProps, Size } from '../../core/props.js';
-import { TabPanel as AriaTabPanel, Tabs as AriaTabs } from '../../primitives/index.js';
+import {
+  TabListStateContext,
+  TabPanel as AriaTabPanel,
+  Tabs as AriaTabs,
+} from '../../primitives/index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { keyCodec } from '../../utils/json-codec.js';
 import type { ElementRender } from '../../utils/render-element.js';
@@ -12,6 +16,7 @@ import { useKeySet } from '../../utils/use-key-set.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { TabsSharedContext, useTabsShared } from './tab-actions.js';
 import { tabsHooks as hooks } from './tab-hooks.js';
+import { reportsSelection, useSteadyTabListState } from './tab-selection.js';
 
 export type TabsSize = Extract<Size, 'sm' | 'md' | 'lg'>;
 
@@ -100,6 +105,12 @@ function usePersistedSelection({
   return { defaultSelectedKey: storedKey ?? undefined, onSelectionChange: setStoredKey };
 }
 
+/** Hands the list, its tabs and the panels React Aria's state only when something they draw changes. */
+function SteadyTabListState({ children }: { children: ReactNode }) {
+  const state = useSteadyTabListState(useContext(TabListStateContext));
+  return <TabListStateContext value={state}>{children}</TabListStateContext>;
+}
+
 /**
  * Switches between peer sections of one surface: a `TabsList` of `TabsTrigger`s and their `TabsContent`s. With
  * `persistKey` it remembers the selected tab through the provider's storage.
@@ -113,12 +124,6 @@ export function Tabs({
   onSelectionChange,
   ...rest
 }: TabsProps) {
-  const selection = usePersistedSelection({
-    persistKey,
-    selectedKey,
-    defaultSelectedKey,
-    onSelectionChange,
-  });
   const isClient = useIsClient();
   const blocked = useKeySet(rest.disabledKeys);
   const disabledKeys = useMemo(() => blocked && Array.from(blocked, toCollectionKey), [blocked]);
@@ -126,6 +131,17 @@ export function Tabs({
     orientation: rest.orientation ?? 'horizontal',
     isDisabled: rest.isDisabled ?? false,
     disabledKeys,
+  });
+  const selection = usePersistedSelection({
+    persistKey,
+    selectedKey,
+    defaultSelectedKey,
+    // The store keeps every selection; the host hears only the ones it did not already know.
+    onSelectionChange:
+      onSelectionChange &&
+      ((key) => {
+        if (reportsSelection(shared, toCollectionKey(key))) onSelectionChange(key);
+      }),
   });
   return (
     <TabsSharedContext value={shared}>
@@ -139,7 +155,9 @@ export function Tabs({
         onSelectionChange={(key) => selection.onSelectionChange?.(fromCollectionKey(key))}
         disabledKeys={disabledKeys}
         {...hooks.root({ className, props: rest, data: { size } })}
-      />
+      >
+        <SteadyTabListState>{rest.children}</SteadyTabListState>
+      </AriaTabs>
     </TabsSharedContext>
   );
 }

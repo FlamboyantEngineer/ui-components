@@ -63,6 +63,7 @@ describe('pivot field cards', () => {
         key,
         column,
         targetKey,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
         position: position as 'before' | 'after',
       });
     expect(move('fruit', 'rows', 'region', 'after').rows).toEqual(['region', 'fruit']);

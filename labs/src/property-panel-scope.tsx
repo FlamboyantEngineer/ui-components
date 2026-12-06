@@ -8,7 +8,7 @@ import {
   PropertySection,
 } from '../../src/components/property-panel/property-panel.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
-import { LabSection, StateMatrix } from './chrome/index.js';
+import { LabSection, namesOf, StateMatrix } from './chrome/index.js';
 
 const queries = { none: '', title: 'color', label: 'height', card: 'shadow', 'no match': 'zinc' };
 
@@ -100,7 +100,7 @@ export function PropertyPanelScopeSections() {
       >
         <StateMatrix
           axes={{
-            query: Object.keys(queries) as Array<keyof typeof queries>,
+            query: namesOf(queries),
             clear: ['without', 'with'],
           }}
           render={({ query, clear }) => (

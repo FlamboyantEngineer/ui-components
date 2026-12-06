@@ -19,6 +19,7 @@ describe('createHooks', () => {
 
   it('UIC-HOOKS-1.1 rejects names that are not kebab case', () => {
     expect(() => createHooks('Button')).toThrow();
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test hands in a value the type forbids, as a host could at runtime
     expect(() => createHooks('button', ['Label' as 'label'])).toThrow();
   });
 
@@ -159,6 +160,7 @@ describe('caller attribute helpers', () => {
   });
 
   it('UIC-HOOKS-2.3 reads only own props and skips invalid data names', () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create returns an untyped object; this one inherits the keys the test checks are skipped
     const inherited = Object.create({ 'data-inherited': 'x', title: 'inherited' }) as object;
     const props = Object.assign(inherited, { 'data-a b': 1, 'data-row': 2, 'data-': 3, id: 'a' });
     expect(pickDataAttributes(props)).toEqual({ 'data-row': '2' });

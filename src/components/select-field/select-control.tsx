@@ -1,21 +1,22 @@
 'use client';
 
-import { type CSSProperties, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
+import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
-import { Select as AriaSelect } from '../../primitives/index.js';
 import { isFilterableLength } from '../../utils/filterable-list.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useWidestTextWidth } from '../../utils/use-widest-text-width.js';
 import {
   type FieldControlProps,
   FieldFormValue,
   type FieldState,
-  flattenPickerItems,
   toAriaControlProps,
   usePickerEmptyContent,
+  usePickerVirtualized,
 } from '../field/field.js';
 import { SelectChips, SelectRemovedValues } from './select-chips.js';
 import { selectFieldHooks as hooks } from './select-field-hooks.js';
@@ -27,7 +28,8 @@ import {
   useSelectActions,
   useSelectModel,
 } from './select-model.js';
-import { type SelectFieldOption, toSelectKeys } from './select-options.js';
+import { toSelectKeys } from './select-options.js';
+import { SelectRoot } from './select-root.js';
 import { SelectTrigger } from './select-trigger.js';
 
 export type { SelectConfig, SelectKeysValue } from './select-model.js';
@@ -51,15 +53,17 @@ function useListProps(
   const { search } = model;
   const renderEmpty = usePickerEmptyContent(search);
   const isFilterable =
-    props.filterable ??
-    (Boolean(search) || isFilterableLength(flattenPickerItems(props.options).length));
+    props.filterable ?? (Boolean(search) || isFilterableLength(model.flat.length));
   return {
     items: model.listed,
     popoverProps: props.popoverProps,
     isMultiple: props.isMultiple,
     blockedKeys: model.blockedKeys,
     renderOption: props.renderOption,
-    isVirtualized: Boolean(props.virtualized),
+    isVirtualized: usePickerVirtualized(
+      props.virtualized,
+      search ? model.listed.length : model.flat.length,
+    ),
     isFilterable,
     filtersLocally: !search,
     isLoading: Boolean(search?.isLoading),
@@ -83,19 +87,18 @@ function useTrigger(
   const labelRef = useRef<HTMLSpanElement | null>(null);
   const ref = useMergedRefs(triggerRef, control.ref, props.triggerRef);
   const placeholder = props.placeholder ?? strings.selectPlaceholder;
-  const options = flattenPickerItems(props.options);
   const count = model.keys.length;
-  const texts = [
-    model.empty?.label ?? placeholder,
-    ...(props.isMultiple ? [strings.selectedCount(options.length)] : []),
-    ...options.map((option) => option.label),
-  ];
+  const emptyText = model.empty?.label ?? placeholder;
+  const { flat } = model;
+  const countText = props.isMultiple ? strings.selectedCount(flat.length) : null;
+  // Built again only when the options or the texts beside them change.
+  const texts = useMemo(
+    () => [emptyText, ...(countText === null ? [] : [countText]), ...flat.map((o) => o.label)],
+    [emptyText, countText, flat],
+  );
   // A stylesheet may draw the chosen option in a font of its own, so a new choice measures again.
   const width = useWidestTextWidth(labelRef, texts, model.single?.id);
-  const style =
-    width === null
-      ? undefined
-      : (measuredProperty('select-field-label-width', width) as CSSProperties);
+  const style = width === null ? undefined : measuredProperty('select-field-label-width', width);
   return {
     ref,
     labelRef,
@@ -111,6 +114,23 @@ function useTrigger(
   };
 }
 
+/**
+ * Removing chips and restoring removed values, as callbacks that keep their identity across renders
+ * (they read the latest keys when called), so the chips are not drawn again by a render that
+ * changes no choice.
+ */
+function useValueActions(model: SelectModel, commitKeys: (keys: readonly Key[]) => void) {
+  const latest = useLatest({ keys: model.keys, commitKeys });
+  return useMemo(
+    () => ({
+      remove: (removed: Set<Key>) =>
+        latest.current.commitKeys(latest.current.keys.filter((key) => !removed.has(key))),
+      restore: (key: Key) => latest.current.commitKeys([...latest.current.keys, key]),
+    }),
+    [latest],
+  );
+}
+
 /** A multiple select's chips and the committed values its edit removed; nothing for a single one. */
 function renderMultipleValues({
   label,
@@ -118,14 +138,14 @@ function renderMultipleValues({
   isMixed,
   state,
   model,
-  actions,
+  valueActions,
 }: {
   label: string;
   isMultiple: boolean;
   isMixed?: boolean | undefined;
   state: FieldState<SelectKeysValue>;
   model: SelectModel;
-  actions: Pick<ReturnType<typeof useSelectActions>, 'commitKeys'>;
+  valueActions: ReturnType<typeof useValueActions>;
 }) {
   if (!isMultiple || isMixed) return { chips: null, removed: null };
   return {
@@ -135,14 +155,14 @@ function renderMultipleValues({
         chosen={model.chosen}
         added={model.added}
         isEditable={!state.isReadOnly && !state.isDisabled}
-        onRemove={(keys) => actions.commitKeys(model.keys.filter((key) => !keys.has(key)))}
+        onRemove={valueActions.remove}
       />
     ),
     removed: (
       <SelectRemovedValues
         removed={model.removed}
         isFull={model.isFull}
-        onRestore={(key) => actions.commitKeys([...model.keys, key])}
+        onRestore={valueActions.restore}
       />
     ),
   };
@@ -171,10 +191,10 @@ export function SelectControl({
     isMixed: props.isMixed,
     state,
     model,
-    actions,
+    valueActions: useValueActions(model, actions.commitKeys),
   });
   const select = (
-    <AriaSelect<SelectFieldOption, 'single' | 'multiple'>
+    <SelectRoot
       className={hooks.slotClass('select')}
       style={trigger.style}
       {...toAriaControlProps(control)}
@@ -210,7 +230,7 @@ export function SelectControl({
         filterText={actions.filterText}
         onFilterTextChange={actions.changeFilter}
       />
-    </AriaSelect>
+    </SelectRoot>
   );
   return (
     <>

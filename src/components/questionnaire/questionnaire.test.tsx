@@ -146,6 +146,8 @@ it('UIC-QUESTIONNAIRE-1.2 follows a controlled current question', async () => {
   expect(question('Anything else?')).toBeVisible();
 });
 
+const choice = (name: string) => screen.getByText(name).closest('.ui-questionnaire__choice');
+
 it('UIC-QUESTIONNAIRE-1.3 answers with one radio, any checkboxes or the readerâ€™s words', async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn();
@@ -156,7 +158,6 @@ it('UIC-QUESTIONNAIRE-1.3 answers with one radio, any checkboxes or the readerâ€
   await user.click(ferry);
   await user.click(screen.getByRole('radio', { name: 'Bridge' }));
   expect(ferry).not.toBeChecked();
-  const choice = (name: string) => screen.getByText(name).closest('.ui-questionnaire__choice');
   expect(choice('Bridge')).toHaveAttribute('data-selected', 'true');
   expect(choice('Ferry')).not.toHaveAttribute('data-selected');
   const extras = question('Anything else?');

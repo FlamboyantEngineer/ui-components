@@ -1,11 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationStub } from '../../test/animations.js';
+import { deferred } from '../../test/deferred.js';
 import { useEnterExit } from './use-enter-exit.js';
 
-function Notice({ isOpen }: { isOpen: boolean }) {
+function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
+  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen, { readsEnterLater });
   if (!isMounted) return null;
   return (
     <div ref={ref} data-entering={isEntering || undefined} data-exiting={isExiting || undefined}>
@@ -21,18 +23,17 @@ interface FakeAnimation {
 }
 
 function createAnimation(): FakeAnimation {
-  let finish = () => {};
-  let cancel = () => {};
-  const finished = new Promise<void>((resolve, reject) => {
-    finish = resolve;
-    cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
-  });
-  return { finished, finish, cancel };
+  const run = deferred();
+  return {
+    finished: run.promise,
+    finish: () => run.resolve(),
+    cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
+  };
 }
 
 /** Gives every element the animations returned by `next`, as `Element.getAnimations` would. */
 function stubAnimations(next: () => FakeAnimation[]) {
-  const getAnimations = vi.fn(() => next() as unknown as Animation[]);
+  const getAnimations = vi.fn(() => next().map(({ finished }) => new AnimationStub({ finished })));
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,
     value: getAnimations,
@@ -108,5 +109,22 @@ describe('useEnterExit', () => {
     expect(notice).not.toHaveAttribute('data-entering');
     await act(async () => fade.finish());
     expect(screen.getByText('Saved')).toBe(notice);
+  });
+
+  it('UIC-ENTER-EXIT-1.2 reads the enter animations a frame later with readsEnterLater', async () => {
+    vi.useFakeTimers();
+    const fade = createAnimation();
+    const getAnimations = stubAnimations(() => [fade]);
+    render(<Notice isOpen readsEnterLater />);
+    const notice = screen.getByText('Saved');
+    expect(getAnimations).not.toHaveBeenCalled();
+    expect(notice).toHaveAttribute('data-entering', 'true');
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+    expect(getAnimations).toHaveBeenCalledTimes(1);
+    await act(async () => fade.finish());
+    expect(notice).not.toHaveAttribute('data-entering');
+    vi.useRealTimers();
   });
 });

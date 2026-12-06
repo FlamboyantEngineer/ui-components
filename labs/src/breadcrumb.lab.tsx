@@ -2,24 +2,26 @@ import { useState } from 'react';
 import { Breadcrumb, type BreadcrumbItem } from '../../src/components/breadcrumb/breadcrumb.js';
 import type { GlyphComponentProps } from '../../src/core/index.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
 
-const trails: Record<string, BreadcrumbItem[]> = {
-  'four crumbs': [
-    { label: 'Home', href: '#home' },
-    { label: 'Recipes', href: '#recipes' },
-    { label: 'Desserts', href: '#desserts' },
-    { label: 'Lemon tart' },
+const trails = new Map<string, BreadcrumbItem[]>([
+  [
+    'four crumbs',
+    [
+      { label: 'Home', href: '#home' },
+      { label: 'Recipes', href: '#recipes' },
+      { label: 'Desserts', href: '#desserts' },
+      { label: 'Lemon tart' },
+    ],
   ],
-  'one crumb': [{ label: 'Home' }],
-  'crumb without link': [
-    { label: 'Home', href: '#home' },
-    { label: 'Archive' },
-    { label: 'Winter menu' },
+  ['one crumb', [{ label: 'Home' }]],
+  [
+    'crumb without link',
+    [{ label: 'Home', href: '#home' }, { label: 'Archive' }, { label: 'Winter menu' }],
   ],
-};
+]);
 
 const longTrail: BreadcrumbItem[] = [
   { label: 'Home', href: '#home' },
@@ -83,7 +85,7 @@ function SiblingTrail() {
     <div data-lab-demo="siblings">
       <Breadcrumb
         aria-label="Trail with nearby places"
-        onAction={(id) => setPicked(labels[id as keyof typeof labels] ?? String(id))}
+        onAction={(id) => setPicked(new Map(Object.entries(labels)).get(String(id)) ?? String(id))}
         items={[
           { id: 'home', label: 'Home', href: '#home' },
           {
@@ -151,11 +153,11 @@ mountLab(
   <>
     <LabSection title="Trails and sizes">
       <StateMatrix
-        axes={{ trail: Object.keys(trails), size: sizes }}
+        axes={{ trail: [...trails.keys()], size: sizes }}
         render={({ trail, size }) => (
           <Breadcrumb
             aria-label={`Trail, ${trail}, ${size}`}
-            items={trails[trail] ?? []}
+            items={trails.get(trail) ?? []}
             size={size}
           />
         )}
@@ -239,7 +241,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          separator: Object.keys(separators) as (keyof typeof separators)[],
+          separator: namesOf(separators),
           trail: ['short', 'overflow'],
           direction: ['ltr', 'rtl'],
         }}
@@ -248,7 +250,7 @@ mountLab(
             <div data-lab-frame="" style={{ width: trail === 'overflow' ? 220 : 420 }}>
               <Breadcrumb
                 aria-label={`Trail, ${separator}, ${trail}, ${direction}`}
-                items={trail === 'overflow' ? deepTrail : (trails['four crumbs'] ?? [])}
+                items={trail === 'overflow' ? deepTrail : (trails.get('four crumbs') ?? [])}
                 overflow={trail === 'overflow' ? 'menu' : 'truncate'}
                 separator={separators[separator]}
               />

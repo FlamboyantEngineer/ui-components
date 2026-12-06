@@ -6,13 +6,13 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
-  type RefObject,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { CallbackResult } from '../../core/props.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { isFocused } from '../../utils/focus-target.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
@@ -23,10 +23,11 @@ import { toErrorMessage } from '../../utils/to-error-message.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useLifetimeSignal } from '../../utils/use-lifetime-signal.js';
 import { isFieldValueEqual } from '../field/field.js';
+import { type DeferredSave, useDeferredSave } from './use-deferred-save.js';
 
 interface InlineEditStateOptions<T> {
   value: T;
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   isEditing: boolean | undefined;
   defaultEditing: boolean;
   onEditingChange: ((isEditing: boolean) => void) | undefined;
@@ -60,7 +61,8 @@ function focusEditor(editor: HTMLElement | null) {
  * text area or an editable region (where Ctrl or Cmd with Enter saves instead).
  */
 function isOwnEnter(event: KeyboardEvent<HTMLElement>): boolean {
-  const target = event.target as HTMLElement;
+  const target = event.target;
+  if (!isHTMLElement(target)) return false;
   if (target.closest('button, [role="button"]')) return true;
   if (target.getAttribute('aria-expanded') === 'true') return true;
   const isMultiline = target.tagName === 'TEXTAREA' || target.isContentEditable;
@@ -69,8 +71,12 @@ function isOwnEnter(event: KeyboardEvent<HTMLElement>): boolean {
 
 /** Whether a key went to the editor's own elements rather than to an overlay it opened. */
 function isEditorKey(event: KeyboardEvent<HTMLElement>): boolean {
-  const target = event.target as HTMLElement;
-  return event.currentTarget.contains(target) && target.getAttribute('aria-expanded') !== 'true';
+  const target = event.target;
+  return (
+    isHTMLElement(target) &&
+    event.currentTarget.contains(target) &&
+    target.getAttribute('aria-expanded') !== 'true'
+  );
 }
 
 /** Focus follows the editor: into it when it opens, back to the read view when asked. */
@@ -133,7 +139,7 @@ interface SaveQueueOptions<T> {
   /** The saved value and the value being edited. */
   value: T;
   edited: T;
-  onSave: (value: T) => void | Promise<unknown>;
+  onSave: (value: T) => CallbackResult;
   failureMessage: string;
   /** No save starts, and a queued one waits for a new commit once enabled. */
   isDisabled: boolean;
@@ -183,8 +189,8 @@ function useSaveQueue<T>(options: SaveQueueOptions<T>) {
       // A save starting from the queue calls the current `onSave`, not the one of the render
       // that started the save before it.
       await latest.current.onSave(next);
-    } catch (failure) {
-      settle(attempt, toErrorMessage(failure, latest.current.failureMessage));
+    } catch (error) {
+      settle(attempt, toErrorMessage(error, latest.current.failureMessage));
       return;
     }
     if (!settle(attempt, null)) return;
@@ -220,37 +226,39 @@ function useSaveQueue<T>(options: SaveQueueOptions<T>) {
  * The editor's key and focus handlers: Escape cancels; Enter and focus leaving save. A save waits
  * for the task that asked for it to end, so the editor's own handling of the key or the blur (a
  * number field parsing its text) updates the value being edited first; it then runs with the
- * handlers of the latest render.
+ * handlers of the latest render. A key that reaches the editor before then saves at once, before
+ * the key does anything: the save takes the value the editor held at Enter, never keys typed after
+ * it (UIC-INLINE-EDIT-1.4).
  */
 function useEditorHandlers<T>(options: {
   commit: (request: SaveRequest<T>, focusReturn?: FocusReturn) => void;
   cancel: () => void;
-  timerRef: RefObject<ReturnType<typeof setTimeout> | undefined>;
+  deferred: DeferredSave;
   /** The editing session; a save scheduled in one is dropped once another replaces it. */
   session: number;
 }) {
-  const { cancel, timerRef, session } = options;
+  const { cancel, deferred, session } = options;
   const latest = useLatest({ commit: options.commit, session });
   // A press inside the editor, and whether the editor lost focus during it.
   const press = useRef<{ isBlurred: boolean; stop: () => void } | null>(null);
   // A session that ends (closed by its owner, or closed and reopened) drops the save it scheduled.
   useEffect(
     () => () => {
-      clearTimeout(timerRef.current);
+      deferred.drop();
       press.current?.stop();
       press.current = null;
     },
-    [session, timerRef],
+    [session, deferred],
   );
-  const commitLater = (focusReturn: FocusReturn) => {
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
+  const commitLater = (focusReturn: FocusReturn) =>
+    deferred.schedule(() => {
       if (latest.current.session === session) latest.current.commit(null, focusReturn);
-    }, 0);
-  };
+    });
   return {
     onKeyDownCapture: (event: KeyboardEvent<HTMLDivElement>) => {
       if (!isEditorKey(event) || isComposingKey(event.nativeEvent)) return;
+      // A save Enter asked for runs before the next key, so it reads the value before that key.
+      deferred.flush();
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -267,7 +275,7 @@ function useEditorHandlers<T>(options: {
         event.stopPropagation();
     },
     // Focus moving into an overlay the editor opened (a list, a calendar) comes back through React.
-    onFocus: () => clearTimeout(timerRef.current),
+    onFocus: () => deferred.drop(),
     // Some browsers focus no button on a press, so pressing Cancel blurs the editor to nothing: a
     // press inside the editor decides for itself, and saves only if focus has left once it ends.
     onPointerDownCapture: (event: PointerEvent<HTMLDivElement>) => {
@@ -296,7 +304,7 @@ function useEditorHandlers<T>(options: {
       };
     },
     onBlur: (event: FocusEvent<HTMLDivElement>) => {
-      if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+      if (event.currentTarget.contains(event.relatedTarget)) return;
       if (press.current) press.current.isBlurred = true;
       else commitLater('none');
     },
@@ -319,12 +327,11 @@ export function useInlineEdit<T>(options: InlineEditStateOptions<T>) {
   const { draft, setDraft, error, setError, session } = useEditSession<T>(isEditing);
   const focus = useEditFocus(isEditing);
   const { focusReturnRef } = focus;
-  const commitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(commitTimer.current), []);
+  const deferred = useDeferredSave();
   const edited = draft === null ? value : draft.value;
 
   const close = (focusReturn: FocusReturn) => {
-    clearTimeout(commitTimer.current);
+    deferred.drop();
     focusReturnRef.current = focusReturn;
     setDraft(null);
     setError(null);
@@ -351,7 +358,7 @@ export function useInlineEdit<T>(options: InlineEditStateOptions<T>) {
     if (!isPending) close(focusReturn);
   };
 
-  const editorHandlers = useEditorHandlers({ commit, cancel, timerRef: commitTimer, session });
+  const editorHandlers = useEditorHandlers({ commit, cancel, deferred, session });
 
   return {
     isEditing,
@@ -364,7 +371,7 @@ export function useInlineEdit<T>(options: InlineEditStateOptions<T>) {
     open,
     cancel: () => cancel(),
     /** Saves the value being edited, or the value given, which may be `undefined` or `null`. */
-    commit: (...value: [] | [T]) => commit(value.length > 0 ? { value: value[0] as T } : null),
+    commit: (...value: [] | [T]) => commit(value.length === 0 ? null : { value: value[0] }),
     editorHandlers,
     editorRef: focus.editorRef,
     readRef: focus.readRef,

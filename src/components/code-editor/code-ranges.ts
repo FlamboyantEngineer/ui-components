@@ -16,14 +16,14 @@ export interface BracketMatch {
   partner: number | null;
 }
 
-const pairs: Readonly<Record<string, string>> = {
-  '(': ')',
-  '[': ']',
-  '{': '}',
-  ')': '(',
-  ']': '[',
-  '}': '{',
-};
+const pairs = new Map<string, string>([
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+  [')', '('],
+  [']', '['],
+  ['}', '{'],
+]);
 
 const opening = new Set(['(', '[', '{']);
 
@@ -35,7 +35,7 @@ const word = /[\w$]+/y;
 function lineBounds(value: string, line: number, starts: readonly number[]): CodeRange | null {
   const start = starts[line - 1];
   if (start === undefined) return null;
-  return { start, end: starts[line] === undefined ? value.length : (starts[line] as number) - 1 };
+  return { start, end: starts[line] === undefined ? value.length : starts[line] - 1 };
 }
 
 /** The offset of a line and column counted from 1, kept within the line. */
@@ -123,12 +123,12 @@ function scanForPartner(value: string, from: number, isCode: (offset: number) =>
   const stack: string[] = [];
   for (let at = from + (forward ? 1 : -1); at >= 0 && at < value.length; at += forward ? 1 : -1) {
     const character = value[at] ?? '';
-    if (!(character in pairs) || !isCode(at)) continue;
+    if (!pairs.has(character) || !isCode(at)) continue;
     if (opening.has(character) === forward) stack.push(character);
     else {
-      if (stack.length === 0) return pairs[character] === value[from] ? at : null;
+      if (stack.length === 0) return pairs.get(character) === value[from] ? at : null;
       const expected = stack.pop();
-      if (pairs[character] !== expected) return null;
+      if (pairs.get(character) !== expected) return null;
     }
   }
   return null;
@@ -146,7 +146,7 @@ export function createBracketMatcher(
   const isCode = (offset: number) => (mask ??= readMask())(offset);
   return (caret) => {
     const at = [caret - 1, caret].find(
-      (offset) => offset >= 0 && (value[offset] ?? '') in pairs && isCode(offset),
+      (offset) => offset >= 0 && pairs.has(value[offset] ?? '') && isCode(offset),
     );
     if (at === undefined) return null;
     return { at, partner: scanForPartner(value, at, isCode) };

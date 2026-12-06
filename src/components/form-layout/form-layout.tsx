@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, useId } from 'react';
+import { measuredProperty } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { formLayoutHooks as hooks } from './form-layout-hooks.js';
 import type { FormLayoutNode, FormLayoutValue } from './form-layout-tree.js';
@@ -19,7 +20,7 @@ export interface FormLayoutProps<D = unknown> extends RefProps<HTMLDivElement>, 
 export function formLayoutColumnsStyle<D>(node: FormLayoutNode<D>): CSSProperties | undefined {
   return node.columns === undefined
     ? undefined
-    : ({ '--ui-form-layout-columns': String(node.columns) } as CSSProperties);
+    : measuredProperty('form-layout-columns', String(node.columns));
 }
 
 /** A node's own drawing: the type's `render`, or its label (and a container's children). */

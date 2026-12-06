@@ -3,13 +3,15 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { PeoplePicker } from './people-picker.js';
 
+const people = async () => [{ id: 'ada', name: 'Ada Moreno' }];
+
+const picker = (isDisabled: boolean) => (
+  <PeoplePicker label="Owner" loadItems={people} searchDelay={0} isDisabled={isDisabled} />
+);
+
 describe('PeoplePicker locking', () => {
   it('UIC-PEOPLE-PICKER-1.1 closes an open people list for good when it turns disabled', async () => {
     const user = userEvent.setup();
-    const people = async () => [{ id: 'ada', name: 'Ada Moreno' }];
-    const picker = (isDisabled: boolean) => (
-      <PeoplePicker label="Owner" loadItems={people} searchDelay={0} isDisabled={isDisabled} />
-    );
     const { rerender } = render(picker(false));
     await user.type(screen.getByRole('combobox'), 'ad');
     await screen.findByRole('option', { name: /Ada Moreno/ });

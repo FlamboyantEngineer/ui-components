@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { findJsonContext, parseJsonTree } from './json-tree.js';
 
+const at = (source: string) => {
+  const caret = source.indexOf('|');
+  const context = findJsonContext(source.replace('|', ''), caret);
+  return context && { ...context, token: context.token?.text ?? null };
+};
+
 describe('JSON tree', () => {
   it('UIC-CODE-EDITOR-13.1 reads parsed text as a tree with source offsets', () => {
     const source = '{"fruit": "fig", "tags": [1, null]}';
@@ -49,11 +55,6 @@ describe('JSON tree', () => {
   });
 
   it('UIC-CODE-EDITOR-13.2 finds the key or value at the caret in text that may not parse yet', () => {
-    const at = (source: string) => {
-      const caret = source.indexOf('|');
-      const context = findJsonContext(source.replace('|', ''), caret);
-      return context && { ...context, token: context.token?.text ?? null };
-    };
     expect(at('{|}')).toEqual({ path: [], position: 'key', token: null, keys: [] });
     expect(at('{"a": 1, "b|": 2}')).toEqual({
       path: [],

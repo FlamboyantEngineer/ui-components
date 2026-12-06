@@ -12,6 +12,22 @@ const message: MessageComposerMessage = {
   ],
 };
 
+/** The line tests a parse runs, which grow with the text when no line is searched again. */
+const countLineTests = (text: string, tokens: MessageComposerMessage['tokens'] = []) => {
+  const test = vi.spyOn(RegExp.prototype, 'test');
+  parseComposerMessage({ text, tokens });
+  const calls = test.mock.calls.length;
+  test.mockRestore();
+  return calls;
+};
+
+const openers = (count: number) => Array.from({ length: count }, () => '```javascript').join('\n');
+
+const blocks = (count: number) => Array.from({ length: count }, () => '```\nx\n```').join('\n');
+
+const code = (text: string) =>
+  composerSchema.node('codeBlock', { language: 'md' }, composerSchema.text(text));
+
 describe('rich composer Markdown', () => {
   it('UIC-MESSAGE-COMPOSER-4.2 keeps draft text intact when imported pill offsets are invalid', () => {
     const text = 'Say @Jo now';
@@ -21,7 +37,7 @@ describe('rich composer Markdown', () => {
       { start: 1.5, end: 2 },
       { start: 2, end: 2 },
       { start: 3, end: 2 },
-      { start: 8, end: NaN },
+      { start: 8, end: Number.NaN },
       { start: 8, end: 20 },
     ];
     const tokens = [...invalid.map((range) => ({ ...token, ...range })), token];
@@ -63,8 +79,6 @@ describe('rich composer Markdown', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.2 fences code longer than its own backtick runs, so it round-trips', () => {
-    const code = (text: string) =>
-      composerSchema.node('codeBlock', { language: 'md' }, composerSchema.text(text));
     const pill = composerSchema.node('pill', {
       kind: 'mention',
       id: 'maria',
@@ -107,17 +121,6 @@ describe('rich composer Markdown', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-4.2 reads unclosed fences, many small blocks and many tokens in linear work', () => {
-    /** The line tests a parse runs, which grow with the text when no line is searched again. */
-    const countLineTests = (text: string, tokens: MessageComposerMessage['tokens'] = []) => {
-      const test = vi.spyOn(RegExp.prototype, 'test');
-      parseComposerMessage({ text, tokens });
-      const calls = test.mock.calls.length;
-      test.mockRestore();
-      return calls;
-    };
-    const openers = (count: number) =>
-      Array.from({ length: count }, () => '```javascript').join('\n');
-    const blocks = (count: number) => Array.from({ length: count }, () => '```\nx\n```').join('\n');
     for (const make of [openers, blocks]) {
       const small = countLineTests(make(2000));
       expect(countLineTests(make(4000))).toBeLessThanOrEqual(small * 2 + 2);

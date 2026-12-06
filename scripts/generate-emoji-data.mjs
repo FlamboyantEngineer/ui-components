@@ -77,7 +77,7 @@ function tone(emoji) {
 
 /** Keywords as one field: a comma inside a keyword would split it, so it becomes a space. */
 function keywords(emoji) {
-  return (emoji.tags ?? []).map((tag) => tag.replace(/\s*,\s*/g, ' ').trim()).join(',');
+  return (emoji.tags ?? []).map((tag) => tag.replaceAll(/\s*,\s*/g, ' ').trim()).join(',');
 }
 
 function line(emoji) {

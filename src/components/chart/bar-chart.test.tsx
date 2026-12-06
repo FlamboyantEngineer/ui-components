@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { BarChart, type BarChartSeries } from './bar-chart.js';
@@ -13,6 +14,8 @@ const crates: BarChartSeries[] = [
 
 const bars = () => [...document.querySelectorAll('.ui-bar-chart__bar')];
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+
+const focused = () => document.activeElement?.getAttribute('aria-label');
 
 describe('BarChart', () => {
   it('UIC-CHART-5.1 UIC-CHART-4.1 UIC-CHART-4.2 UIC-CHART-1.4 draws a named bar per finite value', () => {
@@ -91,7 +94,6 @@ describe('BarChart', () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    const focused = () => document.activeElement?.getAttribute('aria-label');
     expect(focused()).toBe('Apples, Jan: 12');
     await user.keyboard('{ArrowRight}');
     expect(focused()).toBe('Apples, Feb: 18');
@@ -131,7 +133,7 @@ describe('BarChart', () => {
     const user = userEvent.setup();
     render(<BarChart aria-label="Crates" categories={months} series={crates} />);
     const [first, second] = bars();
-    act(() => (first as SVGElement).focus());
+    act(() => elementOf(first, 'SVGElement').focus());
     expect(first).toHaveAttribute('data-active', 'true');
     expect(tooltip()).toHaveClass('ui-tooltip', 'ui-chart__tooltip');
     expect(tooltip()?.querySelector('.ui-chart__tooltip-title')).toHaveTextContent('Jan');
@@ -157,7 +159,7 @@ describe('BarChart', () => {
 
   it('UIC-CHART-4.4 closes a hovered tooltip on Escape wherever focus is', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <button type="button">Elsewhere</button>
@@ -176,7 +178,7 @@ describe('BarChart', () => {
 
   it('UIC-CHART-4.4 leaves a composing Escape to the input method in a field elsewhere', async () => {
     const user = userEvent.setup();
-    const outer = vi.fn();
+    const outer = vi.fn<(key: string) => void>();
     render(
       <div onKeyDown={(event) => outer(event.key)}>
         <input aria-label="Notes" />

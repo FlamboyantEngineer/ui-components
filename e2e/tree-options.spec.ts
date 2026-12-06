@@ -66,4 +66,36 @@ test.describe('Tree lab, options', () => {
     await expect(first).toHaveCount(0);
     await lab.expectAccessible('[data-lab-tree="tall-rows"]');
   });
+
+  test('UIC-TREE-4.5 virtualizes a tree of more than 100 rows by itself at its drawn heights', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree');
+    const root = page.locator('[data-lab-demo="auto-virtualized"]');
+    const tree = root.getByRole('treegrid', { name: 'Storage bins, 132 rows' });
+    const heights = () =>
+      tree
+        .getByRole('row')
+        .evaluateAll((rows) => rows.slice(0, 4).map((row) => row.getBoundingClientRect().height));
+    await expect(tree).toHaveAttribute('data-virtualized', 'true');
+    await expect(tree).toHaveAttribute('data-measured-rows', 'true');
+    await tree.scrollIntoViewIfNeeded();
+    expect(await tree.getByRole('row').count()).toBeLessThan(132);
+    const measured = await heights();
+    // Rows measured on the way shrink the tree from its estimate, so the end is found again.
+    await expect(async () => {
+      await tree.evaluate((node) => {
+        const bottom = node.getBoundingClientRect().bottom + window.scrollY;
+        window.scrollTo({ top: bottom - window.innerHeight });
+      });
+      await expect(tree.getByRole('row', { name: 'Bin 12 slot 10', exact: true })).toBeInViewport({
+        timeout: 500,
+      });
+    }).toPass();
+    await root.getByRole('button', { name: 'Wrap labels' }).click();
+    await expect(tree).not.toHaveAttribute('data-virtualized');
+    await expect(tree.getByRole('row')).toHaveCount(132);
+    expect(await heights()).toEqual(measured);
+  });
 });

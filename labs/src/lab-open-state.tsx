@@ -7,6 +7,8 @@ import { LabOutput } from './lab-output.js';
 /** How long the host waits before closing or locking, so the reader can open the picker first. */
 const hostDelay = 2000;
 
+const later = (change: () => void) => window.setTimeout(change, hostDelay);
+
 /**
  * The host side of a controlled picker: `props` holds `isOpen`, `onOpenChange` and the locks;
  * `panel` holds the buttons that change them and the outputs that show them. Each request the
@@ -18,7 +20,6 @@ export function useHostOpen(name: string) {
   const [requests, setRequests] = useState<string[]>([]);
   const [isDisabled, setDisabled] = useState(false);
   const [isReadOnly, setReadOnly] = useState(false);
-  const later = (change: () => void) => window.setTimeout(change, hostDelay);
   const props = {
     isOpen,
     onOpenChange: (next: boolean) => {

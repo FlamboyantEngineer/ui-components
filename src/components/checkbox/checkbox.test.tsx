@@ -2,9 +2,13 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { pressReset, readPantry, ResetForm } from '../../../test/reset-fixtures.js';
+import { keysOf } from '../../../test/selection.js';
+import type { Selection } from '../../core/props.js';
 import { GridList, GridListItem } from '../../primitives/index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { cycleCheckState } from './check-state.js';
 import { Checkbox } from './checkbox.js';
 
@@ -68,7 +72,7 @@ describe('Checkbox', () => {
     const onChange = vi.fn();
     const { container } = render(<Checkbox onChange={onChange}>Whole word</Checkbox>);
     const input = screen.getByRole('checkbox');
-    await user.click(container.querySelector('.ui-checkbox__box') as Element);
+    await user.click(elementOf(container.querySelector('.ui-checkbox__box'), 'Element'));
     expect(onChange).toHaveBeenLastCalledWith(true);
     await user.click(screen.getByText('Whole word'));
     expect(onChange).toHaveBeenLastCalledWith(false);
@@ -171,7 +175,7 @@ describe('Checkbox', () => {
 
   it('UIC-CHECKBOX-1.5 shows and toggles the selection of the item it sits in', async () => {
     const user = userEvent.setup();
-    const onSelectionChange = vi.fn();
+    const onSelectionChange = vi.fn<(keys: Selection) => void>();
     render(
       <GridList aria-label="Fruit" selectionMode="multiple" onSelectionChange={onSelectionChange}>
         <GridListItem id="apple" textValue="Apple">
@@ -184,7 +188,7 @@ describe('Checkbox', () => {
     expect(input).not.toBeChecked();
     await user.click(input);
     expect(input).toBeChecked();
-    expect([...(onSelectionChange.mock.calls[0]?.[0] as Set<string>)]).toEqual(['apple']);
+    expect(keysOf(requireDefined(onSelectionChange.mock.calls[0])[0])).toEqual(['apple']);
   });
 
   it('UIC-CHECKBOX-2.1 cycles unset, ticked and empty', async () => {

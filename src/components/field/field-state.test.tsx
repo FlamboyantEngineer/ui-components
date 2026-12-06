@@ -15,7 +15,13 @@ import { UiProvider } from '../../core/provider.js';
 import { type FieldStateOptions, useFieldState } from './field-state.js';
 
 /** Lets debounced checks start and settle. */
-const settle = () => act(() => new Promise((done) => setTimeout(done, 10)));
+const settle = () =>
+  act(
+    () =>
+      new Promise((done) => {
+        setTimeout(done, 10);
+      }),
+  );
 
 function renderField<T>(options: FieldStateOptions<T>) {
   return renderHook((props: FieldStateOptions<T>) => useFieldState(props), {
@@ -66,6 +72,27 @@ function RecordEditor({ initial, ref }: { initial: SampleRecord; ref: Ref<Record
   );
 }
 
+const sample = (name: string, loaded?: Promise<void>): SampleRecord => ({
+  name,
+  loaded,
+  onChange: vi.fn(),
+  onCommit: vi.fn(),
+  validateAsync: vi.fn(() => Promise.resolve(null)),
+});
+
+const byId = (left: { id: number }, right: { id: number }) => left.id === right.id;
+
+const validate = (value: string[] | string) => {
+  if (value === 'bad') return { severity: 'error' as const, message: 'Bad.' };
+  if (value === 'odd') return { severity: 'warning' as const, message: 'Odd.' };
+  return undefined;
+};
+
+const isEmpty = (value: string | null) => value === null;
+
+const status = (options: FieldStateOptions<string[] | string>) =>
+  renderField({ validate, ...options }).result.current.validation;
+
 describe('useFieldState', () => {
   it('UIC-FIELD-2.1 keeps the visible field on its committed callbacks while a transition suspends', async () => {
     const user = userEvent.setup();
@@ -83,7 +110,7 @@ describe('useFieldState', () => {
     const input = screen.getByRole('textbox', { name: 'Name' });
     const second: SampleRecord = {
       name: 'Borealis',
-      loaded: new Promise<void>(() => undefined),
+      loaded: new Promise<void>(() => {}),
       onChange: vi.fn(),
       onCommit: vi.fn(),
     };
@@ -97,20 +124,18 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.8 checks the visible value with its own validator while a transition suspends', async () => {
-    const sample = (name: string, loaded?: Promise<void>): SampleRecord => ({
-      name,
-      loaded,
-      onChange: vi.fn(),
-      onCommit: vi.fn(),
-      validateAsync: vi.fn(() => Promise.resolve(null)),
-    });
     const first = sample('Atlas');
     const editor = createRef<RecordShower>();
     render(<RecordEditor initial={first} ref={editor} />);
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Atlas');
-    const second = sample('Borealis', new Promise<void>(() => undefined));
+    const second = sample('Borealis', new Promise<void>(() => {}));
     act(() => startTransition(() => editor.current?.show(second)));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        }),
+    );
     expect(first.validateAsync).toHaveBeenCalledWith('Atlas', expect.any(AbortSignal));
     expect(second.validateAsync).not.toHaveBeenCalled();
   });
@@ -259,7 +284,6 @@ describe('useFieldState', () => {
   });
 
   it("UIC-FIELD-2.3 UIC-FIELD-3.8 compares by the control's own comparison when it gives one", async () => {
-    const byId = (left: { id: number }, right: { id: number }) => left.id === right.id;
     const validateAsync = vi.fn(() => Promise.resolve(null));
     const committedValue = { id: 1, label: 'One' };
     const { result, rerender } = renderHook(
@@ -342,13 +366,6 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 decides the status in order: required, error, pending, warning, valid', () => {
-    const validate = (value: string[] | string) => {
-      if (value === 'bad') return { severity: 'error' as const, message: 'Bad.' };
-      if (value === 'odd') return { severity: 'warning' as const, message: 'Odd.' };
-      return undefined;
-    };
-    const status = (options: FieldStateOptions<string[] | string>) =>
-      renderField({ validate, ...options }).result.current.validation;
     expect(status({ value: '  ', isRequired: true })).toEqual({
       status: 'invalid',
       message: 'A value is required.',
@@ -367,10 +384,9 @@ describe('useFieldState', () => {
   });
 
   it('UIC-FIELD-3.1 takes what empty is from the control', () => {
-    const isEmpty = (value: string | null) => value === null;
-    const { result, rerender } = renderHook(
-      (value: string | null) => useFieldState({ value, isRequired: true }, { isEmpty }),
-      { initialProps: '' as string | null },
+    const { result, rerender } = renderHook<ReturnType<typeof useFieldState>, string | null>(
+      (value) => useFieldState({ value, isRequired: true }, { isEmpty }),
+      { initialProps: '' },
     );
     expect([result.current.validation.status, result.current.isEmpty]).toEqual(['valid', false]);
     rerender(null);

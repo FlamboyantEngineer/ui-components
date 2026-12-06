@@ -9,8 +9,8 @@ import { mergeRefs } from './merge-props.js';
  */
 export function useMergedRefs<T>(
   first: Ref<T> | undefined,
-  second?: Ref<T> | undefined,
-  third?: Ref<T> | undefined,
+  second?: Ref<T>,
+  third?: Ref<T>,
 ): RefCallback<T> {
   return useCallback(
     (value: T | null) => mergeRefs(first, second, third)(value),

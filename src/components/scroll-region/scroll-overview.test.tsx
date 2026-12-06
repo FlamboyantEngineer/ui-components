@@ -2,6 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { ScrollOverview, type ScrollOverviewProps } from './scroll-overview.js';
@@ -120,7 +121,7 @@ describe('ScrollOverview', () => {
       <Scroller markers={[near, first]} onMarkerActivate={onMarkerActivate} />,
     );
     const root = strip(container);
-    const scroller = requireDefined(root.previousElementSibling as HTMLElement | null);
+    const scroller = htmlElement(root.previousElementSibling);
     scroller.scrollTo = vi.fn() as typeof scroller.scrollTo;
     expect(root).toHaveAttribute('data-interactive', 'true');
     await user.pointer({ keys: '[MouseLeft]', target: root, coords: { clientY: 10 } });
@@ -135,7 +136,7 @@ describe('ScrollOverview', () => {
     const { container } = render(<Scroller markers={[]} />);
     const root = strip(container);
     const thumb = requireDefined(root.querySelector<HTMLElement>('.ui-scroll-overview__thumb'));
-    const scroller = requireDefined(root.previousElementSibling as HTMLElement | null);
+    const scroller = htmlElement(root.previousElementSibling);
     expect(root).toHaveAttribute('data-scrollable', 'true');
     expect(thumb).not.toHaveAttribute('hidden');
     // 100 of 1000 pixels show: a tenth of the track, but at least 24 pixels.

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { Key } from '../../core/props.js';
 import { useFilter } from '../../primitives/index.js';
 import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { flattenPickerItems, usePickerEmptyContent } from '../field/field.js';
@@ -80,19 +81,25 @@ export function useInlineCompletionState({
 }
 
 /**
- * The input's text as the caller controls it or as the reader typed it. The suggestion list is a
- * collection React Aria builds before its state exists, so the add row reads the text from here.
+ * The input's text as the caller controls it or as the reader typed it, and the query a search
+ * runs: the text, or nothing while the input shows the label the combobox wrote for a pick. The
+ * suggestion list is a collection React Aria builds before its state exists, so the add row reads
+ * the text from here.
  */
 function useInputText(
   { inputValue, defaultInputValue, onInputChange }: InputTextOptions,
   readInput: ComboboxModelReasons['readInput'],
 ) {
   const [typed, setTyped] = useState(defaultInputValue ?? '');
+  const [written, setWritten] = useState<string | null>(null);
   const onChange = (text: string) => {
+    const reason = readInput(text);
     setTyped(text);
-    onInputChange?.(text, { reason: readInput(text) });
+    setWritten(reason === 'sync' ? text : null);
+    onInputChange?.(text, { reason });
   };
-  return { text: inputValue ?? typed, onInputChange: onChange };
+  const text = inputValue ?? typed;
+  return { text, query: text === written ? '' : text, onInputChange: onChange };
 }
 
 /**
@@ -115,7 +122,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   };
   useCloseWhenLocked(open, isLocked, () => setOpenFor(false, 'lock'));
   const input = useInputText(options, reasons.readInput);
-  const search = useComboboxSearch({ ...options, isOpen, text: input.text });
+  const search = useComboboxSearch({ ...options, isOpen, text: input.query });
   const renderEmpty = usePickerEmptyContent(search, options.renderEmptyState);
   const source = options.items ?? options.defaultItems;
   // A generator yields only once, so each source is read once and every projection shares the copy.
@@ -145,18 +152,61 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   };
 }
 
+const noOptions: readonly ComboboxOption[] = [];
+
+function isKeyList(value: Key | readonly Key[]): value is readonly Key[] {
+  return Array.isArray(value);
+}
+
+/** The ids of a value React Aria or the caller holds: none, one, or a list. */
+function valueIds(value: Key | readonly Key[] | null): readonly Key[] {
+  if (value === null) return [];
+  return isKeyList(value) ? value : [value];
+}
+
 /**
- * The suggestions with their ids encoded for React Aria, the caller's known options, and the
- * collection React Aria reads: the suggestions, joined by the known options while the list is
- * closed, so a chosen id the suggestions leave out keeps its label in the input.
+ * The options the combobox picked itself, so their ids keep naming them once a later search or the
+ * caller's changed items no longer list them. `remember` runs with each value the combobox reports,
+ * and looks the ids up in the options listed when they were picked; only the ids of that value are
+ * kept, so the memory never outgrows the value.
+ */
+export function usePickedOptions(listed: readonly ComboboxOption[]) {
+  const [picked, setPicked] = useState(noOptions);
+  const remember = (value: Key | readonly Key[] | null) => {
+    const ids = valueIds(value);
+    setPicked((previous) => {
+      const wanted = new Set(ids);
+      const byId = new Map<Key, ComboboxOption>();
+      for (const option of previous) if (wanted.has(option.id)) byId.set(option.id, option);
+      for (const option of listed) if (wanted.has(option.id)) byId.set(option.id, option);
+      const next = ids.flatMap((id) => byId.get(id) ?? []);
+      const isSame =
+        next.length === previous.length &&
+        next.every((option, index) => option === previous[index]);
+      return isSame ? previous : next;
+    });
+  };
+  return { picked, remember };
+}
+
+/**
+ * The suggestions with their ids encoded for React Aria, the options that name chosen ids the
+ * suggestions may not list (the caller's known options, then the options the combobox picked
+ * itself), and the collection React Aria reads: the suggestions, joined by those options while the
+ * list is closed, so a chosen id the suggestions leave out keeps its label in the input.
  */
 export function useComboboxCollection(
   model: { isOpen: boolean; suggestions: readonly ComboboxItem[] },
   knownOptions: Iterable<ComboboxOption> | undefined,
+  picked: readonly ComboboxOption[],
 ) {
   const { isOpen, suggestions: given } = model;
   const suggestions = useMemo(() => encodeComboboxItems(given), [given]);
-  const known = useMemo(() => Array.from(knownOptions ?? []), [knownOptions]);
+  const known = useMemo(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- known options are options, and withKnownOptions keeps their kind
+    () => withKnownOptions(Array.from(knownOptions ?? []), picked) as ComboboxOption[],
+    [knownOptions, picked],
+  );
   const collection = useMemo(
     () => (isOpen ? suggestions : encodeComboboxItems(withKnownOptions(given, known))),
     [isOpen, given, suggestions, known],

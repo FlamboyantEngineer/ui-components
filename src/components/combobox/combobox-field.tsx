@@ -109,6 +109,7 @@ function useInlineCompletion(
   });
   if (!completion || !state) return undefined;
   return (event: ChangeEvent<HTMLInputElement>) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an input element's change event comes from an input event
     const native = event.nativeEvent as InputEvent;
     const { value: typed, selectionStart, selectionEnd } = event.target;
     // Only an insertion that leaves the caret at the end completes; an edit inside the text keeps

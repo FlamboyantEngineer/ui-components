@@ -132,7 +132,9 @@ export function useTextCompletions(options: TextCompletionsOptions): TextComplet
       const before = input.value;
       const text = completion.insertText ?? completion.label;
       const normalized =
-        input.localName === 'textarea' ? text.replace(/\r\n?/g, '\n') : text.replace(/[\r\n]/g, '');
+        input.localName === 'textarea'
+          ? text.replaceAll(/\r\n?/g, '\n')
+          : text.replaceAll(/[\r\n]/g, '');
       const end = Math.max(range.end, input.selectionStart ?? range.end);
       const room =
         input.maxLength < 0 ? Infinity : input.maxLength - before.length + end - range.start;

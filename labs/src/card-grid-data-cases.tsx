@@ -25,7 +25,7 @@ const menu: readonly Dish[] = [
   'Carrot cake',
   'Pear tart',
   'Mint tea',
-].map((name, at) => ({ id: name.toLowerCase().replace(/ /g, '-'), name, price: 4 + at }));
+].map((name, at) => ({ id: name.toLowerCase().replaceAll(' ', '-'), name, price: 4 + at }));
 
 const pageSize = 4;
 

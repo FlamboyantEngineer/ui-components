@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import * as core from '../core/index.js';
+import { createFrameRealm } from '../../test/frame-realm.js';
+import {
+  copyImage as coreCopyImage,
+  copyRichText as coreCopyRichText,
+  copyText as coreCopyText,
+} from '../core/index.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
+import { requireDefined } from './require-defined.js';
 
 interface CopyCapture {
   data: Record<string, string>;
@@ -108,7 +114,10 @@ describe('copy signal', () => {
     const controller = new AbortController();
     let refuse: ((error: Error) => void) | undefined;
     const clipboard = {
-      writeText: () => new Promise<void>((_resolve, reject) => (refuse = reject)),
+      writeText: () =>
+        new Promise<void>((_resolve, reject) => {
+          refuse = reject;
+        }),
     };
     const copy = copyText('Oslo', { clipboard, signal: controller.signal });
     controller.abort();
@@ -136,8 +145,8 @@ describe('copyRichText', () => {
   it('UIC-CLIPBOARD-1.3 writes both formats, plain text without ClipboardItem, and reports refusal', async () => {
     const writes: Array<Record<string, Blob> | string> = [];
     const clipboard = {
-      write: vi.fn(async (items: never[]) => {
-        writes.push((items[0] as unknown as Item).values);
+      write: vi.fn(async (items: Item[]) => {
+        writes.push(requireDefined(items[0]).values);
       }),
       async writeText(text: string) {
         writes.push(text);
@@ -146,7 +155,8 @@ describe('copyRichText', () => {
     const content = { text: 'Lisbon', html: '<a href="https://example.com">Lisbon</a>' };
 
     await expect(copyRichText(content, { clipboard, ClipboardItem: Item })).resolves.toBe('rich');
-    const formats = writes[0] as Record<string, Blob>;
+    const formats = writes[0];
+    if (typeof formats !== 'object') throw new Error('Nothing rich was written.');
     await expect(formats['text/plain']?.text()).resolves.toBe('Lisbon');
     await expect(formats['text/html']?.text()).resolves.toBe(content.html);
 
@@ -176,15 +186,15 @@ describe('copyRichText', () => {
   });
 });
 
-describe('the owner window', () => {
-  /** A same-origin frame: a second window and document, as a popup rendered through a portal. */
-  function openFrame() {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const view = frame.contentWindow as Window & typeof globalThis;
-    const button = view.document.body.appendChild(view.document.createElement('button'));
-    return { view, button };
-  }
+/** A same-origin frame: a second window and document, as a popup rendered through a portal. */
+function openFrame() {
+  const view = createFrameRealm();
+  const button = view.document.createElement('button');
+  view.document.body.append(button);
+  return { view, button };
+}
 
+describe('the owner window', () => {
   it('UIC-CLIPBOARD-1.5 writes through the owner window clipboard', async () => {
     const own: string[] = [];
     const theirs: string[] = [];
@@ -220,8 +230,8 @@ describe('the owner window', () => {
 
 describe('clipboard entry', () => {
   it('UIC-CLIPBOARD-1.6 is exported from the core entry', () => {
-    expect(core.copyText).toBe(copyText);
-    expect(core.copyRichText).toBe(copyRichText);
+    expect(coreCopyText).toBe(copyText);
+    expect(coreCopyRichText).toBe(copyRichText);
   });
 });
 
@@ -233,12 +243,14 @@ describe('copyImage', () => {
   it('UIC-CLIPBOARD-1.7 writes a pending image at once, with a sized HTML image', async () => {
     const writes: Array<Record<string, Blob | Promise<Blob>>> = [];
     const clipboard = {
-      write: vi.fn(async (items: never[]) => {
-        writes.push((items[0] as unknown as Item).values);
+      write: vi.fn(async (items: Item[]) => {
+        writes.push(requireDefined(items[0]).values);
       }),
     };
-    let finish: (blob: Blob) => void = () => undefined;
-    const image = new Promise<Blob>((resolve) => (finish = resolve));
+    let finish!: (blob: Blob) => void;
+    const image = new Promise<Blob>((resolve) => {
+      finish = resolve;
+    });
     const copied = copyImage(image, {
       clipboard,
       ClipboardItem: Item,
@@ -254,22 +266,17 @@ describe('copyImage', () => {
     await expect((await formats['text/html'])?.text()).resolves.toBe(
       '<img src="data:image/png;base64,cG5n" width="24" height="32" alt="a &quot;b&quot; &lt;c>">',
     );
-    expect(core.copyImage).toBe(copyImage);
+    expect(coreCopyImage).toBe(copyImage);
   });
 
   it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    try {
-      const view = frame.contentWindow as Window & typeof globalThis;
-      const image = new view.Blob(['image'], { type: 'image/webp' });
-      const write = vi.fn(async () => undefined);
-      await expect(copyImage(image, { clipboard: { write }, ClipboardItem: Item })).resolves.toBe(
-        true,
-      );
-      expect(write).toHaveBeenCalledWith([new Item({ 'image/webp': expect.any(Promise) })]);
-    } finally {
-      frame.remove();
-    }
+    const view = createFrameRealm();
+    const image = new view.Blob(['image'], { type: 'image/webp' });
+    const write = vi.fn(async () => undefined);
+    await expect(copyImage(image, { clipboard: { write }, ClipboardItem: Item })).resolves.toBe(
+      true,
+    );
+    expect(write).toHaveBeenCalledWith([new Item({ 'image/webp': expect.any(Promise) })]);
   });
 
   it('UIC-CLIPBOARD-1.7 resolves false if the image for a sized copy fails', async () => {
@@ -294,7 +301,11 @@ describe('copyImage', () => {
       copyImage(image, { clipboard: { write }, ClipboardItem: Item, signal: controller.signal }),
     ).resolves.toBe(false);
     expect(write).not.toHaveBeenCalled();
-    const refused = { write: vi.fn(async () => Promise.reject(new Error('denied'))) };
+    const refused = {
+      write: vi.fn(async () => {
+        throw new Error('denied');
+      }),
+    };
     await expect(copyImage(image, { clipboard: refused, ClipboardItem: Item })).resolves.toBe(
       false,
     );

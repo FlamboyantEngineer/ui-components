@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, matrix, matrixCell, test } from './fixtures.js';
+import { viewportBox } from './rects.js';
 const inbox = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="inbox"]');
 const grid = (page: Page) => inbox(page).getByRole('grid', { name: 'Conversations' });
 const row = (page: Page, title: string) =>
@@ -170,8 +171,7 @@ test.describe('Chat List lab', () => {
     lab,
   }) => {
     await lab.open('chat-list');
-    const box = (locator: ReturnType<typeof cell>) =>
-      locator.evaluate((element) => element.getBoundingClientRect().toJSON() as DOMRect);
+    const box = (locator: ReturnType<typeof cell>) => viewportBox(locator);
     const titles = cell(page, 'shape=titles state=isLoading');
     const placeholders = titles.locator('.ui-chat-list__skeleton');
     await expect(placeholders).toHaveCount(6);
@@ -228,7 +228,8 @@ test.describe('Chat List lab', () => {
       const list = cell(page, `state=${state}`);
       const bounds = await list.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        const header = element.querySelector('.ui-chat-list__header') as HTMLElement;
+        const header = element.querySelector('.ui-chat-list__header');
+        if (!header) throw new Error('The list has no header.');
         const parts = [...header.children].map((part) => part.getBoundingClientRect());
         return {
           right: box.right,
@@ -241,9 +242,9 @@ test.describe('Chat List lab', () => {
     }
   });
 });
+const history = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="history"]');
+const recents = (page: Page) => history(page).getByRole('grid', { name: 'Recents' });
 test.describe('Chat List history', () => {
-  const history = (page: Page) => matrix(page, 'chat-list').locator('[data-lab-demo="history"]');
-  const recents = (page: Page) => history(page).getByRole('grid', { name: 'Recents' });
   test('UIC-CHAT-16.2 UIC-CHAT-16.12 draws titles under a heading with marks, activity and a context menu', async ({
     page,
     lab,
@@ -265,8 +266,8 @@ test.describe('Chat List history', () => {
     const box = await rows.nth(3).evaluate((element) => ({
       height: element.getBoundingClientRect().height,
       row: element.getBoundingClientRect().right,
-      mark: (element.querySelector('.ui-chat-list__status') as HTMLElement).getBoundingClientRect()
-        .right,
+      mark:
+        element.querySelector('.ui-chat-list__status')?.getBoundingClientRect().right ?? Number.NaN,
     }));
     expect(box.height).toBeLessThan(40);
     expect(box.row - box.mark).toBeLessThan(16);

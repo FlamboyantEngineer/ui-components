@@ -7,6 +7,12 @@ import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { OutlineSeededCases } from './outline-seeded-cases.js';
 import { ShadowRootHost } from './shadow-root-host.js';
 
+const headingTags = new Map<number, 'h3' | 'h4' | 'h5'>([
+  [2, 'h3'],
+  [3, 'h4'],
+  [4, 'h5'],
+]);
+
 const guide: readonly OutlineHeading[] = [
   { id: 'guide-welcome', label: 'Welcome', level: 2 },
   { id: 'guide-arriving', label: 'Arriving', level: 2 },
@@ -115,7 +121,7 @@ function Reader({ demo = 'reader', name = 'Guide', isPlain = false }) {
         <GuideViewport viewport={viewport} name={name} isPlain={isPlain}>
           <p style={stickyHeader}>City guide</p>
           {guide.map((heading) => {
-            const Heading = `h${heading.level + 1}` as 'h3' | 'h4' | 'h5';
+            const Heading = headingTags.get(heading.level) ?? 'h5';
             return (
               <section key={heading.id} style={{ minHeight: 140, scrollMarginTop: 40 }}>
                 <Heading id={heading.id} tabIndex={-1} style={{ scrollMarginTop: 40 }}>

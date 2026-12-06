@@ -4,33 +4,36 @@
  * Keeps, of each pixel column a run of points crosses, its first, lowest, highest and last point,
  * in x order, so the drawn line keeps every column's extremes, the run's ends and each break. Points
  * are kept, never averaged or moved, and the input is left as it is; points sharing an x share a
- * column. The same run always keeps the same points.
+ * column. The same run always keeps the same points. One pass over the run, with no list per column.
  */
 export function sampleRun<P extends { x: number; y: number }>(run: readonly P[]): P[] {
   const kept: P[] = [];
-  let column: P[] = [];
-  let current = Number.NaN;
-  const flush = () => {
-    const [first] = column;
-    if (!first) return;
-    let low = first;
-    let high = first;
-    for (const point of column) {
-      if (point.y < low.y) low = point;
-      if (point.y > high.y) high = point;
-    }
-    const chosen = new Set([first, low, high, column.at(-1)]);
-    kept.push(...column.filter((point) => chosen.has(point)));
-    column = [];
+  let last = -1;
+  const keep = (index: number) => {
+    const point = run[index];
+    if (index > last && point) kept.push(point);
+    last = Math.max(last, index);
   };
-  for (const point of run) {
-    const at = Math.floor(point.x);
-    if (at !== current) {
-      flush();
-      current = at;
+  let start = 0;
+  while (start < run.length) {
+    const column = Math.floor(run[start]?.x ?? Number.NaN);
+    let low = start;
+    let high = start;
+    let end = start + 1;
+    for (let point = run[end]; point && Math.floor(point.x) === column; point = run[++end]) {
+      if (point.y < (run[low]?.y ?? Number.NaN)) low = end;
+      if (point.y > (run[high]?.y ?? Number.NaN)) high = end;
     }
-    column.push(point);
+    keep(start);
+    keep(Math.min(low, high));
+    keep(Math.max(low, high));
+    keep(end - 1);
+    start = end;
   }
-  flush();
   return kept;
+}
+
+/** Whether a run is dense enough to sample on its own: more points than twice the plot's width. */
+export function isDenseRun(run: readonly unknown[], plotWidth: number) {
+  return run.length > 2 * Math.max(0, plotWidth);
 }

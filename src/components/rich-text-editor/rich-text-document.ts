@@ -29,12 +29,14 @@ export interface RichTextDocument extends RichTextNode {
   type: 'doc';
 }
 
-/** Own keys whose value is set: an `undefined` attribute or list counts as absent. */
-function setKeys(value: object): string[] {
-  return Object.keys(value).filter((key) => (value as Record<string, unknown>)[key] !== undefined);
+/** Own entries whose value is set: an `undefined` attribute or list counts as absent. */
+// oxlint-disable-next-line quality/no-object-parameters -- compares the own entries of any attribute or node object
+function setEntries(value: object): Map<string, unknown> {
+  return new Map(Object.entries(value).filter(([, entry]) => entry !== undefined));
 }
 
 /** Whether two JSON-like values hold the same data, an `undefined` key counting as absent. */
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function isSameData(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (typeof left !== 'object' || typeof right !== 'object' || !left || !right) return false;
@@ -46,11 +48,12 @@ export function isSameData(left: unknown, right: unknown): boolean {
       left.every((item, index) => isSameData(item, right[index]))
     );
   }
-  const keys = setKeys(left);
+  const leftEntries = setEntries(left);
+  const rightEntries = setEntries(right);
   return (
-    keys.length === setKeys(right).length &&
-    keys.every((key) =>
-      isSameData((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key]),
+    leftEntries.size === rightEntries.size &&
+    [...leftEntries].every(
+      ([key, value]) => rightEntries.has(key) && isSameData(value, rightEntries.get(key)),
     )
   );
 }

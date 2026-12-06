@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { dataTransfer } from '../../../../test/data-transfer.js';
+import { htmlElement } from '../../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../../test/hooks.js';
 import { installEditorDom } from '../../../../test/rich-text-fixtures.js';
 import { UiProvider } from '../../../core/provider.js';
@@ -31,7 +33,7 @@ const maria = { kind: 'mention', id: 'maria', label: 'Maria Santos' } as const;
 
 const box = (name = 'Message') => screen.getByRole('textbox', { name });
 const root = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>('.ui-message-composer') as HTMLElement;
+  htmlElement(container.querySelector<HTMLElement>('.ui-message-composer'));
 
 /** Renders a rich composer with people and commands, recording what it sends. */
 function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
@@ -41,18 +43,6 @@ function renderComposer(props: Partial<RichMessageComposerProps> = {}) {
     <RichMessageComposer mentions={people} commands={commands} onSubmit={onSubmit} {...props} />,
   );
   return { ...view, user, onSubmit };
-}
-
-/** A native data transfer carrying files and text, as a drag or a paste reads it. */
-function transfer(files: File[], data: Record<string, string> = {}) {
-  return {
-    types: [...(files.length > 0 ? ['Files'] : []), ...Object.keys(data)],
-    files,
-    items: files.map((entry) => ({ kind: 'file', type: entry.type, getAsFile: () => entry })),
-    dropEffect: 'none',
-    effectAllowed: 'all',
-    getData: (type: string) => data[type] ?? '',
-  } as unknown as DataTransfer;
 }
 
 describe('RichMessageComposer', () => {
@@ -327,18 +317,18 @@ describe('RichMessageComposer', () => {
     const { user, container } = renderComposer({ onAttach, onChange });
     await user.click(box());
     await user.paste(
-      transfer([], { 'text/plain': 'def f():\n\treturn  1', 'text/html': '<b>x</b>' }),
+      dataTransfer({ data: { 'text/plain': 'def f():\n\treturn  1', 'text/html': '<b>x</b>' } }),
     );
     expect(onChange).toHaveBeenLastCalledWith({ text: 'def f():\n\treturn  1', tokens: [] });
     expect(box().querySelectorAll('p')).toHaveLength(2);
     expect(box().querySelector('b')).toBeNull();
     const notes = new File(['x'], 'Notes.txt', { type: 'text/plain' });
-    await user.paste(transfer([notes]));
+    await user.paste(dataTransfer({ files: [notes] }));
     expect(onAttach).toHaveBeenCalledWith([notes]);
-    const dataTransfer = transfer([notes]);
-    fireEvent.dragEnter(box(), { dataTransfer });
+    const transfer = dataTransfer({ files: [notes] });
+    fireEvent.dragEnter(box(), { dataTransfer: transfer });
     expect(root(container)).toHaveAttribute('data-drop-target', 'true');
-    fireEvent.drop(box(), { dataTransfer });
+    fireEvent.drop(box(), { dataTransfer: transfer });
     expect(onAttach).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenCalledTimes(1);
   });
@@ -447,7 +437,7 @@ describe('RichMessageComposer', () => {
   });
 
   it('UIC-MESSAGE-COMPOSER-3.6 starts a fresh undo history for another draft owner with the same text', async () => {
-    let now = 1_000;
+    let now = 1000;
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
     const user = userEvent.setup();
     const publicText = { text: 'public', tokens: [] };
@@ -461,7 +451,7 @@ describe('RichMessageComposer', () => {
     await user.click(box());
     await user.keyboard('Secret');
     // A later edit is another step of the history: it brings the shown text back to `public`.
-    now += 5_000;
+    now += 5000;
     await user.keyboard('{Control>}a{/Control}{Backspace}public');
     expect(box()).toHaveTextContent(/^public$/);
     // The same owner keeps its history across renders.

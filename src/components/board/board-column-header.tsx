@@ -47,13 +47,16 @@ interface BoardColumnHeaderProps {
   actions: ReactNode;
 }
 
-const steps: Readonly<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowRight: 1 };
+const steps = new Map<string, -1 | 1>([
+  ['ArrowLeft', -1],
+  ['ArrowRight', 1],
+]);
 
 const columnShortcuts = 'Alt+ArrowLeft Alt+ArrowRight';
 
 /** A `<button>` that publishes the column's move keys. */
 const renderWithShortcuts = (domProps: ComponentProps<'button'>) => (
-  <button {...domProps} aria-keyshortcuts={columnShortcuts} />
+  <button type="button" {...domProps} aria-keyshortcuts={columnShortcuts} />
 );
 
 const isEmptyNode = (node: ReactNode) => node === undefined || node === null || node === false;
@@ -137,11 +140,11 @@ export function BoardColumnHeader(props: BoardColumnHeaderProps) {
   const columnDrag = useColumnHeaderDrag({ columnKey, title, drag });
   const { ref, isDragging, dropPosition, describedBy, startDrag } = columnDrag;
   const onHandleKeyDown = (event: KeyboardEvent) => {
-    const step = steps[event.key];
+    const step = steps.get(event.key);
     if (!step || !isMoveChord(event)) return;
     event.preventDefault();
     event.stopPropagation();
-    onStep(columnKey, direction === 'rtl' ? (-step as -1 | 1) : step);
+    onStep(columnKey, direction === 'rtl' ? (step === 1 ? -1 : 1) : step);
   };
   const data = {
     keyIdentity: toKeyIdentity(columnKey),

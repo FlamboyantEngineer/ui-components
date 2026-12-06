@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { TextField } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { inShadow, ShadowHost, shadowRootOf } from '../../../test/shadow-fixtures.js';
@@ -67,13 +68,46 @@ function CountField() {
 const warning = { severity: 'warning', message: 'Check the spelling.' } as const;
 
 function resetForm(id: string) {
-  const form = document.getElementById(id) as HTMLFormElement;
+  const form = elementOf(document.getElementById(id), 'HTMLFormElement');
   fireEvent.reset(form);
 }
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-field');
 }
+
+const settle = () =>
+  act(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      }),
+  );
+
+const textFieldInForm = (form: string) => (
+  <>
+    <form id="first" aria-label="First" />
+    <form id="second" aria-label="Second" />
+    <TextField label="Note" options={{ defaultValue: 'initial' }} form={form} />
+  </>
+);
+
+const ownedFieldInForm = (form: string) => (
+  <>
+    <form id="first" aria-label="First" />
+    <form id="second" aria-label="Second" />
+    <OwnedField form={form} />
+  </>
+);
+
+const fieldBesideForm = (hasOwner: boolean) => (
+  <>
+    <form id="nearby" aria-label="Nearby form">
+      <OwnedField form="missing-form" />
+    </form>
+    {hasOwner ? <form id="missing-form" aria-label="Owner" /> : null}
+  </>
+);
 
 describe('Field in a form', () => {
   it('UIC-FIELD-1.9 publishes focus, touched and filled states on its root', async () => {
@@ -187,7 +221,6 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 restores a custom value by the field’s own value equality', async () => {
     const user = userEvent.setup();
-    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     render(
       <form aria-label="Custom">
         <SetField />
@@ -225,43 +258,38 @@ describe('Field in a form', () => {
       form.addEventListener('reset', (event) => event.preventDefault(), { once: true });
       form.reset();
     });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        }),
+    );
     expect(screen.getByRole('textbox', { name: 'Custom selection' })).toHaveValue('A');
   });
 
   it('UIC-FIELD-2.6 settles an accepted reset from the prior owner after a form ID changes', async () => {
     const user = userEvent.setup();
-    const view = (form: string) => (
-      <>
-        <form id="first" aria-label="First" />
-        <form id="second" aria-label="Second" />
-        <TextField label="Note" options={{ defaultValue: 'initial' }} form={form} />
-      </>
-    );
-    const { rerender } = render(view('first'));
+    const { rerender } = render(textFieldInForm('first'));
     const input = screen.getByRole('textbox', { name: 'Note' });
     await user.type(input, ' edited');
     resetForm('first');
-    rerender(view('second'));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    rerender(textFieldInForm('second'));
+    await act(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 5);
+        }),
+    );
     expect(input).toHaveValue('initial');
   });
 
   it('UIC-FIELD-2.6 resets with the form its control belongs to now', async () => {
     const user = userEvent.setup();
-    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    const view = (form: string) => (
-      <>
-        <form id="first" aria-label="First" />
-        <form id="second" aria-label="Second" />
-        <OwnedField form={form} />
-      </>
-    );
-    const { rerender } = render(view('first'));
+    const { rerender } = render(ownedFieldInForm('first'));
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
     await user.clear(input);
     await user.type(input, 'edited');
-    rerender(view('second'));
+    rerender(ownedFieldInForm('second'));
     resetForm('first');
     await settle();
     expect(input).toHaveValue('edited');
@@ -269,7 +297,7 @@ describe('Field in a form', () => {
     await settle();
     expect(input).toHaveValue('initial');
     await user.type(input, ' again');
-    rerender(view('first'));
+    rerender(ownedFieldInForm('first'));
     resetForm('first');
     await settle();
     expect(input).toHaveValue('initial');
@@ -277,16 +305,7 @@ describe('Field in a form', () => {
 
   it('UIC-FIELD-2.6 keeps a control whose form names no form out of the form around the field', async () => {
     const user = userEvent.setup();
-    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    const view = (hasOwner: boolean) => (
-      <>
-        <form id="nearby" aria-label="Nearby form">
-          <OwnedField form="missing-form" />
-        </form>
-        {hasOwner ? <form id="missing-form" aria-label="Owner" /> : null}
-      </>
-    );
-    const { rerender } = render(view(false));
+    const { rerender } = render(fieldBesideForm(false));
     const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
     expect(input.form).toBeNull();
     await user.clear(input);
@@ -294,7 +313,7 @@ describe('Field in a form', () => {
     resetForm('nearby');
     await settle();
     expect(input).toHaveValue('edited');
-    rerender(view(true));
+    rerender(fieldBesideForm(true));
     resetForm('missing-form');
     await settle();
     expect(input).toHaveValue('initial');
@@ -313,8 +332,7 @@ describe('Field in a form', () => {
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event's typing does not reach a React input inside a shadow root
     fireEvent.change(input, { target: { value: 'Pear' } });
     expect(input).toHaveValue('Pear');
-    const form = shadowRootOf('panel').querySelector('form') as HTMLFormElement;
-    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    const form = elementOf(shadowRootOf('panel').querySelector('form'), 'HTMLFormElement');
     act(() => form.reset());
     await settle();
     expect(input).toHaveValue('Pear');

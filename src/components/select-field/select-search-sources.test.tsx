@@ -24,16 +24,19 @@ const reachEnd = (observers: Observed[]) =>
 function pendingLoader(name: string, pending: Map<string, (page: Page) => void>) {
   return vi.fn<SelectFieldLoader>(
     (_query, _signal, cursor) =>
-      new Promise((resolve) => pending.set(`${name} ${cursor ?? 'first'}`, resolve)),
+      new Promise((resolve) => {
+        pending.set(`${name} ${cursor ?? 'first'}`, resolve);
+      }),
   );
 }
 
+const wordsField = (load: SelectFieldLoader | undefined) => (
+  <SelectField label="Words" options={[]} loadItems={load} minSearchLength={0} searchDelay={0} />
+);
+
 function renderField(loadItems: SelectFieldLoader | undefined) {
-  const field = (load: SelectFieldLoader | undefined) => (
-    <SelectField label="Words" options={[]} loadItems={load} minSearchLength={0} searchDelay={0} />
-  );
-  const view = render(field(loadItems));
-  return { replace: (next: SelectFieldLoader | undefined) => view.rerender(field(next)) };
+  const view = render(wordsField(loadItems));
+  return { replace: (next: SelectFieldLoader | undefined) => view.rerender(wordsField(next)) };
 }
 
 async function open() {

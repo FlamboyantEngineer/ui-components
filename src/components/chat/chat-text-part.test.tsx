@@ -5,12 +5,14 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import type { ChatPart, ChatSourcesPart, ChatTextToken } from './chat-part.js';
 import { ChatParts } from './chat-parts.js';
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as SourcesModule from './chat-sources.js';
 
 const citations = vi.hoisted(() => ({ created: 0, texts: [] as string[] }));
 
 // Counts the citation overrides created and the text nodes they draw, to check that a streaming
 // message keeps one override and does not draw its finished blocks again.
+// oxlint-disable-next-line anti-slop/no-module-mocking -- wraps the real citation override, unchanged, to count the overrides and text nodes a streaming message draws; nothing is replaced.
 vi.mock('./chat-sources.js', async (importOriginal) => {
   const actual = await importOriginal<typeof SourcesModule>();
   return {
@@ -38,6 +40,21 @@ function tokenOver(text: string, covered: string, token: Omit<ChatTextToken, 'st
   const start = text.indexOf(covered);
   return { ...token, start, end: start + covered.length };
 }
+
+const streamedWithSources = (text: string): ChatPart[] => [
+  { type: 'text', text, status: 'streaming' },
+  sourcesPart({ ...weather }),
+];
+
+const streamedText = (text: string): ChatPart[] => [
+  {
+    type: 'text',
+    text,
+    status: 'streaming',
+    tokens: [tokenOver(text, '@Ana', { kind: 'mention', id: 'ana', label: 'Ana' })],
+  },
+  sourcesPart({ ...weather }),
+];
 
 describe('ChatParts text', () => {
   it('UIC-CHAT-26.1 renders text as Markdown by default', () => {
@@ -125,18 +142,18 @@ describe('ChatParts text', () => {
     const user = userEvent.setup();
     const first = vi.fn();
     const latest = vi.fn();
-    const streamed = (text: string): ChatPart[] => [
-      { type: 'text', text, status: 'streaming' },
-      sourcesPart({ ...weather }),
-    ];
     const finished = 'Mild in winter [1].\n\n```sh\nls\n```\n\n';
     citations.created = 0;
     const { rerender } = render(
-      <ChatParts parts={streamed(`${finished}Pack`)} onApplyCode={first} isStreaming />,
+      <ChatParts parts={streamedWithSources(`${finished}Pack`)} onApplyCode={first} isStreaming />,
     );
     citations.texts = [];
     rerender(
-      <ChatParts parts={streamed(`${finished}Pack layers`)} onApplyCode={latest} isStreaming />,
+      <ChatParts
+        parts={streamedWithSources(`${finished}Pack layers`)}
+        onApplyCode={latest}
+        isStreaming
+      />,
     );
     expect(citations.created).toBe(1);
     expect(citations.texts).toEqual(['Pack layers']);
@@ -147,18 +164,9 @@ describe('ChatParts text', () => {
 
   it('UIC-CHAT-26.2 UIC-CHAT-26.4 keeps finished blocks of a streaming part with tokens', () => {
     const settled = '@Ana settled\n\nFinished paragraph\n\nTail';
-    const streamed = (text: string): ChatPart[] => [
-      {
-        type: 'text',
-        text,
-        status: 'streaming',
-        tokens: [tokenOver(text, '@Ana', { kind: 'mention', id: 'ana', label: 'Ana' })],
-      },
-      sourcesPart({ ...weather }),
-    ];
-    const { rerender } = render(<ChatParts parts={streamed(settled)} isStreaming />);
+    const { rerender } = render(<ChatParts parts={streamedText(settled)} isStreaming />);
     citations.texts = [];
-    rerender(<ChatParts parts={streamed(`${settled} grows`)} isStreaming />);
+    rerender(<ChatParts parts={streamedText(`${settled} grows`)} isStreaming />);
     expect(citations.texts).toEqual(['Tail grows']);
     expect(screen.getByText('Ana')).toBeInTheDocument();
   });

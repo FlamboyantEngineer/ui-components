@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { CheckGlyph, InfoGlyph } from '../../core/glyphs.js';
 import { UiProvider } from '../../core/provider.js';
@@ -38,7 +39,7 @@ describe('Badge', () => {
 
   it('UIC-BADGE-1.1 renders a non-interactive span with its label and no states', () => {
     const { container } = render(<Badge>Seasonal</Badge>);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
     expect(root).not.toHaveAttribute('role');
     expect(root).not.toHaveAttribute('tabindex');
@@ -115,7 +116,7 @@ describe('Badge', () => {
         Report
       </Badge>,
     );
-    const hidden = container.firstElementChild as HTMLElement;
+    const hidden = htmlElement(container.firstElementChild);
     expect(hidden.hidden).toBe(true);
     expect(hidden).toHaveAttribute('aria-hidden', 'true');
   });
@@ -158,7 +159,7 @@ describe('Badge', () => {
 
   it('UIC-BADGE-3.1 formats counts in every tone and size', () => {
     const { container, rerender } = render(<Badge count={7} />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-variant', 'subtle');
     expect(root.querySelector('.ui-badge__label')).toHaveTextContent('7');
     for (const tone of tones) {
@@ -181,7 +182,7 @@ describe('Badge', () => {
   it('UIC-BADGE-3.1 UIC-COUNT-1.4 writes counts in the provider locale digits and grouping', () => {
     const { container, rerender } = render(
       <UiProvider locale="fr-FR">
-        <Badge count={12345} />
+        <Badge count={12_345} />
       </UiProvider>,
     );
     const label = () => container.querySelector('.ui-badge__label')?.textContent;
@@ -278,7 +279,7 @@ describe('Badge', () => {
         Ripe
       </Badge>,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     const [start, label, end] = Array.from(root.children);
     expect(start).toHaveClass('ui-icon', 'ui-badge__start-icon');
     expect(start).toHaveAttribute('data-glyph', 'check');
@@ -293,10 +294,12 @@ describe('Badge', () => {
         Fresh
       </Badge>,
     );
-    const status = container.firstElementChild as HTMLElement;
-    expect(
-      Array.from(status.children, (node) => node.classList[node.classList.length - 1]),
-    ).toEqual(['ui-badge__dot', 'ui-badge__start-icon', 'ui-badge__label']);
+    const status = htmlElement(container.firstElementChild);
+    expect(Array.from(status.children, (node) => [...node.classList].at(-1))).toEqual([
+      'ui-badge__dot',
+      'ui-badge__start-icon',
+      'ui-badge__label',
+    ]);
     expect(container.querySelector('.ui-badge__end-icon')).toBeNull();
   });
 
@@ -316,7 +319,7 @@ describe('Badge', () => {
 
   it('UIC-BADGE-4.1 draws an empty dot marker, decorative unless labelled', () => {
     const { container, rerender } = render(<Badge variant="dot" tone="danger" />);
-    const root = () => container.firstElementChild as HTMLElement;
+    const root = () => htmlElement(container.firstElementChild);
     expect(root()).toHaveAttribute('data-variant', 'dot');
     expect(root()).toHaveAttribute('data-tone', 'danger');
     expect(root()).toHaveAttribute('data-size', 'md');

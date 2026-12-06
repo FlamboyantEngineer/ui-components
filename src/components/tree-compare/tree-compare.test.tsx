@@ -72,6 +72,21 @@ const cells = (name: string) =>
   );
 const compareRow = (name: string) => row(name).querySelector('.ui-tree-compare__row');
 
+const change = (name: string) => compareRow(name)?.getAttribute('data-change');
+
+function Controlled() {
+  const [keys, setKeys] = useState<Set<Key>>(new Set());
+  return <Compare expandedKeys={keys} onExpandedChange={setKeys} />;
+}
+
+const create = (): CompareTreeNode[] => {
+  let nodes: CompareTreeNode[] = [];
+  for (let id = 99; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
+  return nodes;
+};
+
+const draw = () => <TreeCompare aria-label="Deep hierarchy" left={create()} right={create()} />;
+
 describe('TreeCompare', () => {
   it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
     const expandedKeys = ['intro'].values();
@@ -117,7 +132,6 @@ describe('TreeCompare', () => {
 
   it('UIC-TREE-COMPARE-2.2 marks each row with its change and names it', () => {
     render(<Compare />);
-    const change = (name: string) => compareRow(name)?.getAttribute('data-change');
     expect(ALL_ROWS.map(change)).toEqual([
       'unchanged',
       'changed',
@@ -215,10 +229,6 @@ describe('TreeCompare', () => {
       'Tools, moved here',
     ]);
     unmount();
-    function Controlled() {
-      const [keys, setKeys] = useState<Set<Key>>(new Set());
-      return <Compare expandedKeys={keys} onExpandedChange={setKeys} />;
-    }
     render(<Controlled />);
     expect(rowNames()).toHaveLength(4);
     await user.click(row('Setup'));
@@ -258,12 +268,6 @@ describe('TreeCompare', () => {
 
   it('UIC-TREE-COMPARE-3.1 rerenders rebuilt deeply nested trees while keeping visible expansion', async () => {
     const user = userEvent.setup();
-    const create = (): CompareTreeNode[] => {
-      let nodes: CompareTreeNode[] = [];
-      for (let id = 99; id >= 0; id--) nodes = [{ id, label: `Node ${id}`, children: nodes }];
-      return nodes;
-    };
-    const draw = () => <TreeCompare aria-label="Deep hierarchy" left={create()} right={create()} />;
     const { rerender } = render(draw());
     const first = screen.getByRole('row', { name: 'Node 0' });
     first.focus();

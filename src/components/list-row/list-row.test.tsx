@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, Profiler, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { deepActive, inShadow, ShadowHost } from '../../../test/shadow-fixtures.js';
 import { InfoGlyph } from '../../core/glyphs.js';
@@ -14,6 +15,96 @@ const primaries = (container: HTMLElement) => [
 
 /** Lets pending effects and promise callbacks settle inside act. */
 const flush = () => act(() => Promise.resolve());
+
+function Results({ names }: { names: string[] }) {
+  return (
+    <>
+      <input aria-label="Query" />
+      <List aria-label="Results">
+        {names.map((name) => (
+          <ListRow key={name} title={name} onPress={() => {}} />
+        ))}
+      </List>
+    </>
+  );
+}
+
+function DisabledTrailingList({
+  disabled = ['Blue'],
+  rows = ['Alpha', 'Blue', 'Gamma'],
+}: {
+  disabled?: string[];
+  rows?: string[];
+}) {
+  return (
+    <>
+      <button type="button">Before</button>
+      <List aria-label="Letters">
+        {rows.map((name) => (
+          <ListRow
+            key={name}
+            title={name}
+            onPress={() => {}}
+            isDisabled={disabled.includes(name)}
+            trailing={<button type="button">{`Share ${name}`}</button>}
+          />
+        ))}
+      </List>
+      <button type="button">After</button>
+    </>
+  );
+}
+
+const tabStops = (container: HTMLElement) =>
+  primaries(container).flatMap((node) =>
+    node.tabIndex === 0 && !node.matches(':disabled') ? [node.textContent] : [],
+  );
+
+const primary = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
+
+const HistoryRows = ({ ids }: { ids: string[] }) => (
+  <List aria-label="History">
+    {ids.map((id) => (
+      <ListRow key={id} title={id} onPress={() => {}} data-row={id} />
+    ))}
+  </List>
+);
+
+const ShadowHistoryRows = ({ ids }: { ids: string[] }) => (
+  <ShadowHost name="page">
+    <List aria-label="History">
+      {ids.map((id) => (
+        <ListRow key={id} title={id} onPress={() => {}} />
+      ))}
+    </List>
+  </ShadowHost>
+);
+
+const EditableHistoryRows = ({ editing }: { editing: boolean }) => (
+  <List aria-label="History">
+    {['a', 'b', 'c'].map((id) => (
+      <ListRow
+        key={id}
+        title={id}
+        data-row={id}
+        onPress={editing && id === 'c' ? undefined : () => {}}
+        trailing={editing && id === 'c' ? <input aria-label="Rename" autoFocus /> : undefined}
+      />
+    ))}
+  </List>
+);
+
+const HistoryRowsBesideButton = ({ ids }: { ids: string[] }) => (
+  <>
+    <List aria-label="History">
+      {ids.map((id) => (
+        <ListRow key={id} title={id} onPress={() => {}} data-row={id} />
+      ))}
+    </List>
+    <button type="button">Elsewhere</button>
+  </>
+);
 
 describe('List', () => {
   it('UIC-LIST-ROW-1.1 renders a named native list whose rows keep link and button roles', () => {
@@ -59,18 +150,6 @@ describe('List', () => {
 
   it('UIC-LIST-ROW-1.2 keeps the tab stop on the first row while rows change before focus enters', async () => {
     const user = userEvent.setup();
-    function Results({ names }: { names: string[] }) {
-      return (
-        <>
-          <input aria-label="Query" />
-          <List aria-label="Results">
-            {names.map((name) => (
-              <ListRow key={name} title={name} onPress={() => {}} />
-            ))}
-          </List>
-        </>
-      );
-    }
     const { rerender } = render(<Results names={['Apple', 'Banana', 'Cherry']} />);
     await flush();
     rerender(<Results names={['Avocado', 'Banana', 'Cherry']} />);
@@ -110,36 +189,6 @@ describe('List', () => {
     act(() => screen.getByRole('button', { name: 'Rename' }).focus());
     expect(primaries(container).map((node) => node.tabIndex)).toEqual([-1, 0]);
   });
-
-  function DisabledTrailingList({
-    disabled = ['Blue'],
-    rows = ['Alpha', 'Blue', 'Gamma'],
-  }: {
-    disabled?: string[];
-    rows?: string[];
-  }) {
-    return (
-      <>
-        <button type="button">Before</button>
-        <List aria-label="Letters">
-          {rows.map((name) => (
-            <ListRow
-              key={name}
-              title={name}
-              onPress={() => {}}
-              isDisabled={disabled.includes(name)}
-              trailing={<button type="button">{`Share ${name}`}</button>}
-            />
-          ))}
-        </List>
-        <button type="button">After</button>
-      </>
-    );
-  }
-  const tabStops = (container: HTMLElement) =>
-    primaries(container).flatMap((node) =>
-      node.tabIndex === 0 && !node.matches(':disabled') ? [node.textContent] : [],
-    );
 
   it("UIC-LIST-ROW-1.2 keeps the tab stop on an enabled row when a disabled row's trailing control takes keyboard focus", async () => {
     const user = userEvent.setup();
@@ -252,114 +301,69 @@ describe('List', () => {
   });
 
   it('UIC-LIST-ROW-1.5 moves focus from a removed row to its nearest survivor, the next one first', async () => {
-    const Rows = ({ ids }: { ids: string[] }) => (
-      <List aria-label="History">
-        {ids.map((id) => (
-          <ListRow key={id} title={id} onPress={() => {}} data-row={id} />
-        ))}
-      </List>
-    );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
-    const { rerender } = render(<Rows ids={['a', 'b', 'c', 'd', 'e', 'f']} />);
+    const { rerender } = render(<HistoryRows ids={['a', 'b', 'c', 'd', 'e', 'f']} />);
     await flush();
     act(() => primary('c')?.focus());
-    rerender(<Rows ids={['a', 'e', 'f']} />);
+    rerender(<HistoryRows ids={['a', 'e', 'f']} />);
     await flush();
     expect(primary('e')).toHaveFocus();
 
-    rerender(<Rows ids={['a', 'b', 'c', 'd']} />);
+    rerender(<HistoryRows ids={['a', 'b', 'c', 'd']} />);
     await flush();
     act(() => primary('b')?.focus());
-    rerender(<Rows ids={['a', 'c', 'd']} />);
+    rerender(<HistoryRows ids={['a', 'c', 'd']} />);
     await flush();
     expect(primary('c')).toHaveFocus();
     expect(primary('c')).toHaveAttribute('tabindex', '0');
 
-    rerender(<Rows ids={['a', 'c']} />);
+    rerender(<HistoryRows ids={['a', 'c']} />);
     await flush();
     expect(primary('c')).toHaveFocus();
     act(() => primary('c')?.focus());
-    rerender(<Rows ids={['a']} />);
+    rerender(<HistoryRows ids={['a']} />);
     await flush();
     expect(primary('a')).toHaveFocus();
     expect(document.querySelectorAll('.ui-list-row__primary[tabindex="0"]')).toHaveLength(1);
   });
 
   it('UIC-LIST-ROW-1.5 moves focus from a removed row inside a shadow root', async () => {
-    const Rows = ({ ids }: { ids: string[] }) => (
-      <ShadowHost name="page">
-        <List aria-label="History">
-          {ids.map((id) => (
-            <ListRow key={id} title={id} onPress={() => {}} />
-          ))}
-        </List>
-      </ShadowHost>
-    );
-    const { rerender } = render(<Rows ids={['a', 'b', 'c']} />);
+    const { rerender } = render(<ShadowHistoryRows ids={['a', 'b', 'c']} />);
     await flush();
     act(() => inShadow('page').getByRole('button', { name: 'b' }).focus());
-    rerender(<Rows ids={['a', 'c']} />);
+    rerender(<ShadowHistoryRows ids={['a', 'c']} />);
     await flush();
     expect(deepActive()).toBe(inShadow('page').getByRole('button', { name: 'c' }));
   });
 
   it('UIC-LIST-ROW-1.5 keeps focus on a row whose primary control is replaced', async () => {
-    const Rows = ({ editing }: { editing: boolean }) => (
-      <List aria-label="History">
-        {['a', 'b', 'c'].map((id) => (
-          <ListRow
-            key={id}
-            title={id}
-            data-row={id}
-            onPress={editing && id === 'c' ? undefined : () => {}}
-            trailing={editing && id === 'c' ? <input aria-label="Rename" autoFocus /> : undefined}
-          />
-        ))}
-      </List>
-    );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
-    const { rerender } = render(<Rows editing={false} />);
+    const { rerender } = render(<EditableHistoryRows editing={false} />);
     await flush();
     act(() => primary('c')?.focus());
-    rerender(<Rows editing />);
+    rerender(<EditableHistoryRows editing />);
     await flush();
     expect(screen.getByRole('textbox', { name: 'Rename' })).toHaveFocus();
-    rerender(<Rows editing={false} />);
+    rerender(<EditableHistoryRows editing={false} />);
     await flush();
     expect(primary('c')).toHaveFocus();
     expect(primary('c')?.tagName).toBe('BUTTON');
   });
 
   it('UIC-LIST-ROW-1.5 does not pull focus back once it has left the list', async () => {
-    const Rows = ({ ids }: { ids: string[] }) => (
-      <>
-        <List aria-label="History">
-          {ids.map((id) => (
-            <ListRow key={id} title={id} onPress={() => {}} data-row={id} />
-          ))}
-        </List>
-        <button type="button">Elsewhere</button>
-      </>
-    );
-    const primary = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${id}"] .ui-list-row__primary`);
-    const { rerender } = render(<Rows ids={['a', 'b']} />);
+    const { rerender } = render(<HistoryRowsBesideButton ids={['a', 'b']} />);
     await flush();
     act(() => primary('b')?.focus());
     act(() => primary('b')?.blur());
     expect(document.body).toHaveFocus();
-    rerender(<Rows ids={['a']} />);
+    rerender(<HistoryRowsBesideButton ids={['a']} />);
     await flush();
     expect(document.body).toHaveFocus();
     expect(primary('a')).toHaveAttribute('tabindex', '0');
 
-    rerender(<Rows ids={['a', 'b']} />);
+    rerender(<HistoryRowsBesideButton ids={['a', 'b']} />);
     await flush();
     act(() => primary('b')?.focus());
     act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
-    rerender(<Rows ids={['a']} />);
+    rerender(<HistoryRowsBesideButton ids={['a']} />);
     await flush();
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
@@ -434,6 +438,13 @@ describe('List', () => {
   });
 });
 
+const renderLink: UiLinkRenderer = (props) => <a {...props} data-routed="true" />;
+
+const Harness = ({ children }: { children: ReactNode }) => {
+  const [label] = useState('Files');
+  return <List aria-label={label}>{children}</List>;
+};
+
 describe('ListRow', () => {
   it('UIC-LIST-ROW-2.1 makes the primary control a link, a button or a read-only body', async () => {
     const onPress = vi.fn();
@@ -471,12 +482,12 @@ describe('ListRow', () => {
         />
       </List>,
     );
-    const row = container.querySelector('li') as HTMLElement;
+    const row = htmlElement(container.querySelector('li'));
     expect(row.querySelectorAll('a')).toHaveLength(1);
-    const link = row.querySelector('a') as HTMLElement;
+    const link = htmlElement(row.querySelector('a'));
     expect(link.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
     expect(link).toHaveTextContent('Report.pdf');
-    const trailing = row.querySelector('.ui-list-row__trailing') as HTMLElement;
+    const trailing = htmlElement(row.querySelector('.ui-list-row__trailing'));
     expect(trailing.previousElementSibling).toBe(link);
     expect(link.contains(screen.getByRole('button', { name: 'Share' }))).toBe(false);
     expectHooksMatchSpec(container, 'LIST-ROW', { slots: ['primary', 'trailing'] });
@@ -504,7 +515,6 @@ describe('ListRow', () => {
 
   it('UIC-LIST-ROW-2.3 renders links through the provider and reports presses without blocking browser modifiers', async () => {
     const pressed: string[] = [];
-    const renderLink: UiLinkRenderer = (props) => <a {...props} data-routed="true" />;
     render(
       <UiProvider renderLink={renderLink}>
         <List aria-label="Files">
@@ -545,7 +555,7 @@ describe('ListRow', () => {
     const { container, rerender } = render(
       <ListRow title="Report.pdf" meta="4 KB" icon={InfoGlyph} />,
     );
-    const label = container.querySelector('.ui-label') as HTMLElement;
+    const label = htmlElement(container.querySelector('.ui-label'));
     expect(label).toHaveAttribute('data-grow', 'true');
     expect(label.querySelector('.ui-label__label .ui-list-row-content__title')).toHaveTextContent(
       'Report.pdf',
@@ -679,10 +689,6 @@ describe('ListRow', () => {
   });
 
   it('UIC-LIST-ROW-2.8 appends the caller class and forwards id and data attributes to the row', () => {
-    const Harness = ({ children }: { children: ReactNode }) => {
-      const [label] = useState('Files');
-      return <List aria-label={label}>{children}</List>;
-    };
     const { container } = render(
       <Harness>
         <ListRow
@@ -695,7 +701,7 @@ describe('ListRow', () => {
         />
       </Harness>,
     );
-    const row = container.querySelector('li') as HTMLElement;
+    const row = htmlElement(container.querySelector('li'));
     expect(row).toHaveClass('ui-list-row', 'caller');
     expect(row).toHaveAttribute('id', 'row-1');
     expect(row).toHaveAttribute('aria-setsize', '1');

@@ -17,10 +17,7 @@ const lines = [
   { text: 'const total = nights * rate;', variant: 'highlighted' },
 ] as const;
 
-const value = lines
-  .filter((line) => line.variant !== 'removed')
-  .map((line) => line.text)
-  .join('\n');
+const value = lines.flatMap((line) => (line.variant !== 'removed' ? [line.text] : [])).join('\n');
 
 /** A block composed from parts, with changed and highlighted lines, numbered or not. */
 export function ComposedCodeBlocks() {

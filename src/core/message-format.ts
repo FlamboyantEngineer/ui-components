@@ -57,7 +57,7 @@ function findNumericArguments(format: IntlMessageFormat): ReadonlySet<string> {
   const names = new Set<string>();
   const pending: MessageElement[] = [...format.getAst()];
   for (let element = pending.pop(); element; element = pending.pop()) {
-    if (numericElementTypes.has(element.type as number) && 'value' in element)
+    if (numericElementTypes.has(element.type) && 'value' in element)
       names.add(String(element.value));
     if ('options' in element)
       for (const option of Object.values(element.options)) pending.push(...option.value);
@@ -70,9 +70,9 @@ function findNumericArguments(format: IntlMessageFormat): ReadonlySet<string> {
 function toArgument(value: MessageValue | null, locale: string): string | number {
   if (value === undefined || value === null) return '';
   if (typeof value === 'boolean') return String(value);
-  if (Array.isArray(value)) return formatList({ items: value, type: 'and' }, locale);
+  if (typeof value === 'string' || typeof value === 'number') return value;
   if (isMessageList(value)) return formatList(value, locale);
-  return value as string | number;
+  return formatList({ items: value, type: 'and' }, locale);
 }
 
 /** The locale of the built-in English text and of text formatted outside every provider. */
@@ -95,6 +95,7 @@ export function formatMessage(
   // value fails, and an own `__proto__` value is stored rather than setting the prototype.
   const format = getFormat(message, locale);
   const numeric = findNumericArguments(format);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
   const args = Object.create(null) as Record<string, string | number>;
   for (const [name, value] of Object.entries(values)) {
     // A missing count is zero, so a plural's `=0` branch reads it.
@@ -128,5 +129,5 @@ export function defineStrings<S>(args: MessageArguments<S>): StringModule<S> {
 
 /** A kebab-case value as a `select` branch name, which cannot hold `-`: `in-progress` → `inProgress`. */
 export function toSelectKey(value: string): string {
-  return value.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+  return value.replaceAll(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 }

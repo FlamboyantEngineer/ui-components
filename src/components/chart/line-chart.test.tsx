@@ -30,6 +30,13 @@ const defects: LineChartSeries[] = [
 
 const lines = () => [...document.querySelectorAll('.ui-line-chart__line')];
 
+const day = (date: number) => `2026-03-${String(date).padStart(2, '0')}`;
+
+const rows = () =>
+  within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .map((row) => row.textContent);
+
 describe('LineChart', () => {
   it('UIC-CHART-6.1 UIC-CHART-6.2 UIC-CHART-4.1 UIC-CHART-4.2 UIC-CHART-8.2 draws named points on a time axis', () => {
     render(<LineChart label="Defects" series={defects} timeZone="UTC" />);
@@ -154,7 +161,6 @@ describe('LineChart', () => {
 
   it('UIC-CHART-4.3 compares dates between series with different ranges', async () => {
     const user = userEvent.setup();
-    const day = (date: number) => `2026-03-${String(date).padStart(2, '0')}`;
     const ranges = [
       {
         id: 'weekly',
@@ -199,10 +205,6 @@ describe('LineChart', () => {
         ],
       },
     ];
-    const rows = () =>
-      within(screen.getByRole('table'))
-        .getAllByRole('row')
-        .map((row) => row.textContent);
     const expected = ['CategoryAlphaBlue', '012', '14', '10035'];
     const { rerender } = render(
       <LineChart
@@ -241,10 +243,6 @@ describe('LineChart', () => {
     const { rerender } = render(
       <LineChart aria-label="Defects" series={defects} timeZone="UTC" defaultView="table" />,
     );
-    const rows = () =>
-      within(screen.getByRole('table'))
-        .getAllByRole('row')
-        .map((row) => row.textContent);
     const shown = rows();
     rerender(
       <LineChart

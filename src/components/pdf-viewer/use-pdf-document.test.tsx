@@ -1,9 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { createFrameRealm } from '../../../test/frame-realm.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { createEngine, renderViewer } from '../../../test/pdf-fixtures.js';
 import { requireDefined } from '../../utils/require-defined.js';
+
+const address = () => new URL('/files/Report.pdf', 'https://example.test/');
 
 describe('PdfViewer document', () => {
   it('UIC-PDF-VIEWER-1.5 opens the document with the loader options', async () => {
@@ -26,7 +29,6 @@ describe('PdfViewer document', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 keeps the document open across new URL objects for the same address', async () => {
-    const address = () => new URL('/files/Report.pdf', 'https://example.test/');
     const { engine, update } = renderViewer({ source: address() });
     await screen.findAllByRole('presentation');
     expect(engine.getDocument).toHaveBeenCalledExactlyOnceWith({
@@ -41,8 +43,7 @@ describe('PdfViewer document', () => {
   });
 
   it('UIC-PDF-VIEWER-1.1 opens URLs made in a same-origin frame as the same document', async () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const view = frame.contentWindow as Window & typeof globalThis;
+    const view = createFrameRealm();
     const address = () => new view.URL('/files/Report.pdf', 'https://example.test/');
     const { engine, update } = renderViewer({ source: address() });
     await screen.findAllByRole('presentation');
@@ -56,7 +57,6 @@ describe('PdfViewer document', () => {
     expect(engine.getDocument).toHaveBeenCalledOnce();
     update({ source: new view.URL('/files/Other.pdf', 'https://example.test/') });
     await waitFor(() => expect(engine.getDocument).toHaveBeenCalledTimes(2));
-    frame.remove();
   });
 
   it('UIC-PDF-VIEWER-1.6 asks for the password, marks a wrong one and opens with the right one', async () => {
@@ -110,7 +110,7 @@ describe('PdfViewer document', () => {
     engine.getDocument.mockImplementation((params) => {
       const task = requireDefined(open)(params);
       if (!('url' in params) || params.url !== '/files/Other.pdf') return task;
-      return { ...task, promise: new Promise<never>(() => undefined) };
+      return { ...task, promise: new Promise<never>(() => {}) };
     });
     const { root, update, unmount, container } = renderViewer({}, engine);
     const pageCount = () => container.querySelectorAll('span[role="presentation"]').length;
@@ -158,7 +158,9 @@ describe('PdfViewer document', () => {
     engine.pdf.getPage = async (pageNumber: number) => {
       inFlight += 1;
       peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
       inFlight -= 1;
       return getPage(pageNumber);
     };

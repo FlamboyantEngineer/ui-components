@@ -61,7 +61,7 @@ const colorLiteral =
   /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(?:white|black|red|green|blue|gray|grey|yellow|orange|purple|pink)\b/i;
 
 const withoutComments = (css) =>
-  css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  css.replaceAll(/\/\*[\s\S]*?\*\//g, (comment) => comment.replaceAll(/[^\n]/g, ' '));
 const lineOf = (css, index) => css.slice(0, index).split('\n').length;
 
 /** Each selector of the style rules in `css`, outside at-rule preludes, with its offset. */
@@ -79,7 +79,7 @@ function* selectorsOf(css) {
         const selector = prelude.slice(from, i);
         const lead = selector.length - selector.trimStart().length;
         if (selector.trim()) {
-          yield { selector: selector.trim().replace(/\s+/g, ' '), index: start + from + lead };
+          yield { selector: selector.trim().replaceAll(/\s+/g, ' '), index: start + from + lead };
         }
         from = i + 1;
       }

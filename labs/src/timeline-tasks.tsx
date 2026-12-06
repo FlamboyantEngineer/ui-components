@@ -9,6 +9,8 @@ import {
   type TimelineView,
 } from '../../src/components/timeline/index.js';
 import type { Key } from '../../src/core/props.js';
+import { readChoice } from './chrome/index.js';
+import { requireDefined } from './require-defined.js';
 
 const gardenRows: TimelineRow[] = [
   { id: 'beds', label: 'Beds' },
@@ -23,7 +25,9 @@ const people: TimelinePerson[] = [
   { id: 'sam', name: 'Sam Ortiz' },
 ];
 
-const [ana, leo, maria] = people as [TimelinePerson, TimelinePerson, TimelinePerson];
+const ana = requireDefined(people[0]);
+const leo = requireDefined(people[1]);
+const maria = requireDefined(people[2]);
 
 const gardenItems: TimelineItem[] = [
   {
@@ -109,7 +113,7 @@ export function TaskEditingDemo() {
           aria-label="Task view"
           options={viewOptions}
           value={view}
-          onChange={(value) => setView((value as TimelineView | null) ?? 'chart')}
+          onChange={(value) => setView(readChoice(['chart', 'table'], value, 'chart'))}
           size="sm"
           sizing="content"
         />

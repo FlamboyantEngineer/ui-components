@@ -3,7 +3,7 @@ import { Attribution } from '../../src/components/attribution/attribution.js';
 import { Button } from '../../src/components/button/button.js';
 import { Card } from '../../src/components/card/card.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { samplePicture } from './people-samples.js';
 import {
   getNearMidnightNow,
@@ -106,7 +106,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          template: Object.keys(templates) as (keyof typeof templates)[],
+          template: namesOf(templates),
           person: ['name', 'avatar', 'card'],
         }}
         render={({ template, person }) => (
@@ -158,7 +158,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          time: Object.keys(times) as (keyof typeof times)[],
+          time: namesOf(times),
           template: ['default', 'edited'],
         }}
         render={({ time, template }) => (

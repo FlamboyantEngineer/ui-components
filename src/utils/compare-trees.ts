@@ -69,6 +69,7 @@ function getMovedFromId<T extends CompareTreeNode>(id: Key, comparison: Comparis
   return candidate;
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a node's children are nodes of its own tree type
 const childrenOf = <T extends CompareTreeNode>(node: T) => (node.children ?? []) as readonly T[];
 
 function indexTree<T extends CompareTreeNode>(nodes: readonly T[]) {

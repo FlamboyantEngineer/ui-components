@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { FindBar, type FindBarProps } from './find-bar.js';
@@ -35,10 +36,23 @@ function status() {
   return screen.getByRole('status');
 }
 
+function Replacing() {
+  const [count, setCount] = useState(1);
+  return (
+    <FindBar
+      defaultQuery="pear"
+      matchCount={count}
+      currentIndex={0}
+      onReplace={() => setCount(0)}
+      onReplaceAll={() => setCount(0)}
+    />
+  );
+}
+
 describe('FindBar', () => {
   it('UIC-FIND-BAR-1.1 draws a find box named by its label that reports the query', async () => {
     const user = userEvent.setup();
-    const onQueryChange = vi.fn();
+    const onQueryChange = vi.fn<(query: string) => void>();
     const inputRef = createRef<HTMLInputElement>();
     const { container } = render(
       <FindBar placeholder="Find a fruit" onQueryChange={onQueryChange} inputRef={inputRef} />,
@@ -298,18 +312,6 @@ describe('FindBar', () => {
 
   it('UIC-FIND-BAR-1.5 moves focus to the find box when a pressed button disables itself', async () => {
     const user = userEvent.setup();
-    function Replacing() {
-      const [count, setCount] = useState(1);
-      return (
-        <FindBar
-          defaultQuery="pear"
-          matchCount={count}
-          currentIndex={0}
-          onReplace={() => setCount(0)}
-          onReplaceAll={() => setCount(0)}
-        />
-      );
-    }
     render(<Replacing />);
     await user.click(screen.getByRole('button', { name: 'Replace' }));
     expect(screen.getByRole('button', { name: 'Replace' })).toBeDisabled();
@@ -385,7 +387,7 @@ describe('FindBar', () => {
     const names: string[] = [];
     await user.click(screen.getByRole('searchbox'));
     for (let step = 0; step < 9; step += 1) {
-      const focused = document.activeElement as HTMLElement;
+      const focused = htmlElement(document.activeElement);
       names.push(focused.getAttribute('aria-label') ?? focused.textContent ?? '');
       await user.tab();
     }

@@ -11,7 +11,9 @@ import type {
 export function createDeferredCompletions() {
   const pending: Array<(result: CompletionResult) => void> = [];
   const source: CompletionSource = () =>
-    new Promise<CompletionResult>((resolve) => pending.push(resolve));
+    new Promise<CompletionResult>((resolve) => {
+      pending.push(resolve);
+    });
   /** Answers every unanswered lookup with `alpha`, shown whatever was typed. */
   const answer = () =>
     act(async () => {

@@ -43,7 +43,9 @@ const taken = new Set(['ADA', 'GRACE']);
 function TooltipFields() {
   const [hasErrors, setHasErrors] = useState(false);
   const checkName = useCallback(async (value: string, signal: AbortSignal) => {
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
     signal.throwIfAborted();
     return taken.has(value.toUpperCase())
       ? [{ severity: 'error' as const, message: 'That name is taken.' }]

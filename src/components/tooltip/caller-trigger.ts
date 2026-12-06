@@ -13,6 +13,7 @@ import { PopoverContext, TooltipTriggerStateContext } from '../../primitives/ind
  */
 export function useInCallerTrigger(): boolean {
   const tooltip = useContext(TooltipTriggerStateContext);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's popover context carries the trigger name it was opened by
   const popover = useContext(PopoverContext) as { trigger?: string } | null;
   return tooltip !== null || popover?.trigger === 'PreviewTrigger';
 }

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
+// oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as glyphPaths from '../src/core/glyph-paths.js';
 
 /** The built-in glyph paths a bundle of `contents` keeps, by export name. */

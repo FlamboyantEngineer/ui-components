@@ -66,16 +66,16 @@ export function orderSamples(samples: readonly LinkedChartSample[]) {
 export function findChannelExtent(channel: LinkedChartChannel): ScaleInterval {
   function* values() {
     for (const p of channel.samples) {
-      yield p.y ?? NaN;
-      yield p.lower ?? NaN;
-      yield p.upper ?? NaN;
+      yield p.y ?? Number.NaN;
+      yield p.lower ?? Number.NaN;
+      yield p.upper ?? Number.NaN;
     }
-    for (const p of channel.reference ?? []) yield p.y ?? NaN;
+    for (const p of channel.reference ?? []) yield p.y ?? Number.NaN;
     for (const p of channel.band ?? []) {
       yield p.lower;
       yield p.upper;
     }
-    yield channel.baseline ?? NaN;
+    yield channel.baseline ?? Number.NaN;
   }
   return findAxisExtent(values(), channel.yScale ?? 'linear');
 }
@@ -127,7 +127,7 @@ export function drawTrace(samples: readonly LinkedChartSample[], x: LinearScale,
   };
   for (const sample of samples) {
     const px = x.map(sample.x);
-    const py = y.map(sample.y ?? NaN);
+    const py = y.map(sample.y ?? Number.NaN);
     if (Number.isFinite(px) && Number.isFinite(py)) run.push({ x: px, y: py, sample });
     else flush();
   }
@@ -151,8 +151,8 @@ export function drawBand(samples: readonly LinkedChartSample[], x: LinearScale, 
   };
   for (const sample of samples) {
     const px = x.map(sample.x);
-    const top = y.map(sample.upper ?? NaN);
-    const bottom = y.map(sample.lower ?? NaN);
+    const top = y.map(sample.upper ?? Number.NaN);
+    const bottom = y.map(sample.lower ?? Number.NaN);
     if (![px, top, bottom].every(Number.isFinite) || top > bottom) {
       flush();
       continue;
@@ -224,8 +224,14 @@ function findExtremes(values: readonly LinkedChartSample[]) {
     minSample: min,
     maxSample: max,
     max: max?.x,
-    peakToPeak: min?.y != null && max?.y != null ? max.y - min.y : null,
+    peakToPeak: spread(min?.y, max?.y),
   };
+}
+
+/** `high - low`, or null when either reading is missing. */
+function spread(low: number | null | undefined, high: number | null | undefined) {
+  if (low === null || low === undefined || high === null || high === undefined) return null;
+  return high - low;
 }
 
 function validBandViolation(p: LinkedChartSample) {

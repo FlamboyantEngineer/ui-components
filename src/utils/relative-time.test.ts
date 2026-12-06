@@ -17,7 +17,9 @@ const hour = 60 * minute;
 /** A local moment as a UTC ISO text, as a server would send it. */
 const at = (hours: number, minutes: number, seconds = 0) =>
   new Date(2026, 4, 23, hours, minutes, seconds).toISOString();
-const plain = (text: string | undefined) => text?.replace(/\s/g, ' ');
+const plain = (text: string | undefined) => text?.replaceAll(/\s/g, ' ');
+
+const offset = (milliseconds: number) => new Date(now.getTime() + milliseconds).toISOString();
 
 describe('describeRelativeTime', () => {
   it('UIC-RELATIVE-TIME-2.1 words instants within a day in seconds and says when the words change', () => {
@@ -49,7 +51,6 @@ describe('describeRelativeTime', () => {
   });
 
   it('UIC-RELATIVE-TIME-1.2 moves to the next unit when the rounded second count reaches it', () => {
-    const offset = (milliseconds: number) => new Date(now.getTime() + milliseconds).toISOString();
     expect(describeRelativeTime(offset(-59_700), seconds)?.relative).toBe('1 minute ago');
     expect(describeRelativeTime(offset(-(59 * minute + 40_000)), seconds)?.relative).toBe(
       '1 hour ago',
@@ -75,7 +76,6 @@ describe('describeRelativeTime', () => {
   });
 
   it('UIC-RELATIVE-TIME-1.2 reads Now for the first minute, then whole minutes, by default', () => {
-    const offset = (milliseconds: number) => new Date(now.getTime() + milliseconds).toISOString();
     expect(describeRelativeTime(at(10, 29, 50), options)).toMatchObject({
       relative: 'now',
       relation: 'present',
@@ -258,16 +258,17 @@ describe('describeRelativeTime across daylight saving time', () => {
   });
 });
 
+const read = () => [
+  formatStableTime('2026-10-31T12:00:00Z', 'en-US'),
+  formatStableTime('2026-10-31T08:00:00-04:00[America/New_York]', 'en-US'),
+  formatStableTime('2026-10-31T12:00', 'en-US'),
+  formatStableTime('2026-10-31', 'en-US', { dateStyle: 'long' }),
+  formatStableTime('2026-10-31T12:00:00Z', 'en-US', { timeStyle: 'full' }),
+  formatStableTime('soon', 'en-US'),
+];
+
 describe('formatStableTime', () => {
   it('UIC-RELATIVE-TIME-2.3 formats the same text in any time zone', () => {
-    const read = () => [
-      formatStableTime('2026-10-31T12:00:00Z', 'en-US'),
-      formatStableTime('2026-10-31T08:00:00-04:00[America/New_York]', 'en-US'),
-      formatStableTime('2026-10-31T12:00', 'en-US'),
-      formatStableTime('2026-10-31', 'en-US', { dateStyle: 'long' }),
-      formatStableTime('2026-10-31T12:00:00Z', 'en-US', { timeStyle: 'full' }),
-      formatStableTime('soon', 'en-US'),
-    ];
     const expected = [
       'Oct 31, 2026, 12:00:00 PM UTC',
       'Oct 31, 2026, 12:00:00 PM UTC',

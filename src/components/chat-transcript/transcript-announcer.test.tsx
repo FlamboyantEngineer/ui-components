@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { Activity } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getViewport,
@@ -50,7 +51,7 @@ function Conversation({ lines, virtualized }: { lines: Line[]; virtualized?: boo
           author={line.author ? { name: line.author } : undefined}
           time="2026-04-20T10:00:00"
           getNow={() => new Date('2026-04-20T10:30:00')}
-          actions={line.action ? <button>{line.action}</button> : undefined}
+          actions={line.action ? <button type="button">{line.action}</button> : undefined}
         >
           {line.text}
         </ChatMessage>
@@ -70,6 +71,14 @@ const batch: Line[] = Array.from({ length: 100 }, (_, index) => ({
   id: `n${index + 1}`,
   text: `Reply ${index + 1}`,
 }));
+
+const arrival = (index: number): Line => ({ id: `n${index}`, text: `Reply ${index}` });
+
+const shown = (lines: Line[], mode: 'visible' | 'hidden' = 'visible') => (
+  <Activity mode={mode}>
+    <Conversation lines={lines} />
+  </Activity>
+);
 
 describe('ChatTranscript announcements', () => {
   it('UIC-CHAT-TRANSCRIPT-1.6 UIC-CHAT-TRANSCRIPT-3.6 announces every received arrival once after a batch releases', () => {
@@ -152,18 +161,16 @@ describe('ChatTranscript announcements', () => {
       );
       // The transcript announced the failure; mounting the message again is no alert.
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      const finishedArticle = screen.getByText('Finished').closest('article') as HTMLElement;
+      const finishedArticle = htmlElement(screen.getByText('Finished').closest('article'));
       expect(within(finishedArticle).queryAllByText('Reply unavailable.')).toHaveLength(
         terminal === 'error' ? 1 : 0,
       );
-      expect(offsetInViewport(screen.getByText('Finished').closest('article') as HTMLElement)).toBe(
+      expect(offsetInViewport(htmlElement(screen.getByText('Finished').closest('article')))).toBe(
         0,
       );
       expect(viewport.scrollHeight).toBe(6950);
       scrollViewport(viewport, 2000);
-      expect(offsetInViewport(screen.getByText('Reply 2').closest('article') as HTMLElement)).toBe(
-        0,
-      );
+      expect(offsetInViewport(htmlElement(screen.getByText('Reply 2').closest('article')))).toBe(0);
       scrollViewport(viewport, 500);
       expect(screen.queryByText('Finished')).not.toBeInTheDocument();
       expect(viewport.scrollHeight).toBe(6950);
@@ -207,12 +214,6 @@ describe('ChatTranscript announcements', () => {
   });
 
   it('UIC-CHAT-TRANSCRIPT-3.6 keeps announcing after it was hidden with an announcement pending', () => {
-    const arrival = (index: number): Line => ({ id: `n${index}`, text: `Reply ${index}` });
-    const shown = (lines: Line[], mode: 'visible' | 'hidden' = 'visible') => (
-      <Activity mode={mode}>
-        <Conversation lines={lines} />
-      </Activity>
-    );
     const { rerender } = render(shown(history));
     const arrived = [...history, arrival(1)];
     rerender(shown(arrived));

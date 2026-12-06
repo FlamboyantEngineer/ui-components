@@ -7,10 +7,10 @@ import { closeHistory } from 'prosemirror-history';
 import type { Node, Schema } from 'prosemirror-model';
 import { EditorState, type Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { requireDefined } from '../../utils/require-defined.js';
 import {
   isRichTextEqual,
   isSameData,
-  type RichTextAttributes,
   type RichTextDocument,
   type RichTextMark,
   type RichTextNode,
@@ -19,7 +19,8 @@ import type { RichTextKit } from './rich-text-extension.js';
 
 /** The document of a new editor: the top node holding one empty default block. */
 export function createEmptyDocument(schema: Schema): RichTextDocument {
-  return (schema.topNodeType.createAndFill() as Node).toJSON() as RichTextDocument;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema's top node serializes to the document JSON shape
+  return requireDefined(schema.topNodeType.createAndFill()).toJSON() as RichTextDocument;
 }
 
 /**
@@ -58,18 +59,19 @@ export function toRichTextJson(node: Node): RichTextNode {
   let json = nodeJson.get(node);
   if (json) return json;
   if (node.childCount === 0) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a node serializes to the node JSON shape
     json = node.toJSON() as RichTextNode;
   } else {
     const content: RichTextNode[] = [];
     node.forEach((child) => content.push(toRichTextJson(child)));
-    json = {
-      type: node.type.name,
-      ...(Object.keys(node.attrs).length > 0 ? { attrs: node.attrs as RichTextAttributes } : {}),
-      content,
-      ...(node.marks.length > 0
-        ? { marks: node.marks.map((mark) => mark.toJSON() as RichTextMark) }
-        : {}),
-    };
+    const built: RichTextNode = { type: node.type.name };
+    if (Object.keys(node.attrs).length > 0) built.attrs = node.attrs;
+    built.content = content;
+    if (node.marks.length > 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark serializes to the mark JSON shape
+      built.marks = node.marks.map((mark) => mark.toJSON() as RichTextMark);
+    }
+    json = built;
   }
   nodeJson.set(node, json);
   return json;
@@ -78,7 +80,7 @@ export function toRichTextJson(node: Node): RichTextNode {
 /** Records `json` as the JSON of `node` and of each of its descendants. */
 function adoptJson(node: Node, json: RichTextNode) {
   nodeJson.set(node, json);
-  node.forEach((child, _offset, index) => adoptJson(child, json.content?.[index] as RichTextNode));
+  node.forEach((child, _offset, index) => adoptJson(child, requireDefined(json.content?.[index])));
 }
 
 /**

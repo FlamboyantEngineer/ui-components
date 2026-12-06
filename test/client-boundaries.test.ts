@@ -4,10 +4,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { basename, dirname, join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
-import { walk as walkFiles } from '../tooling/lib/script.mjs';
-
-const walk = walkFiles as (dir: string) => string[];
+import { walk } from '../tooling/lib/script.mjs';
+import { readManifest } from './manifest.js';
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const isMarked = (path: string) => read(path).startsWith("'use client';\n");
@@ -220,7 +218,7 @@ describe('client boundaries', { timeout: 60_000 }, () => {
   });
 
   it('UIC-SERVER-COMPONENTS-2.1 checks an installed Next.js consumer in CI', () => {
-    const manifest = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+    const manifest = readManifest();
     expect(manifest.scripts['check:server-components']).toBe(
       'node scripts/check-server-components.mjs',
     );

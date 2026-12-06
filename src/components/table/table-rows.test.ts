@@ -36,6 +36,8 @@ const columns: TableColumn<Fruit>[] = [
 
 const english = getTextCollator('en-US');
 
+const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
+
 describe('table row helpers', () => {
   it('UIC-TABLE-2.2 reads a column value from getValue or the property named by its id', () => {
     const row = { id: 'x', name: 'Kiwi', weight: 5, tags: ['green'] };
@@ -83,7 +85,8 @@ describe('table row helpers', () => {
     expect(sorted.size).toBe(1);
     const [first] = sorted;
     // Empty values (NaN, an invalid date, null) first, then text, then numbers by value.
-    expect(JSON.parse(first ?? '[]').slice(3)).toEqual(['-7', 'pear', -10, -5, 3]);
+    const order: unknown = JSON.parse(first ?? '[]');
+    expect(Array.isArray(order) && order.slice(3)).toEqual(['-7', 'pear', -10, -5, 3]);
     expect(compareCellValues(Number.NaN, null, english)).toBe(0);
   });
 
@@ -101,7 +104,7 @@ describe('table row helpers', () => {
       sortTableRows(words, {
         columns,
         sort: { column: 'name', direction: 'ascending' },
-        locale: locale,
+        locale,
       }).map((row) => row.id);
     expect(order('sv-SE')).toEqual(['first', 'third', 'second']);
     expect(order('en-US')).toEqual(['second', 'first', 'third']);
@@ -193,7 +196,6 @@ describe('table row helpers', () => {
   });
 
   it('UIC-TABLE-5.4 places moved rows before or after the target in a copy', () => {
-    const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
     expect(
       ids(applyTableMove(fruit, { keys: ['cherry'], targetKey: 'banana', position: 'before' })),
     ).toEqual(['cherry', 'banana', 'apple']);

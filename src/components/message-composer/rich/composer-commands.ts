@@ -23,7 +23,7 @@ import {
   type Transaction,
 } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { type PillAttributes, toPillText } from './composer-schema.js';
+import { type PillAttributes, readPillAttributes, toPillText } from './composer-schema.js';
 
 /** Whether the caret or selection is in a code block. */
 export function isInCode(state: EditorState): boolean {
@@ -56,7 +56,7 @@ export function findAdjacentPill(state: EditorState, side: -1 | 1) {
   const node = side < 0 ? selection.$from.nodeBefore : selection.$from.nodeAfter;
   if (node?.type.name !== 'pill') return null;
   const from = side < 0 ? selection.from - node.nodeSize : selection.from;
-  return { from, to: from + node.nodeSize, label: (node.attrs as PillAttributes).label };
+  return { from, to: from + node.nodeSize, label: readPillAttributes(node).label };
 }
 
 /** Replaces `from`–`to` with a pill, followed by a space unless one follows already. */
@@ -198,7 +198,7 @@ export function createComposerState(doc: Node, plugins: readonly Plugin[]): Edit
  * keeping every space and tab. Formatting from HTML is dropped, since only the plain text is read.
  */
 export function createPlainPaste(state: EditorState, text: string): Transaction {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const lines = text.replaceAll(/\r\n?/g, '\n').split('\n');
   const paragraph = state.schema.nodes.paragraph;
   if (isInCode(state) || lines.length === 1 || !paragraph) {
     return state.tr.insertText(lines.join('\n')).scrollIntoView();

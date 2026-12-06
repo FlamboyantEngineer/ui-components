@@ -148,6 +148,6 @@ export function getLinkAt(state: EditorState): string | null {
   if (!type) return null;
   const { $from, empty } = state.selection;
   const marks = empty ? $from.marks() : (state.doc.nodeAt($from.pos)?.marks ?? $from.marks());
-  const href = type.isInSet(marks)?.attrs.href;
+  const href: unknown = type.isInSet(marks)?.attrs.href;
   return typeof href === 'string' ? href : null;
 }

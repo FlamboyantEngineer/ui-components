@@ -43,6 +43,13 @@ const rowsOf = (container: HTMLElement) => [
   ...container.querySelectorAll<HTMLElement>('.ui-redline-compare__row'),
 ];
 
+const cells = (row: HTMLElement) => [
+  ...row.querySelectorAll<HTMLElement>('.ui-redline-compare__cell'),
+];
+
+const marker = (row: HTMLElement) =>
+  requireDefined(row.querySelector('.ui-redline-compare__marker'));
+
 describe('RedlineCompare', () => {
   it('UIC-REDLINE-COMPARE-2.1 draws an inline redline with inserted and deleted words', () => {
     const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);
@@ -108,9 +115,6 @@ describe('RedlineCompare', () => {
       'true',
     );
     const rows = rowsOf(container);
-    const cells = (row: HTMLElement) => [
-      ...row.querySelectorAll<HTMLElement>('.ui-redline-compare__cell'),
-    ];
     const [oldCell, newCell] = cells(requireDefined(rows[1]));
     expect(oldCell).toHaveAttribute('data-side', 'old');
     expect(oldCell).toHaveTextContent('Serves 8.');
@@ -150,7 +154,8 @@ describe('RedlineCompare', () => {
       ],
     };
     const tree = <RedlineCompare oldBlocks={[]} newBlocks={[block]} />;
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(tree);
     expect(
       host.querySelector('a a, a span[data-mark="link"], span[data-mark="link"] a'),
@@ -214,8 +219,6 @@ describe('RedlineCompare', () => {
   it('UIC-REDLINE-COMPARE-2.4 marks changes and notes kind and format changes', () => {
     const { container } = render(<RedlineCompare oldBlocks={before} newBlocks={after} />);
     const rows = rowsOf(container);
-    const marker = (row: HTMLElement) =>
-      requireDefined(row.querySelector('.ui-redline-compare__marker'));
     expect(marker(requireDefined(rows[0]))).toHaveTextContent('Unchanged: Heading 1');
     expect(marker(requireDefined(rows[0])).querySelector('.ui-glyph')).toBeNull();
     expect(marker(requireDefined(rows[1]))).toHaveTextContent('Changed: Paragraph');

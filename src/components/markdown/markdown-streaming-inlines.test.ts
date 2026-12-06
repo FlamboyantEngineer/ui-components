@@ -25,7 +25,7 @@ describe('closeStreamingInlines', () => {
     );
     expect(closeStreamingInlines('Compute 2 * 3 or 2*3')).toBe('Compute 2 * 3 or 2*3');
     expect(closeStreamingInlines('About ~5 km')).toBe('About ~5 km');
-    expect(closeStreamingInlines('Escaped \\*star')).toBe('Escaped \\*star');
+    expect(closeStreamingInlines(String.raw`Escaped \*star`)).toBe(String.raw`Escaped \*star`);
     expect(closeStreamingInlines('* item **b')).toBe('* item **b**');
   });
 

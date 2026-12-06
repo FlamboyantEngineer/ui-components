@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { NavigationMenu, type NavigationMenuProps } from './navigation-menu.js';
@@ -123,7 +124,7 @@ describe('NavigationMenu', () => {
     render(<Menu />);
     await user.hover(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(200);
     });
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
@@ -132,11 +133,11 @@ describe('NavigationMenu', () => {
     await user.hover(trigger('Guides'));
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Guides'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(250);
     });
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'true');
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(100);
     });
     expect(trigger('Guides')).toHaveAttribute('aria-expanded', 'false');
@@ -210,20 +211,20 @@ describe('NavigationMenu', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<Menu />);
     await user.hover(trigger('Fruit'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(200);
     });
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.unhover(trigger('Fruit'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(1000);
     });
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
     await user.click(trigger('Fruit'));
     expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
     await user.hover(trigger('Archive'));
-    await act(() => {
+    await act(async () => {
       vi.advanceTimersByTime(500);
     });
     expect(trigger('Archive')).toHaveAttribute('aria-expanded', 'false');
@@ -279,15 +280,18 @@ describe('NavigationMenu', () => {
 
   it('UIC-NAVIGATION-MENU-3.1 publishes the open panel size', async () => {
     const user = userEvent.setup();
-    class ReportingObserver {
+    class ReportingObserver implements ResizeObserver {
       constructor(readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
-        const entry = {
+        const content = [{ inlineSize: 316, blockSize: 116 }];
+        const entry: ResizeObserverEntry = {
           target: element,
-          contentRect: { width: 316, height: 116 },
+          contentRect: boxRect({ width: 316, height: 116 }),
+          contentBoxSize: content,
+          devicePixelContentBoxSize: content,
           borderBoxSize: [{ inlineSize: 320, blockSize: 120 }],
-        } as unknown as ResizeObserverEntry;
-        this.callback([entry], this as unknown as ResizeObserver);
+        };
+        this.callback([entry], this);
       }
       unobserve() {}
       disconnect() {}

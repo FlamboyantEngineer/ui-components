@@ -1,5 +1,5 @@
 import type { MarkSpec, NodeSpec, ParseRule } from 'prosemirror-model';
-import { defaultMarks, defaultNodes } from './default-schema.js';
+import { defaultMarks, defaultNodes, type SpecsByName } from './default-schema.js';
 import { registerEngineKit } from './engine-schema.js';
 import type { RichTextAttributes, RichTextAttributeValue } from './rich-text-document.js';
 import { createRichTextKit, type RichTextExtension } from './rich-text-extension.js';
@@ -114,11 +114,11 @@ function toEngineSpec<S extends RichTextTypeSpec>({ parseDOM, toDOM, ...rest }: 
 
 /** The default specs with the caller's changes applied, keeping each default in its place. */
 function mergeSpecs<S, T>(
-  defaults: Record<string, S>,
+  defaults: SpecsByName<S>,
   changes: Readonly<Record<string, T | null>> | undefined,
   convert: (spec: T) => S,
-): Record<string, S> {
-  const merged: Record<string, S> = { ...defaults };
+): SpecsByName<S> {
+  const merged: SpecsByName<S> = { ...defaults };
   for (const [name, spec] of Object.entries(changes ?? {})) {
     if (spec !== null) merged[name] = convert(spec);
     else if (name !== 'doc' && name !== 'text') delete merged[name];
@@ -134,6 +134,7 @@ const EDITING_PLUGIN_PRIORITY = 500;
 
 /** The default node and mark types, with the caller's changes, as the built-in `base` extension. */
 function createBaseExtension(options: RichTextSchemaOptions): RichTextExtension {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- toEngineSpec returns the engine's node spec for a node spec
   const nodes = mergeSpecs(defaultNodes, options.nodes, (spec) => toEngineSpec(spec) as NodeSpec);
   const marks = mergeSpecs(defaultMarks, options.marks, (spec) => toEngineSpec(spec) as MarkSpec);
   return {

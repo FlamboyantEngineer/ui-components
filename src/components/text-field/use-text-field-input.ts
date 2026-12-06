@@ -80,12 +80,14 @@ export function useTextFieldInput(options: TextFieldInputOptions): TextFieldInpu
     completions,
     inputRef: controlRef,
     isLocked: state.isReadOnly || state.isDisabled,
+    // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
     setValue: state.setValue,
   });
   const completion = completions ? textCompletions : null;
   const transform = useInputTransform({
     transform: transformInput,
     value: state.value,
+    // oxlint-disable-next-line typescript/unbound-method -- FieldState's members are closures from useFieldState, so they need no `this`.
     setValue: state.setValue,
   });
   const showsDisplayValue = displayValue !== undefined && !isFocused;

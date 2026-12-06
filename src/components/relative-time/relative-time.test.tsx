@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { RelativeTime } from './relative-time.js';
@@ -13,7 +14,7 @@ const getNow = () => fixedNow;
 const at = (hours: number, minutes: number) => new Date(2026, 4, 23, hours, minutes).toISOString();
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 async function advance(ms: number) {
@@ -23,6 +24,8 @@ async function advance(ms: number) {
 }
 
 const tooltip = () => document.querySelector<HTMLElement>('[role="tooltip"]');
+
+const getFixedNow = () => new Date('2026-10-31T12:05:00Z');
 
 describe('RelativeTime', () => {
   afterEach(async () => {
@@ -77,7 +80,7 @@ describe('RelativeTime', () => {
     expect(time).toHaveAttribute('tabindex', '0');
     await user.tab();
     expect(time).toHaveFocus();
-    expect(tooltip()?.textContent?.replace(/\s/g, ' ')).toBe('May 21, 2026 at 9:00 AM');
+    expect(tooltip()?.textContent?.replaceAll(/\s/g, ' ')).toBe('May 21, 2026 at 9:00 AM');
     expect(tooltip()).toHaveClass('ui-tooltip', 'ui-relative-time__tooltip');
     expect(time).toHaveAttribute('aria-describedby', tooltip()?.id);
     expectHooksMatchSpec(document.body, 'RELATIVE-TIME', { slots: ['tooltip'] });
@@ -95,7 +98,7 @@ describe('RelativeTime', () => {
     await user.pointer({ target: document.body });
     await user.hover(time);
     await advance(500);
-    expect(tooltip()?.textContent?.replace(/\s/g, ' ')).toBe('May 23, 2026, 9:00 AM');
+    expect(tooltip()?.textContent?.replaceAll(/\s/g, ' ')).toBe('May 23, 2026, 9:00 AM');
   });
 
   it('UIC-RELATIVE-TIME-3.1 adds no tooltip or tab stop when off or already absolute', () => {
@@ -242,7 +245,8 @@ describe('RelativeTime', () => {
     async ({ props, server, client, stable, live }) => {
       vi.useFakeTimers({ now: new Date(server) });
       const element = <RelativeTime {...props} showTooltip={false} />;
-      const host = document.body.appendChild(document.createElement('div'));
+      const host = document.createElement('div');
+      document.body.append(host);
       host.innerHTML = renderToString(element);
       const time = host.querySelector('time');
       expect(time).toHaveTextContent(stable);
@@ -270,9 +274,9 @@ describe('RelativeTime', () => {
 
   it('UIC-RELATIVE-TIME-2.3 hydrates with an injected clock, then reads it and adds the tooltip', async () => {
     vi.useFakeTimers({ now: new Date('2026-10-31T12:00:00Z') });
-    const getFixedNow = () => new Date('2026-10-31T12:05:00Z');
     const element = <RelativeTime value="2026-10-31T12:00:00Z" getNow={getFixedNow} />;
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     host.innerHTML = renderToString(element);
     expect(host.querySelector('time')).not.toHaveAttribute('tabindex');
     const recoverable: unknown[] = [];

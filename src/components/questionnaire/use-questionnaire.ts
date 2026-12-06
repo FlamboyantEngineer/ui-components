@@ -151,6 +151,9 @@ function useSnapshot(given: QuestionnaireAnswers | undefined) {
   return { formRef, snapshot, refresh, noteChange };
 }
 
+const unansweredRequired = (read: Snapshot, names: readonly string[]) =>
+  names.filter((name) => read.required.has(name) && !read.answered.has(name));
+
 /**
  * The questionnaire's state: the shown question while stepping through `items`, which questions
  * are answered, required, skipped or invalid, and the steps that move between them. Next and Submit
@@ -183,11 +186,9 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     setCurrent(key);
   };
   const mark = (names: readonly string[]) => setMarked((shown) => new Set([...shown, ...names]));
-  const missing = (read: Snapshot, names: readonly string[]) =>
-    names.filter((name) => read.required.has(name) && !read.answered.has(name));
   const goNext = () => {
     if (currentKey === null) return;
-    const unanswered = missing(refresh(), [currentKey]);
+    const unanswered = unansweredRequired(refresh(), [currentKey]);
     if (unanswered.length > 0) {
       mark(unanswered);
       focusItem(formRef.current, currentKey);
@@ -197,7 +198,7 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     event.preventDefault();
     if (items && position < count - 1) return goNext();
     const read = refresh();
-    const unanswered = missing(read, [...read.required]);
+    const unanswered = unansweredRequired(read, [...read.required]);
     const first = readItems(formRef.current).find((item) => unanswered.includes(item.name));
     if (!first) return options.onSubmit?.(readAnswers(formRef.current, options.answers));
     mark(unanswered);

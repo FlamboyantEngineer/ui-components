@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { InlineTextDiff } from './inline-text-diff.js';
 import {
@@ -108,12 +109,16 @@ describe('word changes', () => {
   });
 });
 
+/** Matches the whole text content, not a part of it. */
+const exactly = (text: string) =>
+  new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
+
 describe('InlineTextDiff', () => {
   it('UIC-TEXT-DIFF-5.1 renders removed and added runs as del and ins in reading order', () => {
     const { container } = render(
       <InlineTextDiff segments={createInlineTextDiffExcerpt('The red apple', 'The green apple')} />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveClass('ui-inline-text-diff');
     expect(root.innerHTML).toBe(
@@ -158,9 +163,6 @@ describe('InlineTextDiff', () => {
     expect(root).toHaveAttribute('data-testid', 'probe');
     expectHooksMatchSpec(container, 'TEXT-DIFF', { slots: ['ui-inline-text-diff__added'] });
   });
-
-  /** Matches the whole text content, not a part of it. */
-  const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 
   it('UIC-TEXT-DIFF-5.4 shows the final text without marks, from the segments or finalText', () => {
     const cases: Array<[string, string]> = [

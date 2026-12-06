@@ -6,7 +6,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { beforeAll } from 'vitest';
 import {
   type RichTextDocument,
@@ -18,6 +18,12 @@ function emptyRect(): DOMRect {
   return new DOMRect(0, 0, 0, 0);
 }
 
+/** Gives `target` the method `name` when jsdom leaves it out, as a writable property. */
+function fillIn<T extends object, K extends keyof T & string>(target: T, name: K, value: T[K]) {
+  if (Reflect.has(target, name)) return;
+  Object.defineProperty(target, name, { value, writable: true, configurable: true });
+}
+
 /**
  * Fills in the layout and input APIs the editor engine calls and jsdom does not implement: input
  * events' target ranges, hit testing and range geometry (every rect is empty).
@@ -26,11 +32,11 @@ export function installEditorDom(): void {
   beforeAll(() => {
     const input = InputEvent.prototype as InputEvent & { getTargetRanges?: () => StaticRange[] };
     input.getTargetRanges ??= () => [];
-    document.elementFromPoint ??= () => document.body;
-    Document.prototype.elementFromPoint ??= () => document.body;
-    Range.prototype.getClientRects ??= () =>
-      Object.assign([emptyRect()], { item: () => emptyRect() }) as unknown as DOMRectList;
-    Range.prototype.getBoundingClientRect ??= emptyRect;
+    fillIn(Document.prototype, 'elementFromPoint', () => document.body);
+    fillIn(Range.prototype, 'getClientRects', () =>
+      Object.assign([emptyRect()], { item: () => emptyRect() }),
+    );
+    fillIn(Range.prototype, 'getBoundingClientRect', emptyRect);
   });
 }
 
@@ -88,7 +94,7 @@ export function renderEditor(props: Partial<RichTextEditorProps> = {}) {
 }
 
 /** The editor's view, as `ViewProbe` (rendered among the editor's children) last saw it. */
-export const editorView: { current: EditorView | null } = { current: null };
+export const editorView = createRef<EditorView>();
 
 /** Records the editor's view in `editorView`, so a test can set the selection. */
 export function ViewProbe() {

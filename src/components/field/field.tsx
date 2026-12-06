@@ -266,8 +266,17 @@ export function Field<T>({
   const ids = useFieldIds(id);
   const [slots] = useState<FieldSlots>(() => createSlotRegistry());
   const behaviour = useFieldBehaviour(state, slots, {
-    ...{ label, menu, menuIcons, onMenuAction },
-    ...{ commitOnBlur, autoFocus, messageDisplay, ref, controlRef, onLeave, form },
+    label,
+    menu,
+    menuIcons,
+    onMenuAction,
+    commitOnBlur,
+    autoFocus,
+    messageDisplay,
+    ref,
+    controlRef,
+    onLeave,
+    form,
     hasHelp: !isEmptyNode(help),
   });
   const controlSlot = useRef<HTMLDivElement>(null);
@@ -284,6 +293,8 @@ export function Field<T>({
   ) : null;
   const layout = { labelLayout, size, density, changeLayout, messageDisplay };
   const data = toFieldData({ ...layout, showRestoreButton }, state, behaviour.isFocused);
+  const tooltip =
+    messageDisplay === 'tooltip' ? { isOpen: behaviour.isTooltipOpen, anchor: controlSlot } : null;
   return (
     <div {...hooks.root({ className, props: rest, data })} {...behaviour.rootProps} id={id}>
       {labelLayout === 'control-label' ? null : labelElement}
@@ -297,17 +308,7 @@ export function Field<T>({
         props={{ label, size, help, showHelpButton, showRestoreButton }}
         {...{ ids, state, slots, behaviour, controlSlot }}
       />
-      <FieldNotes
-        {...{ ids, state }}
-        decoration={decoration}
-        description={description}
-        renderMessage={renderMessage}
-        tooltip={
-          messageDisplay === 'tooltip'
-            ? { isOpen: behaviour.isTooltipOpen, anchor: controlSlot }
-            : null
-        }
-      />
+      <FieldNotes {...{ ids, state, decoration, description, renderMessage, tooltip }} />
       {behaviour.menu}
     </div>
   );
@@ -338,6 +339,7 @@ export { FieldMessage, toInnerControlSize } from './field-parts.js';
 export { PickerOptionRow, usePickerEmptyContent, usePickerPopoverStyle } from './field-picker.js';
 export type { PickerItem, PickerOption, PickerSection } from './field-picker-items.js';
 export { flattenPickerItems, isPickerSection, pickerListLayout } from './field-picker-items.js';
+export { usePickerVirtualized } from './field-picker-virtualized.js';
 export type { FieldPreviousValueProps } from './field-previous-value.js';
 export { FieldPreviousValue } from './field-previous-value.js';
 export type { FieldRestoreButtonProps } from './field-restore-button.js';

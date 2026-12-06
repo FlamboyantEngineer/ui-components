@@ -24,7 +24,9 @@ test.describe('File Upload lab read-only files, first-file policy and owner comm
   test('UIC-FILE-UPLOAD-2.6 keeps the first of several dropped files', async ({ page, lab }) => {
     await lab.open('file-upload');
     await page.evaluate(() => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
       DataTransferItem.prototype.webkitGetAsEntry = function entry() {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a fake entry with only the fields the upload reads (isFile, isDirectory, name, file, createReader)
         return { isFile: this.kind === 'file', isDirectory: false } as FileSystemEntry;
       };
     });

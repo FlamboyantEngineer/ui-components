@@ -18,7 +18,7 @@ function contentOf(line: string): string {
 }
 
 /** The fence still open after the lines, and where the last run of lines after a blank line starts. */
-function scanLines(lines: readonly string[]): { fence: string | null; lastBlock: number } {
+function scanLines(lines: readonly string[]) {
   let fence: string | null = null;
   let lastBlock = 0;
   lines.forEach((line, index) => {
@@ -58,10 +58,11 @@ function isPendingLine(line: string): boolean {
   );
 }
 
+const isTableRow = (line: string | undefined) => line?.trimStart().startsWith('|') ?? false;
+
 /** Drops a last table row that has no divider row under it yet. */
 function holdBackTableHeader(lines: string[]): string[] {
-  const isRow = (line: string | undefined) => line?.trimStart().startsWith('|') ?? false;
-  return isRow(lines.at(-1)) && !isRow(lines.at(-2)) ? lines.slice(0, -1) : lines;
+  return isTableRow(lines.at(-1)) && !isTableRow(lines.at(-2)) ? lines.slice(0, -1) : lines;
 }
 
 /** Closes the inline syntax of the last paragraph, list item or heading of the last block. */

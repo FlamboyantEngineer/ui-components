@@ -40,7 +40,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (server && server.exitCode === null && server.signalCode === null) {
-    const stopped = new Promise<void>((resolve) => server.once('exit', () => resolve()));
+    const stopped = new Promise<void>((resolve) => {
+      server.once('exit', () => resolve());
+    });
     server.kill();
     await stopped;
   }
@@ -106,7 +108,9 @@ describe('static lab server', () => {
       });
       expect(url).not.toBe('http://127.0.0.1:4173/');
     } finally {
-      const stopped = new Promise<void>((resolve) => other.once('exit', () => resolve()));
+      const stopped = new Promise<void>((resolve) => {
+        other.once('exit', () => resolve());
+      });
       other.kill();
       await stopped;
     }
@@ -160,7 +164,9 @@ describe('static lab server', () => {
     try {
       let stderr = '';
       other.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
-      const code = await new Promise<number | null>((resolve) => other.once('exit', resolve));
+      const code = await new Promise<number | null>((resolve) => {
+        other.once('exit', resolve);
+      });
       expect(code).toBe(1);
       expect(stderr).toContain(`Port ${port} on 127.0.0.1 is in use`);
     } finally {
@@ -172,7 +178,9 @@ describe('static lab server', () => {
 /** Takes a free port on the lab host and holds it, as another process would. */
 async function holdPort(): Promise<{ blocker: Server; port: number }> {
   const blocker = createServer();
-  await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => {
+    blocker.listen(0, '127.0.0.1', resolve);
+  });
   const address = blocker.address();
   if (address === null || typeof address === 'string') throw new Error('No port held');
   return { blocker, port: address.port };
@@ -191,7 +199,9 @@ function readUntil(child: ChildProcess, pattern: RegExp): Promise<string> {
 
 async function stop(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return;
-  const stopped = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+  const stopped = new Promise<void>((resolve) => {
+    child.once('exit', () => resolve());
+  });
   child.kill();
   await stopped;
 }

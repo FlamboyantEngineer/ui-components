@@ -5,27 +5,30 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { joinFilterConditionText, useFilterConditionText } from './filter-format.js';
 import type { FilterCondition, FilterField } from './filter-model.js';
 
-const fields: Record<string, FilterField> = {
-  title: { id: 'title', label: 'Title', type: 'text' },
-  pages: { id: 'pages', label: 'Pages', type: 'number' },
-  published: { id: 'published', label: 'Published', type: 'date' },
-  genre: {
-    id: 'genre',
-    label: 'Genre',
-    type: 'choice',
-    options: [
-      { value: 'history', label: 'History' },
-      { value: 'travel', label: 'Travel' },
-    ],
-  },
-  available: { id: 'available', label: 'Available', type: 'boolean' },
-};
+const fields = new Map<string, FilterField>([
+  ['title', { id: 'title', label: 'Title', type: 'text' }],
+  ['pages', { id: 'pages', label: 'Pages', type: 'number' }],
+  ['published', { id: 'published', label: 'Published', type: 'date' }],
+  [
+    'genre',
+    {
+      id: 'genre',
+      label: 'Genre',
+      type: 'choice',
+      options: [
+        { value: 'history', label: 'History' },
+        { value: 'travel', label: 'Travel' },
+      ],
+    },
+  ],
+  ['available', { id: 'available', label: 'Available', type: 'boolean' }],
+]);
 
 function Text({ condition }: { condition: FilterCondition }) {
   const read = useFilterConditionText();
   return (
     <output>
-      {joinFilterConditionText(read(condition, requireDefined(fields[condition.field])))}
+      {joinFilterConditionText(read(condition, requireDefined(fields.get(condition.field))))}
     </output>
   );
 }

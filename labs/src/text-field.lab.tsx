@@ -172,8 +172,8 @@ function HostRevealed() {
   );
 }
 
-const toHexDigits = (text: string) => text.replace(/[^0-9a-f]/gi, '').toUpperCase();
-const toIdentifier = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+const toHexDigits = (text: string) => text.replaceAll(/[^0-9a-f]/gi, '').toUpperCase();
+const toIdentifier = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, '_');
 
 /** Typed and pasted text is filtered or rewritten before it becomes the value. */
 function TransformedInput() {

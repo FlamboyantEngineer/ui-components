@@ -7,7 +7,7 @@ This repository is a standalone React component library. Read [README.md](README
 Before every commit, run the checks that cover your change, not the full suites. All of them must pass:
 
 ```sh
-npm run lint && npm run format:check && npm run typecheck
+npm run lint && npm run lint:oxlint && npm run format:check && npm run typecheck
 npm run check:references && npm run check:specs && npm run check:labs && npm run check:structure
 npm run check:exports   # `--fix` drops exports only their own file uses
 npm run check:client-boundaries   # `--fix` adds the 'use client' directives
@@ -30,6 +30,18 @@ npm run test:changed   # unit tests related to your changes since origin/dev
 - Do not run `npm test`, `npm run check` or `npm run test:labs` routinely. CI runs the full suites on every pull request. Run them locally only for a release pull request (`dev` to `main`), when a change reaches across most of the library and the targeted runs cannot show it is safe, or when asked.
 
 `npm run lint` runs type-aware rules and gives ESLint a 6 GB heap; give it a few minutes. Run `npm run format` to fix formatting. Never weaken a lint rule, the denylist or a check to get green.
+
+## Anti-slop findings
+
+`npm run lint:oxlint` runs Oxlint (the Cloudflare preset plus two vendored anti-slop rules, `tooling/oxlint.mjs`) beside ESLint. Findings that existed when it was adopted are held in `oxlint-baseline.json`; a new one fails. Fix it instead of holding it:
+
+- **Narrow an external value before using it.** Read untrusted input (`JSON.parse`, storage, messages, events) into a typed value at the boundary, with a type guard or parser, instead of widening a value to `unknown` and asserting it back (`value as unknown as T`), passing `unknown` parameters inward, or asserting an unchecked type. An assertion that is genuinely safe states why: `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- <invariant>`.
+- **Exercise the real implementation.** Replace a dependency through a real seam (a prop, the provider adapters, an injected function, a fake that keeps the contract) rather than `vi.mock`, which `anti-slop/no-module-mocking` rejects.
+- **Assert the user-visible result or the documented model state.** A test needs an assertion (`expect`, or an `expect…`/`assert…` helper that asserts); a test that only waits for something to happen asserts what happened. Never commit `.only`.
+
+After fixing a held finding, run `npm run lint:oxlint -- --prune`. `--update` re-baselines everything and is only for adopting a rule; review reads that diff.
+
+Review still judges what lint cannot: a production branch that returns a canned result only under test (a check of the environment, a test flag, a hard-coded fixture) deserves review, while a clock or another service supplied through a host adapter or prop is a legitimate test seam. Mutation testing (`npm run test:mutation`, StrykerJS, `stryker.config.mjs`) measures whether the tests of the pilot module notice small changes to it; the `Mutation freshness` check requires a passing run on each target branch at least once every seven days (specs/TOOLING.md, UIC-TOOLING-2.6). A surviving mutant names a behaviour no test asserts: add the assertion, do not lower the floor.
 
 ## Rules
 

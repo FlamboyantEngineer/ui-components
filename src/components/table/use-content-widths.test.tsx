@@ -18,9 +18,7 @@ function Measurement({ value }: { value: string }) {
           </tr>
         </tbody>
       </table>
-      <output role="status" aria-label="Content measurements">
-        {JSON.stringify(widths)}
-      </output>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
     </div>
   );
 }
@@ -56,15 +54,18 @@ function WideMeasurement({ focused }: { focused: boolean }) {
           </tr>
         </tbody>
       </table>
-      <output role="status" aria-label="Content measurements">
-        {JSON.stringify(widths)}
-      </output>
+      <output aria-label="Content measurements">{JSON.stringify(widths)}</output>
     </div>
   );
 }
 
 const nextFrame = () =>
-  act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  act(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => resolve());
+      }),
+  );
 
 describe('content column measurements', () => {
   it('UIC-TABLE-4.5 measures committed headers and updates after cell text changes without retaining clones', async () => {

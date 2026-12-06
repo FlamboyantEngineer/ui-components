@@ -36,6 +36,7 @@ export interface OverflowItemsOptions<T> {
    * An item's identity, for a caller that builds its items afresh on each render. An item that keeps
    * its key keeps its place in the measurement; give a new key to an item whose size changes.
    */
+  // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
   getKey?: ((item: T) => unknown) | undefined;
   /** Which end hidden items leave from. Defaults to `end`. */
   collapseFrom?: OverflowCollapseFrom | undefined;
@@ -93,11 +94,13 @@ const noItems: readonly never[] = Object.freeze([]);
 function isSameList<T>(
   left: readonly T[] | null,
   right: readonly T[],
+  // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
   getKey: ((item: T) => unknown) | undefined,
 ): boolean {
   if (left === right) return true;
   if (!left || left.length !== right.length) return false;
   return left.every((item, index) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both lists have the same length, checked above
     const other = right[index] as T;
     return getKey ? Object.is(getKey(item), getKey(other)) : Object.is(item, other);
   });
@@ -108,6 +111,7 @@ function isStaleState<T>(
   state: OverflowState<T>,
   current: Omit<OverflowState<T>, 'order' | 'visibleCount'> & {
     items: readonly T[];
+    // oxlint-disable-next-line quality/no-unknown-returns -- a key of any type, compared only by identity
     getKey: ((item: T) => unknown) | undefined;
     orderKey: string;
   },
@@ -148,8 +152,10 @@ function splitItems<T>(
   const kept = new Set(order.slice(0, visibleCount));
   const visibleIndices = indices.filter((index) => kept.has(index));
   return {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
     visibleItems: visibleIndices.map((index) => items[index] as T),
-    hiddenItems: indices.filter((index) => !kept.has(index)).map((index) => items[index] as T),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- indices are positions in items
+    hiddenItems: indices.flatMap((index) => (!kept.has(index) ? [items[index] as T] : [])),
     visibleIndices,
   };
 }

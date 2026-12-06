@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { TimeZoneField } from './time-zone-field.js';
-import { describeZones, sortZones } from './time-zones.js';
+import { describeZones, isTimeZone, readOffset, sortZones } from './time-zones.js';
 
 const zones = ['Asia/Kathmandu', 'America/New_York', 'UTC', 'Asia/Kolkata', 'Australia/Lord_Howe'];
 const july = new Date('2026-07-01T12:00:00Z');
@@ -84,7 +84,7 @@ describe('TimeZoneField', () => {
       <TimeZoneField
         label="Zone"
         zones={zones}
-        referenceDate={new Date(NaN)}
+        referenceDate={new Date(Number.NaN)}
         value="Asia/Kolkata"
       />,
     );
@@ -121,22 +121,100 @@ describe('TimeZoneField', () => {
       <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="UTC" />,
     );
     await user.click(trigger());
-    const formats = vi.spyOn(Intl, 'DateTimeFormat');
-    // Formats that describe a zone; checking that a value is a zone makes a plain one.
-    const described = () =>
-      formats.mock.calls.filter(([, options]) => options?.timeZoneName !== undefined).length;
+    // Each described zone formats its name and its offset once.
+    const formatted = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
     try {
       rerender(
         <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="Asia/Kolkata" />,
       );
-      expect(described()).toBe(0);
+      expect(formatted).not.toHaveBeenCalled();
       // A chosen zone outside the list is described alone.
       rerender(
         <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="Europe/Paris" />,
       );
-      expect(described()).toBe(3);
+      expect(formatted).toHaveBeenCalledTimes(2);
+    } finally {
+      formatted.mockRestore();
+    }
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 UIC-TIME-ZONE-FIELD-1.3 makes no date format while it stays closed', () => {
+    const formats = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      const { rerender } = render(
+        <TimeZoneField label="Zone" referenceDate={july} value="Asia/Kolkata" />,
+      );
+      rerender(<TimeZoneField label="Zone" referenceDate={july} value="Asia/Kathmandu" />);
+      rerender(<TimeZoneField label="Zone" referenceDate={july} value="Asia/Kathmandu" />);
+      expect(trigger()).toHaveTextContent('Asia/Kathmandu');
+      expect(formats).not.toHaveBeenCalled();
     } finally {
       formats.mockRestore();
+    }
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 builds the list when the pointer or focus reaches the trigger', async () => {
+    const user = userEvent.setup();
+    const formatted = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+    try {
+      render(
+        <>
+          <TimeZoneField label="Zone" zones={zones} referenceDate={july} value="UTC" />
+          <TimeZoneField label="Other zone" zones={zones} referenceDate={january} value="UTC" />
+        </>,
+      );
+      expect(formatted).not.toHaveBeenCalled();
+      await user.hover(trigger());
+      // Each of the five zones formats its name and offset; the list stays closed.
+      await waitFor(() => expect(formatted).toHaveBeenCalledTimes(10));
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('button', { name: /Other zone$/ })).toHaveFocus();
+      await waitFor(() => expect(formatted).toHaveBeenCalledTimes(20));
+    } finally {
+      formatted.mockRestore();
+    }
+  });
+});
+
+describe('time zone checks', () => {
+  it('UIC-TIME-ZONE-FIELD-1.3 tries an identifier outside the platform list once', () => {
+    const formats = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      expect(isTimeZone('Asia/Kolkata')).toBe(true);
+      expect(formats).not.toHaveBeenCalled();
+      expect(isTimeZone('Mars/Olympus')).toBe(false);
+      expect(isTimeZone('Mars/Olympus')).toBe(false);
+      expect(isTimeZone('US/Mountain')).toBe(true);
+      expect(isTimeZone('US/Mountain')).toBe(true);
+      expect(formats).toHaveBeenCalledTimes(2);
+    } finally {
+      formats.mockRestore();
+    }
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 reads offset signs as plus, hyphen or minus sign only', () => {
+    expect(readOffset('GMT+05:30')).toBe(330);
+    expect(readOffset('GMT-04:00')).toBe(-240);
+    expect(readOffset('UTC\u221203:30')).toBe(-210);
+    expect(readOffset('GMT')).toBe(0);
+    // A comma lies between the two signs; it is no sign.
+    expect(readOffset('GMT,05:00')).toBe(0);
+    // Digits of another numbering system are not read here.
+    expect(readOffset('GMT+\u0660\u0665:\u0663\u0660')).toBeNull();
+  });
+
+  it('UIC-TIME-ZONE-FIELD-1.2 reads offsets in locales that write minus signs or other digits', () => {
+    for (const locale of ['fr', 'ar-EG', 'fa', 'bn']) {
+      const entries = sortZones(describeZones(zones, locale, january));
+      expect(entries.map(({ id, offset }) => [id, offset])).toEqual([
+        ['America/New_York', -300],
+        ['UTC', 0],
+        ['Asia/Kolkata', 330],
+        ['Asia/Kathmandu', 345],
+        ['Australia/Lord_Howe', 660],
+      ]);
     }
   });
 });

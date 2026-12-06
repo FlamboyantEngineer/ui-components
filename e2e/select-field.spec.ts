@@ -33,6 +33,7 @@ async function width(locator: Locator): Promise<number> {
   return rect.width;
 }
 
+const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
 test.describe('Select Field lab', () => {
   test('UIC-SELECT-FIELD-1.2 UIC-SELECT-FIELD-1.3 accepts a remote empty-text ID as a required choice', async ({
     page,
@@ -165,13 +166,11 @@ test.describe('Select Field lab', () => {
     await demo.getByRole('button', { name: 'Retain original memberships' }).click();
     await expect(preview).toHaveText(original);
   });
-
   test('UIC-SELECT-FIELD-2.3 UIC-FIELD-1.13 places the saved value inline or stacked without overlap', async ({
     page,
     lab,
   }) => {
     await lab.open('select-field');
-    const box = async (locator: Locator) => requireDefined(await locator.boundingBox());
     const changeCell = (edit: string, change: string) =>
       page.locator(`${familySelector('list')} ${cellSelector(`edit=${edit} change=${change}`)}`);
     for (const edit of ['changed', 'emptied', 'long']) {
@@ -307,28 +306,39 @@ test.describe('Select Field lab', () => {
     expect(await width(short)).toBe(shortWidth);
   });
 
-  test('UIC-SELECT-FIELD-2.2 measures again when the chosen value is drawn in its own font', async ({
-    page,
-    lab,
-  }) => {
-    await lab.open('select-field');
-    const demo = page.locator('[data-lab-demo="styled-value"]');
-    const select = demo.locator('.ui-select-field__select');
-    const label = demo.locator('.ui-select-field__value-label');
-    await demo.scrollIntoViewIfNeeded();
-    await expect(select).toHaveCSS('--ui-select-field-label-width', /\d+px/);
-    const before = await select.evaluate((element) =>
-      element.style.getPropertyValue('--ui-select-field-label-width'),
-    );
-    await demo.getByRole('button', { name: /Paragraph style$/ }).click();
-    await page.getByRole('option', { name: 'Heading' }).click();
-    await expect(label).toHaveText('Heading');
-    await expect(select).not.toHaveCSS('--ui-select-field-label-width', before);
-    // The bold, larger name fits whole: its box is as wide as its text.
-    await expect
-      .poll(() => label.evaluate((element) => element.scrollWidth - element.clientWidth))
-      .toBeLessThanOrEqual(0);
-  });
+  for (const stylesheet of ['reference', 'shadcn']) {
+    test(`UIC-SELECT-FIELD-2.2 measures again when the chosen value is drawn in its own font (${stylesheet})`, async ({
+      page,
+      lab,
+    }) => {
+      await lab.open('select-field', { stylesheet });
+      const demo = page.locator('[data-lab-demo="styled-value"]');
+      const select = demo.locator('.ui-select-field__select');
+      const label = demo.locator('.ui-select-field__value-label');
+      await demo.scrollIntoViewIfNeeded();
+      await expect(select).toHaveCSS('--ui-select-field-label-width', /\d+px/);
+      // The value has the room of the widest name, in each stylesheet's padding.
+      const room = () =>
+        select.evaluate(
+          (element) =>
+            (element.querySelector('.ui-select-field__value')?.getBoundingClientRect().width ?? 0) -
+            Number.parseFloat(element.style.getPropertyValue('--ui-select-field-label-width')),
+        );
+      const overflow = () => label.evaluate((element) => element.scrollWidth - element.clientWidth);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await room()).toBeGreaterThanOrEqual(0);
+      const before = await select.evaluate((element) =>
+        element.style.getPropertyValue('--ui-select-field-label-width'),
+      );
+      await demo.getByRole('button', { name: /Paragraph style$/ }).click();
+      await page.getByRole('option', { name: 'Heading' }).click();
+      await expect(label).toHaveText('Heading');
+      await expect(select).not.toHaveCSS('--ui-select-field-label-width', before);
+      // The bold, larger name fits whole: its box is as wide as its text.
+      await expect.poll(overflow).toBeLessThanOrEqual(0);
+      expect(await room()).toBeGreaterThanOrEqual(0);
+    });
+  }
 
   test('UIC-SELECT-FIELD-3.1 UIC-SELECT-FIELD-3.2 UIC-SELECT-FIELD-3.3 picks from the keyboard below the trigger', async ({
     page,
@@ -368,9 +378,9 @@ test.describe('Select Field lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     await trigger.click();
     const text = 'A considerably longer option label than the column';
@@ -547,7 +557,9 @@ test.describe('Select Field lab', () => {
     // Ten frames: each pass of the loop this guards against widened the popover again.
     await page.evaluate(async () => {
       for (let frame = 0; frame < 10; frame += 1) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
       }
     });
     expect((await popover.boundingBox())?.width).toBe(width);

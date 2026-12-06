@@ -85,15 +85,16 @@ export function renderLinkElement(
   props: JSX.IntrinsicElements['a'] | JSX.IntrinsicElements['span'],
 ): ReactElement {
   if ('href' in props && typeof props.href === 'string' && props['aria-disabled'] === undefined) {
-    return <UiLink {...(props as JSX.IntrinsicElements['a'])} href={props.href} />;
+    return <UiLink {...props} href={props.href} />;
   }
   const {
     href: _href,
     target: _target,
     rel: _rel,
     ...spanProps
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a link without href renders a span from the anchor props it was given
   } = props as JSX.IntrinsicElements['a'];
-  return <span {...(spanProps as JSX.IntrinsicElements['span'])} />;
+  return <span {...spanProps} />;
 }
 
 /**
@@ -138,7 +139,9 @@ export function Link({
     <AriaLink
       {...rest}
       // The building block types its ref as the anchor, though it hands it the span it draws too.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the ref accepts each element the root may render, and this branch renders this one.
       ref={ref as Ref<HTMLAnchorElement> | undefined}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- routerOptions passes through untouched to the host's router, whose option type the host declares to React Aria.
       routerOptions={routerOptions as never}
       {...hooks.root({
         className,
@@ -151,6 +154,7 @@ export function Link({
       // `title`, so the title joins the props here.
       render={(props: LinkElementProps, state) =>
         render(
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element props keep the link's own shape once the description joins them
           withOwnDescription(
             title === undefined ? props : { ...props, title },
             rest['aria-describedby'],

@@ -27,9 +27,9 @@ describe('comment mention tokens', () => {
   });
 
   it('UIC-COMMENT-COMPOSER-2.3 escapes brackets and backslashes so any name and id round-trip', () => {
-    const person = { id: 'a)b\\c', name: 'Jo [the] \\ one' };
+    const person = { id: String.raw`a)b\c`, name: String.raw`Jo [the] \ one` };
     const token = serializeMention(person);
-    expect(token).toBe('@[Jo [the\\] \\\\ one](a\\)b\\\\c)');
+    expect(token).toBe(String.raw`@[Jo [the\] \\ one](a\)b\\c)`);
     expect(parseMentions(`x${token}y`)).toEqual([
       { kind: 'text', text: 'x' },
       { kind: 'mention', text: token, ...person, mentionKind: 'person' },

@@ -41,7 +41,7 @@ interface PageRender {
   /** The bitmap's drawing failed, until the page draws again. */
   failure: Error | null;
   /** Draws the page again. */
-  retry(): void;
+  retry: () => void;
 }
 
 interface PageDrawing<V extends PdfViewport, C extends PdfTextContent> extends PageBitmap<V, C> {
@@ -80,6 +80,7 @@ function buildTextLayer<V extends PdfViewport, C extends PdfTextContent>(
   };
 }
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- this is the boundary reader: it checks an unchecked value and returns a typed one.
 function isLink(annotation: unknown): boolean {
   return (
     typeof annotation === 'object' &&

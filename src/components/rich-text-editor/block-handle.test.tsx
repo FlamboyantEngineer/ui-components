@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   getContent,
@@ -50,6 +51,22 @@ function handle() {
   return document.querySelector('.ui-block-handle');
 }
 
+// Each paragraph 20px tall with a 10px gap, from the viewport's top.
+const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
+
+const notesEditor = (isReadOnly: boolean) => (
+  <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
+    <ViewProbe />
+    <BlockHandle />
+  </RichTextEditor>
+);
+
+const bodyEditor = (controls?: { grip: boolean; menu: boolean }) => (
+  <RichTextEditor label="Body" defaultValue={blocks}>
+    {controls ? <BlockHandle {...controls} /> : null}
+  </RichTextEditor>
+);
+
 describe('BlockHandle', () => {
   it('UIC-RICH-TEXT-EDITOR-9.1 UIC-RICH-TEXT-EDITOR-11.2 sits beside the block holding the selection while the document has focus', () => {
     const { container } = renderHandle();
@@ -60,7 +77,7 @@ describe('BlockHandle', () => {
     expect(root).toHaveAttribute('data-testid', 'handle');
     expect(root).toHaveStyle({ position: 'absolute', top: '0px' });
     expect(container.querySelector('.ui-rich-text-editor__surface')).toContainElement(
-      root as HTMLElement,
+      htmlElement(root),
     );
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR', {
       slots: ['ui-block-handle__grip', 'ui-block-handle__menu'],
@@ -71,8 +88,6 @@ describe('BlockHandle', () => {
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.1 picks the block level with the pointer in the gutter, across gaps and scrolling', async () => {
-    // Each paragraph 20px tall with a 10px gap, from the viewport's top.
-    const rect = (top: number, height: number) => new DOMRect(0, top, 100, height);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -81,7 +96,7 @@ describe('BlockHandle', () => {
       return this.tagName === 'P' && index >= 0 ? rect(index * 30 - scroll, 20) : rect(0, 0);
     });
     const { user } = renderHandle();
-    const gutter = surface() as HTMLElement;
+    const gutter = htmlElement(surface());
     const topAt = async (clientY: number) => {
       await user.pointer({ target: gutter, coords: { clientX: 4, clientY } });
       return handle()?.getAttribute('style');
@@ -92,7 +107,7 @@ describe('BlockHandle', () => {
     expect(await topAt(57)).toContain('top: 60px');
     expect(await topAt(200)).toContain('top: 60px');
     // Over the handle itself the target stays.
-    await user.pointer({ target: handle() as HTMLElement, coords: { clientX: 4, clientY: 5 } });
+    await user.pointer({ target: htmlElement(handle()), coords: { clientX: 4, clientY: 5 } });
     expect(handle()?.getAttribute('style')).toContain('top: 60px');
     // The surface scrolls 30px under a still pointer at 35: Three is now beside it.
     await topAt(35);
@@ -116,8 +131,8 @@ describe('BlockHandle', () => {
   it('UIC-RICH-TEXT-EDITOR-9.2 drags its block with the grip', () => {
     const { value } = renderHandle();
     selectRange(7);
-    const grip = document.querySelector('.ui-block-handle__grip') as HTMLElement;
-    const surface = document.querySelector('.ui-rich-text-editor__surface') as HTMLElement;
+    const grip = htmlElement(document.querySelector('.ui-block-handle__grip'));
+    const surface = htmlElement(document.querySelector('.ui-rich-text-editor__surface'));
     expect(grip).toHaveAttribute('aria-hidden', 'true');
     expect(grip).toHaveAttribute('draggable', 'true');
     const dataTransfer = {
@@ -141,13 +156,13 @@ describe('BlockHandle', () => {
     expect(document.querySelector('.ui-block-handle__drop-indicator')).toBeNull();
     fireEvent.dragEnd(grip);
     expect(handle()).not.toHaveAttribute('data-dragging');
-    expect(surface).toContainElement(handle() as HTMLElement);
+    expect(surface).toContainElement(htmlElement(handle()));
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.2 changes nothing for a cancelled drag or a drop in place', () => {
     const { value } = renderHandle();
     selectRange(14);
-    const grip = document.querySelector('.ui-block-handle__grip') as HTMLElement;
+    const grip = htmlElement(document.querySelector('.ui-block-handle__grip'));
     const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), dropEffect: 'none' };
     fireEvent.dragStart(grip, { dataTransfer });
     fireEvent.dragOver(getContent(), { dataTransfer, clientY: 10 });
@@ -232,39 +247,28 @@ describe('BlockHandle', () => {
 
   it('UIC-RICH-TEXT-EDITOR-4.1 UIC-RICH-TEXT-EDITOR-9.3 dismisses an open block menu when the editor locks', async () => {
     const user = userEvent.setup();
-    const editor = (isReadOnly: boolean) => (
-      <RichTextEditor label="Notes" defaultValue={blocks} isReadOnly={isReadOnly}>
-        <ViewProbe />
-        <BlockHandle />
-      </RichTextEditor>
-    );
-    const { rerender } = render(editor(false));
+    const { rerender } = render(notesEditor(false));
     selectRange(2);
     await user.click(screen.getByRole('button', { name: 'Block actions' }));
     expect(await screen.findByRole('menu')).toBeInTheDocument();
-    rerender(editor(true));
+    rerender(notesEditor(true));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    rerender(editor(false));
+    rerender(notesEditor(false));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('UIC-RICH-TEXT-EDITOR-9.4 sizes the gutter for the configured controls and releases it', () => {
-    const editor = (controls?: { grip: boolean; menu: boolean }) => (
-      <RichTextEditor label="Body" defaultValue={blocks}>
-        {controls ? <BlockHandle {...controls} /> : null}
-      </RichTextEditor>
-    );
-    const { rerender } = render(editor({ grip: true, menu: true }));
+    const { rerender } = render(bodyEditor({ grip: true, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'both');
-    rerender(editor({ grip: true, menu: false }));
+    rerender(bodyEditor({ grip: true, menu: false }));
     expect(surface()).toHaveAttribute('data-gutter', 'grip');
-    rerender(editor({ grip: false, menu: true }));
+    rerender(bodyEditor({ grip: false, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'menu');
-    rerender(editor({ grip: false, menu: false }));
+    rerender(bodyEditor({ grip: false, menu: false }));
     expect(surface()).not.toHaveAttribute('data-gutter');
-    rerender(editor({ grip: true, menu: true }));
+    rerender(bodyEditor({ grip: true, menu: true }));
     expect(surface()).toHaveAttribute('data-gutter', 'both');
-    rerender(editor());
+    rerender(bodyEditor());
     expect(surface()).not.toHaveAttribute('data-gutter');
   });
 

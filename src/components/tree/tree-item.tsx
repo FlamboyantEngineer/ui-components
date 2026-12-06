@@ -97,9 +97,9 @@ function createRowElement(options: RowElementOptions) {
     const drag = isHandleDrag
       ? { onDragStart, onDrag, onDragEnd }
       : { draggable, onDragStart, onDrag, onDragEnd };
+    const kept = keepTextControlKeys(others);
     return renderTreePrimaryKeyRow({
-      ...keepTextControlKeys(others),
-      ...(isMovable ? drag : {}),
+      ...(isMovable ? { ...kept, ...drag } : kept),
       'data-current': isCurrent || undefined,
       'data-indeterminate': isIndeterminate || undefined,
       'data-new': newDescription === undefined ? undefined : true,
@@ -155,8 +155,17 @@ function useRowContentOptions<T extends TreeItemData>(options: TreeRowOptions<T>
     [canMove, renaming],
   );
   return useShallowStable<RowContentOptions<T>>({
-    ...{ getTextValue, getIcon, renderLabel, renderMeta, renderActions, expandGlyph },
-    ...{ checkboxSelection, isIndeterminate, rename, loads, hasStateMark },
+    getTextValue,
+    getIcon,
+    renderLabel,
+    renderMeta,
+    renderActions,
+    expandGlyph,
+    checkboxSelection,
+    isIndeterminate,
+    rename,
+    loads,
+    hasStateMark,
     isMovable: canMove ? isMovable : isNeverMovable,
     hasReorder: canMove !== undefined,
   });
@@ -195,7 +204,7 @@ export function useTreeItemRenderer<T extends TreeItemData>(
       const children = getChildren(item) ?? [];
       const isLazy = children.length === 0 && (hasChildItems?.(item) ?? false);
       const href = getHref?.(item);
-      const isCurrent = currentKey != null && item.id === currentKey;
+      const isCurrent = currentKey !== null && currentKey !== undefined && item.id === currentKey;
       const isNew = isItemNew?.(item) ?? false;
       const isIndeterminate = content.isIndeterminate(item.id);
       const isMovable = content.isMovable(item.id);

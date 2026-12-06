@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { BooleanField } from '../boolean-field/boolean-field.js';
 import { CascaderField } from '../cascader-field/cascader-field.js';
 import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
@@ -25,7 +26,7 @@ import { Switch } from '../switch/switch.js';
 import { TagsInput } from '../tags-input/tags-input.js';
 import { TextField } from '../text-field/text-field.js';
 
-const owner = () => document.getElementById('owner') as HTMLFormElement;
+const owner = () => elementOf(document.getElementById('owner'), 'HTMLFormElement');
 const entries = () =>
   [...new FormData(owner()).entries()].map(([name, value]) => [name, String(value)]);
 
@@ -197,6 +198,41 @@ const controls: Array<[string, ReactNode, string[][]]> = [
   ],
 ];
 
+function Moving({ form }: { form: string }) {
+  return (
+    <>
+      <form id="owner" aria-label="Owner" />
+      <form id="other" aria-label="Other" />
+      <form aria-label="Around">
+        <TagsInput label="Fruit" name="fruit" form={form} defaultValue={['Fig']} />
+      </form>
+    </>
+  );
+}
+
+const data = (name: string) => [
+  ...new FormData(screen.getByRole<HTMLFormElement>('form', { name })).keys(),
+];
+
+function Toggle() {
+  const [isDisabled, setDisabled] = useState(true);
+  return (
+    <>
+      <form id="owner" aria-label="Owner" />
+      <TagsInput
+        label="Fruit"
+        name="fruit"
+        form="owner"
+        defaultValue={['Fig']}
+        isDisabled={isDisabled}
+      />
+      <button type="button" onClick={() => setDisabled(false)}>
+        Enable
+      </button>
+    </>
+  );
+}
+
 describe('Field form association', () => {
   it.each(controls)(
     'UIC-FIELD-8.5 %s submits every input with the form it names, from outside it',
@@ -248,21 +284,7 @@ describe('Field form association', () => {
   });
 
   it('UIC-FIELD-8.5 follows the form id as it changes and belongs to no form for a missing id', () => {
-    function Moving({ form }: { form: string }) {
-      return (
-        <>
-          <form id="owner" aria-label="Owner" />
-          <form id="other" aria-label="Other" />
-          <form aria-label="Around">
-            <TagsInput label="Fruit" name="fruit" form={form} defaultValue={['Fig']} />
-          </form>
-        </>
-      );
-    }
     const { rerender } = render(<Moving form="owner" />);
-    const data = (name: string) => [
-      ...new FormData(screen.getByRole<HTMLFormElement>('form', { name })).keys(),
-    ];
     expect(data('Owner')).toEqual(['fruit']);
     rerender(<Moving form="other" />);
     expect(data('Owner')).toEqual([]);
@@ -287,7 +309,9 @@ describe('Field form association', () => {
     expect(owner().checkValidity()).toBe(false);
     await act(async () => {
       owner().reset();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
     });
     expect(screen.getByRole('textbox', { name: 'Code' })).toHaveValue('ab');
     expect(entries()).toEqual([
@@ -298,24 +322,6 @@ describe('Field form association', () => {
   });
 
   it('UIC-FIELD-8.5 leaves a disabled field out of the form it names', () => {
-    function Toggle() {
-      const [isDisabled, setDisabled] = useState(true);
-      return (
-        <>
-          <form id="owner" aria-label="Owner" />
-          <TagsInput
-            label="Fruit"
-            name="fruit"
-            form="owner"
-            defaultValue={['Fig']}
-            isDisabled={isDisabled}
-          />
-          <button type="button" onClick={() => setDisabled(false)}>
-            Enable
-          </button>
-        </>
-      );
-    }
     render(<Toggle />);
     expect(entries()).toEqual([]);
     act(() => screen.getByRole('button', { name: 'Enable' }).click());

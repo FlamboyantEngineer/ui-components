@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isElement } from '../../utils/is-element.js';
 import { Table, type TableProps } from './table.js';
 import type { TableHandle } from './table-reveal.js';
 import type { TableColumn } from './table-rows.js';
@@ -67,7 +68,10 @@ function renderPlaces(props: Partial<TableProps<Place>> = {}) {
 }
 
 /** The element the last reveal scrolled into view. */
-const scrolled = () => scrollIntoView.mock.contexts.at(-1) as HTMLElement | undefined;
+const scrolled = () => {
+  const element: unknown = scrollIntoView.mock.contexts.at(-1);
+  return isElement(element) ? element : undefined;
+};
 
 describe('Table handle', { timeout: 15_000 }, () => {
   it('UIC-TABLE-19.1 reveals a shown row by id without moving focus', async () => {

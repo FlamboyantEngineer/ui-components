@@ -42,19 +42,23 @@ export interface FieldReveal {
   isRevealed: boolean;
   isTouched: boolean;
   /** Focus has left the field. */
-  touch(): void;
+  touch: () => void;
   /** The value changed through the field. */
-  markChanged(): void;
+  markChanged: () => void;
   /** Shows the validation now, whatever the mode. */
-  revealValidation(): void;
+  revealValidation: () => void;
 }
 
 const valid: FieldValidationResult = { validation: { status: 'valid' }, issues: [] };
 
+function isIssueList(issues: FieldIssue | readonly FieldIssue[]): issues is readonly FieldIssue[] {
+  return Array.isArray(issues);
+}
+
 /** The issues of a check's result as a list. */
 export function toIssueList(issues: FieldIssues): FieldIssue[] {
   if (!issues) return [];
-  return Array.isArray(issues) ? [...(issues as readonly FieldIssue[])] : [issues as FieldIssue];
+  return isIssueList(issues) ? [...issues] : [issues];
 }
 
 /**
@@ -147,6 +151,7 @@ function toErrorList(entry: string | readonly string[] | undefined): FieldIssue[
  */
 export interface FieldErrorSource<T> {
   name: string | undefined;
+  // oxlint-disable-next-line quality/no-unknown-returns -- selects a value compared only by identity
   select: (value: T) => unknown;
 }
 

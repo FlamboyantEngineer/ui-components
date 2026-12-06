@@ -258,6 +258,7 @@ function countReads<T>(rows: readonly T[]) {
   const proxy = new Proxy(rows, {
     get(target, property, receiver) {
       if (typeof property === 'string' && /^\d+$/.test(property)) reads.count += 1;
+      // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
       return Reflect.get(target, property, receiver) as unknown;
     },
   });
@@ -434,6 +435,7 @@ describe('resolveTreeKeyboardMove', () => {
 
 describe('applyTreeMove', () => {
   it('UIC-TREE-REORDER-2.5 places the row before, after or inside its target', () => {
+    // oxlint-disable-next-line quality/no-unknown-returns -- a nested id list compared with toEqual
     const ids = (items: readonly Shelf[]): unknown =>
       items.map((item) => (item.children ? { [item.id]: ids(item.children) } : item.id));
     expect(
@@ -489,7 +491,7 @@ describe('deep trees', () => {
     id: number | string;
     children?: Node[];
   }
-  const depth = 20000;
+  const depth = 20_000;
   /** A chain `depth` items deep, every item expanded. */
   function chain(): Node {
     let branch: Node = { id: depth, children: [] };

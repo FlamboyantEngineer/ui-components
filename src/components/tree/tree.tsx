@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, useContext, useImperativeHandle, useMemo, useState } from 'react';
+import { type Ref, useContext, useImperativeHandle, useState } from 'react';
 import {
   ListLayout,
   Tree as AriaTree,
@@ -9,11 +9,12 @@ import {
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
-import { mergeRefs } from '../../utils/merge-props.js';
 import { PrimaryActionKeysContext } from '../../utils/primary-action-keys.js';
 import { useCarriedFocus } from '../../utils/use-carried-focus.js';
+import { useCollectionDragAndDrop } from '../../utils/use-collection-drag-and-drop.js';
 import type { RevealLayout } from '../../utils/use-collection-handle.js';
 import { useKeptCollectionAttributes } from '../../utils/use-kept-collection-attributes.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { armHandleDrag } from '../drag-handle/drag-handle.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { createTreeAriaKeys } from './tree-aria-keys.js';
@@ -41,8 +42,11 @@ export type {
 export type { TreeLoads } from './use-tree-loads.js';
 export { useTreeLoads } from './use-tree-loads.js';
 
-/** A virtualized tree's row height, which its section heading rows take too. */
-const toLayoutOptions = (rowHeight: number) => ({ rowHeight, headingHeight: rowHeight });
+/** A virtualized tree's row height, which its section heading rows take too, fixed or estimated. */
+const toLayoutOptions = (rowHeight: number, { measuredRows }: { measuredRows: boolean }) =>
+  measuredRows
+    ? { estimatedRowHeight: rowHeight, estimatedHeadingHeight: rowHeight }
+    : { rowHeight, headingHeight: rowHeight };
 
 /** The layout a virtualized tree draws with, handed to the tree's handle, which places rows by it. */
 function useRevealLayout(layoutRef: Ref<RevealLayout>) {
@@ -77,18 +81,16 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
     onAction: aria.onAction,
   });
   const hasEmptyState = isPending || !isEmptyNode(emptyMessage);
-  // React Aria keeps the hooks a tree mounts with, so they stay and are disabled while it does not
-  // reorder: turning reordering on and off keeps the rows mounted.
-  const { dragAndDropHooks } = useDragAndDrop<T>({ ...dragAndDrop, isDisabled: !reordering });
-  // Turning virtualization on or off mounts React Aria's tree afresh.
-  const carried = useCarriedFocus<HTMLDivElement>(String(root.rowHeight === null));
+  const drag = useCollectionDragAndDrop(dragAndDrop, reordering !== null);
+  const { dragAndDropHooks } = useDragAndDrop<T>(drag.options);
+  // Turning virtualization on or off, or reordering on for the first time, mounts React Aria's
+  // tree afresh.
+  const carried = useCarriedFocus<HTMLDivElement>(`${root.rowHeight === null} ${drag.hasHooks}`);
   const described = useKeptCollectionAttributes<HTMLDivElement>(aria);
-  const ref = useMemo(
-    () => mergeRefs(carried, described, root.ref),
-    [carried, described, root.ref],
-  );
+  const ref = useMergedRefs(carried, described, root.ref);
   const tree = (
     <AriaTree
+      key={String(drag.hasHooks)}
       {...aria}
       {...ariaKeys}
       {...hooks.root({ className: root.className, props: aria, data: root.data })}
@@ -106,7 +108,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
           {...keepTreePrimaryKeys(domProps, isBoundary)}
           // An empty pending tree holds the loading status, which a busy ancestor would hold back.
           aria-busy={
-            (isPending && !(domProps as { 'data-empty'?: boolean })['data-empty']) || undefined
+            (isPending && !('data-empty' in domProps && domProps['data-empty'])) || undefined
           }
           onKeyDownCapture={(event) => {
             keys.onKeyDownCapture(event);
@@ -132,7 +134,7 @@ function TreeElement<T extends TreeItemData>(props: TreeProps<T>) {
   );
   if (root.rowHeight === null) return matched;
   return (
-    <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight)}>
+    <Virtualizer layout={layout} layoutOptions={toLayoutOptions(root.rowHeight, root.data)}>
       {matched}
     </Virtualizer>
   );

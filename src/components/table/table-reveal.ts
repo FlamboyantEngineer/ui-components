@@ -78,11 +78,11 @@ interface TableHandleOptions<T extends TableRow> {
 export function useTableHandle<T extends TableRow>(
   handleRef: Ref<TableHandle> | undefined,
   { rows, getChildRows, grid, virtualized, ref }: TableHandleOptions<T>,
-): { ref: Ref<HTMLDivElement>; layoutRef: Ref<RevealLayout> } {
+) {
   const rootRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef<RevealLayout>(null);
   const { visibleRows } = grid;
-  const isEnabled = handleRef != null;
+  const isEnabled = handleRef !== null && handleRef !== undefined;
   const visibleKeys = useMemo(
     () => (isEnabled ? new Set(visibleRows.map((row) => row.id)) : null),
     [isEnabled, visibleRows],

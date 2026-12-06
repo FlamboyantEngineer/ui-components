@@ -4,10 +4,12 @@
 // it as if it sat there, through focus guards in place and at both ends of the portal wrapper.
 
 import { type FocusEvent, type ReactNode, type RefObject, useMemo, useRef } from 'react';
+import { nodeOf } from '../../utils/is-element.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { isSameRadioGroup, listTabStops, type TabDirection } from '../../utils/tabbable.js';
 
-type GuardKind = 'before' | 'after' | 'start' | 'end';
+const guardKinds = ['before', 'after', 'start', 'end'] as const;
+type GuardKind = (typeof guardKinds)[number];
 
 interface TabOrderNodes {
   wrapper: HTMLElement | null;
@@ -156,7 +158,7 @@ function resolveGuardTarget(kind: GuardKind, nodes: TabOrderNodes, cameFrom: Nod
 
 function findGuard(element: Element | undefined) {
   for (const nodes of portals) {
-    for (const kind of Object.keys(nodes.guards) as GuardKind[]) {
+    for (const kind of guardKinds) {
       if (nodes.guards[kind] === element) return { nodes, kind };
     }
   }
@@ -207,7 +209,7 @@ function isPlainTab(event: KeyboardEvent): boolean {
 function onTabKeyDown(event: KeyboardEvent) {
   restoreTabOrder();
   if (!isPlainTab(event)) return;
-  const owner = getOwnerDocument(event.currentTarget as Node | null);
+  const owner = getOwnerDocument(nodeOf(event.currentTarget));
   // The page's tab sequence is walked from the document's own focused element, a shadow host for
   // focus inside one, as the browser's sequential navigation does.
   // eslint-disable-next-line no-restricted-syntax

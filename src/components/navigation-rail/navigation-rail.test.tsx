@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
   CalendarGlyph,
@@ -51,13 +52,48 @@ function Rail(props: Partial<NavigationRailProps> & { current?: string }) {
 const nav = () => screen.getByRole('navigation', { name: 'Main navigation' });
 const toggle = (name = 'Collapse navigation') => screen.getByRole('button', { name });
 
+function Page() {
+  const [current, setCurrent] = useState('none');
+  return (
+    <>
+      <button type="button" onClick={() => setCurrent('pears')}>
+        Go to pears
+      </button>
+      <NavigationRail aria-label="Main navigation">
+        <NavigationRailSection>
+          <NavigationRailGroup label="Orchard">
+            <NavigationRailGroup label="Fruit">
+              <NavigationRailItem label="Pears" href="/pears" isCurrent={current === 'pears'} />
+            </NavigationRailGroup>
+          </NavigationRailGroup>
+          <NavigationRailGroup label="Barn" isExpanded={false}>
+            <NavigationRailItem label="Tools" href="/tools" />
+          </NavigationRailGroup>
+        </NavigationRailSection>
+      </NavigationRail>
+    </>
+  );
+}
+
+const rail = (isExpanded: boolean) => (
+  <NavigationRail aria-label="Main navigation">
+    <NavigationRailSection title="Workspace">
+      <NavigationRailGroup label="Fields" isExpanded={isExpanded}>
+        <NavigationRailGroup label="North" defaultExpanded>
+          <NavigationRailItem label="Upper meadow" href="/upper" />
+        </NavigationRailGroup>
+      </NavigationRailGroup>
+    </NavigationRailSection>
+  </NavigationRail>
+);
+
 describe('NavigationRail', () => {
   it('UIC-NAVIGATION-RAIL-1.1 UIC-NAVIGATION-RAIL-3.1 renders a named navigation of header, body and footer', () => {
     const { container } = render(<Rail footer={<span>Maria</span>} />);
     const rail = nav();
     expect(rail.tagName).toBe('NAV');
     expect(rail).toHaveClass('ui-navigation-rail');
-    expect([...rail.children].map((node) => node.className).filter(Boolean)).toEqual([
+    expect([...rail.children].flatMap((node) => (node.className ? [node.className] : []))).toEqual([
       'ui-navigation-rail__header',
       'ui-navigation-rail__body',
       'ui-navigation-rail__footer',
@@ -219,21 +255,10 @@ describe('NavigationRail', () => {
     act(() => screen.getByRole('link', { name: 'North field' }).focus());
     rerender(<Rail current="north" isCollapsed />);
     expect(document.activeElement).toHaveClass('ui-navigation-rail__group-trigger');
-    expect(nav()).toContainElement(document.activeElement as HTMLElement);
+    expect(nav()).toContainElement(htmlElement(document.activeElement));
   });
 
   it('UIC-NAVIGATION-RAIL-2.5 moves focus to the outermost shown trigger when nested groups close', () => {
-    const rail = (isExpanded: boolean) => (
-      <NavigationRail aria-label="Main navigation">
-        <NavigationRailSection title="Workspace">
-          <NavigationRailGroup label="Fields" isExpanded={isExpanded}>
-            <NavigationRailGroup label="North" defaultExpanded>
-              <NavigationRailItem label="Upper meadow" href="/upper" />
-            </NavigationRailGroup>
-          </NavigationRailGroup>
-        </NavigationRailSection>
-      </NavigationRail>
-    );
     const { rerender } = render(rail(true));
     act(() => screen.getByRole('link', { name: 'Upper meadow' }).focus());
     rerender(rail(false));
@@ -544,7 +569,9 @@ describe('NavigationRail', () => {
     const user = userEvent.setup();
     render(<Rail />);
     await user.hover(screen.getByRole('link', { name: 'Harvest plan' }));
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 700);
+    });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
@@ -590,28 +617,6 @@ describe('NavigationRail', () => {
 
   it('UIC-NAVIGATION-RAIL-2.5 marks and opens groups holding the current page, nested too', async () => {
     const user = userEvent.setup();
-    function Page() {
-      const [current, setCurrent] = useState('none');
-      return (
-        <>
-          <button type="button" onClick={() => setCurrent('pears')}>
-            Go to pears
-          </button>
-          <NavigationRail aria-label="Main navigation">
-            <NavigationRailSection>
-              <NavigationRailGroup label="Orchard">
-                <NavigationRailGroup label="Fruit">
-                  <NavigationRailItem label="Pears" href="/pears" isCurrent={current === 'pears'} />
-                </NavigationRailGroup>
-              </NavigationRailGroup>
-              <NavigationRailGroup label="Barn" isExpanded={false}>
-                <NavigationRailItem label="Tools" href="/tools" />
-              </NavigationRailGroup>
-            </NavigationRailSection>
-          </NavigationRail>
-        </>
-      );
-    }
     render(<Page />);
     const orchard = screen.getByRole('button', { name: 'Orchard' });
     expect(orchard.closest('li')).not.toHaveAttribute('data-current');

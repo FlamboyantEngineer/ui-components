@@ -6,10 +6,17 @@ import { toCollectionKey } from './to-collection-key.js';
 
 const primitiveSelections = new WeakMap<Set<Key>, Set<Key>>();
 
+/** Whether a selection's keys came as a set, which the primitive selections are cached by. */
+function isKeySet(keys: Iterable<Key>): keys is Set<Key> {
+  return keys instanceof Set;
+}
+
 /** Each caller selection's keys when last encoded, and that encoding. */
 const encodedSelections = new WeakMap<Iterable<Key>, { raw: readonly Key[]; result: Selection }>();
 
 /** Restores the caller's key types after a primitive changes selection. */
+export function fromCollectionSelection(keys: Set<Key>): Set<Key>;
+export function fromCollectionSelection(keys: Selection): Selection;
 export function fromCollectionSelection(keys: Selection): Selection {
   if (keys === 'all') return keys;
   const decoded = new Set([...keys].map(fromCollectionKey));
@@ -37,7 +44,7 @@ export function toCollectionSelection(keys: Iterable<Key> | 'all' | undefined) {
   if (known && known.raw.length === raw.length && known.raw.every((key, at) => key === raw[at]))
     return known.result;
   const encoded = new Set(raw.map(toCollectionKey));
-  const original = keys instanceof Set ? primitiveSelections.get(keys) : undefined;
+  const original = isKeySet(keys) ? primitiveSelections.get(keys) : undefined;
   const result =
     original && original.size === encoded.size && [...encoded].every((key) => original.has(key))
       ? original

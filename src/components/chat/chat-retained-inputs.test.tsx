@@ -6,9 +6,21 @@ import type { ChatProps } from './chat.js';
 
 installEditorDom();
 
+const question = (status: 'pending' | 'dismissed') =>
+  message('question', 'ana', {
+    parts: [
+      {
+        type: 'question',
+        id: 'ask',
+        status,
+        questions: [{ id: 'note', question: 'Any notes?', selectionMode: 'none', options: [] }],
+      },
+    ],
+  });
+
 describe('Conversation-owned interactive drafts', () => {
   it('UIC-CHAT-1.5 UIC-CHAT-32.7 retains an in-flight answer and its failure across removal and remount', async () => {
-    let reject: (error: Error) => void = () => undefined;
+    let reject!: (error: Error) => void;
     const response = new Promise<void>((_resolve, fail) => {
       reject = fail;
     });
@@ -77,8 +89,8 @@ describe('Conversation-owned interactive drafts', () => {
   });
 
   it('UIC-CHAT-32.7 ignores an earlier request after settlement and virtual remount begin a new lifetime', async () => {
-    let rejectOld: (error: Error) => void = () => undefined;
-    let acceptNew: () => void = () => undefined;
+    let rejectOld!: (error: Error) => void;
+    let acceptNew!: () => void;
     const oldRequest = new Promise<void>((_resolve, reject) => {
       rejectOld = reject;
     });
@@ -86,17 +98,6 @@ describe('Conversation-owned interactive drafts', () => {
       acceptNew = resolve;
     });
     const onAnswerQuestion = vi.fn().mockReturnValueOnce(oldRequest).mockReturnValue(newRequest);
-    const question = (status: 'pending' | 'dismissed') =>
-      message('question', 'ana', {
-        parts: [
-          {
-            type: 'question',
-            id: 'ask',
-            status,
-            questions: [{ id: 'note', question: 'Any notes?', selectionMode: 'none', options: [] }],
-          },
-        ],
-      });
     const options = {
       conversationId: 'first',
       onAnswerQuestion,

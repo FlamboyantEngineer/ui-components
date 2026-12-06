@@ -79,7 +79,7 @@ describe('Combobox locking', () => {
 
   it('UIC-COMBOBOX-5.6 drops a pending search when the list closes on locking', async () => {
     const user = userEvent.setup();
-    let settle: (found: typeof items) => void = () => undefined;
+    let settle!: (found: typeof items) => void;
     const loadItems = vi.fn(
       () =>
         new Promise<typeof items>((resolve) => {

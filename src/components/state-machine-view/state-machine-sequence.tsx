@@ -90,11 +90,11 @@ function StateMachineSequenceLabels({ props, layout }: SequencePartsProps) {
         ((event) => props.onTransitionContextMenu?.(transition.id, transition, event)),
     );
     const hint = props.getTransitionTooltip?.(transition);
-    const isDescribed = Boolean(transition.description) || hint != null;
+    const isDescribed = Boolean(transition.description) || (hint !== null && hint !== undefined);
     const id = `${descriptionId}-${index}`;
     return (
       <span key={toKeyIdentity(transition.id)}>
-        <Tooltip content={hint} isDisabled={hint == null}>
+        <Tooltip content={hint} isDisabled={hint === null || hint === undefined}>
           <Button
             {...hooks.slot('transition-label', flags)}
             aria-label={transition.label}
@@ -145,10 +145,10 @@ function StateMachineSequenceEmpty({ props }: { props: StateMachineSequenceProps
       role="note"
       tabIndex={0}
       aria-label={props.emptyLabel ?? strings.stateMachineEmpty}
-      aria-describedby={content == null ? undefined : contentId}
+      aria-describedby={content === null || content === undefined ? undefined : contentId}
       onKeyDown={menu.onKeyDown}
     >
-      {content == null ? null : (
+      {content === null || content === undefined ? null : (
         <div {...hooks.slot('empty-content')} id={contentId}>
           {content}
         </div>

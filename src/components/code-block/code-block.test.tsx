@@ -1,7 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { ResizeObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import type { CodeToken } from '../code-editor/code-editor.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
@@ -18,6 +20,11 @@ const tokenize = (source: string): CodeToken[] =>
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const commentTokens = (source: string): CodeToken[] => [
+  { text: source.slice(0, 17), type: 'comment' },
+  ...tokenize(source.slice(17)),
+];
 
 describe('CodeBlock', () => {
   it('UIC-CODE-BLOCK-1.1 UIC-CODE-BLOCK-1.2 heads the code with its language in a named group', () => {
@@ -67,7 +74,7 @@ describe('CodeBlock', () => {
   it('UIC-CODE-BLOCK-1.3 joins the tab order only while the code overflows', async () => {
     const user = userEvent.setup();
     const { container, rerender } = render(<CodeBlock code="short" language="sh" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(pre).not.toHaveAttribute('tabindex');
     expect(pre).not.toHaveAttribute('role');
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(900);
@@ -84,7 +91,7 @@ describe('CodeBlock', () => {
 
   it('UIC-CODE-BLOCK-1.3 joins the tab order while the code is taller than its box', () => {
     const { container, rerender } = render(<CodeBlock code="a" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollHeight', 'get').mockReturnValue(2000);
     vi.spyOn(pre, 'clientHeight', 'get').mockReturnValue(300);
     rerender(<CodeBlock code={'a\n'.repeat(200)} />);
@@ -245,7 +252,7 @@ describe('CodeBlock', () => {
     const { container } = render(
       <CodeBlock code="x" className="caller" id="snippet" data-variant="other" data-probe="code" />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-code-block', 'caller');
     expect(root).toHaveAttribute('id', 'snippet');
     expect(root).toHaveAttribute('data-probe', 'code');
@@ -254,7 +261,7 @@ describe('CodeBlock', () => {
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when the code block resizes', () => {
-    let resize: ResizeObserverCallback = () => undefined;
+    let resize!: ResizeObserverCallback;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -267,14 +274,14 @@ describe('CodeBlock', () => {
       },
     );
     const { container } = render(<CodeBlock code="a long line" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
-    act(() => resize([], {} as ResizeObserver));
+    act(() => resize([], new ResizeObserverStub(resize)));
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
   it('UIC-CODE-BLOCK-1.3 leaves the first measurement to the resize observer', () => {
-    let resize: ResizeObserverCallback = () => undefined;
+    let resize!: ResizeObserverCallback;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -288,16 +295,16 @@ describe('CodeBlock', () => {
     );
     const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500);
     const { container } = render(<CodeBlock code="a long line" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(scrollWidth).not.toHaveBeenCalled();
     expect(pre).not.toHaveAttribute('data-overflowing');
-    act(() => resize([], {} as ResizeObserver));
+    act(() => resize([], new ResizeObserverStub(resize)));
     expect(pre).toHaveAttribute('data-overflowing', 'true');
   });
 
   it('UIC-CODE-BLOCK-1.3 measures again when highlighting changes the same code', () => {
     const { container, rerender } = render(<CodeBlock code="x" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     const scrollWidth = vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
     vi.spyOn(pre, 'clientWidth', 'get').mockReturnValue(200);
     rerender(<CodeBlock code="x" tokenize={tokenize} />);
@@ -311,7 +318,7 @@ describe('CodeBlock', () => {
 
   it('UIC-CODE-BLOCK-1.3 measures again when its content changes outside React', async () => {
     const { container } = render(<CodeBlock code="x" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
     vi.spyOn(pre, 'clientWidth', 'get').mockReturnValue(200);
     const token = document.createElement('span');
@@ -327,7 +334,7 @@ describe('CodeBlock', () => {
     Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
     try {
       const { container } = render(<CodeBlock code="x" />);
-      const pre = container.querySelector('pre') as HTMLElement;
+      const pre = htmlElement(container.querySelector('pre'));
       vi.spyOn(pre, 'scrollWidth', 'get').mockReturnValue(500);
       vi.spyOn(pre, 'clientWidth', 'get').mockReturnValue(200);
       act(() => {
@@ -342,14 +349,10 @@ describe('CodeBlock', () => {
   it('UIC-CODE-BLOCK-1.5 numbers each line outside the text and copies only the code', async () => {
     const user = userEvent.setup();
     const code = '/* one\n   two */\n\n  const a = 12;\n';
-    const commentTokens = (source: string): CodeToken[] => [
-      { text: source.slice(0, 17), type: 'comment' },
-      ...tokenize(source.slice(17)),
-    ];
     const { container } = render(
       <CodeBlock code={code} tokenize={commentTokens} lineNumbers onApply={() => undefined} />,
     );
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(pre).toHaveAttribute('data-line-numbers', 'true');
     expect(pre.style.getPropertyValue('--ui-code-block-line-number-digits')).toBe('1');
     expect(pre.querySelector('code')?.textContent).toBe(code);
@@ -390,7 +393,7 @@ describe('CodeBlock', () => {
     rerender(
       <CodeBlock code={Array.from({ length: 120 }, (_, i) => `${i}`).join('\n')} lineNumbers />,
     );
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(pre.style.getPropertyValue('--ui-code-block-line-number-digits')).toBe('3');
     expect(container.querySelectorAll('.ui-code-block__line-number')).toHaveLength(120);
     rerender(<CodeBlock code={'a\nb'} />);
@@ -407,14 +410,14 @@ describe('CodeBlock', () => {
       '99',
       '100',
     ]);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(pre.style.getPropertyValue('--ui-code-block-line-number-digits')).toBe('3');
     expect(container.querySelector('code')?.textContent).toBe('a\nb\nc\n');
   });
 
   it('UIC-CODE-BLOCK-1.6 publishes whether long lines scroll or wrap', () => {
     const { container, rerender } = render(<CodeBlock code="a long line" />);
-    const pre = container.querySelector('pre') as HTMLElement;
+    const pre = htmlElement(container.querySelector('pre'));
     expect(pre).toHaveAttribute('data-wrap', 'off');
     rerender(<CodeBlock code="a long line" wrap="soft" lineNumbers />);
     expect(pre).toHaveAttribute('data-wrap', 'soft');

@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { ResizeObserverStub } from '../../../test/observers.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   StateMachineSequence,
@@ -37,9 +38,9 @@ function getStatePosition(name: string, scope: HTMLElement = document.body) {
 function readStatePosition(name: string) {
   const element = getStatePosition(name);
   return {
-    x: parseFloat(element.style.left),
-    y: parseFloat(element.style.top),
-    height: parseFloat(element.style.height),
+    x: Number.parseFloat(element.style.left),
+    y: Number.parseFloat(element.style.top),
+    height: Number.parseFloat(element.style.height),
   };
 }
 
@@ -76,7 +77,7 @@ describe('StateMachineSequence sequence presentation', () => {
         />,
       );
       const row = readStatePosition('Alpha');
-      const labelY = parseFloat(screen.getByText(label).style.top);
+      const labelY = Number.parseFloat(screen.getByText(label).style.top);
 
       if (direction === 'forward') expect(labelY).toBeLessThan(row.y);
       else expect(labelY).toBeGreaterThan(row.y + row.height);
@@ -246,8 +247,8 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(routes().at(-1)).toHaveAttribute('data-selected', 'true');
     expect(routes().at(-2)).toHaveAttribute('data-outgoing', 'true');
     const paths = routes()
-      .map((route) => route.querySelector('path')?.getAttribute('d'))
-      .sort();
+      .map((route) => route.querySelector('path')?.getAttribute('d') ?? '')
+      .sort((a, b) => a.localeCompare(b));
     rerender(
       <StateMachineSequence
         states={states}
@@ -258,8 +259,8 @@ describe('StateMachineSequence sequence interactions', () => {
     );
     expect(
       routes()
-        .map((route) => route.querySelector('path')?.getAttribute('d'))
-        .sort(),
+        .map((route) => route.querySelector('path')?.getAttribute('d') ?? '')
+        .sort((a, b) => a.localeCompare(b)),
     ).toEqual(paths);
     for (const label of ['Advance', 'Finish', 'Return'])
       expect(screen.getByRole('button', { name: label }).style.zIndex).toBe('2');
@@ -278,7 +279,7 @@ describe('StateMachineSequence sequence interactions', () => {
     document.body.append(host);
     const before = getStatePosition('Blue', host).getAttribute('style');
     let root: ReturnType<typeof hydrateRoot> | undefined;
-    await act(() => {
+    await act(async () => {
       root = hydrateRoot(host, machine);
     });
     expect(getStatePosition('Blue', host)).toHaveAttribute('style', before);
@@ -292,7 +293,7 @@ describe('StateMachineSequence sequence interactions', () => {
     expect(screen.getByRole('group', { name: 'Other sequence' })).not.toBe(
       screen.getByRole('group', { name: 'Server sequence' }),
     );
-    await act(() => root?.unmount());
+    await act(async () => root?.unmount());
     host.remove();
   });
 });
@@ -348,7 +349,7 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
       height: 70,
       toJSON: () => ({}),
     });
-    act(() => observers.forEach(({ callback }) => callback([], {} as ResizeObserver)));
+    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
     expect(readStatePosition('Blue').x - readStatePosition('Alpha').x).toBe(400);
     const content = requireDefined(
       container.querySelector<HTMLElement>('.ui-state-machine-view__content'),
@@ -357,7 +358,7 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
     unmount();
     expect(observers.length).toBeGreaterThan(0);
     expect(observers.every(({ disconnect }) => disconnect.mock.calls.length === 1)).toBe(true);
-    act(() => observers.forEach(({ callback }) => callback([], {} as ResizeObserver)));
+    act(() => observers.forEach(({ callback }) => callback([], new ResizeObserverStub(callback))));
   } finally {
     vi.unstubAllGlobals();
   }

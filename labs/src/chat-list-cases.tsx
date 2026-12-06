@@ -244,11 +244,15 @@ function LoadingCell({
 /** How long the slow host takes to answer, in milliseconds. */
 const slowHostDelay = 1500;
 
+const wait = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, slowHostDelay);
+  });
+
 /** A history that takes a while: its first page and each next page load slowly. */
 function SlowHistory() {
   const [shown, setShown] = useState(historyPage);
   const [isLoading, setIsLoading] = useState(false);
-  const wait = () => new Promise((resolve) => setTimeout(resolve, slowHostDelay));
   const reload = async () => {
     setIsLoading(true);
     setShown(0);

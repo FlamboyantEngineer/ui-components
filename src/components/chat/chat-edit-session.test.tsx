@@ -1,23 +1,13 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { article, message, renderChat } from '../../../test/chat-fixtures.js';
+import { deferred } from '../../../test/deferred.js';
 import { installEditorDom } from '../../../test/rich-text-fixtures.js';
 
 installEditorDom();
 
 const box = () => screen.getByRole('textbox', { name: 'Message' });
 const banner = () => document.querySelector('.ui-chat__banner');
-
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: unknown) => void = () => undefined;
-  const promise = new Promise<void>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
-}
 
 const messages = [message('m1', 'sam', { text: 'Draft' }), message('m2', 'ana', { text: 'Hi' })];
 

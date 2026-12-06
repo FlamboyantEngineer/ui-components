@@ -49,11 +49,12 @@ function band(reference: readonly LinkedChartSample[], relative: number, floor: 
   }));
 }
 
+const volts = (value: number) => String(Number(value.toFixed(3)));
+
 /** The capture's channels, with references and acceptance bands placed from Start. */
 export function overlayChannels(start: number, withProbe: boolean): LinkedChartChannel[] {
   const vRef = template(voltageShape, 0.2, start);
   const iRef = template(currentShape, 0.05, start);
-  const volts = (value: number) => String(Number(value.toFixed(3)));
   const channels: LinkedChartChannel[] = [
     {
       id: 'voltage',
@@ -121,9 +122,13 @@ export interface Reading {
   at?: string;
 }
 
-const units: Record<string, string> = { voltage: 'V', probe: 'V', current: 'A' };
+const units = new Map<string, string>([
+  ['voltage', 'V'],
+  ['probe', 'V'],
+  ['current', 'A'],
+]);
 const reading = (value: number, channelId: Key) =>
-  value.toFixed(3) + ' ' + units[String(channelId)];
+  value.toFixed(3) + ' ' + units.get(String(channelId));
 
 interface Peak {
   x: number;
@@ -141,23 +146,23 @@ function findCrossing(samples: readonly LinkedChartSample[], from: number, level
   let previous: LinkedChartSample | undefined;
   for (const p of samples) {
     if (p.x < from || p.y === null) continue;
-    if (previous?.y != null && previous.y < level && p.y >= level)
+    if (previous?.y !== null && previous?.y !== undefined && previous.y < level && p.y >= level)
       return previous.x + ((level - previous.y) / (p.y - previous.y)) * (p.x - previous.x);
     previous = p;
   }
   return undefined;
 }
 
-const peakLimits: Record<string, { low: number; high: number }> = {
-  voltage: { low: 4.4, high: 5.2 },
-  probe: { low: 4.4, high: 5.2 },
-  current: { low: 1.2, high: 1.6 },
-};
+const peakLimits = new Map<string, { low: number; high: number }>([
+  ['voltage', { low: 4.4, high: 5.2 }],
+  ['probe', { low: 4.4, high: 5.2 }],
+  ['current', { low: 1.2, high: 1.6 }],
+]);
 
 function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartCursor): OverlayRow {
   const values = channels.flatMap((c) => {
     const sample = sampleLinkedChannel(c, cursor.x);
-    return sample?.y == null ? [] : [{ channel: c, y: sample.y }];
+    return sample?.y === null || sample?.y === undefined ? [] : [{ channel: c, y: sample.y }];
   });
   return {
     id: 'cursor:' + cursor.name,
@@ -177,15 +182,16 @@ function cursorRow(channels: readonly LinkedChartChannel[], cursor: LinkedChartC
   };
 }
 
+const verdict = (id: Key, value: number) => {
+  const limit = peakLimits.get(String(id));
+  return limit && value >= limit.low && value <= limit.high ? 'pass' : 'fail';
+};
+
 function peakRows(channels: readonly LinkedChartChannel[], start: number): OverlayRow[] {
   const peaks = channels.flatMap((c) => {
     const peak = findPeak(c.samples, start);
     return peak ? [{ channel: c, peak }] : [];
   });
-  const verdict = (id: Key, value: number) => {
-    const limit = peakLimits[String(id)];
-    return limit && value >= limit.low && value <= limit.high ? 'pass' : 'fail';
-  };
   const half = peaks.flatMap(({ channel, peak }) => {
     const base = channel.baseline ?? 0;
     const level = base + (peak.y - base) / 2;
@@ -237,7 +243,7 @@ function powerRow(channels: readonly LinkedChartChannel[], start: number): Overl
   let best: Peak | undefined;
   v.samples.forEach((p, index) => {
     const current = i.samples[index]?.y;
-    if (p.x < start || p.y === null || current == null) return;
+    if (p.x < start || p.y === null || current === null || current === undefined) return;
     if (!best || p.y * current > best.y) best = { x: p.x, y: p.y * current };
   });
   if (!best) return [];

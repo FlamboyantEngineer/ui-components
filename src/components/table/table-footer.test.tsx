@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
@@ -54,8 +55,8 @@ describe('Table summary row', { timeout: 15_000 }, () => {
       filterable: true,
       defaultFilter: { query: 'p' },
     });
-    const footer = container.querySelector('tfoot.ui-table__footer') as HTMLElement;
-    const row = footer.querySelector('.ui-table__footer-row') as HTMLElement;
+    const footer = htmlElement(container.querySelector('tfoot.ui-table__footer'));
+    const row = htmlElement(footer.querySelector('.ui-table__footer-row'));
     const cells = [...row.querySelectorAll('.ui-table__footer-cell')];
     expect(cells.map((cell) => cell.textContent)).toEqual(['', '2 fruit', '90 g', '']);
     expect(cells.map((cell) => cell.getAttribute('data-kind'))).toEqual([
@@ -80,7 +81,7 @@ describe('Table summary row', { timeout: 15_000 }, () => {
       getChildRows: (row) => (row.id === 'apple' ? [{ id: 'crab', name: 'Crab', weight: 5 }] : []),
     });
     expect(screen.getByRole('treegrid', { name: 'Fruit' })).toBeInTheDocument();
-    const row = container.querySelector('.ui-table__footer-row') as HTMLElement;
+    const row = htmlElement(container.querySelector('.ui-table__footer-row'));
     expect(row).toHaveTextContent('3 fruit');
     expect(row).not.toHaveAttribute('aria-posinset');
     expect(row).not.toHaveAttribute('aria-setsize');
@@ -130,7 +131,7 @@ describe('Table summary row', { timeout: 15_000 }, () => {
     try {
       renderFruit({ rows: many, virtualized: true, rowHeight: 28 });
       const footer = requireDefined(document.querySelector('.ui-table__footer'));
-      expect(within(footer as HTMLElement).getByRole('row')).toHaveTextContent('500 fruit500 g');
+      expect(within(htmlElement(footer)).getByRole('row')).toHaveTextContent('500 fruit500 g');
       expect(screen.queryByRole('row', { name: /Fruit 500/ })).not.toBeInTheDocument();
     } finally {
       for (const name of Object.keys(sizes)) {

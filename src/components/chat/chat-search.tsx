@@ -66,7 +66,14 @@ export function useChatSearch(messages: readonly ChatMessageData[]): ChatSearchM
     focusAfterClose(highlightedId, toggleRef.current);
   };
   return {
-    ...{ isOpen, query, matches, currentIndex, highlightedId, barId, inputRef, toggleRef },
+    isOpen,
+    query,
+    matches,
+    currentIndex,
+    highlightedId,
+    barId,
+    inputRef,
+    toggleRef,
     toggle: () => (isOpen ? close() : setOpen(true)),
     close,
     setQuery: (next) => {

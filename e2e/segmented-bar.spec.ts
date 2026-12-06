@@ -104,7 +104,7 @@ test.describe('Segmented Bar lab', () => {
     expect(
       await large
         .locator('.ui-segmented-bar__segment')
-        .evaluateAll((segments) => segments.map((segment) => (segment as HTMLElement).style.width)),
+        .evaluateAll((segments: HTMLElement[]) => segments.map((segment) => segment.style.width)),
     ).toEqual(['50%', '50%']);
     await lab.expectAccessible();
   });
@@ -134,7 +134,7 @@ test.describe('Segmented Bar lab', () => {
       await page
         .locator('[data-lab-resizable="many"]')
         .evaluateAll(
-          (nodes, w) => nodes.forEach((node) => ((node as HTMLElement).style.width = `${w}px`)),
+          (nodes: HTMLElement[], w) => nodes.forEach((node) => (node.style.width = `${w}px`)),
           width,
         );
       for (const direction of ['ltr', 'rtl']) {

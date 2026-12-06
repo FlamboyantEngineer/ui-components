@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Form } from '../form/form.js';
@@ -16,6 +17,25 @@ const toppings: Array<{ value: string; label: string; isDisabled?: boolean }> = 
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-field');
+}
+
+function Toppings() {
+  const [value, setValue] = useState(['truffle']);
+  return (
+    <ChoiceGroup
+      selectionMode="multiple"
+      label="Toppings"
+      selectAllLabel="All toppings"
+      value={value}
+      onChange={setValue}
+    >
+      {toppings.map(({ label, ...option }) => (
+        <Choice key={option.value} {...option}>
+          {label}
+        </Choice>
+      ))}
+    </ChoiceGroup>
+  );
 }
 
 describe('ChoiceGroup', () => {
@@ -47,7 +67,7 @@ describe('ChoiceGroup', () => {
       'Peppers',
       'Truffle',
     ]);
-    expect(boxes.filter((box) => (box as HTMLInputElement).checked)).toEqual([]);
+    expect(boxes.filter((box) => elementOf(box, 'HTMLInputElement').checked)).toEqual([]);
     await user.click(screen.getByText('Olives'));
     expect(onChange).toHaveBeenLastCalledWith(['olives']);
     expect(onCommit).toHaveBeenLastCalledWith(['olives']);
@@ -66,7 +86,9 @@ describe('ChoiceGroup', () => {
         aria-label="Order"
         onSubmit={(event) => {
           event.preventDefault();
-          submitted = new FormData(event.currentTarget).getAll('toppings') as string[];
+          submitted = new FormData(event.currentTarget)
+            .getAll('toppings')
+            .filter((entry) => typeof entry === 'string');
         }}
       >
         <ChoiceGroup
@@ -119,24 +141,6 @@ describe('ChoiceGroup', () => {
 
   it('UIC-CHOICE-GROUP-4.4 ticks and clears every enabled option from a parent box', async () => {
     const user = userEvent.setup();
-    function Toppings() {
-      const [value, setValue] = useState(['truffle']);
-      return (
-        <ChoiceGroup
-          selectionMode="multiple"
-          label="Toppings"
-          selectAllLabel="All toppings"
-          value={value}
-          onChange={setValue}
-        >
-          {toppings.map(({ label, ...option }) => (
-            <Choice key={option.value} {...option}>
-              {label}
-            </Choice>
-          ))}
-        </ChoiceGroup>
-      );
-    }
     const { container } = render(<Toppings />);
     const parent = screen.getByRole<HTMLInputElement>('checkbox', { name: 'All toppings' });
     expect(parent.closest('.ui-checkbox')).toHaveClass('ui-choice-group__select-all');
@@ -180,7 +184,7 @@ describe('ChoiceGroup', () => {
     expect(screen.getByRole('checkbox', { name: 'Olives' })).toBeChecked();
     await chooseFieldMenuItem(user, screen.getByRole('checkbox', { name: 'Olives' }), 'Clear');
     expect(
-      screen.getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).checked),
+      screen.getAllByRole('checkbox').filter((box) => elementOf(box, 'HTMLInputElement').checked),
     ).toEqual([]);
     rerender(
       <ChoiceGroup

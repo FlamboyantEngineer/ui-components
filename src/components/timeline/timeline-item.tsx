@@ -100,8 +100,13 @@ export function TimelineItemButton({
   const description = useItemDescription(placed, predecessors, isEditable);
   const isRtl = useLocale().direction === 'rtl';
   const drag = useTimelineDrag({
-    ...{ read, source: readTimelineItem(item), dayWidth, isRtl, isEditable },
-    ...{ onDraft, onCommit },
+    read,
+    source: readTimelineItem(item),
+    dayWidth,
+    isRtl,
+    isEditable,
+    onDraft,
+    onCommit,
   });
   const progress = readTimelineProgress(placed.item);
   const isBar = read.kind === 'bar';

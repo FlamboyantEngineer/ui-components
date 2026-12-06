@@ -1,5 +1,4 @@
 // Shared fixtures for the PDF viewer's unit tests: a stand-in engine with three pages of text.
-
 import { act, render, waitFor } from '@testing-library/react';
 import { expect, vi } from 'vitest';
 import {
@@ -16,6 +15,7 @@ import {
 } from '../src/components/pdf-viewer/pdf-engine.js';
 import { PdfViewer, type PdfViewerProps } from '../src/components/pdf-viewer/pdf-viewer.js';
 import { requireDefined } from '../src/utils/require-defined.js';
+import { htmlElement } from './elements.js';
 
 export const sampleLines = [
   ['Seasonal Report', 'The apple harvest began', 'and the pear harvest followed.'],
@@ -33,19 +33,26 @@ export function createTextContent(lines: readonly string[]): PdfTextContent {
   return { items: lines.map((str) => ({ str, hasEOL: true })) };
 }
 
-function createTextLayer({ textContentSource, container }: PdfTextLayerOptions): PdfTextLayer {
-  const texts = textContentSource.items.filter(isTextItem).map((item) => item.str);
-  const runs = texts.map((text) => {
-    const run = document.createElement('span');
-    run.setAttribute('role', 'presentation');
-    run.textContent = text;
-    return run;
-  });
-  return {
-    textDivs: runs,
-    textContentItemsStr: texts,
-    render: async () => container.append(...runs),
-    cancel: vi.fn(),
+/** A text layer that lays one span per text run into its container when rendered. */
+class FakeTextLayer implements PdfTextLayer {
+  readonly textDivs: HTMLElement[];
+  readonly textContentItemsStr: string[];
+  readonly cancel = vi.fn();
+  readonly #container: HTMLElement;
+
+  constructor({ textContentSource, container }: PdfTextLayerOptions) {
+    this.textContentItemsStr = textContentSource.items.filter(isTextItem).map((item) => item.str);
+    this.textDivs = this.textContentItemsStr.map((text) => {
+      const run = document.createElement('span');
+      run.setAttribute('role', 'presentation');
+      run.textContent = text;
+      return run;
+    });
+    this.#container = container;
+  }
+
+  render = async () => {
+    this.#container.append(...this.textDivs);
   };
 }
 
@@ -94,6 +101,7 @@ function createPage(pageLines: readonly string[], links: readonly TestLink[]) {
 
 /** Draws each annotation as the engine draws a link: an anchor wired to the viewer's link service. */
 function renderLinks({ annotations, div, linkService }: PdfAnnotationLayerParams) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the annotations are the ones this fake's getAnnotations returned, all TestLinks
   for (const annotation of annotations as TestLink[]) {
     const section = document.createElement('section');
     const link = document.createElement('a');
@@ -120,27 +128,42 @@ function renderLinks({ annotations, div, linkService }: PdfAnnotationLayerParams
 }
 
 /** A loading task that asks for `password` until it is given, or opens at once. */
+/** A fake engine loading task: the document's promise, and the password callback the viewer sets. */
+interface FakeLoadingTask<T> {
+  promise: Promise<T>;
+  destroy: () => Promise<undefined>;
+  onPassword: unknown;
+}
+
 function createLoadingTask<T>(open: () => Promise<T>, password: string | undefined) {
-  const task = {
-    promise: undefined as unknown as Promise<T>,
+  const task: FakeLoadingTask<T> = {
+    promise: new Promise<T>((resolve, reject) => {
+      if (password === undefined) {
+        open().then(resolve, reject);
+        return;
+      }
+      const ask = (reason: number) => {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the viewer sets onPassword to this callback before the fake asks (a timer later)
+        const onPassword = task.onPassword as (
+          update: (value: string) => void,
+          why: number,
+        ) => void;
+        onPassword((value) => {
+          if (value === password) open().then(resolve, reject);
+          else setTimeout(() => ask(passwordResponses.INCORRECT_PASSWORD));
+        }, reason);
+      };
+      setTimeout(() => ask(passwordResponses.NEED_PASSWORD));
+    }),
     destroy: vi.fn(async () => undefined),
-    onPassword: null as unknown,
+    onPassword: null,
   };
-  task.promise = new Promise<T>((resolve, reject) => {
-    if (password === undefined) {
-      open().then(resolve, reject);
-      return;
-    }
-    const ask = (reason: number) => {
-      const onPassword = task.onPassword as (update: (value: string) => void, why: number) => void;
-      onPassword((value) => {
-        if (value === password) open().then(resolve, reject);
-        else setTimeout(() => ask(passwordResponses.INCORRECT_PASSWORD));
-      }, reason);
-    };
-    setTimeout(() => ask(passwordResponses.NEED_PASSWORD));
-  });
   return task;
+}
+
+/** The options the fake touch manager was last constructed with. */
+interface TouchRecord {
+  options: PdfTouchManagerOptions | null;
 }
 
 export function createEngine({
@@ -177,26 +200,30 @@ export function createEngine({
     task.destroy = destroy;
     return task;
   });
-  const TextLayer = vi.fn(function (options: PdfTextLayerOptions) {
-    return createTextLayer(options);
-  });
-  const AnnotationLayer = vi.fn(function () {
-    return { render: renderLinks, destroy: vi.fn() };
-  });
-  const touch: { options: PdfTouchManagerOptions | null } = { options: null };
+  const TextLayer = vi.fn(FakeTextLayer);
+  const AnnotationLayer = vi.fn(
+    class {
+      render = renderLinks;
+      destroy = vi.fn();
+    },
+  );
+  const touch: TouchRecord = { options: null };
   const touchManagers: Array<{ destroy: () => void }> = [];
-  const TouchManager = vi.fn(function (options: PdfTouchManagerOptions) {
-    touch.options = options;
-    const manager = { destroy: vi.fn() };
-    touchManagers.push(manager);
-    return manager;
-  });
+  const TouchManager = vi.fn(
+    class {
+      destroy = vi.fn();
+      constructor(options: PdfTouchManagerOptions) {
+        touch.options = options;
+        touchManagers.push(this);
+      }
+    },
+  );
   const engine: PdfEngine = {
     getDocument,
     GlobalWorkerOptions: { workerSrc: '' },
-    TextLayer: TextLayer as unknown as PdfEngine['TextLayer'],
-    AnnotationLayer: AnnotationLayer as unknown as PdfEngine['AnnotationLayer'],
-    TouchManager: TouchManager as unknown as PdfEngine['TouchManager'],
+    TextLayer,
+    AnnotationLayer,
+    TouchManager,
     AnnotationMode: { DISABLE: 0, ENABLE: 1 },
     PasswordResponses: passwordResponses,
   };
@@ -253,7 +280,7 @@ export function renderViewer(props: Partial<PdfViewerProps> = {}, engine = creat
   return {
     ...view,
     engine,
-    root: view.container.firstElementChild as HTMLElement,
+    root: htmlElement(view.container.firstElementChild),
     /** Renders the viewer again with these props instead. */
     update: (next: Partial<PdfViewerProps>) => view.rerender(viewer(next)),
   };
@@ -268,13 +295,13 @@ export async function renderReady(props: Partial<PdfViewerProps> = {}, engine = 
   return view;
 }
 
+const isScroller = (element: HTMLElement) => element.classList.contains('ui-pdf-viewer__scroller');
+
 /**
  * Lays the viewer out as a browser would: the scroller shows 600 by 600 pixels and the pages sit
  * 800 pixels apart in the page column after a 12 pixel inset. jsdom lays nothing out.
  */
 export function stubLayout(): void {
-  const isScroller = (element: HTMLElement) =>
-    element.classList.contains('ui-pdf-viewer__scroller');
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
@@ -301,14 +328,16 @@ export function stubIntersectionObserver() {
   const observed: Element[] = [];
   vi.stubGlobal(
     'IntersectionObserver',
-    vi.fn(function (callback: ObserverCallback) {
-      observers.push(callback);
-      return {
-        observe: (element: Element) => observed.push(element),
-        unobserve: vi.fn(),
-        disconnect: vi.fn(),
-      };
-    }),
+    vi.fn(
+      class {
+        observe = (element: Element) => observed.push(element);
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: ObserverCallback) {
+          observers.push(callback);
+        }
+      },
+    ),
   );
   return {
     observed,

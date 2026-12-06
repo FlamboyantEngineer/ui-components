@@ -16,7 +16,7 @@ export function useDockPanelFades(
   listRef: RefObject<HTMLElement | null>,
   orientation: Orientation,
   { wheel = true }: { wheel?: boolean } = {},
-): { overflow: ScrollStripOverflow; sync: () => void } {
+) {
   const { overflow, syncOverflow } = useScrollStripOverflow(listRef, { orientation, wheel });
   useLayoutEffect(() => {
     const list = listRef.current;

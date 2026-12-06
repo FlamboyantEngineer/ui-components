@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Table, type TableProps } from './table.js';
@@ -44,6 +45,14 @@ const dataNames = () =>
     (cell) => cell.textContent,
   );
 
+const wraps = (selector: string) =>
+  [...document.querySelectorAll(`${selector}[data-column="note"]`)].map((cell) =>
+    cell.getAttribute('data-wrap'),
+  );
+
+const groups = () =>
+  [...document.querySelectorAll('.ui-table__group-label')].map((label) => label.textContent);
+
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table row groups', { timeout: 20_000 }, () => {
   it('UIC-TABLE-13.2 names a group row by its label and count whichever column is the row header', () => {
@@ -64,10 +73,6 @@ describe('Table row groups', { timeout: 20_000 }, () => {
         column.id === 'note' ? { ...column, cellWrap: 'anywhere' } : column,
       ),
     });
-    const wraps = (selector: string) =>
-      [...document.querySelectorAll(`${selector}[data-column="note"]`)].map((cell) =>
-        cell.getAttribute('data-wrap'),
-      );
     expect(wraps('.ui-table__aggregate-cell')).toEqual(['anywhere', 'anywhere', 'anywhere']);
     expect(wraps('.ui-table__cell')).toEqual(['anywhere', 'anywhere', 'anywhere', 'anywhere']);
     const city = document.querySelector('.ui-table__aggregate-cell[data-column="city"]');
@@ -86,7 +91,7 @@ describe('Table row groups', { timeout: 20_000 }, () => {
     const cell = label.closest('[role="rowheader"]');
     expect(cell).toHaveClass('ui-table__group-cell');
     expect(cell).toHaveAttribute('data-column', 'name');
-    expect((cell as HTMLElement).style.getPropertyValue('--ui-table-level')).toBe('1');
+    expect(htmlElement(cell).style.getPropertyValue('--ui-table-level')).toBe('1');
     expect(
       within(fruit).getByText('2', { selector: '.ui-table__group-count' }),
     ).toBeInTheDocument();
@@ -135,8 +140,6 @@ describe('Table row groups', { timeout: 20_000 }, () => {
         { column: 'name', direction: 'descending' },
       ],
     });
-    const groups = () =>
-      [...document.querySelectorAll('.ui-table__group-label')].map((label) => label.textContent);
     expect(groups()).toEqual(['Kind: Herb', 'Kind: Fruit', 'Kind: Empty']);
     expect(dataNames()).toEqual(['Mint', 'Pear', 'Apple', 'Kale']);
     await user.click(screen.getByRole('columnheader', { name: /^Weight/ }));

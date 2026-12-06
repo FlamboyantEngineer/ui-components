@@ -56,8 +56,9 @@ test.describe('Preview Trigger lab', () => {
       const sentence = matrix(page, 'preview-trigger').locator(`[data-lab-sentence="${size}"]`);
       await expect(sentence.locator('[data-lab-inline-name]')).toHaveCount(3);
       const shifts = await sentence.evaluate((paragraph) => {
+        // oxlint-disable-next-line unicorn/consistent-function-scoping -- Playwright serializes this callback into the page, so its helpers live inside it
         const charRects = (node: Text) =>
-          [...node.data].flatMap((character, index) => {
+          Array.from(node.data).flatMap((character, index) => {
             if (!character.trim()) return [];
             const range = document.createRange();
             range.setStart(node, index);
@@ -68,7 +69,8 @@ test.describe('Preview Trigger lab', () => {
         const words: DOMRect[] = [];
         const names: DOMRect[] = [];
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          const text = node as Text;
+          if (!(node instanceof Text)) continue;
+          const text = node;
           (text.parentElement?.closest('[data-lab-inline-name]') ? names : words).push(
             ...charRects(text),
           );
@@ -87,7 +89,7 @@ test.describe('Preview Trigger lab', () => {
       const lines = await sentence.evaluate((paragraph) =>
         Math.round(
           paragraph.getBoundingClientRect().height /
-            parseFloat(getComputedStyle(paragraph).lineHeight),
+            Number.parseFloat(getComputedStyle(paragraph).lineHeight),
         ),
       );
       expect(lines, size).toBeGreaterThan(1);
@@ -180,9 +182,9 @@ test.describe('Preview Trigger lab', () => {
     await trigger.scrollIntoViewIfNeeded();
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
     const card = page.getByRole('dialog', { name: 'Priya Nair' });
     await trigger.hover();

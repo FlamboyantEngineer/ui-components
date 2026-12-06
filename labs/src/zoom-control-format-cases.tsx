@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { ZoomControl } from '../../src/components/zoom-control/zoom-control.js';
 import { UiProvider } from '../../src/core/provider.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 const levels = [33.33, 66.67, 100, 137.5, 200];
@@ -16,7 +16,7 @@ const formats = {
   words: { unitDisplay: 'long', maximumFractionDigits: 1 },
 } as const satisfies Record<string, Intl.NumberFormatOptions | undefined>;
 type FormatName = keyof typeof formats;
-const formatNames = Object.keys(formats) as FormatName[];
+const formatNames = namesOf(formats);
 
 const isFormatName = (value: unknown): value is FormatName =>
   typeof value === 'string' && Object.hasOwn(formats, value);

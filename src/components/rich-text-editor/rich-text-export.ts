@@ -1,6 +1,7 @@
 // Plain text and HTML from a document, without a browser document, so a server can render them.
 
 import type { DOMOutputSpec, Mark, Node } from 'prosemirror-model';
+import { requireDefined } from '../../utils/require-defined.js';
 import { getEngineSchema } from './engine-schema.js';
 import type { RichTextNode } from './rich-text-document.js';
 import { getDefaultRichTextSchema, type RichTextSchema } from './rich-text-schema.js';
@@ -15,35 +16,52 @@ const tagName = /^[a-z][a-z0-9-]*$/i;
 const attributeName = /^[a-z_:][a-z0-9_.:-]*$/i;
 
 function escapeText(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 function escapeAttribute(value: string): string {
-  return escapeText(value).replace(/"/g, '&quot;');
+  return escapeText(value).replaceAll('"', '&quot;');
 }
 
-function renderAttributes(attributes: Record<string, unknown>): string {
+/** An attribute value as a rendering spec gives it; `null` and `undefined` omit the attribute. */
+type AttributeValue = string | number | boolean | null | undefined;
+
+type SpecAttributes = Readonly<Record<string, AttributeValue>>;
+
+function renderAttributes(attributes: SpecAttributes): string {
   return Object.entries(attributes)
     .filter(([name, value]) => attributeName.test(name) && value !== null && value !== undefined)
     .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
     .join('');
 }
 
-function isAttributes(value: unknown): value is Record<string, unknown> {
+/** Whether a spec item is an object rather than a child spec or the content hole. */
+function isSpecObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isAttributeValue(value: unknown): value is AttributeValue {
+  return value === null || ['string', 'number', 'boolean', 'undefined'].includes(typeof value);
+}
+
+/** Whether a spec's attributes object holds only values an attribute can take. */
+function isAttributes(value: unknown): value is SpecAttributes {
+  return isSpecObject(value) && Object.values(value).every(isAttributeValue);
 }
 
 /** Writes a rendering spec as HTML, with `content` in its hole. */
 function renderSpec(spec: DOMOutputSpec, content: string): string {
   if (typeof spec === 'string') return escapeText(spec);
   if (!Array.isArray(spec)) return content;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an array output spec starts with its tag name
   const [name, ...rest] = spec as readonly [string, ...unknown[]];
   if (!tagName.test(name)) return content;
-  const attributes = isAttributes(rest[0]) ? rest.shift() : {};
+  const attributes = isSpecObject(rest[0]) ? rest.shift() : undefined;
   const children = rest
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a spec's children are output specs or the content hole 0
     .map((child) => (child === 0 ? content : renderSpec(child as DOMOutputSpec, content)))
     .join('');
-  const open = `<${name}${renderAttributes(attributes as Record<string, unknown>)}>`;
+  const open = `<${name}${isAttributes(attributes) ? renderAttributes(attributes) : ''}>`;
   return voidElements.has(name) ? open : `${open}${children}</${name}>`;
 }
 
@@ -52,7 +70,7 @@ function renderSpec(spec: DOMOutputSpec, content: string): string {
 // appears in rendered HTML otherwise, whatever characters a mark's attributes hold.
 const contentHole = '<>';
 
-function renderMarkOpen(mark: Mark): { open: string; close: string } {
+function renderMarkOpen(mark: Mark) {
   const spec = mark.type.spec.toDOM?.(mark, true) ?? ['span', 0];
   const html = renderSpec(spec, contentHole);
   const at = html.indexOf(contentHole);
@@ -67,7 +85,7 @@ function renderInline(node: Node): string {
   node.forEach((child) => {
     let keep = 0;
     while (keep < active.length && keep < child.marks.length) {
-      if (!active[keep]?.mark.eq(child.marks[keep] as Mark)) break;
+      if (!active[keep]?.mark.eq(requireDefined(child.marks[keep]))) break;
       keep += 1;
     }
     for (const { close } of active.slice(keep).reverse()) html += close;

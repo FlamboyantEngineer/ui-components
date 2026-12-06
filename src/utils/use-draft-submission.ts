@@ -4,6 +4,7 @@
 // UIC-MESSAGE-COMPOSER-3.9; specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-1.3).
 
 import { useRef, useState } from 'react';
+import type { CallbackResult } from '../core/props.js';
 import { type PersistCodec, useUiStorage } from '../core/provider.js';
 import { createSafeStorage, type UiStorage } from '../core/storage.js';
 import { isThenable } from './is-thenable.js';
@@ -11,11 +12,11 @@ import { useLatest } from './use-latest.js';
 import { useLifetimeSignal } from './use-lifetime-signal.js';
 
 /** Hands a value to the host, which may accept it later through a promise. */
-export type Submitter<T> = (value: T) => void | Promise<unknown>;
+export type Submitter<T> = (value: T) => CallbackResult;
 
 interface SubmissionOptions<T> {
   onSubmit?: Submitter<T> | undefined;
-  onSubmitError?: ((error: unknown) => void) | undefined;
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   persistKey?: string | undefined;
   /** The draft once it is sent. */
   empty: T;
@@ -77,10 +78,10 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   const revision = useRef(0);
   const beginSubmission = useLifetimeSignal();
 
-  const fail = (error: unknown) => {
+  const fail = (cause: unknown) => {
     const onSubmitError = latest.current.onSubmitError;
-    if (!onSubmitError) throw error;
-    onSubmitError(error);
+    if (!onSubmitError) throw cause;
+    onSubmitError(cause);
   };
   const clear = (
     from: DraftOwner,
@@ -104,7 +105,7 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
 
   const send = (value: T, clearsDraft: boolean, submitter = options.onSubmit) => {
     if (inFlight.current.some((entry) => isSameOwner(entry, owner))) return;
-    let result: void | Promise<unknown>;
+    let result: CallbackResult;
     try {
       result = submitter?.(value);
     } catch (error) {
@@ -123,6 +124,7 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
         track(owner, false);
         if (clearsDraft) clear(owner, sent, signal);
       },
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => {
         track(owner, false);
         fail(error);

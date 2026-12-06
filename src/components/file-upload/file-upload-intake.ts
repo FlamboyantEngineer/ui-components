@@ -21,6 +21,7 @@ function readOffer(offered: readonly File[] | Promise<File[]>): IntakeOffer | Pr
   return isThenable(offered)
     ? Promise.resolve(offered).then(
         (files) => ({ files }),
+        // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
         (error: unknown) => ({ error }),
       )
     : { files: offered };
@@ -79,7 +80,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     if (result.rejections.length > 0) callbacks.current.onReject?.(result.rejections);
     if (result.accepted.length > 0) callbacks.current.onSelect(result.accepted);
   };
-  const judge = (offered: readonly File[], owner: object): Promise<void> | undefined => {
+  const judge = (offered: readonly File[], owner: WeakKey): Promise<void> | undefined => {
     if (owner !== lifetimeRef.current) return undefined;
     if (rejectsMultiple && offered.length > 1) {
       report({ accepted: [], rejections: offered.map((file) => ({ file, reason: 'count' })) });
@@ -121,7 +122,7 @@ export function useFileIntake(props: FileUploadProps, listed: readonly FileUploa
     isDragAcceptable,
     receive,
     readDrop: receive,
-    onDragEnter(event: DragEvent) {
+    onDragEnter: (event: DragEvent) => {
       const items = readDraggedItems(event);
       const behavior = isMultiple ? 'all' : (props.multipleFileBehavior ?? 'first');
       setDragAcceptable(canAcceptDrag(items, rules, { held: readHeld(), behavior }));

@@ -30,6 +30,15 @@ const columns: TableColumn<Fruit>[] = [
 ];
 const ids = (rows: readonly Fruit[]) => rows.map((row) => row.id);
 
+const inYear = (year: number) => {
+  const date = new Date(2024, 4, 1, 23, 30);
+  date.setFullYear(year);
+  return date;
+};
+
+const between = (start: string, end: string) =>
+  ids(filterTableRows(fruit, columns, { columns: { picked: { start, end } } }));
+
 describe('table filter helpers', () => {
   it('UIC-TABLE-2.9 keeps cells containing a text value, ignoring case', () => {
     expect(ids(filterTableRows(fruit, columns, { columns: { name: 'AN' } }))).toEqual(['banana']);
@@ -60,20 +69,13 @@ describe('table filter helpers', () => {
   });
 
   it('UIC-TABLE-2.9 keeps dates and day-prefixed text on or between the range days', () => {
-    const between = (start: string, end: string) =>
-      ids(filterTableRows(fruit, columns, { columns: { picked: { start, end } } }));
     expect(between('2026-10-01', '2026-10-05')).toEqual(['banana']);
     expect(between('2026-10-02', '2026-10-10')).toEqual(['banana', 'apple']);
     expect(between('2026-11-01', '2026-11-30')).toEqual([]);
   });
 
   it('UIC-TABLE-2.9 reads dates as four-digit local days and gives other years none', () => {
-    const inYear = (year: number) => {
-      const date = new Date(2024, 4, 1, 23, 30);
-      date.setFullYear(year);
-      return date;
-    };
-    const dated: Fruit[] = [999, 0, 10000, 2024].map((year) => ({
+    const dated: Fruit[] = [999, 0, 10_000, 2024].map((year) => ({
       id: String(year),
       name: 'Plum',
       color: 'Purple',

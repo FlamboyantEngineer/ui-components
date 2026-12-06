@@ -47,7 +47,7 @@ describe('timeline layout', () => {
     });
     expect(connectors).toEqual([
       {
-        key: '["[\\"string\\",\\"a\\"]","[\\"string\\",\\"b\\"]"]',
+        key: String.raw`["[\"string\",\"a\"]","[\"string\",\"b\"]"]`,
         path: 'M96,18H104V36H56V54H64M60,50L64,54L60,58',
         hasConflict: false,
       },
@@ -83,7 +83,7 @@ describe('timeline layout', () => {
         return item.start;
       },
     }));
-    const dependencies = Array.from({ length: 1_000 }, () => ({ from: 'a', to: 'b' }));
+    const dependencies = Array.from({ length: 1000 }, () => ({ from: 'a', to: 'b' }));
     const { connectors, predecessors } = resolveTimelineLayout({
       axis,
       rows,

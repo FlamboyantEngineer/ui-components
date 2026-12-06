@@ -13,13 +13,13 @@ interface Project {
   members: string;
 }
 
-const takenNames = ['apollo', 'atlas'];
+const takenNames = new Set(['apollo', 'atlas']);
 
 /** Answers like a server would, after a short wait. */
 function checkName(name: string): Promise<true | string> {
   return new Promise((resolve) => {
     setTimeout(() => {
-      resolve(takenNames.includes(name.trim().toLowerCase()) ? `“${name}” is taken.` : true);
+      resolve(takenNames.has(name.trim().toLowerCase()) ? `“${name}” is taken.` : true);
     }, 600);
   });
 }
@@ -93,9 +93,9 @@ function NewProject() {
         finishLabel="Create project"
         headingLevel={3}
         onFinish={() =>
-          new Promise<void>((resolve) => setTimeout(resolve, 600)).then(() =>
-            setCreated(project.name),
-          )
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, 600);
+          }).then(() => setCreated(project.name))
         }
       />
       <p data-lab-result>{created ? `Created ${created}` : 'Nothing created yet'}</p>

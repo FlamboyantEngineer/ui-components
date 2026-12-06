@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage, type UiStorage } from '../../core/storage.js';
 import { MessageComposer, type MessageComposerProps } from './message-composer.js';
@@ -9,17 +10,6 @@ const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 const send = () => screen.getByRole('button', { name: 'Send' });
 /** A draft as the composer stores it. */
 const stored = (text: string) => JSON.stringify({ text, tokens: [] });
-
-/** A promise the test settles. */
-function deferred() {
-  let resolve: () => void = () => undefined;
-  let reject: (error: unknown) => void = () => undefined;
-  const promise = new Promise<void>((onResolve, onReject) => {
-    resolve = onResolve;
-    reject = onReject;
-  });
-  return { promise, resolve, reject };
-}
 
 function renderInStorage(storage: UiStorage, props: MessageComposerProps) {
   const view = render(

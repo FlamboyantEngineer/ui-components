@@ -37,7 +37,7 @@ export interface CodeWindow {
   /** By chunk key, for the chunks not drawn, as the copy lays them out; the gutter keeps them. */
   heights: ReadonlyMap<number, number>;
   /** Measures the copy and moves the drawn chunks to the viewport, after a scroll or a change. */
-  measure(): void;
+  measure: () => void;
 }
 
 function sameHeights(a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>) {

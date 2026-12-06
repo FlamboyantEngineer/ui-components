@@ -296,7 +296,9 @@ test.describe('Comment Composer host cases', () => {
     // field takes over from the plain box, is never lost.
     await deferred.evaluate(async (root) => {
       root.querySelector('textarea')?.focus();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
       document.execCommand('insertText', false, 'Typed at once');
     });
     const box = deferred.locator('.ui-message-composer [role="textbox"]');

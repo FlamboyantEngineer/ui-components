@@ -25,7 +25,7 @@ export type PreviewTriggerType = 'press' | 'hover';
 /** What one way of opening the preview gives the trigger button and its popover. */
 interface Opening {
   /** ARIA and event props for the trigger button. */
-  triggerProps: Record<string, unknown>;
+  triggerProps: HTMLAttributes<Element>;
   /** Runs on a press of the trigger. */
   onPress?: (() => void) | undefined;
   /** The overlay state the preview's popover reads. */
@@ -57,7 +57,7 @@ interface CardOpeningOptions extends Omit<OpeningOptions, 'isActive'> {
 
 /** What the trigger renders: props for its button and the contexts around button and popover. */
 interface CardOpening {
-  triggerProps: Record<string, unknown> | undefined;
+  triggerProps: HTMLAttributes<Element> | undefined;
   onPress: (() => void) | undefined;
   /** Provider values, the same three contexts with or without a preview. */
   contexts: Array<[unknown, unknown]>;
@@ -75,7 +75,7 @@ interface HoverCardOpeningOptions {
 }
 
 interface HoverCardOpening {
-  triggerProps: HTMLAttributes<HTMLElement>;
+  triggerProps: HTMLAttributes<Element>;
   overlayState: {
     isOpen: boolean;
     open: () => void;
@@ -100,6 +100,7 @@ function usePressOpening({ isActive, isOpen, setOpen, buttonRef }: OpeningOption
   const { onPress, ...ariaProps } = triggerProps;
   return {
     triggerProps: ariaProps,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria's overlay trigger opens on press without reading the event, and this press has no pointer event to give.
     onPress: () => onPress?.({} as never),
     state,
     dialog: overlayProps,

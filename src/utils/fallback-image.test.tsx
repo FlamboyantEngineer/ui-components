@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { FallbackImage } from './fallback-image.js';
 
 function image(container: HTMLElement) {
@@ -14,14 +15,14 @@ describe('FallbackImage', () => {
     const img = image(container);
     expect(img).toHaveAttribute('loading', 'lazy');
     expect(img).toHaveAttribute('decoding', 'async');
-    fireEvent.error(img as HTMLImageElement);
+    fireEvent.error(elementOf(img, 'HTMLImageElement'));
     expect(image(container)).toBeNull();
     expect(screen.getByText('glyph')).toBeInTheDocument();
   });
 
   it('UIC-REACTION-BAR-1.1 UIC-EMOJI-PICKER-1.3 loads a new src after a failed one', () => {
     const { container, rerender } = render(<FallbackImage src="/a.png" alt="" fallback="text" />);
-    fireEvent.error(image(container) as HTMLImageElement);
+    fireEvent.error(elementOf(image(container), 'HTMLImageElement'));
     expect(image(container)).toBeNull();
     rerender(<FallbackImage src="/b.png" alt="" fallback="text" />);
     expect(image(container)).toHaveAttribute('src', '/b.png');
@@ -30,7 +31,7 @@ describe('FallbackImage', () => {
 
   it('UIC-FILE-UPLOAD-3.5 ignores a failure reported by the previous src after a change', () => {
     const { container, rerender } = render(<FallbackImage src="/a.png" alt="" fallback="text" />);
-    const previous = image(container) as HTMLImageElement;
+    const previous = elementOf(image(container), 'HTMLImageElement');
     rerender(<FallbackImage src="/b.png" alt="" fallback="text" />);
     const current = image(container);
     expect(current).not.toBe(previous);

@@ -93,28 +93,34 @@ export interface TriggerRange {
 /** The entries whose label matches the query, best first, all of them for no query. */
 function matchByLabel(items: readonly RichCompletionItem[], query: string) {
   return items
-    .map((item) => ({ item, score: query ? scoreCompletion(item.label, query) : 0 }))
-    .filter(({ score }) => score !== null)
+    .flatMap((item) => {
+      const mapped = { item, score: query ? scoreCompletion(item.label, query) : 0 };
+      const { score } = mapped;
+      return score !== null ? [mapped] : [];
+    })
     .sort((a, b) => (a.score ?? 0) - (b.score ?? 0))
     .map(({ item }) => item);
 }
 
 /** A host trigger as a vocabulary: its entries become `trigger` tokens with their raw text. */
 export function toTriggerVocabulary(trigger: MessageComposerTrigger): Vocabulary {
-  const toItem = (entry: MessageComposerSuggestion): RichCompletionItem => ({
-    id: `trigger:${trigger.id}:${entry.id}`,
-    label: entry.label,
-    description: entry.description,
-    icon: entry.icon,
-    pill: {
+  const toItem = (entry: MessageComposerSuggestion): RichCompletionItem => {
+    const pill: PillAttributes = {
       kind: 'trigger',
       id: entry.id,
       label: entry.label,
       text: entry.text ?? `${trigger.character}${entry.label}`,
       trigger: trigger.id,
-      ...(entry.recordType === undefined ? {} : { recordType: entry.recordType }),
-    },
-  });
+    };
+    if (entry.recordType !== undefined) pill.recordType = entry.recordType;
+    return {
+      id: `trigger:${trigger.id}:${entry.id}`,
+      label: entry.label,
+      description: entry.description,
+      icon: entry.icon,
+      pill,
+    };
+  };
   return {
     key: `trigger:${trigger.id}`,
     character: trigger.character,

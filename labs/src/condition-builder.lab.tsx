@@ -7,7 +7,7 @@ import {
 } from '../../src/components/condition-builder/condition-builder.js';
 import type { FilterField } from '../../src/components/filter-bar/filter-bar.js';
 import { ArrowDownGlyph, ArrowUpGlyph, DeleteGlyph } from '../../src/core/glyphs.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { ConditionBuilderMatcherCases } from './condition-builder-matcher-cases.js';
 import { bookFields, getBookValue, sampleBooks } from './filter-samples.js';
 
@@ -178,7 +178,7 @@ mountLab(
       description="An empty group, a flat group, a nested any group, and rules with a missing value and a value the caller's validation refuses."
     >
       <StateMatrix
-        axes={{ state: Object.keys(states) as Array<keyof typeof states> }}
+        axes={{ state: namesOf(states) }}
         render={({ state }) => (
           <div style={column}>
             <ConditionBuilder
@@ -228,7 +228,7 @@ mountLab(
     >
       <StateMatrix
         axes={{
-          values: Object.keys(chosenValues) as Array<keyof typeof chosenValues>,
+          values: namesOf(chosenValues),
           width: ['640', '360'],
         }}
         render={({ values, width }) => (

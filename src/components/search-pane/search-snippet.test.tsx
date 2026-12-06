@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { buildSearchSnippet } from './build-search-snippet.js';
 import { SearchSnippet } from './search-snippet.js';
@@ -60,10 +61,10 @@ describe('SearchSnippet', () => {
     const ellipses = container.querySelectorAll('.ui-search-snippet__ellipsis');
     expect(ellipses).toHaveLength(2);
     expect(root?.querySelector('.ui-search-snippet__lead')).toContainElement(
-      ellipses[0] as HTMLElement,
+      htmlElement(ellipses[0]),
     );
     expect(root?.querySelector('.ui-search-snippet__after')).toContainElement(
-      ellipses[1] as HTMLElement,
+      htmlElement(ellipses[1]),
     );
     expectHooksMatchSpec(container, 'SEARCH-PANE', { slots: ['ellipsis'] });
   });

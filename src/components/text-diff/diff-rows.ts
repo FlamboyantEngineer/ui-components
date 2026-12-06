@@ -96,9 +96,11 @@ function toLine(change: TextDiffChange, numbers: { old: number | null; new: numb
 }
 
 function toWordParts(hunks: readonly WordDiffHunk[], changed: 'delete' | 'insert'): WordPart[] {
-  return hunks
-    .filter((hunk) => hunk.kind === 'equal' || hunk.kind === changed)
-    .map((hunk) => ({ text: hunk.text, isChanged: hunk.kind === changed }));
+  return hunks.flatMap((hunk) =>
+    hunk.kind === 'equal' || hunk.kind === changed
+      ? [{ text: hunk.text, isChanged: hunk.kind === changed }]
+      : [],
+  );
 }
 
 /**
@@ -195,20 +197,34 @@ export function countChanges(blocks: readonly DiffBlock[]) {
   };
 }
 
+const unifiedLine = (change: number | null) => (entry: DiffLine) => ({
+  kind: 'line' as const,
+  key: entry.id,
+  line: entry,
+  change,
+});
+
 /** The rows of a unified diff: removed lines before added ones, unchanged runs folded. */
 export function createUnifiedRows(blocks: readonly DiffBlock[], options: FoldOptions) {
   return blocks.flatMap((block): UnifiedRow[] => {
-    const line = (change: number | null) => (entry: DiffLine) => ({
-      kind: 'line' as const,
-      key: entry.id,
-      line: entry,
-      change,
-    });
-    if (block.kind === 'change') return [...block.removed, ...block.added].map(line(block.change));
+    if (block.kind === 'change')
+      return [...block.removed, ...block.added].map(unifiedLine(block.change));
     const { head, hidden, tail } = foldLines(block, blocks, options);
-    return [...head.map(line(null)), ...toFoldRow(block.index, hidden), ...tail.map(line(null))];
+    return [
+      ...head.map(unifiedLine(null)),
+      ...toFoldRow(block.index, hidden),
+      ...tail.map(unifiedLine(null)),
+    ];
   });
 }
+
+const splitLine = (entry: DiffLine): SplitLineRow => ({
+  kind: 'line',
+  key: entry.id,
+  old: entry,
+  new: entry,
+  change: null,
+});
 
 /** The rows of a split diff: each change's lines side by side, unchanged runs folded. */
 export function createSplitRows(blocks: readonly DiffBlock[], options: FoldOptions) {
@@ -227,14 +243,7 @@ export function createSplitRows(blocks: readonly DiffBlock[], options: FoldOptio
         };
       });
     }
-    const line = (entry: DiffLine): SplitLineRow => ({
-      kind: 'line',
-      key: entry.id,
-      old: entry,
-      new: entry,
-      change: null,
-    });
     const { head, hidden, tail } = foldLines(block, blocks, options);
-    return [...head.map(line), ...toFoldRow(block.index, hidden), ...tail.map(line)];
+    return [...head.map(splitLine), ...toFoldRow(block.index, hidden), ...tail.map(splitLine)];
   });
 }

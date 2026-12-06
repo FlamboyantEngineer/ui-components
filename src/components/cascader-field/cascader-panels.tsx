@@ -7,6 +7,7 @@ import { Glyph, useUiStrings } from '../../core/provider.js';
 import { ListBox, ListBoxItem, Text, useLocale } from '../../primitives/index.js';
 import { containsFocus } from '../../utils/composed-focus.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
+import { isElement } from '../../utils/is-element.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Button } from '../button/button.js';
@@ -142,7 +143,9 @@ function CascaderStatus({ panel, onRetry }: { panel: CascaderPanelModel; onRetry
 
 /** The option a key event came from, and the level it is on. */
 function readTarget(event: KeyboardEvent, panels: readonly CascaderPanelModel[]) {
-  const element = (event.target as Element).closest('[role="option"][data-key]');
+  const element = isElement(event.target)
+    ? event.target.closest('[role="option"][data-key]')
+    : null;
   const level = Number(element?.closest('[data-level]')?.getAttribute('data-level'));
   const key = element ? fromCollectionKey(element.getAttribute('data-key') ?? '') : null;
   const option = panels[level]?.options.find((candidate) => candidate.id === key);
@@ -155,6 +158,7 @@ function readTarget(event: KeyboardEvent, panels: readonly CascaderPanelModel[])
  */
 function useRequestedFocus(focus: CascaderFocusRequest | null, onFocused: () => void) {
   const panelsRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- the requested option may render a commit later, so every commit retries until it is focused.
   useEffect(() => {
     if (!focus) return;
     const panel = panelsRef.current?.querySelector(`[data-level="${String(focus.level)}"]`);
@@ -209,7 +213,8 @@ export function CascaderPanels(props: CascaderPanelsProps) {
       // pulls focus back. A listbox focuses itself first while it mounts empty, and keeps its
       // request until its items; a branch holding focus while its level loads keeps it too.
       onFocus={(event) => {
-        const target = event.target as Element;
+        const target = event.target;
+        if (!isElement(target)) return;
         const level = Number(target.closest('[data-level]')?.getAttribute('data-level'));
         if (props.focus?.level === level && target.getAttribute('role') === 'option') {
           props.onFocused();

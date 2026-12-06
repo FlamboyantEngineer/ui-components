@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { CodeEditor, type CodeLanguage } from '../../src/components/code-editor/code-editor.js';
-import { LabSection } from './chrome/index.js';
+import { LabSection, namesOf } from './chrome/index.js';
 
 const samples: Record<CodeLanguage, string> = {
   text: 'A plain text note.\nNo syntax is applied.',
@@ -62,8 +62,8 @@ export const languageExamples = (
       title="Language presets"
       description="Basic highlighting for thirteen languages and plain text. Only JSON is validated automatically; supply diagnostics for other languages."
     >
-      {Object.keys(samples).map((language) => (
-        <LanguageSample key={language} language={language as CodeLanguage} />
+      {namesOf(samples).map((language) => (
+        <LanguageSample key={language} language={language} />
       ))}
     </LabSection>
     <LabSection

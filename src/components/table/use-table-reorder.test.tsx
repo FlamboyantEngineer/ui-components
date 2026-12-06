@@ -1,8 +1,18 @@
-import { act, createEvent, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
 import { applyTableMove, type TableMove } from './table-rows.js';
@@ -57,20 +67,25 @@ function release(user: UserEvent, button = 'MouseLeft') {
 
 function placeHandle(name: string) {
   const handle = screen.getByRole('button', { name: `Drag ${name}` });
-  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue({
-    left: 0,
-    right: 20,
-    top: 0,
-    bottom: 20,
-    width: 20,
-    height: 20,
-    x: 0,
-    y: 0,
-  } as DOMRect);
+  vi.spyOn(handle, 'getBoundingClientRect').mockReturnValue(
+    boxRect({ left: 0, top: 0, width: 20, height: 20 }),
+  );
 }
 
 const order = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const row = (name: string) => screen.getByRole('row', { name });
+
+const table = (options: { reorder: boolean; grouped: boolean }) => (
+  <Table
+    aria-label="Tasks"
+    rows={tasks}
+    columns={[{ id: 'title', header: 'Title' }]}
+    selectionMode="multiple"
+    defaultSelectedKeys={['dry']}
+    groupBy={options.grouped ? ['title'] : []}
+    reorder={options.reorder ? { onMove: vi.fn() } : undefined}
+  />
+);
 
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table reordering', { timeout: 15_000 }, () => {
@@ -82,29 +97,19 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expectHooksMatchSpec(container, 'TABLE', { slots: ['drag-handle'] });
   });
 
-  it('UIC-TABLE-5.1 keeps the rows mounted while reordering or grouping turns on and off', async () => {
+  it('UIC-TABLE-5.1 mounts the rows afresh once as reordering first turns on, then keeps them', async () => {
     const user = userEvent.setup();
-    const table = (options: { reorder: boolean; grouped: boolean }) => (
-      <Table
-        aria-label="Tasks"
-        rows={tasks}
-        columns={[{ id: 'title', header: 'Title' }]}
-        selectionMode="multiple"
-        defaultSelectedKeys={['dry']}
-        groupBy={options.grouped ? ['title'] : []}
-        reorder={options.reorder ? { onMove: vi.fn() } : undefined}
-      />
-    );
     const { container, rerender } = render(table({ reorder: false, grouped: false }));
     const root = container.querySelector('.ui-table');
-    const dry = row('Dry');
     await user.click(screen.getByRole('rowheader', { name: 'Wash' }));
-    const focused = document.activeElement;
-    expect(row('Wash').contains(focused)).toBe(true);
+    expect(row('Wash').contains(document.activeElement)).toBe(true);
     expect(root).not.toHaveAttribute('data-reordering');
+    expect(row('Dry')).not.toHaveAttribute('data-allows-dragging');
     rerender(table({ reorder: true, grouped: false }));
-    expect(row('Dry')).toBe(dry);
-    expect(focused).toHaveFocus();
+    const dry = row('Dry');
+    // The focused cell's row takes focus again.
+    await waitFor(() => expect(row('Wash').contains(document.activeElement)).toBe(true));
+    expect(dry).toHaveAttribute('aria-selected', 'true');
     expect(root).toHaveAttribute('data-reordering', 'true');
     expect(dry.querySelector('.ui-table__drag-handle')).toBeEnabled();
     rerender(table({ reorder: true, grouped: true }));
@@ -121,6 +126,8 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     expect(ungrouped.querySelector('.ui-table__drag-handle')).toBeNull();
     expect(ungrouped).toHaveAttribute('aria-selected', 'true');
     expect(ungrouped).not.toHaveAttribute('draggable');
+    rerender(table({ reorder: true, grouped: false }));
+    expect(row('Dry')).toBe(ungrouped);
   });
 
   it('UIC-TABLE-5.1 moves a row by keyboard drag and drop from its handle', async () => {
@@ -318,8 +325,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     fireEvent(row('Dry'), createEvent.dragStart(row('Dry'), { dataTransfer }));
     expect(setDragImage).toHaveBeenCalledTimes(1);
     // React Aria hands the browser its own wrapper around the preview.
-    const preview = (setDragImage.mock.lastCall?.[0] as HTMLElement)
-      .firstElementChild as HTMLElement;
+    const preview = htmlElement(htmlElement(setDragImage.mock.lastCall?.[0]).firstElementChild);
     expect(preview).toHaveClass('ui-table__drag-preview');
     expect(preview).toHaveAttribute('data-count', '1');
     expect(preview).toHaveTextContent('1 task: Dry');
@@ -333,21 +339,16 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder<Task>({
         rows: tasks,
+        topLevelRows: tasks,
         reorder: { canMove: (row) => !row.isPinned, onMove },
         isRowDisabled: (row) => disabled.has(row.id),
       }),
     );
     const drop = (keys: string[]) =>
       result.current.dragAndDrop.onMove?.({
-        type: 'move',
         target: { type: 'item', key: toCollectionKey('fold'), dropPosition: 'after' },
         keys: new Set(keys.map(toCollectionKey)),
-        dropOperation: 'move',
-        x: 0,
-        y: 0,
-        isInternal: true,
-        items: [],
-      } as never);
+      });
     void drop(['wash', 'pinned', 'dry', 'gone']);
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenLastCalledWith({
@@ -376,6 +377,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
     const { result } = renderHook(() =>
       useTableReorder({
         rows: [{ id: 'a b' }, { id: 1 }],
+        topLevelRows: [],
         reorder: { onMove() {} },
         isRowDisabled: () => false,
       }),
@@ -410,8 +412,7 @@ describe('Table reordering', { timeout: 15_000 }, () => {
       effectAllowed: 'all',
     };
     fireEvent(row('Text'), createEvent.dragStart(row('Text'), { dataTransfer }));
-    const preview = (setDragImage.mock.lastCall?.[0] as HTMLElement)
-      .firstElementChild as HTMLElement;
+    const preview = htmlElement(htmlElement(setDragImage.mock.lastCall?.[0]).firstElementChild);
     expect(preview).toHaveAttribute('data-count', '1');
     expect(preview).toHaveTextContent('Text');
     fireEvent(row('Text'), createEvent.dragEnd(row('Text'), { dataTransfer }));

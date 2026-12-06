@@ -1,9 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { getColorIndex } from '../../utils/color-index.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { Card } from '../card/card.js';
 import { AvatarGroup, type AvatarGroupPerson } from './avatar-group.js';
 
@@ -11,7 +13,7 @@ const names = ['Maria Santos', 'Jon Berg', 'Lena Ortiz', 'Sam Okafor', 'Priya Na
 const people: AvatarGroupPerson[] = names.map((name, index) => ({ id: `p${index}`, name }));
 
 function root(container: HTMLElement): HTMLElement {
-  return container.firstElementChild as HTMLElement;
+  return htmlElement(container.firstElementChild);
 }
 
 function personNames(container: HTMLElement): Array<string | null> {
@@ -52,7 +54,7 @@ describe('AvatarGroup', () => {
     rerender(
       <AvatarGroup
         layout="strip"
-        people={[people[2] as AvatarGroupPerson, people[0] as AvatarGroupPerson]}
+        people={[requireDefined(people[2]), requireDefined(people[0])]}
       />,
     );
     expect(screen.getByRole('img', { name: 'Lena Ortiz' })).toBe(lena);
@@ -232,7 +234,7 @@ describe('AvatarGroup', () => {
     const items = within(menu).getAllByRole('menuitem');
     expect(items[0]).toHaveAccessibleName('Priya Nair Away');
     expect(items[1]).toHaveAccessibleName('Tom Li');
-    const row = items[0]?.querySelector('.ui-user-identity') as HTMLElement;
+    const row = htmlElement(items[0]?.querySelector('.ui-user-identity'));
     expect(row).toHaveAttribute('data-size', 'sm');
     expect(row).toHaveAttribute('data-status', 'away');
     expect(row.querySelector('.ui-avatar')).toHaveAttribute('data-color', '3');
@@ -264,7 +266,8 @@ describe('AvatarGroup', () => {
     expect(root(container)).toHaveAttribute('data-overflow', 'count');
     expect(screen.getByRole('img', { name: /^4 more people/ })).toBeInTheDocument();
 
-    const repeated = [people[0], people[0], people[0]] as AvatarGroupPerson[];
+    const person = requireDefined(people[0]);
+    const repeated = [person, person, person];
     rerender(<AvatarGroup layout="strip" people={repeated} maxVisible={1} overflow="menu" />);
     await user.click(screen.getByRole('button', { name: /^2 more people/ }));
     expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
@@ -304,7 +307,7 @@ describe('AvatarGroup', () => {
         />
       </button>,
     );
-    const strip = container.querySelector('.ui-avatar-group') as HTMLElement;
+    const strip = htmlElement(container.querySelector('.ui-avatar-group'));
     expect(strip).toHaveAttribute('data-layout', 'dots');
     expect(strip).toHaveAttribute('aria-hidden', 'true');
     expect(strip).not.toHaveAttribute('role');

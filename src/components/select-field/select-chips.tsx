@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
@@ -41,9 +42,15 @@ function ChipIcon({ option }: { option: ChosenSelectOption }) {
 
 /**
  * A multiple select's choices as removable chips in a React Aria tag group: arrow keys move between
- * chips, Delete and Backspace remove one.
+ * chips, Delete and Backspace remove one. Drawn again only when one of its props changes.
  */
-export function SelectChips({ label, chosen, added, isEditable, onRemove }: SelectChipsProps) {
+export const SelectChips = memo(function SelectChips({
+  label,
+  chosen,
+  added,
+  isEditable,
+  onRemove,
+}: SelectChipsProps) {
   const strings = useUiStrings();
   return (
     <>
@@ -55,7 +62,11 @@ export function SelectChips({ label, chosen, added, isEditable, onRemove }: Sele
             isEditable ? (keys) => onRemove(new Set([...keys].map(fromCollectionKey))) : undefined
           }
         >
-          <TagList className={hooks.slotClass('chip-list')} items={chosen}>
+          <TagList
+            className={hooks.slotClass('chip-list')}
+            items={chosen}
+            dependencies={[added, strings.remove]}
+          >
             {(option) => (
               <Tag
                 {...hooks.slot('chip', {
@@ -88,7 +99,7 @@ export function SelectChips({ label, chosen, added, isEditable, onRemove }: Sele
       ) : null}
     </>
   );
-}
+});
 
 /** The committed values a multiple select's edit removed, each with a button that puts it back. */
 export function SelectRemovedValues({ removed, isFull, onRestore }: SelectRemovedValuesProps) {

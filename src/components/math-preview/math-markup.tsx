@@ -1,12 +1,13 @@
 // Renders MathML markup as React elements through the allow-list in `math-sanitize.ts`.
 
 import { createElement, type ReactNode } from 'react';
+import { isElement } from '../../utils/is-element.js';
 import { isMathElement, parseMathElements, readMathAttributes } from './math-sanitize.js';
 
 function toReact(node: Node, key: string): ReactNode {
   if (node.nodeType === 3) return node.textContent;
-  if (node.nodeType !== 1) return null;
-  const element = node as Element;
+  if (!isElement(node)) return null;
+  const element = node;
   const name = element.localName;
   // An element off the list is dropped with its content.
   if (!isMathElement(name)) return null;

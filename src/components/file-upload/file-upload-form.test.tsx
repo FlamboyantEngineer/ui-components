@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { FileUpload, type FileUploadItem } from './file-upload.js';
 
 function list(...names: string[]): FileUploadItem[] {
@@ -12,7 +13,7 @@ function list(...names: string[]): FileUploadItem[] {
 }
 
 function collect(name = 'Documents'): FormData {
-  const form = screen.getByRole('form', { name }) as HTMLFormElement;
+  const form = elementOf(screen.getByRole('form', { name }), 'HTMLFormElement');
   // jsdom serializes native empty placeholders but does not dispatch the browser's formdata event.
   const formData = new FormData(form);
   form.dispatchEvent(Object.assign(new Event('formdata'), { formData }));
@@ -25,6 +26,32 @@ function entries(data: FormData) {
     typeof value === 'string' ? value : value.name,
   ]);
 }
+
+const view = (showFirst: boolean, showSecond: boolean) => (
+  <StrictMode>
+    <form aria-label="Documents">
+      <input type="hidden" name="docs" value="existing" />
+      {showFirst ? (
+        <FileUpload
+          key="first"
+          label="First"
+          name="docs"
+          files={list('a.txt')}
+          onSelect={() => {}}
+        />
+      ) : null}
+      {showSecond ? (
+        <FileUpload
+          key="second"
+          label="Second"
+          name="docs"
+          files={list('b.txt')}
+          onSelect={() => {}}
+        />
+      ) : null}
+    </form>
+  </StrictMode>
+);
 
 describe('FileUpload form data', () => {
   beforeEach(() => vi.stubGlobal('DataTransfer', undefined));
@@ -61,7 +88,8 @@ describe('FileUpload form data', () => {
       second[0]?.file,
       'last',
     ]);
-    const submitted = data.getAll('docs')[1] as File;
+    const submitted = data.getAll('docs')[1];
+    if (!(submitted instanceof File)) throw new Error('Expected the second entry to be a file.');
     expect(submitted).toMatchObject({ type: 'text/plain', lastModified: 1234 });
     const contents = await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -202,7 +230,7 @@ describe('FileUpload form data', () => {
     );
     let submitted: FormData | undefined;
     act(() => {
-      (screen.getByRole('form', { name: 'Documents' }) as HTMLFormElement).reset();
+      elementOf(screen.getByRole('form', { name: 'Documents' }), 'HTMLFormElement').reset();
       submitted = collect();
     });
     expect(submitted && entries(submitted)).toEqual([
@@ -213,31 +241,6 @@ describe('FileUpload form data', () => {
   });
 
   it('UIC-FILE-UPLOAD-4.2 releases registrations across unmounts and StrictMode remounts', () => {
-    const view = (showFirst: boolean, showSecond: boolean) => (
-      <StrictMode>
-        <form aria-label="Documents">
-          <input type="hidden" name="docs" value="existing" />
-          {showFirst ? (
-            <FileUpload
-              key="first"
-              label="First"
-              name="docs"
-              files={list('a.txt')}
-              onSelect={() => {}}
-            />
-          ) : null}
-          {showSecond ? (
-            <FileUpload
-              key="second"
-              label="Second"
-              name="docs"
-              files={list('b.txt')}
-              onSelect={() => {}}
-            />
-          ) : null}
-        </form>
-      </StrictMode>
-    );
     const { rerender, unmount } = render(view(true, true));
     rerender(view(false, true));
     expect(entries(collect())).toEqual([

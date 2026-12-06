@@ -112,7 +112,7 @@ function Hotspot({
         isDisabled={hotspot.isDisabled}
         focusableWhenDisabled
         onPress={() => onAction?.(hotspot.id)}
-        render={(props) => <button {...props} style={toPercentBox(rect)} />}
+        render={(props) => <button type="button" {...props} style={toPercentBox(rect)} />}
       />
       {hasMessage ? (
         <span

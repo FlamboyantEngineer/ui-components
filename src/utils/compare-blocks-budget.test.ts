@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { compareBlocks, type DocumentBlock } from './compare-blocks.js';
 import { diffWords } from './diff.js';
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real word diff, unchanged, to count the diffs a comparison runs; nothing is replaced.
 vi.mock('./diff.js', async (importOriginal) => {
   const original = await importOriginal<typeof DiffModule>();
   return { ...original, diffWords: vi.fn(original.diffWords) };
 });
 
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as DiffModule from './diff.js';
 
 const vocabulary = [
@@ -39,6 +41,31 @@ function countDiffs(oldTexts: readonly string[], newTexts: readonly string[]) {
 }
 
 const size = 300;
+
+/** How many inserted blocks a comparison reads, through a proxy that counts index reads. */
+const countReads = (count: number) => {
+  let reads = 0;
+  const newBlocks = new Proxy(
+    paragraphs(Array.from({ length: count }, (_, index) => `newword${String(index)}`)),
+    {
+      get(target, property, receiver) {
+        if (typeof property === 'string' && /^\d+$/.test(property)) reads += 1;
+        // oxlint-disable-next-line quality/no-reflect-get -- a Proxy get trap forwards the read unchanged.
+        return Reflect.get(target, property, receiver) as unknown;
+      },
+    },
+  );
+  const oldBlocks = paragraphs(
+    Array.from({ length: count }, (_, index) => `oldword${String(index)}`),
+  );
+  expect(compareBlocks(oldBlocks, newBlocks).counts).toEqual({
+    added: count,
+    removed: count,
+    changed: 0,
+    moved: 0,
+  });
+  return reads;
+};
 
 describe('compareBlocks pairing budget', () => {
   it('UIC-REDLINE-COMPARE-1.2 runs a bounded number of word diffs when the same words are reordered', () => {
@@ -76,29 +103,6 @@ describe('compareBlocks pairing budget', () => {
   });
 
   it('UIC-REDLINE-COMPARE-1.2 weighs a bounded number of candidates per block when no words are shared', () => {
-    /** How many inserted blocks a comparison reads, through a proxy that counts index reads. */
-    const countReads = (count: number) => {
-      let reads = 0;
-      const newBlocks = new Proxy(
-        paragraphs(Array.from({ length: count }, (_, index) => `newword${String(index)}`)),
-        {
-          get(target, property, receiver) {
-            if (typeof property === 'string' && /^\d+$/.test(property)) reads += 1;
-            return Reflect.get(target, property, receiver) as unknown;
-          },
-        },
-      );
-      const oldBlocks = paragraphs(
-        Array.from({ length: count }, (_, index) => `oldword${String(index)}`),
-      );
-      expect(compareBlocks(oldBlocks, newBlocks).counts).toEqual({
-        added: count,
-        removed: count,
-        changed: 0,
-        moved: 0,
-      });
-      return reads;
-    };
     const small = countReads(500);
     const large = countReads(1000);
     expect(large).toBeLessThanOrEqual(2 * small + 100);

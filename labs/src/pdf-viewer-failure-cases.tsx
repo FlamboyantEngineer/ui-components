@@ -1,6 +1,7 @@
 // A case of the PDF viewer lab in which one page fails to draw: the engine is wrapped so the third
 // page's first drawing fails, as unsupported content would, and later drawings succeed.
 
+// oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as Pdfjs from 'pdfjs-dist';
 import { useState } from 'react';
 import { PdfViewer } from '../../src/components/pdf-viewer/pdf-viewer.js';
@@ -26,6 +27,7 @@ function failFirstDrawing(document: PdfjsDocument) {
         promise: Promise.reject(new Error('The page cannot be drawn.')),
         cancel() {},
       };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- the viewer reads only the task's promise and cancel, which this failing task supplies
       return failed as unknown as ReturnType<typeof render>;
     };
     return page;

@@ -41,12 +41,12 @@ test.describe('Message Composer controls', () => {
 
     // The wide row turns compact as it narrows, and back once its labels fit again.
     const row = page.locator('[data-lab-row="wide"]');
-    await row.evaluate((element) => {
-      (element as HTMLElement).style.width = '300px';
+    await row.evaluate((element: HTMLElement) => {
+      element.style.width = '300px';
     });
     await expect(wide).toHaveAttribute('data-compact', 'true');
-    await row.evaluate((element) => {
-      (element as HTMLElement).style.width = '900px';
+    await row.evaluate((element: HTMLElement) => {
+      element.style.width = '900px';
     });
     await expect(wide).not.toHaveAttribute('data-compact');
     await lab.expectAccessible('[data-lab-row="narrow"]');

@@ -12,7 +12,7 @@ import {
 import { SegmentedChoice } from '../../src/components/segmented-choice/segmented-choice.js';
 import { PlusGlyph } from '../../src/core/glyphs.js';
 import type { Key, Selection } from '../../src/core/props.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { ControlledSelection, GridAndViewport, RouteHelper } from './diagram-canvas-cases.js';
 
 interface Part {
@@ -226,13 +226,14 @@ function Plant() {
       { id, x: x - 80, y: y - 24, label: `${type} ${count + 1}`, data: { kind: type }, ports },
     ]);
   };
+  const isGone = (id: Key) => selection === 'all' || selection.has(id);
   return (
     <>
       <SegmentedChoice
         aria-label="Routing"
         options={routings.map((value) => ({ value, label: value }))}
         value={routing}
-        onChange={(value) => setRouting((value as DiagramEdgeRouting | null) ?? 'bezier')}
+        onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"
       />
       <label>
@@ -245,7 +246,6 @@ function Plant() {
       </label>
       <DelayedRemove
         onRemove={() => {
-          const isGone = (id: Key) => selection === 'all' || selection.has(id);
           setNodes((current) => current.filter((node) => !isGone(node.id)));
           setEdges((current) =>
             current.filter((edge) => !isGone(edge.source) && !isGone(edge.target)),
@@ -519,7 +519,7 @@ function StateMachine() {
         aria-label="State routing"
         options={routings.map((value) => ({ value, label: value }))}
         value={routing}
-        onChange={(value) => setRouting((value as DiagramEdgeRouting | null) ?? 'bezier')}
+        onChange={(value) => setRouting(readChoice(routings, value, 'bezier'))}
         size="sm"
       />
       <DiagramCanvas

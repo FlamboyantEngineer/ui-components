@@ -6,13 +6,9 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import local from '../eslint-rules/index.js';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { findMissingRootRefs } from '../scripts/lib/root-refs.mjs';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { runNpm } from '../tooling/lib/npm.mjs';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { relativePosix } from '../tooling/lib/script.mjs';
-// @ts-expect-error The scripts are plain JavaScript modules without declarations.
 import { createTarGz, extractTarGz } from '../tooling/lib/tar.mjs';
 
 const dirs: string[] = [];
@@ -26,6 +22,14 @@ function tempDir() {
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+
+/** The local plugin's rules as this file drives them: one visitor, a minimal fake context and node. */
+interface LocalRules {
+  rules: Record<string, { create: LocalRuleCreate }>;
+}
+
+// oxlint-disable-next-line quality/no-object-parameters -- the fake context and node carry only what the rule reads
+type LocalRuleCreate = (context: object) => Record<string, (node: object) => void>;
 
 describe('script helpers', () => {
   it('UIC-LABS-1.2 writes and reads gzipped tar archives without a tar binary', () => {
@@ -70,8 +74,10 @@ describe('script helpers', () => {
   });
 
   it('UIC-LABS-1.2 lists Windows paths with the forward slashes the vendored file list uses', () => {
-    const vendored = 'C:\\out\\labs\\build\\vendor\\pdf.min.mjs';
-    expect(relativePosix('C:\\out', vendored, win32)).toBe('labs/build/vendor/pdf.min.mjs');
+    const vendored = String.raw`C:\out\labs\build\vendor\pdf.min.mjs`;
+    expect(relativePosix(String.raw`C:\out`, vendored, win32)).toBe(
+      'labs/build/vendor/pdf.min.mjs',
+    );
     expect(relativePosix('/out', '/out/labs/build/vendor/pdf.min.mjs')).toBe(
       'labs/build/vendor/pdf.min.mjs',
     );
@@ -79,16 +85,11 @@ describe('script helpers', () => {
 
   it('applies the component import rule to Windows paths', () => {
     const reports: unknown[] = [];
-    const rule = (
-      local as {
-        rules: Record<
-          string,
-          { create: (context: object) => Record<string, (node: object) => void> }
-        >;
-      }
-    ).rules['component-imports'];
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the plugin is plain JavaScript; the test drives one rule's visitor with a minimal fake context and node
+    const rule = (local as LocalRules).rules['component-imports'];
     const visitor = rule?.create({
-      filename: 'C:\\repo\\src\\components\\probe\\probe.tsx',
+      filename: String.raw`C:\repo\src\components\probe\probe.tsx`,
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       report: (report: unknown) => reports.push(report),
     });
     visitor?.ImportDeclaration?.({ source: { value: '../table/table-rows.js' } });

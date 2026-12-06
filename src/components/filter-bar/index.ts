@@ -3,6 +3,7 @@ export type {
   FilterCondition,
   FilterField,
   FilterFieldType,
+  FilterMatchOptions,
   FilterNumberRange,
   FilterOperator,
   FilterOption,

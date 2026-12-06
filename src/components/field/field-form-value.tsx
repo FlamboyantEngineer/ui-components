@@ -26,7 +26,8 @@ export function FieldFormValue({
   const fieldForm = useFieldFormOwner();
   const form = givenForm ?? fieldForm;
   if (!name) return null;
-  const values = typeof value === 'string' || value == null ? [value ?? ''] : value;
+  const values =
+    typeof value === 'string' || value === null || value === undefined ? [value ?? ''] : value;
   return values.map((entry, index) => (
     <input
       // Several entries may repeat a value, so their place keys them.

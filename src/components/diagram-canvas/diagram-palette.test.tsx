@@ -3,11 +3,13 @@ import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DiagramPalette } from './diagram-palette.js';
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
 type DropOptions = { onDrop: (event: unknown) => void };
 const drops: DropOptions[] = [];
 
+// oxlint-disable-next-line anti-slop/no-module-mocking -- captures React Aria's drop options to time drops whose text settles later, which jsdom's missing DataTransfer cannot drive; e2e/diagram-canvas.spec.ts drops for real (UIC-DIAGRAM-CANVAS-5.3).
 vi.mock('../../primitives/index.js', async (original) => ({
-  ...(await original<Record<string, unknown>>()),
+  ...(await original<object>()),
   useDrop: (options: DropOptions) => {
     drops.push(options);
     return { dropProps: {}, isDropTarget: false };
@@ -18,7 +20,7 @@ const { usePaletteDrop } = await import('./diagram-palette.js');
 
 function deferredText() {
   let resolve!: (text: string) => void;
-  let reject!: (error: unknown) => void;
+  let reject!: (error: Error) => void;
   const promise = new Promise<string>((done, fail) => {
     resolve = done;
     reject = fail;

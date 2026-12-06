@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { namesOf } from '../../../test/records.js';
 import { RestoreGlyph } from '../../core/glyphs.js';
 import type { Tone } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -10,6 +12,14 @@ import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { Banner } from './banner.js';
 
 const tones: Tone[] = ['neutral', 'info', 'success', 'warning', 'danger'];
+
+function Notice({ isOpen }: { isOpen: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
+  return isMounted ? (
+    <Banner ref={ref} description="Saved" isEntering={isEntering} isExiting={isExiting} />
+  ) : null;
+}
 
 describe('Banner', () => {
   it('UIC-BANNER-1.1 renders title, rich description and actions in order', () => {
@@ -21,7 +31,7 @@ describe('Banner', () => {
         actions={<a href="#reload">Reload</a>}
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root.tagName).toBe('DIV');
     const content = root.querySelector('.ui-banner__content');
     expect(content?.querySelector('.ui-banner__title')).toHaveTextContent('New version available');
@@ -47,9 +57,15 @@ describe('Banner', () => {
     const { container, rerender } = render(<Banner description="Note" />);
     expect(container.firstElementChild).toHaveAttribute('data-tone', 'neutral');
     expect(container.querySelector('.ui-banner__icon')).toBeNull();
-    const expected = { info: 'info', success: 'success', warning: 'warning', danger: 'error' };
-    for (const [tone, glyph] of Object.entries(expected)) {
-      rerender(<Banner tone={tone as Tone} description="Note" />);
+    const expected: Partial<Record<Tone, string>> = {
+      info: 'info',
+      success: 'success',
+      warning: 'warning',
+      danger: 'error',
+    };
+    for (const tone of namesOf(expected)) {
+      const glyph = expected[tone];
+      rerender(<Banner tone={tone} description="Note" />);
       const icon = container.querySelector('.ui-banner__icon');
       expect(container.firstElementChild).toHaveAttribute('data-tone', tone);
       expect(icon).toHaveClass('ui-icon');
@@ -116,7 +132,7 @@ describe('Banner', () => {
         />
       </strong>,
     );
-    const root = container.querySelector('.ui-banner') as HTMLElement;
+    const root = htmlElement(container.querySelector('.ui-banner'));
     expect(root.tagName).toBe('SPAN');
     expect(root).toHaveAttribute('data-inline', 'true');
     expect(root.querySelector('div')).toBeNull();
@@ -183,7 +199,7 @@ describe('Banner', () => {
 
   it('UIC-BANNER-3.2 publishes exiting and hides natively on the same element', () => {
     const { container, rerender } = render(<Banner description="Saved" isExiting />);
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveAttribute('data-exiting', 'true');
     expectHooksMatchSpec(container, 'BANNER');
     rerender(<Banner description="Saved" hidden />);
@@ -199,7 +215,7 @@ describe('Banner', () => {
     expect(container.firstElementChild).toHaveAttribute('data-entering', 'true');
     expectHooksMatchSpec(container, 'BANNER');
 
-    let finishFade = () => {};
+    let finishFade!: () => void;
     const fade = new Promise<void>((resolve) => {
       finishFade = resolve;
     });
@@ -209,13 +225,6 @@ describe('Banner', () => {
         return this.hasAttribute('data-exiting') ? [{ finished: fade }] : [];
       },
     });
-    function Notice({ isOpen }: { isOpen: boolean }) {
-      const ref = useRef<HTMLElement>(null);
-      const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
-      return isMounted ? (
-        <Banner ref={ref} description="Saved" isEntering={isEntering} isExiting={isExiting} />
-      ) : null;
-    }
     try {
       rerender(<Notice isOpen />);
       const root = screen.getByRole('status').closest('.ui-banner');

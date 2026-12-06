@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -38,6 +39,20 @@ function Attachments(props: Partial<FileFieldProps>) {
   return <FileField label="Attachments" onSelect={() => {}} {...props} />;
 }
 
+function Edited() {
+  const [value, setValue] = useState<FileFieldItem[]>([report, song]);
+  return (
+    <Attachments
+      allowsMultiple
+      showRestoreButton
+      maxFiles={2}
+      value={value}
+      committedValue={[report, photo]}
+      onChange={setValue}
+    />
+  );
+}
+
 describe('FileField', () => {
   it('UIC-FILE-FIELD-1.3 counts files handed on until the owner lists them, through the field renders', async () => {
     const user = userEvent.setup();
@@ -52,7 +67,7 @@ describe('FileField', () => {
     await user.tab();
     await user.upload(chooser(view.container), two);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('two.txt is over the file limit.');
 
     const uploads: FileUploadItem[] = [{ id: 'one', name: 'one.txt', progress: 0.5 }];
     view.rerender(
@@ -120,7 +135,7 @@ describe('FileField', () => {
     expect(chooser(container)).not.toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('1 file is over the file limit.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Notes.txt is over the file limit.');
     rerender(<Attachments value={[report]} onSelect={onSelect} allowsMultiple />);
     expect(chooser(container)).toHaveAttribute('multiple');
     await user.upload(chooser(container), new File(['x'], 'Notes.txt', { type: 'text/plain' }));
@@ -150,7 +165,7 @@ describe('FileField', () => {
     ]);
     expect(onSelect).toHaveBeenCalledWith([expect.objectContaining({ name: 'a.png' })]);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '1 file is not an accepted type. 1 file is too large. 1 file is over the file limit.',
+      'b.txt is not an accepted type. c.png is too large. d.png is over the file limit.',
     );
   });
 
@@ -184,7 +199,7 @@ describe('FileField', () => {
         <Attachments name="files" defaultValue={[report, photo]} allowsMultiple />
       </form>,
     );
-    const form = container.querySelector('form') as HTMLFormElement;
+    const form = elementOf(container.querySelector('form'), 'HTMLFormElement');
     expect(new FormData(form).getAll('files')).toEqual(['report', 'photo']);
     rerender(
       <form>
@@ -201,7 +216,7 @@ describe('FileField', () => {
     const [first, second, third] = rows(container);
     expect(first?.querySelector('[data-glyph="file"]')).not.toBeNull();
     expect(first?.querySelector('.ui-file-upload__file-size')).toHaveTextContent('2.0 KB');
-    const link = within(first as HTMLElement).getByRole('link', { name: 'Download Report.pdf' });
+    const link = within(htmlElement(first)).getByRole('link', { name: 'Download Report.pdf' });
     expect(link).toHaveClass('ui-file-field__download', 'ui-link');
     expect(link).toHaveAttribute('href', '/files/report');
     expect(link).toHaveAttribute('download', 'Report.pdf');
@@ -287,19 +302,6 @@ describe('FileField', () => {
 
   it('UIC-FILE-FIELD-3.1 UIC-FILE-FIELD-3.2 marks added files and puts a removed one back', async () => {
     const user = userEvent.setup();
-    function Edited() {
-      const [value, setValue] = useState<FileFieldItem[]>([report, song]);
-      return (
-        <Attachments
-          allowsMultiple
-          showRestoreButton
-          maxFiles={2}
-          value={value}
-          committedValue={[report, photo]}
-          onChange={setValue}
-        />
-      );
-    }
     const { container } = render(<Edited />);
     expect(rows(container).map((row) => row.getAttribute('data-change'))).toEqual([null, 'added']);
     const removed = container.querySelector('.ui-file-field__removed');
@@ -310,8 +312,8 @@ describe('FileField', () => {
     const group = screen.getByRole('group', { name: 'Removed files' });
     expect(group).toHaveClass('ui-file-field__removed-files');
     expect(group.querySelector('.ui-file-field__removed-label')).toHaveTextContent('Removed files');
-    expect(group).toContainElement(removed as HTMLElement);
-    expect(group.compareDocumentPosition(rows(container).at(-1) as Node)).toBe(
+    expect(group).toContainElement(htmlElement(removed));
+    expect(group.compareDocumentPosition(requireDefined(rows(container).at(-1)))).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
     expectHooksMatchSpec(container, 'FILE-FIELD');
@@ -348,7 +350,7 @@ describe('FileField', () => {
     expect(download).toHaveAttribute('download', 'Report.pdf');
     // Song.ogg has neither a size nor a download link.
     expect(second?.querySelector('.ui-file-field__removed-size')).toBeNull();
-    expect(within(second as HTMLElement).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(htmlElement(second)).queryByRole('link')).not.toBeInTheDocument();
     await user.click(download);
     expect(onChange).not.toHaveBeenCalled();
     expectHooksMatchSpec(container, 'FILE-FIELD', {

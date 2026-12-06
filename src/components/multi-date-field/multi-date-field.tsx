@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import {
@@ -43,6 +44,8 @@ export interface MultiDateFieldProps extends FieldInputProps<string[]> {
   weekNumbers?: DateTimeFieldWeekNumbers | undefined;
 }
 
+const errorIssue = (message: string): FieldIssue => ({ severity: 'error', message });
+
 /** The field's own check: a set with an unreadable, out-of-bounds or unavailable date, or too many. */
 function useDatesCheck(rules: MultiDateRules) {
   const strings = useUiStrings();
@@ -50,17 +53,16 @@ function useDatesCheck(rules: MultiDateRules) {
   return (dates: string[]): FieldIssue | null => {
     const issue = findDatesIssue(dates, rules);
     if (!issue) return null;
-    const error = (message: string): FieldIssue => ({ severity: 'error', message });
     switch (issue.kind) {
       case 'unreadable':
-        return error(strings.dateUnreadable);
+        return errorIssue(strings.dateUnreadable);
       case 'unavailable':
-        return error(strings.dateUnavailable);
+        return errorIssue(strings.dateUnavailable);
       case 'too-many':
-        return error(strings.tooManyDates(issue.maxValues));
+        return errorIssue(strings.tooManyDates(issue.maxValues));
       case 'bound': {
         const limit = formatDateValue(issue.limit, 'date', { locale });
-        return error(
+        return errorIssue(
           issue.bound === 'min' ? strings.dateTooEarly(limit) : strings.dateTooLate(limit),
         );
       }
@@ -73,8 +75,9 @@ function useDatesCheck(rules: MultiDateRules) {
  * selection): each pressed day joins or leaves the set, which is `YYYY-MM-DD` dates, each once and
  * earliest first. The chosen dates also show as removable tags. It has the field base's label,
  * validation, dirty state, restore, undo and menu.
+ * Memoized: a parent render with the same props renders nothing, the calendar included.
  */
-export function MultiDateField({
+export const MultiDateField = memo(function MultiDateField({
   minValue,
   maxValue,
   isDateUnavailable,
@@ -118,4 +121,4 @@ export function MultiDateField({
       )}
     </Field>
   );
-}
+});

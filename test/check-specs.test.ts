@@ -47,6 +47,44 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+const styled = (css: string) => {
+  const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
+  dirs.push(dir);
+  for (const sub of ['specs', 'src', 'labs/reference']) {
+    mkdirSync(join(dir, sub), { recursive: true });
+  }
+  writeFileSync(join(dir, 'tooling.config.mjs'), CONFIG);
+  const spec = [
+    '# Sample',
+    '',
+    '## UIC-SAMPLE-1 - First',
+    '',
+    ...requirement('UIC-SAMPLE-1.1'),
+    '## Hooks',
+    '',
+    '| Hook | Kind | Values | Description |',
+    '| --- | --- | --- | --- |',
+    '| `ui-sample` | root | | The root. |',
+    '| `--ui-sample-width` | property | | Its width. |',
+    '',
+  ];
+  writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join('\n'));
+  writeFileSync(join(dir, 'src/sample.ts'), '');
+  writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1\n');
+  writeFileSync(join(dir, 'labs/reference/sample.css'), css);
+  return run(dir);
+};
+
+const exported = (index: string) => {
+  const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
+  const dir = requireDefined(dirs.at(-1));
+  mkdirSync(join(dir, 'src/utils'));
+  for (const name of ['shared', 'internal']) writeFileSync(join(dir, `src/utils/${name}.ts`), '');
+  writeFileSync(join(dir, 'src/utils/index.ts'), index);
+  expect(result.status).toBe(0);
+  return run(dir);
+};
+
 describe('check-specs', () => {
   it('accepts requirements numbered from 1 under ascending groups', () => {
     const result = check([
@@ -80,33 +118,6 @@ describe('check-specs', () => {
   });
 
   it('requires the reference stylesheet to read each measured property hook', () => {
-    const styled = (css: string) => {
-      const dir = mkdtempSync(join(tmpdir(), 'ui-specs-'));
-      dirs.push(dir);
-      for (const sub of ['specs', 'src', 'labs/reference']) {
-        mkdirSync(join(dir, sub), { recursive: true });
-      }
-      writeFileSync(join(dir, 'tooling.config.mjs'), CONFIG);
-      const spec = [
-        '# Sample',
-        '',
-        '## UIC-SAMPLE-1 - First',
-        '',
-        ...requirement('UIC-SAMPLE-1.1'),
-        '## Hooks',
-        '',
-        '| Hook | Kind | Values | Description |',
-        '| --- | --- | --- | --- |',
-        '| `ui-sample` | root | | The root. |',
-        '| `--ui-sample-width` | property | | Its width. |',
-        '',
-      ];
-      writeFileSync(join(dir, 'specs/SAMPLE.md'), spec.join('\n'));
-      writeFileSync(join(dir, 'src/sample.ts'), '');
-      writeFileSync(join(dir, 'src/sample.test.ts'), '// UIC-SAMPLE-1.1\n');
-      writeFileSync(join(dir, 'labs/reference/sample.css'), css);
-      return run(dir);
-    };
     expect(styled('.ui-sample { width: var(--ui-sample-width); }').stderr).toBe('');
     expect(styled('.ui-sample { width: 10px; }').stderr).toContain(
       'labs/reference/ never reads --ui-sample-width (declared in specs/SAMPLE.md)',
@@ -114,16 +125,6 @@ describe('check-specs', () => {
   });
 
   it('requires a requirement naming each util the package exports, not internal helpers', () => {
-    const exported = (index: string) => {
-      const result = check(['## UIC-SAMPLE-1 - First', 'UIC-SAMPLE-1.1']);
-      const dir = requireDefined(dirs.at(-1));
-      mkdirSync(join(dir, 'src/utils'));
-      for (const name of ['shared', 'internal'])
-        writeFileSync(join(dir, `src/utils/${name}.ts`), '');
-      writeFileSync(join(dir, 'src/utils/index.ts'), index);
-      expect(result.status).toBe(0);
-      return run(dir);
-    };
     const unnamed = exported("export { share } from './shared.js';\n");
     expect(unnamed.status).toBe(1);
     expect(unnamed.stderr).toContain(

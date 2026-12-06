@@ -17,8 +17,19 @@ interface FieldStrings {
   rejectedFileReason: (name: string, reason: string) => string;
   /** Counts chosen files the host's own check could not check, because it failed. */
   rejectedFileUnchecked: (count: number) => string;
+  /**
+   * Names the chosen files refused for one reason (`small` for too small, `unchecked` when the
+   * host's check failed), when three or fewer files were refused; `count` is how many are named.
+   */
+  rejectedFileNamed: (
+    names: readonly string[],
+    count: number,
+    reason: 'type' | 'size' | 'small' | 'count' | 'unchecked',
+  ) => string;
   /** States how many files an upload holds at most. */
   fileCountLimit: (count: number) => string;
+  /** Names a family of accepted files (`image`, `video`, `audio`, `text` or another) in a hint. */
+  fileKindFamily: (family: string) => string;
   /** Names a listed file's drag handle, by the file's name. */
   moveFile: (name: string) => string;
   /** Announces a listed file moved: its position in the list, from 1, and the number of files. */
@@ -65,8 +76,12 @@ interface FieldStrings {
   quantityUnreadable: (units: string) => string;
   /** The message of typed text that is no decimal number. */
   decimalUnreadable: string;
+  /** The message of typed text that is no number, such as digits grouped as no locale groups them. */
+  numberUnreadable: string;
   /** The message of a masked value that leaves slots of its mask empty. */
   maskIncomplete: string;
+  /** The message of a paste a masked field refused whole, as it holds more than the free slots. */
+  maskTooLong: string;
   /** Names the numeric increment button. */
   numberIncrease: string;
   /** Names the numeric decrement button. */
@@ -103,6 +118,8 @@ interface FieldStrings {
   pickScreenColor: string;
   /** Names the button that removes a chosen value, read with the value it removes. */
   remove: string;
+  /** Describes a removable tag while it has keyboard focus: Delete and Backspace remove it. */
+  removeTagDescription: string;
   /** Names the button that clears a field's value in one press, from the field's label. */
   clearValue: (label: string) => string;
   /** Labels an expression field's result, which the host evaluates. */
@@ -228,7 +245,9 @@ export const fieldStrings = defineStrings<FieldStrings>({
   rejectedFileCount: (count) => ({ count }),
   rejectedFileReason: (name, reason) => ({ name, reason }),
   rejectedFileUnchecked: (count) => ({ count }),
+  rejectedFileNamed: (names, count, reason) => ({ names, count, reason }),
   fileCountLimit: (count) => ({ count }),
+  fileKindFamily: (family) => ({ family }),
   moveFile: (name) => ({ name }),
   fileMoved: (name, position, count) => ({ name, position, count }),
   problemCount: (errors, warnings) => ({ errors, warnings }),

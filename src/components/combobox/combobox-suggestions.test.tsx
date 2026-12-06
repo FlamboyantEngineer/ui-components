@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -26,6 +27,34 @@ const fruit: ComboboxItem[] = [
 function input() {
   return screen.getByRole('combobox');
 }
+
+const names = () =>
+  screen
+    .getAllByRole('option')
+    .map((option) => option.querySelector('.ui-combobox__option-label')?.textContent);
+
+function Destinations() {
+  const [options, setOptions] = useState<ComboboxOption[]>([{ id: 'paris', label: 'Paris' }]);
+  const [chosen, setChosen] = useState<Key | null>(null);
+  return (
+    <>
+      <Combobox
+        aria-label="Destination"
+        items={options}
+        value={chosen}
+        onChange={setChosen}
+        onCreateOption={(text) => {
+          setOptions((current) => [...current, { id: text.toLowerCase(), label: text }]);
+          setChosen(text.toLowerCase());
+        }}
+      />
+      <output>{String(chosen)}</output>
+    </>
+  );
+}
+
+const cities = (length: number): ComboboxOption[] =>
+  Array.from({ length }, (_, index) => ({ id: index, label: `City ${index}` }));
 
 describe('Combobox suggestions', () => {
   it('UIC-COMBOBOX-2.1 draws an option description of zero and none for empty content', async () => {
@@ -99,10 +128,6 @@ describe('Combobox suggestions', () => {
     await user.click(input());
     await user.keyboard('AN');
     await screen.findByRole('listbox');
-    const names = () =>
-      screen
-        .getAllByRole('option')
-        .map((option) => option.querySelector('.ui-combobox__option-label')?.textContent);
     expect(names()).toEqual(['Banana', 'Orange']);
     await user.clear(input());
     await user.keyboard('le');
@@ -112,7 +137,7 @@ describe('Combobox suggestions', () => {
     expect(names()).toEqual(['Lemon']);
     unmount();
 
-    let respond = () => {};
+    let respond!: () => void;
     function Remote() {
       const [query, setQuery] = useState('');
       const [items, setItems] = useState<ComboboxOption[]>([]);
@@ -261,25 +286,6 @@ describe('Combobox suggestions', () => {
 
   it('UIC-COMBOBOX-3.2 shows the created option once the caller adds and selects it', async () => {
     const user = userEvent.setup();
-    function Destinations() {
-      const [options, setOptions] = useState<ComboboxOption[]>([{ id: 'paris', label: 'Paris' }]);
-      const [chosen, setChosen] = useState<Key | null>(null);
-      return (
-        <>
-          <Combobox
-            aria-label="Destination"
-            items={options}
-            value={chosen}
-            onChange={setChosen}
-            onCreateOption={(text) => {
-              setOptions((current) => [...current, { id: text.toLowerCase(), label: text }]);
-              setChosen(text.toLowerCase());
-            }}
-          />
-          <output>{String(chosen)}</output>
-        </>
-      );
-    }
     render(<Destinations />);
     await user.type(input(), 'Kyoto');
     await user.keyboard('{ArrowUp}{Enter}');
@@ -317,22 +323,33 @@ describe('Combobox suggestions', () => {
     );
   });
 
+  it('UIC-COMBOBOX-4.1 renders over 100 suggestions virtualized unless told not to', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(160);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(32);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    const user = userEvent.setup();
+    const cases = [
+      { items: cities(100), virtualized: undefined, isVirtual: false },
+      { items: cities(150), virtualized: undefined, isVirtual: true },
+      { items: cities(150), virtualized: false, isVirtual: false },
+    ];
+    for (const { items, virtualized, isVirtual } of cases) {
+      const { unmount } = render(
+        <Combobox aria-label="City" defaultItems={items} virtualized={virtualized} />,
+      );
+      await user.click(input());
+      await user.keyboard('{ArrowDown}');
+      const options = await screen.findAllByRole('option');
+      expect(options.length < items.length, `${items.length} suggestions`).toBe(isVirtual);
+      // A virtual list announces the whole count; a full one has every option in the page.
+      if (isVirtual) expect(options[0]).toHaveAttribute('aria-setsize', String(items.length));
+      unmount();
+    }
+  });
+
   it('UIC-COMBOBOX-4.2 ends the list with a loading row that asks for more in view', async () => {
-    const observed: Element[] = [];
-    let report: IntersectionObserverCallback = () => {};
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          report = callback;
-        }
-        observe(element: Element) {
-          observed.push(element);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    const intersections = recordIntersections();
     const user = userEvent.setup();
     const onLoadMore = vi.fn();
     function Paged({ isLoading, items }: { isLoading: boolean; items: ComboboxOption[] }) {
@@ -345,12 +362,12 @@ describe('Combobox suggestions', () => {
     await user.click(input());
     await user.keyboard('{ArrowDown}');
     await screen.findByRole('listbox');
-    act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed.at(-1)));
     const asked = onLoadMore.mock.calls.length;
     expect(asked).toBeGreaterThan(0);
     rerender(<Paged isLoading items={page} />);
     // React Aria reports the row in view again while the request runs: nothing more is asked.
-    act(() => report([{ isIntersecting: true, target: observed.at(-1) } as never], {} as never));
+    act(() => intersections.reportInView(intersections.observed.at(-1)));
     expect(onLoadMore).toHaveBeenCalledTimes(asked);
     const row = document.querySelector('.ui-combobox__load-more');
     expect(row).toHaveTextContent('Loading');

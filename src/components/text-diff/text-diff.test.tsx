@@ -2,7 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { boxRect } from '../../../test/rects.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { TextDiff, type TextDiffLine } from './text-diff.js';
@@ -28,6 +30,11 @@ const texts = (rows: HTMLElement[]) =>
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const words = (row: HTMLElement) =>
+  [...row.querySelectorAll('.ui-text-diff__word')].map((word) => word.textContent);
+
+const label = (row: HTMLElement) => row.querySelector('.ui-visually-hidden')?.textContent;
 
 describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-1.1 UIC-TEXT-DIFF-1.3 draws a unified table of lines with both numbers', () => {
@@ -76,8 +83,6 @@ describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-1.2 marks the changed words of paired lines', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
     const rows = lineRows(container);
-    const words = (row: HTMLElement) =>
-      [...row.querySelectorAll('.ui-text-diff__word')].map((word) => word.textContent);
     expect(words(requireDefined(rows[1]))).toEqual([]);
     expect(words(requireDefined(rows[3]))).toEqual(['brown ']);
     expect(words(requireDefined(rows[2]))).toEqual([]);
@@ -127,9 +132,9 @@ describe('TextDiff', () => {
       this: Element,
     ) {
       const scroller = this.closest<HTMLElement>('.ui-scroll-region__viewport');
-      if (this.tagName !== 'TR' || !scroller) return { top: 0 } as DOMRect;
+      if (this.tagName !== 'TR' || !scroller) return boxRect({ top: 0 });
       const index = [...requireDefined(this.parentElement).children].indexOf(this);
-      return { top: index * 20 - scroller.scrollTop } as DOMRect;
+      return boxRect({ top: index * 20 - scroller.scrollTop });
     });
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
@@ -189,7 +194,7 @@ describe('TextDiff', () => {
       </UiProvider>,
     );
     const oldFold = requireDefined(pane(container, 'old').querySelector('.ui-text-diff__fold'));
-    expect(within(oldFold as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(htmlElement(oldFold)).queryByRole('button')).not.toBeInTheDocument();
     expect(oldFold.querySelector('[aria-hidden="true"]')).toHaveTextContent('7 hidden');
     await user.click(
       requireDefined(
@@ -337,7 +342,6 @@ describe('TextDiff', () => {
   it('UIC-TEXT-DIFF-3.1 names each row by its change and numbers', () => {
     const { container } = render(<TextDiff oldText={oldText} newText={newText} />);
     const rows = lineRows(container);
-    const label = (row: HTMLElement) => row.querySelector('.ui-visually-hidden')?.textContent;
     expect(label(requireDefined(rows[0]))).toBe('Unchanged, old line 1, new line 1');
     expect(label(requireDefined(rows[1]))).toBe('Removed, old line 2');
     expect(label(requireDefined(rows[3]))).toBe('Added, new line 2');

@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import type { ChatPlanStep, ChatPlanStepStatus } from './chat-activity.js';
@@ -31,7 +32,7 @@ describe('ChatPlan', () => {
         data-part="plan"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-chat-plan', 'extra');
     expect(root).toHaveAttribute('id', 'plan');
     expect(root).toHaveAttribute('data-part', 'plan');

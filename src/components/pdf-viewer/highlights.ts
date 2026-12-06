@@ -13,7 +13,7 @@ interface HighlightedTextRuns {
   /** The element of the current match, when this layer holds it. */
   current: HTMLElement | null;
   /** Puts every touched run back to its original text. */
-  restore(): void;
+  restore: () => void;
 }
 
 function groupByRun(ranges: readonly PdfMatchRange[]): Map<number, PdfMatchRange[]> {

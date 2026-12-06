@@ -9,7 +9,7 @@ import {
 import { Outline } from '../../src/components/outline/outline.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
 import { TextMatchProvider } from '../../src/components/text-match/text-match.js';
-import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
+import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { LargeInputDemo } from './large-input-demo.js';
 import { MarkdownOverrideSections } from './markdown-override-cases.js';
 import { StreamingDemo } from './markdown-streaming-demo.js';
@@ -28,7 +28,7 @@ const samples = {
     'Setext heading',
     '--------------',
     '',
-    'Escaped \\*stars\\* and entities: &copy; 2026 &mdash; Cider &amp; Co.',
+    String.raw`Escaped \*stars\* and entities: &copy; 2026 &mdash; Cider &amp; Co.`,
   ].join('\n'),
   lists: [
     '- Apples',
@@ -226,10 +226,10 @@ mountLab(
       description="Each kind of block and inline at body size and at a small size: headings, emphasis, lists, code, a table, quotes, a break and links. A code block names its language only in data-language; the Streaming section highlights code through createCodeBlockOverride."
     >
       <StateMatrix
-        axes={{ content: Object.keys(samples), text: ['body', 'small'] }}
+        axes={{ content: namesOf(samples), text: ['body', 'small'] }}
         render={({ content, text }) => (
           <div style={text === 'small' ? { fontSize: 12, maxWidth: 360 } : { maxWidth: 420 }}>
-            <Markdown source={samples[content as keyof typeof samples]} />
+            <Markdown source={samples[content]} />
           </div>
         )}
       />
@@ -312,7 +312,7 @@ mountLab(
     >
       <LargeInputDemo
         label="96 KB of unbalanced markers"
-        build={() => 'a* _b '.repeat(8_000) + '['.repeat(16_000) + '[a]('.repeat(8_000)}
+        build={() => 'a* _b '.repeat(8000) + '['.repeat(16_000) + '[a]('.repeat(8000)}
       >
         {(source) => <Markdown source={source} />}
       </LargeInputDemo>
@@ -326,7 +326,7 @@ mountLab(
         name="deep-nesting"
         label="2,000 nested quotes and emphasis"
         build={() =>
-          '>'.repeat(2_000) + ' Deepest quote\n\n' + '*a '.repeat(2_000) + 'b*'.repeat(2_000)
+          '>'.repeat(2000) + ' Deepest quote\n\n' + '*a '.repeat(2000) + 'b*'.repeat(2000)
         }
       >
         {(source) => <Markdown source={source} />}

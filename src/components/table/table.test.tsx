@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Selection, SortDescriptor } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -33,6 +34,28 @@ const names = () => screen.getAllByRole('rowheader').map((cell) => cell.textCont
 const header = (name: string) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
 /** The column tracks a static table draws (UIC-TABLE-4.6). */
 const tracks = () => screen.getByRole('grid').style.getPropertyValue('--ui-table-columns');
+
+const wraps = (columnId: string) =>
+  [...document.querySelectorAll(`.ui-table__cell[data-column="${columnId}"]`)].map((cell) =>
+    cell.getAttribute('data-wrap'),
+  );
+
+function Owner() {
+  const [sort, setSort] = useState<SortDescriptor | null>(null);
+  return (
+    <Table
+      aria-label="Fruit"
+      rows={fruit}
+      columns={columns}
+      sortDescriptor={sort}
+      onSortChange={setSort}
+    />
+  );
+}
+
+const table = (filterable: boolean) => (
+  <Table aria-label="Fruit" rows={fruit} columns={columns} filterable={filterable} />
+);
 
 // Full React Aria tables driven by userEvent are slow in jsdom on a busy machine.
 describe('Table', { timeout: 15_000 }, () => {
@@ -220,10 +243,6 @@ describe('Table', { timeout: 15_000 }, () => {
         ]}
       />,
     );
-    const wraps = (columnId: string) =>
-      [...document.querySelectorAll(`.ui-table__cell[data-column="${columnId}"]`)].map((cell) =>
-        cell.getAttribute('data-wrap'),
-      );
     expect(wraps('name')).toEqual(['nowrap', 'nowrap', 'nowrap']);
     expect(wraps('color')).toEqual(['wrap', 'wrap', 'wrap']);
     expect(wraps('id')).toEqual(['anywhere', 'anywhere', 'anywhere']);
@@ -317,7 +336,7 @@ describe('Table', { timeout: 15_000 }, () => {
         aria-describedby="fruit-help"
       />,
     );
-    const root = container.firstElementChild as HTMLElement;
+    const root = htmlElement(container.firstElementChild);
     expect(root).toHaveClass('ui-table', 'caller');
     expect(root).toHaveAttribute('id', 'fruit-table');
     expect(root).toHaveAttribute('data-testid', 'probe');
@@ -369,18 +388,6 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.3 renders rows as given while the caller owns the sort', async () => {
     const user = userEvent.setup();
-    function Owner() {
-      const [sort, setSort] = useState<SortDescriptor | null>(null);
-      return (
-        <Table
-          aria-label="Fruit"
-          rows={fruit}
-          columns={columns}
-          sortDescriptor={sort}
-          onSortChange={setSort}
-        />
-      );
-    }
     render(<Owner />);
     await user.click(header('Name'));
     expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
@@ -423,9 +430,6 @@ describe('Table', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-2.5 sets the query aside while the search box is gone', async () => {
     const user = userEvent.setup();
-    const table = (filterable: boolean) => (
-      <Table aria-label="Fruit" rows={fruit} columns={columns} filterable={filterable} />
-    );
     const { rerender } = render(table(true));
     await user.type(screen.getByRole('searchbox', { name: 'Filter rows' }), 'cherry');
     expect(names()).toEqual(['Cherry']);
@@ -468,7 +472,7 @@ describe('Table', { timeout: 15_000 }, () => {
     expect(boxes[1]).toHaveAccessibleName('Select Banana');
     await user.click(requireDefined(boxes[1]));
     expect(new Set(onSelectionChange.mock.lastCall?.[0])).toEqual(new Set(['banana']));
-    const selectAll = container.querySelector('th .ui-table__checkbox') as HTMLElement;
+    const selectAll = htmlElement(container.querySelector('th .ui-table__checkbox'));
     expect(selectAll).toHaveAttribute('data-indeterminate', 'true');
     expect(selectAll.querySelector('[data-glyph="minus"]')).not.toBeNull();
     expect(screen.getAllByRole('row')[1]).toHaveAttribute('data-selected', 'true');
@@ -509,7 +513,7 @@ describe('Table', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     const onRowAction = vi.fn();
     const onSelectionChange = vi.fn();
-    const onEdit = vi.fn();
+    const onEdit = vi.fn<(id: string) => void>();
     render(
       <Table
         aria-label="Fruit"
@@ -520,7 +524,7 @@ describe('Table', { timeout: 15_000 }, () => {
         onRowAction={onRowAction}
         actionsColumnWidth={72}
         renderRowActions={(row) => (
-          <button onClick={() => onEdit(row.id)}>{`Edit ${row.name}`}</button>
+          <button type="button" onClick={() => onEdit(row.id)}>{`Edit ${row.name}`}</button>
         )}
       />,
     );

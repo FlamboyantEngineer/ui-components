@@ -9,7 +9,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
  * `null`, as the dot already reads as itself or groups thousands there.
  */
 function toDotDecimalSign(locale: string): string | null {
-  const parts = getNumberFormat(locale, {}).formatToParts(11111.5);
+  const parts = getNumberFormat(locale, {}).formatToParts(11_111.5);
   const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
   const group = parts.find((part) => part.type === 'group')?.value;
   return decimal === '.' || group === '.' ? null : decimal;
@@ -33,6 +33,7 @@ export function useDotDecimal(input: RefObject<HTMLInputElement | null>, locale:
     const element = input.current;
     // The value setter of input elements themselves: React tracks values set through the
     // element's own property, so text written with this one still reads to React as typed.
+    // oxlint-disable-next-line typescript/unbound-method -- the prototype's own setter, called below with the input as `this`.
     const setInputText = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     if (!element || sign === null || !setInputText) return;
     const onBeforeInput = (event: Event) => {

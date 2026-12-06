@@ -10,7 +10,7 @@ const wheelLineHeight = 16;
 export function toWheelPixels(
   event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
   page: { width: number; height: number },
-): { x: number; y: number } {
+) {
   if (event.deltaMode === 1) {
     return { x: event.deltaX * wheelLineHeight, y: event.deltaY * wheelLineHeight };
   }

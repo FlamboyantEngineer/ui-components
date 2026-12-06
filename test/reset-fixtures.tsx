@@ -27,5 +27,10 @@ export function readPantry(): [string, FormDataEntryValue][] {
 /** Presses Reset and waits until every reset listener has run. */
 export async function pressReset(user: UserEvent) {
   await user.click(screen.getByRole('button', { name: 'Reset' }));
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await act(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      }),
+  );
 }

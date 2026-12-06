@@ -20,12 +20,12 @@ type GroupCells = ReturnType<typeof groupColumnCells>;
 /** The group header row of a static table: cells spanning their columns' tracks. */
 function StaticGroupRow({ cells }: { cells: GroupCells }) {
   return (
-    <tr role="row">
+    <tr>
       {cells.map(({ key, group, span }) =>
         group ? (
           <th
             key={key}
-            role="columnheader"
+
             scope="colgroup"
             colSpan={span}
             className={hooks.slotClass('column-group')}
@@ -78,6 +78,7 @@ function VirtualGroupRow({ cells, height }: { cells: GroupCells; height: number 
             role="columnheader"
             aria-colindex={index + 1}
             aria-colspan={span}
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the virtualizer's layout style is a CSS style object
             style={style as CSSProperties}
             className={hooks.slotClass('column-group')}
           >
@@ -87,6 +88,7 @@ function VirtualGroupRow({ cells, height }: { cells: GroupCells; height: number 
           <div
             key={key}
             aria-hidden="true"
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the virtualizer's layout style is a CSS style object
             style={style as CSSProperties}
             {...hooks.slot('column-group', { ungrouped: true })}
           />
@@ -110,7 +112,7 @@ export function createGroupedHeader<T>({
   });
   if (structure.isVirtualized) {
     return (props: JSX.IntrinsicElements['thead'] | JSX.IntrinsicElements['div']) => (
-      <div {...(props as JSX.IntrinsicElements['div'])}>
+      <div {...props}>
         <VirtualGroupRow cells={cells} height={model.rowHeight} />
         {/* React Aria places header cells from the top of the header; this lowers them below the group row. */}
         <div
@@ -124,6 +126,7 @@ export function createGroupedHeader<T>({
   }
   // A static table's groups draw in a table element, so the props are a `thead`'s.
   return (props: JSX.IntrinsicElements['thead'] | JSX.IntrinsicElements['div']) => (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React Aria hands row group props for the thead this branch renders
     <thead {...(props as JSX.IntrinsicElements['thead'])}>
       <StaticGroupRow cells={cells} />
       {props.children}

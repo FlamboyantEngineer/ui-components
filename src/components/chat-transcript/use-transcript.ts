@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useUiStrings } from '../../core/provider.js';
 import { isShallowEqual } from '../../utils/is-shallow-equal.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 import { useTranscriptAnnouncer } from './transcript-announcer.js';
@@ -65,9 +66,9 @@ export interface TranscriptModel {
   unreadCount: number;
   announcement: string;
   navigation: TranscriptNavigation;
-  onScroll(): void;
-  jumpToLatest(): void;
-  jumpToUnread(): void;
+  onScroll: () => void;
+  jumpToLatest: () => void;
+  jumpToUnread: () => void;
 }
 
 const initialUi: TranscriptUi = { isAway: false, unseenCount: 0, isUnreadAbove: false };
@@ -280,7 +281,7 @@ export function useTranscript({ children, ...options }: TranscriptOptions): Tran
       ? selectMounted(indexOf, range ?? resolveTailRange(keys), forced)
       : null;
   const mountedItems = useShallowStable(
-    mounted ? mounted.map((index) => keys[index] as string) : keys,
+    mounted ? mounted.map((index) => requireDefined(keys[index])) : keys,
   );
   useCommit(runtime, latest, { keys, indexOf, parts, mountedItems, change });
   useObservers(runtime, latest, items.length === 0);

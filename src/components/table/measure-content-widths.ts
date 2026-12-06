@@ -133,6 +133,7 @@ export function measureContentWidths(
   const table = prepareMeasurement(grid, wanted);
   parent.append(table);
   try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.create(null) is an empty record with no inherited keys; entries are only read after they are set.
     const widths = Object.create(null) as Record<string, number>;
     for (const cell of table.querySelectorAll<HTMLElement>(
       ':scope > thead > tr > [data-column], :scope > tbody > tr > [data-column]',

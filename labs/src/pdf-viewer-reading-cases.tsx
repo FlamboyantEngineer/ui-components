@@ -44,6 +44,7 @@ function useLastPageText(access: PdfDocumentAccess | null) {
     if (!access) return;
     access.getPageText(access.pageCount - 1).then(
       (page) => setText(page.text.split('\n')[0] ?? ''),
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejection reason is unknown by contract
       (error: unknown) => setText(error instanceof Error ? error.message : String(error)),
     );
   };

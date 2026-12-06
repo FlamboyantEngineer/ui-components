@@ -60,7 +60,10 @@ export interface NumberSteps {
 /** How far a scrub travels, in pixels, for each step. */
 const pixelsPerStep = 4;
 
-const arrowDirections: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 };
+const arrowDirections = new Map<string, number>([
+  ['ArrowUp', 1],
+  ['ArrowDown', -1],
+]);
 
 /**
  * The value `delta` away from `value`, kept in the range and rounded to the precision of both, so
@@ -94,7 +97,7 @@ function isLocked(state: FieldState<number | null>): boolean {
  */
 export function createModifierStepHandler(state: FieldState<number | null>, steps: NumberSteps) {
   return (event: KeyboardEvent<HTMLInputElement>, draft: number | null) => {
-    const direction = arrowDirections[event.key];
+    const direction = arrowDirections.get(event.key);
     const size = modifierStep(event, steps);
     if (!direction || size === undefined || isLocked(state)) return;
     // An input method composing in the input owns its arrows.
@@ -112,6 +115,12 @@ interface ModifiedEvent {
   preventDefault(): void;
   stopPropagation(): void;
 }
+
+const blockModifiedPress = (event: ModifiedEvent) => {
+  if (!event.shiftKey && !event.altKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 /**
  * Capture handlers that take a step button's press with Shift or Alt held from React Aria, which
@@ -131,11 +140,6 @@ export function toModifiedPressProps(
     const size = modifierStep(event, steps);
     if (size !== undefined && !isLocked(state)) onStep(size);
   };
-  const block = (event: ModifiedEvent) => {
-    if (!event.shiftKey && !event.altKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
   return {
     onPointerDownCapture: (event: PointerEvent<HTMLButtonElement>) => {
       if (event.button === 0) take(event);
@@ -146,13 +150,13 @@ export function toModifiedPressProps(
     },
     onClickCapture: (event: MouseEvent<HTMLButtonElement>) => {
       if (event.detail === 0) take(event);
-      else block(event);
+      else blockModifiedPress(event);
     },
     onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
       if (event.key === 'Enter' || event.key === ' ') take(event);
     },
     onKeyUpCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Enter' || event.key === ' ') block(event);
+      if (event.key === 'Enter' || event.key === ' ') blockModifiedPress(event);
     },
   };
 }

@@ -90,8 +90,7 @@ function createObservers(sync: ScrollSync): ScrollSync['observers'] {
   const [first] = sync.containers;
   if (!first) return null;
   const view = getOwnerWindow(first);
-  if (typeof view.ResizeObserver === 'undefined' || typeof view.MutationObserver === 'undefined')
-    return null;
+  if (!view.ResizeObserver || !view.MutationObserver) return null;
   const forget = () => sync.anchors.clear();
   return {
     resize: new view.ResizeObserver(forget),
@@ -148,14 +147,20 @@ export function useSyncedScroll(
     observers: null,
   });
   const onScroll = useCallback((event: Event) => {
-    syncScroll(event.currentTarget as HTMLElement, state.current);
+    const source = event.currentTarget;
+    if (isHTMLElement(source)) syncScroll(source, state.current);
   }, []);
 
   useLayoutEffect(() => {
     const current = state.current;
     if (current.options.getAnchors !== options.getAnchors) current.anchors.clear();
     current.options = options;
-    const wanted = new Set(targets.map(resolveElement).filter((element) => element !== null));
+    const wanted = new Set(
+      targets.flatMap((target) => {
+        const element = resolveElement(target);
+        return element ? [element] : [];
+      }),
+    );
     if (options.enabled === false || wanted.size < 2) wanted.clear();
     for (const container of current.containers) {
       if (wanted.has(container)) continue;

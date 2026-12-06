@@ -60,9 +60,10 @@ function toggleReaction(
   if (!entry) return isReacted ? [...reactions, { emoji, count: 1, isReacted }] : reactions;
   if (Boolean(entry.isReacted) === isReacted) return reactions;
   const count = (entry.count ?? 0) + (isReacted ? 1 : -1);
-  return reactions
-    .map((reaction) => (reaction === entry ? { ...entry, count, isReacted } : reaction))
-    .filter((reaction) => (reaction.count ?? 0) > 0);
+  return reactions.flatMap((reaction) => {
+    const next = reaction === entry ? { ...entry, count, isReacted } : reaction;
+    return (next.count ?? 0) > 0 ? [next] : [];
+  });
 }
 
 const messages: DemoMessage[] = [

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../test/elements.js';
 import { Combobox } from '../components/combobox/combobox.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { getFieldDescription, getFieldError, getHookElement } from './index.js';
@@ -65,7 +66,8 @@ describe('testing queries', () => {
 
 describe('testing queries in a shadow root', () => {
   it('UIC-TESTING-3.2 reads the messages a control in a shadow root names in its own tree', () => {
-    const host = document.body.appendChild(document.createElement('div'));
+    const host = document.createElement('div');
+    document.body.append(host);
     const shadow = host.attachShadow({ mode: 'open' });
     shadow.innerHTML =
       '<input aria-describedby="hint problem"><p id="hint" class="ui-field__description">Pick one.</p><p id="problem" class="ui-field__message">Required.</p>';
@@ -74,10 +76,11 @@ describe('testing queries in a shadow root', () => {
       'beforeend',
       '<p id="hint" class="ui-field__description">Page hint</p><p id="problem" class="ui-field__message">Page error</p>',
     );
-    const input = shadow.querySelector('input') as HTMLInputElement;
+    const input = elementOf(shadow.querySelector('input'), 'HTMLInputElement');
     expect(getFieldError(input)).toBe('Required.');
     expect(getFieldDescription(input)).toBe('Pick one.');
-    const light = document.body.appendChild(document.createElement('input'));
+    const light = document.createElement('input');
+    document.body.append(light);
     light.setAttribute('aria-describedby', 'problem');
     expect(getFieldError(light)).toBe('Page error');
     document.body.replaceChildren();

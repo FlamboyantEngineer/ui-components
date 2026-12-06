@@ -17,8 +17,8 @@ export function headingAnchor(heading) {
   return heading
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-    .replace(/\s/g, '-');
+    .replaceAll(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replaceAll(/\s/g, '-');
 }
 
 /** Preserve line numbers while omitting fenced examples, including shorter fences inside them. */
@@ -70,7 +70,7 @@ export function findBrokenLinks(root, files) {
   for (const file of files) {
     const name = relative(root, file);
     proseLines(readFileSync(file, 'utf8')).forEach((line, index) => {
-      for (const [, target = ''] of line.replace(/`[^`]*`/g, '').matchAll(LINK)) {
+      for (const [, target = ''] of line.replaceAll(/`[^`]*`/g, '').matchAll(LINK)) {
         if (EXTERNAL.test(target)) continue;
         const [path = '', anchor] = target.split('#');
         const where = `${name}:${index + 1}`;

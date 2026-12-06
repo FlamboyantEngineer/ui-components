@@ -4,6 +4,7 @@ import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps, Size } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { ratingHooks as hooks } from './rating-field-hooks.js';
 import { RatingGlyphs, type RatingIcons } from './rating-glyphs.js';
 
@@ -13,7 +14,7 @@ export interface RatingProps
   extends BaseProps, AriaLabellingProps, RatingIcons, RefProps<HTMLSpanElement> {
   /** The score, such as an average of 4.3; `null` or a non-finite number shows no rating. */
   value: number | null;
-  /** The highest score, and how many glyphs are drawn. Defaults to 5. */
+  /** The highest score, and how many glyphs are drawn: 5 by default, at most 10. */
   maxValue?: number | undefined;
   /**
    * Plain text that replaces the spoken score (`4.3 out of 5, 120 reviews`). Blank text keeps the
@@ -24,11 +25,21 @@ export interface RatingProps
   size?: RatingSize | undefined;
 }
 
-/** The highest score a rating accepts: a whole number of glyphs, at least 1. Defaults to 5. */
+/** The most glyphs a rating draws: a scale longer than this is no longer read at a glance. */
+const largestRatingMax = 10;
+
+/**
+ * The highest score a rating accepts: a whole number of glyphs from 1 to 10. Defaults to 5; a
+ * larger `maxValue` is capped, with a warning in development.
+ */
 export function resolveRatingMax(maxValue: number | undefined): number {
-  return maxValue !== undefined && Number.isFinite(maxValue)
-    ? Math.max(1, Math.round(maxValue))
-    : 5;
+  if (maxValue === undefined || !Number.isFinite(maxValue)) return 5;
+  const max = Math.max(1, Math.round(maxValue));
+  if (max <= largestRatingMax) return max;
+  warnInDevelopment(
+    `A rating's maxValue of ${String(maxValue)} is capped at ${String(largestRatingMax)} glyphs.`,
+  );
+  return largestRatingMax;
 }
 
 /**

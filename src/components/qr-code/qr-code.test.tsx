@@ -1,13 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
+import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { encodeQr } from './encode-qr.js';
 import { QrCode } from './qr-code.js';
 
 function svg(container: HTMLElement): SVGSVGElement {
-  return container.querySelector('svg') as SVGSVGElement;
+  return elementOf(container.querySelector('svg'), 'SVGSVGElement');
 }
 
 /** The dark cells a path of `M x y h w v1 h-w z` runs covers, as `x,y` keys. */
@@ -29,7 +31,7 @@ describe('QrCode', () => {
     expect(root).toHaveAttribute('width', '116');
     expect(root).toHaveAttribute('height', '116');
     expect(root).toHaveAttribute('shape-rendering', 'crispEdges');
-    const path = container.querySelector('.ui-qr-code__modules') as SVGPathElement;
+    const path = requireDefined(container.querySelector('.ui-qr-code__modules'));
     const symbol = encodeQr('hello');
     const expected = new Set<string>();
     symbol?.modules.forEach((row, y) =>

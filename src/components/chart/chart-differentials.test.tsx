@@ -121,26 +121,27 @@ it('UIC-CHART-15.4 measures source units on logarithmic scales and detaches one 
   expect(screen.queryByRole('row', { name: /Level/ })).not.toBeInTheDocument();
 });
 
+const view = (from: number, to: number) => (
+  <LinkedLineChart
+    label="Capture"
+    channels={[channel, { ...channel, id: 'other', label: 'Other' }]}
+    visibleRange={[25, 75]}
+    differentialCursors={[
+      { id: 'span', label: 'Interval', axis: 'x', from, to },
+      { id: 'level', label: 'Levels', axis: 'y', channelId: 1, from: 25, to: 1 },
+      {
+        id: 'gone',
+        label: 'Unavailable',
+        axis: 'y',
+        channelId: 1,
+        from: 1,
+        to: { type: 'point', channelId: 1, id: 'absent' },
+      },
+    ]}
+  />
+);
+
 it('UIC-CHART-15.4 clips reversed differential fills and omits zero, missing and offscreen intervals', () => {
-  const view = (from: number, to: number) => (
-    <LinkedLineChart
-      label="Capture"
-      channels={[channel, { ...channel, id: 'other', label: 'Other' }]}
-      visibleRange={[25, 75]}
-      differentialCursors={[
-        { id: 'span', label: 'Interval', axis: 'x', from, to },
-        { id: 'level', label: 'Levels', axis: 'y', channelId: 1, from: 25, to: 1 },
-        {
-          id: 'gone',
-          label: 'Unavailable',
-          axis: 'y',
-          channelId: 1,
-          from: 1,
-          to: { type: 'point', channelId: 1, id: 'absent' },
-        },
-      ]}
-    />
-  );
   const { rerender } = render(view(80, 20));
   const lane = screen.getByRole('region', { name: 'Signal' });
   const band = (key: string) =>

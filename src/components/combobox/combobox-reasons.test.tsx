@@ -20,6 +20,7 @@ function recordCallbacks() {
   return {
     calls,
     props: {
+      // oxlint-disable-next-line anti-slop/no-unknown-parameters -- the probe records whatever value the component hands it
       onChange: (value: unknown, { reason }: { reason: string }) =>
         calls.push(`change ${JSON.stringify(value)} ${reason}`),
       onInputChange: (text: string, { reason }: { reason: string }) =>
@@ -29,6 +30,15 @@ function recordCallbacks() {
     },
   };
 }
+
+const single: ComboboxProps['onChange'] = (value) => value;
+
+const multiple: ComboboxProps<'multiple'>['onChange'] = (keys) => keys.length;
+
+// @ts-expect-error A multiple combobox reports a list of keys, never one key.
+const wrong: ComboboxProps<'multiple'>['onChange'] = (key: string) => key;
+
+const text: ComboboxProps['onInputChange'] = (typed) => typed;
 
 describe('Combobox change reasons', () => {
   it('UIC-COMBOBOX-6.1 UIC-COMBOBOX-6.2 tells typing from the label a pick writes, and orders the callbacks', async () => {
@@ -205,9 +215,6 @@ describe('Combobox change reasons', () => {
   });
 
   it('UIC-COMBOBOX-6.1 takes handlers that read only the value', () => {
-    const single: ComboboxProps['onChange'] = (value) => value;
-    const multiple: ComboboxProps<'multiple'>['onChange'] = (keys) => keys.length;
-    const text: ComboboxProps['onInputChange'] = (typed) => typed;
     render(
       <>
         <Combobox aria-label="One" defaultItems={fruit} onChange={single} onInputChange={text} />
@@ -219,8 +226,6 @@ describe('Combobox change reasons', () => {
         />
       </>,
     );
-    // @ts-expect-error A multiple combobox reports a list of keys, never one key.
-    const wrong: ComboboxProps<'multiple'>['onChange'] = (key: string) => key;
     expect(wrong).toBeTypeOf('function');
   });
 });

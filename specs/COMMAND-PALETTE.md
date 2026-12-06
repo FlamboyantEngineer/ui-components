@@ -85,7 +85,7 @@ Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/co
 
 ### UIC-COMMAND-PALETTE-2.7 - Keywords and ranking
 
-A command given in `items` may carry search `keywords`, words that find it without showing in it. While the typed text, trimmed, is not blank, the palette shall keep the commands whose label or a keyword matches it, ignoring case and accents, and order them, best first: the whole label, the start of the label, the start of a word of the label, anywhere in the label, then the same four for each keyword in turn. Ranking supports runs of matching commands larger than the runtime’s function-argument limit. Ties keep their given order; commands sort only among the commands beside them, so sections keep their order and drop out without a match, and separators drop out while the text narrows. Disabled commands match like the others. Only the label's own text is marked ([UIC-COMMAND-PALETTE-2.4](#uic-command-palette-24---highlighted-matches)). A `filter` replaces the ranking: it keeps a command when it accepts the label or a keyword, in the given order. `filter={null}`, and commands given as `children`, keep [UIC-COMMAND-PALETTE-2.2](#uic-command-palette-22---filtering).
+A command given in `items` may carry search `keywords`, words that find it without showing in it. While the typed text, trimmed, is not blank, the palette shall keep the commands whose label or a keyword matches it, ignoring case and accents, and order them, best first: the whole label, the start of the label, the start of a word of the label, anywhere in the label, then the same four for each keyword in turn. Text that matches no command as one phrase is split at spaces (runs of spaces count as one): a command whose label or keywords match every word, in any order and each by its own text, also matches, after every phrase match, ordered by its best word in the same way. The label marks each typed word. Ranking supports runs of matching commands larger than the runtime’s function-argument limit. Ties keep their given order; commands sort only among the commands beside them, so sections keep their order and drop out without a match, and separators drop out while the text narrows. Disabled commands match like the others. Only the label's own text is marked ([UIC-COMMAND-PALETTE-2.4](#uic-command-palette-24---highlighted-matches)). A `filter` replaces the ranking: it keeps a command when it accepts the label or a keyword, in the given order. `filter={null}`, and commands given as `children`, keep [UIC-COMMAND-PALETTE-2.2](#uic-command-palette-22---filtering).
 
 Implementation: `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`
 Verification: `src/components/command-palette/command-palette-entries.test.ts`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
@@ -96,6 +96,13 @@ A command given in `items` with `commands` shall open a page of those commands i
 
 Implementation: `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`, `src/components/command-palette/command-palette.tsx`
 Verification: `src/components/command-palette/command-palette-entries.test.ts`, `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
+
+### UIC-COMMAND-PALETTE-2.9 - Long lists
+
+On a page of more than 100 commands of `items` (counted before the typed text narrows them, so the list does not switch while the reader types), the palette shall render only the commands in view of its list (React Aria `Virtualizer` with a list layout whose rows, section headings and separators measure themselves), publish `data-virtualized` on `ui-command-palette__dialog`, and keep scrolling the panel as without it (the list draws the commands in view of the window as the panel scrolls); the arrow keys, Home, End and the search reach every command, and each row keeps its hooks and name; a narrowed list draws every match that fits in view. On a page of 100 or fewer every command renders. `virtualized={false}` always renders every command; `virtualized` always virtualizes, commands given as `children` too. An arrow key draws again only the commands in the document.
+
+Implementation: `src/components/command-palette/command-palette.tsx`, `src/components/command-palette/command-palette-entries.ts`, `src/components/command-palette/command-palette-pages.tsx`
+Verification: `src/components/command-palette/command-palette.test.tsx`, `e2e/command-palette.spec.ts`
 
 ## UIC-COMMAND-PALETTE-3 - Accessibility and hooks
 
@@ -136,6 +143,7 @@ Verification: `src/components/menu/menu-slot-names.test.tsx`
 | `ui-command-palette__empty`        | slot      | `command-empty`         | The message shown while no command matches.                          |
 | `data-layer`                       | attribute | `modal`                 | The overlay layer; the z-index is set inline from it.                |
 | `data-size`                        | attribute | `sm`, `md`, `lg`        | Row density of the commands.                                         |
+| `data-virtualized`                 | state     | `true`                  | On the dialog while the list renders only the commands in view.      |
 | `data-entering`                    | state     | `true`                  | On the overlay and panel while an entry animation runs (React Aria). |
 | `data-exiting`                     | state     | `true`                  | On the overlay and panel while an exit animation runs (React Aria).  |
 | `data-empty`                       | state     | `true`                  | On the search field while it holds no text (React Aria).             |

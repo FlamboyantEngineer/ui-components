@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, matrixCell, test } from './fixtures.js';
 
-const plain = (text: string) => text.replace(/[\u00a0\u2009\u202f]/g, ' ');
+const plain = (text: string) => text.replaceAll(/[\u00a0\u2009\u202f]/g, ' ');
 const interactive = (page: Page) => page.locator('[data-lab-demo="interactive"]');
 const day = (page: Page, date: string) => interactive(page).locator(`[data-date="${date}"]`);
 const shortEvents = [

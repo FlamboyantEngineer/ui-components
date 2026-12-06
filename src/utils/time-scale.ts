@@ -298,6 +298,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     const clock = findClockTicks([low, high], { ...tickOptions, hasClock, countDays }, timeZone);
     if (clock) return clock.instants.map((at) => toTick(new Date(at).toISOString(), clock.unit));
     const plan = planTicks(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tick options name a time scale unit when they name one
       { unit: tickOptions.unit as TimeScaleUnit | undefined, count: tickOptions.count },
       countTicks,
     );

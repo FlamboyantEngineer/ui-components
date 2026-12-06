@@ -2,19 +2,9 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { Tour, type TourProps, type TourStep } from './tour.js';
-
-/** A promise and the functions that settle it, for a preparation the test settles. */
-function deferred() {
-  let resolve: () => void = () => {};
-  let reject: (error: Error) => void = () => {};
-  const promise = new Promise<void>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
 
 /** A page whose details section is collapsed until a step opens it. */
 function Page({ steps, ...props }: Partial<TourProps> & { steps: TourStep[] }) {
@@ -31,6 +21,15 @@ function Page({ steps, ...props }: Partial<TourProps> & { steps: TourStep[] }) {
 const status = () => screen.getByRole('status');
 const root = () => document.querySelector('.ui-tour');
 const spotlight = () => document.querySelector('.ui-tour__spotlight');
+
+function Late({ shows }: { shows: boolean }) {
+  return (
+    <>
+      {shows ? <p id="late">Late</p> : null}
+      <Page steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} />
+    </>
+  );
+}
 
 describe('Tour step preparation', () => {
   it('UIC-TOUR-1.4 shows a pending step until its preparation reveals the target', async () => {
@@ -220,14 +219,6 @@ describe('Tour step preparation', () => {
   it('UIC-TOUR-1.4 waits up to targetTimeout for a target that appears later', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      function Late({ shows }: { shows: boolean }) {
-        return (
-          <>
-            {shows ? <p id="late">Late</p> : null}
-            <Page steps={[{ target: '#late', title: 'Late', targetTimeout: 1000 }]} />
-          </>
-        );
-      }
       const { rerender } = render(<Late shows={false} />);
       await screen.findByRole('dialog', { name: 'Late' });
       expect(root()).toHaveAttribute('data-status', 'pending');

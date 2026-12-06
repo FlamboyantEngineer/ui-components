@@ -66,7 +66,8 @@ export interface AnnotationLayerHandle {
 /** The layer's own output, which never moves a target: its marks and its margin. */
 function isOwnOutput(node: Node): boolean {
   const element = isElement(node) ? node : node.parentElement;
-  return element?.closest(`.${hooks.slotClass('marks')}, .${hooks.slotClass('margin')}`) != null;
+  const output = element?.closest(`.${hooks.slotClass('marks')}, .${hooks.slotClass('margin')}`);
+  return output !== null && output !== undefined;
 }
 
 /**
@@ -157,7 +158,8 @@ export function AnnotationLayer({
     [anchors, active, setCurrentKey, layer],
   );
   const onClick = (event: MouseEvent) => {
-    if (!layer || (event.target as Element).closest(`.${hooks.slotClass('margin')}`)) return;
+    if (!layer || !isElement(event.target) || event.target.closest(`.${hooks.slotClass('margin')}`))
+      return;
     const point = getLayerFrame(layer).toLocalPoint(event.clientX, event.clientY);
     const hit = findAnnotationAt(anchors, point);
     if (hit !== null && hit !== active) setActive(hit);

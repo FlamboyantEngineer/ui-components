@@ -15,6 +15,11 @@ interface MarkupTextToken {
   readonly text: string;
 }
 
+/** Attribute values by attribute name. */
+export interface MarkupAttributes {
+  [name: string]: string;
+}
+
 export interface MarkupOpenToken {
   readonly type: 'open';
   /** The tag name as written. */
@@ -62,8 +67,8 @@ const attributePattern = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>
 const entityPattern = /&(#x[0-9a-f]{1,8}|#[0-9]{1,8}|[a-z][a-z0-9]{1,31});/gi;
 
 function decodeCodePoint(value: number): string {
-  const isSurrogate = value >= 0xd800 && value <= 0xdfff;
-  return value === 0 || value > 0x10ffff || isSurrogate ? '\ufffd' : String.fromCodePoint(value);
+  const isSurrogate = value >= 0xd8_00 && value <= 0xdf_ff;
+  return value === 0 || value > 0x10_ff_ff || isSurrogate ? '\ufffd' : String.fromCodePoint(value);
 }
 
 /**
@@ -73,7 +78,7 @@ function decodeCodePoint(value: number): string {
  */
 export function decodeEntities(text: string): string {
   if (!text.includes('&')) return text;
-  return text.replace(entityPattern, (match, entity: string) => {
+  return text.replaceAll(entityPattern, (match, entity: string) => {
     const lower = entity.toLowerCase();
     if (lower.startsWith('#x')) return decodeCodePoint(Number.parseInt(lower.slice(2), 16));
     if (lower.startsWith('#')) return decodeCodePoint(Number.parseInt(lower.slice(1), 10));
@@ -95,8 +100,8 @@ const htmlDecoders: ReferenceDecoders = {
   attribute: (value) => (value.includes('&') ? decodeHTMLAttribute(value) : value),
 };
 
-function parseAttributes(source: string, decode: ReferenceDecoders): Record<string, string> {
-  const attributes: Record<string, string> = {};
+function parseAttributes(source: string, decode: ReferenceDecoders): MarkupAttributes {
+  const attributes: MarkupAttributes = {};
   for (const match of source.matchAll(attributePattern)) {
     const name = match[1];
     if (!name || Object.hasOwn(attributes, name)) continue;
@@ -143,7 +148,7 @@ function readNonElement({ markup, tokens }: Scanner, open: number): number | nul
 
 /** Reads the raw text of an element up to its closing tag, which it also reads. */
 function readRawText({ markup, tokens }: Scanner, tag: string, from: number): number {
-  const closer = new RegExp(`</${tag.replaceAll('.', '\\.')}\\s*>`, 'ig');
+  const closer = new RegExp(`</${tag.replaceAll('.', String.raw`\.`)}\\s*>`, 'ig');
   closer.lastIndex = from;
   const match = closer.exec(markup);
   const end = match ? match.index : markup.length;

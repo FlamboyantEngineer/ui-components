@@ -1,3 +1,5 @@
+import { isOneOf } from '../../utils/is-one-of.js';
+
 /** The standard emoji categories, in browsing order. */
 export type EmojiCategory =
   | 'smileys'
@@ -9,6 +11,19 @@ export type EmojiCategory =
   | 'objects'
   | 'symbols'
   | 'flags';
+
+/** The standard emoji categories, in browsing order. */
+const emojiCategories: readonly EmojiCategory[] = [
+  'smileys',
+  'people',
+  'nature',
+  'food',
+  'travel',
+  'activities',
+  'objects',
+  'symbols',
+  'flags',
+];
 
 /** A skin tone: `default` draws the emoji without a tone modifier. */
 export type SkinTone = 'default' | 'light' | 'medium-light' | 'medium' | 'medium-dark' | 'dark';
@@ -66,11 +81,6 @@ export const skinTones: readonly SkinTone[] = [
 const toneModifiers = ['\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
 const variationSelector = /\uFE0F/g;
 const anyToneModifier = /[\u{1F3FB}-\u{1F3FF}]/gu;
-const searchWeights = {
-  shortcodes: [100, 80, 50],
-  label: [70, 60, 40],
-  keywords: [30, 25, 10],
-} as const;
 
 function toneSkins(unicode: string, rule: string): string[] | undefined {
   if (rule !== '1' && rule !== '2') return undefined;
@@ -95,8 +105,9 @@ function parseLine(line: string, category: EmojiCategory): NativeEmoji {
   };
 }
 
-function plainGlyph(key: string): string {
-  return key.replace(anyToneModifier, '').replace(variationSelector, '');
+/** A glyph without skin tone modifiers or variation selectors. */
+export function plainGlyph(key: string): string {
+  return key.replaceAll(anyToneModifier, '').replaceAll(variationSelector, '');
 }
 
 /** The emoji a recent key names: a custom `:shortcode:` as is, a glyph without tone or variation. */
@@ -104,37 +115,9 @@ function normalizeRecentKey(key: string): string {
   return key.startsWith(':') ? key : plainGlyph(key);
 }
 
-function bestScore(values: readonly string[], query: string, weights: readonly number[]): number {
-  const [exact = 0, prefix = 0, contains = 0] = weights;
-  let best = 0;
-  for (const value of values) {
-    const text = value.toLowerCase();
-    if (text === query) return exact;
-    if (text.startsWith(query)) best = Math.max(best, prefix);
-    else if (text.includes(query)) best = Math.max(best, contains);
-  }
-  return best;
-}
-
-function scoreEntry(entry: EmojiEntry, query: string): number {
-  const fields =
-    entry.kind === 'native'
-      ? entry.emoji
-      : {
-          shortcodes: [entry.emoji.shortcode],
-          label: getEmojiLabel(entry),
-          keywords: entry.emoji.keywords ?? [],
-        };
-  return Math.max(
-    bestScore(fields.shortcodes, query, searchWeights.shortcodes),
-    bestScore([fields.label], query, searchWeights.label),
-    bestScore(fields.keywords, query, searchWeights.keywords),
-  );
-}
-
 /** The code points of a glyph in upper-case hex, joined by `-`, without variation selectors. */
 export function toHexcode(unicode: string): string {
-  return Array.from(unicode.replace(variationSelector, ''), (point) =>
+  return Array.from(unicode.replaceAll(variationSelector, ''), (point) =>
     (point.codePointAt(0) ?? 0).toString(16).toUpperCase(),
   ).join('-');
 }
@@ -145,7 +128,7 @@ export function parseEmojiData(text: string): NativeEmoji[] {
   let category: EmojiCategory = 'smileys';
   for (const line of text.split('\n')) {
     if (line.includes('|')) emoji.push(parseLine(line, category));
-    else if (line) category = line as EmojiCategory;
+    else if (isOneOf(emojiCategories, line)) category = line;
   }
   return emoji;
 }
@@ -219,28 +202,4 @@ export function addRecentEmoji(recent: readonly string[], key: string, limit: nu
       return true;
     })
     .slice(0, limit);
-}
-
-/**
- * The entries matching a query by shortcode, label or keyword, best first and at most `limit`.
- * Surrounding colons in the query are ignored; an empty query matches nothing.
- */
-export function searchEmoji(
-  entries: readonly EmojiEntry[],
-  query: string,
-  limit: number,
-): EmojiEntry[] {
-  const normalized = query
-    .trim()
-    .toLowerCase()
-    .replace(/^:+|:+$/g, '');
-  if (!normalized) return [];
-  return entries
-    .map((entry) => ({ entry, score: scoreEntry(entry, normalized) }))
-    .filter((match) => match.score > 0)
-    .sort(
-      (a, b) => b.score - a.score || getEmojiLabel(a.entry).localeCompare(getEmojiLabel(b.entry)),
-    )
-    .slice(0, limit)
-    .map((match) => match.entry);
 }

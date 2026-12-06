@@ -7,7 +7,7 @@ import { closeStreamingInlines } from './markdown-streaming-inlines.js';
 import { parseMarkdown } from './parse-markdown.js';
 import { parseStreamingMarkdown } from './parse-streaming-markdown.js';
 
-const sources: Readonly<Record<string, string>> = {
+const sources = {
   'matched emphasis': 'a *b* '.repeat(16_000),
   'unmatched closers': 'a* '.repeat(32_000),
   'mixed unmatched runs': '_a* '.repeat(24_000),
@@ -17,7 +17,9 @@ const sources: Readonly<Record<string, string>> = {
   'links after open brackets': '['.repeat(20_000) + '[a](b)'.repeat(20_000),
   'unclosed destinations': '[a]('.repeat(24_000),
   'many lines': 'a\n'.repeat(100_000),
-};
+} satisfies Readonly<Record<string, string>>;
+
+const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];
 
 describe('Markdown parsing time', () => {
   for (const [name, source] of Object.entries(sources)) {
@@ -60,7 +62,6 @@ describe('Markdown parsing time', () => {
       children: [{ type: 'text' }],
     });
     const label = 'x'.repeat(999);
-    const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];
     expect(defined(label)).toMatchObject({ children: [{ type: 'link', href: '/u' }] });
     expect(defined(`${label}x`)).toMatchObject({ children: [{ type: 'text' }] });
   });

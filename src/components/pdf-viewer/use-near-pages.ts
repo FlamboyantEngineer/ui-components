@@ -15,7 +15,7 @@ export interface NearPages {
   elements: RefObject<Map<number, HTMLElement>>;
   /** Pages within a screen of the view; `null` when the platform cannot tell, so every page renders. */
   nearPages: ReadonlySet<number> | null;
-  registerPage(pageIndex: number, element: HTMLElement | null): void;
+  registerPage: (pageIndex: number, element: HTMLElement | null) => void;
 }
 
 interface PageObservation {

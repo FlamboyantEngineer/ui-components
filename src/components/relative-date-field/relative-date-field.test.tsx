@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { chooseFieldMenuItem } from '../../../test/field-fixtures.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
@@ -17,6 +18,22 @@ function renderInLocale(element: ReactElement) {
 
 function root(container: HTMLElement) {
   return container.querySelector<HTMLElement>('.ui-relative-date-field');
+}
+
+function form() {
+  return screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
+}
+
+function ControlledDue() {
+  const [due, setDue] = useState<string | null>('2026-05-24');
+  return (
+    <form aria-label="Plan">
+      <RelativeDateField label="Due" name="due" value={due} getNow={getNow} />
+      <button type="button" onClick={() => setDue('2026-06-01')}>
+        Move
+      </button>
+    </form>
+  );
 }
 
 describe('RelativeDateField', () => {
@@ -123,7 +140,7 @@ describe('RelativeDateField', () => {
     );
     await user.click(screen.getByRole('button', { name: /Due$/ }));
     const listbox = screen.getByRole('listbox');
-    const popover = listbox.closest('.ui-relative-date-field__popover') as HTMLElement;
+    const popover = htmlElement(listbox.closest('.ui-relative-date-field__popover'));
     expect(popover).toHaveAttribute('data-layer', 'dropdown');
     expect(popover.style.zIndex).not.toBe('');
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
@@ -304,22 +321,6 @@ describe('RelativeDateField', () => {
   });
 
   describe('UIC-RELATIVE-DATE-FIELD-1.6 form value', () => {
-    function form() {
-      return screen.getByRole<HTMLFormElement>('form', { name: 'Plan' });
-    }
-
-    function ControlledDue() {
-      const [due, setDue] = useState<string | null>('2026-05-24');
-      return (
-        <form aria-label="Plan">
-          <RelativeDateField label="Due" name="due" value={due} getNow={getNow} />
-          <button type="button" onClick={() => setDue('2026-06-01')}>
-            Move
-          </button>
-        </form>
-      );
-    }
-
     it('submits the date under its name, following picks, clear, undo and reset', async () => {
       const user = userEvent.setup();
       renderInLocale(

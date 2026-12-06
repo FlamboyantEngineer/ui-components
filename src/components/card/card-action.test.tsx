@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { htmlElement } from '../../../test/elements.js';
 import { NumberField } from '../number-field/number-field.js';
 import { SignaturePad } from '../signature-pad/signature-pad.js';
 import { Card } from './card.js';
@@ -112,7 +113,7 @@ describe('Card background clicks', () => {
       '.ui-number-field__scrubber',
       '.ui-signature-pad__surface',
     ]) {
-      const target = container.querySelector<HTMLElement>(surface) as HTMLElement;
+      const target = htmlElement(container.querySelector<HTMLElement>(surface));
       // A press on the surface, then a press that starts there and is released on the background.
       await user.click(target);
       await user.pointer([

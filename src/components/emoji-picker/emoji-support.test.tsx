@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubElementSize } from '../../../test/element-size.js';
 import { parseEmojiData } from './emoji-catalog.js';
 import { EmojiPicker } from './emoji-picker.js';
 import { detectEmojiSupport } from './emoji-support.js';
@@ -66,6 +67,9 @@ afterEach(() => {
 });
 
 describe('emoji support', { timeout: 15_000 }, () => {
+  // The grids are virtualized by default: a tall picker draws every emoji of the small sets.
+  beforeEach(() => stubElementSize(304, 4000));
+
   it('UIC-EMOJI-PICKER-5.1 finds the newest version drawn as one color emoji and the flags', () => {
     const { fonts, constructed } = stubPlatform((glyph) => {
       if (glyph === distortedFace) return 'blank';
@@ -98,7 +102,7 @@ describe('emoji support', { timeout: 15_000 }, () => {
     const user = userEvent.setup();
     // A platform that draws Emoji 13.1 and no country flags.
     stubPlatform((glyph) =>
-      glyph === flag || (glyph.codePointAt(0) ?? 0) >= 0x1fae0 || glyph === headShaking
+      glyph === flag || (glyph.codePointAt(0) ?? 0) >= 0x1_fa_e0 || glyph === headShaking
         ? 'letters'
         : 'color',
     );

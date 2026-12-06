@@ -26,9 +26,10 @@ export interface PdfLinks {
   /** Follows the document's links. */
   linkService: PdfLinkService;
   /** Sends the reader to a named or explicit destination of the open document. */
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
   followDestination(destination: unknown): void;
   /** Sends the reader to a page, zero-based, superseding a destination still being looked up. */
-  goToPage(pageIndex: number): void;
+  goToPage: (pageIndex: number) => void;
 }
 
 /**
@@ -44,6 +45,7 @@ export function usePdfLinks<V extends PdfViewport, C extends PdfTextContent>(
 ): PdfLinks {
   const latestRef = useLatest(options);
   const followDestination = useCallback(
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- pdf.js destinations and actions are opaque values handed back to pdf.js.
     (destination: unknown) => {
       const opened = latestRef.current.view;
       if (!opened) return;

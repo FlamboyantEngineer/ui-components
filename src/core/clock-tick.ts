@@ -41,7 +41,7 @@ function fire(): void {
   timer = undefined;
   timerAt = Infinity;
   const now = Date.now();
-  for (const [wake, at] of [...wakeTimes]) {
+  for (const [wake, at] of Array.from(wakeTimes)) {
     if (at > now || wakeTimes.get(wake) !== at) continue;
     removeWake(wake);
     wake();

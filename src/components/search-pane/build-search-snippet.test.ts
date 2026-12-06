@@ -17,6 +17,15 @@ const passage =
   'Peel the pears and cut each one in half, then poach the halves in a light syrup until a ' +
   'knife slides in easily, and lay them on the tart before glazing them with warm apricot jam.';
 
+const boundaries = (source: string) =>
+  new Set([
+    ...Array.from(
+      new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(source),
+      (part) => part.index,
+    ),
+    source.length,
+  ]);
+
 describe('buildSearchSnippet', () => {
   it('UIC-SEARCH-PANE-4.1 keeps the whole source when it fits, with no ellipsis', () => {
     const snippet = snippetOf('Poach the pears gently.', 'pears');
@@ -87,14 +96,6 @@ describe('buildSearchSnippet', () => {
   });
 
   it('UIC-SEARCH-PANE-4.1 cuts at grapheme boundaries of the whole source, for flag runs and long clusters', () => {
-    const boundaries = (source: string) =>
-      new Set([
-        ...Array.from(
-          new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(source),
-          (part) => part.index,
-        ),
-        source.length,
-      ]);
     const flags = '🇺🇸'.repeat(20);
     const cluster = `a${'\u0301'.repeat(60)}`;
     const cases = [
@@ -145,8 +146,8 @@ describe('buildSearchSnippet', () => {
 
   it('UIC-SEARCH-PANE-4.1 bounds invalid counts before scanning for word boundaries', () => {
     const snippet = buildSearchSnippet(
-      { source: 'ripe pears', start: NaN, end: 4.5 },
-      { beforeLength: -1, afterLength: NaN },
+      { source: 'ripe pears', start: Number.NaN, end: 4.5 },
+      { beforeLength: -1, afterLength: Number.NaN },
     );
     expect(snippet).toMatchObject({ start: 0, end: 4, near: '', after: '', match: 'ripe' });
   });

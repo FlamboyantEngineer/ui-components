@@ -15,7 +15,9 @@ function Editing(props: Partial<MessageComposerProps>) {
   const [editValue, setEditValue] = useState<string | undefined>(props.editValue);
   return (
     <>
-      <button onClick={() => setEditValue('Lunch at noon?')}>Edit</button>
+      <button type="button" onClick={() => setEditValue('Lunch at noon?')}>
+        Edit
+      </button>
       <MessageComposer
         {...props}
         editValue={editValue}

@@ -1,18 +1,17 @@
 'use client';
 
-import { type RefCallback, type RefObject, useMemo } from 'react';
-import type { Key, Orientation } from '../../core/props.js';
+import { type RefCallback, type RefObject, useContext, useMemo } from 'react';
+import type { Orientation } from '../../core/props.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { useToolbarScroll } from '../toolbar-row/toolbar-row.js';
 import { useTabActionScroll } from './tab-action-room.js';
-import type { TabListModel } from './tab-actions.js';
+import { type TabListModel, TabsSharedContext } from './tab-actions.js';
 import { useTabOverflow } from './tab-bar.js';
 import { useCenterSelectedTab, useListOverflow } from './tab-list-overflow.js';
 import type { TabListPartsModel } from './tab-list-parts.js';
 
 interface ListLayoutOptions {
   state: TabListModel | null;
-  editingKey: Key | null;
   parts: TabListPartsModel | null;
   orientation: Orientation;
   isMenu: boolean;
@@ -23,8 +22,9 @@ interface ListLayoutOptions {
 /** Share the native list ref across menu measurement, scrolling and the caller. */
 export function useTabListLayout(
   listRef: RefObject<HTMLDivElement | null>,
-  { state, editingKey, parts, orientation, isMenu, isStrip, setListRef }: ListLayoutOptions,
+  { state, parts, orientation, isMenu, isStrip, setListRef }: ListLayoutOptions,
 ) {
+  const { editingKey } = useContext(TabsSharedContext);
   const selectedKey = state?.selectedKey ?? null;
   const scrollActions = useTabActionScroll(listRef, { model: parts, selectedKey, enabled: isMenu });
   const menuMode = isMenu && !scrollActions;

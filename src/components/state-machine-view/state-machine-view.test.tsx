@@ -53,6 +53,26 @@ function EditableMachine({
   );
 }
 
+const entry = (name: string) =>
+  requireDefined(
+    screen.getAllByText(name, { selector: '.ui-diagram-canvas__outline-label' })[0]?.closest('li'),
+  );
+
+const machine = (current: string, initial = 'placed') => (
+  <StateMachineGraph
+    states={states}
+    transitions={transitions}
+    initialKey={initial}
+    currentKey={current}
+    defaultView="outline"
+  />
+);
+
+const at = (name: string) => [
+  Number.parseFloat(state(name).style.left),
+  Number.parseFloat(state(name).style.top),
+];
+
 describe('StateMachineGraph', () => {
   it('UIC-STATE-MACHINE-VIEW-1.3 forwards ref to its root', () => {
     const ref = createRef<HTMLDivElement>();
@@ -139,21 +159,6 @@ describe('StateMachineGraph', () => {
   });
 
   it('UIC-STATE-MACHINE-VIEW-1.2 reads the initial, final and current states in the outline', () => {
-    const entry = (name: string) =>
-      requireDefined(
-        screen
-          .getAllByText(name, { selector: '.ui-diagram-canvas__outline-label' })[0]
-          ?.closest('li'),
-      );
-    const machine = (current: string, initial = 'placed') => (
-      <StateMachineGraph
-        states={states}
-        transitions={transitions}
-        initialKey={initial}
-        currentKey={current}
-        defaultView="outline"
-      />
-    );
     const { rerender } = render(machine('paid'));
     expect(entry('Placed')).toHaveAccessibleDescription('Initial state.');
     expect(entry('Paid')).toHaveAccessibleDescription('Current state.');
@@ -178,10 +183,6 @@ describe('StateMachineGraph', () => {
 
   it('UIC-STATE-MACHINE-VIEW-2.2 lays the states out in layers from the initial state', () => {
     const { rerender } = render(<StateMachineGraph states={states} transitions={transitions} />);
-    const at = (name: string) => [
-      parseFloat(state(name).style.left),
-      parseFloat(state(name).style.top),
-    ];
     expect(at('Placed')[0]).toBe(0);
     expect(at('Paid')[0]).toBe(256);
     expect(at('Cancelled')[0]).toBe(256);
@@ -226,12 +227,12 @@ describe('StateMachineGraph', () => {
   });
 
   it('UIC-STATE-MACHINE-VIEW-3.2 moves and removes states and adds transitions in edit mode', async () => {
-    const onStatesChange = vi.fn();
+    const onStatesChange = vi.fn<(value: StateMachineState[]) => void>();
     const onTransitionAdd = vi.fn();
     render(<EditableMachine onStatesChange={onStatesChange} onTransitionAdd={onTransitionAdd} />);
     act(() => state('Paid').focus());
     await userEvent.keyboard('{ArrowDown}');
-    const moved = requireDefined(onStatesChange.mock.lastCall)[0] as StateMachineState[];
+    const moved = requireDefined(onStatesChange.mock.lastCall)[0];
     expect(moved.find((item) => item.id === 'paid')).toMatchObject({
       label: 'Paid',
       x: 260,
@@ -258,7 +259,7 @@ describe('StateMachineGraph', () => {
 
   it('UIC-STATE-MACHINE-VIEW-3.3 keeps a state and a transition that share an id apart', async () => {
     const user = userEvent.setup();
-    const onStatesChange = vi.fn();
+    const onStatesChange = vi.fn<(value: StateMachineState[]) => void>();
     const onTransitionsChange = vi.fn();
     const shared: StateMachineState[] = [
       { id: 'a', label: 'Alpha' },
@@ -283,7 +284,7 @@ describe('StateMachineGraph', () => {
     );
     act(() => state('Alpha').focus());
     await user.keyboard('{ArrowDown}');
-    const moved = requireDefined(onStatesChange.mock.lastCall)[0] as StateMachineState[];
+    const moved = requireDefined(onStatesChange.mock.lastCall)[0];
     expect(moved.map((item) => item.id)).toEqual(['a', 'b', 'c']);
     await user.keyboard('{Delete}');
     expect(

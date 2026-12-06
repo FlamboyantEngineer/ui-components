@@ -5,7 +5,6 @@ import {
   Field,
   type FieldIssue,
   type FieldIssues,
-  type FieldLabelLayout,
   type FieldMenuEntry,
   type FieldProps,
   FieldRestoreButton,
@@ -42,7 +41,7 @@ const modes = [
   'submit',
 ] as const satisfies readonly FieldValidationMode[];
 
-const takenHandles = ['ada', 'grace'];
+const takenHandles = new Set(['ada', 'grace']);
 
 /** A server check that answers after 500 ms: ada and grace are taken. */
 function checkHandle(value: string, signal: AbortSignal): Promise<FieldIssues> {
@@ -50,7 +49,7 @@ function checkHandle(value: string, signal: AbortSignal): Promise<FieldIssues> {
   if (value.trim().includes(' ')) throw new Error('No request for a handle with a space.');
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
-      const isTaken = takenHandles.includes(value.trim().toLowerCase());
+      const isTaken = takenHandles.has(value.trim().toLowerCase());
       resolve(isTaken ? { severity: 'error', message: `${value.trim()} is taken.` } : null);
     }, 500);
     signal.addEventListener('abort', () => clearTimeout(timer));
@@ -259,7 +258,12 @@ function RecordSwitch() {
   };
   const load = () =>
     startTransition(() =>
-      setRecord({ name: other, loaded: new Promise((resolve) => setTimeout(resolve, 2000)) }),
+      setRecord({
+        name: other,
+        loaded: new Promise((resolve) => {
+          setTimeout(resolve, 2000);
+        }),
+      }),
     );
   return (
     <>
@@ -314,7 +318,7 @@ function MeasurementState() {
   const state = useFieldState<number | null>({ committedValue: null });
   return (
     <>
-      <Button onPress={() => state.setValue(NaN)}>Set unreadable measurement</Button>
+      <Button onPress={() => state.setValue(Number.NaN)}>Set unreadable measurement</Button>
       <Button onPress={state.restore} isDisabled={!state.isDirty}>
         Restore empty measurement
       </Button>
@@ -514,7 +518,7 @@ mountLab(
         render={({ state, layout }) => (
           <SampleField
             label="Fruit"
-            labelLayout={layout as FieldLabelLayout}
+            labelLayout={layout}
             options={stateOptions[state]}
             start={state === 'dirty' ? 'Apples' : undefined}
           />

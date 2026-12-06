@@ -70,7 +70,7 @@ const excerptLength = 140;
 
 /** The start of a text on one line, cut with an ellipsis when long, for a quote. */
 export function toExcerpt(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replaceAll(/\s+/g, ' ').trim();
   return line.length > excerptLength ? `${line.slice(0, excerptLength - 1).trimEnd()}…` : line;
 }
 
@@ -186,11 +186,9 @@ export function findStatusText(messages: readonly ChatMessageData[]): string | u
 export function findMessageMatches(messages: readonly ChatMessageData[], query: string): string[] {
   const terms = splitMatchTerms(query, { ignoreAccents: true });
   if (terms.length === 0) return [];
-  return messages
-    .filter(
-      (message) =>
-        !message.isDeleted &&
-        textMatchesTerms(readMessageText(message), terms, { ignoreAccents: true }),
-    )
-    .map((message) => message.id);
+  return messages.flatMap((message) =>
+    !message.isDeleted && textMatchesTerms(readMessageText(message), terms, { ignoreAccents: true })
+      ? [message.id]
+      : [],
+  );
 }
