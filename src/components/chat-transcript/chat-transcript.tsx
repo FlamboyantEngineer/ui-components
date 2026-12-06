@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { TranscriptAnnouncerRegion } from './transcript-announcer.js';
 import { TranscriptContext } from './transcript-context.js';
@@ -94,7 +94,7 @@ function TranscriptFeed({
 
 /** The feed's labelling: the caller's, named by the provider's `conversation` string by default. */
 function useFeedLabelling(labelling: AriaLabellingProps): AriaLabellingProps {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = labelling;
   return {
     ...labelling,

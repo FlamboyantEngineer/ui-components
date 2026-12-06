@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { EmbeddedFrame } from '../layout/layout.js';
 import {
@@ -68,7 +68,7 @@ function MiniAppSession({
   className,
   ...rest
 }: MiniAppSessionProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const locale = useLocale();
   // The document is made once per session: a later `initialState` waits for the next start.
   const [document] = useState(() =>

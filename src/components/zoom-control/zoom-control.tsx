@@ -5,7 +5,7 @@ import { useControllableState } from '../../core/controllable-state.js';
 import { type GlyphComponent, MinusGlyph, PlusGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, ControlSize, NativeProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { useWheelSteps } from '../../utils/use-wheel-steps.js';
@@ -122,7 +122,7 @@ function ZoomButton({ slot, icon, label, target, size, isDisabled, onRequest }: 
  */
 function ZoomSlider({ id, levels, value, valueText, isDisabled, onRequest }: ZoomSliderProps) {
   const { stops, index } = resolveSliderStops(levels, value);
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <input
       {...hooks.slot('slider')}
@@ -154,7 +154,7 @@ function ZoomResetButton({
   isExactLevel: boolean;
   resetValue: number;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isAtReset =
     current === resetValue || (!isExactLevel && Math.abs(current - resetValue) < tolerance);
   return (
@@ -212,7 +212,7 @@ export function ZoomControl({
   ref,
   ...rest
 }: ZoomControlProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const sliderId = useId();
   const [current, request] = useControllableState(value, defaultValue, onChange);
   const sorted = useMemo(() => sortZoomLevels(levels), [levels]);

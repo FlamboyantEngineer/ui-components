@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useCallback, useEffect, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { useElementSize } from '../../utils/use-element-size.js';
@@ -90,7 +90,7 @@ export function PdfViewerThumbnails<V extends PdfViewport, C extends PdfTextCont
   onPageChange,
   scrollerRef,
 }: PdfViewerThumbnailsProps<V, C>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { nearPages, registerPage } = useNearPages(scrollerRef);
   return (
     <ListBox

@@ -16,7 +16,7 @@ import {
   WrenchGlyph,
   XCircleGlyph,
 } from '../../core/glyphs.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { getLeadingLetter } from '../../utils/initials.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Badge } from '../badge/badge.js';
@@ -128,7 +128,7 @@ function ToolCallIdentityGlyph({ identity }: { identity: ToolCallIdentity }) {
 
 /** How long the call ran: the short form shown, the long one read by assistive technology. */
 function ToolCallDuration({ milliseconds }: { milliseconds: number }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <span {...hooks.slot('duration')}>
       <span aria-hidden="true">{strings.toolCallDuration(milliseconds, 'short')}</span>
@@ -151,7 +151,7 @@ export function ToolCallTitle({
   isAutoApproved,
   triggerRef,
 }: ToolCallTitleProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <DisclosureTitle className={hooks.slotClass('heading')} triggerRef={triggerRef}>
       <TraceLine status={traceStatuses[status]}>
@@ -200,7 +200,7 @@ function ToolCallError({ message }: { message: string }) {
 
 /** Arguments or a result: a title, a copy button and the formatted JSON in a scrolling view. */
 function ToolCallPart({ part, value }: { part: ToolCallPartName; value: unknown }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const titleId = useId();
   const text = useMemo(() => formatToolValue(value), [value]);
   const title = part === 'arguments' ? strings.toolCallArguments : strings.toolCallResult;
@@ -235,7 +235,7 @@ function ToolCallPart({ part, value }: { part: ToolCallPartName; value: unknown 
 
 /** The panel's content: the custom body, else the arguments and result, else a note. */
 function ToolCallBody({ args, result, children }: ToolCallBodyProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!isEmptyNode(children)) return children;
   if (args === undefined && result === undefined) {
     return <p {...hooks.slot('empty')}>{strings.toolCallNoDetails}</p>;

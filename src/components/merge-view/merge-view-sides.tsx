@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, type ReactNode, useId } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import type { MergeBlock, MergeLine, MergeSide } from './merge-blocks.js';
@@ -29,7 +29,7 @@ interface MergeSidePaneProps extends MergePaneProps {
 const markers = { unchanged: '', changed: '•', conflict: '!' } as const;
 
 function LineRow({ line }: { line: MergeLine }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <tr {...hooks.slot('line', { change: line.change })}>
       <td {...hooks.slot('number')}>

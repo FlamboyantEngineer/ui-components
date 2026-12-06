@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isThenable } from '../../utils/is-thenable.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useRemovalFocus } from '../../utils/use-removal-focus.js';
@@ -107,7 +107,7 @@ export function ChatQueue({ options, state, track, removals }: ChatQueueProps) {
   const { queue = noQueue, onQueueChange, onSteer, onQueuedEditChange } = options;
   const editingId = state.editing?.kind === 'queued' ? state.editing.id : undefined;
   const { cancelEdit, composerRef } = state;
-  const strings = useUiStrings();
+  const strings = useStrings();
   useQueuedEditReport(editingId, onQueuedEditChange);
   const labelId = useId();
   const removal = useRemovalFocus(queue, composerRef);

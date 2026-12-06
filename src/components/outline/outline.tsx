@@ -4,7 +4,7 @@ import { type MouseEvent, type ReactNode, type RefObject, useId, useMemo, useRef
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { containsComposed } from '../../utils/composed-focus.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import {
@@ -112,7 +112,7 @@ function OutlineList(props: {
 }
 
 function OutlineItem({ entry, context }: { entry: OutlineEntry; context: OutlineContext }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { heading, children } = entry;
   const hasChildren = children.length > 0;
   const isExpanded = hasChildren && context.isExpanded(entry);
@@ -187,7 +187,7 @@ export function Outline(props: OutlineProps) {
   const { className, id, ref, numberOptions, onNavigate } = props;
   const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = props;
   const { 'aria-describedby': describedBy, 'aria-details': details } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const baseId = useId();
   const roots = useMemo(() => nestOutlineHeadings(headings), [headings]);
   const entries = useMemo(() => flattenOutline(roots), [roots]);

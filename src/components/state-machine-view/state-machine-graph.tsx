@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { layoutLayeredGraph } from '../../utils/layered-layout.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import {
@@ -41,7 +41,7 @@ function useStateNodes(
     current: Key | undefined;
   },
 ): DiagramNode<StateMachineState>[] {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { states, transitions, orientation = 'horizontal', isEditing, initial, current } = props;
   const positions = useMemo(() => {
     const ordered = [...states].sort((a, b) => Number(b.id === initial) - Number(a.id === initial));
@@ -106,7 +106,7 @@ export function StateMachineGraph({
   className,
   ...rest
 }: StateMachineGraphProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const initial = initialKey ?? states[0]?.id;
   const nodes = useStateNodes({
     states,

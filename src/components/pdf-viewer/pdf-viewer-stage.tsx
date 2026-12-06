@@ -1,7 +1,7 @@
 'use client';
 
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { LoadingOverlay } from '../loading-overlay/loading-overlay.js';
@@ -48,7 +48,7 @@ const noRanges: readonly PdfMatchRange[] = [];
 
 /** What covers the stage until the document opens: the loading overlay, the error or the password. */
 function PdfViewerStageCover({ pdf }: Pick<PdfViewerStageProps, 'pdf'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { status, password, retry } = pdf;
   if (status === 'loading') return <LoadingOverlay />;
   if (status === 'error')

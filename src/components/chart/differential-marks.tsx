@@ -1,6 +1,6 @@
 'use client';
 
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { differentialKey } from './chart-differentials.js';
 import { linkedChartHooks as hooks } from './chart-hooks.js';
@@ -57,7 +57,7 @@ export function DifferentialMarks({
   placement: ChartPlacement;
   dragged: string | undefined;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [left, right] = lane.x.range;
   const top = lane.y.range[1];
   return marks.map((mark) => {

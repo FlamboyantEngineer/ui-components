@@ -10,7 +10,7 @@ import {
   ChevronRightGlyph,
 } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import { type TransferListItem, type TransferListSide, TransferPane } from './transfer-pane.js';
@@ -53,7 +53,7 @@ interface MoveButtonsProps {
 
 /** The two buttons that move one side's selected items, or all it shows, to the other side. */
 function MoveButtons({ from, side, toLabel, onTransfer }: MoveButtonsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isForward = from === 'available';
   return (
     <>
@@ -89,7 +89,7 @@ interface ReorderButtonsProps {
 
 /** The chosen side's move up and move down buttons. */
 function ReorderButtons({ isDisabled, ...steps }: ReorderButtonsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('reorder')}>
       {(['up', 'down'] as const).map((direction) => (
@@ -130,7 +130,7 @@ export function TransferList({
   id,
   ...rest
 }: TransferListProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const model = useTransferList({ items, value, defaultValue, onChange, disabledKeys, isDisabled });
   const { sides } = model;
   const labels = {

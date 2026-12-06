@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
@@ -82,7 +82,7 @@ function MergeViewHeader(props: {
   onMove: (conflict: number) => void;
 }) {
   const { unresolved, total, current, onMove } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const previous = current === null ? -1 : current - 1;
   const next = current === null ? 0 : current + 1;
   return (
@@ -126,7 +126,7 @@ export function MergeView({
   ref,
   ...rest
 }: MergeViewProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const baseId = useId();
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const paneRef = usePanes();

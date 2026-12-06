@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, useId } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useDateFormatter, useLocale, useNumberFormatter } from '../../primitives/index.js';
 import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -45,7 +45,7 @@ function useItemDescription(
   predecessors: ItemPredecessors | undefined,
   isEditable: boolean,
 ): string {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const days = useDateFormatter({ dateStyle: 'medium', timeZone: 'UTC' });
   const percent = useNumberFormatter({ style: 'percent' });
   const formatDay = (date: string) => days.format(new Date(date));

@@ -10,7 +10,7 @@ import type {
 import { ExternalLinkGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, InteractionState, NativeProps, RefProps } from '../../core/props.js';
-import { Glyph, UiLink, useUiStrings } from '../../core/provider.js';
+import { Glyph, UiLink, useStrings } from '../../core/provider.js';
 import { Link as AriaLink } from '../../primitives/index.js';
 import { isNewContextTarget, mergeSafeRel } from '../../utils/merge-safe-rel.js';
 import type { ElementRender } from '../../utils/render-element.js';
@@ -102,7 +102,7 @@ export function renderLinkElement(
  * glyph also separates the content from the hidden text in the accessible name.
  */
 function NewTabParts() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>
       {' '}

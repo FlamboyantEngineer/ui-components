@@ -11,7 +11,7 @@ import {
 import { useDataSlotHooks } from '../../core/data-slot-names.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps, Selection } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Autocomplete,
   AutocompleteStateContext,
@@ -108,7 +108,7 @@ const defaultRowHeights: Record<MenuSize, number> = { sm: 24, md: 28, lg: 32 };
 
 /** The loading sentinel: React Aria calls `onLoadMore` as it scrolls into view and shows the row while loading. */
 function MenuLoader({ onLoadMore, isLoading }: Pick<MenuProps, 'onLoadMore' | 'isLoading'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <MenuLoadMoreItem
       className={hooks.slotClass('load-more')}
@@ -131,7 +131,7 @@ function MenuFilter({
   isOpenedByTrigger: boolean;
   children: ReactNode;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { contains } = useFilter({ sensitivity: 'base' });
   return (
     <Autocomplete filter={contains}>
@@ -186,7 +186,7 @@ export function useMenuSelection({
 
 /** While loading, the loading row stands alone; a filtered menu with no match says so. */
 function useEmptyState({ renderEmptyState, isLoading, filterable }: MenuProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (isLoading) return undefined;
   if (renderEmptyState || !filterable) return renderEmptyState;
   return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
 import { CardGrid, CardGridItem } from '../card/card.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -21,7 +21,7 @@ interface AssetResultsProps {
  * reports it, and the grid asks for the next page as its end scrolls into view.
  */
 export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const variant = search.isLoading ? 'loading' : search.hasFailed ? 'error' : 'empty';
   const description = {
     loading: strings.loading,

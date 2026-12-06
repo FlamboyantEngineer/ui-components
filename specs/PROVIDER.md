@@ -36,7 +36,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/glyphs.test.ts`, `e2e/icon
 
 ### UIC-PROVIDER-2.2 - Replacing a glyph
 
-`UiProvider`'s `icons` prop shall replace glyphs by name with any component that accepts `className`, `aria-hidden` and `focusable`. Replacing one glyph changes only that glyph.
+`UiProvider`'s `glyphs` prop shall replace glyphs by name with any component that accepts `className`, `aria-hidden` and `focusable`. Replacing one glyph changes only that glyph.
 
 Implementation: `src/core/provider.tsx`
 Verification: `src/core/provider.test.tsx`
@@ -45,7 +45,7 @@ Verification: `src/core/provider.test.tsx`
 
 ### UIC-PROVIDER-3.1 - Language files
 
-Every piece of text a component renders itself (button labels such as Close, live announcements, empty-state text, counted and listed text) shall come from a language file: a flat JSON object of ICU MessageFormat messages, one per text key, that defaults to English. Components read the compiled text through `useUiStrings()`. A message names its values (`{count}`, `{name}`), counts them with `plural`, picks words with `select`, and keeps apostrophes and angle brackets as written. A malformed message throws when it is formatted. The built-in English text compiles on first use, when a component reads it outside every provider, so importing the library does no string work. The text keys are declared in one module per area under `src/core/strings/`, each with the message values its text functions read (`defineStrings`); `UiStrings` and the compiled text gather every module the directory's index lists, so a new module is one line there and the keys do not change with the grouping.
+Every piece of text a component renders itself (button labels such as Close, live announcements, empty-state text, counted and listed text) shall come from a language file: a flat JSON object of ICU MessageFormat messages, one per text key, that defaults to English. Components read the compiled text through `useStrings()`. A message names its values (`{count}`, `{name}`), counts them with `plural`, picks words with `select`, and keeps apostrophes and angle brackets as written. A malformed message throws when it is formatted. The built-in English text compiles on first use, when a component reads it outside every provider, so importing the library does no string work. The text keys are declared in one module per area under `src/core/strings/`, each with the message values its text functions read (`defineStrings`); `UiStrings` and the compiled text gather every module the directory's index lists, so a new module is one line there and the keys do not change with the grouping.
 
 Implementation: `src/core/message-format.ts`, `src/core/strings.ts`, `src/core/strings/`, `src/core/locales/`, `src/core/provider.tsx`
 Verification: `src/core/provider.test.tsx`, `src/core/message-format.test.ts`, `src/core/strings.test.ts`
@@ -59,7 +59,7 @@ Verification: `src/core/provider.test.tsx`
 
 ### UIC-PROVIDER-3.3 - Switching language on the fly
 
-Changing a provider's `messages` or `locale` shall rerender every component below it in the new language without remounting it, so a language menu can switch a running page. The provider compiles messages again only when its messages or locale change: `messages` and `icons` are compared by their entries, so objects written inline that hold the same entries neither recompile the text nor re-render the components below. Giving or removing any option, `locale` and `navigate` included, also keeps every component below mounted with its state and focus, in nested providers too: the provider always renders the same wrappers, and a wrapper whose option is absent passes on the outer one.
+Changing a provider's `messages` or `locale` shall rerender every component below it in the new language without remounting it, so a language menu can switch a running page. The provider compiles messages again only when its messages or locale change: `messages` and `glyphs` are compared by their entries, so objects written inline that hold the same entries neither recompile the text nor re-render the components below. Giving or removing any option, `locale` and `navigate` included, also keeps every component below mounted with its state and focus, in nested providers too: the provider always renders the same wrappers, and a wrapper whose option is absent passes on the outer one.
 
 Implementation: `src/core/provider.tsx`
 Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`, `e2e/languages.spec.ts`, `e2e/provider.spec.ts`
@@ -89,7 +89,7 @@ Verification: `src/core/message-format.test.ts`, `src/core/provider.test.tsx`
 
 ### UIC-PROVIDER-4.1 - React Aria locale
 
-`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `messages` alone formats its sentences as its components format dates and numbers. `useUiLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do.
+`UiProvider`'s `locale` prop shall set the locale React Aria uses for formatting, collation and text direction below it. Without it, the provider takes the outer locale: a parent provider's, a host's `I18nProvider`'s, or else the browser's. That one locale serves both React Aria and the provider's text (UIC-PROVIDER-3.4) and `useFormatMessage`, so a provider given `messages` alone formats its sentences as its components format dates and numbers. `useLocale()` returns that locale, so a host formats its own dates and numbers in it, as the components do.
 
 Implementation: `src/core/provider.tsx`
 Verification: `src/core/provider.test.tsx`, `src/core/provider-options.test.tsx`, `e2e/languages.spec.ts`
@@ -121,7 +121,7 @@ Verification: `src/core/provider.test.tsx`, `src/core/provider-storage.test.tsx`
 
 ### UIC-PROVIDER-6.2 - Unreadable values
 
-A stored value that cannot be parsed, or that parses to data of the wrong shape, shall fall back to the component's initial value: `usePersistentState` requires a codec, `PersistCodec<T>` (`{ parse(raw): T, stringify(value): string }`, whose `parse` throws on data of another shape), and the package exports from `/core` the ones the library uses: `createJsonCodec(read, write?)`, `createListCodec(isEntry)`, `booleanCodec`, `numberCodec`, `keyCodec` and `keyListCodec`. Every component that persists state reads it through a codec that checks the shape it expects, and refuses a list as a whole when one of its entries is not valid, so old, stale or corrupted data never fails a render. `createSafeStorage` wraps a storage that may throw, so reads return nothing and writes are dropped instead of failing; `usePersistentState` does the same whatever adapter it is given, so an adapter over blocked or full browser storage, or a codec whose `stringify` throws, falls back to the initial value or drops the write without failing a render or an effect.
+A stored value that cannot be parsed, or that parses to data of the wrong shape, shall fall back to the component's initial value: `usePersistentState` requires a codec, `PersistentStateCodec<T>` (`{ parse(raw): T, stringify(value): string }`, whose `parse` throws on data of another shape), and the package exports from `/core` the ones the library uses: `createJsonCodec(read, write?)`, `createListCodec(isEntry)`, `booleanCodec`, `numberCodec`, `keyCodec` and `keyListCodec`. Every component that persists state reads it through a codec that checks the shape it expects, and refuses a list as a whole when one of its entries is not valid, so old, stale or corrupted data never fails a render. `createSafeStorage` wraps a storage that may throw, so reads return nothing and writes are dropped instead of failing; `usePersistentState` does the same whatever adapter it is given, so an adapter over blocked or full browser storage, or a codec whose `stringify` throws, falls back to the initial value or drops the write without failing a render or an effect.
 
 Implementation: `src/core/provider.tsx`, `src/core/storage.ts`, `src/utils/json-codec.ts`
 Verification: `src/core/provider.test.tsx`, `src/core/provider-delayed-write.test.tsx`, `src/utils/json-codec.test.ts`, `e2e/provider.spec.ts`

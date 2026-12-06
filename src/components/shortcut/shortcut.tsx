@@ -3,7 +3,7 @@
 import { createContext, Fragment, type ReactNode, use } from 'react';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Keyboard } from '../../primitives/index.js';
 import { MetaLineBase, type MetaLineBaseProps } from '../meta-line/meta-line-base.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -92,7 +92,7 @@ export function Shortcut({
   className,
   ...rest
 }: ShortcutProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const inherited = use(ShortcutAppearanceContext);
   const detected = useDetectedPlatform();
   const resolved = platform ?? detected;

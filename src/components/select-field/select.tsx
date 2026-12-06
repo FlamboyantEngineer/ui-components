@@ -10,7 +10,7 @@ import type {
 import { ChevronDownGlyph } from '../../core/glyphs.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import {
   Button,
   Header,
@@ -74,7 +74,7 @@ export function Select({
   ...rest
 }: SelectProps) {
   const disabled = useScopedDisabled(isDisabled);
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [open, setOpen] = useControllableState(isOpen, defaultOpen ?? false, onOpenChange);
   useCloseWhenLocked(open, disabled, () => setOpen(false));
   return (

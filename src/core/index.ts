@@ -269,8 +269,8 @@ export type {
 } from './props.js';
 export type {
   GlyphProps,
-  PersistCodec,
   PersistentState,
+  PersistentStateCodec,
   PersistentStateOptions,
   UiFormatMessage,
   UiHref,
@@ -285,10 +285,10 @@ export {
   UiProvider,
   useFormatMessage,
   useGlyph,
+  useLocale,
   usePersistentState,
-  useUiLocale,
-  useUiStorage,
-  useUiStrings,
+  useStorage,
+  useStrings,
 } from './provider.js';
 export type { UiStorage } from './storage.js';
 export { createMemoryStorage, createSafeStorage } from './storage.js';

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { CloseGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { HoverCard, HoverCardTrigger, PreviewTrigger } from '../hover-card/hover-card.js';
 import type { IconSource } from '../icon/icon.js';
@@ -61,7 +61,7 @@ export function MessageReference({
   className,
   ...rest
 }: MessageReferenceProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const content = <Label icon={icon} label={name ? `${label} ${name}` : label} />;
   const hasPreview = preview !== undefined && preview !== null && preview !== false;
   // A link opens the preview on hover and focus; without one the label is a button that does.
