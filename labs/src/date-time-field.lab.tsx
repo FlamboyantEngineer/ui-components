@@ -333,6 +333,31 @@ function ServerErrors() {
   );
 }
 
+/** Bounds written in another shape than the value, each with a value just outside. */
+function BoundsByMeaning() {
+  return (
+    <div data-lab-demo="bounds-by-meaning">
+      <DateTimeField
+        label="Meeting, from 20 April"
+        mode="date-time"
+        minValue="2026-04-20"
+        defaultValue="2026-04-19T23:30"
+      />
+      <DateTimeField
+        label="Meeting, until 20 April"
+        mode="date-time"
+        maxValue="2026-04-20"
+        defaultValue="2026-04-21T00:00"
+      />
+      <DateTimeField
+        label="Day, until 10 April 15:00"
+        maxValue="2026-04-10T15:00"
+        defaultValue="2026-04-11"
+      />
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -400,6 +425,12 @@ mountLab(
       description="Days outside April are refused; a typed value outside stays invalid and uncommitted. The calendar offers Today and Clear."
     >
       <Bounded />
+    </LabSection>
+    <LabSection
+      title="Bounds by their meaning"
+      description="A day bounds a date and time from the start of that day to its end; a date and time bounds a date by its day. Each field here holds a value just outside its bound, so each is invalid."
+    >
+      <BoundsByMeaning />
     </LabSection>
     <LabSection title="Date and time" description="Edits local time; Now picks the current minute.">
       <DateTimeField label="Meeting" mode="date-time" data-lab-field="instant" />
