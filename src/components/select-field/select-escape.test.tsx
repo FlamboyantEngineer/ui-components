@@ -14,7 +14,7 @@ describe('SelectField filtered cancellation', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <Dialog isDismissable={false} isOpen title="Fruit settings">
+      <Dialog isOutsideDismissDisabled isOpen title="Fruit settings">
         <SelectField
           label="Fruit"
           options={options}

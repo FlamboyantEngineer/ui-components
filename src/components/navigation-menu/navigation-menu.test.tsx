@@ -206,6 +206,26 @@ describe('NavigationMenu', () => {
     expect(change.mock.calls).toEqual([['fruit']]);
   });
 
+  it('UIC-NAVIGATION-MENU-2.3 pins a hovered panel once focus moves into it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<Menu />);
+    await user.hover(trigger('Fruit'));
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
+    act(() => screen.getByRole('link', { name: 'Apples' }).focus());
+    await user.unhover(trigger('Fruit'));
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Apples' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Outside' }));
+    expect(trigger('Fruit')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('UIC-NAVIGATION-MENU-2.3 pins a hovered panel on press and ignores a disabled item', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

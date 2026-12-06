@@ -144,7 +144,7 @@ function EditableTabs() {
       >
         <TabsList
           aria-label="Notes"
-          onRemove={(keys) => setNotes(notes.filter((note) => !keys.has(note)))}
+          onRemove={(key) => setNotes(notes.filter((note) => note !== key))}
           onAdd={() => {
             const name = `Note ${notes.length + 1}`;
             setNotes([...notes, name]);

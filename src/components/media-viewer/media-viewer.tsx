@@ -136,7 +136,7 @@ function MediaViewerDialog({
   };
   return (
     <Dialog
-      isDismissable={false}
+      isOutsideDismissDisabled
       {...modal}
       className={mergeClassNames(hooks.className, modal.className)}
       title={item.name}

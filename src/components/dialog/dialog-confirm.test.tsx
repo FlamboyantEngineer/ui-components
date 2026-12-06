@@ -111,7 +111,7 @@ describe('AlertDialogConfirmation', () => {
       <AlertDialogConfirmation
         title="Archive?"
         isOpen
-        isDismissable
+        isOutsideDismissDisabled={false}
         onCancel={onCancel}
         confirmLabel="Archive"
         pendingLabel="Archiving"
@@ -153,7 +153,14 @@ describe('AlertDialogConfirmation', () => {
     );
     await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).not.toHaveBeenCalled();
-    rerender(<AlertDialogConfirmation title="Discard?" isOpen isDismissable onCancel={onCancel} />);
+    rerender(
+      <AlertDialogConfirmation
+        title="Discard?"
+        isOpen
+        isOutsideDismissDisabled={false}
+        onCancel={onCancel}
+      />,
+    );
     await user.click(htmlElement(document.querySelector('.ui-dialog')));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

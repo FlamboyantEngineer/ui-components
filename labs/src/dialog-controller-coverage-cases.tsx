@@ -23,6 +23,7 @@ const moreColors = ['Teal', 'Plum', 'Amber', 'Olive'] as const;
 function ColorPicker({
   isOpen,
   onOpenChange,
+  onExitComplete,
   close,
   handle,
   colors,
@@ -31,6 +32,7 @@ function ColorPicker({
     <Dialog
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onExitComplete={onExitComplete}
       title={`Pick a color (${String(colors.length)} shown)`}
       data-lab-modal="render"
     >

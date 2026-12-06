@@ -89,7 +89,7 @@ function Results() {
         onPress={async () => {
           const handle = controller.open<string>({
             title: 'Rename',
-            isDismissable: false,
+            isOutsideDismissDisabled: true,
             'data-lab-modal': 'rename',
             primaryAction: { label: 'Rename', isDisabled: true },
             content: (current) => <RenameBody handle={current} />,
@@ -119,7 +119,7 @@ function Exits() {
         onPress={() =>
           controller.open({
             title: 'Harvest note',
-            isDismissable: true,
+            isOutsideDismissDisabled: false,
             onExitComplete: () => setExits((count) => count + 1),
             content: <p>Close this note any way: it fades out before it leaves.</p>,
             primaryAction: { label: 'Done', onPress: (close) => close() },
@@ -145,7 +145,7 @@ function Workspaces() {
     const next = name === 'North' ? 'South' : 'North';
     workspaces[name].open({
       title: `${name} note`,
-      isDismissable: false,
+      isOutsideDismissDisabled: true,
       'data-lab-modal': `${name.toLowerCase()}-note`,
       content: (
         <>

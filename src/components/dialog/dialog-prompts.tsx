@@ -32,6 +32,7 @@ function AlertEntry({
   options,
   isOpen,
   onOpenChange,
+  onExitComplete,
   close,
 }: Omit<DialogEntryRenderProps<void>, 'handle'> & { options: AlertOptions }) {
   const strings = useUiStrings();
@@ -43,6 +44,7 @@ function AlertEntry({
       cancelLabel={null}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onExitComplete={onExitComplete}
       onConfirm={async () => {
         await options.onConfirm?.();
         close();
@@ -55,6 +57,7 @@ function PromptDialog({
   options,
   isOpen,
   onOpenChange,
+  onExitComplete,
   close,
 }: Omit<DialogEntryRenderProps<string>, 'handle'> & { options: PromptOptions }) {
   const strings = useUiStrings();
@@ -67,10 +70,11 @@ function PromptDialog({
   return (
     <Dialog
       title={title}
-      isDismissable={false}
+      isOutsideDismissDisabled
       description={message}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
+      onExitComplete={onExitComplete}
       cancelAction={{ label: cancelLabel }}
       primaryAction={{ label: confirmLabel ?? strings.ok, onPress: () => close(text) }}
     >

@@ -162,7 +162,7 @@ function optionProps(option: (typeof options)[number]): Partial<PopoverProps> {
 
 function dismissalProps(dismissal: (typeof dismissals)[number]): Partial<PopoverProps> {
   return dismissal === 'Escape refused'
-    ? { isKeyboardDismissDisabled: true }
+    ? { isEscapeDismissDisabled: true }
     : { shouldCloseOnInteractOutside: () => false };
 }
 

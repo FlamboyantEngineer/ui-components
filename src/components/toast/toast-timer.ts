@@ -30,9 +30,23 @@ export function createToastTimer(timeout: number, onExpire: () => void) {
     }, delay);
   }
 
+  let runners = 0;
+  /** Counts a renderer that wants the timer running; the timer pauses once none does. */
+  function run(): () => void {
+    runners += 1;
+    resume();
+    let isReleased = false;
+    return () => {
+      if (isReleased) return;
+      isReleased = true;
+      runners -= 1;
+      if (runners === 0) pause();
+    };
+  }
+
   return {
     pause,
-    resume,
+    run,
     reset: (nextTimeout: number) => {
       pause();
       remaining = nextTimeout > 0 ? nextTimeout : null;

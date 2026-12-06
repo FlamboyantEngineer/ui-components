@@ -1,15 +1,30 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
-import { REANNOUNCE_MARK } from '../../utils/reannounce.js';
 import { Button } from '../button/button.js';
 import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
 
 function Saver({ text, options }: { text: string; options?: AnnounceOptions }) {
   const announce = useAnnounce();
   return <Button onPress={() => announce(text, options)}>Announce {text}</Button>;
+}
+
+/** Announces three things in one press, two of them politely. */
+function Remover() {
+  const announce = useAnnounce();
+  return (
+    <Button
+      onPress={() => {
+        announce('Row removed');
+        announce('3 results');
+        announce('Connection lost', { politeness: 'assertive' });
+      }}
+    >
+      Remove
+    </Button>
+  );
 }
 
 afterEach(() => {
@@ -83,7 +98,7 @@ describe('Announcer', () => {
     expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 
-  it('UIC-ANNOUNCER-1.3 changes the region again for repeated text', async () => {
+  it('UIC-ANNOUNCER-1.3 adds repeated text again, as its own message', async () => {
     const user = userEvent.setup();
     render(
       <Announcer>
@@ -92,11 +107,27 @@ describe('Announcer', () => {
     );
     const button = screen.getByRole('button', { name: 'Announce Saved' });
     await user.click(button);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Saved$/);
     await user.click(button);
-    expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^Saved${REANNOUNCE_MARK}$`));
-    await user.click(button);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Saved$/);
+    const messages = within(screen.getByRole('status')).getAllByText('Saved');
+    expect(messages).toHaveLength(2);
+    expect(messages[1]).toHaveAttribute('aria-atomic', 'true');
+  });
+
+  it('UIC-ANNOUNCER-1.2 reads every announcement made in one tick', async () => {
+    const user = userEvent.setup();
+    render(
+      <Announcer>
+        <Remover />
+      </Announcer>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    const status = screen.getByRole('status');
+    expect([...status.children].map((node) => node.textContent)).toEqual([
+      'Row removed',
+      '3 results',
+    ]);
+    expect(screen.getByRole('alert')).toHaveTextContent('Connection lost');
+    expectHooksMatchSpec(document.body, 'ANNOUNCER', { slots: ['polite', 'assertive', 'message'] });
   });
 
   it('UIC-ANNOUNCER-1.4 serves the nearest announcer and does nothing outside one', async () => {

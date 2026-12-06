@@ -279,7 +279,7 @@ describe('Dialog', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
       render(
-        <Dialog title="Sticky" isOpen isKeyboardDismissDisabled onOpenChange={onOpenChange}>
+        <Dialog title="Sticky" isOpen isEscapeDismissDisabled onOpenChange={onOpenChange}>
           <button type="button">Inside</button>
         </Dialog>,
       );
@@ -329,7 +329,7 @@ describe('Dialog', () => {
 
       const onOpenChange = vi.fn();
       const { unmount } = render(
-        <Dialog title="Fixed" isOpen isDismissable={false} onOpenChange={onOpenChange}>
+        <Dialog title="Fixed" isOpen isOutsideDismissDisabled onOpenChange={onOpenChange}>
           Body
         </Dialog>,
       );
@@ -361,7 +361,7 @@ describe('Dialog', () => {
         <Dialog
           title="Uploading"
           isOpen
-          isDismissable
+          isOutsideDismissDisabled={false}
           isDismissDisabled
           showCloseButton
           onOpenChange={onOpenChange}
@@ -393,7 +393,7 @@ describe('Dialog', () => {
           <Dialog
             title="Draft"
             isOpen
-            isDismissable
+            isOutsideDismissDisabled={false}
             onOpenChange={onOpenChange}
             shouldCloseOnEscape={shouldCloseOnEscape}
             shouldCloseOnInteractOutside={shouldCloseOnInteractOutside}
@@ -421,7 +421,7 @@ describe('Dialog', () => {
         <Dialog
           title="Sticky"
           isOpen
-          isKeyboardDismissDisabled
+          isEscapeDismissDisabled
           shouldCloseOnEscape={shouldCloseOnEscape}
         >
           <input aria-label="Text" />

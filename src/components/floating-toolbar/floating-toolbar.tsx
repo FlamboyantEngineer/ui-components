@@ -85,6 +85,8 @@ export function FloatingToolbar({
   });
   const inView = useTargetInView({ isOpen, triggerRef, getTargetRect, targetKey });
   const [holdsFocus, setHoldsFocus] = useState(false);
+  // A closed toolbar holds no focus: its row may leave with focus inside and no blur reaching React.
+  if (!isOpen && holdsFocus) setHoldsFocus(false);
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       event.key !== 'Escape' ||

@@ -32,7 +32,7 @@ export function RetainedLetter() {
         title="Letter"
         description="Close and reopen: the draft is still here."
         showCloseButton
-        isDismissable
+        isOutsideDismissDisabled={false}
         data-lab-modal="retained"
         primaryAction={{ label: 'Done', onPress: (close) => close() }}
       >

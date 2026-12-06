@@ -85,6 +85,16 @@ export function NavigationMenuItem({
       {...rest}
       {...hooks.slot('item', { open: isOpen, disabled: isDisabled }, className)}
       onKeyDown={closeOnEscape}
+      onFocus={(event) => {
+        // Focus inside a panel the pointer opened pins it, so the pointer leaving never hides it
+        // with focus inside; focus leaving the menu still closes it.
+        if (
+          isOpen &&
+          !triggerRef.current?.contains(event.target) &&
+          menu.getOpenReason() === 'hover'
+        )
+          menu.setOpen(id, 'press');
+      }}
       onPointerEnter={(event) => {
         if (!isDisabled && isHoverPointer(event)) menu.hoverStart(id);
       }}

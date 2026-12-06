@@ -74,7 +74,7 @@ describe('Dialog retention', () => {
 
   it('UIC-DIALOG-9.2 hides a closed body from readers, focus and pointers without blocking the page', async () => {
     const user = userEvent.setup();
-    render(<RetainedPage lifecycle={[]} isDismissable />);
+    render(<RetainedPage lifecycle={[]} isOutsideDismissDisabled={false} />);
     await user.click(screen.getByRole('button', { name: 'Write' }));
     await screen.findByRole('dialog', { name: 'Draft' });
     const field = screen.getByRole('textbox', { name: 'Page field', hidden: true });
@@ -158,7 +158,7 @@ describe('Dialog retention', () => {
         <RetainedPage lifecycle={[]} />
         <DialogTrigger>
           <Button>Settings</Button>
-          <Dialog title="Settings" isDismissable>
+          <Dialog title="Settings" isOutsideDismissDisabled={false}>
             <input aria-label="Theme" />
           </Dialog>
         </DialogTrigger>
@@ -179,7 +179,7 @@ describe('Dialog retention', () => {
 
   it('UIC-DIALOG-9.4 closes a reopened retained modal on an outside press when dismissable', async () => {
     const user = userEvent.setup();
-    render(<RetainedPage lifecycle={[]} isDismissable />);
+    render(<RetainedPage lifecycle={[]} isOutsideDismissDisabled={false} />);
     await user.click(screen.getByRole('button', { name: 'Write' }));
     await screen.findByRole('dialog', { name: 'Draft' });
     await user.keyboard('{Escape}');
