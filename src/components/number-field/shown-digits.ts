@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
 
-/** The most fraction digits `Intl.NumberFormat` takes everywhere the library runs. */
+/**
+ * The most fraction digits `Intl.NumberFormat` takes everywhere the library runs; a percent shows
+ * the value times 100, so two fewer (React Aria's parser reads at most 18 there) are as many.
+ */
 const allFractionDigits = 20;
+const allPercentDigits = 18;
 
 /**
  * `formatOptions` that show every fraction digit a number has (`1.23456`, not the default
@@ -21,7 +25,8 @@ export function toShownFormatOptions(
   ) {
     return options;
   }
-  return { ...options, maximumFractionDigits: allFractionDigits };
+  const maximumFractionDigits = options?.style === 'percent' ? allPercentDigits : allFractionDigits;
+  return { ...options, maximumFractionDigits };
 }
 
 /** `toShownFormatOptions`, kept for the life of the caller's options object. */

@@ -44,6 +44,10 @@ describe('NumberField precision', () => {
     expect(toShownFormatOptions(significant)).toBe(significant);
     expect(toShownFormatOptions(compact)).toBe(compact);
     expect(toShownFormatOptions(undefined)).toEqual({ maximumFractionDigits: 20 });
+    expect(toShownFormatOptions({ style: 'percent' })).toEqual({
+      style: 'percent',
+      maximumFractionDigits: 18,
+    });
   });
 
   it.each([
