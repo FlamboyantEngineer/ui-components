@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -14,7 +14,7 @@ import {
 } from './calendar-heatmap-model.js';
 import { Chart, type ChartViewProps } from './chart.js';
 import { calendarHeatmapHooks as hooks, chartHooks } from './chart-hooks.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import type {
   CalendarHeatmapDay,
   HeatmapCell,
@@ -82,8 +82,7 @@ interface HeatmapPlotProps {
 }
 
 /** A day's value as text: the number, or what stands for its absence. */
-function useValueText(format: Intl.NumberFormat) {
-  const strings = useUiStrings();
+function createValueText(format: Intl.NumberFormat, strings: ReturnType<typeof useUiStrings>) {
   return (cell: HeatmapCell) =>
     cell.value !== null
       ? format.format(cell.value)
@@ -132,8 +131,26 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
   const { cells, cell: size, width, height } = geometry;
   const points = useChartPoints(cells);
   const strings = useUiStrings();
-  const valueText = useValueText(format);
+  const valueText = useMemo(() => createValueText(format, strings), [format, strings]);
   const active = cells.find((cell) => cell.key === points.activeKey);
+  // Each day's name is written once per geometry, so a hover renders only the days it changes.
+  const shapes = useMemo(
+    () =>
+      cells.map((cell): ChartMarkShape => ({
+        key: cell.key,
+        element: 'rect',
+        hooks: (isActive) =>
+          hooks.slot('cell', {
+            level: cell.level,
+            state: cell.state,
+            outlier: cell.outlier,
+            active: isActive,
+          }),
+        label: strings.chartPointValue(formats.day(cell.key), valueText(cell)),
+        geometry: { x: cell.x, y: cell.y, width: size, height: size },
+      })),
+    [cells, size, strings, formats, valueText],
+  );
   const title = active ? formats.day(active.key) : '';
   const value = active ? valueText(active) : '';
   return (
@@ -155,24 +172,7 @@ const HeatmapPlot = memo(function HeatmapPlot(props: HeatmapPlotProps) {
       }}
     >
       <HeatmapLabels {...props} />
-      {cells.map((cell) => (
-        <rect
-          key={cell.key}
-          {...hooks.slot('cell', {
-            level: cell.level,
-            state: cell.state,
-            outlier: cell.outlier,
-            active: cell.key === points.activeKey,
-          })}
-          {...points.getPointProps(cell)}
-          role="img"
-          aria-label={strings.chartPointValue(formats.day(cell.key), valueText(cell))}
-          x={cell.x}
-          y={cell.y}
-          width={size}
-          height={size}
-        />
-      ))}
+      <ChartMarks shapes={shapes} points={points} />
     </ChartPlot>
   );
 });

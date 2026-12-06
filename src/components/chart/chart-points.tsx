@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  createElement,
   type FocusEvent,
   type KeyboardEvent,
+  memo,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -12,6 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { HookProps } from '../../core/hooks.js';
 import type { Tone } from '../../core/props.js';
 import {
   TooltipContext,
@@ -20,120 +23,51 @@ import {
 } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { TooltipContent } from '../tooltip/tooltip.js';
 import { chartHooks as hooks } from './chart-hooks.js';
-
-/** A drawn value a reader can focus: its series' position and its position along the series. */
-export interface ChartPoint {
-  key: string;
-  series: number;
-  index: number;
-  /**
-   * Where the value sits along the axis the series share, compared across series: a line's read x
-   * (a number or a time). Defaults to `index`, a bar's category.
-   */
-  position?: number | undefined;
-}
-
-/** The props a drawn value's element takes to join the chart's focus order and tooltip. */
-interface ChartPointProps {
-  ref: (element: SVGElement | null) => void;
-  tabIndex: number;
-  onFocus: (event: FocusEvent<SVGElement>) => void;
-  onBlur: () => void;
-  onPointerEnter: (event: PointerEvent<SVGElement>) => void;
-  onPointerLeave: () => void;
-  onKeyDown: (event: KeyboardEvent<SVGElement>) => void;
-}
-
-interface ChartPoints {
-  /** The value whose tooltip shows, while one is hovered or focused. */
-  activeKey: string | null;
-  /** The element the tooltip points at. */
-  anchor: RefObject<SVGElement | null>;
-  getPointProps: (point: ChartPoint) => ChartPointProps;
-}
-
-/** The keys that move along a series and across series. */
-interface PointKeys {
-  previous: string;
-  next: string;
-  previousSeries: string;
-  nextSeries: string;
-}
-
-const horizontalKeys: PointKeys = {
-  previous: 'ArrowLeft',
-  next: 'ArrowRight',
-  previousSeries: 'ArrowUp',
-  nextSeries: 'ArrowDown',
-};
-
-const verticalKeys: PointKeys = {
-  previous: 'ArrowUp',
-  next: 'ArrowDown',
-  previousSeries: 'ArrowLeft',
-  nextSeries: 'ArrowRight',
-};
-
-/** The nearest point in the nearest drawn series in `step`'s direction. */
-function findAcross(points: readonly ChartPoint[], from: ChartPoint, step: 1 | -1) {
-  let target: ChartPoint | undefined;
-  let seriesDistance = Infinity;
-  let pointDistance = Infinity;
-  for (const point of points) {
-    const distance = (point.series - from.series) * step;
-    if (distance <= 0 || distance > seriesDistance) continue;
-    const proximity = Math.abs((point.position ?? point.index) - (from.position ?? from.index));
-    if (distance < seriesDistance || proximity < pointDistance) {
-      target = point;
-      seriesDistance = distance;
-      pointDistance = proximity;
-    }
-  }
-  return target;
-}
-
-function findAlong(
-  points: readonly ChartPoint[],
-  from: ChartPoint,
-  { key, keys }: { key: string; keys: PointKeys },
-): ChartPoint | undefined {
-  let target: ChartPoint | undefined;
-  const isFirst = key === keys.next || key === 'Home';
-  for (const point of points) {
-    if (point.series !== from.series) continue;
-    if (key === keys.previous && point.index >= from.index) continue;
-    if (key === keys.next && point.index <= from.index) continue;
-    if (!target || (isFirst ? point.index < target.index : point.index > target.index)) {
-      target = point;
-    }
-  }
-  return target;
-}
+import {
+  type ChartPoint,
+  findNextPoint,
+  horizontalKeys,
+  verticalKeys,
+} from './chart-point-keys.js';
 
 /**
- * The point a key moves focus to from `from`, or `undefined` for a key that does not move it. Each
- * key scans the points once, without sorting them; keys outside navigation read none.
+ * The handlers the plot's `<svg>` takes for all its drawn values: focus, hover and keys reach the
+ * value's element and bubble here, so no value carries handlers of its own.
  */
-function findNextPoint(
-  points: readonly ChartPoint[],
-  from: ChartPoint,
-  { key, keys }: { key: string; keys: PointKeys },
-): ChartPoint | undefined {
-  switch (key) {
-    case keys.previous:
-    case keys.next:
-    case 'Home':
-    case 'End':
-      return findAlong(points, from, { key, keys });
-    case keys.previousSeries:
-      return findAcross(points, from, -1);
-    case keys.nextSeries:
-      return findAcross(points, from, 1);
-    default:
-      return undefined;
-  }
+interface ChartPlotHandlers {
+  onFocus: (event: FocusEvent<SVGSVGElement>) => void;
+  onBlur: (event: FocusEvent<SVGSVGElement>) => void;
+  onPointerOver: (event: PointerEvent<SVGSVGElement>) => void;
+  onPointerOut: (event: PointerEvent<SVGSVGElement>) => void;
+  onKeyDown: (event: KeyboardEvent<SVGSVGElement>) => void;
+}
+
+export interface ChartPoints {
+  /** The value whose tooltip shows, while one is hovered or focused. */
+  activeKey: string | null;
+  /** The value in the tab order: the last focused one while it is drawn, else the first. */
+  tabKey: string | undefined;
+  /** The element the tooltip points at. */
+  anchor: RefObject<SVGElement | null>;
+  /** The plot's delegated handlers, stable across renders. */
+  plotHandlers: ChartPlotHandlers;
+  /** The ref callback of a value's element, the same function for the same key on every render. */
+  refFor: (key: string) => (element: SVGElement | null) => void;
+}
+
+/** A drawn value's element, worked out once per geometry so a hover renders no other value again. */
+export interface ChartMarkShape {
+  key: string;
+  element: 'circle' | 'rect' | 'path';
+  /** The element's hook props, with `data-active` while it is the active value. */
+  hooks: (isActive: boolean) => HookProps;
+  /** The value's accessible name. */
+  label: string;
+  /** The element's geometry attributes (`cx`, `cy`, `r`, `x`, `y`, `width`, `height` or `d`). */
+  geometry: Readonly<Record<string, number | string>>;
 }
 
 /**
@@ -159,20 +93,51 @@ function useEscapeToClose(
   }, [isOpen, close, anchor]);
 }
 
+/** The stable ref callback of each key, and the key of each element it was given. */
+function useMarkElements() {
+  const [registry] = useState(() => {
+    const elements = new Map<string, SVGElement>();
+    const keys = new WeakMap<EventTarget, string>();
+    const callbacks = new Map<string, (element: SVGElement | null) => void>();
+    const refFor = (key: string) => {
+      let callback = callbacks.get(key);
+      if (!callback) {
+        callback = (element) => {
+          const previous = elements.get(key);
+          if (previous) keys.delete(previous);
+          if (element) {
+            elements.set(key, element);
+            keys.set(element, key);
+          } else {
+            elements.delete(key);
+            callbacks.delete(key);
+          }
+        };
+        callbacks.set(key, callback);
+      }
+      return callback;
+    };
+    return { elements, keys, refFor };
+  });
+  return registry;
+}
+
 /**
  * One tab stop for a chart's drawn values: the arrow keys move along a series (across the
  * categories) and between series, Home and End jump to a series' ends, and the value hovered or
  * focused shows the tooltip until the pointer leaves, focus moves on or Escape is pressed.
- * `isVertical` runs the categories down, as the bars of a horizontal bar chart do.
+ * `isVertical` runs the categories down, as the bars of a horizontal bar chart do. Pass the same
+ * `points` array while the values are unchanged: it is indexed once per array.
  */
 export function useChartPoints(points: readonly ChartPoint[], isVertical = false): ChartPoints {
-  const elements = useRef(new Map<string, SVGElement>());
+  const { elements, keys: keyOf, refFor } = useMarkElements();
   const anchor = useRef<SVGElement | null>(null);
+  const byKey = useMemo(() => new Map(points.map((point) => [point.key, point])), [points]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [held, setActiveKey] = useState<string | null>(null);
   // A value that went (filtered out, hidden or removed) gives up its tooltip, its anchor and the
   // Escape it claimed; one that comes back later does not reopen it.
-  const isLive = held !== null && points.some((point) => point.key === held);
+  const isLive = held !== null && byKey.has(held);
   if (held !== null && !isLive) setActiveKey(null);
   const activeKey = isLive ? held : null;
   useEffect(() => {
@@ -181,36 +146,82 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
   }, [activeKey]);
   const close = useCallback(() => setActiveKey(null), []);
   useEscapeToClose(activeKey !== null, close, anchor);
-  const tabKey = points.some((point) => point.key === focusKey) ? focusKey : points[0]?.key;
-  const keys = isVertical ? verticalKeys : horizontalKeys;
-  const activate = (key: string, element: SVGElement) => {
-    anchor.current = element;
-    setActiveKey(key);
-  };
-  return {
-    activeKey,
-    anchor,
-    getPointProps: (point) => ({
-      ref: (element) => {
-        if (element) elements.current.set(point.key, element);
-        else elements.current.delete(point.key);
-      },
-      tabIndex: point.key === tabKey ? 0 : -1,
+  const tabKey = focusKey !== null && byKey.has(focusKey) ? focusKey : points[0]?.key;
+  const latest = useLatest({ byKey, keys: isVertical ? verticalKeys : horizontalKeys });
+  const plotHandlers = useMemo<ChartPlotHandlers>(() => {
+    const activate = (target: EventTarget) => {
+      const key = keyOf.get(target);
+      if (key === undefined) return undefined;
+      anchor.current = elements.get(key) ?? null;
+      setActiveKey(key);
+      return key;
+    };
+    return {
       onFocus: (event) => {
-        setFocusKey(point.key);
-        activate(point.key, event.currentTarget);
+        const key = activate(event.target);
+        if (key !== undefined) setFocusKey(key);
       },
-      onBlur: () => setActiveKey(null),
-      onPointerEnter: (event) => activate(point.key, event.currentTarget),
-      onPointerLeave: () => setActiveKey(null),
+      onBlur: (event) => {
+        if (keyOf.has(event.target)) setActiveKey(null);
+      },
+      onPointerOver: (event) => void activate(event.target),
+      onPointerOut: (event) => {
+        if (keyOf.has(event.target)) setActiveKey(null);
+      },
       onKeyDown: (event) => {
-        const next = findNextPoint(points, point, { key: event.key, keys });
+        const key = keyOf.get(event.target);
+        const from = key === undefined ? undefined : latest.current.byKey.get(key);
+        if (!from) return;
+        const all = [...latest.current.byKey.values()];
+        const next = findNextPoint(all, from, { key: event.key, keys: latest.current.keys });
         if (!next) return;
         event.preventDefault();
-        elements.current.get(next.key)?.focus();
+        elements.get(next.key)?.focus();
       },
-    }),
-  };
+    };
+  }, [elements, keyOf, latest]);
+  return { activeKey, tabKey, anchor, plotHandlers, refFor };
+}
+
+/** A drawn value: one focusable, named element that renders again only when its own state changes. */
+export const ChartMark = memo(function ChartMark({
+  shape,
+  isActive,
+  isTabStop,
+  pointRef,
+}: {
+  shape: ChartMarkShape;
+  isActive: boolean;
+  isTabStop: boolean;
+  pointRef: (element: SVGElement | null) => void;
+}) {
+  return createElement(shape.element, {
+    ...shape.hooks(isActive),
+    ...shape.geometry,
+    ref: pointRef,
+    tabIndex: isTabStop ? 0 : -1,
+    role: 'img',
+    'aria-label': shape.label,
+  });
+});
+
+/** The drawn values of a plot, each told only whether it is the active value and the tab stop. */
+export function ChartMarks({
+  shapes,
+  points,
+}: {
+  shapes: readonly ChartMarkShape[];
+  points: ChartPoints;
+}) {
+  return shapes.map((shape) => (
+    <ChartMark
+      key={shape.key}
+      shape={shape}
+      isActive={shape.key === points.activeKey}
+      isTabStop={shape.key === points.tabKey}
+      pointRef={points.refFor(shape.key)}
+    />
+  ));
 }
 
 interface ChartTooltipProps {
@@ -284,6 +295,7 @@ export function ChartPlot({ width, height, points, tooltip, children }: ChartPlo
     <>
       <svg
         {...hooks.slot('plot')}
+        {...points.plotHandlers}
         role="group"
         width={width}
         height={height}

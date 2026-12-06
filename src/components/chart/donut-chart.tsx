@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -10,7 +10,7 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { chartHooks, donutChartHooks } from './chart-hooks.js';
 import { type ChartHiddenKeysProps, ChartLegend, useHiddenKeys } from './chart-legend.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type DonutGeometry, resolveDonutGeometry } from './donut-geometry.js';
 import { type DonutFormats, toDonutTable } from './donut-table.js';
 
@@ -62,7 +62,34 @@ function DonutPlot({
 }) {
   const strings = useUiStrings();
   const { slices, total } = geometry;
-  const points = useChartPoints(slices.map(({ key, index }) => ({ key, index, series: 0 })));
+  const values = useMemo(
+    () => slices.map(({ key, index }) => ({ key, index, series: 0 })),
+    [slices],
+  );
+  const points = useChartPoints(values);
+  const shapes = useMemo(
+    () =>
+      slices.map((slice): ChartMarkShape => {
+        const segment = requireDefined(segments[slice.series]);
+        return {
+          key: slice.key,
+          element: 'path',
+          hooks: (isActive) =>
+            donutChartHooks.slot('slice', {
+              series: slice.series,
+              tone: segment.tone,
+              active: isActive,
+            }),
+          label: strings.donutSegment(
+            segment.label,
+            formats.value.format(slice.value),
+            formats.share.format(slice.share),
+          ),
+          geometry: { d: slice.path },
+        };
+      }),
+    [slices, segments, strings, formats],
+  );
   const active = slices.find((slice) => slice.key === points.activeKey);
   const centre = diameter / 2;
   return (
@@ -82,27 +109,7 @@ function DonutPlot({
           : '',
       }}
     >
-      {slices.map((slice) => {
-        const segment = requireDefined(segments[slice.series]);
-        return (
-          <path
-            key={slice.key}
-            {...donutChartHooks.slot('slice', {
-              series: slice.series,
-              tone: segment.tone,
-              active: slice.key === points.activeKey,
-            })}
-            {...points.getPointProps({ key: slice.key, index: slice.index, series: 0 })}
-            role="img"
-            aria-label={strings.donutSegment(
-              segment.label,
-              formats.value.format(slice.value),
-              formats.share.format(slice.share),
-            )}
-            d={slice.path}
-          />
-        );
-      })}
+      <ChartMarks shapes={shapes} points={points} />
       <text
         {...donutChartHooks.slot('total')}
         x={centre}

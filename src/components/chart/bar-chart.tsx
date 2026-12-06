@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
 import type { BaseProps, Orientation, RefProps } from '../../core/props.js';
@@ -20,7 +20,7 @@ import {
   hasLegendByDefault,
   useHiddenKeys,
 } from './chart-legend.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { useChartFrame } from './use-chart-box.js';
 
@@ -90,12 +90,28 @@ interface BarPlotProps {
 const BarPlot = memo(function BarPlot(props: BarPlotProps) {
   const { geometry, width, height, categories, series, orientation, references } = props;
   const strings = useUiStrings();
-  const write = (bar: { series: number; index: number; value: number }) =>
-    props.writeValue(toDatum(series, { ...bar, at: requireDefined(categories[bar.index]) }));
+  const { writeValue } = props;
   const isVertical = orientation === 'vertical';
   const points = useChartPoints(geometry.bars, !isVertical);
   const { plot, bars, values, bands } = geometry;
   const active = bars.find((bar) => bar.key === points.activeKey);
+  // Each bar's name is written once per geometry, so a hover renders only the bars it changes.
+  const shapes = useMemo(
+    () =>
+      bars.map((bar): ChartMarkShape => {
+        const entry = requireDefined(series[bar.series]);
+        const at = requireDefined(categories[bar.index]);
+        return {
+          key: bar.key,
+          element: 'rect',
+          hooks: (isActive) =>
+            barChartHooks.slot('bar', { series: bar.series, tone: entry.tone, active: isActive }),
+          label: strings.chartValue(entry.label, at, writeValue(toDatum(series, { ...bar, at }))),
+          geometry: { x: bar.x, y: bar.y, width: bar.width, height: bar.height },
+        };
+      }),
+    [bars, series, categories, strings, writeValue],
+  );
   const valueAxis = isVertical
     ? { position: 'left' as const, offset: plot.left, range: [plot.bottom, plot.top] as const }
     : { position: 'bottom' as const, offset: plot.bottom, range: [plot.left, plot.right] as const };
@@ -122,30 +138,7 @@ const BarPlot = memo(function BarPlot(props: BarPlotProps) {
       />
       <ChartAxis {...categoryAxis} ticks={bands.ticks()} />
       <ChartReferences placed={references} />
-      {bars.map((bar) => {
-        const entry = requireDefined(series[bar.series]);
-        return (
-          <rect
-            key={bar.key}
-            {...barChartHooks.slot('bar', {
-              series: bar.series,
-              tone: entry.tone,
-              active: bar.key === points.activeKey,
-            })}
-            {...points.getPointProps(bar)}
-            role="img"
-            aria-label={strings.chartValue(
-              entry.label,
-              requireDefined(categories[bar.index]),
-              write(bar),
-            )}
-            x={bar.x}
-            y={bar.y}
-            width={bar.width}
-            height={bar.height}
-          />
-        );
-      })}
+      <ChartMarks shapes={shapes} points={points} />
     </ChartPlot>
   );
 });

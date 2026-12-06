@@ -17,7 +17,7 @@ import {
   hasLegendByDefault,
   useHiddenKeys,
 } from './chart-legend.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { useScatterChartModel } from './scatter-chart-model.js';
 import type { ScatterChartPoint, ScatterGeometry, ScatterMark } from './scatter-geometry.js';
 import { useChartFrame } from './use-chart-box.js';
@@ -75,9 +75,13 @@ interface ScatterPlotProps {
 }
 
 /** An observation's name, and its coordinates for the tooltip. */
-function useMarkText(series: readonly ScatterChartSeries[], props: ScatterPlotProps) {
-  const strings = useUiStrings();
-  const { format, axisNames } = props;
+function createMarkText(options: {
+  strings: ReturnType<typeof useUiStrings>;
+  series: readonly ScatterChartSeries[];
+  format: Intl.NumberFormat;
+  axisNames: ScatterPlotProps['axisNames'];
+}) {
+  const { strings, series, format, axisNames } = options;
   const coordinates = (mark: ScatterMark) =>
     strings.chartCoordinates({
       xLabel: axisNames.x,
@@ -103,7 +107,29 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
   const { geometry, width, height, series } = props;
   const { plot, marks, xScale, yScale } = geometry;
   const points = useChartPoints(marks);
-  const text = useMarkText(series, props);
+  const strings = useUiStrings();
+  const { format, axisNames } = props;
+  const text = useMemo(
+    () => createMarkText({ strings, series, format, axisNames }),
+    [strings, series, format, axisNames],
+  );
+  // Each observation's name is written once per geometry, so a hover renders only what it changes.
+  const shapes = useMemo(
+    () =>
+      marks.map((mark): ChartMarkShape => ({
+        key: mark.key,
+        element: 'circle',
+        hooks: (isActive) =>
+          scatterChartHooks.slot('point', {
+            series: mark.series,
+            tone: requireDefined(series[mark.series]).tone,
+            active: isActive,
+          }),
+        label: text.name(mark),
+        geometry: { cx: mark.x, cy: mark.y, r: 4 },
+      })),
+    [marks, series, text],
+  );
   const active = marks.find((mark) => mark.key === points.activeKey);
   const activeSeries = active ? requireDefined(series[active.series]) : undefined;
   return (
@@ -133,22 +159,7 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
         ticks={xScale.ticks()}
         gridLength={plot.bottom - plot.top}
       />
-      {marks.map((mark) => (
-        <circle
-          key={mark.key}
-          {...scatterChartHooks.slot('point', {
-            series: mark.series,
-            tone: requireDefined(series[mark.series]).tone,
-            active: mark.key === points.activeKey,
-          })}
-          {...points.getPointProps(mark)}
-          role="img"
-          aria-label={text.name(mark)}
-          cx={mark.x}
-          cy={mark.y}
-          r={4}
-        />
-      ))}
+      <ChartMarks shapes={shapes} points={points} />
     </ChartPlot>
   );
 });

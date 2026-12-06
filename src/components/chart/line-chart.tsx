@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode, useState } from 'react';
+import { memo, type ReactNode, useMemo, useState } from 'react';
 import { useTimeZone } from '../../core/clock.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { mergeClassNames } from '../../core/hooks.js';
@@ -19,7 +19,7 @@ import {
   hasLegendByDefault,
   useHiddenKeys,
 } from './chart-legend.js';
-import { ChartPlot, useChartPoints } from './chart-points.js';
+import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
 import { type ChartReference, ChartReferences, type PlacedReference } from './chart-references.js';
 import { splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
@@ -117,12 +117,32 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
   const strings = useUiStrings();
   const { plot, lines, xAxis, yTicks } = geometry;
-  const all = lines.flatMap((line) => line.points);
+  const all = useMemo(() => lines.flatMap((line) => line.points), [lines]);
   const front = lines.find((line) => series[line.series]?.id === props.front);
   const paint = front ? [...lines.filter((line) => line !== front), front] : lines;
   const points = useChartPoints(all);
   const active = all.find((point) => point.key === points.activeKey);
-  const write = (point: (typeof all)[number]) => writeValue(toDatum(series, point));
+  // Each point's name is written once per geometry, so a hover renders only the points it changes.
+  const shapes = useMemo(() => {
+    const drawn = front
+      ? [...lines.filter((line) => line !== front), front].flatMap((line) => line.points)
+      : all;
+    return drawn.map((point): ChartMarkShape => ({
+      key: point.key,
+      element: 'circle',
+      hooks: (isActive) =>
+        lineChartHooks.slot('point', {
+          ...toSeriesData(series, point.series),
+          active: isActive,
+        }),
+      label: strings.chartValue(
+        requireDefined(series[point.series]).label,
+        xAxis.format(point.at),
+        writeValue(toDatum(series, point)),
+      ),
+      geometry: { cx: point.x, cy: point.y, r: 3 },
+    }));
+  }, [all, front, lines, series, strings, xAxis, writeValue]);
   return (
     <ChartPlot
       width={width}
@@ -167,25 +187,7 @@ const LinePlot = memo(function LinePlot(props: LinePlotProps) {
           fill="none"
         />
       ))}
-      {(front ? paint.flatMap((line) => line.points) : all).map((point) => (
-        <circle
-          key={point.key}
-          {...lineChartHooks.slot('point', {
-            ...toSeriesData(series, point.series),
-            active: point.key === points.activeKey,
-          })}
-          {...points.getPointProps(point)}
-          role="img"
-          aria-label={strings.chartValue(
-            requireDefined(series[point.series]).label,
-            xAxis.format(point.at),
-            write(point),
-          )}
-          cx={point.x}
-          cy={point.y}
-          r={3}
-        />
-      ))}
+      <ChartMarks shapes={shapes} points={points} />
     </ChartPlot>
   );
 });
