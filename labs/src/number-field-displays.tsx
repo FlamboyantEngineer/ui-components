@@ -153,8 +153,9 @@ function PreciseLength() {
         value={value}
         onChange={setValue}
         units={{ unit: 'm', conversions: { m: 1 } }}
+        formatOptions={{ maximumFractionDigits: 3 }}
         commitBehavior="validate"
-        description="The value is 1.23456 m, shown rounded as 1.235. Focusing and leaving the field, or pressing Enter, keeps 1.23456; typing a new number replaces it. Type some text, then replace the value with one that also shows 1.235: the text gives way to it."
+        description="The value is 1.23456 m, shown rounded to three digits as 1.235. Focusing and leaving the field, or pressing Enter, keeps 1.23456; typing a new number replaces it. Type some text, then replace the value with one that also shows 1.235: the text gives way to it."
         data-lab-field="units-precise"
       />
       <Button onPress={() => setValue((current) => (current === 1.23456 ? 1.23457 : 1.23456))}>
