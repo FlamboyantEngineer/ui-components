@@ -5,7 +5,7 @@
 
 import { type ReactNode, type RefObject, useCallback, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps, ReorderOptions } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
 import { memoizeCollection } from '../../utils/memoize-collection.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -77,13 +77,8 @@ export interface BoardProps<T extends { id: Key }>
    * cards, drawn as narrow as the column: `isColumnCollapsed` lets the caller draw a shorter card.
    */
   renderCard: (item: T, state: BoardCardState) => ReactNode;
-  /** Turns on card moves by drag and drop and Alt+Arrow keys, and reports each one. */
-  onMove?: ((move: BoardMove) => void) | undefined;
-  /**
-   * What starts a card's pointer drag: anywhere on the card (`card`, the default), or only its drag
-   * handle (`handle`), which leaves presses elsewhere in the card, such as in a field, to the card.
-   */
-  dragTrigger?: 'card' | 'handle' | undefined;
+  /** Turns on card moves by drag and drop and Alt+Arrow keys, and reports each one to `onMove`. */
+  reorder?: ReorderOptions<BoardMove> | undefined;
   /** Turns on column moves by drag and drop and Alt+Arrow keys, and reports each one. */
   onColumnMove?: ((move: BoardColumnMove) => void) | undefined;
   /** Called with the key of the card the reader activates. */
@@ -239,7 +234,10 @@ function textOfCard<T>(
 /** The card moves of a board: its drag and drop and its Alt+Arrow keys. */
 function useCardMoves<T extends { id: Key }>(
   model: BoardModel<T>,
-  options: Pick<BoardProps<T>, 'onMove' | 'getTextValue'> & { focus: FocusRequest },
+  options: Pick<BoardProps<T>, 'getTextValue'> & {
+    onMove: ((move: BoardMove) => void) | undefined;
+    focus: FocusRequest;
+  },
 ) {
   const { onMove, getTextValue, focus } = options;
   const drag = useBoardCardDrag({
@@ -259,8 +257,7 @@ function BoardElement<T extends { id: Key }>({
   getLane,
   getTextValue,
   renderCard,
-  onMove,
-  dragTrigger = 'card',
+  reorder,
   onColumnMove,
   onAction,
   renderColumnActions,
@@ -294,6 +291,7 @@ function BoardElement<T extends { id: Key }>({
     defaultCollapsedLanes,
     onCollapsedLanesChange,
   });
+  const onMove = reorder?.onMove;
   const { drag, onCardKeyDown } = useCardMoves(model, { onMove, getTextValue, focus });
   const options = {
     onCardKeyDown,
@@ -304,7 +302,7 @@ function BoardElement<T extends { id: Key }>({
     keyShortcuts: onMove ? cardShortcuts : undefined,
     virtualized,
     drag,
-    isHandleDrag: dragTrigger === 'handle',
+    isHandleDrag: reorder?.dragTrigger === 'handle',
     reveals,
   };
   return (
@@ -334,7 +332,7 @@ function BoardElement<T extends { id: Key }>({
 /**
  * A board: columns of cards with a header each (title, count against an optional limit, collapse
  * toggle, optional caller actions), optionally repeated in collapsible lanes. Cards are the caller's content in a React Aria
- * grid list per cell; with `onMove` they move within and between cells by pointer or keyboard drag
+ * grid list per cell; with `reorder` they move within and between cells by pointer or keyboard drag
  * and drop and Alt+Arrow keys, and with `onColumnMove` columns reorder. The board never moves cards
  * or columns itself: the owner applies each reported move.
  *

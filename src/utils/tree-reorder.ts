@@ -7,23 +7,23 @@ import { requireDefined } from './require-defined.js';
 /** Where a moved row lands: beside the target row, or inside it as its last child. */
 export type TreeDropPosition = 'before' | 'after' | 'inside';
 
-/** One move: the row `key` takes the slot before or after `targetKey`, or goes inside it. */
+/**
+ * One move: the rows `keys` land together, in this order, before or after `targetKey` or inside it
+ * as its last children. Most moves carry one key; a drag of several selected rows carries them all.
+ */
 export interface TreeMove {
-  /** The moved row. */
-  key: Key;
-  /** The row the moved row lands beside or inside. */
+  /** The moved rows, in the order they land. */
+  keys: Key[];
+  /** The row the moved rows land beside or inside. */
   targetKey: Key;
-  /** Where the moved row lands relative to the target. */
+  /** Where the moved rows land relative to the target. */
   position: TreeDropPosition;
 }
 
-/** A drop of several rows: the rows `keys` land together before or after `targetKey`, or inside it. */
-export interface TreeMultipleMove {
-  /** The dragged rows. */
-  keys: Iterable<Key>;
-  /** The row the dragged rows land beside or inside. */
+/** One row's step of a move: the row `key` lands before or after `targetKey`, or inside it. */
+interface TreeStep {
+  key: Key;
   targetKey: Key;
-  /** Where the dragged rows land relative to the target. */
   position: TreeDropPosition;
 }
 
@@ -192,7 +192,11 @@ function resolveSiblingStep<T>(
   const movable = findSiblings(rows, row).filter((entry) => entry.isMovable);
   const target = movable[movable.indexOf(row) + (direction === 'up' ? -1 : 1)];
   if (!target) return null;
-  return { key: row.key, targetKey: target.key, position: direction === 'up' ? 'before' : 'after' };
+  return {
+    keys: [row.key],
+    targetKey: target.key,
+    position: direction === 'up' ? 'before' : 'after',
+  };
 }
 
 /** Where an item sits: the list holding it and its place there, from the top level down. */
@@ -253,16 +257,12 @@ export function readTreeChildren<T>(item: T): readonly T[] | undefined {
   return (item as TreeMoveItem<T>).children;
 }
 
-/**
- * `move`, or `null` when it is not allowed or changes nothing. Only the moved row must be movable;
- * a disabled target takes nothing inside. A row never lands inside or beside its own descendants,
- * inside its own parent or in its own slot. A different parent needs the owner's `canMoveInto`.
- */
-export function resolveTreeMove<T>(
+/** One row's step, or `null` when it is not allowed or changes nothing (see `resolveTreeMove`). */
+function resolveStep<T>(
   rows: readonly TreeMoveRow<T>[],
-  move: TreeMove,
-  rules: TreeMoveRules<T> = {},
-): TreeMove | null {
+  move: TreeStep,
+  rules: TreeMoveRules<T>,
+): TreeStep | null {
   const index = indexRows(rows);
   const source = index.get(move.key);
   const target = index.get(move.targetKey);
@@ -274,6 +274,28 @@ export function resolveTreeMove<T>(
       ? !isSameSlot(rows, { source, target, position: move.position })
       : canEnter(index, { source, parentKey }, rules);
   return isAllowed ? move : null;
+}
+
+/**
+ * `move`, or `null` when it is not allowed or changes nothing. Only the moved rows must be movable;
+ * a disabled target takes nothing inside. A row never lands inside or beside its own descendants,
+ * inside its own parent or in its own slot. A different parent needs the owner's `canMoveInto`.
+ * Several rows move as their outermost rows in the order shown (rows inside another moved row go
+ * with it), and only when every one of them may go there and they do not already sit there.
+ */
+export function resolveTreeMove<T>(
+  rows: readonly TreeMoveRow<T>[],
+  move: TreeMove,
+  rules: TreeMoveRules<T> = {},
+): TreeMove | null {
+  const { keys, targetKey, position } = move;
+  const [key] = keys;
+  if (key === undefined) return null;
+  if (keys.length === 1) {
+    const step = resolveStep(rows, { key, targetKey, position }, rules);
+    return step ? move : null;
+  }
+  return resolveSeveral(rows, move, rules);
 }
 
 /**
@@ -316,17 +338,12 @@ function isSameArrangement<T>(
   return isRun && (first.position === 'before' ? after : before) === first.target;
 }
 
-/**
- * The moves a drop of several rows makes, in the order they apply: the first row lands where the
- * drop says and each other row just after the row before it, so the rows keep their order. Rows
- * inside another dragged row move with it. `null` when one of the rows cannot go there under the
- * rules of `resolveTreeDrop`, or when the drop leaves every row where it is.
- */
-export function resolveTreeDropMany<T>(
+/** A move of several rows (see `resolveTreeMove`), carrying their outermost rows in order. */
+function resolveSeveral<T>(
   rows: readonly TreeMoveRow<T>[],
-  { keys, targetKey, position }: TreeMultipleMove,
-  rules: TreeMoveRules<T> = {},
-): TreeMove[] | null {
+  { keys, targetKey, position }: TreeMove,
+  rules: TreeMoveRules<T>,
+): TreeMove | null {
   const index = indexRows(rows);
   const dragged = new Set(keys);
   const moved = findOutermostRows(rows, dragged);
@@ -334,18 +351,13 @@ export function resolveTreeDropMany<T>(
   const [source] = moved;
   if (!source || !target || isWithinAny(index, target.key, dragged)) return null;
   if (isClosed(target, position)) return null;
-  if (position === 'after' && target.isExpanded) return null;
   const parentKey = position === 'inside' ? target.key : target.parentKey;
   const canGo = (row: TreeMoveRow<T>) =>
     row.isMovable &&
     (row.parentKey === parentKey || canEnter(index, { source: row, parentKey }, rules));
   if (!moved.every(canGo)) return null;
   if (isSameArrangement(rows, { moved, first: { source, target, position } })) return null;
-  return moved.map((row, offset) =>
-    offset === 0
-      ? { key: row.key, targetKey, position }
-      : { key: row.key, targetKey: moved[offset - 1]?.key ?? targetKey, position: 'after' },
-  );
+  return { keys: moved.map((row) => row.key), targetKey, position };
 }
 
 /**
@@ -369,18 +381,32 @@ export function resolveTreeKeyboardMove<T>(
   const target = direction === 'in' ? findSiblingAbove(rows, row) : findParent(rows, row);
   if (!target) return null;
   const position = direction === 'in' ? 'inside' : 'after';
-  return resolveTreeMove(rows, { key, targetKey: target.key, position }, rules);
+  return resolveTreeMove(rows, { keys: [key], targetKey: target.key, position }, rules);
 }
 
 /**
- * Nested items after `move`, leaving the input unchanged. Subtrees the move does not touch keep
- * their identity. It searches and rebuilds without recursion, so any depth of loaded items works. A move whose row or target is missing, or whose target lies inside the moved row,
- * returns the items as they were.
+ * Nested items after `move`, leaving the input unchanged: the first row lands where the move says
+ * and each next row just after the one before it. Subtrees the move does not touch keep their
+ * identity. It searches and rebuilds without recursion, so any depth of loaded items works. A row
+ * that is missing, or whose target is missing or lies inside it, stays where it was.
  */
 export function applyTreeMove<T extends TreeMoveItem<T>>(
   items: readonly T[],
   move: TreeMove,
 ): readonly T[] {
+  return toSteps(move).reduce(applyStep, items);
+}
+
+/** A move as one step per row: the first lands where the move says, each next just after the last. */
+function toSteps({ keys, targetKey, position }: TreeMove): TreeStep[] {
+  return keys.map((key, offset) =>
+    offset === 0
+      ? { key, targetKey, position }
+      : { key, targetKey: requireDefined(keys[offset - 1]), position: 'after' },
+  );
+}
+
+function applyStep<T extends TreeMoveItem<T>>(items: readonly T[], move: TreeStep): readonly T[] {
   const source = findPath(items, move.key);
   if (!source || move.key === move.targetKey || !findPath(items, move.targetKey)) return items;
   const moved = itemAt(source);

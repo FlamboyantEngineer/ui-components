@@ -49,13 +49,14 @@ const tasks: Task[] = [
   { id: 'tea', title: 'Brew tea', column: 'doing', lane: 'south' },
 ];
 
-type TaskBoardProps = Partial<BoardProps<Task>>;
+/** A kitchen board; `onMove` turns on its reordering. */
+type TaskBoardProps = Partial<BoardProps<Task>> & { onMove?: (move: BoardMove) => void };
 
 const sortAction = (column: BoardColumn, onPress?: () => void) => (
   <Button size="sm" icon={SortNoneGlyph} label={`Sort ${column.title}`} onPress={onPress} />
 );
 
-function TaskBoard(props: TaskBoardProps) {
+function TaskBoard({ onMove, ...props }: TaskBoardProps) {
   return (
     <Board
       aria-label="Kitchen"
@@ -65,6 +66,7 @@ function TaskBoard(props: TaskBoardProps) {
       getLane={(task) => task.lane}
       getTextValue={(task) => task.title}
       renderCard={(task) => <strong>{task.title}</strong>}
+      reorder={onMove ? { onMove } : undefined}
       {...props}
     />
   );
@@ -108,11 +110,13 @@ function TypedBoard({ onMove }: { onMove: (move: BoardMove) => void }) {
       getColumn={(item) => item.column}
       getTextValue={(item) => item.title}
       renderCard={(item) => item.title}
-      onMove={(move) => {
-        onMove(move);
-        setItems((current) =>
-          applyBoardMove(current, move, (item, cell) => ({ ...item, column: cell.column })),
-        );
+      reorder={{
+        onMove: (move) => {
+          onMove(move);
+          setItems((current) =>
+            applyBoardMove(current, move, (item, cell) => ({ ...item, column: cell.column })),
+          );
+        },
       }}
       onColumnMove={(move) => setColumns((current) => applyColumnMove(current, move))}
     />

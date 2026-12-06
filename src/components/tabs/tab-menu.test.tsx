@@ -50,7 +50,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
         getMenuItems={standard}
         onRename={vi.fn()}
         onDuplicate={onDuplicate}
-        onReorder={vi.fn()}
+        reorder={{ onMove: vi.fn() }}
         onRemove={vi.fn()}
         menuIcons={{ duplicate: StarGlyph, 'move-forward': null, delete: null }}
       />,
@@ -76,7 +76,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
         getMenuItems={standard}
         onRename={vi.fn()}
         onDuplicate={onDuplicate}
-        onReorder={onReorder}
+        reorder={{ onMove: onReorder }}
         onRemove={onRemove}
       />,
     );
@@ -130,7 +130,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
 
   it('UIC-TABS-3.5 names the moves by direction in vertical and right-to-left lists', () => {
     const { unmount } = render(
-      <Fruit orientation="vertical" getMenuItems={standard} onReorder={vi.fn()} />,
+      <Fruit orientation="vertical" getMenuItems={standard} reorder={{ onMove: vi.fn() }} />,
     );
     fireEvent.contextMenu(tab('Banana'));
     expect(menuItems()).toEqual(['Move up', 'Move down']);
@@ -145,7 +145,7 @@ describe('Tab menu', { timeout: 15_000 }, () => {
     unmount();
     render(
       <UiProvider locale="he">
-        <Fruit getMenuItems={standard} onReorder={vi.fn()} />
+        <Fruit getMenuItems={standard} reorder={{ onMove: vi.fn() }} />
       </UiProvider>,
     );
     fireEvent.contextMenu(tab('Banana'));
@@ -204,14 +204,19 @@ describe('Tab menu', { timeout: 15_000 }, () => {
 
   it('UIC-TABS-3.6 announces the keys the list takes on each tab', () => {
     const { unmount } = render(
-      <Fruit onRemove={vi.fn()} onRename={vi.fn()} onReorder={vi.fn()} getMenuItems={standard} />,
+      <Fruit
+        onRemove={vi.fn()}
+        onRename={vi.fn()}
+        reorder={{ onMove: vi.fn() }}
+        getMenuItems={standard}
+      />,
     );
     expect(tab('Apple')).toHaveAttribute(
       'aria-keyshortcuts',
       'Delete F2 Alt+ArrowLeft Alt+ArrowRight Shift+F10',
     );
     unmount();
-    render(<Fruit orientation="vertical" onReorder={vi.fn()} />);
+    render(<Fruit orientation="vertical" reorder={{ onMove: vi.fn() }} />);
     expect(tab('Apple')).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown');
   });
 });

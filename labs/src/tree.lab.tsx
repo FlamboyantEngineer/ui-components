@@ -307,7 +307,7 @@ function ReorderTree({ betweenParents }: { betweenParents: boolean }) {
         }
       />
       <p data-lab-output>
-        Last move: {last ? `${last.key} ${last.position} ${last.targetKey}` : 'none'}
+        Last move: {last ? `${last.keys.join(', ')} ${last.position} ${last.targetKey}` : 'none'}
       </p>
     </div>
   );
@@ -315,30 +315,32 @@ function ReorderTree({ betweenParents }: { betweenParents: boolean }) {
 
 const libraryRows = getVisibleTreeRows(LIBRARY, { expandedKeys: ALL_FOLDERS });
 const showMove = (move: TreeMove | null) =>
-  move ? `${move.key} ${move.position} ${move.targetKey}` : 'null';
+  move ? `${move.keys.join(', ')} ${move.position} ${move.targetKey}` : 'null';
 const moveCalls = [
   [
-    "resolveTreeMove(rows, { key: 'soup', targetKey: 'bread', position: 'after' })",
-    showMove(resolveTreeMove(libraryRows, { key: 'soup', targetKey: 'bread', position: 'after' })),
-  ],
-  [
-    "resolveTreeMove(rows, { key: 'recipes', targetKey: 'tart', position: 'inside' })",
+    "resolveTreeMove(rows, { keys: ['soup'], targetKey: 'bread', position: 'after' })",
     showMove(
-      resolveTreeMove(libraryRows, { key: 'recipes', targetKey: 'tart', position: 'inside' }),
+      resolveTreeMove(libraryRows, { keys: ['soup'], targetKey: 'bread', position: 'after' }),
     ),
   ],
   [
-    "resolveTreeMove(rows, { key: 'soup', targetKey: 'lisbon', position: 'before' })",
+    "resolveTreeMove(rows, { keys: ['recipes'], targetKey: 'tart', position: 'inside' })",
     showMove(
-      resolveTreeMove(libraryRows, { key: 'soup', targetKey: 'lisbon', position: 'before' }),
+      resolveTreeMove(libraryRows, { keys: ['recipes'], targetKey: 'tart', position: 'inside' }),
     ),
   ],
   [
-    "resolveTreeMove(rows, { key: 'soup', targetKey: 'lisbon', position: 'before' }, { canMoveInto })",
+    "resolveTreeMove(rows, { keys: ['soup'], targetKey: 'lisbon', position: 'before' })",
+    showMove(
+      resolveTreeMove(libraryRows, { keys: ['soup'], targetKey: 'lisbon', position: 'before' }),
+    ),
+  ],
+  [
+    "resolveTreeMove(rows, { keys: ['soup'], targetKey: 'lisbon', position: 'before' }, { canMoveInto })",
     showMove(
       resolveTreeMove(
         libraryRows,
-        { key: 'soup', targetKey: 'lisbon', position: 'before' },
+        { keys: ['soup'], targetKey: 'lisbon', position: 'before' },
         { canMoveInto },
       ),
     ),

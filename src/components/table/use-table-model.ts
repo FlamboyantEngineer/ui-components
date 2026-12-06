@@ -41,7 +41,7 @@ export function useRowModel<T extends TableRow>(
     isReorderable: isReorderable && status === null,
     isMovable: reordering.isMovable,
     hideFixedHandles: parts.hideFixedHandles,
-    dragTrigger: reorder?.dragTrigger ?? 'row',
+    dragTrigger: reorder?.dragTrigger ?? 'item',
     pinOffsets,
     rowPins: useShallowStable(rowPins),
     editing: editingModel,

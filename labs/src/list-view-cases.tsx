@@ -4,12 +4,11 @@ import {
   ListView,
   ListViewItem,
   type ListViewItemProps,
-  type ListViewMove,
   ListViewSection,
 } from '../../src/components/list-row/index.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
 import { TextField } from '../../src/components/text-field/text-field.js';
-import type { Key, Selection } from '../../src/core/props.js';
+import type { CollectionMove, Key, Selection } from '../../src/core/props.js';
 import { RowMenu } from './row-menu.js';
 
 export const selections = ['none', 'single', 'multiple', 'replace'] as const;
@@ -115,7 +114,7 @@ export function SectionsCase() {
 }
 
 /** The rows in their new order after `move`, as an owner applies a reported move. */
-function applyMove<T extends { id: Key }>(rows: readonly T[], move: ListViewMove): T[] {
+function applyMove<T extends { id: Key }>(rows: readonly T[], move: CollectionMove): T[] {
   const moving = rows.filter((row) => move.keys.includes(row.id));
   const rest = rows.filter((row) => !move.keys.includes(row.id));
   const index = rest.findIndex((row) => row.id === move.targetKey);

@@ -1,12 +1,11 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import type { Key } from '../../core/props.js';
+import type { Key, ReorderOptions } from '../../core/props.js';
 import { createDropIndicator } from '../../utils/create-drop-indicator.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import {
   resolveTreeDrop,
-  resolveTreeDropMany,
   resolveTreeKeyboardMove,
   type TreeKeyboardMove,
   type TreeMove,
@@ -23,8 +22,11 @@ import { treeHooks as hooks } from './tree-hooks.js';
 import type { TreeItemData } from './tree-props.js';
 import type { TreeExpansion } from './use-tree-expansion.js';
 
-/** The owner's half of a reorderable tree: which rows move, where they may go, and what to do. */
-export interface TreeReorderOptions<T> {
+/**
+ * The owner's half of a reorderable tree (`ReorderOptions`): which rows move, where they may go,
+ * and what to do with a move.
+ */
+export interface TreeReorderOptions<T> extends ReorderOptions<TreeMove> {
   /** Whether a row can be moved. Defaults to every row. Disabled rows never move. */
   canMove?: ((item: T) => boolean) | undefined;
   /**
@@ -32,18 +34,6 @@ export interface TreeReorderOptions<T> {
    * rows only move among their own siblings.
    */
   canMoveInto?: ((item: T, parent: T | null) => boolean) | undefined;
-  /** Reports one move. The tree never reorders its own items: apply the move and render the result. */
-  onMove: (move: TreeMove) => void;
-  /**
-   * What starts a pointer drag: anywhere on the row (`row`, the default), or only its drag handle
-   * (`handle`), which leaves presses elsewhere in the row, such as in a field, to the row.
-   */
-  dragTrigger?: 'row' | 'handle' | undefined;
-  /**
-   * Reports the moves of several selected rows dragged together, in the order they apply. Without
-   * it, a drag of several rows reports nothing.
-   */
-  onMoveMany?: ((moves: readonly TreeMove[]) => void) | undefined;
 }
 
 /** What reordering reads from the tree. */
@@ -74,24 +64,15 @@ const renderDropIndicator = createDropIndicator(hooks.slotClass('drop-indicator'
 const siblingShortcuts = 'Alt+ArrowUp Alt+ArrowDown';
 const parentShortcuts = 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight';
 
-/**
- * The moves a drop on `target` makes: one for a single row, or one per row for several rows when
- * the owner takes them. React Aria's `on` position is `inside`.
- */
-function resolveDropMoves<T>(
+/** The move a drop on `target` makes, of one row or several. React Aria's `on` is `inside`. */
+function resolveDropMove<T>(
   rows: readonly TreeMoveRow<T>[],
   reorder: TreeReorderOptions<T> | undefined,
   { target, keys }: { target: CollectionDropTarget; keys: ReadonlySet<Key> },
-): readonly TreeMove[] | null {
-  const [key] = keys;
-  if (!reorder || key === undefined || target.type !== 'item') return null;
+): TreeMove | null {
+  if (!reorder || keys.size === 0 || target.type !== 'item') return null;
   const position = target.dropPosition === 'on' ? 'inside' : target.dropPosition;
-  if (keys.size > 1) {
-    if (!reorder.onMoveMany) return null;
-    return resolveTreeDropMany(rows, { keys, targetKey: target.key, position }, reorder);
-  }
-  const move = resolveTreeDrop(rows, { key, targetKey: target.key, position }, reorder);
-  return move ? [move] : null;
+  return resolveTreeDrop(rows, { keys: [...keys], targetKey: target.key, position }, reorder);
 }
 
 /** The visible rows with their movability, while the tree is reorderable. */
@@ -132,18 +113,16 @@ export function useTreeReorder<T extends TreeItemData>(
   const rows = useMoveRows(source);
   const latest = useLatest({ rows, source });
   const report = useCallback(
-    (moves: readonly TreeMove[]) => {
+    (move: TreeMove) => {
       const { expansion, reorder } = latest.current.source;
-      const [first] = moves;
-      if (first?.position === 'inside') expansion.expand(first.targetKey);
-      if (moves.length > 1) reorder?.onMoveMany?.(moves);
-      else if (first) reorder?.onMove(first);
+      if (move.position === 'inside') expansion.expand(move.targetKey);
+      reorder?.onMove(move);
     },
     [latest],
   );
-  const dragAndDrop = useReorderDragAndDrop<readonly TreeMove[]>({
+  const dragAndDrop = useReorderDragAndDrop<TreeMove>({
     resolveMove: (target, keys) =>
-      resolveDropMoves(rows, source.reorder, {
+      resolveDropMove(rows, source.reorder, {
         target: target.type === 'item' ? { ...target, key: fromCollectionKey(target.key) } : target,
         keys: new Set([...keys].map(fromCollectionKey)),
       }),
@@ -159,7 +138,7 @@ export function useTreeReorder<T extends TreeItemData>(
     (request: TreeKeyboardMove) => {
       const { rows: current, source: owner } = latest.current;
       const move = owner.reorder && resolveTreeKeyboardMove(current, request, owner.reorder);
-      if (move) report([move]);
+      if (move) report(move);
       return move !== undefined;
     },
     [report, latest],

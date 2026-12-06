@@ -140,28 +140,28 @@ Verification: `src/components/tabs/tab-rename.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.3 - Reordering by dragging
 
-With `onReorder`, every enabled tab that has an `id` shall drag through React Aria's drag and drop, carrying its text value as `text/plain`, and take drops of another tab of the same list on the half of it under the pointer in reading order (the top or bottom half in a vertical list). While a drag would land beside a tab, that tab publishes `data-drop-position` (`before` or `after`), and the dragged tab publishes `data-dragging`. A drop calls `onReorder` with `{ key, targetKey, position }`; drops that would leave the tab where it is, drags from outside the list and drags of a disabled tab are refused. The list never reorders its tabs itself: the owner applies the move and renders the tabs in their new order.
+With `reorder` (`{ onMove }`), every enabled tab that has an `id` shall drag through React Aria's drag and drop, carrying its text value as `text/plain`, and take drops of another tab of the same list on the half of it under the pointer in reading order (the top or bottom half in a vertical list). While a drag would land beside a tab, that tab publishes `data-drop-position` (`before` or `after`), and the dragged tab publishes `data-dragging`. A drop calls `reorder.onMove` with `{ key, targetKey, position }`; drops that would leave the tab where it is, drags from outside the list and drags of a disabled tab are refused. The list never reorders its tabs itself: the owner applies the move and renders the tabs in their new order.
 
 Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab.tsx`, `src/primitives/drag-and-drop.ts`, `labs/reference/tabs.css`
 Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.4 - Reordering by keyboard
 
-With `onReorder`, Alt+ArrowLeft and Alt+ArrowRight on the focused tab of a horizontal list (mirrored in a right-to-left locale), or Alt+ArrowUp and Alt+ArrowDown in a vertical list, shall move it one place toward the start or the end, calling `onReorder` with its neighbour as `targetKey`, and keep focus on the moved tab. At either end, and on a disabled tab, the keys are claimed and nothing moves.
+With `reorder`, Alt+ArrowLeft and Alt+ArrowRight on the focused tab of a horizontal list (mirrored in a right-to-left locale), or Alt+ArrowUp and Alt+ArrowDown in a vertical list, shall move it one place toward the start or the end, calling `reorder.onMove` with its neighbour as `targetKey`, and keep focus on the moved tab. At either end, and on a disabled tab, the keys are claimed and nothing moves.
 
 Implementation: `src/components/tabs/tab-reorder.ts`, `src/components/tabs/tab-list.tsx`
 Verification: `src/components/tabs/tab-reorder.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.5 - Tab menu
 
-With `getMenuItems`, every enabled tab that has an `id` shall open a [Context Menu](CONTEXT-MENU.md) of the entries `getMenuItems(key, standard)` returns: a secondary click focuses the tab and opens it at the pointer, a long touch opens it at the touch point, and the Context Menu key or Shift+F10 below the tab; closing it returns focus to where it was. `standard` holds an entry for each action the list takes, in groups separated by rules: `rename` (the provider's `rename` string, opening the name field), `duplicate` (`duplicate`, calling `onDuplicate` with the tab's `id`), `move-backward` and `move-forward` (`moveItem` with `left` and `right`, mirrored right to left, or `up` and `down` in a vertical list; disabled at either end; calling `onReorder`) and `delete` (`delete`, in the danger tone, calling `onRemove`). The owner returns them as they are, changed (for example disabled), reordered or with its own entries. The standard entries have the `edit`, `copy`, arrow and `delete` glyphs; `menuIcons` sets them by action name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` leaving an action without one, and they still act as described.
+With `getMenuItems`, every enabled tab that has an `id` shall open a [Context Menu](CONTEXT-MENU.md) of the entries `getMenuItems(key, standard)` returns: a secondary click focuses the tab and opens it at the pointer, a long touch opens it at the touch point, and the Context Menu key or Shift+F10 below the tab; closing it returns focus to where it was. `standard` holds an entry for each action the list takes, in groups separated by rules: `rename` (the provider's `rename` string, opening the name field), `duplicate` (`duplicate`, calling `onDuplicate` with the tab's `id`), `move-backward` and `move-forward` (`moveItem` with `left` and `right`, mirrored right to left, or `up` and `down` in a vertical list; disabled at either end; calling `reorder.onMove`) and `delete` (`delete`, in the danger tone, calling `onRemove`). The owner returns them as they are, changed (for example disabled), reordered or with its own entries. The standard entries have the `edit`, `copy`, arrow and `delete` glyphs; `menuIcons` sets them by action name ([UIC-MENU-6.1](MENU.md#uic-menu-61---action-icon-maps)), `null` leaving an action without one, and they still act as described.
 
 Implementation: `src/components/tabs/tab-menu.tsx`, `src/components/tabs/tab.tsx`, `src/components/context-menu/context-menu.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`
 
 ### UIC-TABS-3.6 - Announced keys
 
-Every tab that has an `id` shall announce in `aria-keyshortcuts` the keys its list takes, in this order: `Delete` with `onRemove`, `F2` with `onRename`, `Alt+ArrowLeft Alt+ArrowRight` (or `Alt+ArrowUp Alt+ArrowDown` in a vertical list) with `onReorder`, and `Shift+F10` with `getMenuItems`.
+Every tab that has an `id` shall announce in `aria-keyshortcuts` the keys its list takes, in this order: `Delete` with `onRemove`, `F2` with `onRename`, `Alt+ArrowLeft Alt+ArrowRight` (or `Alt+ArrowUp Alt+ArrowDown` in a vertical list) with `reorder`, and `Shift+F10` with `getMenuItems`.
 
 Implementation: `src/components/tabs/tab-list.tsx`, `src/components/tabs/tab.tsx`
 Verification: `src/components/tabs/tab-menu.test.tsx`, `e2e/tabs.spec.ts`

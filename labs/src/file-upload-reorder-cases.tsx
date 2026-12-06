@@ -60,7 +60,7 @@ export function ReorderDocuments() {
         files={files}
         onSelect={() => {}}
         onRemove={(id: Key) => setFiles((current) => current.filter((file) => file.id !== id))}
-        onMove={(move) => setFiles((current) => moveFileUploadItem(current, move))}
+        reorder={{ onMove: (move) => setFiles((current) => moveFileUploadItem(current, move)) }}
       />
       <button type="submit">Send</button>{' '}
       <button type="button" onClick={() => setFiles(documents)}>
@@ -96,7 +96,7 @@ export function ReorderImages() {
         acceptedFileTypes={['image/*']}
         files={files}
         onSelect={() => {}}
-        onMove={(move) => setFiles((current) => moveFileUploadItem(current, move))}
+        reorder={{ onMove: (move) => setFiles((current) => moveFileUploadItem(current, move)) }}
       />
     </div>
   );

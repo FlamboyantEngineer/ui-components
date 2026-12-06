@@ -38,7 +38,7 @@ function Controlled({ onChange }: { onChange?: (value: Key[]) => void }) {
         onChange?.(next);
         setValue(next);
       }}
-      reorderable
+      allowsReordering
     />
   );
 }
@@ -315,7 +315,7 @@ describe('TransferList', () => {
         items={cities}
         defaultValue={['lisbon', 'oslo', 'lima']}
         onChange={onChange}
-        reorderable
+        allowsReordering
       />,
     );
     await user.type(screen.getByRole('searchbox', { name: 'Filter chosen' }), 'li');
@@ -334,7 +334,7 @@ describe('TransferList', () => {
         aria-label="Cities"
         items={cities}
         defaultValue={['lisbon', 'oslo', 'quito']}
-        reorderable
+        allowsReordering
       />,
     );
     expect(container.querySelector('.ui-transfer-list')).toHaveAttribute(

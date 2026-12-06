@@ -78,6 +78,36 @@ export type Selection = 'all' | Set<Key>;
 
 export type SelectionMode = 'none' | 'single' | 'multiple';
 
+/** What starts an item's pointer drag in a reorderable collection: anywhere on it, or its handle. */
+export type DragTrigger = 'item' | 'handle';
+
+/**
+ * One move in a reorderable collection: the items `keys` land together, in this order, before or
+ * after the item `targetKey`. A move of one item carries one key.
+ */
+export interface CollectionMove {
+  /** The moved items, in the order they land. */
+  keys: Key[];
+  /** The item they land beside. */
+  targetKey: Key;
+  /** Which side of the target they land on. */
+  position: 'before' | 'after';
+}
+
+/**
+ * A collection's reordering, its `reorder` prop: the collection only reports moves, and the owner
+ * applies each one and renders the result. Collections add their own rules beside these.
+ */
+export interface ReorderOptions<Move> {
+  /** Reports one move. Apply it to the items and render them again. */
+  onMove: (move: Move) => void;
+  /**
+   * What starts a pointer drag: anywhere on the item (`item`, the default), or only its drag handle
+   * (`handle`), which leaves presses elsewhere in the item, such as in a field, to the item.
+   */
+  dragTrigger?: DragTrigger | undefined;
+}
+
 /** The selection modes supported by value pickers. */
 export type ValueSelectionMode = Exclude<SelectionMode, 'none'>;
 

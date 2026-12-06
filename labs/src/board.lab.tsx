@@ -164,11 +164,13 @@ function MovingBoard() {
         getColumn={getColumn}
         getTextValue={getTextValue}
         renderCard={renderCard}
-        onMove={
+        reorder={
           arranging
-            ? (move) => {
-                setOutput(describeMove(move, items));
-                setItems(applyBoardMove(items, move, place));
+            ? {
+                onMove: (move) => {
+                  setOutput(describeMove(move, items));
+                  setItems(applyBoardMove(items, move, place));
+                },
               }
             : undefined
         }
@@ -219,7 +221,7 @@ function LaneBoard() {
         getTextValue={getTextValue}
         renderCard={renderCard}
         persistKey="lab-board-lanes"
-        onMove={(move) => setItems(applyBoardMove(items, move, place))}
+        reorder={{ onMove: (move) => setItems(applyBoardMove(items, move, place)) }}
         renderColumnActions={(column) => (
           <ColumnActions
             column={column}
@@ -254,7 +256,7 @@ function LongBoard() {
         getTextValue={getTextValue}
         renderCard={renderCard}
         virtualized={virtualized}
-        onMove={(move) => setItems(applyBoardMove(items, move, place))}
+        reorder={{ onMove: (move) => setItems(applyBoardMove(items, move, place)) }}
       />
     </div>
   );
@@ -294,9 +296,11 @@ function StepBoard(props: {
         getColumn={(step) => step.column}
         getTextValue={(step) => step.title}
         renderCard={renderStep ?? ((step) => step.title)}
-        onMove={(move) => {
-          setOutput(`${label}: moved ${String(move.key)} to ${String(move.column)}`);
-          setSteps(applyBoardMove(steps, move, placeStep));
+        reorder={{
+          onMove: (move) => {
+            setOutput(`${label}: moved ${String(move.key)} to ${String(move.column)}`);
+            setSteps(applyBoardMove(steps, move, placeStep));
+          },
         }}
       />
       <output data-lab-output>{output}</output>
@@ -344,11 +348,13 @@ function HandleBoard() {
         items={items}
         getColumn={getColumn}
         getTextValue={getTextValue}
-        dragTrigger="handle"
         renderCard={(task) => (
           <TextField label={`Note for ${task.title}`} size="sm" defaultValue={task.title} />
         )}
-        onMove={(move) => setItems(applyBoardMove(items, move, place))}
+        reorder={{
+          onMove: (move) => setItems(applyBoardMove(items, move, place)),
+          dragTrigger: 'handle',
+        }}
       />
     </div>
   );
@@ -402,7 +408,7 @@ mountLab(
               getTextValue={getTextValue}
               renderCard={renderCard}
               defaultCollapsedColumns={state.startsWith('collapsed') ? ['doing'] : []}
-              onMove={() => {}}
+              reorder={{ onMove: () => {} }}
             />
           </div>
         )}
@@ -420,7 +426,7 @@ mountLab(
           getColumn={getColumn}
           getTextValue={getTextValue}
           renderCard={renderCard}
-          onMove={() => {}}
+          reorder={{ onMove: () => {} }}
         />
       </div>
     </LabSection>

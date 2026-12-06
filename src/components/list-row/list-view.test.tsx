@@ -8,14 +8,13 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { expectRowMenuReturnsFocus, RowMenuButton } from '../../../test/menu-fixtures.js';
 import { keysOf } from '../../../test/selection.js';
 import { InfoGlyph } from '../../core/glyphs.js';
-import type { Selection } from '../../core/props.js';
+import type { CollectionMove, Selection } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
   ListView,
   ListViewItem,
   type ListViewItemProps,
-  type ListViewMove,
   type ListViewProps,
   ListViewSection,
   type ListViewSectionProps,
@@ -32,7 +31,7 @@ function Reorderable({
   onMove,
   disabledKeys,
 }: {
-  onMove: (move: ListViewMove) => void;
+  onMove: (move: CollectionMove) => void;
   disabledKeys?: string[];
 }) {
   return (
@@ -515,7 +514,7 @@ describe('ListView', () => {
     'UIC-LIST-ROW-3.5 drops nothing when the dragged row is disabled mid-drag',
     { timeout: 15_000 },
     async () => {
-      const onMove = vi.fn<(move: ListViewMove) => void>();
+      const onMove = vi.fn<(move: CollectionMove) => void>();
       const { rerender } = render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
       screen.getByRole('row', { name: 'Apple' }).focus();
@@ -539,7 +538,7 @@ describe('ListView', () => {
     'UIC-LIST-ROW-3.5 reports a keyboard drop as a move for the owner to apply',
     { timeout: 15_000 },
     async () => {
-      const onMove = vi.fn<(move: ListViewMove) => void>();
+      const onMove = vi.fn<(move: CollectionMove) => void>();
       render(<Reorderable onMove={onMove} />);
       const user = userEvent.setup();
       screen.getByRole('row', { name: 'Apple' }).focus();

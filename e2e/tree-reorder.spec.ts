@@ -144,7 +144,7 @@ test.describe('Tree reordering', () => {
       .getByRole('row', { name: 'Porto' })
       .dragTo(tree.getByRole('row', { name: 'Norway' }), { targetPosition: { x: 120, y: 12 } });
     await expect(tree.locator('[data-lab-output]')).toHaveText(
-      'Last moves: lisbon inside norway; porto after lisbon',
+      'Last move: lisbon, porto inside norway',
     );
     expect(await order(tree)).toEqual([
       'Europe',
@@ -165,17 +165,17 @@ test('UIC-TREE-REORDER-2.2 shows resolveTreeMove in a host-side snippet', async 
   await lab.open('tree');
   const call = (text: string) => page.locator(`[data-lab-call=${JSON.stringify(text)}]`);
   await expect(
-    call("resolveTreeMove(rows, { key: 'soup', targetKey: 'bread', position: 'after' })"),
+    call("resolveTreeMove(rows, { keys: ['soup'], targetKey: 'bread', position: 'after' })"),
   ).toHaveText('soup after bread');
   await expect(
-    call("resolveTreeMove(rows, { key: 'recipes', targetKey: 'tart', position: 'inside' })"),
+    call("resolveTreeMove(rows, { keys: ['recipes'], targetKey: 'tart', position: 'inside' })"),
   ).toHaveText('null');
   await expect(
-    call("resolveTreeMove(rows, { key: 'soup', targetKey: 'lisbon', position: 'before' })"),
+    call("resolveTreeMove(rows, { keys: ['soup'], targetKey: 'lisbon', position: 'before' })"),
   ).toHaveText('null');
   await expect(
     call(
-      "resolveTreeMove(rows, { key: 'soup', targetKey: 'lisbon', position: 'before' }, { canMoveInto })",
+      "resolveTreeMove(rows, { keys: ['soup'], targetKey: 'lisbon', position: 'before' }, { canMoveInto })",
     ),
   ).toHaveText('soup before lisbon');
 });

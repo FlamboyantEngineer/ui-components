@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { DragHandle } from '../../src/components/drag-handle/drag-handle.js';
-import { ListView, ListViewItem, type ListViewMove } from '../../src/components/list-row/index.js';
+import { ListView, ListViewItem } from '../../src/components/list-row/index.js';
 import { applyTableMove, type TableColumn } from '../../src/components/table/index.js';
 import { Table } from '../../src/components/table/table.js';
+import type { CollectionMove } from '../../src/core/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { DragHandleHostCases } from './drag-handle-host-cases.js';
 
@@ -14,7 +15,7 @@ const FRUIT: Fruit[] = ['Apple', 'Banana', 'Cherry', 'Fig'].map((id) => ({ id })
 const columns: TableColumn<Fruit>[] = [{ id: 'id', header: 'Fruit' }];
 
 /** The rows with the moved ones taken out and put back beside the target row. */
-function moveBeside(rows: readonly Fruit[], { keys, targetKey, position }: ListViewMove) {
+function moveBeside(rows: readonly Fruit[], { keys, targetKey, position }: CollectionMove) {
   const moving = rows.filter((row) => keys.includes(row.id));
   const rest = rows.filter((row) => !keys.includes(row.id));
   const index = rest.findIndex((row) => row.id === targetKey) + (position === 'after' ? 1 : 0);

@@ -56,7 +56,7 @@ function StateSample({ state }: { state: (typeof states)[number] }) {
       aria-label={`Cities, ${state}`}
       items={state === 'empty' ? [] : cities.slice(0, 5)}
       defaultValue={state === 'resting' || state === 'empty' ? [] : ['oslo', 'lima']}
-      reorderable={state === 'reorderable'}
+      allowsReordering={state === 'reorderable'}
       disabledKeys={state === 'disabled items' ? ['quito', 'lima'] : undefined}
       isDisabled={state === 'disabled'}
     />
@@ -76,7 +76,7 @@ function ReportColumns() {
         availableLabel="Hidden columns"
         chosenLabel="Shown columns"
         disabledKeys={fixedColumns}
-        reorderable
+        allowsReordering
         data-lab-field="columns"
       />
       <Output name="columns" value={value.join(', ') || 'none'} />
@@ -115,7 +115,7 @@ function ManyRecords() {
         value={value}
         onChange={setValue}
         rowHeight={40}
-        reorderable
+        allowsReordering
         data-lab-field="records"
       />
       <Output name="records" value={`${value.length} chosen`} />
@@ -127,7 +127,7 @@ mountLab(
   <>
     <LabSection
       title="States"
-      description="Nothing chosen, some chosen, a reorderable chosen side, disabled items, a disabled list and no items."
+      description="Nothing chosen, some chosen, a allowsReordering chosen side, disabled items, a disabled list and no items."
     >
       <StateMatrix axes={{ state: states }} render={({ state }) => <StateSample state={state} />} />
     </LabSection>

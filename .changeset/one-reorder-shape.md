@@ -1,0 +1,5 @@
+---
+'@flamboyantengineer/ui-components': minor
+---
+
+Reordering has one shape. `./core` exports `ReorderOptions<Move>` (`onMove`, `dragTrigger: 'item' | 'handle'`), `CollectionMove` (`{ keys, targetKey, position }`) and `DragTrigger`. `Table`, `Tree`, `ListView` and `Board` take `reorder` with that shape plus their own rules: `dragTrigger` says `item` (was `row`, or `card` on `Board`); `Board` takes `reorder={{ onMove, dragTrigger }}` in place of `onMove` and `dragTrigger`; `TableMove`, `TableDragTrigger`, `ListViewMove` and `ListViewReorderOptions` give way to the shared types. A tree move carries `keys`: a drag of several selected rows reports one `onMove({ keys, targetKey, position })` that `applyTreeMove` applies, and `onMoveMany`, `resolveTreeDropMany` and `TreeMultipleMove` are gone (`resolveTreeMove` and `resolveTreeDrop` take any number of keys). `TabsList` takes `reorder={{ onMove }}` in place of `onReorder`, `FileUpload` `reorder={{ onMove }}` in place of `onMove` with `FileUploadMove` `{ key, targetKey, position }` (was `id`, `targetId`), and `TransferList` `allowsReordering` in place of `reorderable`.

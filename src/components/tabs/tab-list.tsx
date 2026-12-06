@@ -9,7 +9,7 @@ import {
   useMemo,
 } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, Orientation, RefProps, ReorderOptions } from '../../core/props.js';
 import {
   TabList as AriaTabList,
   type TabListState,
@@ -91,8 +91,8 @@ export interface TabsListProps extends BaseProps, AriaLabellingProps, RefProps<H
   onRename?: ((key: Key, name: string) => void) | undefined;
   /** Checks a new tab name as it is typed; a returned message refuses it. */
   validateName?: TabNameValidate | undefined;
-  /** Makes the tabs reorderable by dragging and with Alt+Arrow keys; reports each move to apply. */
-  onReorder?: ((move: TabMove) => void) | undefined;
+  /** Makes the tabs reorderable by dragging and with Alt+Arrow keys; reports each move to `onMove`. */
+  reorder?: Pick<ReorderOptions<TabMove>, 'onMove'> | undefined;
   /** Offers Duplicate in each tab's menu. */
   onDuplicate?: ((key: Key) => void) | undefined;
   /**
@@ -203,14 +203,8 @@ function listKeyShortcuts(options: {
 function useTabActions(
   props: Pick<
     TabsListProps,
-    | 'onRemove'
-    | 'onRename'
-    | 'validateName'
-    | 'onReorder'
-    | 'onDuplicate'
-    | 'getMenuItems'
-    | 'menuIcons'
-  >,
+    'onRemove' | 'onRename' | 'validateName' | 'onDuplicate' | 'getMenuItems' | 'menuIcons'
+  > & { onReorder: ((move: TabMove) => void) | undefined },
 ): TabActions {
   const shared = useContext(TabsSharedContext);
   const isRtl = useLocale().direction === 'rtl';
@@ -294,7 +288,7 @@ export function TabsList({
   renderAfterTab,
   onRename,
   validateName,
-  onReorder,
+  reorder,
   onDuplicate,
   getMenuItems,
   menuIcons,
@@ -321,7 +315,7 @@ export function TabsList({
     onRemove,
     onRename,
     validateName,
-    onReorder,
+    onReorder: reorder?.onMove,
     onDuplicate,
     getMenuItems,
     menuIcons,
