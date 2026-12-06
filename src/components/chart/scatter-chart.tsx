@@ -10,6 +10,7 @@ import { getNumberFormat } from '../../utils/intl-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Chart, type ChartProps, type ChartSeries, type ChartViewProps } from './chart.js';
 import { ChartAxis } from './chart-axis.js';
+import { type ChartFormatProps, toDatum } from './chart-format.js';
 import { chartHooks, scatterChartHooks } from './chart-hooks.js';
 import {
   type ChartHiddenKeysProps,
@@ -18,11 +19,21 @@ import {
   useHiddenKeys,
 } from './chart-legend.js';
 import { ChartMarks, type ChartMarkShape, ChartPlot, useChartPoints } from './chart-points.js';
-import { useScatterChartModel } from './scatter-chart-model.js';
+import {
+  createScatterWriters,
+  type ScatterWriters,
+  useScatterChartModel,
+} from './scatter-chart-model.js';
 import type { ScatterChartPoint, ScatterGeometry, ScatterMark } from './scatter-geometry.js';
 import { useChartFrame } from './use-chart-box.js';
 
 export type { ScatterChartPoint } from './scatter-geometry.js';
+
+/** An axis's fixed ends, low then high; an `undefined` end follows the data. */
+export type ScatterChartRange = readonly [low: number | undefined, high: number | undefined];
+
+/** A scatter chart's axis, for writing its values. */
+export type ScatterChartAxis = 'x' | 'y';
 
 /** A series of a scatter chart: its observations, each with its own id. */
 export interface ScatterChartSeries extends ChartSeries {
@@ -36,6 +47,7 @@ export interface ScatterChartProps
     ChartViewProps,
     Pick<ChartProps, 'legendPlacement'>,
     ChartHiddenKeysProps,
+    Pick<ChartFormatProps<number>, 'formatValue' | 'renderTooltip'>,
     RefProps<HTMLDivElement> {
   /** Visible title that names the chart. Without one, name it with `aria-label` or `aria-labelledby`. */
   label?: ReactNode;
@@ -47,14 +59,22 @@ export interface ScatterChartProps
   yLabel?: string | undefined;
   /** Drawing height, in pixels. Defaults to 240; the width follows the container. */
   height?: number | undefined;
-  /** The x value at the left edge. Defaults to a nice value at or below the lowest x. */
-  minX?: number | undefined;
-  /** The x value at the right edge. Defaults to a nice value at or above the highest x. */
-  maxX?: number | undefined;
-  /** The y value at the bottom edge. Defaults to a nice value at or below the lowest y. */
-  minY?: number | undefined;
-  /** The y value at the top edge. Defaults to a nice value at or above the highest y. */
-  maxY?: number | undefined;
+  /**
+   * The x values at the left and right edges. Each end defaults to a nice value at or beyond the
+   * data's lowest or highest x.
+   */
+  xRange?: ScatterChartRange | undefined;
+  /**
+   * The y values at the bottom and top edges. Each end defaults to a nice value at or beyond the
+   * data's lowest or highest y.
+   */
+  yRange?: ScatterChartRange | undefined;
+  /**
+   * Writes an axis's tick labels and, for `x`, each observation's x in its name, tooltip and the
+   * table. Defaults to `formatOptions`. An observation's y is written by `formatValue`, whose
+   * datum's `at` is its x.
+   */
+  formatAxisValue?: ((value: number, axis: ScatterChartAxis) => string) | undefined;
   /** How values are formatted on the axes, in names, the tooltip and the table. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
   /** Replaces the generated summary of the y values. */
@@ -70,24 +90,25 @@ interface ScatterPlotProps {
   width: number;
   height: number;
   series: readonly ScatterChartSeries[];
-  format: Intl.NumberFormat;
+  writers: ScatterWriters;
   axisNames: { x: string; y: string };
+  renderTooltip: ScatterChartProps['renderTooltip'];
 }
 
 /** An observation's name, and its coordinates for the tooltip. */
 function createMarkText(options: {
   strings: ReturnType<typeof useUiStrings>;
   series: readonly ScatterChartSeries[];
-  format: Intl.NumberFormat;
+  writers: ScatterWriters;
   axisNames: ScatterPlotProps['axisNames'];
 }) {
-  const { strings, series, format, axisNames } = options;
+  const { strings, series, writers, axisNames } = options;
   const coordinates = (mark: ScatterMark) =>
     strings.chartCoordinates({
       xLabel: axisNames.x,
-      x: format.format(mark.at),
+      x: writers.x(mark.at),
       yLabel: axisNames.y,
-      y: format.format(mark.value),
+      y: writers.y(mark),
     });
   const name = (mark: ScatterMark) => {
     const seriesLabel = requireDefined(series[mark.series]).label;
@@ -108,10 +129,10 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
   const { plot, marks, xScale, yScale } = geometry;
   const points = useChartPoints(marks);
   const strings = useUiStrings();
-  const { format, axisNames } = props;
+  const { writers, axisNames, renderTooltip } = props;
   const text = useMemo(
-    () => createMarkText({ strings, series, format, axisNames }),
-    [strings, series, format, axisNames],
+    () => createMarkText({ strings, series, writers, axisNames }),
+    [strings, series, writers, axisNames],
   );
   // Each observation's name is written once per geometry, so a hover renders only what it changes.
   const shapes = useMemo(
@@ -143,6 +164,14 @@ const ScatterPlot = memo(function ScatterPlot(props: ScatterPlotProps) {
         series: active?.series ?? 0,
         tone: activeSeries?.tone,
         value: active ? text.coordinates(active) : '',
+        content:
+          active && renderTooltip
+            ? renderTooltip({
+                datum: toDatum(series, active),
+                value: writers.y(active),
+                at: writers.x(active.at),
+              })
+            : null,
       }}
     >
       <ChartAxis
@@ -175,11 +204,12 @@ export function ScatterChart({
   xLabel,
   yLabel,
   height = 240,
-  minX,
-  maxX,
-  minY,
-  maxY,
+  xRange,
+  yRange,
   formatOptions,
+  formatValue,
+  formatAxisValue,
+  renderTooltip,
   summary,
   showSummary,
   showLegend: showLegendProp,
@@ -199,14 +229,20 @@ export function ScatterChart({
   const yName = yLabel ?? strings.chartYAxis;
   // One object while the names stay, so the memoized plot skips the renders that change nothing.
   const axisNames = useMemo(() => ({ x: xName, y: yName }), [xName, yName]);
+  const writers = useMemo(
+    () => createScatterWriters({ series, format, formatValue, formatAxisValue }),
+    [series, format, formatValue, formatAxisValue],
+  );
   const model = useScatterChartModel({
     element,
     series,
     hidden,
     box: { width, height },
-    bounds: { minX, maxX, minY, maxY },
+    bounds: { minX: xRange?.[0], maxX: xRange?.[1], minY: yRange?.[0], maxY: yRange?.[1] },
     format,
     formatOptions,
+    formatAxisValue,
+    writers,
     axisNames,
   });
   return (
@@ -233,8 +269,9 @@ export function ScatterChart({
           width={width}
           height={height}
           series={series}
-          format={format}
+          writers={writers}
           axisNames={axisNames}
+          renderTooltip={renderTooltip}
         />
       )}
     </Chart>

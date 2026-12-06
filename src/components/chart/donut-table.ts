@@ -10,14 +10,21 @@ export interface DonutFormats {
 /** Every segment's value and share of the whole, hidden ones included, in linear passes. */
 export function toDonutTable(
   segments: readonly DonutChartSegment[],
-  { formats, headings }: { formats: DonutFormats; headings: readonly string[] },
+  options: {
+    formats: DonutFormats;
+    headings: readonly string[];
+    /** Writes a segment's value, given its position and the value drawn. Defaults to `formats.value`. */
+    writeValue?: ((series: number, value: number) => string) | undefined;
+  },
 ): ChartTable {
+  const { formats, headings } = options;
+  const writeValue = options.writeValue ?? ((_series, value) => formats.value.format(value));
   const { amounts } = resolveAmountShares(segments, ({ value }) => value);
   return {
     columns: headings,
-    rows: amounts.map(({ item, value, share }) => [
+    rows: amounts.map(({ item, value, share }, series) => [
       item.label,
-      formats.value.format(value),
+      writeValue(series, value),
       formats.share.format(share),
     ]),
   };

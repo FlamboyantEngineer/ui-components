@@ -7,6 +7,7 @@ import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import type { ChartTable } from './chart.js';
+import { toDatum } from './chart-format.js';
 import { resolvePlotBox } from './chart-layout.js';
 import { useValueSummary } from './chart-summary.js';
 import type { ScatterChartProps, ScatterChartSeries } from './scatter-chart.js';
@@ -21,7 +22,27 @@ import { useLabelMargin } from './use-chart-box.js';
 
 const scatterMargin = { top: 8, right: 24, bottom: 24 };
 
-type Bounds = Pick<ScatterChartProps, 'minX' | 'maxX' | 'minY' | 'maxY'>;
+type Bounds = Pick<ScatterGeometryInput, 'minX' | 'maxX' | 'minY' | 'maxY'>;
+
+/** How an observation's coordinates are written in its name, tooltip and the table. */
+export interface ScatterWriters {
+  x: (value: number) => string;
+  y: (mark: { series: number; at: number; value: number }) => string;
+}
+
+/** The writers of x and y: the caller's formatters, else the number format. */
+export function createScatterWriters(options: {
+  series: readonly ScatterChartSeries[];
+  format: Intl.NumberFormat;
+  formatValue: ScatterChartProps['formatValue'];
+  formatAxisValue: ScatterChartProps['formatAxisValue'];
+}): ScatterWriters {
+  const { series, format, formatValue, formatAxisValue } = options;
+  return {
+    x: formatAxisValue ? (value) => formatAxisValue(value, 'x') : (value) => format.format(value),
+    y: (mark) => (formatValue ? formatValue(toDatum(series, mark)) : format.format(mark.value)),
+  };
+}
 
 /** The observations laid out with room on the left for the widest y label, kept while unchanged. */
 function useScatterGeometry(
@@ -29,40 +50,61 @@ function useScatterGeometry(
   input: Omit<ScatterGeometryInput, 'margin' | 'locale'>,
 ): ScatterGeometry {
   const { locale } = useLocale();
-  const { series, width, height, minX, maxX, minY, maxY, formatOptions } = input;
+  const { series, width, height, minX, maxX, minY, maxY, formatOptions, formatAxisValue } = input;
   const yScale = useMemo(() => {
     const margin = { ...scatterMargin, left: 0 };
     const unmeasured = { series, width, height, margin, minY, maxY, locale, formatOptions };
-    return createScatterYScale(unmeasured, resolvePlotBox(width, height, margin));
-  }, [series, width, height, minY, maxY, locale, formatOptions]);
+    return createScatterYScale(
+      { ...unmeasured, formatAxisValue },
+      resolvePlotBox(width, height, margin),
+    );
+  }, [series, width, height, minY, maxY, locale, formatOptions, formatAxisValue]);
   const labels = useMemo(() => yScale.ticks().map((tick) => tick.label), [yScale]);
   const left = useLabelMargin(element, labels);
   return useMemo(() => {
     const margin = { ...scatterMargin, left };
     const bounds = { minX, maxX, minY, maxY };
     return resolveScatterGeometry(
-      { series, width, height, margin, ...bounds, locale, formatOptions },
+      { series, width, height, margin, ...bounds, locale, formatOptions, formatAxisValue },
       yScale,
     );
-  }, [yScale, left, series, width, height, minX, maxX, minY, maxY, locale, formatOptions]);
+  }, [
+    yScale,
+    left,
+    series,
+    width,
+    height,
+    minX,
+    maxX,
+    minY,
+    maxY,
+    locale,
+    formatOptions,
+    formatAxisValue,
+  ]);
+}
+
+function isFinite(value: number | null): value is number {
+  return value !== null && Number.isFinite(value);
 }
 
 /** Every observation of every series, hidden ones included, one row each in the given order. */
 function toScatterTable(
   series: readonly ScatterChartSeries[],
   text: { point: string; series: string; x: string; y: string },
-  format: Intl.NumberFormat,
+  writers: ScatterWriters,
 ): ChartTable {
-  const write = (value: number | null) =>
-    value !== null && Number.isFinite(value) ? format.format(value) : '';
   return {
     columns: [text.point, text.series, text.x, text.y],
-    rows: series.flatMap((entry) =>
+    rows: series.flatMap((entry, index) =>
       entry.points.map((point) => [
         point.label ?? String(point.id),
         entry.label,
-        write(point.x),
-        write(point.y),
+        isFinite(point.x) ? writers.x(point.x) : '',
+        // A y without a readable x keeps its row; its datum's `at` is then not a number.
+        isFinite(point.y)
+          ? writers.y({ series: index, at: point.x ?? Number.NaN, value: point.y })
+          : '',
       ]),
     ),
   };
@@ -76,12 +118,15 @@ interface ScatterChartModelInput {
   bounds: Bounds;
   format: Intl.NumberFormat;
   formatOptions: Intl.NumberFormatOptions | undefined;
+  formatAxisValue: ScatterChartProps['formatAxisValue'];
+  writers: ScatterWriters;
   axisNames: { x: string; y: string };
 }
 
 /** The shown series laid out, the summary of their y values, and the table, built when shown. */
 export function useScatterChartModel(input: ScatterChartModelInput) {
   const { element, series, hidden, box, bounds, format, formatOptions, axisNames } = input;
+  const { formatAxisValue, writers } = input;
   const strings = useUiStrings();
   const drawn = useMemo(
     () =>
@@ -95,6 +140,7 @@ export function useScatterChartModel(input: ScatterChartModelInput) {
     ...box,
     ...bounds,
     formatOptions,
+    formatAxisValue,
   });
   const generated = useValueSummary({
     values: geometry.marks.map((mark) => mark.value),
@@ -105,7 +151,7 @@ export function useScatterChartModel(input: ScatterChartModelInput) {
     toScatterTable(
       series,
       { point: strings.chartPoint, series: strings.chartSeries, ...axisNames },
-      format,
+      writers,
     );
   const hasDrawn = drawn.some((entry) => entry.points.some(isDrawnPoint));
   return { geometry, generated, table, isEmpty: !hasDrawn };

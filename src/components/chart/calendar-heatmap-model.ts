@@ -71,11 +71,16 @@ export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.Nu
 interface HeatmapModelInput extends Omit<HeatmapGeometryInput, 'margin' | 'locale' | 'isRtl'> {
   element: Element | null;
   format: Intl.NumberFormat;
+  /** Writes a day's value in its name, its tooltip and the table. */
+  writeValue: HeatmapValueWriter;
 }
+
+/** Writes the value of the day `date`. */
+export type HeatmapValueWriter = (date: string, value: number) => string;
 
 /** The days laid out, their legend, the summary of their values, and the table, built when shown. */
 export function useHeatmapModel(input: HeatmapModelInput) {
-  const { element, format, ...layout } = input;
+  const { element, format, writeValue, ...layout } = input;
   const { days, start, end, firstDayOfWeek, minValue, maxValue, levels, cellSize, width } = layout;
   const strings = useUiStrings();
   const { locale, direction } = useLocale();
@@ -135,7 +140,7 @@ export function useHeatmapModel(input: HeatmapModelInput) {
       .filter((cell) => cell.state !== 'absent')
       .map((cell) => [
         formats.day(cell.key),
-        cell.value === null ? strings.heatmapMissing : format.format(cell.value),
+        cell.value === null ? strings.heatmapMissing : writeValue(cell.key, cell.value),
       ]),
   });
   return { geometry, generated, table, formats, isEmpty: summary.count === 0 };
