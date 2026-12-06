@@ -128,7 +128,7 @@ test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.2 reports which conditions are complet
   const state = (field: string) => demo.locator(`[data-lab-condition="${field}"]`);
   await expect(state('title')).toHaveText(/: incomplete$/);
   await expect(state('published')).toHaveText(/not-empty null: complete$/);
-  await expect(state('pages')).toHaveText(/"max":null\}: incomplete$/);
+  await expect(state('pages')).toHaveText(/"min":null,"max":null\}: incomplete$/);
   await expect(state('genre')).toHaveText(/: complete$/);
   const before = await demo.locator('[data-lab-output="books"]').textContent();
 
@@ -137,7 +137,11 @@ test('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.2 reports which conditions are complet
   await dialog.getByRole('textbox', { name: 'To' }).fill('300');
   await dialog.getByRole('textbox', { name: 'To' }).press('Tab');
   await page.keyboard.press('Escape');
-  await expect(state('pages')).toHaveText(/"max":300\}: complete$/);
+  // One end is enough: the range keeps the books up to 300 pages and reads as that comparison.
+  await expect(state('pages')).toHaveText(/"min":null,"max":300\}: complete$/);
+  await expect(
+    demo.getByRole('button', { name: 'Pages is at most 300', exact: true }),
+  ).toBeVisible();
   await expect(demo.locator('[data-lab-output="books"]')).not.toHaveText(requireDefined(before));
   await lab.expectAccessible('[data-lab-demo="completeness"]');
 });

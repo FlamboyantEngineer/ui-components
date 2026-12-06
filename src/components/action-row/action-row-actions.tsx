@@ -189,6 +189,8 @@ function OverflowMenu({ keyed, size }: { keyed: readonly KeyedAction[]; size: Co
   );
 }
 
+const readPriority = (action: ActionRowAction) => action.priority ?? 0;
+
 /**
  * The actions slot: the buttons, optionally as one toolbar, optionally keeping only the
  * actions that fit and listing the others in a "more" menu at the end.
@@ -203,6 +205,7 @@ export function ActionRowActions({
   const { containerRef, visibleItems, hiddenItems } = useOverflowItems({
     items: isCollapsing ? actions : [],
     getKey: toActionKey,
+    getPriority: readPriority,
   });
   const focusRef = useOverflowFocus(focusSelectors);
   const toPress = useActionPending();

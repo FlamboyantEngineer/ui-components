@@ -107,7 +107,10 @@ function testNumber(condition: FilterCondition, scalar: Scalar): boolean {
   const value = toNumber(scalar);
   if (value === null) return false;
   const wanted = condition.value;
-  if (isNumberRange(wanted)) return value >= (wanted.min ?? 0) && value <= (wanted.max ?? 0);
+  if (isNumberRange(wanted)) {
+    const { min, max } = wanted;
+    return (typeof min !== 'number' || value >= min) && (typeof max !== 'number' || value <= max);
+  }
   if (typeof wanted !== 'number') return false;
   const bound = wanted;
   switch (condition.operator) {

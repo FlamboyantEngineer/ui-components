@@ -723,7 +723,7 @@ describe('ActionRow', () => {
       <>
         <button type="button">Before</button>
         <ActionRow
-          toolbar
+          role="toolbar"
           aria-label="Note actions"
           actions={[
             { id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: noop },
@@ -833,6 +833,39 @@ describe('ActionRow', () => {
     }
   });
 
+  it('UIC-ACTION-ROW-2.5 keeps the actions with a higher priority longest, in their order', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const width = this.classList.contains('ui-action-row__action') ? 30 : 0;
+      return new DOMRect(0, 0, width, 30);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('ui-action-row__actions') ? 70 : 0;
+    });
+    try {
+      const { container } = render(
+        <ActionRow
+          overflow="menu"
+          actions={[
+            { id: 'add', label: 'Add', icon: ActionPlusGlyph, onPress: noop },
+            { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: noop },
+            { id: 'edit', label: 'Edit', icon: ActionEditGlyph, priority: 1, onPress: noop },
+          ]}
+        />,
+      );
+      expect(buttons(container).map((button) => button.getAttribute('aria-label'))).toEqual([
+        'Add',
+        'Edit',
+      ]);
+      expect(screen.getByRole('button', { name: '1 more item' })).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it('UIC-ACTION-ROW-2.5 binds each overflow submenu to its own action, whatever ids the menus share', async () => {
     const user = userEvent.setup();
     let rowWidth = 0;
@@ -897,7 +930,7 @@ describe('ActionRow', () => {
 
       // The same actions, once the row is wide enough to show them, keep the same owners.
       rowWidth = 100;
-      rerender(<ActionRow overflow="visible" actions={actions} />);
+      rerender(<ActionRow overflow="none" actions={actions} />);
       await user.click(screen.getByRole('button', { name: 'Second' }));
       await user.click(await screen.findByRole('menuitem', { name: 'Open second' }));
       expect(onSecond.mock.calls).toEqual([['open'], ['open'], ['open']]);

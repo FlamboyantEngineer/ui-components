@@ -103,16 +103,16 @@ function PdfViewerCommands({ isReady, commands }: { isReady: boolean; commands: 
         {
           id: 'rotate-clockwise',
           label: strings.rotateClockwise,
-          onAction: () => commands.rotate(90),
+          onPress: () => commands.rotate(90),
         },
         {
           id: 'rotate-counterclockwise',
           label: strings.rotateCounterclockwise,
-          onAction: () => commands.rotate(-90),
+          onPress: () => commands.rotate(-90),
         },
         { type: 'separator', id: 'output' },
-        { id: 'print', label: strings.print, onAction: commands.print },
-        { id: 'download', label: strings.download, onAction: commands.download },
+        { id: 'print', label: strings.print, onPress: commands.print },
+        { id: 'download', label: strings.download, onPress: commands.download },
       ]}
     />
   );

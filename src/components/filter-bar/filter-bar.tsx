@@ -137,7 +137,6 @@ export type {
   FilterCondition,
   FilterField,
   FilterFieldType,
-  FilterNumberRange,
   FilterOption,
   FilterValue,
 } from './filter-model.js';

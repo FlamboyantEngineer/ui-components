@@ -130,6 +130,8 @@ test.describe('Action Row lab', () => {
     expect(kept).toBeLessThan(5);
     const more = narrow.getByRole('button', { name: `${5 - kept} more items` });
     await expect(more).toBeVisible();
+    // Edit has the higher priority, so it stays while actions before it leave.
+    await expect(narrow.getByRole('button', { name: 'Edit' })).toBeVisible();
     const box = await narrow.boundingBox();
     const moreBox = await more.boundingBox();
     expect((moreBox?.x ?? 0) + (moreBox?.width ?? 0)).toBeLessThanOrEqual(

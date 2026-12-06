@@ -10,14 +10,16 @@ import { SaveGlyph } from '../../src/core/glyphs.js';
 import { LabSection, StateMatrix } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
+/** The inputs press nothing themselves: chosen from the menu, a field has no action of its own. */
+const pressNothing = () => undefined;
 const manyTools = ['Bold', 'Italic', 'Underline', 'Strike', 'Highlight', 'Link', 'Quote', 'Code'];
 const menuWidths = { wide: 640, medium: 360, narrow: 200 } as const;
 
 function MenuTools({ width }: { width: keyof typeof menuWidths }) {
   const [last, setLast] = useState('none');
   const tools: ToolbarRowItem[] = [
-    ...manyTools.map((name) => ({ id: name, label: name, onAction: () => setLast(name) })),
-    { id: 'save', label: 'Save', icon: SaveGlyph, priority: 1, onAction: () => setLast('Save') },
+    ...manyTools.map((name) => ({ id: name, label: name, onPress: () => setLast(name) })),
+    { id: 'save', label: 'Save', icon: SaveGlyph, priority: 1, onPress: () => setLast('Save') },
   ];
   return (
     <div style={{ width: menuWidths[width] }} data-lab-menu={width}>
@@ -45,8 +47,8 @@ function SwitchingMode() {
   const [overflow, setOverflow] = useState<(typeof switchModes)[number]>('scroll');
   const next = switchModes[(switchModes.indexOf(overflow) + 1) % switchModes.length] ?? 'scroll';
   const tools = [
-    { id: 'find', label: 'Find' },
-    { id: 'replace', label: 'Replace' },
+    { id: 'find', label: 'Find', onPress: pressNothing },
+    { id: 'replace', label: 'Replace', onPress: pressNothing },
   ];
   return (
     <div style={{ width: 360 }} data-lab-demo="switching-mode">
@@ -75,7 +77,7 @@ function DisablableTool() {
     id: name,
     label: name,
     isDisabled: name === 'Link' && isLinkDisabled,
-    onAction: () => setLast(`${name} from the menu`),
+    onPress: () => setLast(`${name} from the menu`),
   }));
   return (
     <div data-lab-demo="disabled-tool">

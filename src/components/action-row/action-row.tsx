@@ -15,8 +15,11 @@ import { actionRowHooks as hooks } from './action-row-hooks.js';
 /** An element, by ref or by a function that returns it, that focus moves to. */
 export type ActionRowFocusTarget = FocusTarget;
 
-/** `visible` keeps every action in the row; `menu` collapses those that do not fit into a menu. */
-export type ActionRowOverflow = 'visible' | 'menu';
+/** `none` keeps every action in the row; `menu` collapses those that do not fit into a menu. */
+export type ActionRowOverflow = 'none' | 'menu';
+
+/** `toolbar` draws the actions as one toolbar; `none` leaves them separate buttons. */
+export type ActionRowRole = 'toolbar' | 'none';
 
 /** How lead content uses its space: truncated, or an intrinsic-width horizontal scroller. */
 export type ActionRowLeadOverflow = 'truncate' | 'scroll';
@@ -36,11 +39,11 @@ export interface ActionRowProps
   /** Size of every action button. Defaults to `md`. */
   size?: ControlSize | undefined;
   /**
-   * Draws the actions as one toolbar, named by `aria-label` or `aria-labelledby`: one tab
-   * stop, with the arrow keys moving between the actions.
+   * `toolbar` draws the actions as one toolbar, named by `aria-label` or `aria-labelledby`: one tab
+   * stop, with the arrow keys moving between the actions. Defaults to `none`.
    */
-  toolbar?: boolean | undefined;
-  /** What happens to actions that do not fit. Defaults to `visible`. */
+  role?: ActionRowRole | undefined;
+  /** What happens to actions that do not fit. Defaults to `none`. */
   overflow?: ActionRowOverflow | undefined;
   /** Where focus goes when the row unmounts while it holds focus. */
   finalFocus?: ActionRowFocusTarget | undefined;
@@ -74,8 +77,8 @@ function ActionRowBar({
   actions,
   lead,
   size = 'md',
-  toolbar = false,
-  overflow = 'visible',
+  role = 'none',
+  overflow = 'none',
   leadOverflow = 'truncate',
   finalFocus,
   'aria-label': ariaLabel,
@@ -87,6 +90,7 @@ function ActionRowBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const rootRef = useMergedRefs(ref, containerRef);
   useFocusReturn({ containerRef, finalFocus });
+  const isToolbar = role === 'toolbar';
   return (
     <div
       {...rest}
@@ -105,10 +109,10 @@ function ActionRowBar({
         <ActionRowActions
           actions={actions}
           size={size}
-          isToolbar={toolbar}
+          isToolbar={isToolbar}
           isCollapsing={overflow === 'menu'}
-          aria-label={toolbar ? ariaLabel : undefined}
-          aria-labelledby={toolbar ? ariaLabelledBy : undefined}
+          aria-label={isToolbar ? ariaLabel : undefined}
+          aria-labelledby={isToolbar ? ariaLabelledBy : undefined}
         />
       ) : null}
     </div>

@@ -237,6 +237,7 @@ export type {
   InteractionState,
   Key,
   NativeProps,
+  NumberBounds,
   Orientation,
   Placement,
   PresenceStatus,

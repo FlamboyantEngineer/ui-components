@@ -10,12 +10,7 @@ export type {
 export { useTableEditHistory } from './table-edit-history.js';
 export type { TableCsvSource } from './table-export.js';
 export { formatTableCsv } from './table-export.js';
-export type {
-  TableColumnFilter,
-  TableColumnFilterValue,
-  TableFilter,
-  TableNumberRange,
-} from './table-filters.js';
+export type { TableColumnFilter, TableColumnFilterValue, TableFilter } from './table-filters.js';
 export { filterTableRows } from './table-filters.js';
 export type { TableAggregate, TableGroup, TableGroupBy, TableGrouping } from './table-groups.js';
 export type { TableHandle, TableRevealOptions } from './table-reveal.js';

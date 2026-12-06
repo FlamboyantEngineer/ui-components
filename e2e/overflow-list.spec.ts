@@ -228,6 +228,18 @@ test('UIC-OVERFLOW-LIST-1.1 keeps a row scaled in the lab inside its cell', asyn
   );
 });
 
+test('UIC-OVERFLOW-LIST-1.5 keeps the item with the higher priority in an OverflowList', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('overflow-list');
+  const row = page.getByRole('group', { name: 'Fruit with a favourite' });
+  await expect(row.locator('[data-lab-position="5"]')).toHaveText('Fig');
+  await expect(row.getByText('Banana', { exact: true })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: /more/ })).toBeVisible();
+  await lab.expectAccessible();
+});
+
 test('UIC-OVERFLOW-LIST-1.5 UIC-OVERFLOW-LIST-1.6 keeps priorities and a minimum in a host row, with the indicator placed or nested', async ({
   page,
   lab,

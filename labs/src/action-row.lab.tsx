@@ -128,7 +128,7 @@ function CollapsingRow({ width }: { width: keyof typeof rowWidths }) {
   return (
     <div style={{ width: rowWidths[width] }} data-lab-row={width}>
       <ActionRow
-        toolbar
+        role="toolbar"
         overflow="menu"
         aria-label={`File actions, ${width}`}
         lead={<span>Report.pdf</span>}
@@ -141,7 +141,14 @@ function CollapsingRow({ width }: { width: keyof typeof rowWidths }) {
           },
           { id: 'add', icon: ActionPlusGlyph, label: 'Add note', onPress: press('add') },
           { id: 'refresh', label: 'Refresh', icon: ActionRefreshGlyph, onPress: press('refresh') },
-          { id: 'edit', label: 'Edit', icon: ActionEditGlyph, onPress: press('edit') },
+          // Edit outranks the others, so it is the last to leave a narrow row.
+          {
+            id: 'edit',
+            label: 'Edit',
+            icon: ActionEditGlyph,
+            priority: 1,
+            onPress: press('edit'),
+          },
           { id: 'delete', label: 'Delete', icon: ActionDeleteGlyph, onPress: press('delete') },
         ]}
       />
@@ -216,7 +223,7 @@ function ChangingActions() {
   return (
     <div style={caseFrame} data-lab-case="changing">
       <ActionRow
-        toolbar
+        role="toolbar"
         aria-label="Changing actions"
         actions={hasArchive ? [archive, share] : [share]}
       />
@@ -252,7 +259,7 @@ function LoadedEntries() {
   };
   return (
     <div style={caseFrame} data-lab-case="loaded">
-      <ActionRow toolbar aria-label="Loaded entries" actions={[more]} />
+      <ActionRow role="toolbar" aria-label="Loaded entries" actions={[more]} />
       <button type="button" onClick={() => setItems([])}>
         Clear entries
       </button>
@@ -313,7 +320,7 @@ function SelectionBar() {
       ))}
       {selected.length > 0 ? (
         <ActionRow
-          toolbar
+          role="toolbar"
           onKeyDown={(event) => {
             if (event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing)
               setSelected([]);

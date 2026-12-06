@@ -78,6 +78,12 @@ export type Selection = 'all' | Set<Key>;
 
 export type SelectionMode = 'none' | 'single' | 'multiple';
 
+/** A range of numbers, as a filter keeps it; either bound may be open (`null` or left out). */
+export interface NumberBounds {
+  min?: number | null | undefined;
+  max?: number | null | undefined;
+}
+
 /** What starts an item's pointer drag in a reorderable collection: anywhere on it, or its handle. */
 export type DragTrigger = 'item' | 'handle';
 

@@ -23,8 +23,11 @@ export interface ToolbarRowItem {
   icon?: IconSource;
   /** Disables the tool's menu entry. */
   isDisabled?: boolean | undefined;
-  /** Runs when the tool is chosen from the overflow menu. */
-  onAction?: (() => void) | undefined;
+  /**
+   * Runs when the tool is chosen from the overflow menu, so a collapsed tool does what its
+   * `renderItem` button does.
+   */
+  onPress: () => void;
   /** Tools with a higher priority stay in the row longer. Defaults to 0. */
   priority?: number | undefined;
 }
@@ -50,7 +53,7 @@ function OverflowMenu<T extends ToolbarRowItem>({
         placement="bottom end"
         label={strings.moreItems(hidden.length)}
         items={hidden.map(({ id, label, icon, isDisabled }) => ({ id, label, icon, isDisabled }))}
-        onAction={(key) => hidden.find((item) => item.id === key)?.onAction?.()}
+        onAction={(key) => hidden.find((item) => item.id === key)?.onPress()}
       />
     </div>
   );

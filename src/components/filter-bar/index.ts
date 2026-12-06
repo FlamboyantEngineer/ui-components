@@ -4,7 +4,6 @@ export type {
   FilterField,
   FilterFieldType,
   FilterMatchOptions,
-  FilterNumberRange,
   FilterOperator,
   FilterOption,
   FilterRecordValue,

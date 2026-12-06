@@ -75,7 +75,7 @@ export function SelectionComposition() {
       </Button>
       {count ? (
         <ActionRow
-          toolbar
+          role="toolbar"
           aria-label="Selected item actions"
           finalFocus={targetRef}
           onKeyDown={(event) => {
