@@ -13,9 +13,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import type { CollectionMove } from '../../core/props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
-import { applyTableMove, type TableMove } from './table-rows.js';
+import { applyTableMove } from './table-rows.js';
 import { type TableReorderOptions, useTableReorder } from './use-table-reorder.js';
 
 interface Task {
@@ -35,7 +36,7 @@ function Tasks({
   onMove,
   reorder,
 }: {
-  onMove: (move: TableMove) => void;
+  onMove: (move: CollectionMove) => void;
   reorder?: Partial<TableReorderOptions<Task>>;
 }) {
   const [rows, setRows] = useState(tasks);

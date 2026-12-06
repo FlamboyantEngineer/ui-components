@@ -300,7 +300,7 @@ describe('TabsList', () => {
           scrollButtons
           onRemove={() => {}}
           onRename={() => {}}
-          onReorder={() => {}}
+          reorder={{ onMove: () => {} }}
           getMenuItems={(_key, standard) => standard}
         >
           {fruit.map((name) => (

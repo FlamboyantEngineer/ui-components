@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTreeMove,
   resolveTreeDrop,
-  resolveTreeDropMany,
   resolveTreeKeyboardMove,
   resolveTreeMove,
+  type TreeMove,
   type TreeMoveRules,
 } from './tree-reorder.js';
 import { getVisibleTreeRows } from './tree-visible-rows.js';
@@ -107,13 +107,17 @@ describe('getVisibleTreeRows', () => {
 describe('resolveTreeMove', () => {
   it('UIC-TREE-REORDER-2.2 moves a row beside its movable siblings', () => {
     const rows = pantryRows();
-    expect(resolveTreeMove(rows, { key: 'apple', targetKey: 'kiwi', position: 'after' })).toEqual({
-      key: 'apple',
+    expect(
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'kiwi', position: 'after' }),
+    ).toEqual({
+      keys: ['apple'],
       targetKey: 'kiwi',
       position: 'after',
     });
-    expect(resolveTreeMove(rows, { key: 'kiwi', targetKey: 'apple', position: 'before' })).toEqual({
-      key: 'kiwi',
+    expect(
+      resolveTreeMove(rows, { keys: ['kiwi'], targetKey: 'apple', position: 'before' }),
+    ).toEqual({
+      keys: ['kiwi'],
       targetKey: 'apple',
       position: 'before',
     });
@@ -122,38 +126,40 @@ describe('resolveTreeMove', () => {
   it('UIC-TREE-REORDER-2.2 refuses fixed rows, the row itself and the slot it already holds', () => {
     const rows = pantryRows();
     expect(
-      resolveTreeMove(rows, { key: 'plum', targetKey: 'apple', position: 'before' }),
+      resolveTreeMove(rows, { keys: ['plum'], targetKey: 'apple', position: 'before' }),
     ).toBeNull();
     // A fixed row stays put but takes rows beside it.
-    expect(resolveTreeMove(rows, { key: 'apple', targetKey: 'plum', position: 'after' })).toEqual({
-      key: 'apple',
+    expect(
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'plum', position: 'after' }),
+    ).toEqual({
+      keys: ['apple'],
       targetKey: 'plum',
       position: 'after',
     });
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'apple', position: 'after' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'apple', position: 'after' }),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'pear', position: 'before' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'pear', position: 'before' }),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'pear', targetKey: 'apple', position: 'after' }),
+      resolveTreeMove(rows, { keys: ['pear'], targetKey: 'apple', position: 'after' }),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'missing', position: 'after' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'missing', position: 'after' }),
     ).toBeNull();
   });
 
   it('UIC-TREE-REORDER-2.2 keeps rows among their siblings unless the owner consents to a new parent', () => {
     const rows = pantryRows();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'currant', position: 'before' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'currant', position: 'before' }),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'garden', position: 'after' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'garden', position: 'after' }),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'kiwi', position: 'inside' }),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'kiwi', position: 'inside' }),
     ).toBeNull();
     const parents: Array<string | null> = [];
     const rules: TreeMoveRules<Shelf> = {
@@ -163,13 +169,13 @@ describe('resolveTreeMove', () => {
       },
     };
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'currant', position: 'before' }, rules),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'currant', position: 'before' }, rules),
     ).not.toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'garden', position: 'after' }, rules),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'garden', position: 'after' }, rules),
     ).not.toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'apple', targetKey: 'kiwi', position: 'inside' }, rules),
+      resolveTreeMove(rows, { keys: ['apple'], targetKey: 'kiwi', position: 'inside' }, rules),
     ).toBeNull();
     expect(parents).toEqual(['berries', null, 'kiwi']);
   });
@@ -178,53 +184,64 @@ describe('resolveTreeMove', () => {
     const permissive: TreeMoveRules<Shelf> = { canMoveInto: () => true };
     const rows = cellarRows();
     expect(
-      resolveTreeMove(rows, { key: 'jar', targetKey: 'box-a', position: 'inside' }, permissive),
+      resolveTreeMove(rows, { keys: ['jar'], targetKey: 'box-a', position: 'inside' }, permissive),
     ).toBeNull();
     expect(
       resolveTreeMove(
         rows,
-        { key: 'box-a', targetKey: 'box-inner', position: 'inside' },
+        { keys: ['box-a'], targetKey: 'box-inner', position: 'inside' },
         permissive,
       ),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'box-a', targetKey: 'jar', position: 'after' }, permissive),
+      resolveTreeMove(rows, { keys: ['box-a'], targetKey: 'jar', position: 'after' }, permissive),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'box-a', targetKey: 'box-b', position: 'inside' }, permissive),
+      resolveTreeMove(
+        rows,
+        { keys: ['box-a'], targetKey: 'box-b', position: 'inside' },
+        permissive,
+      ),
     ).not.toBeNull();
   });
 
   it('UIC-TREE-REORDER-2.2 applies the owner placement rules between parents', () => {
     const rows = cellarRows();
     expect(
-      resolveTreeMove(rows, { key: 'bottle', targetKey: 'box-b', position: 'inside' }, cellarRules)
-        ?.position,
+      resolveTreeMove(
+        rows,
+        { keys: ['bottle'], targetKey: 'box-b', position: 'inside' },
+        cellarRules,
+      )?.position,
     ).toBe('inside');
     expect(
-      resolveTreeMove(rows, { key: 'bottle', targetKey: 'jar', position: 'before' }, cellarRules)
+      resolveTreeMove(rows, { keys: ['bottle'], targetKey: 'jar', position: 'before' }, cellarRules)
         ?.position,
     ).toBe('before');
     expect(
-      resolveTreeMove(rows, { key: 'box-b', targetKey: 'box-a', position: 'inside' }, cellarRules),
-    ).toBeNull();
-    expect(
-      resolveTreeMove(rows, { key: 'box-b', targetKey: 'jar', position: 'before' }, cellarRules),
-    ).toBeNull();
-    expect(
-      resolveTreeMove(rows, { key: 'jar', targetKey: 'box-a', position: 'before' }, cellarRules),
-    ).toBeNull();
-    expect(
       resolveTreeMove(
         rows,
-        { key: 'bottle', targetKey: 'box-fixed', position: 'inside' },
+        { keys: ['box-b'], targetKey: 'box-a', position: 'inside' },
         cellarRules,
       ),
-    ).toEqual({ key: 'bottle', targetKey: 'box-fixed', position: 'inside' });
+    ).toBeNull();
+    expect(
+      resolveTreeMove(rows, { keys: ['box-b'], targetKey: 'jar', position: 'before' }, cellarRules),
+    ).toBeNull();
+    expect(
+      resolveTreeMove(rows, { keys: ['jar'], targetKey: 'box-a', position: 'before' }, cellarRules),
+    ).toBeNull();
     expect(
       resolveTreeMove(
         rows,
-        { key: 'bottle', targetKey: 'cellar', position: 'inside' },
+        { keys: ['bottle'], targetKey: 'box-fixed', position: 'inside' },
+        cellarRules,
+      ),
+    ).toEqual({ keys: ['bottle'], targetKey: 'box-fixed', position: 'inside' });
+    expect(
+      resolveTreeMove(
+        rows,
+        { keys: ['bottle'], targetKey: 'cellar', position: 'inside' },
         cellarRules,
       ),
     ).toBeNull();
@@ -235,21 +252,36 @@ describe('resolveTreeDrop', () => {
   it('UIC-TREE-REORDER-2.3 lands nothing just after a row whose children are listed', () => {
     const rows = cellarRows();
     expect(
-      resolveTreeDrop(rows, { key: 'bottle', targetKey: 'box-a', position: 'after' }, cellarRules),
+      resolveTreeDrop(
+        rows,
+        { keys: ['bottle'], targetKey: 'box-a', position: 'after' },
+        cellarRules,
+      ),
     ).toBeNull();
     expect(
-      resolveTreeMove(rows, { key: 'bottle', targetKey: 'box-a', position: 'after' }, cellarRules),
+      resolveTreeMove(
+        rows,
+        { keys: ['bottle'], targetKey: 'box-a', position: 'after' },
+        cellarRules,
+      ),
     ).not.toBeNull();
     expect(
-      resolveTreeDrop(rows, { key: 'flask', targetKey: 'box-c', position: 'after' }, cellarRules),
+      resolveTreeDrop(
+        rows,
+        { keys: ['flask'], targetKey: 'box-c', position: 'after' },
+        cellarRules,
+      ),
     ).toEqual({
-      key: 'flask',
+      keys: ['flask'],
       targetKey: 'box-c',
       position: 'after',
     });
     expect(
-      resolveTreeDrop(rows, { key: 'bottle', targetKey: 'box-c', position: 'inside' }, cellarRules)
-        ?.position,
+      resolveTreeDrop(
+        rows,
+        { keys: ['bottle'], targetKey: 'box-c', position: 'inside' },
+        cellarRules,
+      )?.position,
     ).toBe('inside');
   });
 });
@@ -274,8 +306,8 @@ describe('drop checks over many targets', () => {
     const { rows, reads } = countReads(getVisibleTreeRows(flat, { expandedKeys: [] }));
     let allowed = 0;
     for (let targetKey = 0; targetKey < count; targetKey += 1) {
-      if (resolveTreeDrop(rows, { key: 0, targetKey, position: 'before' })) allowed += 1;
-      if (resolveTreeDropMany(rows, { keys: [0, 1], targetKey, position: 'after' })) allowed += 1;
+      if (resolveTreeDrop(rows, { keys: [0], targetKey, position: 'before' })) allowed += 1;
+      if (resolveTreeDrop(rows, { keys: [0, 1], targetKey, position: 'after' })) allowed += 1;
     }
     // Every target but the dragged rows themselves and, for one row, the slot it already holds.
     expect(allowed).toBe(2 * count - 4);
@@ -284,7 +316,7 @@ describe('drop checks over many targets', () => {
 
   it('UIC-TREE-REORDER-2.3 checks against the rows of the latest snapshot', () => {
     const before = cellarRows();
-    const move = { key: 'bottle', targetKey: 'box-b', position: 'before' } as const;
+    const move: TreeMove = { keys: ['bottle'], targetKey: 'box-b', position: 'before' };
     expect(resolveTreeDrop(before, move, cellarRules)).toEqual(move);
     const after = getVisibleTreeRows(CELLAR, {
       expandedKeys: ['cellar'],
@@ -295,19 +327,16 @@ describe('drop checks over many targets', () => {
   });
 });
 
-describe('resolveTreeDropMany', () => {
+describe('resolveTreeDrop of several rows', () => {
   it('UIC-TREE-REORDER-2.6 lands the rows together in order, the first where the drop says', () => {
     const rows = pantryRows();
-    const moves = resolveTreeDropMany(rows, {
+    const move = resolveTreeDrop(rows, {
       keys: ['kiwi', 'apple'],
       targetKey: 'berries',
       position: 'before',
     });
-    expect(moves).toEqual([
-      { key: 'apple', targetKey: 'berries', position: 'before' },
-      { key: 'kiwi', targetKey: 'apple', position: 'after' },
-    ]);
-    const applied = (moves ?? []).reduce<readonly Shelf[]>(applyTreeMove, PANTRY);
+    expect(move).toEqual({ keys: ['apple', 'kiwi'], targetKey: 'berries', position: 'before' });
+    const applied = move ? applyTreeMove(PANTRY, move) : PANTRY;
     expect(applied[0]?.children?.map((item) => item.id)).toEqual([
       'pear',
       'plum',
@@ -318,31 +347,31 @@ describe('resolveTreeDropMany', () => {
     ]);
     // Rows inside another dragged row move with it.
     expect(
-      resolveTreeDropMany(rows, {
+      resolveTreeDrop(rows, {
         keys: ['berries', 'currant'],
         targetKey: 'apple',
         position: 'before',
       }),
-    ).toEqual([{ key: 'berries', targetKey: 'apple', position: 'before' }]);
+    ).toEqual({ keys: ['berries'], targetKey: 'apple', position: 'before' });
   });
 
   it('UIC-TREE-REORDER-2.6 refuses the whole drop when one row cannot go there', () => {
     const rows = pantryRows();
     expect(
-      resolveTreeDropMany(rows, { keys: ['apple', 'plum'], targetKey: 'kiwi', position: 'after' }),
+      resolveTreeDrop(rows, { keys: ['apple', 'plum'], targetKey: 'kiwi', position: 'after' }),
     ).toBeNull();
     expect(
-      resolveTreeDropMany(rows, { keys: ['apple', 'pear'], targetKey: 'apple', position: 'after' }),
+      resolveTreeDrop(rows, { keys: ['apple', 'pear'], targetKey: 'apple', position: 'after' }),
     ).toBeNull();
     expect(
-      resolveTreeDropMany(rows, {
+      resolveTreeDrop(rows, {
         keys: ['apple', 'pear'],
         targetKey: 'currant',
         position: 'before',
       }),
     ).toBeNull();
     expect(
-      resolveTreeDropMany(rows, {
+      resolveTreeDrop(rows, {
         keys: ['apple', 'pear'],
         targetKey: 'berries',
         position: 'after',
@@ -350,27 +379,22 @@ describe('resolveTreeDropMany', () => {
     ).toBeNull();
     // Rows already together at that spot change nothing.
     expect(
-      resolveTreeDropMany(rows, { keys: ['apple', 'pear'], targetKey: 'plum', position: 'before' }),
+      resolveTreeDrop(rows, { keys: ['apple', 'pear'], targetKey: 'plum', position: 'before' }),
     ).toBeNull();
-    expect(
-      resolveTreeDropMany(rows, { keys: [], targetKey: 'kiwi', position: 'after' }),
-    ).toBeNull();
+    expect(resolveTreeDrop(rows, { keys: [], targetKey: 'kiwi', position: 'after' })).toBeNull();
   });
 
   it('UIC-TREE-REORDER-2.6 moves rows to another parent when the owner lets each one go', () => {
     const rows = cellarRows();
     expect(
-      resolveTreeDropMany(
+      resolveTreeDrop(
         rows,
         { keys: ['bottle', 'flask'], targetKey: 'box-b', position: 'inside' },
         cellarRules,
       ),
-    ).toEqual([
-      { key: 'bottle', targetKey: 'box-b', position: 'inside' },
-      { key: 'flask', targetKey: 'bottle', position: 'after' },
-    ]);
+    ).toEqual({ keys: ['bottle', 'flask'], targetKey: 'box-b', position: 'inside' });
     expect(
-      resolveTreeDropMany(
+      resolveTreeDrop(
         rows,
         { keys: ['bottle', 'box-c'], targetKey: 'box-b', position: 'inside' },
         cellarRules,
@@ -383,17 +407,17 @@ describe('resolveTreeKeyboardMove', () => {
   it('UIC-TREE-REORDER-2.4 passes the neighbouring movable sibling and does nothing at either end', () => {
     const rows = pantryRows();
     expect(resolveTreeKeyboardMove(rows, { key: 'apple', direction: 'down' })).toEqual({
-      key: 'apple',
+      keys: ['apple'],
       targetKey: 'pear',
       position: 'after',
     });
     expect(resolveTreeKeyboardMove(rows, { key: 'pear', direction: 'down' })).toEqual({
-      key: 'pear',
+      keys: ['pear'],
       targetKey: 'kiwi',
       position: 'after',
     });
     expect(resolveTreeKeyboardMove(rows, { key: 'kiwi', direction: 'up' })).toEqual({
-      key: 'kiwi',
+      keys: ['kiwi'],
       targetKey: 'pear',
       position: 'before',
     });
@@ -411,14 +435,14 @@ describe('resolveTreeKeyboardMove', () => {
   it('UIC-TREE-REORDER-2.4 moves into the sibling above and out of the parent with consent', () => {
     const rows = cellarRows();
     expect(resolveTreeKeyboardMove(rows, { key: 'bottle', direction: 'in' }, cellarRules)).toEqual({
-      key: 'bottle',
+      keys: ['bottle'],
       targetKey: 'box-c',
       position: 'inside',
     });
     expect(
       resolveTreeKeyboardMove(rows, { key: 'box-inner', direction: 'out' }, cellarRules),
     ).toEqual({
-      key: 'box-inner',
+      keys: ['box-inner'],
       targetKey: 'box-a',
       position: 'after',
     });
@@ -441,24 +465,24 @@ describe('applyTreeMove', () => {
     const ids = (items: readonly Shelf[]): unknown =>
       items.map((item) => (item.children ? { [item.id]: ids(item.children) } : item.id));
     expect(
-      ids(applyTreeMove(PANTRY, { key: 'apple', targetKey: 'kiwi', position: 'after' })),
+      ids(applyTreeMove(PANTRY, { keys: ['apple'], targetKey: 'kiwi', position: 'after' })),
     ).toEqual([
       { pantry: ['pear', 'plum', 'fig', 'kiwi', 'apple', { berries: ['currant'] }] },
       'garden',
     ]);
     expect(
-      ids(applyTreeMove(PANTRY, { key: 'garden', targetKey: 'pear', position: 'before' })),
+      ids(applyTreeMove(PANTRY, { keys: ['garden'], targetKey: 'pear', position: 'before' })),
     ).toEqual([
       { pantry: ['apple', 'garden', 'pear', 'plum', 'fig', 'kiwi', { berries: ['currant'] }] },
     ]);
     expect(
-      ids(applyTreeMove(PANTRY, { key: 'apple', targetKey: 'garden', position: 'inside' })),
+      ids(applyTreeMove(PANTRY, { keys: ['apple'], targetKey: 'garden', position: 'inside' })),
     ).toEqual([
       { pantry: ['pear', 'plum', 'fig', 'kiwi', { berries: ['currant'] }] },
       { garden: ['apple'] },
     ]);
     expect(
-      ids(applyTreeMove(PANTRY, { key: 'kiwi', targetKey: 'berries', position: 'inside' })),
+      ids(applyTreeMove(PANTRY, { keys: ['kiwi'], targetKey: 'berries', position: 'inside' })),
     ).toEqual([
       { pantry: ['apple', 'pear', 'plum', 'fig', { berries: ['currant', 'kiwi'] }] },
       'garden',
@@ -467,22 +491,22 @@ describe('applyTreeMove', () => {
 
   it('UIC-TREE-REORDER-2.5 keeps the input and untouched subtrees, and ignores impossible moves', () => {
     const frozen = structuredClone(PANTRY);
-    const next = applyTreeMove(PANTRY, { key: 'apple', targetKey: 'pear', position: 'after' });
+    const next = applyTreeMove(PANTRY, { keys: ['apple'], targetKey: 'pear', position: 'after' });
     expect(PANTRY).toEqual(frozen);
     expect(next).not.toBe(PANTRY);
     const berries = PANTRY[0]?.children?.[5];
     expect(next[0]?.children?.find((item) => item.id === 'berries')).toBe(berries);
     expect(next[1]).toBe(PANTRY[1]);
-    expect(applyTreeMove(PANTRY, { key: 'missing', targetKey: 'pear', position: 'after' })).toBe(
+    expect(applyTreeMove(PANTRY, { keys: ['missing'], targetKey: 'pear', position: 'after' })).toBe(
       PANTRY,
     );
-    expect(applyTreeMove(PANTRY, { key: 'apple', targetKey: 'missing', position: 'after' })).toBe(
-      PANTRY,
-    );
-    expect(applyTreeMove(PANTRY, { key: 'pantry', targetKey: 'currant', position: 'after' })).toBe(
-      PANTRY,
-    );
-    expect(applyTreeMove(PANTRY, { key: 'apple', targetKey: 'apple', position: 'inside' })).toBe(
+    expect(
+      applyTreeMove(PANTRY, { keys: ['apple'], targetKey: 'missing', position: 'after' }),
+    ).toBe(PANTRY);
+    expect(
+      applyTreeMove(PANTRY, { keys: ['pantry'], targetKey: 'currant', position: 'after' }),
+    ).toBe(PANTRY);
+    expect(applyTreeMove(PANTRY, { keys: ['apple'], targetKey: 'apple', position: 'inside' })).toBe(
       PANTRY,
     );
   });
@@ -520,17 +544,17 @@ describe('deep trees', () => {
   it('UIC-TREE-REORDER-2.5 moves, ignores and refuses moves in a very deep tree', () => {
     const root = chain();
     const items: readonly Node[] = [root, { id: 'target' }];
-    const moved = applyTreeMove(items, { key: depth, targetKey: 'target', position: 'after' });
+    const moved = applyTreeMove(items, { keys: [depth], targetKey: 'target', position: 'after' });
     expect(moved.map((item) => item.id)).toEqual([0, 'target', depth]);
     expect(moved[1]).toBe(items[1]);
     let leaf = moved[0];
     while (leaf?.children?.length) leaf = leaf.children[0];
     expect(leaf?.id).toBe(depth - 1);
     expect(root.children?.length).toBe(1);
-    expect(applyTreeMove(items, { key: 'missing', targetKey: 'target', position: 'after' })).toBe(
-      items,
-    );
-    expect(applyTreeMove(items, { key: 1, targetKey: depth, position: 'inside' })).toBe(items);
+    expect(
+      applyTreeMove(items, { keys: ['missing'], targetKey: 'target', position: 'after' }),
+    ).toBe(items);
+    expect(applyTreeMove(items, { keys: [1], targetKey: depth, position: 'inside' })).toBe(items);
   });
 });
 
@@ -550,13 +574,13 @@ describe('fixed rows as drop targets', () => {
 
   it('UIC-TREE-REORDER-2.2 lands a row inside and beside a row that cannot move', () => {
     expect(
-      resolveTreeMove(rows(), { key: 'draft', targetKey: 'system', position: 'inside' }, rules),
-    ).toEqual({ key: 'draft', targetKey: 'system', position: 'inside' });
+      resolveTreeMove(rows(), { keys: ['draft'], targetKey: 'system', position: 'inside' }, rules),
+    ).toEqual({ keys: ['draft'], targetKey: 'system', position: 'inside' });
     expect(
-      resolveTreeMove(rows(), { key: 'draft', targetKey: 'system', position: 'before' }),
-    ).toEqual({ key: 'draft', targetKey: 'system', position: 'before' });
+      resolveTreeMove(rows(), { keys: ['draft'], targetKey: 'system', position: 'before' }),
+    ).toEqual({ keys: ['draft'], targetKey: 'system', position: 'before' });
     expect(
-      resolveTreeDropMany(
+      resolveTreeDrop(
         rows(),
         { keys: ['notes', 'draft'], targetKey: 'system', position: 'inside' },
         rules,
@@ -566,17 +590,17 @@ describe('fixed rows as drop targets', () => {
 
   it('UIC-TREE-REORDER-2.2 never drags a row that cannot move', () => {
     expect(
-      resolveTreeMove(rows(), { key: 'system', targetKey: 'draft', position: 'after' }),
+      resolveTreeMove(rows(), { keys: ['system'], targetKey: 'draft', position: 'after' }),
     ).toBeNull();
   });
 
   it('UIC-TREE-REORDER-2.2 takes nothing inside a disabled row, beside it still', () => {
     const disabled = rows((item) => item.id === 'notes');
     expect(
-      resolveTreeMove(disabled, { key: 'draft', targetKey: 'notes', position: 'inside' }, rules),
+      resolveTreeMove(disabled, { keys: ['draft'], targetKey: 'notes', position: 'inside' }, rules),
     ).toBeNull();
     expect(
-      resolveTreeMove(disabled, { key: 'draft', targetKey: 'notes', position: 'before' }),
-    ).toEqual({ key: 'draft', targetKey: 'notes', position: 'before' });
+      resolveTreeMove(disabled, { keys: ['draft'], targetKey: 'notes', position: 'before' }),
+    ).toEqual({ keys: ['draft'], targetKey: 'notes', position: 'before' });
   });
 });

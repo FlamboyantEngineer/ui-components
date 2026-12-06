@@ -2,9 +2,10 @@ import { act, render, renderHook, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { CollectionMove } from '../../core/props.js';
 import { toCollectionKey } from '../../utils/to-collection-key.js';
 import { Table } from './table.js';
-import { applyTableMove, type TableMove } from './table-rows.js';
+import { applyTableMove } from './table-rows.js';
 import { useTableReorder } from './use-table-reorder.js';
 
 const entries = [
@@ -14,7 +15,7 @@ const entries = [
   { id: 'mint', name: 'Mint', kind: 'Herb', isFixed: false },
 ];
 
-function GroupedEntries({ onMove }: { onMove: (move: TableMove) => void }) {
+function GroupedEntries({ onMove }: { onMove: (move: CollectionMove) => void }) {
   const [rows, setRows] = useState(entries);
   return (
     <Table

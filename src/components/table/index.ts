@@ -26,7 +26,6 @@ export type {
   TableColumn,
   TableColumnAlign,
   TableColumnPin,
-  TableMove,
   TableRow,
   TableValueColumn,
 } from './table-rows.js';
@@ -36,6 +35,6 @@ export { sortTableRows } from './table-sort.js';
 export type { TableChildRows, TableRowPin } from './table-tree.js';
 export type { TableCellEdit } from './use-cell-editing.js';
 export type { TableGroupingProps } from './use-table-expansion.js';
-export type { TableDragTrigger, TableReorderOptions } from './use-table-reorder.js';
+export type { TableReorderOptions } from './use-table-reorder.js';
 export type { TablePagination, TablePinnedRows } from './use-table-rows.js';
 export type { TableSortOptions } from './use-table-sort.js';

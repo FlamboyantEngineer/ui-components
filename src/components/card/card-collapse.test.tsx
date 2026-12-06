@@ -178,7 +178,7 @@ describe('Card collapse in collections', () => {
           items={items}
           getColumn={(item) => item.column}
           getTextValue={(item) => item.title}
-          onMove={onMove}
+          reorder={{ onMove }}
           renderCard={(item) => (
             <Card title={item.title} isCollapsible defaultExpanded={false}>
               Two pots

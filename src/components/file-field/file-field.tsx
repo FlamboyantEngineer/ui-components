@@ -182,7 +182,7 @@ export function FileField(all: FileFieldProps) {
     state.commit();
   };
   const move = (step: FileUploadMove) => {
-    if (held.has(step.id) && held.has(step.targetId)) apply(moveFileUploadItem(value, step));
+    if (held.has(step.key) && held.has(step.targetKey)) apply(moveFileUploadItem(value, step));
   };
   const remove = (id: Key) =>
     held.has(id) ? apply(value.filter((item) => item.id !== id)) : onUploadRemove?.(id);
@@ -204,7 +204,7 @@ export function FileField(all: FileFieldProps) {
             files={files}
             onSelect={onSelect}
             onRemove={remove}
-            onMove={allowsReordering ? move : undefined}
+            reorder={allowsReordering ? { onMove: move } : undefined}
             {...toUploadControlProps(control)}
             commandRef={control.ref}
             renderFileActions={withHeld((item) => renderFileFieldActions(item, renderFileActions))}

@@ -79,11 +79,11 @@ describe('An open tab menu as the list changes', { timeout: 15_000 }, () => {
 
   it('UIC-TABS-3.9 moves the tab from the current order', async () => {
     const onReorder = vi.fn();
-    const rerender = openMenu({ onReorder }, 'Banana');
+    const rerender = openMenu({ reorder: { onMove: onReorder } }, 'Banana');
     expect(screen.getByRole('menuitem', { name: 'Move left' })).not.toHaveAttribute(
       'aria-disabled',
     );
-    rerender({ onReorder, ids: ['banana', 'apple', 'cherry'] });
+    rerender({ reorder: { onMove: onReorder }, ids: ['banana', 'apple', 'cherry'] });
     expect(screen.getByRole('menuitem', { name: 'Move left' })).toHaveAttribute(
       'aria-disabled',
       'true',

@@ -42,9 +42,11 @@ function Reorderable(
         onRemove={(id: Key) => setFiles((current) => current.filter((file) => file.id !== id))}
         {...rest}
         files={files}
-        onMove={(move) => {
-          onMoved?.(move);
-          setFiles((current) => moveFileUploadItem(current, move));
+        reorder={{
+          onMove: (move) => {
+            onMoved?.(move);
+            setFiles((current) => moveFileUploadItem(current, move));
+          },
         }}
       />
     </form>
@@ -72,7 +74,7 @@ describe('FileUpload reordering', () => {
     expect(names()).toEqual(['One.txt', 'Three.txt']);
     handle.focus();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    expect(moves).toEqual([{ id: 1, targetId: 'three', position: 'after' }]);
+    expect(moves).toEqual([{ key: 1, targetKey: 'three', position: 'after' }]);
     expect(names()).toEqual(['Three.txt', 'One.txt']);
     expect(handle).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent('One.txt moved to position 2 of 2');
@@ -142,19 +144,17 @@ describe('FileUpload reordering', () => {
   it('UIC-FILE-UPLOAD-3.10 applies a move to a list, leaving it unchanged for unknown files', () => {
     const files = list();
     expect(
-      ids(moveFileUploadItem(files, { id: 'three', targetId: 1, position: 'before' })),
+      ids(moveFileUploadItem(files, { key: 'three', targetKey: 1, position: 'before' })),
     ).toEqual(['three', 1, '1']);
-    expect(ids(moveFileUploadItem(files, { id: 1, targetId: '1', position: 'after' }))).toEqual([
+    expect(ids(moveFileUploadItem(files, { key: 1, targetKey: '1', position: 'after' }))).toEqual([
       '1',
       1,
       'three',
     ]);
-    expect(ids(moveFileUploadItem(files, { id: 'gone', targetId: 1, position: 'after' }))).toEqual([
-      1,
-      '1',
-      'three',
-    ]);
-    expect(ids(moveFileUploadItem(files, { id: 1, targetId: 1, position: 'after' }))).toEqual([
+    expect(
+      ids(moveFileUploadItem(files, { key: 'gone', targetKey: 1, position: 'after' })),
+    ).toEqual([1, '1', 'three']);
+    expect(ids(moveFileUploadItem(files, { key: 1, targetKey: 1, position: 'after' }))).toEqual([
       1,
       '1',
       'three',

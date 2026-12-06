@@ -26,7 +26,7 @@ function NoteBoard({ items = notes, virtualized }: { items?: Note[]; virtualized
       renderCard={(note) => (
         <input aria-label={`${note.title} draft`} defaultValue={`Draft ${note.title}`} />
       )}
-      onMove={() => {}}
+      reorder={{ onMove: () => {} }}
       virtualized={virtualized}
     />
   );

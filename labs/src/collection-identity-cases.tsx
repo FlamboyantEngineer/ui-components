@@ -143,11 +143,12 @@ export function TypedBoard() {
         getColumn={(item) => item.column}
         getTextValue={(item) => item.title}
         renderCard={(item) => item.title}
-        onMove={(move) =>
-          setItems((current) =>
-            applyBoardMove(current, move, (item, cell) => ({ ...item, column: cell.column })),
-          )
-        }
+        reorder={{
+          onMove: (move) =>
+            setItems((current) =>
+              applyBoardMove(current, move, (item, cell) => ({ ...item, column: cell.column })),
+            ),
+        }}
         onColumnMove={(move) => setColumns((current) => applyColumnMove(current, move))}
       />
     </div>

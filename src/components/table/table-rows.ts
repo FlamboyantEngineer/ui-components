@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Key } from '../../core/props.js';
+import type { CollectionMove, Key } from '../../core/props.js';
 import { getCollator } from '../../utils/intl-format.js';
 import { isDate } from '../../utils/is-date.js';
 import type { TableColumnSizing } from './column-sizing.js';
@@ -86,16 +86,6 @@ export interface TableColumn<T> extends TableColumnSizing {
   getExportText?: ((row: T) => string) | undefined;
   /** The column's cell in a summary row under the rows, from every row the table presents. */
   renderFooter?: ((rows: readonly T[]) => ReactNode) | undefined;
-}
-
-/** A reorder request: move `keys` before or after the row `targetKey`. */
-export interface TableMove {
-  /** The moved rows. */
-  keys: Key[];
-  /** The row the moved rows land beside. */
-  targetKey: Key;
-  /** Which side of the target they land on. */
-  position: 'before' | 'after';
 }
 
 /** The parts of a column that sorting and text search read: its id and its value. */
@@ -188,7 +178,7 @@ export function getRowText<T extends TableRow>(
 }
 
 /** A copy of `rows` with the moved rows, in their current order, placed beside the target. */
-export function applyTableMove<T extends TableRow>(rows: readonly T[], move: TableMove): T[] {
+export function applyTableMove<T extends TableRow>(rows: readonly T[], move: CollectionMove): T[] {
   const moving = new Set(move.keys);
   const moved = rows.filter((row) => moving.has(row.id));
   const rest = rows.filter((row) => !moving.has(row.id));
@@ -210,7 +200,7 @@ export function indexRowPositions<T extends TableRow>(rows: readonly T[]): Map<K
  */
 export function isEffectiveTableMove(
   positions: ReadonlyMap<Key, number>,
-  move: TableMove,
+  move: CollectionMove,
 ): boolean {
   const target = positions.get(move.targetKey);
   const moved = [...new Set(move.keys)]

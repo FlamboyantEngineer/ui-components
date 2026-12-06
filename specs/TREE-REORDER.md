@@ -1,6 +1,6 @@
 # Tree Reorder
 
-A [Tree](TREE.md) with `reorder` lets the reader move rows: by pointer drag and drop, by React Aria's keyboard drag and drop, and with Alt+Arrow keys. The tree only reports moves; the owner applies them, usually with `applyTreeMove`, and renders the new order. The pure move rules (`getVisibleTreeRows`, `resolveTreeMove`, `resolveTreeDrop`, `resolveTreeDropMany`, `resolveTreeKeyboardMove`, `applyTreeMove`) are exported for owners and other components.
+A [Tree](TREE.md) with `reorder` lets the reader move rows: by pointer drag and drop, by React Aria's keyboard drag and drop, and with Alt+Arrow keys. The tree only reports moves; the owner applies them, usually with `applyTreeMove`, and renders the new order. The pure move rules (`getVisibleTreeRows`, `resolveTreeMove`, `resolveTreeDrop`, `resolveTreeKeyboardMove`, `applyTreeMove`) are exported for owners and other components.
 
 ## UIC-TREE-REORDER-1 - Reorderable tree
 
@@ -13,7 +13,7 @@ Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder
 
 ### UIC-TREE-REORDER-1.2 - Drag and drop
 
-Drag and drop shall go through React Aria's `useDragAndDrop`, by pointer or from the drag handle by keyboard. A drop target is offered only where `resolveTreeDrop` allows the move: beside a row, fixed or not, or inside it (React Aria's `on` position) when the owner's `canMoveInto` accepts the row. The dragged row carries `data-dragging`; the landing spot shows as a `ui-tree__drop-indicator` row with `data-position` (`before`, `after`) and `data-drop-target`, or as `data-drop-target` on the row it would go inside. A drop shall report exactly one move through `onMove`, checked against the rows shown at that moment; a drop inside a collapsed row expands it. A drag that ends without a drop or that did not start in the tree reports nothing, and so does one that carries several selected rows unless the owner takes them ([UIC-TREE-REORDER-1.4](#uic-tree-reorder-14---several-rows)). The browser draws the drag image. Primitive drag keys are decoded before resolving moves, so numeric and text keys remain distinct in single and multiple moves. A row whose name field is open (UIC-TREE-7.1) neither drags nor offers its handle until the rename ends, so a press in the field selects its text.
+Drag and drop shall go through React Aria's `useDragAndDrop`, by pointer or from the drag handle by keyboard. A drop target is offered only where `resolveTreeDrop` allows the move: beside a row, fixed or not, or inside it (React Aria's `on` position) when the owner's `canMoveInto` accepts the row. The dragged row carries `data-dragging`; the landing spot shows as a `ui-tree__drop-indicator` row with `data-position` (`before`, `after`) and `data-drop-target`, or as `data-drop-target` on the row it would go inside. A drop shall report exactly one move through `onMove`, checked against the rows shown at that moment; a drop inside a collapsed row expands it. A drag that ends without a drop or that did not start in the tree reports nothing. The browser draws the drag image. Primitive drag keys are decoded before resolving moves, so numeric and text keys remain distinct in single and multiple moves. A row whose name field is open (UIC-TREE-7.1) neither drags nor offers its handle until the rename ends, so a press in the field selects its text.
 
 Implementation: `src/components/tree/use-tree-reorder.tsx`, `src/utils/use-reorder-drag-and-drop.ts`, `src/utils/tree-reorder.ts`
 Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder.spec.ts`, `src/components/drag-handle/handle-drag-collections.test.tsx`
@@ -27,7 +27,7 @@ Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder
 
 ### UIC-TREE-REORDER-1.4 - Several rows
 
-With `onMoveMany`, dragging a row that belongs to a multiple selection shall drag the selected rows together, by pointer or by keyboard. A drop target is offered only where `resolveTreeDropMany` lets every row land, and the drop shall report its moves once through `onMoveMany`, in the order they apply (applying them one after the other with `applyTreeMove` gives the result); a drop inside a collapsed row expands it. Alt+Arrow keys still move the focused row alone.
+Dragging a row that belongs to a multiple selection shall drag the selected rows together, by pointer or by keyboard. A drop target is offered only where `resolveTreeDrop` lets every row land, and the drop shall report one move through `onMove` whose `keys` are the outermost dragged rows in the order shown (`applyTreeMove` applies it); a drop inside a collapsed row expands it. Alt+Arrow keys still move the focused row alone.
 
 Implementation: `src/components/tree/use-tree-reorder.tsx`, `src/utils/tree-reorder.ts`
 Verification: `src/components/tree/use-tree-reorder.test.tsx`, `e2e/tree-reorder.spec.ts`
@@ -43,7 +43,7 @@ Verification: `src/utils/tree-reorder.test.ts`
 
 ### UIC-TREE-REORDER-2.2 - Allowed moves
 
-`resolveTreeMove(rows, move, rules)` shall return the move (`{ key, targetKey, position }`), or `null` when the row or the target is missing, when the row cannot move, when the move lands inside a disabled row, when the target is the row itself or one of its descendants, when the move lands inside the parent the row is already in or in the slot it already holds, or when it lands under another parent (a different sibling list or inside a row) without `rules.canMoveInto` accepting the row there (`null` for the top level). A row that cannot move (`canMove` refuses it) stays where it is but still takes rows beside it, and inside it where `canMoveInto` accepts them, so a host can fix its top-level folders and still fill them; a disabled row takes rows beside it but none inside.
+`resolveTreeMove(rows, move, rules)` shall return the move (`{ keys, targetKey, position }`: the rows `keys` land together, in that order, beside or inside the target), or `null` when the row or the target is missing, when the row cannot move, when the move lands inside a disabled row, when the target is the row itself or one of its descendants, when the move lands inside the parent the row is already in or in the slot it already holds, or when it lands under another parent (a different sibling list or inside a row) without `rules.canMoveInto` accepting the row there (`null` for the top level). A row that cannot move (`canMove` refuses it) stays where it is but still takes rows beside it, and inside it where `canMoveInto` accepts them, so a host can fix its top-level folders and still fill them; a disabled row takes rows beside it but none inside.
 
 Implementation: `src/utils/tree-reorder.ts`
 Verification: `src/utils/tree-reorder.test.ts`, `e2e/tree-reorder.spec.ts`
@@ -64,14 +64,14 @@ Verification: `src/utils/tree-reorder.test.ts`
 
 ### UIC-TREE-REORDER-2.5 - Applying a move
 
-`applyTreeMove(items, move)` shall return new nested items with the row placed before, after or inside (last child of) its target, leaving the input unchanged and keeping the identity of subtrees the move does not touch. A move whose row or target is missing, or whose target lies inside the moved row, returns the items as they were. It searches the loaded items, collapsed branches included, and rebuilds the path to each changed item without recursion, so loaded items of any depth can move.
+`applyTreeMove(items, move)` shall return new nested items with the first row placed before, after or inside (last child of) its target and each next row just after the one before it, leaving the input unchanged and keeping the identity of subtrees the move does not touch. A row that is missing, or whose target is missing or lies inside it, stays where it was. It searches the loaded items, collapsed branches included, and rebuilds the path to each changed item without recursion, so loaded items of any depth can move.
 
 Implementation: `src/utils/tree-reorder.ts`
 Verification: `src/utils/tree-reorder.test.ts`
 
-### UIC-TREE-REORDER-2.6 - Drops of several rows
+### UIC-TREE-REORDER-2.6 - Moves of several rows
 
-`resolveTreeDropMany(rows, { keys, targetKey, position }, rules)` shall return the moves a drop of several rows makes, in the order they apply: the first dragged row (in the order shown) lands where the drop says and each other row just after the row before it, so the rows keep their order. Rows inside another dragged row move with it and get no move of their own. It returns `null` when a row cannot move, when the target is a dragged row or inside one, when a row may not enter the target's parent (or the target, for `inside`) under `rules.canMoveInto`, when the drop lands just after a row whose children are listed, or when the rows already sit together in that order at that spot.
+`resolveTreeMove` and `resolveTreeDrop` with several `keys` shall return one move whose `keys` are the outermost of those rows in the order shown: the first lands where the move says and each other row just after the row before it, so the rows keep their order. Rows inside another moved row move with it and are left out of `keys`. It returns `null` when a row cannot move, when the target is a dragged row or inside one, when a row may not enter the target's parent (or the target, for `inside`) under `rules.canMoveInto`, when a drop lands just after a row whose children are listed, or when the rows already sit together in that order at that spot.
 
 Implementation: `src/utils/tree-reorder.ts`
 Verification: `src/utils/tree-reorder.test.ts`

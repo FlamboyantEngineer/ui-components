@@ -32,7 +32,7 @@ function NoteBoard({ label, items, onMove, renderCard }: NoteBoardProps) {
       getColumn={(note) => note.column}
       getTextValue={(note) => note.title}
       renderCard={renderCard ?? ((note) => note.title)}
-      onMove={onMove}
+      reorder={onMove ? { onMove } : undefined}
     />
   );
 }

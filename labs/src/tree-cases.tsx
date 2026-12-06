@@ -288,14 +288,14 @@ export function InPlaceRenameTree() {
   );
 }
 
-/** The selected rows drag together; the owner applies the moves in turn. */
+/** The selected rows drag together in one move, which the owner applies. */
 export function MultipleReorderTree() {
   const [items, setItems] = useState<readonly Place[]>(ATLAS);
   const [selected, setSelected] = useState<Selection>(new Set(['lisbon', 'porto']));
   const [last, setLast] = useState('none');
-  const apply = (moves: readonly TreeMove[]) => {
-    setLast(moves.map((move) => `${move.key} ${move.position} ${move.targetKey}`).join('; '));
-    setItems((current) => moves.reduce(applyTreeMove, current));
+  const apply = (move: TreeMove) => {
+    setLast(`${move.keys.join(', ')} ${move.position} ${move.targetKey}`);
+    setItems((current) => applyTreeMove(current, move));
   };
   return (
     <div data-lab-reorder="multiple">
@@ -310,11 +310,10 @@ export function MultipleReorderTree() {
         reorder={{
           canMoveInto: (entry, parent) =>
             Boolean(parent?.children) && !entry.children?.length && parent?.id !== 'europe',
-          onMove: (move) => apply([move]),
-          onMoveMany: apply,
+          onMove: apply,
         }}
       />
-      <p data-lab-output>Last moves: {last}</p>
+      <p data-lab-output>Last move: {last}</p>
     </div>
   );
 }

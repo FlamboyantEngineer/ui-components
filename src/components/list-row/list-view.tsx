@@ -13,7 +13,14 @@ import {
 } from 'react';
 import type { AriaLabellingProps, CollectionSelectionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type {
+  BaseProps,
+  CollectionMove,
+  DragTrigger,
+  Key,
+  RefProps,
+  ReorderOptions,
+} from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import {
   Collection,
@@ -52,27 +59,6 @@ import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
 
-/** A reorder request: move `keys` before or after the row `targetKey`. */
-export interface ListViewMove {
-  /** The moved rows. */
-  keys: Key[];
-  /** The row the moved rows land beside. */
-  targetKey: Key;
-  /** Which side of the target they land on. */
-  position: 'before' | 'after';
-}
-
-/** Opt-in row reordering by drag and drop. */
-export interface ListViewReorderOptions {
-  /** Reports one move. The list never reorders its rows itself: apply the move and re-render. */
-  onMove: (move: ListViewMove) => void;
-  /**
-   * What starts a pointer drag: anywhere on the row (`row`, the default), or only its drag handle
-   * (`handle`), which leaves presses elsewhere in the row, such as in a field, to the row.
-   */
-  dragTrigger?: 'row' | 'handle' | undefined;
-}
-
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
 
@@ -91,7 +77,7 @@ export interface ListViewProps<T extends object>
   /** Ask the stylesheet to keep each section's header in view while its rows scroll under it. */
   stickyHeaders?: boolean | undefined;
   /** Turns on row reordering by drag and drop, by pointer or from a row's drag handle. */
-  reorder?: ListViewReorderOptions | undefined;
+  reorder?: ReorderOptions<CollectionMove> | undefined;
   /**
    * Renders only the rows in view. Unset, the list virtualizes by itself above 100 `items` without
    * `stickyHeaders`, measuring its rows; `false` draws every row.
@@ -146,7 +132,7 @@ const itemHooks = createHooks('list-view-item', ['drag-handle', 'checkbox', 'tra
 const sectionHooks = createHooks('list-view-section', ['header']);
 
 /** What starts a row's pointer drag while the list reorders; `null` while it does not. */
-const ReorderingContext = createContext<'row' | 'handle' | null>(null);
+const ReorderingContext = createContext<DragTrigger | null>(null);
 
 /** A row element without React Aria's `draggable`, so only its handle starts a pointer drag. */
 function renderHandleRow({ draggable: _draggable, ...props }: ComponentProps<'div'>) {
@@ -166,7 +152,7 @@ function resolveListMove(
   target: CollectionDropTarget,
   keys: ReadonlySet<Key>,
   disabled: ReadonlySet<Key>,
-): ListViewMove | null {
+): CollectionMove | null {
   if (target.type !== 'item' || target.dropPosition === 'on' || keys.has(target.key)) return null;
   const moved = [...keys].flatMap((collectionKey) => {
     const key = fromCollectionKey(collectionKey);
@@ -178,10 +164,10 @@ function resolveListMove(
 
 /** The building block's drag and drop hooks for the list's reorder options. */
 function useListDragAndDrop(
-  reorder: ListViewReorderOptions | undefined,
+  reorder: ReorderOptions<CollectionMove> | undefined,
   disabled: ReadonlySet<Key>,
 ) {
-  const options = useReorderDragAndDrop<ListViewMove>({
+  const options = useReorderDragAndDrop<CollectionMove>({
     resolveMove: (target, keys) => resolveListMove(target, keys, disabled),
     onMove: (move) => reorder?.onMove(move),
     getTextValue: getKeyText,
@@ -296,7 +282,7 @@ function ListViewElement<T extends object>({
     ? { estimatedRowHeight: height, estimatedHeadingHeight: height, loaderHeight: height }
     : { rowHeight: height, headingHeight: height, loaderHeight: height };
   return (
-    <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'row') : null}>
+    <ReorderingContext value={reorder ? (reorder.dragTrigger ?? 'item') : null}>
       {virtualized ? (
         <Virtualizer layout={ListLayout} layoutOptions={layoutOptions}>
           {list}

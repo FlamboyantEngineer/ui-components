@@ -43,11 +43,15 @@ function CollapsingBoard({ onAction, onAddCard, renderCard }: CollapsingBoardPro
       defaultCollapsedColumns={['doing', 'done']}
       onAction={onAction}
       onAddCard={onAddCard}
-      onMove={(move) =>
-        setItems((current) =>
-          applyBoardMove(current, move, (task, cell) => ({ ...task, column: String(cell.column) })),
-        )
-      }
+      reorder={{
+        onMove: (move) =>
+          setItems((current) =>
+            applyBoardMove(current, move, (task, cell) => ({
+              ...task,
+              column: String(cell.column),
+            })),
+          ),
+      }}
     />
   );
 }

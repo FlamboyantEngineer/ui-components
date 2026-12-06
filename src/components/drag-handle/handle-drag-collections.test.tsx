@@ -48,8 +48,7 @@ const surfaces = {
       getColumn={() => 'open'}
       getTextValue={(note) => note.title}
       renderCard={noteField}
-      onMove={() => {}}
-      dragTrigger={handle ? 'handle' : undefined}
+      reorder={{ onMove: () => {}, dragTrigger: handle ? 'handle' : undefined }}
     />
   ),
   ListView: (handle: boolean) => (

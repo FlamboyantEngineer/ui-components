@@ -8,7 +8,7 @@ import {
   useCallback,
   useMemo,
 } from 'react';
-import type { Key } from '../../core/props.js';
+import type { CollectionMove, Key, ReorderOptions } from '../../core/props.js';
 import { DropIndicator } from '../../primitives/index.js';
 import { createKeyIndex } from '../../utils/create-key-index.js';
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
@@ -24,32 +24,17 @@ import {
 import { armHandleDrag, keepHandleCellDraggable } from '../drag-handle/drag-handle.js';
 import { tableHooks } from './table-hooks.js';
 import { isWithinReorderGroup } from './table-reorder-groups.js';
-import {
-  indexRowPositions,
-  isEffectiveTableMove,
-  type TableMove,
-  type TableRow,
-} from './table-rows.js';
+import { indexRowPositions, isEffectiveTableMove, type TableRow } from './table-rows.js';
 
-/** Opt-in row reordering: which rows move and what to do with a move. */
-export interface TableReorderOptions<T> {
+/** Opt-in row reordering (`ReorderOptions`): which rows move and what to do with a move. */
+export interface TableReorderOptions<T> extends ReorderOptions<CollectionMove> {
   /** Whether a row can be dragged or moved by keyboard. Defaults to every row. */
   canMove?: ((row: T) => boolean) | undefined;
-  /** Reports one move. The table never reorders its rows itself: apply the move and re-render. */
-  onMove: (move: TableMove) => void;
-  /**
-   * What starts a pointer drag: anywhere on the row (`row`, the default), or only its drag handle
-   * (`handle`), which leaves presses elsewhere in the row to the row.
-   */
-  dragTrigger?: TableDragTrigger | undefined;
   /** Allows visible data-row moves inside their leaf group; grouping otherwise suspends moves. */
   grouped?: 'within-group' | undefined;
   /** The image that follows the pointer during a drag, from the dragged rows. */
   renderDragPreview?: ((rows: T[]) => ReactNode) | undefined;
 }
-
-/** What starts a row's pointer drag. */
-export type TableDragTrigger = 'row' | 'handle';
 
 export interface TableReorder<T> {
   /** The options the grid hands to `useDragAndDrop`. */
@@ -134,7 +119,7 @@ function resolveDrop<T extends TableRow>(
   snapshot: IndexedReorderSnapshot<T>,
   target: CollectionDropTarget,
   keys: Iterable<Key>,
-): TableMove | null {
+): CollectionMove | null {
   if (target.type !== 'item' || target.dropPosition === 'on') return null;
   const index = snapshot.index.keys;
   const targetKey = index.get(String(target.key));
@@ -156,11 +141,11 @@ function resolveStep<T extends TableRow>(
   snapshot: IndexedReorderSnapshot<T>,
   row: T,
   step: -1 | 1,
-): TableMove | null {
+): CollectionMove | null {
   const position = snapshot.index.positions.get(row.id) ?? -2;
   const target = snapshot.rows[position + step];
   if (!target) return null;
-  const move: TableMove = {
+  const move: CollectionMove = {
     keys: [row.id],
     targetKey: target.id,
     position: step === 1 ? 'after' : 'before',
@@ -200,7 +185,7 @@ export function useTableReorder<T extends TableRow>(snapshot: ReorderSnapshot<T>
     [isReordering, snapshot.rows],
   );
   const indexed = { ...snapshot, index };
-  const dragAndDrop = useReorderDragAndDrop<TableMove>({
+  const dragAndDrop = useReorderDragAndDrop<CollectionMove>({
     resolveMove: (target, keys) => resolveDrop(indexed, target, keys),
     onMove: (move) => reorder?.onMove(move),
     getTextValue: getKeyText,

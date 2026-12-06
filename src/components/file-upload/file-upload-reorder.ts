@@ -58,7 +58,7 @@ function resolveFileDrop(
   const from = files.findIndex((file) => file.id === id);
   const to = files.findIndex((file) => file.id === targetId);
   if (from < 0 || to < 0 || from === to) return null;
-  return { id, targetId, position: from < to ? 'after' : 'before' };
+  return { key: id, targetKey: targetId, position: from < to ? 'after' : 'before' };
 }
 
 /** The move of a file one place up (-1) or down (1), or null at either end. */
@@ -70,7 +70,7 @@ function resolveFileStep(
   const index = files.findIndex((file) => file.id === id);
   const target = index === -1 ? undefined : files[index + delta];
   if (!target) return null;
-  return { id, targetId: target.id, position: delta === 1 ? 'after' : 'before' };
+  return { key: id, targetKey: target.id, position: delta === 1 ? 'after' : 'before' };
 }
 
 /**
@@ -89,7 +89,7 @@ export function useFileReorder(source: FileReorderSource) {
   const reorder = useMemo<FileReorder>(() => {
     const move = (fileMove: FileUploadMove) => {
       const { files, onMove, strings: text } = latest.current;
-      const file = files.find((candidate) => candidate.id === fileMove.id);
+      const file = files.find((candidate) => candidate.id === fileMove.key);
       if (latest.current.isDisabled || !file) return;
       const position = moveFileUploadItem(files, fileMove).indexOf(file) + 1;
       onMove(fileMove);

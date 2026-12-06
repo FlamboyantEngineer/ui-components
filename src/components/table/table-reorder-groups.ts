@@ -1,6 +1,6 @@
-import type { Key, SortDescriptor } from '../../core/props.js';
+import type { CollectionMove, Key, SortDescriptor } from '../../core/props.js';
 import { isGroupNode, type TableBodyNode } from './table-groups.js';
-import type { TableMove, TableRow } from './table-rows.js';
+import type { TableRow } from './table-rows.js';
 import type { TableReorderOptions } from './use-table-reorder.js';
 
 interface GroupedReorderRows<T> {
@@ -71,7 +71,7 @@ export function resolveGroupReorder<T extends TableRow>(
 /** A grouped move stays within one visible leaf group; an ordinary move has no group constraint. */
 export function isWithinReorderGroup(
   groups: ReadonlyMap<Key, Key> | undefined,
-  move: TableMove,
+  move: CollectionMove,
 ): boolean {
   if (!groups) return true;
   const target = groups.get(move.targetKey);

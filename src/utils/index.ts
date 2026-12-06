@@ -136,12 +136,10 @@ export type {
   TreeMoveItem,
   TreeMoveRow,
   TreeMoveRules,
-  TreeMultipleMove,
 } from './tree-reorder.js';
 export {
   applyTreeMove,
   resolveTreeDrop,
-  resolveTreeDropMany,
   resolveTreeKeyboardMove,
   resolveTreeMove,
 } from './tree-reorder.js';

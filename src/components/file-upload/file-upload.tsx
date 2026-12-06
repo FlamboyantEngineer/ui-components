@@ -2,7 +2,7 @@
 
 import { type ReactNode, type Ref, type RefObject, useId, useMemo, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps, ReorderOptions } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { FileTrigger, useLocale } from '../../primitives/index.js';
@@ -60,9 +60,10 @@ export interface FileUploadProps
   onRemove?: ((id: Key) => void) | undefined;
   /**
    * Lets the reader reorder the listed files by their drag handles or Alt+ArrowUp and Alt+ArrowDown,
-   * and reports each move. The upload never reorders `files` itself: apply the move and re-render.
+   * and reports each move to `onMove`. The upload never reorders `files` itself: apply the move and
+   * re-render.
    */
-  onMove?: ((move: FileUploadMove) => void) | undefined;
+  reorder?: Pick<ReorderOptions<FileUploadMove>, 'onMove'> | undefined;
   /** Submits the listed files' `file`s with a form under this name. */
   name?: string | undefined;
   /** The id of the native form the files belong to, wherever the upload sits. */
@@ -182,15 +183,15 @@ const noFiles: readonly FileUploadItem[] = [];
  * status region that announces each move.
  */
 function useUploadReorder(props: FileUploadProps, files: readonly FileUploadItem[]) {
-  const { onMove, isReadOnly } = props;
+  const { reorder: owner, isReadOnly } = props;
   const { reorder, announcement } = useFileReorder({
     files,
-    onMove: (move) => onMove?.(move),
+    onMove: (move) => owner?.onMove(move),
     isDisabled: props.isDisabled ?? false,
   });
   return {
-    reorder: onMove && !isReadOnly ? reorder : null,
-    status: onMove ? (
+    reorder: owner && !isReadOnly ? reorder : null,
+    status: owner ? (
       <VisuallyHidden as="div" role="status">
         {announcement}
       </VisuallyHidden>

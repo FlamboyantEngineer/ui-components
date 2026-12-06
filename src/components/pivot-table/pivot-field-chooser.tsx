@@ -78,7 +78,7 @@ export function PivotFieldChooser({ fields, layout, onLayoutChange }: PivotField
         renderCard={(card) => (
           <FieldCard card={card} layout={layout} onLayoutChange={onLayoutChange} />
         )}
-        onMove={(move) => onLayoutChange(applyFieldMove(layout, fields, move))}
+        reorder={{ onMove: (move) => onLayoutChange(applyFieldMove(layout, fields, move)) }}
       />
     </UiProvider>
   );

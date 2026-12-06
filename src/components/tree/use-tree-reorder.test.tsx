@@ -245,7 +245,7 @@ const press = (name: string, key: string) => {
 // Simulated drags re-render the whole tree many times; allow for a loaded test machine.
 describe('Tree reordering', { timeout: 20_000 }, () => {
   it('UIC-TREE-REORDER-1.2 UIC-TREE-REORDER-1.4 reports original typed keys for a drag of numeric and textual siblings', async () => {
-    const onMoveMany = vi.fn();
+    const onMove = vi.fn();
     render(
       <Tree
         aria-label="Keys"
@@ -257,15 +257,16 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
         getTextValue={(item) => item.name}
         selectionMode="multiple"
         defaultSelectedKeys={[1, '1']}
-        reorder={{ onMove() {}, onMoveMany }}
+        reorder={{ onMove }}
       />,
     );
     const transfer = startDrag('Numeric item');
     await drop(transfer, 'Numeric item', 'Last item', 0.9);
-    expect(onMoveMany).toHaveBeenCalledExactlyOnceWith([
-      { key: 1, targetKey: 'last', position: 'after' },
-      { key: '1', targetKey: 1, position: 'after' },
-    ]);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({
+      keys: [1, '1'],
+      targetKey: 'last',
+      position: 'after',
+    });
   });
   it('UIC-TREE-REORDER-1.1 offers drag affordances only on rows that can move, and none without reordering', () => {
     const { container, rerender } = render(<ShelfTree />);
@@ -422,26 +423,23 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  it('UIC-TREE-REORDER-1.4 drags the selected rows together when the owner takes several moves', async () => {
-    const onMove = vi.fn();
-    const onMoveMany = vi.fn<(moves: readonly TreeMove[]) => void>();
+  it('UIC-TREE-REORDER-1.4 drags the selected rows together in one move', async () => {
+    const onMove = vi.fn<(move: TreeMove) => void>();
     render(
       <ShelfTree
         selectionMode="multiple"
         defaultSelectedKeys={['apple', 'pear']}
-        reorder={{ canMove: (item) => item.id !== 'plum', onMove, onMoveMany }}
+        reorder={{ canMove: (item) => item.id !== 'plum', onMove }}
       />,
     );
     const transfer = startDrag('Apple');
     dragOver(transfer, 'Kiwi', 0.9);
     expect(dropTargets()).toHaveLength(1);
     await drop(transfer, 'Apple', 'Kiwi', 0.9);
-    expect(onMove).not.toHaveBeenCalled();
-    expect(onMoveMany).toHaveBeenCalledTimes(1);
-    const moves = onMoveMany.mock.lastCall?.[0] ?? [];
-    expect(moves.map((move) => move.key)).toEqual(['apple', 'pear']);
-    expect(moves[1]).toEqual({ key: 'pear', targetKey: 'apple', position: 'after' });
-    const applied = moves.reduce<readonly Shelf[]>(applyTreeMove, PANTRY);
+    expect(onMove).toHaveBeenCalledTimes(1);
+    const move = onMove.mock.lastCall?.[0];
+    expect(move).toEqual({ keys: ['apple', 'pear'], targetKey: 'kiwi', position: 'after' });
+    const applied = move ? applyTreeMove(PANTRY, move) : PANTRY;
     expect(applied[0]?.children?.map((item) => item.id)).toEqual([
       'plum',
       'fig',
@@ -453,34 +451,18 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
   });
 
   it('UIC-TREE-REORDER-1.4 refuses a drop of several rows where one of them cannot go', async () => {
-    const onMoveMany = vi.fn();
+    const onMove = vi.fn();
     render(
       <ShelfTree
         selectionMode="multiple"
         defaultSelectedKeys={['apple', 'kiwi']}
-        reorder={{ canMove: (item) => item.id !== 'kiwi', onMove: vi.fn(), onMoveMany }}
+        reorder={{ canMove: (item) => item.id !== 'kiwi', onMove }}
       />,
     );
     const transfer = startDrag('Apple');
     dragOver(transfer, 'Pear', 0.9);
     expect(dropTargets()).toEqual([]);
     await drop(transfer, 'Apple', 'Pear', 0.9);
-    expect(onMoveMany).not.toHaveBeenCalled();
-  });
-
-  it('UIC-TREE-REORDER-1.2 moves one row at a time', async () => {
-    const onMove = vi.fn();
-    render(
-      <ShelfTree
-        selectionMode="multiple"
-        defaultSelectedKeys={['apple', 'pear']}
-        reorder={{ canMove: (item) => item.id !== 'plum', onMove }}
-      />,
-    );
-    const transfer = startDrag('Apple');
-    dragOver(transfer, 'Kiwi', 0.9);
-    expect(dropTargets()).toEqual([]);
-    await drop(transfer, 'Apple', 'Kiwi', 0.9);
     expect(onMove).not.toHaveBeenCalled();
   });
 
@@ -511,7 +493,7 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     dragOver(transfer, 'Cellar', 0.5);
     expect(dropTargets()).toEqual([]);
     await drop(transfer, 'Bottle', 'Box-c', 0.5);
-    expect(moves).toEqual([{ key: 'bottle', targetKey: 'box-c', position: 'inside' }]);
+    expect(moves).toEqual([{ keys: ['bottle'], targetKey: 'box-c', position: 'inside' }]);
     expect(row('Box-c')).toHaveAttribute('aria-expanded', 'true');
 
     // A box is not taken inside a box, and an item does not leave its box for the cellar.
@@ -559,9 +541,9 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     // The owner sees the key first; a chord it claims is not also a move.
     expect(press('Kiwi', 'ArrowDown').defaultPrevented).toBe(true);
     expect(moves).toEqual([
-      { key: 'apple', targetKey: 'pear', position: 'after' },
-      { key: 'pear', targetKey: 'kiwi', position: 'after' },
-      { key: 'kiwi', targetKey: 'pear', position: 'before' },
+      { keys: ['apple'], targetKey: 'pear', position: 'after' },
+      { keys: ['pear'], targetKey: 'kiwi', position: 'after' },
+      { keys: ['kiwi'], targetKey: 'pear', position: 'before' },
     ]);
 
     // A fixed row's Alt+Arrow, plain arrows and Alt+ArrowLeft without moves between parents stay
@@ -607,8 +589,8 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
       expect(row(name)).toHaveFocus();
     }
     expect(moves).toEqual([
-      { key: 'bottle', targetKey: 'box-c', position: 'inside' },
-      { key: 'box-inner', targetKey: 'box-a', position: 'after' },
+      { keys: ['bottle'], targetKey: 'box-c', position: 'inside' },
+      { keys: ['box-inner'], targetKey: 'box-a', position: 'after' },
     ]);
 
     // Right to left, ArrowLeft moves in and ArrowRight out.
@@ -616,8 +598,8 @@ describe('Tree reordering', { timeout: 20_000 }, () => {
     press('Bottle', 'ArrowLeft');
     press('Box-inner', 'ArrowRight');
     expect(moves.slice(2)).toEqual([
-      { key: 'bottle', targetKey: 'box-c', position: 'inside' },
-      { key: 'box-inner', targetKey: 'box-a', position: 'after' },
+      { keys: ['bottle'], targetKey: 'box-c', position: 'inside' },
+      { keys: ['box-inner'], targetKey: 'box-a', position: 'after' },
     ]);
   });
 

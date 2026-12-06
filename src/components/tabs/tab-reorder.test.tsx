@@ -28,13 +28,15 @@ function Reorderable({
     <Tabs orientation={orientation} disabledKeys={disabledKeys} isDisabled={isDisabled}>
       <TabsList
         aria-label="Fruit"
-        onReorder={(move) => {
-          onReorder?.(move);
-          setKeys((current) => {
-            const rest = current.filter((key) => key !== move.key);
-            const at = rest.indexOf(String(move.targetKey)) + (move.position === 'after' ? 1 : 0);
-            return [...rest.slice(0, at), String(move.key), ...rest.slice(at)];
-          });
+        reorder={{
+          onMove: (move) => {
+            onReorder?.(move);
+            setKeys((current) => {
+              const rest = current.filter((key) => key !== move.key);
+              const at = rest.indexOf(String(move.targetKey)) + (move.position === 'after' ? 1 : 0);
+              return [...rest.slice(0, at), String(move.key), ...rest.slice(at)];
+            });
+          },
         }}
       >
         {keys.map((key) => (
@@ -136,7 +138,7 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     const onReorder = vi.fn();
     render(
       <Tabs>
-        <TabsList aria-label="Typed drag" onReorder={onReorder}>
+        <TabsList aria-label="Typed drag" reorder={{ onMove: onReorder }}>
           <TabsTrigger id={1}>Numeric</TabsTrigger>
           <TabsTrigger id="1">Text</TabsTrigger>
         </TabsList>
@@ -319,7 +321,7 @@ describe('Tab reordering', { timeout: 15_000 }, () => {
     });
   });
 
-  it('UIC-TABS-3.3 draws no drag affordance without onReorder', () => {
+  it('UIC-TABS-3.3 draws no drag affordance without reorder', () => {
     render(
       <Tabs>
         <TabsList aria-label="Fruit">

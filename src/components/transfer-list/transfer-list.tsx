@@ -35,7 +35,7 @@ export interface TransferListProps extends RefProps<HTMLDivElement>, BaseProps, 
   /** Items that cannot be selected or moved. */
   disabledKeys?: Iterable<Key> | undefined;
   /** Lets the reader reorder the chosen side by drag and drop and with move up and down buttons. */
-  reorderable?: boolean | undefined;
+  allowsReordering?: boolean | undefined;
   /** Locks every row, filter and button. */
   isDisabled?: boolean | undefined;
   /**
@@ -116,7 +116,7 @@ function ReorderButtons({ isDisabled, ...steps }: ReorderButtonsProps) {
  * Chooses a subset of items, in order, between two lists: the available items and the chosen ones.
  * Each side filters its rows, counts them and selects several (Shift and Ctrl or Cmd); buttons move
  * the selection or every shown item across, a double click or Enter moves a row, and with
- * `reorderable` the chosen side reorders by drag and drop and with move up and down buttons.
+ * `allowsReordering` the chosen side reorders by drag and drop and with move up and down buttons.
  */
 export function TransferList({
   items,
@@ -126,7 +126,7 @@ export function TransferList({
   availableLabel,
   chosenLabel,
   disabledKeys,
-  reorderable = false,
+  allowsReordering = false,
   isDisabled = false,
   virtualized,
   rowHeight,
@@ -156,7 +156,7 @@ export function TransferList({
     onAction: (key: Key) => model.act(side, key),
     onFilterTextChange: (text: string) => model.filter(side, text),
   });
-  const reorderTools = reorderable ? (
+  const reorderTools = allowsReordering ? (
     <ReorderButtons up={model.up} down={model.down} isDisabled={isDisabled} />
   ) : null;
   return (
@@ -166,7 +166,7 @@ export function TransferList({
         className,
         props: rest,
         data: {
-          reorderable,
+          reorderable: allowsReordering,
           disabled: isDisabled,
           virtualized: pane('available').virtualized || pane('chosen').virtualized,
         },
@@ -191,7 +191,7 @@ export function TransferList({
       </div>
       <TransferPane
         {...pane('chosen')}
-        onReorder={reorderable && !isDisabled ? model.drop : undefined}
+        onReorder={allowsReordering && !isDisabled ? model.drop : undefined}
         tools={reorderTools}
       />
     </div>

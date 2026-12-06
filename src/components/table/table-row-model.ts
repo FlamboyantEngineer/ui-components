@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
+import type { DragTrigger } from '../../core/props.js';
 import type { TableRowAttributes } from './table.js';
 import type { TableGroup } from './table-groups.js';
 import type { TableStructure } from './table-structure.js';
 import type { CellEditing } from './use-cell-editing.js';
 import type { TablePinOffsets } from './use-pinned-offsets.js';
-import type { TableDragTrigger } from './use-table-reorder.js';
 
 /** What every row and cell of a table renders from. */
 export interface TableRowModel<T> {
@@ -17,7 +17,7 @@ export interface TableRowModel<T> {
   isMovable: (row: T) => boolean;
   /** Group-constrained moves show handles only for eligible rows. */
   hideFixedHandles?: boolean;
-  dragTrigger: TableDragTrigger;
+  dragTrigger: DragTrigger;
   pinOffsets: TablePinOffsets;
   /** Where a static table's pinned rows stick, and how a pinned row reports them. */
   rowPins: {

@@ -50,7 +50,7 @@ function NoteBoard({
           {renderControl(note)}
         </>
       )}
-      onMove={onMove}
+      reorder={onMove ? { onMove } : undefined}
     />
   );
 }

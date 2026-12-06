@@ -149,7 +149,7 @@ export function MealTabs() {
               ? `There is already a ${name} tab.`
               : null
           }
-          onReorder={(move) => setMeals(applyMove(meals, move))}
+          reorder={{ onMove: (move) => setMeals(applyMove(meals, move)) }}
           onDuplicate={(key) => setMeals(duplicate(meals, key, takeId()))}
           onRemove={remove}
           onAdd={() => {
@@ -182,7 +182,10 @@ export function VerticalReorderTabs() {
   return (
     <div data-lab-demo="seasons">
       <Tabs orientation="vertical">
-        <TabsList aria-label="Seasons" onReorder={(move) => setSeasons(applyMove(seasons, move))}>
+        <TabsList
+          aria-label="Seasons"
+          reorder={{ onMove: (move) => setSeasons(applyMove(seasons, move)) }}
+        >
           {seasons.map((season) => (
             <TabsTrigger key={season.id} id={season.id}>
               {season.name}

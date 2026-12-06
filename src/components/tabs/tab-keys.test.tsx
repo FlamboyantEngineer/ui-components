@@ -130,7 +130,9 @@ describe('Tab key identities', () => {
     const onRename = vi.fn();
     const onReorder = vi.fn();
     const validateName = vi.fn();
-    render(<TypedTabs list={{ onRemove, onRename, onReorder, validateName }} />);
+    render(
+      <TypedTabs list={{ onRemove, onRename, reorder: { onMove: onReorder }, validateName }} />,
+    );
     const numeric = screen.getByRole('tab', { name: 'Numeric' });
     await user.click(numeric);
     await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
