@@ -36,7 +36,7 @@ export interface ToastAddOptions {
    * every timer.
    */
   timeout?: number | undefined;
-  /** A caller key: adding a toast with the key of one still queued replaces it. */
+  /** A caller key: adding a toast with the key of one still open replaces it. */
   id?: string | undefined;
 }
 
@@ -297,7 +297,8 @@ export function createQueueOverStore(
   function add(content: ToastContent, { id, onClose, timeout }: ToastAddOptions = {}) {
     const lifetime = timeout ?? (content.isPending ? 0 : defaultTimeout);
     const previous = id === undefined ? undefined : keysById.get(id);
-    if (previous !== undefined) {
+    // Only an open toast is replaced; one already closing keeps its onClose.
+    if (previous !== undefined && records.get(previous)?.snapshot.isOpen) {
       replacedKeys.add(previous);
       ariaQueue.close(previous);
     }

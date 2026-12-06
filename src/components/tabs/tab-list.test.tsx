@@ -75,7 +75,7 @@ function Editable() {
     <Tabs>
       <TabsList
         aria-label="Fruit"
-        onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+        onRemove={(key) => setNames((current) => current.filter((name) => name !== key))}
         onAdd={() => setNames((current) => [...current, `Fruit ${current.length + 1}`])}
       >
         {names.map((name) => (
@@ -349,15 +349,15 @@ describe('TabsList', () => {
     const mark = htmlElement(banana.querySelector('.ui-tabs__remove'));
     expect(mark).toHaveAttribute('aria-hidden', 'true');
     await userEvent.click(mark);
-    expect(onRemove).toHaveBeenLastCalledWith(new Set(['banana']));
+    expect(onRemove).toHaveBeenLastCalledWith('banana');
     expect(banana).toHaveAttribute('aria-selected', 'false');
 
     await userEvent.tab();
     expect(screen.getByRole('tab', { name: 'Apple' })).toHaveFocus();
     await userEvent.keyboard('{Delete}');
-    expect(onRemove).toHaveBeenLastCalledWith(new Set(['apple']));
+    expect(onRemove).toHaveBeenLastCalledWith('apple');
     await userEvent.keyboard('{ArrowRight}{Backspace}');
-    expect(onRemove).toHaveBeenLastCalledWith(new Set(['banana']));
+    expect(onRemove).toHaveBeenLastCalledWith('banana');
     // Chords belong to the browser and the system: none of them removes a tab.
     onRemove.mockClear();
     for (const chord of [
@@ -404,7 +404,7 @@ describe('TabsList', () => {
       expect(mark).toBeInTheDocument();
       rerender(tabs(false));
       await user.click(mark);
-      expect(onRemove).toHaveBeenCalledExactlyOnceWith(new Set(['banana']));
+      expect(onRemove).toHaveBeenCalledExactlyOnceWith('banana');
     },
   );
 
@@ -418,7 +418,7 @@ describe('TabsList', () => {
           <Tabs>
             <TabsList
               aria-label="Fruit"
-              onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+              onRemove={(key) => setNames((current) => current.filter((name) => name !== key))}
               onAdd={hasAdd ? () => {} : undefined}
             >
               {names.map((name) => (
@@ -472,7 +472,7 @@ describe('TabsList', () => {
           <Tabs {...selection}>
             <TabsList
               aria-label="Letters"
-              onRemove={(keys) => setNames((current) => current.filter((name) => !keys.has(name)))}
+              onRemove={(key) => setNames((current) => current.filter((name) => name !== key))}
             >
               {names.map((name) => (
                 <TabsTrigger key={name} id={name}>

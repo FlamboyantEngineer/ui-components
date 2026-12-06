@@ -101,11 +101,15 @@ export interface OverlayPositionProps {
 }
 
 /** How a reader may dismiss an overlay from outside its own controls. Defaults vary by component. */
+/**
+ * How an overlay may be dismissed, named by what each prop refuses: one constant refusal for each
+ * way out (an outside press, Escape), and a question asked each time an outside press would close.
+ */
 export interface OverlayDismissProps {
-  /** Whether a press outside the overlay closes it. */
-  isDismissable?: boolean | undefined;
+  /** Keeps a press outside the overlay from closing it. */
+  isOutsideDismissDisabled?: boolean | undefined;
   /** Keeps Escape from closing the overlay. */
-  isKeyboardDismissDisabled?: boolean | undefined;
+  isEscapeDismissDisabled?: boolean | undefined;
   /** Asked with the element pressed before an outside press closes the overlay; false keeps it open. */
   shouldCloseOnInteractOutside?: ((element: Element) => boolean) | undefined;
 }

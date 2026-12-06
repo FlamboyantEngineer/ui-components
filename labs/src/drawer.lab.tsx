@@ -6,7 +6,7 @@ import { TextField } from '../../src/components/text-field/text-field.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import { DrawerCoverageSections } from './drawer-coverage-cases.js';
 
-const positions = ['start', 'end', 'top', 'bottom'] as const;
+const sides = ['start', 'end', 'top', 'bottom'] as const;
 const sizes = ['sm', 'md', 'lg'] as const;
 const dismissals = ['outside presses refused', 'Escape refused', 'dismissal prevented'] as const;
 const swipes = ['swipe either way', 'snap points'] as const;
@@ -53,9 +53,9 @@ const footer = (
 function dismissalProps(dismissal: (typeof dismissals)[number]): Partial<DrawerProps> {
   switch (dismissal) {
     case 'outside presses refused':
-      return { isDismissable: false };
+      return { isOutsideDismissDisabled: true };
     case 'Escape refused':
-      return { isKeyboardDismissDisabled: true };
+      return { isEscapeDismissDisabled: true };
     default:
       return { isDismissDisabled: true };
   }
@@ -63,7 +63,7 @@ function dismissalProps(dismissal: (typeof dismissals)[number]): Partial<DrawerP
 
 function swipeProps(swipe: (typeof swipes)[number]): Partial<DrawerProps> {
   return swipe === 'snap points'
-    ? { position: 'bottom', size: 'lg', snapPoints: ['50%', '100%'] }
+    ? { side: 'bottom', size: 'lg', snapPoints: ['50%', '100%'] }
     : { swipeDirection: 'horizontal' };
 }
 
@@ -76,7 +76,7 @@ function Nested() {
         <Button size="sm">Choose a hotel</Button>
         <Drawer
           title="Hotels"
-          position="end"
+          side="end"
           size="sm"
           showCloseButton
           footer={footer}
@@ -105,7 +105,7 @@ function Controlled() {
       <Drawer
         isOpen={isOpen}
         onOpenChange={setOpen}
-        position="start"
+        side="start"
         title="Cities"
         showCloseButton
         data-lab-drawer="controlled"
@@ -137,16 +137,16 @@ mountLab(
       description="Each cell opens a drawer from that edge at that size. Escape, the close button, Cancel, Apply, a press on the backdrop or a swipe toward the edge closes it, and focus returns to the button."
     >
       <StateMatrix
-        axes={{ position: positions, size: sizes }}
-        render={({ position, size }) => (
+        axes={{ side: sides, size: sizes }}
+        render={({ side, size }) => (
           <Opener
             label="Filters"
-            position={position}
+            side={side}
             size={size}
             title="Filters"
             showCloseButton
             footer={footer}
-            data-lab-drawer={`${position}-${size}`}
+            data-lab-drawer={`${side}-${size}`}
           >
             <label>
               City <input defaultValue="Lisbon" />

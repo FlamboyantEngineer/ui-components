@@ -33,7 +33,7 @@ export function CalendarEditorComposition() {
         }
       />
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={draft !== null}
         onOpenChange={(open) => {
           if (!open) setDraft(null);
@@ -94,7 +94,7 @@ export function TimelineEditorComposition() {
         }
       />
       <Dialog
-        isDismissable={false}
+        isOutsideDismissDisabled
         isOpen={draft !== null}
         onOpenChange={(open) => {
           if (!open) setDraft(null);

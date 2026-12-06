@@ -323,7 +323,7 @@ describe('Popover', () => {
     unmount();
 
     const shouldClose = vi.fn(() => false);
-    render(<Page isKeyboardDismissDisabled shouldCloseOnInteractOutside={shouldClose} />);
+    render(<Page isEscapeDismissDisabled shouldCloseOnInteractOutside={shouldClose} />);
     await open();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(document.body);

@@ -277,7 +277,7 @@ function DockPanelDrawer({ position, entry, state, holderRef }: DockPanelDrawerP
   return (
     <Drawer
       className={hooks.slotClass('drawer')}
-      position={position}
+      side={position}
       title={entry.launcher.label}
       showCloseButton
       isOpen={state.isOpen}

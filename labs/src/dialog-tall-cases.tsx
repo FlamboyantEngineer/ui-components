@@ -52,7 +52,7 @@ export function DialogTallFormCase() {
         size="xl"
         initialFocus="dialog"
         title="Trip settings"
-        isDismissable={false}
+        isOutsideDismissDisabled
         description="Every setting of the trip."
         showCloseButton
         data-lab-modal="tall-form"

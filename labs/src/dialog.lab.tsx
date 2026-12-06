@@ -81,7 +81,7 @@ function stateProps(state: (typeof states)[number]): Partial<DialogProps> {
     case 'dismiss disabled':
       return {
         isDismissDisabled: true,
-        isDismissable: true,
+        isOutsideDismissDisabled: false,
         showCloseButton: true,
         primaryAction: { label: 'Finish', onPress: (close) => close() },
       };
@@ -110,7 +110,7 @@ function SaveForm() {
           setRequest(null);
         }}
         title="Add a city"
-        isDismissable={false}
+        isOutsideDismissDisabled
         description="The city joins your travel list."
         data-lab-modal="save"
         footerContent={
@@ -201,7 +201,7 @@ function GuardedNote() {
         title="Postcard"
         description="Escape and outside presses keep the dialog open while the message has text."
         data-lab-modal="guarded"
-        isDismissable
+        isOutsideDismissDisabled={false}
         initialFocus={cityRef}
         finalFocus={afterRef}
         shouldCloseOnEscape={() => keepDraft('Escape')}
@@ -303,7 +303,7 @@ function Stacking() {
         isOpen={outer}
         onOpenChange={setOuter}
         title="Trip to Oslo"
-        isDismissable={false}
+        isOutsideDismissDisabled
         data-lab-modal="outer"
         cancelAction={{ label: 'Close' }}
       >
@@ -436,7 +436,7 @@ mountLab(
           description="Notes stay on this device."
           headerActions={<span>Step 1 of 2</span>}
           showCloseButton
-          isDismissable
+          isOutsideDismissDisabled={false}
           bodyLayout="column"
           size="lg"
           data-lab-modal="note"

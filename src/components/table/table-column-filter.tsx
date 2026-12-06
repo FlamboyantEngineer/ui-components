@@ -162,7 +162,6 @@ export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterPr
         title={title}
         placement="bottom start"
         size="sm"
-        isDismissable
         className={hooks.slotClass('column-filter-dialog')}
         actions={
           <Button variant="ghost" size="sm" onPress={() => props.onChange(null)}>

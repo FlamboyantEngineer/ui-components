@@ -40,7 +40,7 @@ function Toggle() {
       <button type="button" onClick={() => setOpen(!open)}>
         Toggle
       </button>
-      <Dialog title="Palette" isNonModal isOpen={open} isKeyboardDismissDisabled>
+      <Dialog title="Palette" isNonModal isOpen={open} isEscapeDismissDisabled>
         <button type="button">Swatch</button>
       </Dialog>
     </>
@@ -183,20 +183,24 @@ describe('Dialog presentations', () => {
   it('UIC-DIALOG-8.2 closes an anchored dialog on an outside press by default and accepts an opt-out', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    function Anchored({ isDismissable }: { isDismissable?: boolean | undefined }) {
+    function Anchored({ isOutsideDismissDisabled }: { isOutsideDismissDisabled?: boolean }) {
       return (
         <>
           <button type="button">Outside</button>
           <DialogTrigger onOpenChange={onOpenChange}>
             <Button>Rename</Button>
-            <Dialog title="Rename" placement="bottom" isDismissable={isDismissable}>
+            <Dialog
+              title="Rename"
+              placement="bottom"
+              isOutsideDismissDisabled={isOutsideDismissDisabled}
+            >
               <input aria-label="Name" />
             </Dialog>
           </DialogTrigger>
         </>
       );
     }
-    const { unmount } = render(<Anchored isDismissable={false} />);
+    const { unmount } = render(<Anchored isOutsideDismissDisabled />);
     await user.click(screen.getByRole('button', { name: 'Rename' }));
     await user.click(document.body);
     expect(screen.getByRole('dialog', { name: 'Rename' })).toBeInTheDocument();

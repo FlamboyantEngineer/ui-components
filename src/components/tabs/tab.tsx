@@ -204,7 +204,7 @@ function TabItem({
       {onRemove && key !== undefined ? (
         <TabRemoveMark
           onRemove={() => {
-            if (!isDisabled) onRemove(new Set<Key>([key]));
+            if (!isDisabled) onRemove(key);
           }}
         />
       ) : null}
