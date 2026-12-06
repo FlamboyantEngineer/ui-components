@@ -6,7 +6,12 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Avatar } from '../avatar/avatar.js';
-import { AvatarGroup, AvatarGroupCount, type AvatarGroupPerson } from './avatar-group.js';
+import {
+  AvatarGroup,
+  AvatarGroupCount,
+  type AvatarGroupPerson,
+  type AvatarGroupProps,
+} from './avatar-group.js';
 
 const names = ['Maria Santos', 'Jon Berg', 'Lena Ortiz', 'Sam Okafor', 'Priya Nair', 'Tom Li'];
 const people: AvatarGroupPerson[] = names.map((name, index) => ({ id: `p${index}`, name }));
@@ -20,6 +25,20 @@ function avatarNames(container: HTMLElement): Array<string | null> {
     element.getAttribute('aria-label'),
   );
 }
+
+// The composed form takes only its children, layout, size, name and root attributes.
+const composedProps: AvatarGroupProps = { children: null, layout: 'strip' };
+// @ts-expect-error A composed group has no window.
+const composedWindow: AvatarGroupProps = { children: null, maxVisible: 2 };
+// @ts-expect-error A composed group has no list of everyone.
+const composedList: AvatarGroupProps = { children: null, showsList: true };
+// @ts-expect-error A composed group has no person actions.
+const composedAction: AvatarGroupProps = { children: null, onPersonAction: () => {} };
+// @ts-expect-error A composed group cannot draw dots.
+const composedDots: AvatarGroupProps = { children: null, layout: 'dots' };
+// @ts-expect-error A managed group draws its people, not children.
+const managedChildren: AvatarGroupProps = { people: [], children: null };
+void [composedProps, composedWindow, composedList, composedAction, composedDots, managedChildren];
 
 describe('AvatarGroup', () => {
   it('UIC-AVATAR-GROUP-1.1 draws an avatar per person, in order, with the group options', () => {
@@ -85,7 +104,7 @@ describe('AvatarGroup', () => {
     expect(group).toHaveAccessibleName(
       'Maria Santos, Jon Berg, Lena Ortiz, Sam Okafor, Priya Nair, Unnamed',
     );
-    expect(root(container)).toHaveAttribute('data-action', 'none');
+    expect(root(container)).not.toHaveAttribute('data-shows-list');
     expect(
       within(group).getByRole('img', { name: '2 more people: Priya Nair, Unnamed' }),
     ).toHaveTextContent('+2');
@@ -109,10 +128,10 @@ describe('AvatarGroup', () => {
           index === 1 ? { ...person, description: 'Reviewer' } : person,
         )}
         maxVisible={3}
-        action="list"
+        showsList
       />,
     );
-    expect(root(container)).toHaveAttribute('data-action', 'list');
+    expect(root(container)).toHaveAttribute('data-shows-list', 'true');
     expect(screen.getByRole('group')).toHaveAccessibleName(names.join(', '));
     const trigger = screen.getByRole('button', {
       name: 'Maria Santos, Jon Berg, Lena Ortiz, 3 more people: Sam Okafor, Priya Nair, Tom Li',

@@ -22,14 +22,14 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-g
 
 ### UIC-AVATAR-GROUP-2.1 - Accessible names
 
-The group shall be a `role="group"` named by the trimmed `aria-label`, otherwise by every person's name joined by commas, blank names reading as the provider's `unnamed` string. Each avatar is a named image, and the overflow is a `role="img"` named by the provider's `morePeople` string with the names it hides (`2 more people: Priya Nair, Tom Li`). With `action="none"` (the default, published in `data-action`) the group has no tab stop.
+The group shall be a `role="group"` named by the trimmed `aria-label`, otherwise by every person's name joined by commas, blank names reading as the provider's `unnamed` string. Each avatar is a named image, and the overflow is a `role="img"` named by the provider's `morePeople` string with the names it hides (`2 more people: Priya Nair, Tom Li`). Without `showsList` (published in `data-shows-list`) the group has no tab stop.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/core/strings.ts`
 Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
 
 ### UIC-AVATAR-GROUP-2.2 - Listing everyone
 
-With `action="list"`, the stack shall be one React Aria button (`ui-avatar-group__trigger`) inside the group, named by its content (each visible avatar's name, then the overflow's, separated by commas in `VisuallyHidden` text), so its name holds what it shows ([VISUALLY-HIDDEN.md](VISUALLY-HIDDEN.md)). Pressing it, by click, Enter or Space, opens a `Popover` ([POPOVER.md](POPOVER.md)) in the `ui-avatar-group__popover` slot, titled by the provider's `peopleCount` string (`6 people`), holding a list (`ui-avatar-group__list`, a `<ul>`) of everyone in order, hidden ones included, each item (`ui-avatar-group__item`) a small `UserIdentity` with the person's identity fields and their `description` ([USER-IDENTITY.md](USER-IDENTITY.md)). Escape or an outside press closes it and focus returns to the button.
+With `showsList`, the stack shall be one React Aria button (`ui-avatar-group__trigger`) inside the group, named by its content (each visible avatar's name, then the overflow's, separated by commas in `VisuallyHidden` text), so its name holds what it shows ([VISUALLY-HIDDEN.md](VISUALLY-HIDDEN.md)). Pressing it, by click, Enter or Space, opens a `Popover` ([POPOVER.md](POPOVER.md)) in the `ui-avatar-group__popover` slot, titled by the provider's `peopleCount` string (`6 people`), holding a list (`ui-avatar-group__list`, a `<ul>`) of everyone in order, hidden ones included, each item (`ui-avatar-group__item`) a small `UserIdentity` with the person's identity fields and their `description` ([USER-IDENTITY.md](USER-IDENTITY.md)). Escape or an outside press closes it and focus returns to the button.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/components/visually-hidden/visually-hidden.tsx`, `src/core/strings/presentation.ts`, `labs/reference/avatar-group.css`
 Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
@@ -75,21 +75,21 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e
 
 ### UIC-AVATAR-GROUP-11.4 - Pressing a person
 
-With `onAction`, each person shall be a pressable presence avatar that calls `onAction` with the person's `id` once per click, Enter or Space. Without it each person is a named image and the strip has no tab stop, unless name tooltips or an overflow menu add one.
+With `onPersonAction`, each person shall be a pressable presence avatar that calls `onPersonAction` with the person's `id` once per click, Enter or Space. Without it each person is a named image and the strip has no tab stop, unless name tooltips or an overflow menu add one.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/components/avatar/avatar.tsx`
 Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ### UIC-AVATAR-GROUP-11.5 - Person cards
 
-With `renderCard`, each visible person for whom it returns content shall be a presence avatar whose `card` is that content, such as the person's details, so pressing the person opens it ([AVATAR.md](AVATAR.md)); `onAction` is still called. A person for whom it returns nothing opens no card.
+With `renderCard`, each visible person for whom it returns content shall be a presence avatar whose `card` is that content, such as the person's details, so pressing the person opens it ([AVATAR.md](AVATAR.md)); `onPersonAction` is still called. A person for whom it returns nothing opens no card.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/components/avatar/avatar.tsx`
 Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
 
 ### UIC-AVATAR-GROUP-11.6 - Overflow menu
 
-`overflow` shall publish `data-overflow`: `count` (the default) keeps the `+N` count an image, and `menu` makes it, while it hides people from `people`, a React Aria menu button (still `ui-avatar-group__overflow`, named by the same `morePeople` text) that opens a `Menu` ([MENU.md](MENU.md)) in the `ui-avatar-group__menu` slot, named by the count alone. The menu lists the people past `maxVisible` in order, each as a `MenuItem` showing a small `UserIdentity` row with their avatar fields, `status` and `statusLabel` ([USER-IDENTITY.md](USER-IDENTITY.md)), so it is named by their name and then their status label. Arrow keys and typing a name move through it; choosing a person closes the menu, returns focus to the count and calls `onAction` with their `id`. People counted only by `overflowCount` stay in the count's name. A `dots` strip keeps its plain count.
+`overflow` shall publish `data-overflow`: `count` (the default) keeps the `+N` count an image, and `menu` makes it, while it hides people from `people`, a React Aria menu button (still `ui-avatar-group__overflow`, named by the same `morePeople` text) that opens a `Menu` ([MENU.md](MENU.md)) in the `ui-avatar-group__menu` slot, named by the count alone. The menu lists the people past `maxVisible` in order, each as a `MenuItem` showing a small `UserIdentity` row with their avatar fields, `status` and `statusLabel` ([USER-IDENTITY.md](USER-IDENTITY.md)), so it is named by their name and then their status label. Arrow keys and typing a name move through it; choosing a person closes the menu, returns focus to the count and calls `onPersonAction` with their `id`. People counted only by `overflowCount` stay in the count's name. A `dots` strip keeps its plain count.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/components/avatar-group/avatar-group-overflow-menu.tsx`, `labs/reference/avatar-group.css`
 Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`, `e2e/avatar-group-presence.spec.ts`
@@ -128,7 +128,7 @@ Verification: `src/components/avatar-group/avatar-group-presence.test.tsx`
 
 ### UIC-AVATAR-GROUP-13.1 - Caller-composed identities
 
-Without `people`, `AvatarGroup` shall render its children as a named or unnamed group, in the stack or strip layout. Avatars without an explicit size inherit the group's size. `AvatarGroupCount` shall render the localized positive count and announce it as an image with a label based on the count and optional hidden names. A decorative count has no accessible name. A zero count renders nothing.
+Without `people`, `AvatarGroup` shall render its children as a named or unnamed group, in the stack or strip layout. Its props are a separate type (`AvatarGroupComposedProps`) that takes only `children`, `layout` (`stack` or `strip`), `size`, the name and root attributes, so the managed options (`maxVisible`, `overflow`, `showsList`, `onPersonAction`, `renderCard`, `dots`) cannot be passed to it. Avatars without an explicit size inherit the group's size. `AvatarGroupCount` shall render the localized positive count and announce it as an image with a label based on the count and optional hidden names. A decorative count has no accessible name. A zero count renders nothing.
 
 Implementation: `src/components/avatar-group/avatar-group.tsx`, `src/components/avatar-group/avatar-group-count.tsx`
 Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-group.spec.ts`
@@ -140,12 +140,12 @@ Verification: `src/components/avatar-group/avatar-group.test.tsx`, `e2e/avatar-g
 | `ui-avatar-group`           | root      | `avatar-group`         | The group (`<span>`).                                       |
 | `ui-avatar-group__avatar`   | slot      |                        | Each visible person's avatar (also `ui-avatar`).            |
 | `ui-avatar-group__overflow` | slot      | `avatar-group-count`   | The `+N` count.                                             |
-| `ui-avatar-group__trigger`  | slot      |                        | The `<button>` around the stack with `action="list"`.       |
+| `ui-avatar-group__trigger`  | slot      |                        | The `<button>` around the stack with `showsList`.           |
 | `ui-avatar-group__popover`  | slot      |                        | The popover listing everyone (also `ui-popover`).           |
 | `ui-avatar-group__list`     | slot      |                        | The `<ul>` of everyone.                                     |
 | `ui-avatar-group__item`     | slot      |                        | Each person's `<li>`.                                       |
 | `data-size`                 | attribute | `xs`, `sm`, `md`, `lg` | Avatar size.                                                |
-| `data-action`               | attribute | `none`, `list`         | What pressing the group does.                               |
+| `data-shows-list`           | attribute | `true`                 | Pressing the group lists everyone (`showsList`).            |
 | `data-hovered`              | state     | `true`                 | Pointer over the trigger (React Aria).                      |
 | `data-pressed`              | state     | `true`                 | The trigger is pressed or its popover is open (React Aria). |
 | `data-focused`              | state     | `true`                 | The trigger has focus (React Aria).                         |

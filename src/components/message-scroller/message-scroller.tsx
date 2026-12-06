@@ -18,12 +18,17 @@ import {
   createScrollerRuntime,
   type MessageScrollerButtonDirection,
   type MessageScrollerDefaultScrollPosition,
+  type MessageScrollerScrollMode,
 } from './scroller-runtime.js';
 
 export interface MessageScrollerProviderProps {
   children?: ReactNode;
-  /** Follow at the end, including after an anchor's reserve fills. Defaults to `false`. */
-  autoScroll?: boolean | undefined;
+  /**
+   * How the scroller moves as messages arrive: `none` (default) stays where the reader is, `follow`
+   * keeps the latest message in view, `anchor` holds each newly marked `scrollAnchor` row at the
+   * top while the reply fills in below, then follows. As `ChatTranscript`'s `scrollMode`.
+   */
+  scrollMode?: MessageScrollerScrollMode | undefined;
   /** Where an existing conversation opens. Defaults to `end`. */
   defaultScrollPosition?: MessageScrollerDefaultScrollPosition | undefined;
 }
@@ -37,7 +42,10 @@ export interface MessageScrollerContentProps extends ContainerProps<'div'>, Base
 export interface MessageScrollerItemProps extends ContainerProps<'div'>, BaseProps {
   /** Stable identifier for this message within the scroller. Rows without one are decorative. */
   messageId?: string | undefined;
-  /** Align this message to the top when appended or newly marked. */
+  /**
+   * Marks the row to hold at the top when appended or newly marked, in the `anchor` scroll mode,
+   * and where a conversation opens with `defaultScrollPosition="last-anchor"`.
+   */
   scrollAnchor?: boolean | undefined;
   /** Announces this message on completion and defaults its `aria-busy` state while streaming. */
   isStreaming?: boolean | undefined;
@@ -59,13 +67,13 @@ function useScrollerRuntime() {
 /** Owns scroll and live announcement state for one scroller. Key it when switching conversations. */
 export function MessageScrollerProvider({
   children,
-  autoScroll = false,
+  scrollMode = 'none',
   defaultScrollPosition = 'end',
 }: MessageScrollerProviderProps) {
-  const [runtime] = useState(() => createScrollerRuntime({ autoScroll, defaultScrollPosition }));
+  const [runtime] = useState(() => createScrollerRuntime({ scrollMode, defaultScrollPosition }));
   useLayoutEffect(() => {
-    runtime.updateOptions({ autoScroll, defaultScrollPosition });
-  }, [autoScroll, defaultScrollPosition, runtime]);
+    runtime.updateOptions({ scrollMode, defaultScrollPosition });
+  }, [scrollMode, defaultScrollPosition, runtime]);
 
   return (
     <ScrollerContext value={runtime}>

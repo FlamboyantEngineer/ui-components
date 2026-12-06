@@ -1,7 +1,8 @@
 export type {
-  AvatarGroupAction,
+  AvatarGroupComposedProps,
   AvatarGroupCountProps,
   AvatarGroupLayout,
+  AvatarGroupManagedProps,
   AvatarGroupOverflow,
   AvatarGroupPerson,
   AvatarGroupProps,

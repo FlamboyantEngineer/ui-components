@@ -87,7 +87,10 @@ describe('CommentComposer', () => {
       settle = deferred();
       return settle.promise;
     });
-    const { container } = render(<CommentComposer onSubmit={onSubmit} />);
+    const onSubmitError = vi.fn();
+    const { container } = render(
+      <CommentComposer onSubmit={onSubmit} onSubmitError={onSubmitError} />,
+    );
     const box = screen.getByRole('textbox');
     await user.type(box, 'Figs');
     await user.click(screen.getByRole('button', { name: 'Comment' }));
@@ -96,7 +99,9 @@ describe('CommentComposer', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
     await user.keyboard('{Control>}{Enter}{/Control}');
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    await act(async () => settle.reject(new Error('offline')));
+    const failure = new Error('offline');
+    await act(async () => settle.reject(failure));
+    expect(onSubmitError).toHaveBeenCalledExactlyOnceWith(failure);
     expect(root).not.toHaveAttribute('data-pending');
     expect(box).toHaveValue('Figs');
     await user.click(screen.getByRole('button', { name: 'Comment' }));

@@ -42,7 +42,7 @@ function ChangeDiscussion({ onAction }: { onAction: (action: string) => void }) 
           />
         </>
       }
-      menu={copyLink}
+      menuItems={copyLink}
       onAction={(key) => onAction(String(key))}
       composer={compactComposer((text) => onAction(`replied "${text}"`))}
       data-lab-thread="change"
@@ -67,7 +67,7 @@ function MenuThread({
       isSelected={isSelected}
       defaultResolved={false}
       onResolvedChange={(isResolved) => onAction(isResolved ? 'resolved' : 'reopened')}
-      menu={copyLink}
+      menuItems={copyLink}
       onAction={(key) => onAction(String(key))}
       confirmsDelete={false}
       composer={compactComposer((text) => onAction(`replied "${text}"`))}

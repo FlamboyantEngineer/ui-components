@@ -9,6 +9,7 @@ import {
   type MessageScrollerDefaultScrollPosition,
   MessageScrollerItem,
   MessageScrollerProvider,
+  type MessageScrollerScrollMode,
   MessageScrollerViewport,
 } from '../../src/components/message-scroller/index.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
@@ -45,7 +46,7 @@ function ConversationCase() {
         </Button>
       </div>
       <div style={{ height: 240, maxWidth: 560 }}>
-        <MessageScrollerProvider autoScroll>
+        <MessageScrollerProvider scrollMode="anchor">
           <MessageScroller>
             <MessageScrollerViewport aria-label="Island conversation">
               <MessageScrollerContent>
@@ -57,7 +58,7 @@ function ConversationCase() {
                         {entry === earlier[0] && (
                           <details>
                             <summary>Related conversation</summary>
-                            <OpeningCase position="start" autoScroll={false} label="Ferry notes" />
+                            <OpeningCase position="start" mode="none" label="Ferry notes" />
                           </details>
                         )}
                       </MessageContent>
@@ -100,19 +101,19 @@ function ConversationCase() {
 
 function OpeningCase({
   position,
-  autoScroll,
+  mode,
   label,
 }: {
   position: MessageScrollerDefaultScrollPosition;
-  autoScroll: boolean;
+  mode: MessageScrollerScrollMode;
   label?: string;
 }) {
   return (
     <div style={{ height: 144, width: 220 }}>
-      <MessageScrollerProvider autoScroll={autoScroll} defaultScrollPosition={position}>
+      <MessageScrollerProvider scrollMode={mode} defaultScrollPosition={position}>
         <MessageScroller>
           <MessageScrollerViewport
-            aria-label={label ?? `Opens at ${position}, following ${autoScroll ? 'on' : 'off'}`}
+            aria-label={label ?? `Opens at ${position}, scroll mode ${mode}`}
           >
             <MessageScrollerContent>
               {earlier.map((entry, index) => (
@@ -135,12 +136,10 @@ mountLab(
     <LabSection title="Prompt, streamed reply and history">
       <ConversationCase />
     </LabSection>
-    <LabSection title="Opening position and following">
+    <LabSection title="Opening position and scroll mode">
       <StateMatrix
-        axes={{ position: ['start', 'end', 'last-anchor'], following: ['on', 'off'] }}
-        render={({ position, following }) => (
-          <OpeningCase position={position} autoScroll={following === 'on'} />
-        )}
+        axes={{ position: ['start', 'end', 'last-anchor'], mode: ['follow', 'none'] }}
+        render={({ position, mode }) => <OpeningCase position={position} mode={mode} />}
       />
     </LabSection>
   </>,

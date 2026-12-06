@@ -29,6 +29,11 @@ export interface CommentComposerProps extends BaseProps, RefProps<HTMLDivElement
    * still the one submitted, and a rejection keeps it.
    */
   onSubmit: (text: string) => CallbackResult;
+  /**
+   * Called when `onSubmit` throws or its promise rejects; the draft stays for another try. Without
+   * it the error is rethrown.
+   */
+  onSubmitError?: ((cause: unknown) => void) | undefined;
   /** Called when the reader cancels, after the draft clears. Shows Cancel even while the draft is empty. */
   onCancel?: (() => void) | undefined;
   /** Names the text box. Defaults to the provider's `addComment` string. */
@@ -72,27 +77,33 @@ const draftCodec = createJsonCodec((value) => {
   return value;
 });
 
-/** A failed submit keeps the draft; the host reports the failure. */
-const keepDraft = () => undefined;
+/** How long a stored draft waits for typing to pause before it is written. */
+const draftWriteDelay = 300;
 
 /** Whether a key press is the submit chord, Ctrl+Enter or Command+Enter. */
 function isSubmitChord(event: KeyboardEvent): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
 }
 
-/** The draft, controlled, kept in storage, or held here. */
+/**
+ * The draft, controlled, kept in storage, or held here, and `flush`: storage hears of a change once
+ * typing pauses, or when `flush` writes it at once.
+ */
 function useDraft({
   value,
   defaultValue = '',
   onChange,
   persistKey,
 }: Pick<CommentComposerProps, 'value' | 'defaultValue' | 'onChange' | 'persistKey'>) {
-  const [own, setOwn] = usePersistentState(persistKey, defaultValue, { codec: draftCodec });
+  const [own, setOwn, flush] = usePersistentState(persistKey, defaultValue, {
+    codec: draftCodec,
+    writeDelay: draftWriteDelay,
+  });
   const setDraft = (next: string) => {
     if (value === undefined) setOwn(next);
     onChange?.(next);
   };
-  return [value ?? own, setDraft] as const;
+  return [value ?? own, setDraft, flush] as const;
 }
 
 type ComposerActions = ReturnType<typeof useComposerActions>;
@@ -104,10 +115,14 @@ function useComposerActions({
   draft,
   setDraft,
   onSubmit,
+  onSubmitError,
   onCancel,
   isDisabled,
   isFocusCancel,
-}: Pick<CommentComposerProps, 'value' | 'persistKey' | 'onSubmit' | 'onCancel'> & {
+}: Pick<
+  CommentComposerProps,
+  'value' | 'persistKey' | 'onSubmit' | 'onSubmitError' | 'onCancel'
+> & {
   draft: string;
   setDraft: (next: string) => void;
   isDisabled: boolean;
@@ -115,7 +130,7 @@ function useComposerActions({
   isFocusCancel: boolean;
 }) {
   const submission = useDraftSubmission({
-    onSubmitError: keepDraft,
+    onSubmitError,
     persistKey,
     empty: '',
     codec: draftCodec,
@@ -194,15 +209,20 @@ function ComposerField({
   return <TextField {...field} labelLayout="control-only" multiline tracksChanges={false} />;
 }
 
-/** Whether focus is in the composer: it enters, or leaves for somewhere outside it. */
-function useFocusWithin() {
+/**
+ * Whether focus is in the composer: it enters, or leaves for somewhere outside it, when `onLeave`
+ * runs.
+ */
+function useFocusWithin(onLeave: () => void) {
   const [isFocused, setIsFocused] = useState(false);
   return {
     isFocused,
     focusHandlers: {
       onFocus: () => setIsFocused(true),
       onBlur: (event: FocusEvent<HTMLDivElement>) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setIsFocused(false);
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        setIsFocused(false);
+        onLeave();
       },
     },
   };
@@ -261,6 +281,7 @@ export function CommentComposer({
   defaultValue,
   onChange,
   onSubmit,
+  onSubmitError,
   onCancel,
   label,
   placeholder,
@@ -280,14 +301,15 @@ export function CommentComposer({
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const requestFocus = useFocusRequest();
   const focusTextBox = () => requestFocus(() => findTextBox(rootRef.current));
-  const { isFocused, focusHandlers } = useFocusWithin();
-  const [draft, setDraft] = useDraft({ value, defaultValue, onChange, persistKey });
+  const [draft, setDraft, flushDraft] = useDraft({ value, defaultValue, onChange, persistKey });
+  const { isFocused, focusHandlers } = useFocusWithin(flushDraft);
   const actions = useComposerActions({
     value,
     persistKey,
     draft,
     setDraft,
     onSubmit,
+    onSubmitError,
     onCancel,
     isDisabled,
     isFocusCancel: actionsOnFocus && isFocused,

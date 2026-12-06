@@ -53,9 +53,9 @@ export interface CommentThreadReplyProps
   children?: ReactNode;
   /** Content under the body, usually a `ReactionBar`. */
   reactions?: ReactNode;
-  /** Actions of the comment's menu, after the built-in Edit and Delete. */
-  actions?: readonly MenuEntry[] | undefined;
-  /** Called with the `id` of a caller action chosen in the menu. */
+  /** Entries of the comment's menu, after the built-in Edit and Delete. */
+  menuItems?: readonly MenuEntry[] | undefined;
+  /** Called with the `id` of an entry of `menuItems` chosen. */
   onAction?: ((key: Key) => void) | undefined;
   /**
    * Offers Edit in the menu, which swaps the body for an editor; called with the saved text. A
@@ -97,19 +97,19 @@ const hooks = createHooks('comment-thread-reply', [
 const editKey = 'edit';
 const deleteKey = 'delete';
 
-/** The comment's menu entries: Edit and Delete when offered, then the caller's actions. */
+/** The comment's menu entries: Edit and Delete when offered, then the caller's entries. */
 function useMenuEntries({
-  actions = [],
+  menuItems = [],
   onEdit,
   onDelete,
-}: Pick<CommentThreadReplyProps, 'actions' | 'onEdit' | 'onDelete'>): MenuEntry[] {
+}: Pick<CommentThreadReplyProps, 'menuItems' | 'onEdit' | 'onDelete'>): MenuEntry[] {
   const strings = useUiStrings();
   return [
     ...(onEdit ? [{ id: editKey, label: strings.edit, icon: EditGlyph }] : []),
     ...(onDelete
       ? [{ id: deleteKey, label: strings.delete, icon: DeleteGlyph, tone: 'danger' as const }]
       : []),
-    ...actions,
+    ...menuItems,
   ];
 }
 
@@ -151,14 +151,14 @@ function CommentAuthor({
 
 /** The comment's menu, and the confirmation its Delete opens. */
 function CommentMenu({
-  actions,
+  menuItems,
   onAction,
   onEdit,
   onDelete,
   onEditStart,
   menuRef,
   confirmsDelete,
-}: Pick<CommentThreadReplyProps, 'actions' | 'onAction' | 'onEdit' | 'onDelete'> & {
+}: Pick<CommentThreadReplyProps, 'menuItems' | 'onAction' | 'onEdit' | 'onDelete'> & {
   confirmsDelete: boolean;
   onEditStart: () => void;
   menuRef: Ref<HTMLButtonElement | HTMLAnchorElement>;
@@ -168,7 +168,7 @@ function CommentMenu({
   // A confirmation whose Delete is withdrawn ends, rather than coming back with it.
   if (isConfirming && !onDelete) setIsConfirming(false);
   const isInHeader = useContext(FirstCommentMenuContext) !== null;
-  const entries = useMenuEntries({ actions, onEdit, onDelete });
+  const entries = useMenuEntries({ menuItems, onEdit, onDelete });
   const runAction = (key: Key) => {
     if (key === editKey && onEdit) onEditStart();
     else if (key === deleteKey && onDelete && confirmsDelete) setIsConfirming(true);
@@ -277,7 +277,7 @@ export function CommentThreadReply({
   text = '',
   children,
   reactions,
-  actions,
+  menuItems,
   onAction,
   onEdit,
   onDelete,
@@ -317,7 +317,7 @@ export function CommentThreadReply({
         />
         {isReadOnly ? null : (
           <CommentMenu
-            actions={actions}
+            menuItems={menuItems}
             onAction={onAction}
             onEdit={onEdit}
             onDelete={onDelete}

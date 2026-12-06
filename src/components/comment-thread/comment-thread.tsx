@@ -61,12 +61,12 @@ export interface CommentThreadProps
    * Entries of a "More actions" menu at the header's end, shown also while the thread is resolved
    * or read-only, such as Copy link.
    */
-  menu?: readonly MenuEntry[] | undefined;
-  /** Called with the `id` of an entry of `menu` chosen. */
+  menuItems?: readonly MenuEntry[] | undefined;
+  /** Called with the `id` of an entry of `menuItems` chosen. */
   onAction?: ((key: Key) => void) | undefined;
   /**
    * Moves the opening comment's menu (its Edit, Delete and own actions) into the header menu, before
-   * `menu`; Edit there opens that comment's editor in place.
+   * `menuItems`; Edit there opens that comment's editor in place.
    */
   firstInMenu?: boolean | undefined;
   /** Who starts a thread that has no comments yet, such as a change's discussion, shown in the header. */
@@ -92,6 +92,11 @@ export interface CommentThreadProps
   visibleReplies?: number | undefined;
   /** Draws the default `CommentComposer` and receives its text, like its `onSubmit`. */
   onReply?: CommentComposerProps['onSubmit'] | undefined;
+  /**
+   * Called when `onReply` throws or its promise rejects; the default composer keeps the reply for
+   * another try. Without it the error is rethrown.
+   */
+  onReplyError?: CommentComposerProps['onSubmitError'];
   /** The caller's own composer, in place of the default one. */
   composer?: ReactNode;
   /**
@@ -211,10 +216,11 @@ function CommentList({
 function ThreadComposer({
   composer,
   onReply,
+  onReplyError,
   mentions,
   isFirst,
   isHidden,
-}: Pick<CommentThreadProps, 'composer' | 'onReply' | 'mentions'> & {
+}: Pick<CommentThreadProps, 'composer' | 'onReply' | 'onReplyError' | 'mentions'> & {
   isFirst: boolean;
   isHidden: boolean;
 }) {
@@ -224,6 +230,7 @@ function ThreadComposer({
     (onReply ? (
       <CommentComposer
         onSubmit={onReply}
+        onSubmitError={onReplyError}
         mentions={mentions}
         label={isFirst ? strings.addComment : strings.reply}
         submitLabel={isFirst ? strings.comment : strings.reply}
@@ -246,11 +253,19 @@ function ThreadBody({
   error,
   composer,
   onReply,
+  onReplyError,
   mentions,
   composerState,
 }: Pick<
   CommentThreadProps,
-  'visibleReplies' | 'highlightedId' | 'activity' | 'error' | 'composer' | 'onReply' | 'mentions'
+  | 'visibleReplies'
+  | 'highlightedId'
+  | 'activity'
+  | 'error'
+  | 'composer'
+  | 'onReply'
+  | 'onReplyError'
+  | 'mentions'
 > & {
   comments: readonly ReactNode[];
   firstMenu: FirstCommentMenuStore | null;
@@ -272,6 +287,7 @@ function ThreadBody({
         <ThreadComposer
           composer={composer}
           onReply={onReply}
+          onReplyError={onReplyError}
           mentions={mentions}
           isFirst={comments.length === 0}
           isHidden={composerState.isHidden}
@@ -306,7 +322,7 @@ export function CommentThread({
   statusIconOnly,
   resolveInMenu,
   headerActions,
-  menu,
+  menuItems,
   onAction,
   firstInMenu,
   author,
@@ -332,8 +348,8 @@ export function CommentThread({
   const comments = flattenChildren(children);
   const canReply = !isReadOnly && !resolved;
   const composerState = useComposerState(canReply, isSelected || !composerOnSelect);
-  const { visibleReplies, highlightedId, activity, error, composer, onReply, mentions, ...root } =
-    rest;
+  const { visibleReplies, highlightedId, activity, error, composer, ...others } = rest;
+  const { onReply, onReplyError, mentions, ...root } = others;
   return (
     <div
       {...root}
@@ -348,7 +364,7 @@ export function CommentThread({
     >
       <CommentThreadContext value={threadContext}>
         <CommentThreadHeader
-          {...{ quote, statusIconOnly, resolveInMenu, headerActions, menu, onAction, onClose }}
+          {...{ quote, statusIconOnly, resolveInMenu, headerActions, menuItems, onAction, onClose }}
           {...{ author, time, isPending, firstMenu }}
           isResolved={resolved}
           onToggle={onResolvedChange && !isReadOnly ? toggle : null}
@@ -356,7 +372,8 @@ export function CommentThread({
           hasComments={comments.length > 0}
         />
         <ThreadBody
-          {...{ visibleReplies, highlightedId, activity, error, composer, onReply, mentions }}
+          {...{ visibleReplies, highlightedId, activity, error, composer, onReply, onReplyError }}
+          mentions={mentions}
           comments={comments}
           firstMenu={firstInMenu ? firstMenuStore : null}
           composerState={composerState}

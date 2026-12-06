@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -19,6 +20,7 @@ import {
   type MessageScrollerDefaultScrollPosition,
   MessageScrollerItem,
   MessageScrollerProvider,
+  type MessageScrollerScrollMode,
   MessageScrollerViewport,
 } from './index.js';
 
@@ -33,7 +35,7 @@ interface ConversationProps {
   ids?: string[] | undefined;
   anchor?: string | undefined;
   streaming?: string | undefined;
-  autoScroll?: boolean | undefined;
+  mode?: MessageScrollerScrollMode | undefined;
   position?: MessageScrollerDefaultScrollPosition | undefined;
   isBusy?: boolean | undefined;
 }
@@ -47,10 +49,10 @@ function Conversation({
   streaming,
   position,
   isBusy,
-  autoScroll = true,
+  mode = 'anchor',
 }: ConversationProps) {
   return (
-    <MessageScrollerProvider autoScroll={autoScroll} defaultScrollPosition={position}>
+    <MessageScrollerProvider scrollMode={mode} defaultScrollPosition={position}>
       <MessageScroller>
         <MessageScrollerViewport aria-label="Thread">
           <MessageScrollerContent aria-label="Messages">
@@ -143,14 +145,31 @@ describe('MessageScroller', () => {
     expect(distanceToBottom(viewport())).toBe(1);
   });
 
-  it('UIC-MESSAGE-SCROLLER-2.1 holds an explicit anchor with following disabled', async () => {
-    const { rerender } = render(<Conversation autoScroll={false} />);
-    rerender(<Conversation ids={turn} anchor="Prompt" autoScroll={false} />);
+  it.each(['none', 'follow'] as const)(
+    'UIC-MESSAGE-SCROLLER-2.1 holds no anchor row in the %s mode',
+    async (mode) => {
+      const { rerender } = render(<Conversation mode={mode} />);
+      const opened = viewport().scrollTop;
+      rerender(<Conversation ids={turn} anchor="Prompt" mode={mode} />);
+      layout.heights.set('Reply', 300);
+      resizeContent();
+      await waitFor(() =>
+        expect(distanceToBottom(viewport())).toBe(
+          mode === 'follow' ? 0 : viewport().scrollHeight - viewport().clientHeight - opened,
+        ),
+      );
+      expect(offsetInViewport(message('Prompt'))).not.toBe(0);
+    },
+  );
+
+  it('UIC-MESSAGE-SCROLLER-2.1 lets go of a held anchor when the mode leaves anchor', async () => {
+    const { rerender } = render(<Conversation />);
+    rerender(<Conversation ids={turn} anchor="Prompt" streaming="Reply" />);
     await waitFor(() => expect(offsetInViewport(message('Prompt'))).toBe(0));
+    rerender(<Conversation ids={turn} anchor="Prompt" streaming="Reply" mode="follow" />);
     layout.heights.set('Reply', 300);
     resizeContent();
-    expect(offsetInViewport(message('Prompt'))).toBe(0);
-    expect(distanceToBottom(viewport())).toBe(150);
+    expect(distanceToBottom(viewport())).toBe(0);
   });
 
   it('UIC-MESSAGE-SCROLLER-2.2 preserves a reader scroll and prepended history, then jumps immediately on activation', async () => {
@@ -208,5 +227,30 @@ describe('MessageScroller', () => {
     const { rerender } = render(<Conversation ids={[]} />);
     rerender(<Conversation ids={['First']} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 new message'));
+  });
+
+  it('UIC-MESSAGE-SCROLLER-2.3 watches its rows with the observers of the window it is drawn in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow;
+    if (!view) throw new Error('The frame has no window.');
+    const observed: Element[] = [];
+    Object.assign(view, {
+      ResizeObserver: class {
+        observe(target: Element) {
+          observed.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    });
+    try {
+      render(createPortal(<Conversation />, view.document.body));
+      const own = view.document.querySelector('.ui-message-scroller__viewport');
+      expect(own).not.toBeNull();
+      expect(observed).toContain(own);
+    } finally {
+      frame.remove();
+    }
   });
 });

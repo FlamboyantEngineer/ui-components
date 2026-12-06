@@ -31,7 +31,7 @@ interface CommentThreadHeaderProps {
   /** The caller's controls after the resolve button. */
   headerActions: ReactNode;
   /** The caller's entries of the header menu. */
-  menu: readonly MenuEntry[] | undefined;
+  menuItems: readonly MenuEntry[] | undefined;
   onAction: ((key: Key) => void) | undefined;
   /** The opening comment's menu, moved here. */
   firstMenu: FirstCommentMenu | null;
@@ -81,11 +81,11 @@ function ResolvedStatus({ iconOnly }: { iconOnly: boolean | undefined }) {
  * when it moved here, then the caller's entries. A key the opening comment offers goes to it.
  */
 function HeaderMenu({
-  menu = [],
+  menuItems = [],
   onAction,
   firstMenu,
   reopen,
-}: Pick<CommentThreadHeaderProps, 'menu' | 'onAction' | 'firstMenu'> & {
+}: Pick<CommentThreadHeaderProps, 'menuItems' | 'onAction' | 'firstMenu'> & {
   reopen: (() => void) | null;
 }) {
   const strings = useUiStrings();
@@ -93,7 +93,7 @@ function HeaderMenu({
   const items = [
     ...first,
     ...(reopen ? [{ id: reopenKey, label: strings.reopen, icon: UndoGlyph }] : []),
-    ...menu,
+    ...menuItems,
   ];
   if (items.length === 0) return null;
   const run = (key: Key) => {
@@ -140,13 +140,13 @@ function ResolveButton({
 
 /** Whether the header has anything to show. */
 function hasContent(props: CommentThreadHeaderProps, showsAuthor: boolean): boolean {
-  const { quote, isResolved, onToggle, headerActions, menu = [], firstMenu, onClose } = props;
+  const { quote, isResolved, onToggle, headerActions, menuItems = [], firstMenu, onClose } = props;
   return (
     !isEmptyNode(quote) ||
     isResolved ||
     onToggle !== null ||
     !isEmptyNode(headerActions) ||
-    menu.length > 0 ||
+    menuItems.length > 0 ||
     (firstMenu?.entries.length ?? 0) > 0 ||
     onClose !== undefined ||
     showsAuthor

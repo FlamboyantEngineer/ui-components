@@ -114,9 +114,10 @@ describe('CommentComposer submission', () => {
     const storage = createMemoryStorage({ A: '"Comment A"', B: '"Draft B"' });
     const refused = deferred();
     const onSubmit = () => refused.promise;
-    const { rerenderWith } = renderInStorage(storage, { persistKey: 'A', onSubmit });
+    const onSubmitError = vi.fn();
+    const { rerenderWith } = renderInStorage(storage, { persistKey: 'A', onSubmit, onSubmitError });
     await user.click(submitButton());
-    rerenderWith(storage, { persistKey: 'B', onSubmit });
+    rerenderWith(storage, { persistKey: 'B', onSubmit, onSubmitError });
     await act(async () => refused.reject(new Error('offline')));
     expect(box()).toHaveValue('Draft B');
     expect(storage.getItem('A')).toBe('"Comment A"');
@@ -136,5 +137,46 @@ describe('CommentComposer submission', () => {
     await user.type(box(), ' longer');
     await act(async () => accepted.resolve());
     expect(box()).toHaveValue('Kept longer');
+  });
+
+  it('UIC-COMMENT-COMPOSER-1.3 reports a submit that throws and keeps the draft', async () => {
+    const user = userEvent.setup();
+    const failure = new Error('Refused');
+    const onSubmitError = vi.fn();
+    render(
+      <CommentComposer
+        onSubmit={() => {
+          throw failure;
+        }}
+        onSubmitError={onSubmitError}
+      />,
+    );
+    await user.type(box(), 'Bring figs');
+    await user.click(submitButton());
+    expect(onSubmitError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(box()).toHaveValue('Bring figs');
+  });
+
+  it('UIC-COMMENT-COMPOSER-1.5 writes a stored draft once typing pauses, and at once when focus leaves', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage();
+    render(
+      <UiProvider storage={storage}>
+        <CommentComposer persistKey="draft" onSubmit={vi.fn()} />
+        <button type="button">Elsewhere</button>
+      </UiProvider>,
+    );
+    await user.type(box(), 'Fig');
+    expect(storage.getItem('draft')).toBeNull();
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 350);
+      });
+    });
+    expect(storage.getItem('draft')).toBe('"Fig"');
+    await user.type(box(), 's');
+    expect(storage.getItem('draft')).toBe('"Fig"');
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(storage.getItem('draft')).toBe('"Figs"');
   });
 });

@@ -38,7 +38,7 @@ export function ChatReadReceipts({
       people={readers}
       maxVisible={maxVisible}
       size="xs"
-      action="list"
+      showsList
       aria-label={strings.chatSeenBy(names)}
     />
   );

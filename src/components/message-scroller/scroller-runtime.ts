@@ -6,12 +6,23 @@ import { scrollerHooks as hooks } from './scroller-hooks.js';
 
 export type MessageScrollerButtonDirection = 'start' | 'end';
 export type MessageScrollerDefaultScrollPosition = 'start' | 'end' | 'last-anchor';
+/**
+ * How the scroller moves as messages arrive: `none` stays where the reader is, `follow` keeps the
+ * latest message in view, `anchor` holds each newly marked anchor row at the top while the reply
+ * fills in below, then follows. The same words as `ChatTranscript`'s `scrollMode`, plus `none`.
+ */
+export type MessageScrollerScrollMode = 'none' | 'follow' | 'anchor';
 
 type Edges = { start: boolean; end: boolean };
 type Options = {
-  autoScroll: boolean;
+  scrollMode: MessageScrollerScrollMode;
   defaultScrollPosition: MessageScrollerDefaultScrollPosition;
 };
+
+/** Whether the mode follows the live end: every mode but `none`. */
+function follows(state: Options): boolean {
+  return state.scrollMode !== 'none';
+}
 
 interface Row {
   id: string;
@@ -69,7 +80,7 @@ function publishEdges(state: ScrollerState) {
 
 function landAtEnd(state: ScrollerState, keeper: ScrollKeeper) {
   keeper.holdBottom();
-  if (!state.autoScroll) keeper.release();
+  if (!follows(state)) keeper.release();
 }
 
 function settleRows(state: ScrollerState, keeper: ScrollKeeper) {
@@ -101,11 +112,17 @@ function announceRows(state: ScrollerState, tail: Row[]) {
   if (count > 0) state.announcements.forEach((listener) => listener(count));
 }
 
+/** A row newly marked as the anchor, which only the anchor mode holds at the top. */
+function isNewAnchor(state: ScrollerState, tail: Row[], lastAnchor: Row | undefined) {
+  if (state.scrollMode !== 'anchor' || !lastAnchor) return false;
+  return tail.includes(lastAnchor) || state.rows.get(lastAnchor.id)?.anchor === false;
+}
+
 function syncRows(state: ScrollerState, keeper: ScrollKeeper, next: Row[]) {
   const tail = state.scanned ? readNewTail(next, state.rows) : [];
   const lastAnchor = next.findLast((row) => row.anchor);
-  const newAnchor =
-    lastAnchor && (tail.includes(lastAnchor) || state.rows.get(lastAnchor.id)?.anchor === false);
+  // Any mode opens at the last anchor when asked to.
+  const newAnchor = isNewAnchor(state, tail, lastAnchor);
 
   state.scanned = true;
   state.rows = new Map(next.map((row) => [row.id, row]));
@@ -117,7 +134,7 @@ function syncRows(state: ScrollerState, keeper: ScrollKeeper, next: Row[]) {
     if (newAnchor || state.defaultScrollPosition === 'last-anchor') {
       state.openingAnchor = lastAnchor?.id ?? null;
     }
-  } else if (newAnchor) keeper.anchor(lastAnchor.id);
+  } else if (newAnchor && lastAnchor) keeper.anchor(lastAnchor.id);
   else if (anchor !== null && !state.rows.get(anchor)?.anchor) keeper.anchor(null);
   settleRows(state, keeper);
   announceRows(state, tail);
@@ -137,12 +154,14 @@ function resetRows(state: ScrollerState, keeper: ScrollKeeper) {
 function watchContent(state: ScrollerState, keeper: ScrollKeeper, viewport: HTMLElement) {
   state.viewport = viewport;
   let content: HTMLElement | null = null;
-  const resize =
-    typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(() => {
-          settleRows(state, keeper);
-        });
+  // The observers come from the viewport's own window, which paces their callbacks, so a scroller
+  // drawn into another window (a pop-out) follows that window's rendering.
+  const view = viewport.ownerDocument.defaultView;
+  const resize = view?.ResizeObserver
+    ? new view.ResizeObserver(() => {
+        settleRows(state, keeper);
+      })
+    : null;
   const sync = (records: MutationRecord[]) => {
     const next = viewport.querySelector<HTMLElement>(`.${hooks.slotClass('content')}`);
     if (next !== content) {
@@ -161,8 +180,9 @@ function watchContent(state: ScrollerState, keeper: ScrollKeeper, viewport: HTML
       syncRows(state, keeper, readRows(content));
     } else if (!resize) settleRows(state, keeper);
   };
-  const mutation = new MutationObserver(sync);
-  mutation.observe(viewport, {
+  const Mutation = view?.MutationObserver;
+  const mutation = Mutation ? new Mutation(sync) : null;
+  mutation?.observe(viewport, {
     childList: true,
     subtree: true,
     attributes: true,
@@ -171,7 +191,7 @@ function watchContent(state: ScrollerState, keeper: ScrollKeeper, viewport: HTML
   });
   sync([]);
   return () => {
-    mutation.disconnect();
+    mutation?.disconnect();
     resize?.disconnect();
     resetRows(state, keeper);
     state.viewport = null;
@@ -218,17 +238,20 @@ export function createScrollerRuntime(initial: Options) {
       element: (id) => state.rows.get(id)?.element ?? null,
       mounted: () => ({ keys: state.keys, elements: state.elements }),
     },
-    { canFollowLiveEnd: () => state.autoScroll },
+    { canFollowLiveEnd: () => follows(state) },
   );
 
   return {
     attach: (element: HTMLElement) => watchContent(state, keeper, element),
-    updateOptions({ autoScroll, defaultScrollPosition }: Options) {
+    updateOptions({ scrollMode, defaultScrollPosition }: Options) {
       state.defaultScrollPosition = defaultScrollPosition;
-      if (state.autoScroll === autoScroll) return;
-      state.autoScroll = autoScroll;
-      if (keeper.hold() === 'anchor') return;
-      if (autoScroll) keeper.classify();
+      if (state.scrollMode === scrollMode) return;
+      state.scrollMode = scrollMode;
+      if (keeper.hold() === 'anchor') {
+        if (scrollMode === 'anchor') return;
+        keeper.anchor(null);
+      }
+      if (follows(state)) keeper.classify();
       else keeper.release();
     },
     scrolled() {

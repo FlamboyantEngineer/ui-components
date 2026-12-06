@@ -177,7 +177,7 @@ export function AssistantChatCase({ hasHistory = false }: { hasHistory?: boolean
           </Button>
         </Cluster>
         <Stack grow space="none">
-          <MessageScrollerProvider key={conversation} autoScroll>
+          <MessageScrollerProvider key={conversation} scrollMode="anchor">
             <AssistantThread
               messages={controller.messages}
               props={controller.props}

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -80,6 +80,20 @@ describe('CommentThread', () => {
     rerender(<CommentThread>{replies(1)}</CommentThread>);
     expect(container.querySelector('.ui-comment-thread__composer')).toBeNull();
     expect(container.querySelector('.ui-comment-thread__header')).toBeNull();
+  });
+
+  it('UIC-COMMENT-THREAD-1.2 reports a refused reply through onReplyError and keeps it', async () => {
+    const failure = new Error('Offline');
+    const onReplyError = vi.fn();
+    render(
+      <CommentThread onReply={() => Promise.reject(failure)} onReplyError={onReplyError}>
+        {replies(1)}
+      </CommentThread>,
+    );
+    await userEvent.type(screen.getByRole('textbox', { name: 'Reply' }), 'Agreed');
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    await waitFor(() => expect(onReplyError).toHaveBeenCalledExactlyOnceWith(failure));
+    expect(screen.getByRole('textbox', { name: 'Reply' })).toHaveValue('Agreed');
   });
 
   it('UIC-COMMENT-THREAD-1.3 draws the caller composer in place of the default', () => {
