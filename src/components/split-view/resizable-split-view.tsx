@@ -55,19 +55,16 @@ function sumPixelSizes(panes: readonly SplitViewPane[], sizes: readonly number[]
 function splitSizeProps<P extends SizeProps>({
   sizes,
   defaultSizes,
-  size,
-  defaultSize,
   persistKey,
   onSizesChange,
   onSizesChangeEnd,
-  onSizeChange,
-  onSizeChangeEnd,
+  onSizesChangeCancel,
   onCollapse,
   onExpand,
   ...rest
 }: P): [SizeProps, Omit<P, keyof SizeProps>] {
-  const changes = { onSizesChange, onSizesChangeEnd, onSizeChange, onSizeChangeEnd };
-  const state = { sizes, defaultSizes, size, defaultSize, persistKey, onCollapse, onExpand };
+  const changes = { onSizesChange, onSizesChangeEnd, onSizesChangeCancel };
+  const state = { sizes, defaultSizes, persistKey, onCollapse, onExpand };
   return [{ ...state, ...changes }, rest];
 }
 
@@ -92,9 +89,10 @@ function SeparatorHandle({
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || toggled === undefined) return;
     event.preventDefault();
-    const isCollapsed = isSplitPaneCollapsed(panes[toggled], split.current[toggled] ?? 0);
-    if (isCollapsed) split.expand(toggled);
-    else split.collapse(toggled);
+    const pane = panes[toggled];
+    if (!pane) return;
+    if (isSplitPaneCollapsed(pane, split.current[toggled] ?? 0)) split.expand(pane.id);
+    else split.collapse(pane.id);
   };
   return (
     <ResizeHandle
@@ -129,7 +127,7 @@ export function ResizableSplitView({
   orientation = 'horizontal',
   panes,
   separatorLabel,
-  separatorSize,
+  size,
   handleRef,
   grow,
   fill,
@@ -182,7 +180,7 @@ export function ResizableSplitView({
               getLength={getLength}
               label={labelOf(index - 1)}
               controls={`${ids[index - 1]} ${ids[index]}`}
-              size={separatorSize}
+              size={size}
               onResizingChange={setResizing}
             />
           ) : null}
