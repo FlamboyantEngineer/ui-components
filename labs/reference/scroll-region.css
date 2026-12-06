@@ -186,7 +186,8 @@
  * all four, beneath the overlay tracks; it never masks the content or its focus rings. The inline
  * start is the left edge, or the right one right to left.
  *
- * The distances change with every scroll, and a custom property that inherits restyles everything
+ * The region publishes each distance up to 64px, so it stops changing far from every edge; near
+ * one it changes with every scroll, and a custom property that inherits restyles everything
  * inside the region each time it changes. So the distances are registered not to inherit, and the
  * depths the pseudo-element reads are registered lengths: computed, they stop changing once an
  * edge is 8px away, and the content is restyled only while the region is within 8px of an edge.

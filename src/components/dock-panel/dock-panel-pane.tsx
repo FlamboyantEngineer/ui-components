@@ -73,9 +73,9 @@ export function DockPanelPane({
   );
   if (!useContext(DockPanelPaneContext)) {
     return (
-      <section {...pickDataAttributes(rest)} {...hooks.slot('pane', undefined, className)}>
+      <div ref={ref} {...pickDataAttributes(rest)} {...hooks.slot('pane', undefined, className)}>
         {body}
-      </section>
+      </div>
     );
   }
   return (

@@ -84,12 +84,15 @@ function MatrixPanel({ position, state }: { position: Position; state: string })
       <DockPanelPane id="people" label={`People (${name})`} icon={UsersGlyph} count={3}>
         <p>{people.join(', ')}</p>
       </DockPanelPane>
-      <DockPanelPane id="activity" label={`Activity (${name})`} icon={RefreshGlyph} count={128}>
-        <p>128 changes this week.</p>
-      </DockPanelPane>
-      <DockPanelPane id="locked" label={`Locked (${name})`} icon={LockGlyph} isDisabled>
-        <p>Unavailable</p>
-      </DockPanelPane>
+      {/* Panes grouped in a fragment are panes like any other (UIC-DOCK-PANEL-1.1). */}
+      <>
+        <DockPanelPane id="activity" label={`Activity (${name})`} icon={RefreshGlyph} count={128}>
+          <p>128 changes this week.</p>
+        </DockPanelPane>
+        <DockPanelPane id="locked" label={`Locked (${name})`} icon={LockGlyph} isDisabled>
+          <p>Unavailable</p>
+        </DockPanelPane>
+      </>
     </DockPanel>
   );
 }

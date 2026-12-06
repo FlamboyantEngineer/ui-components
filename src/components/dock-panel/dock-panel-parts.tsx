@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Children,
   isValidElement,
   type ReactElement,
   type ReactNode,
@@ -12,9 +11,11 @@ import {
 import { createPortal } from 'react-dom';
 import type { Key } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
+import { flattenChildren } from '../../utils/flatten-children.js';
 import { containsComposed, getComposedActiveElement, isFocused } from '../../utils/focus-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useElementSize } from '../../utils/use-element-size.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import { Drawer } from '../drawer/drawer.js';
 import { ResizeHandle } from '../split-view/split-view.js';
 import { dockPanelHooks as hooks } from './dock-panel-hooks.js';
@@ -88,13 +89,23 @@ const subscribeToNothing = () => () => undefined;
 /** Arrow keys step 5 % of this many pixels (10), Shift+arrows 1 % (2). */
 const keyboardExtent = 200;
 
+/** How a development warning names an element's type. */
+function nameOf(type: ReactElement['type']): string {
+  if (typeof type === 'string') return `<${type}>`;
+  return typeof type === 'function' && type.name !== '' ? type.name : 'child element';
+}
+
 /** The `DockPanelPane` children, each with what its tab and launcher show. */
 export function readPanes(children: ReactNode): PaneEntry[] {
-  return Children.toArray(children)
-    .filter(
-      (child): child is ReactElement<DockPanelPaneProps> =>
-        isValidElement(child) && child.type === DockPanelPane,
-    )
+  return flattenChildren(children)
+    .filter((child): child is ReactElement<DockPanelPaneProps> => {
+      if (!isValidElement(child)) return false;
+      if (child.type === DockPanelPane) return true;
+      warnInDevelopment(
+        `DockPanel draws only DockPanelPane children; a ${nameOf(child.type)} is left out.`,
+      );
+      return false;
+    })
     .map((element) => {
       const { id, label, icon, count, countVariant, launcherCountVariant, isDisabled } =
         element.props;

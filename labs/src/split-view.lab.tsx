@@ -35,9 +35,10 @@ function ControlledSplit() {
       <div style={frame(480, 140)}>
         <SplitView
           panes={[{ id: 'controlled-list' }, { id: 'controlled-detail' }]}
-          size={size}
-          onSizeChange={setSize}
-          onSizeChangeEnd={setCommitted}
+          sizes={[size, 100 - size]}
+          onSizesChange={(next) => setSize(next[0] ?? 0)}
+          onSizesChangeEnd={(next) => setCommitted(next[0] ?? 0)}
+          onSizesChangeCancel={() => setSize(committed)}
           separatorLabel="Resize controlled panes"
         >
           {[<Pane key="a">Controlled list</Pane>, <Pane key="b">Controlled detail</Pane>]}
@@ -72,7 +73,7 @@ function LayoutSplit() {
       <div style={frame(480, 140)} data-lab-split="layouts">
         <SplitView
           panes={order.map((name) => ({ id: `layout-${name}` }))}
-          defaultSize={40}
+          defaultSizes={[40, 60]}
           persistKey={`split-view-lab.layout.${layout.toLowerCase()}`}
           separatorLabel="Resize layout panes"
         >
@@ -88,6 +89,11 @@ function LayoutSplit() {
 }
 
 const columns = ['Folders', 'Messages', 'Reading'];
+const columnOf = new Map([
+  ['collapsible-nav', 'Folders'],
+  ['collapsible-list', 'Messages'],
+  ['collapsible-preview', 'Reading'],
+]);
 
 function CollapsibleSplit() {
   const handle = useRef<SplitViewHandle>(null);
@@ -95,10 +101,10 @@ function CollapsibleSplit() {
   return (
     <div style={{ display: 'grid', gap: 8 }}>
       <p>
-        <button type="button" onClick={() => handle.current?.collapse(2)}>
+        <button type="button" onClick={() => handle.current?.collapse('collapsible-preview')}>
           Collapse preview
         </button>{' '}
-        <button type="button" onClick={() => handle.current?.expand(2)}>
+        <button type="button" onClick={() => handle.current?.expand('collapsible-preview')}>
           Expand preview
         </button>{' '}
         <button type="button" onClick={() => handle.current?.resize([25, 45, 30])}>
@@ -116,8 +122,8 @@ function CollapsibleSplit() {
           ]}
           defaultSizes={[25, 45, 30]}
           separatorLabel={(index) => `Resize ${columns[index]}`}
-          onCollapse={(index) => setLog(`Collapsed ${columns[index]}`)}
-          onExpand={(index) => setLog(`Expanded ${columns[index]}`)}
+          onCollapse={(id) => setLog(`Collapsed ${columnOf.get(id) ?? id}`)}
+          onExpand={(id) => setLog(`Expanded ${columnOf.get(id) ?? id}`)}
         >
           {columns.map((name) => (
             <Pane key={name}>{name}</Pane>
@@ -227,7 +233,7 @@ mountLab(
                 { id: `${orientation}-${start}-first`, minSize: 20 },
                 { id: `${orientation}-${start}-second`, minSize: 20 },
               ]}
-              defaultSize={Number(start)}
+              defaultSizes={[Number(start), 100 - Number(start)]}
               separatorLabel={`Resize ${orientation} split from ${start}%`}
             >
               {[<Pane key="a">Apples</Pane>, <Pane key="b">Bananas</Pane>]}
@@ -238,7 +244,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Separator sizes"
-      description="separatorSize draws the separators xs, sm, md (the default) or lg, in both orientations; every size keeps dragging, keys and focus."
+      description="size draws the separators xs, sm, md (the default) or lg, in both orientations; every size keeps dragging, keys and focus."
     >
       <StateMatrix
         axes={{ orientation: ['horizontal', 'vertical'], size: ['xs', 'sm', 'md', 'lg'] }}
@@ -250,7 +256,7 @@ mountLab(
                 { id: `size-${orientation}-${size}-first`, minSize: 20 },
                 { id: `size-${orientation}-${size}-second`, minSize: 20 },
               ]}
-              separatorSize={size}
+              size={size}
               separatorLabel={`Resize ${orientation} split, ${size} separator`}
             >
               {[<Pane key="a">Apples</Pane>, <Pane key="b">Bananas</Pane>]}
@@ -266,7 +272,7 @@ mountLab(
       <div style={frame(480, 140)} data-lab-split="persisted">
         <SplitView
           panes={[{ id: 'persisted-list', minSize: 25, maxSize: 60 }, { id: 'persisted-detail' }]}
-          defaultSize={40}
+          defaultSizes={[40, 60]}
           persistKey="split-view-lab.persisted"
           separatorLabel="Resize persisted panes"
         >
@@ -392,7 +398,7 @@ mountLab(
         <div dir="rtl" style={frame(480, 140)} data-lab-split="rtl">
           <SplitView
             panes={[{ id: 'rtl-first' }, { id: 'rtl-second' }]}
-            defaultSize={40}
+            defaultSizes={[40, 60]}
             separatorLabel="Resize right-to-left panes"
           >
             {[<Pane key="a">First</Pane>, <Pane key="b">Second</Pane>]}
