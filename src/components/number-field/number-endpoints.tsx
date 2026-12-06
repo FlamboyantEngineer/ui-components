@@ -9,6 +9,7 @@ import {
   useFieldFormOwner,
 } from '../field/field.js';
 import { numberFieldHooks as hooks } from './number-field-parts.js';
+import { useTextReading } from './text-reading.js';
 
 type EndpointValue = number | [number, number];
 
@@ -54,8 +55,10 @@ export function NumberEndpoints<T extends EndpointValue>({
   const field = toAriaControlProps(control);
   const form = useFieldFormOwner();
   const isLocked = state.isReadOnly || state.isDisabled;
+  const reading = useTextReading(state.value);
   const change = (index: number, typed: number) => {
-    if (isLocked || Number.isNaN(typed)) return;
+    // Unedited text read back on Enter or blur stands for the value (UIC-NUMBER-FIELD-2.1).
+    if (isLocked || Number.isNaN(typed) || reading.isUnedited()) return;
     const next = values.map((value, at) => (at === index ? typed : value));
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the value keeps the shape of the current one: a pair while state.value is a pair, else one number
     const given = (Array.isArray(state.value) ? next : next[0]) as T;
@@ -92,6 +95,14 @@ export function NumberEndpoints<T extends EndpointValue>({
             <Input
               {...hooks.slot('input')}
               ref={ownsControl && index === 0 ? control.ref : undefined}
+              onInput={reading.edit}
+              onBlurCapture={reading.start}
+              onFocus={reading.visit}
+              onWheelCapture={reading.stop}
+              onKeyDownCapture={(event) => {
+                if (event.key === 'Enter') reading.start();
+                else reading.stop();
+              }}
             />
           </AriaNumberField>
         </Fragment>

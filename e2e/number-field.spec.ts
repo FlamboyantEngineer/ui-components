@@ -116,6 +116,26 @@ test.describe('Number Field lab', () => {
     await expect(german).toHaveValue('2.000,5 km');
   });
 
+  test('UIC-NUMBER-FIELD-1.2 UIC-NUMBER-FIELD-2.1 shows every digit and keeps a value a reader tabs through', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('number-field');
+    const precise = field(page, 'precise').getByRole('textbox', { name: 'Ratio' });
+    await expect(precise).toHaveValue('1.23456');
+    const rate = field(page, 'capped').getByRole('textbox', { name: 'Rate' });
+    await expect(rate).toHaveValue('12%');
+    await precise.click();
+    await precise.press('Tab');
+    await rate.press('Enter');
+    await rate.press('Tab');
+    await expect(output(page, 'Precise commit')).toHaveText('none');
+    await expect(field(page, 'capped')).not.toHaveAttribute('data-dirty');
+    await rate.fill('13');
+    await rate.press('Enter');
+    await expect(output(page, 'Precise commit')).toHaveText('0.13');
+  });
+
   test('UIC-NUMBER-FIELD-1.2 refuses a German 1.5 instead of reading 15', async ({ page, lab }) => {
     await lab.open('number-field');
     const german = field(page, 'german');

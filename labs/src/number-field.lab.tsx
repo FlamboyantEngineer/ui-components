@@ -124,6 +124,32 @@ function Formats() {
   );
 }
 
+/** Values finer than a default format: every digit shows, and a capped field keeps its value. */
+function Precise() {
+  const [committed, setCommitted] = useState<number | null>(null);
+  const show = (value: number | null) => setCommitted(value);
+  return (
+    <>
+      <NumberField
+        label="Ratio"
+        description="Every digit of the value shows."
+        defaultValue={1.23456}
+        onCommit={show}
+        data-lab-field="precise"
+      />
+      <NumberField
+        label="Rate"
+        description="Whole percents only; tabbing through keeps 0.12345."
+        defaultValue={0.12345}
+        formatOptions={{ style: 'percent', maximumFractionDigits: 0 }}
+        onCommit={show}
+        data-lab-field="capped"
+      />
+      <LabOutput name="Precise commit">{committed === null ? 'none' : committed}</LabOutput>
+    </>
+  );
+}
+
 /** The committed value is the caller's: the field stays dirty until Save. */
 function SavedField() {
   const [saved, setSaved] = useState<number | null>(4);
@@ -278,6 +304,12 @@ mountLab(
       description="Currency, percent, a German unit that refuses 1.5 (no locale groups digits that way) and a French decimal comma that also takes a typed dot."
     >
       <Formats />
+    </LabSection>
+    <LabSection
+      title="Precise values"
+      description="A value finer than the default three fraction digits shows whole; a field that rounds its display keeps the value when the reader only passes through."
+    >
+      <Precise />
     </LabSection>
     <LabSection
       title="Dirty, restore, undo and the field menu"

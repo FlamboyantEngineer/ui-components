@@ -30,6 +30,7 @@ import {
 import { RefusedText, useRefusedGrouping } from './refused-grouping.js';
 import { snapNumberValue } from './snap-number-value.js';
 import { findStepValue, toSortedStepValues, toStepValuePressProps } from './step-values.js';
+import { useTextReading } from './text-reading.js';
 
 interface BaseTenControlProps {
   state: FieldState<number | null>;
@@ -75,11 +76,16 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   const { commitBehavior, bounds, steps, presets } = options;
   const isLeaving = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const reading = useTextReading(state.value);
   const commit = (value: number) => {
     const next = commitBehavior === 'snap' ? snapNumberValue(value, bounds) : value;
     // Negative zero (`-0` typed) is zero.
     state.setValue(Number.isNaN(next) ? null : next + 0);
     if (!isLeaving.current) state.commit();
+  };
+  /** React Aria's change: a step, or the input's text read back, unless the reader left it as written. */
+  const take = (value: number) => {
+    if (!reading.isUnedited()) commit(value);
   };
   const finishUnchanged = (value: number) => {
     if (commitBehavior !== 'snap' || value !== state.value) return;
@@ -98,6 +104,8 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   const toInputProps = (input: NumberInputState) => ({
     // Plain Arrow Up and Arrow Down move through the presets, before React Aria steps by `step`.
     onKeyDownCapture: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'Enter' || event.key === 'Tab') reading.start();
+      else reading.stop();
       const direction = presetArrows.get(event.key);
       if (!presets || !direction || hasModifierKey(event)) return;
       if (isComposingKey(event.nativeEvent)) return;
@@ -107,7 +115,10 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
     },
     onBlurCapture: () => {
       isLeaving.current = true;
+      reading.start();
     },
+    onInput: reading.edit,
+    onFocus: reading.visit,
     onBlur: () => {
       finishUnchanged(input.numberValue);
       isLeaving.current = false;
@@ -141,7 +152,9 @@ function useNumberEntry(state: FieldState<number | null>, options: NumberEntryOp
   /** Whether a step button has no preset left to move to. */
   const isPastPresets = (input: NumberInputState, direction: 1 | -1) =>
     presets !== undefined && findStepValue(toDraft(input), direction, presets) === null;
-  return { inputRef, commit, toInputProps, toStepperPress, isPastPresets };
+  /** On the group: a step button press or a wheel step is never a reading of the text. */
+  const groupProps = { onPointerDownCapture: reading.stop, onWheelCapture: reading.stop };
+  return { inputRef, take, toInputProps, groupProps, toStepperPress, isPastPresets };
 }
 
 /** The presets in range and ascending, filtered and sorted once per change, not on every render. */
@@ -193,10 +206,10 @@ export function BaseTenControl({ state, control, config, steps }: BaseTenControl
       // The wheel would step by `step`, past the presets.
       isWheelDisabled={presets ? true : undefined}
       value={state.value ?? Number.NaN}
-      onChange={refusal.guard(entry.commit)}
+      onChange={refusal.guard(entry.take)}
     >
       {({ state: inputState }) => (
-        <Group {...hooks.slot('group')} {...refusal.inputProps}>
+        <Group {...hooks.slot('group')} {...refusal.inputProps} {...entry.groupProps}>
           <RefusedText inputState={inputState} text={refusal.refusedText} />
           {showStepper ? (
             <Stepper
