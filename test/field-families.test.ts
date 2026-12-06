@@ -8,6 +8,7 @@ import type {
   CodeEditorProps,
   CodeEditorSurfaceProps,
   Combobox,
+  ComboboxField,
   ComboboxLoader,
   Key,
   PeoplePicker,
@@ -34,21 +35,27 @@ it('UIC-CHOICE-GROUP-1.1 UIC-CHOICE-GROUP-4.1 UIC-SELECT-FIELD-9.1 UIC-CODE-EDIT
   expectTypeOf<PublicApi>().not.toHaveProperty('JsonEditor');
 });
 
-it('UIC-COMBOBOX-3.1 UIC-PEOPLE-PICKER-1.2 UIC-CHOICE-GROUP-4.1 UIC-SEGMENTED-CHOICE-2.4 requires multiple mode for array values and handlers', () => {
+it('UIC-COMBOBOX-3.1 UIC-COMBOBOX-8.1 UIC-PEOPLE-PICKER-1.2 UIC-CHOICE-GROUP-4.1 UIC-SEGMENTED-CHOICE-2.4 requires multiple mode for array values and handlers', () => {
   type ManyKeys = { defaultValue: Key[]; onChange: (value: Key[]) => void };
   type ManyStrings = { defaultValue: string[]; onChange: (value: string[]) => void };
   type Multiple = { selectionMode: 'multiple' };
-  type People = ManyKeys & { loadItems: PeoplePickerLoader };
+  type People = ManyKeys & { label: string; loadItems: PeoplePickerLoader };
+  type Field = ManyKeys & { label: string };
   type Radio = ManyStrings & { label: string; children: null };
   type Segments = ManyStrings & { options: [] };
 
   expectTypeOf<ManyKeys>().not.toExtend<Parameters<typeof Combobox<'multiple'>>[0]>();
   expectTypeOf<People>().not.toExtend<Parameters<typeof PeoplePicker<'multiple'>>[0]>();
+  expectTypeOf<Field>().not.toExtend<Parameters<typeof ComboboxField<'multiple'>>[0]>();
   expectTypeOf<Radio>().not.toExtend<Parameters<typeof ChoiceGroup<'multiple'>>[0]>();
   expectTypeOf<Segments>().not.toExtend<Parameters<typeof SegmentedChoice<'multiple'>>[0]>();
 
   expectTypeOf<ManyKeys & Multiple>().toExtend<Parameters<typeof Combobox<'multiple'>>[0]>();
   expectTypeOf<People & Multiple>().toExtend<Parameters<typeof PeoplePicker<'multiple'>>[0]>();
+  expectTypeOf<Field & Multiple>().toExtend<Parameters<typeof ComboboxField<'multiple'>>[0]>();
+  expectTypeOf<Multiple & { defaultValue: Key[] }>().not.toExtend<
+    Parameters<typeof ComboboxField<'multiple'>>[0]
+  >();
   expectTypeOf<Radio & Multiple>().toExtend<Parameters<typeof ChoiceGroup<'multiple'>>[0]>();
   expectTypeOf<Segments & Multiple>().toExtend<Parameters<typeof SegmentedChoice<'multiple'>>[0]>();
   expectTypeOf<{ defaultValue: Key | null; onChange: (value: Key | null) => void }>().toExtend<

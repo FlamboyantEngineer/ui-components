@@ -21,7 +21,7 @@ function NarrowRow({ layout, isChosen }: { layout: keyof typeof layouts; isChose
   return (
     <div data-lab-row={name} style={layouts[layout]}>
       <Combobox
-        label={`Fruit (${name})`}
+        aria-label={`Fruit (${name})`}
         defaultItems={fruit}
         placeholder="Pick a fruit"
         {...(isChosen ? { defaultValue: 'banana' } : {})}

@@ -1,6 +1,7 @@
 export type {
   ComboboxChangeDetails,
   ComboboxChangeReason,
+  ComboboxFieldProps,
   ComboboxInputChangeDetails,
   ComboboxInputChangeReason,
   ComboboxItem,
@@ -17,7 +18,7 @@ export type {
   ComboboxValue,
   ComboboxVariant,
 } from './combobox.js';
-export { Combobox } from './combobox.js';
+export { Combobox, ComboboxField } from './combobox.js';
 export {
   ComboboxContent,
   type ComboboxContentProps,

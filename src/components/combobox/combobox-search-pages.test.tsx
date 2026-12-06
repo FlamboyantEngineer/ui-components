@@ -60,7 +60,7 @@ describe('Combobox pages of replaced searches', () => {
     const onChange = vi.fn();
     render(
       <Combobox
-        label="Word"
+        aria-label="Word"
         defaultOpen
         minSearchLength={0}
         loadItems={loadItems}
@@ -91,7 +91,7 @@ describe('Combobox pages of replaced searches', () => {
       if (query === 'blue') throw new Error('offline');
       return cursor === undefined ? page(['alpha first'], 'alpha-page-2') : page([]);
     });
-    render(<Combobox label="Word" loadItems={loadItems} searchDelay={0} />);
+    render(<Combobox aria-label="Word" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await replaceText(user, 'alpha');
     await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
@@ -115,7 +115,7 @@ describe('Combobox pages of replaced searches', () => {
           pending.set(`${query} ${cursor ?? 'first'}`, resolve);
         }),
     );
-    render(<Combobox label="Word" loadItems={loadItems} searchDelay={0} />);
+    render(<Combobox aria-label="Word" loadItems={loadItems} searchDelay={0} />);
     await user.click(input());
     await replaceText(user, 'alpha');
     await act(async () => pending.get('alpha first')?.(page(['alpha first'], 'a2')));
@@ -137,11 +137,11 @@ describe('Combobox pages of replaced searches', () => {
     const second = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) =>
       cursor === undefined ? page(['from second'], 'second-next') : page(['second more']),
     );
-    const { rerender } = render(<Combobox label="Word" loadItems={first} searchDelay={0} />);
+    const { rerender } = render(<Combobox aria-label="Word" loadItems={first} searchDelay={0} />);
     await user.click(input());
     await replaceText(user, 'from');
     await waitFor(() => expect(optionLabels()).toEqual(['from first']));
-    rerender(<Combobox label="Word" loadItems={second} searchDelay={0} />);
+    rerender(<Combobox aria-label="Word" loadItems={second} searchDelay={0} />);
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));
     await waitFor(() => expect(optionLabels()).toEqual(['from second']));
     act(() => observers.at(-1)?.([{ isIntersecting: true }]));

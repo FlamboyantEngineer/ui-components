@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   Combobox,
+  ComboboxField,
   type ComboboxItem,
   type ComboboxLoader,
   type ComboboxOption,
@@ -62,7 +63,7 @@ function Picking() {
   const [chosen, setChosen] = useState<Key | null>(null);
   return (
     <>
-      <Combobox
+      <ComboboxField
         label="Fruit"
         description="Type to filter, or open the list with Arrow Down."
         defaultItems={fruit}
@@ -89,7 +90,7 @@ function Remote() {
   const [request, setRequest] = useState<string | null>(null);
   return (
     <div>
-      <Combobox
+      <ComboboxField
         label="City"
         variant="search"
         placeholder="Search cities"
@@ -131,7 +132,7 @@ function Multiple() {
   const [source] = useState(listCities);
   return (
     <>
-      <Combobox
+      <ComboboxField
         label="Cities"
         size="xs"
         selectionMode="multiple"
@@ -156,7 +157,7 @@ function Creatable() {
   const [chosen, setChosen] = useState<Key | null>(null);
   return (
     <>
-      <Combobox
+      <ComboboxField
         label="Destination"
         items={options}
         value={chosen}
@@ -190,7 +191,7 @@ function Paged() {
   return (
     <>
       <Combobox
-        label="Paged city"
+        aria-label="Paged city"
         items={manyCities.slice(0, count)}
         isLoading={isLoading}
         onLoadMore={() => {
@@ -262,7 +263,7 @@ function RemoteSearch() {
   );
   return (
     <>
-      <Combobox
+      <ComboboxField
         label="Search city"
         variant="search"
         description="Type at least 2 letters; filter by region in the list."
@@ -316,7 +317,7 @@ function RemotePages() {
       </button>
       {isMounted ? (
         <Combobox
-          label="City pages"
+          aria-label="City pages"
           loadItems={loadRemotePage}
           defaultInputValue="li"
           defaultOpen
@@ -332,7 +333,7 @@ function HeaderFilter() {
   const shown = cities.filter((city) => city.label.toLowerCase().startsWith(prefix.toLowerCase()));
   return (
     <Combobox
-      label="City by first letters"
+      aria-label="City by first letters"
       items={shown}
       listHeader={
         <TextField
@@ -355,7 +356,7 @@ function ControlledOpen() {
   return (
     <>
       <Combobox
-        label="Controlled fruit"
+        aria-label="Controlled fruit"
         defaultItems={fruit}
         isOpen={isOpen}
         onOpenChange={setIsOpen}
@@ -373,7 +374,9 @@ function ControlledOpen() {
         </Button>{' '}
         Open: <output data-lab-output="open">{String(isOpen)}</output>
       </p>
-      {showFocused ? <Combobox label="Focused on mount" defaultItems={fruit} autoFocus /> : null}
+      {showFocused ? (
+        <Combobox aria-label="Focused on mount" defaultItems={fruit} autoFocus />
+      ) : null}
     </>
   );
 }
@@ -394,7 +397,7 @@ function LockWhileOpen() {
         Open: <output data-lab-output="open">{String(isOpen)}</output>
       </p>
       <Combobox
-        label="Lockable fruit"
+        aria-label="Lockable fruit"
         defaultItems={fruit}
         isDisabled={isLocked}
         onOpenChange={setIsOpen}
@@ -424,7 +427,7 @@ function RememberedChips() {
   return (
     <div data-lab-demo="remembered-chips">
       <Combobox
-        label="Saved types"
+        aria-label="Saved types"
         selectionMode="multiple"
         items={
           isListed
@@ -461,7 +464,7 @@ function OpeningRule({
   return (
     <>
       <Combobox
-        label={`Fruit, ${trigger}, empty ${emptyList}`}
+        aria-label={`Fruit, ${trigger}, empty ${emptyList}`}
         defaultItems={fruit}
         menuTrigger={trigger}
         allowsEmptyCollection={emptyList === 'shown'}
@@ -480,7 +483,7 @@ function InitiallyOpen() {
   return (
     <MountOnDemand label="an initially open combobox">
       <Combobox
-        label="Fruit, open at first"
+        aria-label="Fruit, open at first"
         defaultItems={fruit}
         defaultOpen
         onOpenChange={(isOpen) => setChanges((list) => [...list, isOpen ? 'open' : 'closed'])}
@@ -506,14 +509,14 @@ function KnownOptions() {
   return (
     <div data-lab-demo="known-options">
       <Combobox
-        label="Saved type"
+        aria-label="Saved type"
         items={fileTypes}
         knownOptions={archivedTypes}
         value={single}
         onChange={setSingle}
       />
       <Combobox
-        label="Saved types"
+        aria-label="Saved types"
         selectionMode="multiple"
         items={fileTypes}
         knownOptions={archivedTypes}
@@ -530,7 +533,7 @@ function KnownOptions() {
 function RequiredPick() {
   return (
     <LabForm label="Fruit order">
-      <Combobox label="Fruit to order" name="fruit" defaultItems={fruit} isRequired />
+      <Combobox aria-label="Fruit to order" name="fruit" defaultItems={fruit} isRequired />
     </LabForm>
   );
 }
@@ -553,7 +556,7 @@ mountLab(
       description="Numeric and text ids that read alike remain distinct choices."
     >
       <Combobox
-        label="Primitive keys"
+        aria-label="Primitive keys"
         defaultItems={[
           { id: 1, label: 'Numeric' },
           { id: '1', label: 'Textual' },
@@ -577,7 +580,6 @@ mountLab(
             isDisabled={state === 'disabled'}
             isReadOnly={state === 'read-only'}
             isInvalid={state === 'invalid'}
-            errorMessage={state === 'invalid' ? 'Not in season' : undefined}
             isPending={state === 'pending'}
           />
         )}
@@ -659,7 +661,7 @@ mountLab(
       title="Virtualized list"
       description="5000 cities, virtualized by themselves above 100: only the options in view render."
     >
-      <Combobox label="Any city" defaultItems={manyCities} />
+      <Combobox aria-label="Any city" defaultItems={manyCities} />
     </LabSection>
     <LabSection
       title="Loading more"
@@ -672,7 +674,7 @@ mountLab(
       description="Each option draws its city with its country, and marks the focused one."
     >
       <Combobox
-        label="Capital"
+        aria-label="Capital"
         defaultItems={cities.slice(0, 5)}
         renderOption={(option, { isFocused }) => (
           <span data-lab-option="">
@@ -686,7 +688,7 @@ mountLab(
       title="Open on focus"
       description="Tab from Capital above: the list opens after the page scrolls the focused field into view and keeps keyboard navigation in the input."
     >
-      <Combobox label="Fruit on focus" defaultItems={fruit} menuTrigger="focus" />
+      <Combobox aria-label="Fruit on focus" defaultItems={fruit} menuTrigger="focus" />
     </LabSection>
     <LabSection
       title="Remote search"
@@ -736,7 +738,7 @@ mountLab(
     </LabSection>
     <LabSection title="Chips with icons" description="Each chip leads with its option's icon.">
       <Combobox
-        label="Types"
+        aria-label="Types"
         selectionMode="multiple"
         defaultItems={fileTypes}
         defaultValue={['notes', 'events']}
@@ -756,12 +758,11 @@ mountLab(
     </LabSection>
     <LabSection
       title="Numeric labels"
-      description="A label, description or option description of zero is drawn and read like any other content."
+      description="An option description of zero is drawn and read like any other content."
     >
       <div data-lab-demo="zero">
         <Combobox
-          label={0}
-          description={0}
+          aria-label="Zero"
           defaultItems={[
             { id: 'pears', label: 'Pears', description: 0 },
             { id: 'figs', label: 'Figs' },

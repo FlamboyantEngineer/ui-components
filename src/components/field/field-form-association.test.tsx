@@ -188,7 +188,7 @@ const controls: Array<[string, ReactNode, string[][]]> = [
     'Combobox',
     <Combobox
       key="p"
-      label="P"
+      aria-label="P"
       name="p"
       form="owner"
       defaultItems={[{ id: 'kiwi', label: 'Kiwi' }]}

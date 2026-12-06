@@ -3,11 +3,11 @@
 import { type ComponentProps, createContext, type ReactNode, useContext } from 'react';
 import type { OverlayPositionProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { ComboboxField } from './combobox-field.js';
+import { ComboboxFrame } from './combobox-frame.js';
 import { ComboboxSuggestions } from './combobox-suggestions.js';
 
 interface ComboboxParts {
-  field: ComponentProps<typeof ComboboxField>;
+  field: ComponentProps<typeof ComboboxFrame>;
   suggestions: ComponentProps<typeof ComboboxSuggestions>;
 }
 
@@ -38,7 +38,7 @@ export interface ComboboxInputProps extends BaseProps, RefProps<HTMLDivElement> 
 /** The search input frame, with its clear and toggle buttons and any selected chips. */
 export function ComboboxInput(props: ComboboxInputProps) {
   const { field } = useComboboxParts();
-  return <ComboboxField {...field} fieldProps={props} />;
+  return <ComboboxFrame {...field} fieldProps={props} />;
 }
 
 export interface ComboboxContentProps

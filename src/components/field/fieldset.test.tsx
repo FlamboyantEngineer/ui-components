@@ -66,7 +66,7 @@ describe('Fieldset', () => {
             { value: 'week', label: 'Week' },
           ]}
         />
-        <Combobox label="Fruit" defaultItems={[{ id: 1, label: 'Apple' }]} />
+        <Combobox aria-label="Fruit" defaultItems={[{ id: 1, label: 'Apple' }]} />
         <SearchField label="Search" />
         <InlineEdit label="Title" value="Rye loaf" onSave={() => {}} />
         <GridSizePicker onSelect={onSelect} />

@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useId, useMemo, useState } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, mergeClassNames } from '../../core/hooks.js';
-import type { BaseProps, ControlSize, Key, RefProps } from '../../core/props.js';
+import type { ControlSize, Key, ValueSelectionModeProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import {
@@ -13,13 +12,16 @@ import {
 } from '../../utils/use-remote-search.js';
 import { Avatar, type AvatarIdentity, splitAvatarIdentity } from '../avatar/avatar.js';
 import {
-  Combobox,
+  ComboboxFieldOfEitherMode,
+  type ComboboxFieldOfEitherModeProps,
   type ComboboxItem,
   type ComboboxLoader,
   type ComboboxOption,
-  type ComboboxProps,
+  type ComboboxOptions,
   type ComboboxSelectionMode,
+  type ComboboxValue,
 } from '../combobox/combobox.js';
+import type { FieldInputProps } from '../field/field.js';
 import { UserIdentity, type UserIdentitySize } from '../user-identity/user-identity.js';
 
 /** A person or a group the picker lists. */
@@ -42,32 +44,19 @@ export type PeoplePickerPage = RemotePage<PeoplePickerPerson>;
  */
 export type PeoplePickerLoader = RemoteLoader<PeoplePickerPerson>;
 
-type PeoplePickerComboboxProps<M extends ComboboxSelectionMode> = Pick<
-  ComboboxProps<M>,
-  | 'selectionMode'
-  | 'value'
-  | 'defaultValue'
-  | 'onChange'
-  | 'label'
-  | 'description'
-  | 'errorMessage'
+/** The combobox options a people picker passes on. */
+type PeoplePickerComboboxOptions = Pick<
+  ComboboxOptions<ComboboxSelectionMode>,
   | 'placeholder'
-  | 'isDisabled'
-  | 'isReadOnly'
-  | 'isInvalid'
-  | 'isRequired'
   | 'searchDelay'
   | 'minSearchLength'
-  | 'name'
-  | 'form'
-  | 'autoFocus'
   | 'inputRef'
   | 'isOpen'
   | 'defaultOpen'
   | 'onOpenChange'
 >;
 
-interface PeoplePickerOptions extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
+interface PeoplePickerOptions extends PeoplePickerComboboxOptions {
   /** Field size. Defaults to `md`. */
   size?: Extract<ControlSize, 'sm' | 'md' | 'lg'> | undefined;
   /** Searches people and groups as the reader types. Keep it stable: a new loader searches again. */
@@ -80,11 +69,13 @@ interface PeoplePickerOptions extends RefProps<HTMLDivElement>, BaseProps, AriaL
   knownPeople?: readonly PeoplePickerPerson[] | undefined;
 }
 
-/** One person by default, or multiple people with `selectionMode="multiple"`. */
+/** One person by default, or multiple people with `selectionMode="multiple"`; the value is their ids. */
 export type PeoplePickerProps<M extends ComboboxSelectionMode = 'single'> = {
   selectionMode?: M | undefined;
 } & {
-  [Mode in M]: PeoplePickerOptions & PeoplePickerComboboxProps<Mode>;
+  [Mode in M]: PeoplePickerOptions &
+    Omit<FieldInputProps<ComboboxValue<Mode>>, 'size'> &
+    ValueSelectionModeProps<Mode>;
 }[M];
 
 const hooks = createHooks('people-picker', ['person', 'you', 'avatar']);
@@ -209,7 +200,7 @@ function PersonRow({
 }
 
 /**
- * A field for choosing one or more people or groups, on `Combobox`: it searches through `loadItems`
+ * A field for choosing one or more people or groups, on `ComboboxField`: it searches through `loadItems`
  * as the reader types, lists the current user, known and recent people before a search, draws each person
  * with `UserIdentity`, and shows chosen people of a multiple picker as chips with their avatars.
  */
@@ -233,9 +224,11 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
   const load = usePeopleSearch(loadItems, learn);
   const knownOptions = useMemo(() => Array.from(people.values(), toOption), [people]);
   const current = currentUser ? people.get(currentUser.id) : undefined;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the picker runs the field in mode M, as `selectionMode` says, so every value it reports has M's shape
+  const field = rest as Omit<ComboboxFieldOfEitherModeProps, 'loadItems'>;
   return (
-    <Combobox<M>
-      {...rest}
+    <ComboboxFieldOfEitherMode
+      {...field}
       className={mergeClassNames(hooks.className, className)}
       size={size}
       loadItems={load}
