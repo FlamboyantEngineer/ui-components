@@ -209,8 +209,8 @@ function DraggableCalendar() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'move', label: 'Move and end' },
-          { value: 'resize', label: 'Start and end' },
+          { id: 'move', label: 'Move and end' },
+          { id: 'resize', label: 'Start and end' },
         ]}
         value={dragMode}
         onChange={(value) => {
@@ -467,8 +467,8 @@ function DayAndAgenda() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'week', label: 'One week' },
-          { value: 'month', label: 'One month' },
+          { id: 'week', label: 'One week' },
+          { id: 'month', label: 'One month' },
         ]}
         value={agendaRange}
         onChange={(value) => {

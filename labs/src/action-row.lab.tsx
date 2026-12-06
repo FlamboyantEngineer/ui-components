@@ -368,7 +368,7 @@ function EmptyRow() {
           aria-label="Lead"
           sizing="content"
           options={Object.entries(leadChoices).map(([value, choice]) => ({
-            value,
+            id: value,
             label: choice.label,
           }))}
           value={lead}

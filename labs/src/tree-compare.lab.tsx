@@ -235,7 +235,7 @@ function StartingExpansion() {
         aria-label="Start with"
         size="sm"
         sizing="content"
-        options={Object.entries(starts).map(([value, { label }]) => ({ value, label }))}
+        options={Object.entries(starts).map(([value, { label }]) => ({ id: value, label }))}
         value={start}
         onChange={(value) => {
           if (!isStartChoice(value)) return;

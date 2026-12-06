@@ -1,9 +1,9 @@
 'use client';
 
-import { type ReactNode, type Ref, useContext, useId } from 'react';
+import { type ReactNode, type Ref, useContext, useId, useLayoutEffect } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks, splitDataAttributes } from '../../core/hooks.js';
-import type { BaseProps, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import {
   CheckboxGroupStateContext,
   RadioButton,
@@ -25,8 +25,8 @@ export interface ChoiceRenderState {
   isRequired: boolean;
 }
 export interface ChoiceProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
-  /** Value chosen by this item, submitted under the group's name. */
-  value: string;
+  /** Value chosen by this item, as a picker option's `id`; submitted as text under the group's name. */
+  value: Key;
   isDisabled?: boolean | undefined;
   /** Receives the native input. */
   inputRef?: Ref<HTMLInputElement> | undefined;
@@ -43,8 +43,14 @@ const hooks = createHooks('choice', ['button', 'indicator', 'label', 'descriptio
 });
 
 /** One radio or checkbox according to its ChoiceGroup's selection mode. */
-export function Choice({ ref, children, description, className, ...rest }: ChoiceProps) {
+export function Choice({ ref, children, description, className, value, ...others }: ChoiceProps) {
   const settings = useContext(ChoiceContext);
+  const text = String(value);
+  const rest = { ...others, value: text };
+  const { values } = settings;
+  useLayoutEffect(() => {
+    values?.set(text, value);
+  }, [values, text, value]);
   const group = useContext(CheckboxGroupStateContext);
   const descriptionId = useId();
   // A `render` prop takes the ref as a callback, which nothing reads while rendering.

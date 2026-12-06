@@ -161,8 +161,8 @@ function Delivery() {
           aria-label="Delivery window"
           defaultValue="morning"
           options={[
-            { value: 'morning', label: 'Morning' },
-            { value: 'evening', label: 'Evening' },
+            { id: 'morning', label: 'Morning' },
+            { id: 'evening', label: 'Evening' },
           ]}
         />
         <Switch>Leave at the door</Switch>

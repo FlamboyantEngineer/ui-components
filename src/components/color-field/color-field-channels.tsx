@@ -47,7 +47,7 @@ export function ColorFormatChoice({ format, formats, onFormatChange }: ColorForm
       aria-label={strings.colorFormat}
       size="sm"
       sizing="content"
-      options={formats.map((value) => ({ value, label: value.toUpperCase() }))}
+      options={formats.map((value) => ({ id: value, label: value.toUpperCase() }))}
       value={format}
       onChange={(value) => {
         if (isOneOf(formats, value)) onFormatChange(value);

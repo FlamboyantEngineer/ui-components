@@ -130,7 +130,7 @@ export function OverflowItemsHost() {
         <SegmentedChoice
           aria-label="Width"
           sizing="content"
-          options={Object.keys(widths).map((value) => ({ value, label: value }))}
+          options={Object.keys(widths).map((value) => ({ id: value, label: value }))}
           value={width}
           onChange={(value) => setWidth(readChoice(namesOf(widths), value, 'medium'))}
         />
@@ -138,9 +138,9 @@ export function OverflowItemsHost() {
           aria-label="Layout"
           sizing="content"
           options={[
-            { value: 'direct', label: 'Direct children' },
-            { value: 'placed', label: 'Placed indicator' },
-            { value: 'nested', label: 'Nested list' },
+            { id: 'direct', label: 'Direct children' },
+            { id: 'placed', label: 'Placed indicator' },
+            { id: 'nested', label: 'Nested list' },
           ]}
           value={layout}
           onChange={(value) => setLayout(readChoice(layouts, value, 'direct'))}
@@ -148,14 +148,14 @@ export function OverflowItemsHost() {
         <SegmentedChoice
           aria-label="Pinned item"
           sizing="content"
-          options={['Inbox', 'Sent', 'Trash'].map((value) => ({ value, label: value }))}
+          options={['Inbox', 'Sent', 'Trash'].map((value) => ({ id: value, label: value }))}
           value={pinned}
           onChange={(value) => setPinned(value ?? 'Trash')}
         />
         <SegmentedChoice
           aria-label="Minimum visible"
           sizing="content"
-          options={['0', '2'].map((value) => ({ value, label: value }))}
+          options={['0', '2'].map((value) => ({ id: value, label: value }))}
           value={String(minVisible)}
           onChange={(value) => setMinVisible(Number(value ?? 0))}
         />

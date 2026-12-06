@@ -257,7 +257,7 @@ describe('Field form association', () => {
           aria-label="View"
           name="view"
           form="owner"
-          options={[{ value: 'day', label: 'Day' }]}
+          options={[{ id: 'day', label: 'Day' }]}
           defaultValue="day"
         />
         <ExpressionField label="Ratio" name="ratio" form="owner" defaultValue="1" />

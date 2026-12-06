@@ -57,8 +57,8 @@ export function DiagramToolbar({
         size="sm"
         sizing="content"
         options={[
-          { value: 'canvas', label: strings.diagramCanvasView },
-          { value: 'outline', label: strings.diagramOutlineView },
+          { id: 'canvas', label: strings.diagramCanvasView },
+          { id: 'outline', label: strings.diagramOutlineView },
         ]}
         value={view}
         onChange={(next) => {

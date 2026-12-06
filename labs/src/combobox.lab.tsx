@@ -226,9 +226,9 @@ const regions = new Map<string, string>([
 ]);
 
 const regionChoices = [
-  { value: 'europe', label: 'Europe' },
-  { value: 'americas', label: 'Americas' },
-  { value: 'africa', label: 'Africa' },
+  { id: 'europe', label: 'Europe' },
+  { id: 'americas', label: 'Americas' },
+  { id: 'africa', label: 'Africa' },
 ];
 
 /** Resolves after `milliseconds` unless `signal` aborts first. */

@@ -38,10 +38,10 @@ const kinds: readonly Kind[] = ['none', 'reference', 'shadcn', 'custom'];
 const allThemeChoices: readonly ThemeChoice[] = [...themeChoices, 'custom'];
 
 const themeOptions: readonly SegmentedChoiceOption[] = [
-  { value: SYSTEM_THEME, label: 'System', icon: ThemeSystemGlyph },
-  { value: 'light', label: 'Light', icon: ThemeLightGlyph },
-  { value: 'dark', label: 'Dark', icon: ThemeDarkGlyph },
-  { value: 'custom', label: 'Custom', icon: EditGlyph },
+  { id: SYSTEM_THEME, label: 'System', icon: ThemeSystemGlyph },
+  { id: 'light', label: 'Light', icon: ThemeLightGlyph },
+  { id: 'dark', label: 'Dark', icon: ThemeDarkGlyph },
+  { id: 'custom', label: 'Custom', icon: EditGlyph },
 ];
 
 function toThemeChoice(theme: string): ThemeChoice {

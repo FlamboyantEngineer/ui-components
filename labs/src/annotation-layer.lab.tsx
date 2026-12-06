@@ -199,9 +199,9 @@ function LiveReview() {
           aria-label="Cards that do not fit above the active one"
           sizing="content"
           options={[
-            { value: 'push', label: 'Push it down' },
-            { value: 'overflow', label: 'Start above the margin' },
-            { value: 'overlap', label: 'Overlap' },
+            { id: 'push', label: 'Push it down' },
+            { id: 'overflow', label: 'Start above the margin' },
+            { id: 'overlap', label: 'Overlap' },
           ]}
           value={crowding}
           onChange={(value) =>

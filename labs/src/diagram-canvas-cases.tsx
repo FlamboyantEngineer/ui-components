@@ -60,9 +60,9 @@ export function GridAndViewport() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'off', label: 'Off (0)' },
-          { value: 'default', label: '10 pixels (default)' },
-          { value: 'coarse', label: '25 pixels' },
+          { id: 'off', label: 'Off (0)' },
+          { id: 'default', label: '10 pixels (default)' },
+          { id: 'coarse', label: '25 pixels' },
         ]}
         value={grid}
         onChange={(value) => {
@@ -177,7 +177,7 @@ export function RouteHelper() {
         aria-label="Route"
         size="sm"
         sizing="content"
-        options={routes.map((value) => ({ value, label: value }))}
+        options={routes.map((value) => ({ id: value, label: value }))}
         value={routing}
         onChange={(value) => {
           if (isRouting(value)) setRouting(value);
@@ -188,9 +188,9 @@ export function RouteHelper() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'none', label: '0' },
-          { value: 'apart', label: '12' },
-          { value: 'wide', label: '24' },
+          { id: 'none', label: '0' },
+          { id: 'apart', label: '12' },
+          { id: 'wide', label: '24' },
         ]}
         value={offset}
         onChange={(value) => {

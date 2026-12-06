@@ -84,8 +84,8 @@ function DisablableTool() {
         size="sm"
         sizing="content"
         options={[
-          { value: 'wide', label: 'Wide' },
-          { value: 'narrow', label: 'Narrow' },
+          { id: 'wide', label: 'Wide' },
+          { id: 'narrow', label: 'Narrow' },
         ]}
         value={width}
         onChange={(value) => setWidth(value === 'wide' ? 'wide' : 'narrow')}
