@@ -42,7 +42,7 @@ function TimeoutDemo() {
         <CopyButton
           value="INV-0042"
           label="Copy the invoice number"
-          timeout={timeouts[length]}
+          feedbackDuration={timeouts[length]}
           onCopy={() => setCopies((value) => value + 1)}
         />
       </p>
@@ -167,7 +167,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Feedback duration"
-      description="timeout sets how long the check mark lasts: copy with Short and it returns to the copy glyph after 600 ms; with Long it stays for five seconds."
+      description="feedbackDuration sets how long the check mark lasts: copy with Short and it returns to the copy glyph after 600 ms; with Long it stays for five seconds."
     >
       <TimeoutDemo />
     </LabSection>

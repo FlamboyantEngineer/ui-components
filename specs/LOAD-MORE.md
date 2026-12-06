@@ -27,7 +27,7 @@ Verification: `src/components/load-more/load-more.test.tsx`, `e2e/load-more.spec
 
 ### UIC-LOAD-MORE-1.4 - Pending
 
-While `isPending` is set, or while a promise returned by `onLoadMore` is unsettled, the control shall be pending as a Button is: it keeps focus and its visible text and count, refuses presses, sets `aria-disabled="true"` and `data-pending`, and draws its busy indicator named by `pendingLabel` or the provider's `loading` string. It adds no live region of its own. A rejected request reaches `onError`, or is rethrown without it.
+While `isPending` is set, or while a promise returned by `onLoadMore` is unsettled, the control shall be pending as a Button is: it keeps focus and its visible text and count, refuses presses, sets `aria-disabled="true"` and `data-pending`, and draws its busy indicator named by `pendingLabel` or the provider's `loading` string. It adds no live region of its own. A rejected request reaches `onLoadMoreError`, or is rethrown without it.
 
 Implementation: `src/components/load-more/load-more.tsx`
 Verification: `src/components/load-more/load-more.test.tsx`, `e2e/load-more.spec.ts`

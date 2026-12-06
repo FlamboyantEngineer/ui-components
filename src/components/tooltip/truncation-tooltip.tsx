@@ -45,7 +45,7 @@ export interface TruncationTooltipProps
   /** Hover delay before the tooltip opens, in milliseconds. Keyboard focus opens it at once. */
   delay?: number | undefined;
   /** Draws a "Show more" control after cut text that shows it whole in place, then "Show less". */
-  expandable?: boolean | undefined;
+  isExpandable?: boolean | undefined;
   /** Whether expandable text is shown whole (controlled). */
   isExpanded?: boolean | undefined;
   /** Whether expandable text starts whole (uncontrolled). Defaults to `false`. */
@@ -196,7 +196,7 @@ export function TruncationTooltip({
   children,
   placement = 'top',
   delay = TOOLTIP_DELAY,
-  expandable = false,
+  isExpandable = false,
   isExpanded,
   defaultExpanded = false,
   onExpandedChange,
@@ -214,13 +214,13 @@ export function TruncationTooltip({
     defaultExpanded,
     onExpandedChange,
   );
-  const isWhole = expandable && expanded;
-  const isCut = useIsCut(ref, children, { isExpandable: expandable, isWhole });
+  const isWhole = isExpandable && expanded;
+  const isCut = useIsCut(ref, children, { isExpandable, isWhole });
   // The panel mounts the first time it opens and then stays, so it can animate out.
   const [hasShown, setShown] = useState(false);
   if (state.isOpen && !hasShown) setShown(true);
   const textId = `${useId()}-text`;
-  const id = rest.id ?? (expandable ? textId : undefined);
+  const id = rest.id ?? (isExpandable ? textId : undefined);
 
   return (
     <>
@@ -233,7 +233,7 @@ export function TruncationTooltip({
       >
         {children}
       </span>
-      {expandable && (isWhole || isCut) ? (
+      {isExpandable && (isWhole || isCut) ? (
         <ExpandControl
           isExpanded={isWhole}
           textId={id ?? textId}

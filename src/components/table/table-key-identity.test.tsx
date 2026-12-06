@@ -92,7 +92,7 @@ describe('table column identities', () => {
   it('UIC-TABLE-13.1 UIC-TABLE-13.4 holds numeric collapse while either typed peer is filtered away', async () => {
     const user = userEvent.setup();
     const onCollapsedGroupsChange = vi.fn();
-    render(<IdentityTable filterable onCollapsedGroupsChange={onCollapsedGroupsChange} />);
+    render(<IdentityTable isFilterable onCollapsedGroupsChange={onCollapsedGroupsChange} />);
     await user.click(groupButton(/^Number group/));
     const search = screen.getByRole('searchbox', { name: 'Filter rows' });
     await user.type(search, 'Text');

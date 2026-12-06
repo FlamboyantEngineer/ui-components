@@ -79,7 +79,7 @@ function CustomEmptyState() {
       <MenuPopover>
         <Menu
           aria-label="Find a crate"
-          filterable
+          isFilterable
           items={crates}
           emptyState={
             <span data-lab-empty="">No crate holds that fruit. Try another spelling.</span>

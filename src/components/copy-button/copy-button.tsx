@@ -25,7 +25,7 @@ export interface CopyButtonProps
   /** Names the button. Defaults to the provider's `copy` string. */
   label?: string | undefined;
   /** How long the copied or failed state lasts, in milliseconds. Defaults to 2000. */
-  timeout?: number | undefined;
+  feedbackDuration?: number | undefined;
   /** Called after each copy with whether the text reached the clipboard. */
   onCopy?: ((copied: boolean) => void) | undefined;
 }
@@ -42,7 +42,7 @@ const statusGlyphs = { idle: CopyGlyph, copied: CheckGlyph, failed: ErrorGlyph }
 export function CopyButton({
   value,
   label,
-  timeout,
+  feedbackDuration,
   onCopy,
   variant = buttonDefaults.iconVariant,
   size = buttonDefaults.size,
@@ -54,7 +54,7 @@ export function CopyButton({
 }: CopyButtonProps) {
   const strings = useStrings();
   const isDisabled = useInheritedDisabled({ isDisabled: isDisabledProp });
-  const { copy, status } = useClipboard({ timeout });
+  const { copy, status } = useClipboard({ feedbackDuration });
   // Counts the latest press's settled copies: a repeated outcome still changes the live region, so
   // it is announced, and an earlier copy that settles later announces nothing.
   const [settled, startCopy] = useLatestSettledCount();

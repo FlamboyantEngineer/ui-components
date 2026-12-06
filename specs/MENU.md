@@ -117,7 +117,7 @@ Verification: `src/components/menu/menu-item.test.tsx`
 
 ### UIC-MENU-3.3 - Selection
 
-`selectionMode` (`single` or `multiple`) on a `Menu` or a `MenuSection` shall make its items `menuitemradio` or `menuitemcheckbox` with `aria-checked`, publish `data-selection-mode` and, on selected items, `data-selected`, and draw the check glyph in the check slot of selected items. `selectedKeys` with `onSelectionChange` control the selection and `defaultSelectedKeys` sets it uncontrolled. An uncontrolled selection is held by `Menu` itself, so it survives turning `filterable`, `highlightMatches` or `virtualized` on or off, and changing the menu's label; turning `highlightMatches` on or off or changing the label also keeps the list, its focus and an open submenu mounted. A multiple-selection menu stays open when an item is chosen by pointer or Space and closes on Enter; `shouldCloseOnSelect` overrides both.
+`selectionMode` (`single` or `multiple`) on a `Menu` or a `MenuSection` shall make its items `menuitemradio` or `menuitemcheckbox` with `aria-checked`, publish `data-selection-mode` and, on selected items, `data-selected`, and draw the check glyph in the check slot of selected items. `selectedKeys` with `onSelectionChange` control the selection and `defaultSelectedKeys` sets it uncontrolled. An uncontrolled selection is held by `Menu` itself, so it survives turning `isFilterable`, `highlightMatches` or `virtualized` on or off, and changing the menu's label; turning `highlightMatches` on or off or changing the label also keeps the list, its focus and an open submenu mounted. A multiple-selection menu stays open when an item is chosen by pointer or Space and closes on Enter; `shouldCloseOnSelect` overrides both.
 
 Implementation: `src/components/menu/menu-item.tsx`, `labs/reference/menu.css`
 Verification: `src/components/menu/menu-item.test.tsx`, `e2e/menu.spec.ts`
@@ -179,7 +179,7 @@ Verification: `src/components/menu/menu-slot-names.test.tsx`
 
 ### UIC-MENU-5.1 - Filterable menu
 
-With `filterable`, the menu shall be led by a search field (`ui-menu__search`, its input `ui-menu__search-input`, named and hinted by the provider's `search` string), built on React Aria's `SearchField` and `Autocomplete`, which keeps only the items whose text contains the typed text, ignoring case and accents. Focus stays in the field: the first match is highlighted as the reader types (the field's `aria-activedescendant`), Arrow Down and Arrow Up move the highlight, Enter activates the highlighted item, and Escape clears the text, then closes the menu. A menu opened from a trigger focuses the field on open; a standalone menu leaves focus where it is. While nothing matches, the menu shows the provider's `noResults` string in `ui-menu__empty`, unless the caller's `emptyState` says otherwise.
+With `isFilterable`, the menu shall be led by a search field (`ui-menu__search`, its input `ui-menu__search-input`, named and hinted by the provider's `search` string), built on React Aria's `SearchField` and `Autocomplete`, which keeps only the items whose text contains the typed text, ignoring case and accents. Focus stays in the field: the first match is highlighted as the reader types (the field's `aria-activedescendant`), Arrow Down and Arrow Up move the highlight, Enter activates the highlighted item, and Escape clears the text, then closes the menu. A menu opened from a trigger focuses the field on open; a standalone menu leaves focus where it is. While nothing matches, the menu shows the provider's `noResults` string in `ui-menu__empty`, unless the caller's `emptyState` says otherwise.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`
@@ -200,7 +200,7 @@ Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`, `e2e/lab-
 
 ### UIC-MENU-5.4 - Highlighted matches
 
-With `highlightMatches`, the menu shall mark the text typed in the enclosing search field (its own with `filterable`, or a [Command Palette](COMMAND-PALETTE.md)'s) in the labels of its data entries and their submenus, through [Text Match](TEXT-MATCH.md) ignoring case and accents, and in any `TextMatch` its children draw. Marks only split the label's text, so names, type-to-select and filtering are unchanged. Without it, labels stay plain text even inside a `TextMatchProvider`.
+With `highlightMatches`, the menu shall mark the text typed in the enclosing search field (its own with `isFilterable`, or a [Command Palette](COMMAND-PALETTE.md)'s) in the labels of its data entries and their submenus, through [Text Match](TEXT-MATCH.md) ignoring case and accents, and in any `TextMatch` its children draw. Marks only split the label's text, so names, type-to-select and filtering are unchanged. Without it, labels stay plain text even inside a `TextMatchProvider`.
 
 Implementation: `src/components/menu/menu.tsx`
 Verification: `src/components/menu/menu.test.tsx`, `e2e/menu.spec.ts`

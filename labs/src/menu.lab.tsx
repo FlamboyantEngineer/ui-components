@@ -275,7 +275,7 @@ function FilterableMenu() {
     <>
       <MenuButton
         label="Move to"
-        filterable
+        isFilterable
         items={cityEntries}
         onAction={(key) => setLast(String(key))}
       />
@@ -285,7 +285,9 @@ function FilterableMenu() {
 }
 
 function HighlightedMenu() {
-  return <MenuButton label="Highlighted cities" filterable highlightMatches items={cityEntries} />;
+  return (
+    <MenuButton label="Highlighted cities" isFilterable highlightMatches items={cityEntries} />
+  );
 }
 
 const pageSize = 20;
@@ -413,7 +415,7 @@ function SwitchedPresentationMenu() {
         <Menu
           aria-label="Fruit to buy"
           selectionMode="multiple"
-          filterable={options.has('filterable')}
+          isFilterable={options.has('filterable')}
           highlightMatches={options.has('highlightMatches')}
           virtualized={options.has('virtualized')}
         >
@@ -580,7 +582,7 @@ mountLab(
             <Menu
               aria-label={`${state} menu`}
               size={size}
-              filterable
+              isFilterable
               items={state === 'no match' ? [] : cityEntries.slice(0, 3)}
             />
           )
@@ -619,7 +621,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Switching presentation"
-      description="Check some fruit, then switch filterable, highlightMatches or virtualized on and off: the checked fruit stay checked. Highlighting keeps the list and its focus mounted."
+      description="Check some fruit, then switch isFilterable, highlightMatches or virtualized on and off: the checked fruit stay checked. Highlighting keeps the list and its focus mounted."
     >
       <SwitchedPresentationMenu />
     </LabSection>

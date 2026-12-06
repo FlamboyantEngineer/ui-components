@@ -41,7 +41,7 @@ export interface SectionProps extends SectionHeaderProps, LayoutContainmentProps
   /** Gap between the header and the content. Defaults to `2xl`. */
   space?: LayoutSpace | undefined;
   /** The title toggles the content. Expanded by default. */
-  collapsible?: boolean | undefined;
+  isCollapsible?: boolean | undefined;
   /** Whether a collapsible section's content shows (controlled). */
   isExpanded?: boolean | undefined;
   /** Whether a collapsible section's content shows at first. Defaults to `true`. */
@@ -123,16 +123,16 @@ export function SectionHeader({
 
 type SectionDisclosureOptions = Pick<
   SectionProps,
-  'collapsible' | 'isExpanded' | 'defaultExpanded' | 'onExpandedChange'
+  'isCollapsible' | 'isExpanded' | 'defaultExpanded' | 'onExpandedChange'
 >;
 
 /**
  * The expanded state of a section and the props of its trigger and panel. A section that is not
  * collapsible is always expanded and its panel takes no disclosure props, but it keeps the same
- * elements, so turning `collapsible` on or off never remounts the content.
+ * elements, so turning `isCollapsible` on or off never remounts the content.
  */
 function useSectionDisclosure({
-  collapsible = false,
+  isCollapsible = false,
   isExpanded,
   defaultExpanded = true,
   onExpandedChange,
@@ -141,7 +141,7 @@ function useSectionDisclosure({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const noPanel = useRef<HTMLDivElement>(null);
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
-  const expanded = !collapsible || (isExpanded ?? ownExpanded);
+  const expanded = !isCollapsible || (isExpanded ?? ownExpanded);
   const setExpanded = (next: boolean) => {
     if (isExpanded === undefined) setOwnExpanded(next);
     onExpandedChange?.(next);
@@ -156,7 +156,7 @@ function useSectionDisclosure({
   const disclosure = useDisclosure(
     { isExpanded: expanded },
     state,
-    collapsible ? panelRef : noPanel,
+    isCollapsible ? panelRef : noPanel,
   );
   const focusWithin = useFocusRing({ within: true });
   // Content that stops showing takes keyboard focus with it: the trigger receives it.
@@ -164,26 +164,26 @@ function useSectionDisclosure({
     if (expanded || !containsFocus(panelRef.current)) return;
     triggerRef.current?.focus();
   }, [expanded]);
-  const panelProps = collapsible
+  const panelProps = isCollapsible
     ? mergeProps(disclosure.panelProps, focusWithin.focusProps, {
         'data-focus-visible-within': focusWithin.isFocusVisible || undefined,
       })
     : {};
   return {
-    collapsible,
+    isCollapsible,
     expanded,
     panelRef,
     triggerRef,
     buttonProps: disclosure.buttonProps,
     panelProps,
-    isFocusVisibleWithin: collapsible && focusWithin.isFocusVisible,
+    isFocusVisibleWithin: isCollapsible && focusWithin.isFocusVisible,
   };
 }
 
 /**
  * A `<section>` region named by its header's title, followed by its content in a `Stack`. The
  * description and actions stay out of the region's name. Sections nested in its content take the
- * next heading level, and a `collapsible` section's title toggles its content. The content keeps
+ * next heading level, and an `isCollapsible` section's title toggles its content. The content keeps
  * the same elements whether the section is collapsible or not, so changing it keeps its state.
  */
 export function Section({
@@ -197,20 +197,25 @@ export function Section({
   isExpanded,
   defaultExpanded,
   onExpandedChange,
-  collapsible,
+  isCollapsible: collapsible,
   ...rest
 }: SectionProps) {
   const headingId = useId();
   const level = useHeadingLevel(headingLevel);
   const {
-    collapsible: isCollapsible,
+    isCollapsible,
     expanded,
     buttonProps,
     triggerRef,
     panelProps,
     panelRef,
     isFocusVisibleWithin,
-  } = useSectionDisclosure({ collapsible, isExpanded, defaultExpanded, onExpandedChange });
+  } = useSectionDisclosure({
+    isCollapsible: collapsible,
+    isExpanded,
+    defaultExpanded,
+    onExpandedChange,
+  });
   const heading = isCollapsible ? (
     <AriaButton {...buttonProps} ref={triggerRef} className={headerHooks.slotClass('trigger')}>
       <SectionChevron isExpanded={expanded} />

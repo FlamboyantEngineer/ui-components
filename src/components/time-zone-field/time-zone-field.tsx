@@ -157,7 +157,7 @@ export function TimeZoneField(props: TimeZoneFieldProps) {
   const select = rest as SelectListProps;
   return (
     <SelectField
-      filterable
+      isFilterable
       virtualized
       {...select}
       className={mergeClassNames(timeZoneFieldHooks.className, className)}

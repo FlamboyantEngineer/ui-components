@@ -45,12 +45,12 @@ describe('SelectField', () => {
 
   it('UIC-SELECT-FIELD-11.2 honors explicit filter preferences for icon choices', async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<SelectField label="Symbol" options={many} filterable={false} />);
+    const { unmount } = render(<SelectField label="Symbol" options={many} isFilterable={false} />);
     await user.click(screen.getByRole('button', { name: /Symbol$/ }));
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
     unmount();
-    render(<SelectField label="Symbol" options={many} filterable />);
+    render(<SelectField label="Symbol" options={many} isFilterable />);
     await user.click(screen.getByRole('button', { name: /Symbol$/ }));
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
   });

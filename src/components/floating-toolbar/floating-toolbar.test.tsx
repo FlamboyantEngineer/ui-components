@@ -87,13 +87,13 @@ describe('FloatingToolbar', () => {
 
   it('UIC-FLOATING-TOOLBAR-1.2 reaches the row, hears focus and calls onDismiss on Escape', async () => {
     const user = userEvent.setup();
-    const onDismiss = vi.fn();
+    const onClose = vi.fn();
     const onFocus = vi.fn();
     const onBlur = vi.fn();
     const rowRef = { current: null as HTMLDivElement | null };
     render(
       <Host
-        onDismiss={onDismiss}
+        onClose={onClose}
         onFocus={onFocus}
         onBlur={onBlur}
         rowRef={rowRef}
@@ -107,15 +107,15 @@ describe('FloatingToolbar', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus();
     await user.keyboard('{Escape}');
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
     expect(toolbar).toBeInTheDocument();
   });
 
   it('UIC-FLOATING-TOOLBAR-1.2 leaves Escape to a composing input or a child that handles it', async () => {
     const user = userEvent.setup();
-    const onDismiss = vi.fn();
+    const onClose = vi.fn();
     render(
-      <Host onDismiss={onDismiss}>
+      <Host onClose={onClose}>
         <input aria-label="Find" />
         <button type="button" onKeyDown={(event) => event.preventDefault()}>
           Cancel edit
@@ -125,10 +125,10 @@ describe('FloatingToolbar', () => {
     const input = await screen.findByRole('textbox', { name: 'Find' });
     // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot mark a key as composing
     fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
     screen.getByRole('button', { name: 'Cancel edit' }).focus();
     await user.keyboard('{Escape}');
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('UIC-FLOATING-TOOLBAR-1.3 carries its hooks, the caller class and data attributes', async () => {

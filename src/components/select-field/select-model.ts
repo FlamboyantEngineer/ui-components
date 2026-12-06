@@ -28,7 +28,7 @@ export interface SelectConfig {
   options: readonly SelectFieldItem[];
   placeholder?: string | undefined;
   emptyLabel?: string | undefined;
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   search?: SelectSearch | undefined;
   isClearable?: boolean | undefined;
   maxValues?: number | undefined;

@@ -18,7 +18,7 @@ describe('CopyButton', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onCopy = vi.fn();
     const { container } = render(
-      <CopyButton value="  Report.pdf " onCopy={onCopy} timeout={1000} />,
+      <CopyButton value="  Report.pdf " onCopy={onCopy} feedbackDuration={1000} />,
     );
     const button = screen.getByRole('button', { name: 'Copy' });
     const root = htmlElement(container.firstElementChild);

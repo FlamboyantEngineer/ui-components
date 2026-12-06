@@ -82,7 +82,7 @@ export interface MenuProps
    */
   autoFocus?: boolean | 'first' | 'last' | undefined;
   /** Leads the menu with a search field that narrows the items while focus stays in it. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   /** Marks the text typed in the enclosing search field (its own, or a command palette's) in the labels. */
   highlightMatches?: boolean | undefined;
   /** Renders only the rows in view of the scroll container, for long menus. */
@@ -188,11 +188,11 @@ export function useMenuSelection({
 }
 
 /** While loading, the loading row stands alone; a filtered menu with no match says so. */
-function useEmptyState({ emptyState, isLoadingMore, filterable }: MenuProps) {
+function useEmptyState({ emptyState, isLoadingMore, isFilterable }: MenuProps) {
   const strings = useStrings();
   if (isLoadingMore) return undefined;
   if (emptyState !== undefined) return () => emptyState;
-  if (!filterable) return undefined;
+  if (!isFilterable) return undefined;
   return () => <span {...hooks.slot('empty')}>{strings.noResults}</span>;
 }
 
@@ -231,7 +231,7 @@ export function Menu(props: MenuProps) {
     defaultSelectedKeys,
     disabledKeys,
     onSelectionChange,
-    filterable,
+    isFilterable,
     highlightMatches = false,
     virtualized = false,
     rowHeight,
@@ -271,7 +271,7 @@ export function Menu(props: MenuProps) {
   }
   menu = <MenuContext value={context}>{menu}</MenuContext>;
   menu = <AutocompleteMatches isOn={highlightMatches}>{menu}</AutocompleteMatches>;
-  if (filterable) menu = <MenuFilter isOpenedByTrigger={Boolean(trigger)}>{menu}</MenuFilter>;
+  if (isFilterable) menu = <MenuFilter isOpenedByTrigger={Boolean(trigger)}>{menu}</MenuFilter>;
   return (
     <MenuSizeContext value={resolvedSize}>
       <MenuActionContext value={action}>{menu}</MenuActionContext>

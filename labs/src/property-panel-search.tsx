@@ -14,13 +14,13 @@ const widths = { narrow: 300, wide: 440 } as const;
 
 type FrameSettingsProps = Pick<
   Parameters<typeof PropertyPanel>[0],
-  'query' | 'onQueryChange' | 'filter' | 'searchable'
+  'query' | 'onQueryChange' | 'filter' | 'isSearchable'
 > & { name: string; layout: PropertyPanelLabelLayout };
 
-function FrameSettings({ name, layout, searchable = true, ...search }: FrameSettingsProps) {
+function FrameSettings({ name, layout, isSearchable = true, ...search }: FrameSettingsProps) {
   return (
     <PropertyPanel
-      searchable={searchable}
+      isSearchable={isSearchable}
       aria-label={name}
       header={<strong>{name}</strong>}
       searchPlaceholder="Try “paper” or “font”"
@@ -76,15 +76,15 @@ function SharedQuery() {
 
 /** Search turned on and off at runtime: the rows stay mounted, so drafts and open sections stay. */
 function SearchOnDemand() {
-  const [searchable, setSearchable] = useState(false);
+  const [isSearchable, setSearchable] = useState(false);
   return (
     <div data-lab-search-on-demand style={{ width: widths.wide }}>
       <p>
         <button type="button" onClick={() => setSearchable((value) => !value)}>
-          {searchable ? 'Hide search' : 'Show search'}
+          {isSearchable ? 'Hide search' : 'Show search'}
         </button>
       </p>
-      <FrameSettings name="Frame on demand" layout="responsive" searchable={searchable} />
+      <FrameSettings name="Frame on demand" layout="responsive" isSearchable={isSearchable} />
     </div>
   );
 }

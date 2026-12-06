@@ -56,7 +56,7 @@ export interface ChatListProps
   /** Asks the stylesheet to fade the last rows toward the Load more row (`data-edge-fades`). Defaults to `true`; `false` draws none. */
   showEdgeFades?: boolean | undefined;
   /** Receives a failed `onLoadMore`, a throw or a rejected promise; without it the error is rethrown. */
-  onLoadMoreError?: LoadMoreProps['onError'];
+  onLoadMoreError?: LoadMoreProps['onLoadMoreError'];
   /** The conversations are loading: placeholder rows stand in for them. Defaults to `false`. */
   isLoading?: boolean | undefined;
   /**
@@ -323,7 +323,7 @@ export function ChatList({
         {isLoading ? null : (
           <ListFooter
             onLoadMore={load}
-            onError={onLoadMoreError}
+            onLoadMoreError={onLoadMoreError}
             isLoadingMore={isLoadingMore}
             shape={loadingRows}
           />

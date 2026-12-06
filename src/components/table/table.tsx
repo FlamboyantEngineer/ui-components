@@ -71,7 +71,7 @@ export interface TableProps<T extends TableRow>
   /** The id of the column holding nested rows' expand buttons. Defaults to the first drawn column. */
   treeColumn?: Key | undefined;
   /** Draws a search box that keeps the rows whose text contains every term. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   /** The search box's name. Defaults to the provider's `filterRows` string. */
   filterLabel?: string | undefined;
   /**
@@ -283,7 +283,6 @@ function TableElement<T extends TableRow>({
   stickyHeader,
   rowHeight,
   estimatedRowHeight,
-  filterable,
   filterLabel,
   className,
   id,
@@ -294,7 +293,7 @@ function TableElement<T extends TableRow>({
   const strings = useStrings();
   const isVirtualized = useVirtualized({ ...rest, rowHeight });
   const [dataAttributes, gridProps] = splitDataAttributes(rest);
-  const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, filterable, stickyHeader });
+  const grid = useTableGrid({ ...gridProps, virtualized: isVirtualized, stickyHeader });
   const { view } = grid;
   const { height, measuresRows } = readRowHeight({ rowHeight, estimatedRowHeight, size });
   const reveal = useTableHandle(handleRef, { ...rest, virtualized: isVirtualized, grid, ref });
@@ -330,7 +329,7 @@ function TableElement<T extends TableRow>({
       <TableControls
         grid={grid}
         columns={rest.columns}
-        search={filterable ? (filterLabel ?? strings.filterRows) : null}
+        search={rest.isFilterable ? (filterLabel ?? strings.filterRows) : null}
       />
       <TableScroll
         isVirtualized={isVirtualized}

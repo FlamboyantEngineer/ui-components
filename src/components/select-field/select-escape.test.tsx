@@ -19,7 +19,7 @@ describe('SelectField filtered cancellation', () => {
           label="Fruit"
           options={options}
           defaultValue="pear"
-          filterable
+          isFilterable
           onChange={onChange}
         />
       </Dialog>,
@@ -42,7 +42,7 @@ describe('SelectField filtered cancellation', () => {
 
   it('UIC-SELECT-FIELD-3.1 leaves a composing Escape to its input method', async () => {
     const user = userEvent.setup();
-    render(<SelectField label="Fruit" options={options} defaultValue="pear" filterable />);
+    render(<SelectField label="Fruit" options={options} defaultValue="pear" isFilterable />);
     await user.click(screen.getByRole('button', { name: 'Pear Fruit' }));
     const search = screen.getByRole('searchbox', { name: 'Search' });
     await user.type(search, 'app');

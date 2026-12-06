@@ -78,7 +78,7 @@ mountLab(
               truncate={option === 'truncate'}
               grow={option === 'grow'}
               hideLabel={option === 'hide label'}
-              collapsible={option === 'collapsible'}
+              isCollapsible={option === 'collapsible'}
               live={option === 'live' ? 'polite' : undefined}
               hidden={option === 'hidden'}
             />
@@ -94,7 +94,7 @@ mountLab(
         axes={{ placement: ['alone', 'in a row'], room: ['96px', '160px', '320px'] }}
         render={({ placement, room }) => (
           <div style={{ width: room, display: placement === 'in a row' ? 'flex' : 'block' }}>
-            <Label icon={InfoGlyph} label="Collapsible settings" collapsible />
+            <Label icon={InfoGlyph} label="Collapsible settings" isCollapsible />
             {placement === 'in a row' ? <span aria-hidden>⋯</span> : null}
           </div>
         )}

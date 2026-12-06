@@ -21,7 +21,7 @@ const pageSize = 4;
 
 /**
  * A page request the reader answers: Deliver page resolves it with the next page, Fail the request
- * rejects it, and the control hands the rejection to `onError`, shown as the handled error.
+ * rejects it, and the control hands the rejection to `onLoadMoreError`, shown as the handled error.
  */
 function usePageRequest(onDeliver: () => void) {
   const [waiting, setWaiting] = useState(false);
@@ -103,7 +103,7 @@ function PagedList() {
           remainingCount={remaining}
           pendingLabel="Loading fruit"
           onLoadMore={request}
-          onError={onError}
+          onLoadMoreError={onError}
         />
       ) : (
         <p data-lab-output="done">All fruit loaded.</p>
@@ -177,7 +177,7 @@ function EndlessList({
             itemLabel="cities"
             remainingCount={remaining}
             onLoadMore={request}
-            onError={onError}
+            onLoadMoreError={onError}
           />
         ) : (
           <p data-lab-output="done">All cities loaded.</p>
@@ -305,13 +305,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Paging"
-      description="Each press requests four more fruit and stays pending until Deliver page or Fail the request answers it. A failed request reaches onError, shown as the handled error, and the control is ready to retry; the control disappears when the list is complete."
+      description="Each press requests four more fruit and stays pending until Deliver page or Fail the request answers it. A failed request reaches onLoadMoreError, shown as the handled error, and the control is ready to retry; the control disappears when the list is complete."
     >
       <PagedList />
     </LabSection>
     <LabSection
       title="Loading on view"
-      description="With autoLoad, scrolling the control into view inside the frame requests the next eight cities; it stays pending until Deliver page or Fail the request answers, and remains a button for keyboard users. A failed request reaches onError and is not repeated on its own: press the control, or scroll away and back, to retry."
+      description="With autoLoad, scrolling the control into view inside the frame requests the next eight cities; it stays pending until Deliver page or Fail the request answers, and remains a button for keyboard users. A failed request reaches onLoadMoreError and is not repeated on its own: press the control, or scroll away and back, to retry."
     >
       <EndlessList demo="endless" />
     </LabSection>

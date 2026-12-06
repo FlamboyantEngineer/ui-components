@@ -53,7 +53,7 @@ interface TableRowsOptions<T extends TableRow> extends TableSortOptions {
   defaultFilter?: TableFilter | undefined;
   onFilterChange?: ((filter: TableFilter) => void) | undefined;
   /** The search box is drawn; without it an owned filter's query is set aside. */
-  filterable?: boolean | undefined;
+  isFilterable?: boolean | undefined;
   pagination?: TablePagination | undefined;
   pinnedRows?: TablePinnedRows | undefined;
 }
@@ -162,7 +162,7 @@ export function useTableRows<T extends TableRow>(options: TableRowsOptions<T>): 
   );
   const isFilterOwned = options.filter === undefined;
   // A query outlives its search box when `filterable` turns off; it must not narrow the rows unseen.
-  const hasQuery = options.filterable === true;
+  const hasQuery = options.isFilterable === true;
   const [requestedPage, setPage] = useControllableState(
     pagination?.page,
     pagination?.defaultPage ?? 1,

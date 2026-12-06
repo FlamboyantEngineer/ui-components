@@ -30,7 +30,7 @@ function Controlled() {
       </Button>
       <div style={{ width: isWide ? 800 : 200 }}>
         <TruncationTooltip
-          expandable
+          isExpandable
           isExpanded={isExpanded}
           onExpandedChange={(next) => {
             setRequests((list) => [...list, next ? 'show more' : 'show less']);
@@ -51,7 +51,7 @@ function Controlled() {
 function StartsWhole() {
   return (
     <div style={{ width: 200 }}>
-      <TruncationTooltip expandable defaultExpanded data-lab-text="default-expanded">
+      <TruncationTooltip isExpandable defaultExpanded data-lab-text="default-expanded">
         {recipe}
       </TruncationTooltip>
     </div>

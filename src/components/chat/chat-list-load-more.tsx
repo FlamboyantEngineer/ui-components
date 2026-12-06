@@ -32,9 +32,9 @@ export function useLoadingMore(onLoadMore: LoadMoreProps['onLoadMore'], isLoadin
 /** The Load more row after the rows, while the host has more to load, pending while more load. */
 function ListLoadMore({
   onLoadMore,
-  onError,
+  onLoadMoreError,
   isLoadingMore,
-}: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onError'>> & { isLoadingMore: boolean }) {
+}: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onLoadMoreError'>> & { isLoadingMore: boolean }) {
   const strings = useStrings();
   if (!onLoadMore) return null;
   return (
@@ -42,7 +42,7 @@ function ListLoadMore({
       variant="ghost"
       size="md"
       onLoadMore={onLoadMore}
-      onError={onError}
+      onLoadMoreError={onLoadMoreError}
       isPending={isLoadingMore}
       label={isLoadingMore ? strings.loading : undefined}
       pendingLabel={strings.loadingMoreConversations}
@@ -77,17 +77,21 @@ function LoadingMoreRows({
  */
 export function ListFooter({
   onLoadMore,
-  onError,
+  onLoadMoreError,
   isLoadingMore,
   shape,
-}: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onError'>> & {
+}: Partial<Pick<LoadMoreProps, 'onLoadMore' | 'onLoadMoreError'>> & {
   isLoadingMore: boolean;
   shape: ChatListLoadingRows;
 }) {
   return (
     <>
       <LoadingMoreRows isLoadingMore={isLoadingMore} shape={shape} />
-      <ListLoadMore onLoadMore={onLoadMore} onError={onError} isLoadingMore={isLoadingMore} />
+      <ListLoadMore
+        onLoadMore={onLoadMore}
+        onLoadMoreError={onLoadMoreError}
+        isLoadingMore={isLoadingMore}
+      />
     </>
   );
 }

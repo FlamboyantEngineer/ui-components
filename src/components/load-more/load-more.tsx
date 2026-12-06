@@ -20,7 +20,7 @@ import { isWithinReach, readContentExtent } from './load-progress.js';
 
 export interface LoadMoreProps
   extends
-    Pick<ButtonProps, 'onError' | 'isPending' | 'isDisabled' | 'pendingLabel'>,
+    Pick<ButtonProps, 'isPending' | 'isDisabled' | 'pendingLabel'>,
     BaseProps,
     RefProps<HTMLButtonElement> {
   /**
@@ -28,6 +28,8 @@ export interface LoadMoreProps
    * the control is pending until the promise settles.
    */
   onLoadMore?: (() => CallbackResult) | undefined;
+  /** Receives a failed `onLoadMore`, a throw or a rejected promise; without it the error is rethrown. */
+  onLoadMoreError?: ButtonProps['onError'];
   /** An authoritative count of entries left to load, shown as "(N remaining)". Omit when unknown. */
   remainingCount?: number | undefined;
   /** Names the collection after the visible text in the accessible name, e.g. "messages". */
@@ -67,17 +69,24 @@ function toVisibleText(label: string, remainingCount: number | undefined, string
  */
 function useLoadRequests({
   onLoadMore,
-  onError,
+  onLoadMoreError,
   isPending,
   isDisabled,
   autoLoad,
   scrollOffset,
   button,
-}: Pick<LoadMoreProps, 'onLoadMore' | 'onError' | 'isPending' | 'autoLoad' | 'scrollOffset'> & {
+}: Pick<
+  LoadMoreProps,
+  'onLoadMore' | 'onLoadMoreError' | 'isPending' | 'autoLoad' | 'scrollOffset'
+> & {
   isDisabled: boolean;
   button: HTMLButtonElement | null;
 }) {
-  const { pending, run, isBusy } = usePendingAction({ isPending, isDisabled, onError });
+  const { pending, run, isBusy } = usePendingAction({
+    isPending,
+    isDisabled,
+    onError: onLoadMoreError,
+  });
   const isEnabled = Boolean(autoLoad) && !isDisabled;
   const isInView = useInView(button, { enabled: isEnabled, scrollOffset });
   const request = useCallback(() => run(onLoadMore), [run, onLoadMore]);
@@ -137,7 +146,7 @@ function useLoadRequests({
 /** One control that fetches the next page of a collection, on press or as it scrolls into view. */
 export function LoadMore({
   onLoadMore,
-  onError,
+  onLoadMoreError,
   isPending,
   isDisabled = false,
   autoLoad = false,
@@ -158,7 +167,7 @@ export function LoadMore({
   const buttonRef = useMemo(() => mergeRefs<HTMLButtonElement>(setButton, ref), [ref]);
   const { pending, request } = useLoadRequests({
     onLoadMore,
-    onError,
+    onLoadMoreError,
     isPending,
     isDisabled,
     autoLoad,

@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type CopyOptions, copyText } from './clipboard.js';
 import { DEFAULT_COPY_TIMEOUT } from './copy-timeout.js';
 
-/** The outcome of the last copy, until `timeout` returns it to `idle`. */
+/** The outcome of the last copy, until `feedbackDuration` returns it to `idle`. */
 export type CopyStatus = 'idle' | 'copied' | 'failed';
 
 export interface ClipboardOptions extends Omit<CopyOptions, 'signal' | 'owner'> {
   /** How long `copied` or `failed` lasts, in milliseconds. Defaults to 2000. */
-  timeout?: number | undefined;
+  feedbackDuration?: number | undefined;
 }
 
 export interface ClipboardState {
@@ -24,13 +24,13 @@ export interface ClipboardState {
 }
 
 /**
- * Copies text and keeps the outcome as `status` (`copied` or `failed`) for `timeout` milliseconds,
+ * Copies text and keeps the outcome as `status` (`copied` or `failed`) for `feedbackDuration` milliseconds,
  * for feedback such as a check mark. A new copy restarts the timeout; unmounting clears it. A copy
  * a newer copy, a reset or unmounting supersedes changes no feedback and never falls back to a
  * selection copy, so it cannot overwrite what the newer copy wrote.
  */
 export function useClipboard({
-  timeout = DEFAULT_COPY_TIMEOUT,
+  feedbackDuration = DEFAULT_COPY_TIMEOUT,
   clipboard,
   fallback,
 }: ClipboardOptions = {}): ClipboardState {
@@ -74,10 +74,10 @@ export function useClipboard({
       timer.current = setTimeout(() => {
         timer.current = null;
         setStatus('idle');
-      }, timeout);
+      }, feedbackDuration);
       return copied;
     },
-    [clipboard, fallback, timeout, clearTimer],
+    [clipboard, fallback, feedbackDuration, clearTimer],
   );
 
   return { copy, status, reset };

@@ -85,7 +85,7 @@ function usePaneShape(panes: readonly SplitViewPane[]) {
       unit: pane.unit ?? 'percent',
       minSize: pane.minSize,
       maxSize: pane.maxSize,
-      collapsible: pane.collapsible ?? false,
+      isCollapsible: pane.isCollapsible ?? false,
       collapsedSize: pane.collapsedSize,
     })),
   );

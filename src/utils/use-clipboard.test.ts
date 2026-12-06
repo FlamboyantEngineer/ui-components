@@ -71,7 +71,7 @@ describe('useClipboard', () => {
 
   it('UIC-CLIPBOARD-2.1 restarts the timeout on a new copy and resets on request', async () => {
     const { clipboard } = createClipboard();
-    const { result } = renderHook(() => useClipboard({ clipboard, timeout: 500 }));
+    const { result } = renderHook(() => useClipboard({ clipboard, feedbackDuration: 500 }));
     await act(async () => {
       await result.current.copy('Lisbon');
     });

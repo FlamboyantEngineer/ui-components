@@ -112,7 +112,7 @@ export function FilterBar({
         variant="ghost"
         size="sm"
         className={hooks.slotClass('add')}
-        filterable={isFilterableLength(fields.length)}
+        isFilterable={isFilterableLength(fields.length)}
         items={fields.map((field) => ({ id: field.id, label: field.label }))}
         onAction={add}
       />

@@ -153,7 +153,7 @@ export function PinnedRows() {
           columns={bedColumns}
           pinnedRows={pinned}
           stickyHeader
-          filterable
+          isFilterable
           selectionMode="multiple"
           onCellsChange={(edits) => setRows((current) => applyEdits(current, edits))}
           actionsColumnWidth={52}

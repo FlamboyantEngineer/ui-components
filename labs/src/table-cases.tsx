@@ -265,7 +265,7 @@ export function ColumnFilters() {
         aria-label="Produce, with column filters"
         rows={produce}
         columns={filterColumns}
-        filterable
+        isFilterable
         filterLabel="Search produce"
         onFilterChange={setFilter}
         size="sm"
@@ -287,7 +287,7 @@ export function CallerFilter() {
         aria-label="Produce, filtered by the caller"
         rows={rows}
         columns={columns}
-        filterable
+        isFilterable
         filterLabel="Search names and colors"
         filter={filter}
         onFilterChange={setFilter}
@@ -336,7 +336,7 @@ export function NestedRows() {
         columns={nestedColumns}
         getChildRows={(place) => place.places}
         defaultExpandedKeys={['pt']}
-        filterable
+        isFilterable
         filterLabel="Filter places"
         size="sm"
       />
@@ -441,7 +441,7 @@ export function Pages() {
         aria-label="Produce, paged"
         rows={produce}
         columns={sortColumns}
-        filterable
+        isFilterable
         filterLabel="Filter paged produce"
         pagination={{ pageSize }}
         size="sm"
@@ -571,7 +571,7 @@ export function Summary() {
         aria-label="Produce, with totals"
         rows={produce}
         columns={columns}
-        filterable
+        isFilterable
         filterLabel="Filter totals"
         selectionMode="multiple"
         size="sm"

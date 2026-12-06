@@ -180,7 +180,7 @@ function Filterable() {
     <>
       <DropdownMenu
         label="Move to"
-        filterable
+        isFilterable
         items={cityNames.map((name) => ({ id: name.toLowerCase(), label: name }))}
         onAction={(key: Key) => setLast(String(key))}
       />

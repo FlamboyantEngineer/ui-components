@@ -66,7 +66,7 @@ describe('Table pinned rows', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-18.2 keeps pinned rows out of the filter, the sort and the pages', async () => {
     const user = userEvent.setup();
-    renderPinned({ filterable: true, pagination: { pageSize: 2 } });
+    renderPinned({ isFilterable: true, pagination: { pageSize: 2 } });
     expect(names()).toEqual(['Cherry', 'Basil', 'Dill', 'Apple']);
     expect(screen.getByRole('button', { name: /page 2/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /page 3/i })).not.toBeInTheDocument();

@@ -529,7 +529,7 @@ describe('SplitView owners', () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage({ a: '40', b: '0' });
     const foldable: SplitViewPane[] = [
-      { id: 'list', minSize: 20, collapsible: true },
+      { id: 'list', minSize: 20, isCollapsible: true },
       { id: 'detail' },
     ];
     const { rerender } = render(persisted(storage, { panes: foldable }));
@@ -547,7 +547,7 @@ describe('SplitView owners', () => {
 function reopenable(ids: string[], extra: Partial<Parameters<typeof SplitView>[0]> = {}) {
   return (
     <SplitView
-      panes={ids.map((id) => ({ id, minSize: 10, collapsible: true }))}
+      panes={ids.map((id) => ({ id, minSize: 10, isCollapsible: true }))}
       defaultSizes={[20, 30, 50]}
       separatorLabel={(index) => `Resize ${ids[index]}`}
       {...extra}
@@ -574,7 +574,7 @@ describe('SplitView reopening', () => {
             id,
             unit,
             minSize: unit === 'pixel' ? 50 : 10,
-            collapsible: true,
+            isCollapsible: true,
           })),
           defaultSizes: unit === 'pixel' ? [100, 200, 300] : [20, 30, 50],
           handleRef,
@@ -619,7 +619,7 @@ describe('SplitView reopening', () => {
             id,
             unit,
             minSize: unit === 'pixel' ? 50 : 5,
-            collapsible: true,
+            isCollapsible: true,
           })),
           defaultSizes: unit === 'pixel' ? [100, 200, 300, 400] : [20, 30, 10, 40],
           handleRef,
@@ -668,7 +668,7 @@ describe('SplitView reopening', () => {
         reopenable(['a', 'b'], {
           panes: ['a', 'b'].map((id) => ({
             id,
-            collapsible: true,
+            isCollapsible: true,
             maxSize: 100,
             minSize: changed && change === 'bounds' ? 25 : 10,
             unit: changed && change === 'units' ? 'pixel' : 'percent',
@@ -844,7 +844,7 @@ describe('SplitView panes', () => {
     const handle = createRef<SplitViewHandle>();
     const tools: SplitViewPane[] = [
       { id: 'left', unit: 'pixel', minSize: 50, maxSize: 250 },
-      { id: 'right', unit: 'pixel', minSize: 50, maxSize: 250, collapsible: true },
+      { id: 'right', unit: 'pixel', minSize: 50, maxSize: 250, isCollapsible: true },
     ];
     const { rerender } = render(
       <SplitView panes={tools} sizes={[100, 400]} handleRef={handle}>
@@ -886,7 +886,7 @@ describe('SplitView panes', () => {
     const onExpand = vi.fn();
     const { container } = render(
       <SplitView
-        panes={[{ id: 'list' }, { id: 'detail', collapsible: true, minSize: 20 }]}
+        panes={[{ id: 'list' }, { id: 'detail', isCollapsible: true, minSize: 20 }]}
         defaultSizes={[60, 40]}
         onCollapse={onCollapse}
         onExpand={onExpand}
@@ -938,7 +938,7 @@ describe('SplitView panes', () => {
     const onSizesChangeCancel = vi.fn();
     const { container } = render(
       <SplitView
-        panes={[{ id: 'list' }, { id: 'detail', collapsible: true, minSize: 20 }]}
+        panes={[{ id: 'list' }, { id: 'detail', isCollapsible: true, minSize: 20 }]}
         defaultSizes={[60, 40]}
         onCollapse={onCollapse}
         onExpand={onExpand}
@@ -991,7 +991,7 @@ describe('SplitView panes', () => {
     const user = userEvent.setup();
     render(
       <SplitView
-        panes={[{ id: 'rail', collapsible: true, collapsedSize: 5, minSize: 20 }, { id: 'main' }]}
+        panes={[{ id: 'rail', isCollapsible: true, collapsedSize: 5, minSize: 20 }, { id: 'main' }]}
         defaultSizes={[30, 70]}
       >
         {[<p key="a">Rail</p>, <p key="b">Main</p>]}
@@ -1012,7 +1012,7 @@ describe('SplitView panes', () => {
     const onSizesChangeEnd = vi.fn();
     render(
       threePanes({
-        panes: [{ id: 'a' }, { id: 'b', collapsible: true }, { id: 'c' }],
+        panes: [{ id: 'a' }, { id: 'b', isCollapsible: true }, { id: 'c' }],
         handleRef,
         onSizesChangeEnd,
       }),

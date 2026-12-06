@@ -36,7 +36,7 @@ function setup(props: Partial<TableProps<Part>> = {}) {
       columns={columns}
       getChildRows={getChildRows}
       defaultColumnLayout={{ hidden: ['code'] }}
-      filterable
+      isFilterable
       {...props}
       {...extra}
     />

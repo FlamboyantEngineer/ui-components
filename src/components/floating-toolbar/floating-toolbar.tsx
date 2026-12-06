@@ -39,7 +39,7 @@ export interface FloatingToolbarProps extends RefProps<HTMLElement>, BaseProps, 
   /** Where the toolbar goes against the target. Defaults to `top start`. */
   placement?: Placement | undefined;
   /** Called on an unhandled Escape inside the toolbar, for the caller to hide it and return focus. */
-  onDismiss?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
   /** The toolbar row, the element its controls are in. */
   rowRef?: Ref<HTMLDivElement> | undefined;
   /** A class for the toolbar row, beside its own hook, for a component built on this one. */
@@ -59,7 +59,7 @@ const hooks = createHooks('floating-toolbar', ['row']);
  * which never takes focus as it opens or moves, so typing and selecting carry on beneath it. It
  * follows the box as the page scrolls or resizes and hides while the box is scrolled out of view,
  * unless focus is in it. The caller moves focus into it, and an unhandled Escape inside it calls
- * `onDismiss`.
+ * `onClose`.
  */
 export function FloatingToolbar({
   ref,
@@ -69,7 +69,7 @@ export function FloatingToolbar({
   getTargetRect,
   targetKey = '',
   placement = 'top start',
-  onDismiss,
+  onClose,
   rowRef,
   rowClassName,
   onFocus,
@@ -90,14 +90,14 @@ export function FloatingToolbar({
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       event.key !== 'Escape' ||
-      !onDismiss ||
+      !onClose ||
       event.defaultPrevented ||
       isComposingKey(event.nativeEvent)
     )
       return;
     event.preventDefault();
     event.stopPropagation();
-    onDismiss();
+    onClose();
   };
   const { 'aria-label': label, 'aria-labelledby': labelledBy, ...props } = rest;
   return (

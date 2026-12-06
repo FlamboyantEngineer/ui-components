@@ -159,7 +159,7 @@ export function SeededTable() {
         columns={cropColumns}
         defaultColumnLayout={startLayout}
         onColumnLayoutChange={setLayout}
-        filterable
+        isFilterable
         filterLabel="Search crops"
         defaultFilter={startFilter}
         onFilterChange={setFilter}

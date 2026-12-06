@@ -337,7 +337,7 @@ Verification: `src/components/message-composer/composer-menu.test.tsx`, `e2e/mes
 
 ### UIC-MESSAGE-COMPOSER-5.5 - Search
 
-With `filterable` (off by default), the menu shall lead with a search field ([UIC-MENU-5.1](MENU.md#uic-menu-51---filterable-menu)), focused when the menu opens, that keeps the items whose label or description contains the typed text, ignoring case and accents, and hides the sections it leaves empty; while nothing matches it shows the provider's `noResults` string.
+With `isFilterable` (off by default), the menu shall lead with a search field ([UIC-MENU-5.1](MENU.md#uic-menu-51---filterable-menu)), focused when the menu opens, that keeps the items whose label or description contains the typed text, ignoring case and accents, and hides the sections it leaves empty; while nothing matches it shows the provider's `noResults` string.
 
 Implementation: `src/components/message-composer/composer-menu.tsx`
 Verification: `src/components/message-composer/composer-menu.test.tsx`, `e2e/message-composer.spec.ts`

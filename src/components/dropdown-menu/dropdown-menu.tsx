@@ -63,7 +63,7 @@ type DropdownMenuMenuProps = Pick<
   | 'disabledKeys'
   | 'disallowEmptySelection'
   | 'shouldCloseOnSelect'
-  | 'filterable'
+  | 'isFilterable'
   | 'autoFocus'
   | 'aria-label'
   | 'aria-labelledby'
@@ -210,7 +210,7 @@ export function DropdownMenu({
   disabledKeys,
   disallowEmptySelection,
   shouldCloseOnSelect,
-  filterable,
+  isFilterable,
   autoFocus,
   'aria-label': menuLabel,
   'aria-labelledby': menuLabelledBy,
@@ -229,7 +229,7 @@ export function DropdownMenu({
     disabledKeys,
     disallowEmptySelection,
     shouldCloseOnSelect,
-    filterable,
+    isFilterable,
     autoFocus,
     'aria-label': menuLabel,
     'aria-labelledby': menuLabelledBy,

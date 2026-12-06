@@ -10,7 +10,7 @@ import { PropertyPanel, PropertyRow, PropertySection } from './property-panel.js
 function Fruit(props: Partial<Parameters<typeof PropertyPanel>[0]>) {
   return (
     <PropertyPanel
-      searchable
+      isSearchable
       aria-label="Fruit Settings"
       searchPlaceholder="Filter fruit"
       {...props}
@@ -146,7 +146,7 @@ it('UIC-PROPERTY-PANEL-5.1 keeps supplied header content beside its optional bui
   const { rerender } = render(<Fruit header={<h2>Fruit tools</h2>} />);
   expect(screen.getByRole('heading', { name: 'Fruit tools' })).toBeVisible();
   expect(screen.getByRole('searchbox', { name: 'Filter fruit settings' })).toBeVisible();
-  rerender(<Fruit searchable={false} header={<h2>Fruit tools</h2>} />);
+  rerender(<Fruit isSearchable={false} header={<h2>Fruit tools</h2>} />);
   expect(screen.getByRole('heading', { name: 'Fruit tools' })).toBeVisible();
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 });
@@ -155,7 +155,7 @@ it('UIC-PROPERTY-PANEL-5.1 gives search a provider label when the panel uses ari
   render(
     <>
       <h2 id="fruit-tools">Fruit tools</h2>
-      <PropertyPanel searchable aria-labelledby="fruit-tools" />
+      <PropertyPanel isSearchable aria-labelledby="fruit-tools" />
     </>,
   );
   expect(screen.getByRole('region', { name: 'Fruit tools' })).toBeInTheDocument();
@@ -163,7 +163,7 @@ it('UIC-PROPERTY-PANEL-5.1 gives search a provider label when the panel uses ari
 });
 
 it('UIC-PROPERTY-PANEL-5.4 supports a host-owned query without drawing a built-in search', () => {
-  render(<Fruit searchable={false} query="pear" />);
+  render(<Fruit isSearchable={false} query="pear" />);
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   expect(rowOf('Apple')).toHaveAttribute('hidden');
 });
@@ -177,13 +177,13 @@ it('UIC-PROPERTY-PANEL-5.4 keeps its rows mounted while search comes and goes', 
   }
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- renders Draft, a component local to this test (a JSX use the rule does not count)
   function Toggle() {
-    const [searchable, setSearchable] = useState(false);
+    const [isSearchable, setSearchable] = useState(false);
     return (
       <>
         <button type="button" onClick={() => setSearchable((value) => !value)}>
           Toggle search
         </button>
-        <PropertyPanel aria-label="Notes" searchable={searchable}>
+        <PropertyPanel aria-label="Notes" isSearchable={isSearchable}>
           <PropertyRow label="Note">
             <Draft />
           </PropertyRow>

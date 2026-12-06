@@ -459,7 +459,7 @@ describe('Menu', () => {
   it('UIC-MENU-5.1 filters the items from a search field that keeps focus', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
-    render(<MenuButton items={cityEntries} filterable aria-label="Cities" onAction={onAction} />);
+    render(<MenuButton items={cityEntries} isFilterable aria-label="Cities" onAction={onAction} />);
     await openMenu(user);
     const search = screen.getByRole('searchbox', { name: 'Search' });
     expect(search).toHaveFocus();
@@ -494,7 +494,7 @@ describe('Menu', () => {
 
   it('UIC-MENU-5.1 says when nothing matches and leaves a standalone menu unfocused', async () => {
     const user = userEvent.setup();
-    render(<Menu items={cityEntries} filterable aria-label="Cities" />);
+    render(<Menu items={cityEntries} isFilterable aria-label="Cities" />);
     const search = screen.getByRole('searchbox', { name: 'Search' });
     expect(search).not.toHaveFocus();
     await user.type(search, 'zz');
@@ -550,7 +550,7 @@ describe('Menu', () => {
 
   it('UIC-MENU-5.4 marks the text typed in its own search field in data labels', async () => {
     const user = userEvent.setup();
-    render(<MenuButton items={cityEntries} filterable highlightMatches aria-label="Cities" />);
+    render(<MenuButton items={cityEntries} isFilterable highlightMatches aria-label="Cities" />);
     await openMenu(user);
     await user.keyboard('LI');
     const marks = [...document.querySelectorAll('mark.ui-text-match')];
@@ -631,7 +631,7 @@ describe('Menu', () => {
 
   describe('presentation changes', () => {
     const presentations = [
-      { filterable: true },
+      { isFilterable: true },
       { highlightMatches: true },
       { virtualized: true },
       { 'aria-label': 'Fruit to buy' },

@@ -173,7 +173,7 @@ function DropdownControl({
         ]}
         placeholder={labels.unset}
         emptyLabel={allowsUnset ? labels.unset : undefined}
-        filterable={false}
+        isFilterable={false}
       />
       <FormValue name={name} state={state} />
     </>

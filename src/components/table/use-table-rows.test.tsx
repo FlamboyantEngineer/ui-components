@@ -37,7 +37,7 @@ function ControlledPages({ onPageChange }: { onPageChange: (page: number) => voi
       aria-label="Items"
       rows={items}
       columns={columns}
-      filterable
+      isFilterable
       pagination={{
         pageSize: 2,
         page,
@@ -103,7 +103,7 @@ describe('Table pagination', { timeout: 15_000 }, () => {
     renderItems({
       pagination: { pageSize: 2, page: 9 },
       defaultSortDescriptor: { column: 'amount', direction: 'descending' },
-      filterable: true,
+      isFilterable: true,
       defaultFilter: { query: 'item' },
     });
     expect(names()).toEqual(['Item 1']);

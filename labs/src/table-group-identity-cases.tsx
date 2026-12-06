@@ -47,7 +47,7 @@ export function GroupPeerIdentity() {
         columns={columns}
         groupBy={['code']}
         renderGroupLabel={labelGroup}
-        filterable
+        isFilterable
         pagination={{ pageSize: 1 }}
         size="sm"
       />

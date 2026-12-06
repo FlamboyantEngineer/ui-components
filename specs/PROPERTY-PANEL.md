@@ -1,6 +1,6 @@
 # Property Panel
 
-`PropertyPanel` lays out the labelled settings of one subject, such as the options of a selected shape in an editor's side pane. It is a family: the panel holds collapsible `PropertySection`s (categories), `PropertyGroup`s of rows under an optional heading, collapsible `PropertyCard`s for a group of related settings, and `PropertyRow`s that pair a label with the caller's value or field. `PropertyStrip` with its `PropertyStripCell`s lays out several small controls in one row, and `PropertyIconGroup` names a run of icon buttons. The parts take their content from the caller; `PropertyScope` filters them by a host-owned query, and `searchable` adds a built-in search box to the panel. Records compared in columns belong in a table, and a framed group of content outside a panel is a [Card](CARD.md).
+`PropertyPanel` lays out the labelled settings of one subject, such as the options of a selected shape in an editor's side pane. It is a family: the panel holds collapsible `PropertySection`s (categories), `PropertyGroup`s of rows under an optional heading, collapsible `PropertyCard`s for a group of related settings, and `PropertyRow`s that pair a label with the caller's value or field. `PropertyStrip` with its `PropertyStripCell`s lays out several small controls in one row, and `PropertyIconGroup` names a run of icon buttons. The parts take their content from the caller; `PropertyScope` filters them by a host-owned query, and `isSearchable` adds a built-in search box to the panel. Records compared in columns belong in a table, and a framed group of content outside a panel is a [Card](CARD.md).
 
 ## UIC-PROPERTY-PANEL-1 - Panel
 
@@ -203,7 +203,7 @@ Verification: `src/components/property-panel/property-section.test.tsx`
 
 ### UIC-PROPERTY-PANEL-5.1 - Panel and search box
 
-`PropertyPanel` with `searchable` shall keep any supplied `header` content and add a [Search Field](SEARCH-FIELD.md) (`ui-property-panel__search`) named by the provider string `filterLabel` from that label (`Filter <label>` in lower case), with the `searchPlaceholder` in it. A panel named through `aria-labelledby` uses the provider string `search` for the input. The shared reference stylesheet wraps header content and search at narrow widths. Typing filters the panel's children by the query as a `PropertyScope` does.
+`PropertyPanel` with `isSearchable` shall keep any supplied `header` content and add a [Search Field](SEARCH-FIELD.md) (`ui-property-panel__search`) named by the provider string `filterLabel` from that label (`Filter <label>` in lower case), with the `searchPlaceholder` in it. A panel named through `aria-labelledby` uses the provider string `search` for the input. The shared reference stylesheet wraps header content and search at narrow widths. Typing filters the panel's children by the query as a `PropertyScope` does.
 
 Implementation: `src/components/property-panel/property-panel.tsx`, `src/core/strings.ts`
 Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e2e/property-panel-search.spec.ts`
@@ -224,7 +224,7 @@ Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e
 
 ### UIC-PROPERTY-PANEL-5.4 - Controlled query and matching
 
-`query` with `onQueryChange` shall control the search box's query, so a host can restore or link to a search, and `defaultQuery` start an uncontrolled one; `onQueryChange` reports every change, typing and clearing alike. A supplied `query` or `defaultQuery` also filters without drawing a search box when `searchable` is false. An unconfigured panel inherits any enclosing `PropertyScope` rather than replacing it. The panel always holds its content in a `ui-property-scope` div, whose status region it draws only while it has a query, `filter` or `searchable` of its own, so a panel that gains or loses one at runtime keeps its content mounted, with its drafts, focus and expansion. `filter` shall pass to the scope ([UIC-PROPERTY-PANEL-4.6](PROPERTY-PANEL.md#uic-property-panel-46---custom-matching)).
+`query` with `onQueryChange` shall control the search box's query, so a host can restore or link to a search, and `defaultQuery` start an uncontrolled one; `onQueryChange` reports every change, typing and clearing alike. A supplied `query` or `defaultQuery` also filters without drawing a search box when `isSearchable` is false. An unconfigured panel inherits any enclosing `PropertyScope` rather than replacing it. The panel always holds its content in a `ui-property-scope` div, whose status region it draws only while it has a query, `filter` or `isSearchable` of its own, so a panel that gains or loses one at runtime keeps its content mounted, with its drafts, focus and expansion. `filter` shall pass to the scope ([UIC-PROPERTY-PANEL-4.6](PROPERTY-PANEL.md#uic-property-panel-46---custom-matching)).
 
 Implementation: `src/components/property-panel/property-panel.tsx`
 Verification: `src/components/property-panel/property-panel-search.test.tsx`, `e2e/property-panel-search.spec.ts`

@@ -90,7 +90,7 @@ describe('Table nested and detail rows', { timeout: 15_000 }, () => {
 
   it('UIC-TABLE-9.3 sorts child rows among siblings and keeps the parents of matches', async () => {
     const user = userEvent.setup();
-    renderPlaces({ filterable: true, defaultExpandedKeys: ['pt', 'no'] });
+    renderPlaces({ isFilterable: true, defaultExpandedKeys: ['pt', 'no'] });
     await user.click(screen.getByRole('columnheader', { name: /^Name/ }));
     expect(names()).toEqual(['Iceland', 'Norway', 'Oslo', 'Portugal', 'Lisbon', 'Porto']);
     await user.type(screen.getByRole('searchbox'), 'lis');

@@ -83,7 +83,7 @@ function SeparatorHandle({
 }: SeparatorHandleProps) {
   const separator = resolveSplitSeparator(panes, split.current, { index, available });
   const fixed = sumPixelSizes(panes, split.current);
-  const toggled = [separator.sized, separator.partner].find((pane) => panes[pane]?.collapsible);
+  const toggled = [separator.sized, separator.partner].find((pane) => panes[pane]?.isCollapsible);
   const apply = (value: number) =>
     applySplitSeparatorValue(panes, split.current, { index, available, value });
   const onKeyDown = (event: KeyboardEvent) => {

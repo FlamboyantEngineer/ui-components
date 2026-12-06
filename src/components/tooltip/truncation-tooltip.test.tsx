@@ -337,7 +337,7 @@ describe('TruncationTooltip', () => {
     const onExpandedChange = vi.fn();
     const { container } = render(
       <>
-        <TruncationTooltip expandable onExpandedChange={onExpandedChange}>
+        <TruncationTooltip isExpandable onExpandedChange={onExpandedChange}>
           {FULL_TEXT}
         </TruncationTooltip>
         <TruncationTooltip>{FULL_TEXT}</TruncationTooltip>
@@ -385,7 +385,7 @@ describe('TruncationTooltip', () => {
     Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
     try {
       render(
-        <TruncationTooltip expandable>
+        <TruncationTooltip isExpandable>
           <span>Short</span>
         </TruncationTooltip>,
       );
@@ -410,14 +410,14 @@ describe('TruncationTooltip', () => {
 
   it('UIC-TOOLTIP-4.1 draws no control for text that fits and follows controlled state', () => {
     const { rerender } = render(
-      <TruncationTooltip expandable id="notes">
+      <TruncationTooltip isExpandable id="notes">
         Fits
       </TruncationTooltip>,
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     rerender(
       <UiProvider messages={{ showLess: 'Moins' }}>
-        <TruncationTooltip expandable id="notes" isExpanded>
+        <TruncationTooltip isExpandable id="notes" isExpanded>
           Fits
         </TruncationTooltip>
       </UiProvider>,

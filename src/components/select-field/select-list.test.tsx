@@ -187,14 +187,14 @@ describe('SelectField list', () => {
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
     unmount();
-    render(<SelectField label="Fruit" options={fruit} filterable />);
+    render(<SelectField label="Fruit" options={fruit} isFilterable />);
     await user.click(trigger());
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
   });
 
   it('UIC-SELECT-FIELD-3.5 draws no filter for a long list told not to filter', async () => {
     const user = userEvent.setup();
-    render(<SelectField label="Fruit" options={orchard} filterable={false} />);
+    render(<SelectField label="Fruit" options={orchard} isFilterable={false} />);
     await user.click(trigger());
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
   });
@@ -257,7 +257,7 @@ describe('SelectField list', () => {
       <SelectField
         label="Fruit"
         options={many}
-        filterable={false}
+        isFilterable={false}
         virtualized
         defaultValue="item-0"
       />,
@@ -288,7 +288,7 @@ describe('SelectField list', () => {
         enumerable: true,
       }) as SelectFieldOption;
     });
-    render(<SelectField label="Fruit" options={many} filterable virtualized />);
+    render(<SelectField label="Fruit" options={many} isFilterable virtualized />);
     await user.click(trigger(/Fruit$/));
     const search = await screen.findByRole('searchbox');
     expect(reads).toBeGreaterThanOrEqual(many.length);
@@ -315,7 +315,7 @@ describe('SelectField list', () => {
         <SelectField
           label="Fruit"
           options={options}
-          filterable={false}
+          isFilterable={false}
           virtualized={virtualized}
           defaultValue="item-0"
         />,

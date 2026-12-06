@@ -17,7 +17,7 @@ export interface SplitPaneSize {
   /** `percent` (the default) or `pixel`, a fixed size kept while the split resizes. */
   unit?: SplitViewPaneUnit | undefined;
   /** The pane collapses below half its smallest size, on Enter on its separator, or on request. */
-  collapsible?: boolean | undefined;
+  isCollapsible?: boolean | undefined;
   /** The size of the collapsed pane. Defaults to 0. */
   collapsedSize?: number | undefined;
 }
@@ -49,7 +49,7 @@ interface PaneBounds {
   pixel: boolean;
   min: number;
   max: number;
-  collapsible: boolean;
+  isCollapsible: boolean;
   collapsedSize: number;
 }
 
@@ -62,19 +62,19 @@ function resolvePaneBounds(pane: SplitPaneSize | undefined): PaneBounds {
     pixel,
     min: pane?.minSize ?? (pixel ? 0 : defaultMinSize),
     max: pane?.maxSize ?? (pixel ? Number.POSITIVE_INFINITY : defaultMaxSize),
-    collapsible: pane?.collapsible ?? false,
+    isCollapsible: pane?.isCollapsible ?? false,
     collapsedSize: pane?.collapsedSize ?? 0,
   };
 }
 
 function isShut(bounds: PaneBounds, size: number): boolean {
-  return bounds.collapsible && size <= bounds.collapsedSize;
+  return bounds.isCollapsible && size <= bounds.collapsedSize;
 }
 
 /** A collapsible pane below half its smallest size snaps shut; other sizes stay. */
 function snapShut(bounds: PaneBounds, size: number): number {
   const isBelowHalf = size < (bounds.collapsedSize + bounds.min) / 2;
-  return bounds.collapsible && isBelowHalf ? bounds.collapsedSize : size;
+  return bounds.isCollapsible && isBelowHalf ? bounds.collapsedSize : size;
 }
 
 /** A size within a pane's bounds, or its collapsed size once it snaps shut. */
@@ -241,7 +241,7 @@ export function resolveSplitSeparator(
   const own = afterSized ? after : before;
   const other = afterSized ? before : after;
   const value = sizes[sized] ?? 0;
-  const lowest = own.collapsible ? own.collapsedSize : own.min;
+  const lowest = own.isCollapsible ? own.collapsedSize : own.min;
   const base = { sized, partner, sizedPane: afterSized ? 'after' : 'before', value } as const;
   if (own.pixel) {
     return {
@@ -252,8 +252,8 @@ export function resolveSplitSeparator(
     };
   }
   const total = value + (sizes[partner] ?? 0);
-  const min = own.collapsible ? lowest : Math.max(lowest, total - other.max);
-  const max = other.collapsible
+  const min = own.isCollapsible ? lowest : Math.max(lowest, total - other.max);
+  const max = other.isCollapsible
     ? total - other.collapsedSize
     : Math.min(own.max, total - other.min);
   const low = clamp(min, 0, total);
@@ -308,7 +308,7 @@ export function collapseSplitPane(
 ): readonly number[] {
   const pane = resolvePaneBounds(panes[index]);
   const size = sizes[index] ?? 0;
-  if (!pane.collapsible || isShut(pane, size)) return sizes;
+  if (!pane.isCollapsible || isShut(pane, size)) return sizes;
   const next = [...sizes];
   next[index] = pane.collapsedSize;
   if (pane.pixel) return next;

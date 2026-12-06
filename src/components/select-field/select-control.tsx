@@ -53,7 +53,7 @@ function useListProps(
   const { search } = model;
   const renderEmpty = usePickerEmptyContent(search);
   const isFilterable =
-    props.filterable ?? (Boolean(search) || isFilterableLength(model.flat.length));
+    props.isFilterable ?? (Boolean(search) || isFilterableLength(model.flat.length));
   return {
     items: model.listed,
     popoverProps: props.popoverProps,

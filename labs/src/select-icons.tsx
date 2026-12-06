@@ -93,7 +93,7 @@ export const iconsChoices = (
       <Picking />
     </LabSection>
     <LabSection title="Icon choices: Filtering" description="Filtering is off unless asked.">
-      <SelectField label="Filtered symbol" options={symbols} filterable />
+      <SelectField label="Filtered symbol" options={symbols} isFilterable />
     </LabSection>
     <LabSection
       title="Icon choices: Clearing"

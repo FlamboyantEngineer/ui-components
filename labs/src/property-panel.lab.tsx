@@ -246,7 +246,7 @@ function RevealingForm() {
           setSent(true);
         }}
       >
-        <PropertyPanel searchable aria-label="Page setup" defaultQuery="Copies">
+        <PropertyPanel isSearchable aria-label="Page setup" defaultQuery="Copies">
           <PropertySection title="Page" defaultExpanded={false}>
             <PropertyRow label="Title">
               <TextField label="Title" labelLayout="control-only" name="title" isRequired />
