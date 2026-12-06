@@ -4,7 +4,7 @@ import { createContext, type ReactNode, useContext } from 'react';
 import type { PressEvent } from '../../core/events.js';
 import { UsersGlyph } from '../../core/glyphs.js';
 import type { BaseProps, PresenceStatus, RefProps, Size } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { getInitials } from '../../utils/initials.js';
 import { type ImageLoading, useImageLoading } from '../../utils/use-image-loading.js';
@@ -211,7 +211,7 @@ function useAvatarPresentation(
   > &
     Pick<AvatarIdentity, 'name'>,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const named = [resolveStatusLabel(props, strings), props.badgeLabel?.trim()].reduce(
     (name: string, detail) => (detail ? strings.nameWithStatus(name, detail) : name),
     getDisplayName(props.name, strings.unnamed),

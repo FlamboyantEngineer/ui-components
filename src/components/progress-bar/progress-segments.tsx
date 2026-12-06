@@ -1,7 +1,7 @@
 'use client';
 
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useNumberFormatter } from '../../primitives/index.js';
 import type { ProgressBarProps } from './progress-bar.js';
 import { progressBarHooks as hooks } from './progress-bar-hooks.js';
@@ -52,7 +52,7 @@ export function SegmentedProgressBar({
   size = 'md',
   ...rest
 }: ProgressBarProps & { segments: readonly ProgressSegment[] }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const count = useNumberFormatter();
   const percent = useNumberFormatter({ style: 'percent' });
   const progress = resolveSegmentProgress(segments);

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFrameRealm } from '../../test/frame-realm.js';
-import {
-  copyImage as coreCopyImage,
-  copyRichText as coreCopyRichText,
-  copyText as coreCopyText,
-} from '../core/index.js';
 import { type ClipboardWriter, copyImage, copyRichText, copyText } from './clipboard.js';
+import {
+  copyImage as entryCopyImage,
+  copyRichText as entryCopyRichText,
+  copyText as entryCopyText,
+} from './index.js';
 import { requireDefined } from './require-defined.js';
 
 interface CopyCapture {
@@ -229,9 +229,9 @@ describe('the owner window', () => {
 });
 
 describe('clipboard entry', () => {
-  it('UIC-CLIPBOARD-1.6 is exported from the core entry', () => {
-    expect(coreCopyText).toBe(copyText);
-    expect(coreCopyRichText).toBe(copyRichText);
+  it('UIC-CLIPBOARD-1.6 is exported from the utils entry', () => {
+    expect(entryCopyText).toBe(copyText);
+    expect(entryCopyRichText).toBe(copyRichText);
   });
 });
 
@@ -266,7 +266,7 @@ describe('copyImage', () => {
     await expect((await formats['text/html'])?.text()).resolves.toBe(
       '<img src="data:image/png;base64,cG5n" width="24" height="32" alt="a &quot;b&quot; &lt;c>">',
     );
-    expect(coreCopyImage).toBe(copyImage);
+    expect(entryCopyImage).toBe(copyImage);
   });
 
   it('UIC-CLIPBOARD-1.7 preserves the MIME type of an image created in another window', async () => {

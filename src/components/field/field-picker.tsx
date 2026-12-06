@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useState } from 'react';
 import { CheckGlyph } from '../../core/glyphs.js';
 import type { ComponentHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps, SelectableState } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import { ListBoxItem, PopoverContext, useSlottedContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -57,7 +57,7 @@ export function usePickerEmptyContent(
   search: PickerSearchStatus | null,
   renderEmptyState?: () => ReactNode,
 ): () => ReactNode {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return () => {
     if (search?.isLoading) return strings.loading;
     if (search?.hasFailed) return strings.searchFailed;

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { CloseGlyph, DragHandleGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { FallbackImage } from '../../utils/fallback-image.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { formatBytes } from '../../utils/format-bytes.js';
@@ -147,7 +147,7 @@ function FilePreview({
 }
 
 function FileRow({ item, options }: { item: FileUploadItem; options: FileUploadRowOptions }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale, onRemove, renderFileActions } = options;
   const status = getFileUploadStatus(item);
   const actions = renderFileActions?.(item);

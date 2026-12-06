@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { EditGlyph, ImageGlyph, ItalicGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import {
@@ -89,7 +89,7 @@ function modeOf(value: SignatureValue): SignaturePadMode {
 
 /** The name input of the typed mode: blank text is no signature. */
 function SignatureInput({ control, state }: Pick<SignatureControlsProps, 'control' | 'state'>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { value } = state;
   return (
     <Input
@@ -137,7 +137,7 @@ function SignatureEntry({ control, state, mode, intake, settle }: SignatureContr
 
 function SignatureControls(props: SignatureControlsProps) {
   const { state, mode, modes, onModeChange, name } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const labels: Record<SignaturePadMode, string> = {
     draw: strings.signatureDraw,
     type: strings.signatureType,

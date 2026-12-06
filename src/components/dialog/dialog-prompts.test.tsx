@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { UiProvider } from '../../core/provider.js';
-import { createDialogController, DialogHost } from './controller.js';
+import { createDialogController } from './dialog-controller.js';
+import { DialogHost } from './dialog-host.js';
 import { alert, prompt } from './dialog-prompts.js';
 
 function mountHost() {

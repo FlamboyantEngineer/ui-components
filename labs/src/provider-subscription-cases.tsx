@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import { useNow } from '../../src/core/clock.js';
 import { CloseGlyph, PauseGlyph } from '../../src/core/glyphs.js';
-import { UiProvider, useGlyph, useUiStorage, useUiStrings } from '../../src/core/provider.js';
+import { UiProvider, useGlyph, useStorage, useStrings } from '../../src/core/provider.js';
 import { createMemoryStorage } from '../../src/core/storage.js';
 
 /** Counts its own commits into its output without rendering again for it. */
@@ -35,10 +35,10 @@ const GlyphProbe = memo(function GlyphProbe() {
   return <ProbeRow name="Glyph" value={icon === PauseGlyph ? 'pause' : 'close'} />;
 });
 const TextProbe = memo(function TextProbe() {
-  return <ProbeRow name="Text" value={useUiStrings().close} />;
+  return <ProbeRow name="Text" value={useStrings().close} />;
 });
 const StorageProbe = memo(function StorageProbe() {
-  return <ProbeRow name="Storage" value={useUiStorage().getItem('beds') ?? 'empty'} />;
+  return <ProbeRow name="Storage" value={useStorage().getItem('beds') ?? 'empty'} />;
 });
 const ClockProbe = memo(function ClockProbe() {
   return <ProbeRow name="Clock" value={useNow()?.toISOString().slice(0, 10) ?? 'pending'} />;
@@ -71,7 +71,7 @@ export function IndependentServices() {
       <UiProvider
         storage={stores[store]}
         getNow={getNow}
-        icons={paused ? { close: PauseGlyph } : undefined}
+        glyphs={paused ? { close: PauseGlyph } : undefined}
         messages={shut ? { close: 'Shut' } : undefined}
       >
         <table aria-label="Service renders">

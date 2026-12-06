@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
@@ -109,7 +109,7 @@ export interface DiagramCanvasProps<T = unknown>
 /** Each node's description: the labels of the nodes it leads to and comes from. */
 function describeLinks(
   links: ReadonlyMap<Key, DiagramLinks>,
-  strings: ReturnType<typeof useUiStrings>,
+  strings: ReturnType<typeof useStrings>,
 ): Map<Key, string> {
   const descriptions = new Map<Key, string>();
   for (const [id, { outgoing, incoming }] of links) {
@@ -131,7 +131,7 @@ function DiagramNodes<T>({
   controller,
   renderNode,
 }: Pick<DiagramCanvasProps<T>, 'renderNode'> & { controller: DiagramController }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   // The nodes read the latest controller only when the reader acts.
   const latest = useLatest(controller);
   const descriptions = useMemo(
@@ -180,7 +180,7 @@ function DiagramViewportArea<T>({
     controller: DiagramController;
     palette: DiagramPalette;
   }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const ref = useRef<HTMLDivElement>(null);
   useNodeFocusRecovery(ref);
   const viewportRef = useMemo(
@@ -252,7 +252,7 @@ function DiagramViewportArea<T>({
 
 /** The caller's palette of nodes to add, in a named group, when there is one. */
 function DiagramPaletteArea({ content }: { content: ReactNode }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!content) return null;
   return (
     <div {...hooks.slot('palette')} role="group" aria-label={strings.diagramPalette}>
@@ -297,7 +297,7 @@ export function DiagramCanvas<T = unknown>({
   className,
   ...rest
 }: DiagramCanvasProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [view, setView] = useControllableState(viewProp, defaultView, onViewChange);
   const controller = useDiagramController({
     nodes,

@@ -1,23 +1,3 @@
-export type {
-  ClipboardWriter,
-  CopyOptions,
-  ImageCopyOptions,
-  RichCopyOptions,
-  RichCopyResult,
-} from '../utils/clipboard.js';
-export { copyImage, copyRichText, copyText } from '../utils/clipboard.js';
-export { getColorIndex, placeColorIndexes } from '../utils/color-index.js';
-export { type CompositionKey, isComposingKey } from '../utils/is-composing-key.js';
-export {
-  booleanCodec,
-  createJsonCodec,
-  createListCodec,
-  keyCodec,
-  keyListCodec,
-  numberCodec,
-} from '../utils/json-codec.js';
-export type { ResizeObserverTarget, ResizeObserverTargets } from '../utils/use-resize-observer.js';
-export { useResizeObserver } from '../utils/use-resize-observer.js';
 export { useNow, useTimeZone, useToday } from './clock.js';
 export {
   AbbreviationGlyph,
@@ -269,8 +249,8 @@ export type {
 } from './props.js';
 export type {
   GlyphProps,
-  PersistCodec,
   PersistentState,
+  PersistentStateCodec,
   PersistentStateOptions,
   UiFormatMessage,
   UiHref,
@@ -285,10 +265,10 @@ export {
   UiProvider,
   useFormatMessage,
   useGlyph,
+  useLocale,
   usePersistentState,
-  useUiLocale,
-  useUiStorage,
-  useUiStrings,
+  useStorage,
+  useStrings,
 } from './provider.js';
 export type { UiStorage } from './storage.js';
 export { createMemoryStorage, createSafeStorage } from './storage.js';

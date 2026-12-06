@@ -2,7 +2,7 @@
 
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   Cell,
   type CellRenderProps,
@@ -53,7 +53,7 @@ function renderAggregate<T extends TableRow>(
 
 /** The group's heading as text: the grouping's name and the group's value. */
 function useGroupHeading<T>(group: TableGroup<T>): string {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const value = formatGroupValue(group.value);
   return strings.groupHeading(group.label, value === '' ? strings.emptyValue : value);
 }
@@ -67,7 +67,7 @@ function GroupLabel<T>(props: {
   label: ReactNode;
   format: Intl.NumberFormat;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const count = props.group.rows.length;
   return (
     <>
@@ -111,7 +111,7 @@ function TableGroupRow<T extends TableRow>({
   node: TableGroupNode<T>;
   model: TableRowModel<T>;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const format = useNumberFormatter();
   const { group } = node;
   const { structure, pinOffsets } = model;

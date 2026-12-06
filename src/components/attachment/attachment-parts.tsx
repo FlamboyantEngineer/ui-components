@@ -3,7 +3,7 @@
 import { type RefObject, useCallback, useContext, useState } from 'react';
 import { CloseGlyph, DownloadGlyph, type GlyphComponent } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { formatBytes } from '../../utils/format-bytes.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Button } from '../button/button.js';
@@ -126,7 +126,7 @@ export function AttachmentThumbnail({
   onPreview,
   onError,
 }: AttachmentThumbnailProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (!onPreview) {
     return <ThumbnailImage key={src} src={src} alt={name} size={size} onError={onError} />;
   }
@@ -162,7 +162,7 @@ export function AttachmentChip({ glyph, name, size, locale }: AttachmentChipProp
 
 /** The upload's progress, named for the file: measured from `progress` (0 to 1), else indeterminate. */
 export function AttachmentProgress({ name, progress }: { name: string; progress?: number }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <ProgressBar
       className={hooks.slotClass('progress')}
@@ -176,7 +176,7 @@ export function AttachmentProgress({ name, progress }: { name: string; progress?
 
 /** A link that downloads the file under its name. */
 export function AttachmentDownload({ href, name }: { href: string; name: string }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <Link
       className={hooks.slotClass('download')}
@@ -205,7 +205,7 @@ export function AttachmentRemove({
   buttonRef: RefObject<HTMLElement | null>;
   onRemove: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const removal = useContext(AttachmentRemovalContext);
   return (
     <Button

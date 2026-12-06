@@ -4,7 +4,7 @@
 import { type ReactNode, useContext } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key, Orientation } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useOverflowItems } from '../../utils/use-overflow-items.js';
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
@@ -100,7 +100,7 @@ export function TabBar({
   children,
 }: TabBarProps) {
   const { containerRef, indicatorRef, hiddenItems } = menu;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { isDisabled } = useContext(TabsSharedContext);
   return (
     <div

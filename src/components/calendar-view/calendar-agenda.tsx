@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId } from 'react';
 import { useHeadingLevel } from '../../core/heading-level.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import type { CalendarDayContext } from './calendar-day.js';
 import { CalendarEventButton, type CalendarEventContext, toEventKey } from './calendar-event.js';
@@ -87,7 +87,7 @@ export function CalendarAgenda({
   day,
   event,
 }: CalendarAgendaProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const listed = layoutAgenda(days, events, { emptyDays });
   const hasEvents = listed.some((entry) => entry.events.length > 0);
   const empty = renderEmptyState?.();

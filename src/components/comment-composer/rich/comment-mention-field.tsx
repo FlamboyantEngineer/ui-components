@@ -4,7 +4,7 @@
 // completions (specs/COMMENT-COMPOSER.md, UIC-COMMENT-COMPOSER-2).
 
 import { useMemo } from 'react';
-import { useUiStrings } from '../../../core/provider.js';
+import { useStrings } from '../../../core/provider.js';
 import type { UiStrings } from '../../../core/strings.js';
 import { Avatar } from '../../avatar/avatar.js';
 import type { MessageComposerMessage } from '../../message-composer/composer-message.js';
@@ -91,7 +91,7 @@ export function CommentMentionField({
   field: CommentMentionFieldProps;
   mentions: CommentMentions;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const triggers = useMemo(() => [toMentionTrigger(mentions, strings)], [mentions, strings]);
   const { value } = field;
   const { parse } = mentions;

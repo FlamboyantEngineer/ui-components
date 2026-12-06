@@ -3,7 +3,7 @@
 // A tool call's approval: the request with its buttons and deny reason form, then the decision.
 
 import { type FocusEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { containsFocus } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
 import { Button } from '../button/button.js';
@@ -91,7 +91,7 @@ function ApprovalActions({
   onDeny,
   onAlwaysAllow,
 }: ActionsProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { denyRef, openDenyForm } = state;
   const common = {
     size: 'sm',
@@ -137,7 +137,7 @@ function ApprovalActions({
  * card shows another call, hands focus to Deny.
  */
 function DenyForm({ state }: { state: ToolCallApprovalState }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const formRef = useRef<HTMLFormElement>(null);
   const { rescueFocus } = state;
   useLayoutEffect(() => {
@@ -178,7 +178,7 @@ function DenyForm({ state }: { state: ToolCallApprovalState }) {
  * them, and focus moves to the fallback when the approval leaves while holding it.
  */
 export function ToolCallApproval({ label, getFallbackFocus, ...props }: ToolCallApprovalProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { approval, isPending, state } = props;
   const promptId = useId();
   const decisionId = useId();

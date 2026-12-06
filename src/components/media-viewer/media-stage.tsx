@@ -2,7 +2,7 @@
 
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { getFileGlyph } from '../../utils/file-glyph.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
@@ -111,7 +111,7 @@ function MediaImage({
 }
 
 function MediaImageLoading() {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('loading')} role="status">
       {strings.loading}
@@ -121,7 +121,7 @@ function MediaImageLoading() {
 
 /** What stands in for an image that failed to load: why, and a way to request it again. */
 function MediaImageError({ item, onRetry }: { item: MediaViewerItem; onRetry: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('error')} role="alert">
       <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('fallback-icon')} />
@@ -135,7 +135,7 @@ function MediaImageError({ item, onRetry }: { item: MediaViewerItem; onRetry: ()
 
 /** What stands in for a file the viewer cannot draw and the caller does not render. */
 function MediaFallback({ item }: { item: MediaViewerItem }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('fallback')}>
       <Icon icon={getFileGlyph(item.type)} className={hooks.slotClass('fallback-icon')} />
@@ -150,7 +150,7 @@ function MediaFallback({ item }: { item: MediaViewerItem }) {
  */
 export function MediaStage(props: MediaStageProps) {
   const { item, viewportRef, hasSiblings, request } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isRtl = useLocale().direction === 'rtl';
   // Fitted to the room with no scrollbars: a zoomed image's scrollbars must not shrink the fit, or the
   // smaller image drops them, regrows and brings them back, frame after frame.

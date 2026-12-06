@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { InlineEdit } from '../inline-edit/inline-edit.js';
@@ -77,7 +77,7 @@ function sampleCell(lane: DrawnChannel, mark: ReadingPosition) {
     : (sample.interpolated ? '≈ ' : '') + write(sample.y);
 }
 
-function positionName(mark: ReadingPosition, s: ReturnType<typeof useUiStrings>) {
+function positionName(mark: ReadingPosition, s: ReturnType<typeof useStrings>) {
   if (mark.mark?.rename) {
     const shown = s.chartCursor(mark.label);
     return (
@@ -136,7 +136,7 @@ function ReadingTarget({
 
 function columns(
   lanes: readonly DrawnChannel[],
-  s: ReturnType<typeof useUiStrings>,
+  s: ReturnType<typeof useStrings>,
   { xLabel, hasMeasurements }: { xLabel: string; hasMeasurements: boolean },
 ): ProseTableColumn[] {
   return [
@@ -172,7 +172,7 @@ interface LinkedReadingsProps {
 
 function positionRows(
   { placement, references, lanes, formatX, xUnits, extent }: LinkedReadingsProps,
-  s: ReturnType<typeof useUiStrings>,
+  s: ReturnType<typeof useStrings>,
 ) {
   const { selection } = placement;
   return getPositions(placement, references, lanes).map((mark) =>
@@ -201,7 +201,7 @@ function positionRows(
 
 export function LinkedReadings(props: LinkedReadingsProps) {
   const { lanes, placement, formatX, xLabel, extra, readout } = props;
-  const s = useUiStrings();
+  const s = useStrings();
   const { selection } = placement;
   const [a, b] = placement.cursors;
   const totals = (measure: 'deltaY' | 'peakToPeak') =>

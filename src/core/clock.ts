@@ -5,7 +5,7 @@
 
 import { fromDate, getLocalTimeZone, toCalendarDate } from '../primitives/index.js';
 import { useIsClient } from '../utils/use-is-client.js';
-import { useUiClock } from './provider.js';
+import { useClock } from './provider.js';
 
 /**
  * Whether the device's clock and zone may be read: false on the server and while hydrating, so both
@@ -18,7 +18,7 @@ export function useIsClockReadable(): boolean {
 
 /** The clock to read at an event: the given one, else the provider's. */
 export function useGetNow(getNow?: () => Date): () => Date {
-  const clock = useUiClock();
+  const clock = useClock();
   return getNow ?? clock.getNow;
 }
 
@@ -33,7 +33,7 @@ export function useNow(getNow?: () => Date): Date | null {
  * be read and UTC before.
  */
 export function useTimeZone(timeZone?: string): string {
-  const clock = useUiClock();
+  const clock = useClock();
   const isReadable = useIsClockReadable();
   const provided = timeZone ?? clock.timeZone;
   return provided ?? (isReadable ? getLocalTimeZone() : 'UTC');

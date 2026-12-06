@@ -1,7 +1,7 @@
 // The message a composer holds: Markdown text and the mentions, commands and record references
 // placed in it.
 
-import type { PersistCodec } from '../../core/provider.js';
+import type { PersistentStateCodec } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 
 /**
@@ -145,7 +145,7 @@ export function isSameMessage(a: MessageComposerMessage, b: MessageComposerMessa
 export function createMessageCodec<T>(
   toMessage: (value: T) => MessageComposerMessage,
   fromMessage: (message: MessageComposerMessage) => T,
-): PersistCodec<T> {
+): PersistentStateCodec<T> {
   const codec = createJsonCodec((value): MessageComposerMessage => {
     if (!isMessage(value)) throw new Error('Not a stored message.');
     return value;

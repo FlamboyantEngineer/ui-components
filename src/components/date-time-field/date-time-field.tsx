@@ -3,7 +3,7 @@
 import { useTimeZone } from '../../core/clock.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Tone } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import {
   Field,
@@ -127,7 +127,7 @@ function useDateCheck(
   mode: DateTimeFieldMode,
   options: DateValueOptions,
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { locale } = useLocale();
   return (value: DateFieldValue): FieldIssue | null => {
     if (!isReadableValue(value, mode, options)) {
@@ -187,7 +187,7 @@ function toSettings(
  */
 export function DateTimeField<M extends DateTimeFieldMode = 'date'>(props: DateTimeFieldProps<M>) {
   const { locale } = useLocale();
-  const strings = useUiStrings();
+  const strings = useStrings();
   const all = props as AnyDateTimeFieldProps;
   const mode: DateTimeFieldMode = props.mode ?? 'date';
   // Offset and zoned texts read in the provider's hydration-stable zone, so the server and the

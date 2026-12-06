@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { PlusGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   type DragAndDropOptions,
   GridList,
@@ -258,7 +258,7 @@ function BoardCards<T extends { id: Key }>({
   labelledBy,
   options,
 }: BoardCellProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { renderCard, getTextValue, onAction, keyShortcuts, virtualized, drag } = options;
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
   const dragAndDrop = useCellDragAndDrop(drag, address, keys);
@@ -336,7 +336,7 @@ function BoardCards<T extends { id: Key }>({
  * collapsed column's cell keeps its cards mounted, drawn narrower, without the add-card button.
  */
 export function BoardCell<T extends { id: Key }>(props: BoardCellProps<T>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { address, isCollapsed, isOverLimit, labelledBy, options } = props;
   const { onAddCard } = options;
   const data = { collapsed: isCollapsed, overLimit: isOverLimit };

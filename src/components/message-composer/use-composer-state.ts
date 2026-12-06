@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { type PersistCodec, usePersistentState, useUiStorage } from '../../core/provider.js';
+import { type PersistentStateCodec, usePersistentState, useStorage } from '../../core/provider.js';
 import { type Submitter, useDraftSubmission } from '../../utils/use-draft-submission.js';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
 
@@ -11,7 +11,7 @@ export interface ComposerFormat<T> {
   toText: (value: T) => string;
   fromText: (text: string) => T;
   /** How the draft is stored under `persistKey`. */
-  codec: PersistCodec<T>;
+  codec: PersistentStateCodec<T>;
 }
 
 interface ComposerStateOptions<T> {
@@ -146,7 +146,7 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
   const value = isEditing ? edit : draft;
   const owner = useShallowStable({
     persistKey: options.persistKey,
-    storage: useUiStorage(),
+    storage: useStorage(),
     editValue,
   });
   const text = format.toText(value);

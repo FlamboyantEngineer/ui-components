@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
 import { TextField } from '../text-field/text-field.js';
 import { actionHooks } from './message-actions-bar.js';
@@ -16,7 +16,7 @@ interface FeedbackFormProps {
 
 /** The details that follow a rating: reason chips, an optional comment, then Skip and Submit. */
 export function FeedbackForm({ reasons, onSubmit, onSkip }: FeedbackFormProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [comment, setComment] = useState('');
   const toggle = (reason: string, isChosen: boolean) =>

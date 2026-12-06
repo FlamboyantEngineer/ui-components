@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, Key, Orientation, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ToggleButton, ToggleButtonGroup } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import type { ChartSeries } from './chart.js';
@@ -81,7 +81,7 @@ export function ChartLegend({
   className,
   ...rest
 }: ChartLegendProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const [hidden, setHidden] = useHiddenKeys({ hiddenKeys, defaultHiddenKeys, onHiddenKeysChange });
   const shown = items.filter((item) => !hidden.has(item.id)).map((item) => item.id);
   return (

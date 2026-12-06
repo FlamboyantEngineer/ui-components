@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type Ref, useId, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import {
   type BlockComparison,
   compareBlocks,
@@ -117,7 +117,7 @@ export function RedlineCompare<B extends DocumentBlock>({
   ref,
   ...rest
 }: RedlineCompareProps<B>) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const baseId = useId();
   // Equal documents keep the comparison, so a parent that rebuilds its arrays keeps decisions.
   const oldDocument = useEqualValue(oldBlocks, isSameDocument);

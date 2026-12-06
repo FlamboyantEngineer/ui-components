@@ -6,7 +6,7 @@
 
 import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef } from 'react';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
@@ -91,7 +91,7 @@ export function useTileMenu(
   },
 ) {
   const { handles, ownRef, findFallback } = tile;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const menu = grid?.menu;
   const listed = !grid || !menu ? [] : readEntries(menu, grid.item);
   const names: Record<DashboardTileAction, string> = {
@@ -173,7 +173,7 @@ function useSpaceMenu(
     isInTile: (target: EventTarget) => boolean;
   },
 ) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { direction } = useLocale();
   const controller = useMenuController();
   const targetRef = useRef<HTMLElement | null>(null);

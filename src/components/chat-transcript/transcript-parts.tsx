@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId } from 'react';
 import { ArrowDownGlyph, ArrowUpGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Button } from '../button/button.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
@@ -62,7 +62,7 @@ export function TranscriptJumpButton({
   unseenCount: number;
   onJump: () => void;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   if (unseenCount === 0) {
     return (
       <Button
@@ -88,7 +88,7 @@ export function TranscriptJumpButton({
 
 /** The bar shown while the first unread message is above the view, with a control to jump to it. */
 export function TranscriptUnreadBar({ count, onJump }: { count: number; onJump: () => void }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const countId = useId();
   return (
     <div {...hooks.slot('unread')}>
@@ -105,7 +105,7 @@ export function TranscriptUnreadBar({ count, onJump }: { count: number; onJump: 
  * stays while older messages remain, so the indicator appearing never moves the messages.
  */
 export function TranscriptHistory({ isLoading }: { isLoading: boolean }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <div {...hooks.slot('history')}>
       {isLoading ? <Spinner size="sm" label={strings.loadingOlderMessages} /> : null}

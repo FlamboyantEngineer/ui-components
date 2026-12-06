@@ -15,7 +15,7 @@ import { SearchGlyph } from '../../core/glyphs.js';
 import { splitDataAttributes } from '../../core/hooks.js';
 import { AvailableLoadingBoundary, useHoldFocusOnLeave } from '../../core/loading-boundary.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
-import { Glyph, useUiStrings } from '../../core/provider.js';
+import { Glyph, useStrings } from '../../core/provider.js';
 import {
   Autocomplete,
   Dialog,
@@ -157,7 +157,7 @@ function CommandPaletteDialog({
   virtualized,
   ...menu
 }: CommandPaletteDialogProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const { contains } = useFilter({ sensitivity: 'base' });
   const [query, setQuery] = useControllableState(
     inputValue,
@@ -228,7 +228,7 @@ function CommandList({
   renderEmptyState: CommandPaletteProps['renderEmptyState'];
   isVirtualized: boolean;
 }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const list = (
     <Menu
       {...menu}

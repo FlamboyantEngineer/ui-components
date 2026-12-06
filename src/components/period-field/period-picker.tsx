@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { ListBox, ListBoxItem, useLocale } from '../../primitives/index.js';
 import { getDateTimeFormat } from '../../utils/intl-format.js';
 import { Button } from '../button/button.js';
@@ -76,7 +76,7 @@ interface PeriodPickerProps {
  */
 export function PeriodPicker(props: PeriodPickerProps) {
   const { granularity, value, min, max, onPick } = props;
-  const strings = useUiStrings();
+  const strings = useStrings();
   const isRtl = useLocale().direction === 'rtl';
   const formats = usePeriodFormats(granularity);
   const [page, setPage] = useState(() => toPage(value ?? props.fallback));

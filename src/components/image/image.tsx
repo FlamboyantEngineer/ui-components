@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { useImageLoading } from '../../utils/use-image-loading.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
@@ -98,7 +98,7 @@ export function Image({
   className,
   ...rest
 }: ImageProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const source = useImageSource({ src, fallbackSrc, srcSet, sizes, crossOrigin, referrerPolicy });
   const { imageRef, generation, settle, ...picture } = useImageLoading(source.request, (next) =>
     onLoadingStatusChange?.(next === 'idle' ? 'error' : next),

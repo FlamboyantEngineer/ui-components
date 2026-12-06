@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { CloseGlyph, HelpGlyph, RefreshGlyph, RestoreGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import type { UiStrings } from '../../core/strings.js';
 import { getComposedActiveElement } from '../../utils/focus-target.js';
 import {
@@ -88,7 +88,7 @@ export function useFieldMenu(
     onHelp?: (() => void) | undefined;
   },
 ): FieldMenuModel {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const entries = withHelp(options.menu, options.onHelp !== undefined)
     .map((entry) => toMenuEntry(entry, state, { strings, icons: options.menuIcons }))
     .filter((entry) => entry !== null);

@@ -9,7 +9,7 @@ import { SaveStatus } from '../../src/components/save-status/save-status.js';
 import { SelectField } from '../../src/components/select-field/select-field.js';
 // oxlint-disable-next-line import/no-namespace -- reads every export of the module, which is the point
 import * as languages from '../../src/core/locales/index.js';
-import { UiProvider, useFormatMessage, useUiStrings } from '../../src/core/provider.js';
+import { UiProvider, useFormatMessage, useStrings } from '../../src/core/provider.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { samplePeople } from './people-samples.js';
 
@@ -51,7 +51,7 @@ const fixedNow = () => new Date('2026-03-12T12:00:00');
 
 /** The text of one language for a message key, the same way components read it. */
 function Counted({ count }: { count: number }) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   return (
     <>{`${strings.itemCount(count)} · ${strings.timelineAssignedTo(guests.slice(0, count))}`}</>
   );

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useUiStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { encodeQr, type QrErrorCorrection } from './encode-qr.js';
 
 export interface QrCodeProps extends BaseProps, AriaLabellingProps, RefProps<SVGSVGElement> {
@@ -57,7 +57,7 @@ export function QrCode({
   'aria-label': ariaLabel,
   ...rest
 }: QrCodeProps) {
-  const strings = useUiStrings();
+  const strings = useStrings();
   const symbol = useMemo(() => encodeQr(value, { errorCorrection }), [value, errorCorrection]);
   const margin = wholeOrDefault(quietZone, defaultQuietZone);
   const scale =
