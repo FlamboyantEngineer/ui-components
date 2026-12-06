@@ -1,12 +1,10 @@
 // Whether a table renders only the rows in view (specs/TABLE.md, UIC-TABLE-7.3).
 
 import { useMemo } from 'react';
+import { AUTOMATIC_VIRTUALIZATION_COUNT } from '../../utils/automatic-virtualization.js';
 import { hasMoreItems } from '../../utils/walk-tree.js';
 import type { TableProps } from './table.js';
 import type { TableRow } from './table-rows.js';
-
-/** Above this many rows, a table that loses nothing visible by it virtualizes by itself. */
-const automaticRowCount = 100;
 
 type VirtualizationProps<T extends TableRow> = Pick<
   TableProps<T>,
@@ -26,7 +24,11 @@ function hasMoreRows<T extends TableRow>(
   pageSize: number | undefined,
 ): boolean {
   const page = pageSize === undefined ? rows : rows.slice(0, pageSize);
-  return hasMoreItems(page, (row) => getChildRows?.(row) ?? undefined, automaticRowCount);
+  return hasMoreItems(
+    page,
+    (row) => getChildRows?.(row) ?? undefined,
+    AUTOMATIC_VIRTUALIZATION_COUNT,
+  );
 }
 
 /**

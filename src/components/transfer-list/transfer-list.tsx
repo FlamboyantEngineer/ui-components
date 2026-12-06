@@ -11,6 +11,7 @@ import {
 } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useUiStrings } from '../../core/provider.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { Button } from '../button/button.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import { type TransferListItem, type TransferListSide, TransferPane } from './transfer-pane.js';
@@ -37,7 +38,10 @@ export interface TransferListProps extends RefProps<HTMLDivElement>, BaseProps, 
   reorderable?: boolean | undefined;
   /** Locks every row, filter and button. */
   isDisabled?: boolean | undefined;
-  /** Renders only each side's rows in view; the stylesheet must bound the lists' height. */
+  /**
+   * Renders only each side's rows in view. Unset, a side of more than 100 shown items virtualizes
+   * by itself; `false` draws every row.
+   */
   virtualized?: boolean | undefined;
   /** Row height in pixels for virtualized sides. Defaults to the list view's 48. */
   rowHeight?: number | undefined;
@@ -124,7 +128,7 @@ export function TransferList({
   disabledKeys,
   reorderable = false,
   isDisabled = false,
-  virtualized = false,
+  virtualized,
   rowHeight,
   className,
   id,
@@ -146,7 +150,7 @@ export function TransferList({
     filterText: sides[side].filterText,
     disabledKeys: model.blocked,
     isDisabled,
-    virtualized,
+    virtualized: shouldVirtualize(sides[side].shown.length, virtualized),
     rowHeight,
     onSelectionChange: (keys: Parameters<typeof model.select>[1]) => model.select(side, keys),
     onAction: (key: Key) => model.act(side, key),
@@ -161,7 +165,11 @@ export function TransferList({
       {...hooks.root({
         className,
         props: rest,
-        data: { reorderable, disabled: isDisabled, virtualized },
+        data: {
+          reorderable,
+          disabled: isDisabled,
+          virtualized: pane('available').virtualized || pane('chosen').virtualized,
+        },
       })}
       id={id}
       role="group"

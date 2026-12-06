@@ -2,6 +2,7 @@
 // dragged column goes. Boards report moves; owners apply and persist them.
 
 import type { Key } from '../../core/props.js';
+import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import type { CollectionDropTarget } from '../../utils/use-reorder-drag-and-drop.js';
 
 /** Which side of its target a moved card or column lands on. */
@@ -69,6 +70,47 @@ export function getCellCards(
   { column, lane }: BoardCellAddress,
 ): readonly Key[] {
   return layout.cells.get(column)?.get(lane) ?? [];
+}
+
+/** The items of every cell, by column, then by lane. */
+export type BoardCellItems<T> = ReadonlyMap<Key, ReadonlyMap<Key | null, readonly T[]>>;
+
+/**
+ * The items of every cell, in order. A cell that holds the same items as in `previous` keeps that
+ * list, so a move hands new lists only to the cells it changes.
+ */
+export function createCellItems<T>(
+  layout: BoardLayout,
+  itemsByKey: ReadonlyMap<Key, T>,
+  previous: BoardCellItems<T> | null,
+): BoardCellItems<T> {
+  const cells = new Map<Key, Map<Key | null, readonly T[]>>();
+  for (const [column, lanes] of layout.cells) {
+    const columnCells = new Map<Key | null, readonly T[]>();
+    for (const [lane, keys] of lanes) {
+      const items = keys.flatMap((key) => itemsByKey.get(key) ?? []);
+      const kept = previous?.get(column)?.get(lane);
+      columnCells.set(lane, kept && isSameList(kept, items) ? kept : items);
+    }
+    cells.set(column, columnCells);
+  }
+  return cells;
+}
+
+/** Whether any cell virtualizes: `virtualized` when set, otherwise a cell over the automatic count. */
+export function isAnyCellVirtualized(
+  layout: BoardLayout,
+  virtualized: boolean | undefined,
+): boolean {
+  if (virtualized !== undefined) return virtualized;
+  return [...layout.cells.values()].some((lanes) =>
+    [...lanes.values()].some((keys) => shouldVirtualize(keys.length, undefined)),
+  );
+}
+
+/** Whether two lists hold the same items, by identity, in the same order. */
+function isSameList<T>(left: readonly T[], right: readonly T[]): boolean {
+  return left.length === right.length && left.every((item, index) => item === right[index]);
 }
 
 /**

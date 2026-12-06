@@ -300,7 +300,6 @@ function LargeMatrix() {
         kinds={kinds}
         columnLabels="truncated"
         columnWidth={72}
-        virtualized
       />
     </div>
   );
@@ -456,7 +455,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Large matrix"
-      description="Two thousand requirements against four hundred tests, windowed on both axes: only the rows and columns in view render. Every ninth requirement is uncovered. Row height switches the windowed rows between the 32 pixel default and 48 pixels: headers and cells stay in line as you scroll and move with the arrow keys. A cell's context menu edits its relation anywhere in the matrix."
+      description="Two thousand requirements against four hundred tests, windowed on both axes by itself, since each axis has more than a hundred: only the rows and columns in view render. Every ninth requirement is uncovered. Row height switches the windowed rows between the 32 pixel default and 48 pixels: headers and cells stay in line as you scroll and move with the arrow keys. A cell's context menu edits its relation anywhere in the matrix."
     >
       <LargeMatrix />
     </LabSection>

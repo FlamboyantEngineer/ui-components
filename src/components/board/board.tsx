@@ -25,6 +25,7 @@ import {
   type BoardLayout,
   type BoardMove,
   type BoardMoveDirection,
+  isAnyCellVirtualized,
   resolveBoardKeyboardMove,
   stepColumnMove,
 } from './board-moves.js';
@@ -105,7 +106,10 @@ export interface BoardProps<T extends { id: Key }>
   onCollapsedLanesChange?: ((keys: Set<Key>) => void) | undefined;
   /** Remembers uncontrolled collapsed columns and lanes through the provider storage. */
   persistKey?: string | undefined;
-  /** Renders only the cards in view in each cell; the stylesheet must bound the cells' height. */
+  /**
+   * Renders only the cards in view in each cell; the stylesheet bounds the cells' height. Unset, a
+   * cell of more than 100 cards virtualizes by itself; `true` or `false` sets every cell.
+   */
   virtualized?: boolean | undefined;
 }
 
@@ -232,6 +236,20 @@ function textOfCard<T>(
   return item ? getTextValue(item) : String(key);
 }
 
+/** The card moves of a board: its drag and drop and its Alt+Arrow keys. */
+function useCardMoves<T extends { id: Key }>(
+  model: BoardModel<T>,
+  options: Pick<BoardProps<T>, 'onMove' | 'getTextValue'> & { focus: FocusRequest },
+) {
+  const { onMove, getTextValue, focus } = options;
+  const drag = useBoardCardDrag({
+    layout: model.layout,
+    onMove,
+    getTextValue: (key) => textOfCard(model.itemsByKey, key, getTextValue),
+  });
+  return { drag, onCardKeyDown: useCardKeys({ layout: model.layout, onMove, focus }) };
+}
+
 /** The Board itself, which `Board` memoizes. */
 function BoardElement<T extends { id: Key }>({
   columns,
@@ -254,7 +272,7 @@ function BoardElement<T extends { id: Key }>({
   defaultCollapsedLanes,
   onCollapsedLanesChange,
   persistKey,
-  virtualized = false,
+  virtualized,
   className,
   ref,
   ...rest
@@ -276,12 +294,7 @@ function BoardElement<T extends { id: Key }>({
     defaultCollapsedLanes,
     onCollapsedLanesChange,
   });
-  const drag = useBoardCardDrag({
-    layout: model.layout,
-    onMove,
-    getTextValue: (key) => textOfCard(model.itemsByKey, key, getTextValue),
-  });
-  const onCardKeyDown = useCardKeys({ layout: model.layout, onMove, focus });
+  const { drag, onCardKeyDown } = useCardMoves(model, { onMove, getTextValue, focus });
   const options = {
     onCardKeyDown,
     renderCard,
@@ -299,7 +312,11 @@ function BoardElement<T extends { id: Key }>({
       ref={setRoot}
       role="group"
       {...rest}
-      {...hooks.root({ className, props: rest, data: { virtualized } })}
+      {...hooks.root({
+        className,
+        props: rest,
+        data: { virtualized: isAnyCellVirtualized(model.layout, virtualized) },
+      })}
     >
       <ScrollRegion
         axis="x"
