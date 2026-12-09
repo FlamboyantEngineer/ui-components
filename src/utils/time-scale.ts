@@ -42,6 +42,8 @@ export interface TimeScale {
   readonly range: ScaleInterval;
   /** The position of an ISO 8601 date or date-time; `NaN` for text that is not one. */
   map(value: string): number;
+  /** The position of an instant in epoch milliseconds, for a caller that has read its values already. */
+  mapInstant(instant: number): number;
   /** The instant at a position, as an ISO 8601 date-time in UTC; empty for a non-finite position. */
   invert(position: number): string;
   /**
@@ -249,8 +251,8 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
   const isReadable = Number.isFinite(start) && Number.isFinite(end);
   const linear = createLinearScale({ domain: [start, end], range: options.range });
   const instantOf = (date: CalendarDate) => toZoned(date, timeZone).toDate().getTime();
-  const map = (value: string) =>
-    isReadable ? linear.map(readTimeInstant(value, timeZone)) : Number.NaN;
+  const mapInstant = (instant: number) => (isReadable ? linear.map(instant) : Number.NaN);
+  const map = (value: string) => mapInstant(readTimeInstant(value, timeZone));
   const hasClock = options.domain.some((text) => text.includes('T'));
   const format = (value: string, unit: TimeTickUnit) => {
     const instant = readTimeInstant(value, timeZone);
@@ -313,6 +315,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     domain: options.domain,
     range: linear.range,
     map,
+    mapInstant,
     invert: (position) => {
       const date = new Date(linear.invert(position));
       return isReadable && Number.isFinite(date.getTime()) ? date.toISOString() : '';

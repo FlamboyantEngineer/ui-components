@@ -77,4 +77,26 @@ describe('SelectField pages of replaced searches', () => {
     await act(async () => pending.get('blue b2')?.({ items: options(['blue second']) }));
     expect(optionLabels()).toEqual(['blue first', 'blue second']);
   });
+
+  it('UIC-SELECT-FIELD-5.4 says a failed next page and asks for it again on Retry', async () => {
+    const observers = stubObservers();
+    const user = userEvent.setup();
+    let isOffline = true;
+    const loadItems = vi.fn<SelectFieldLoader>(async (_query, _signal, cursor) => {
+      if (cursor === undefined) return { items: options(['alpha first']), cursor: 'next' };
+      if (isOffline) throw new Error('offline');
+      return { items: options(['alpha second']) };
+    });
+    render(<SelectField label="Words" options={[]} loadItems={loadItems} searchDelay={0} />);
+    await user.click(screen.getByRole('button', { name: /Words$/ }));
+    search('alpha');
+    await waitFor(() => expect(optionLabels()).toEqual(['alpha first']));
+    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
+    isOffline = false;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(optionLabels()).toEqual(['alpha first', 'alpha second']));
+    expect(loadItems).toHaveBeenLastCalledWith('alpha', expect.any(AbortSignal), 'next');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
 });

@@ -22,6 +22,10 @@
   color: var(--ref-accent-ink);
 }
 
+.ui-file-field__download .ui-link__external-icon {
+  display: none;
+}
+
 .ui-file-field__download:hover {
   background: var(--ref-hover);
 }

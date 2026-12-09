@@ -17,13 +17,20 @@ interface LineXAxisOptions {
   tickCount: number;
   timeZone: string;
   locale: string;
+  /** Reads x values; defaults to a reader made for `values`. Pass one kept across box changes. */
+  read?: LineXReader | undefined;
 }
+
+/** Reads an x value as a sortable number: a number as itself, a text as its instant in epoch milliseconds, `NaN` when unreadable. */
+export type LineXReader = (value: LineChartX) => number;
 
 export interface LineXAxis {
   /** The x value as a sortable number (epoch milliseconds for dates); `NaN` when unreadable. */
   read(value: LineChartX): number;
   /** The position of an x value. */
   map(value: LineChartX): number;
+  /** The position of an x value already read (`read`), without reading it again. */
+  mapPosition(position: number): number;
   /** The x value as text: a medium date (with the time for a date-time), or a number. */
   format: (value: LineChartX) => string;
   ticks: Array<ScaleTick<LineChartX>>;
@@ -59,27 +66,33 @@ function findExtent<T extends LineChartX>(
   return extent;
 }
 
-/** Reads x values as dates in `timeZone`; anything else is unreadable. */
-const createTimeReader = (timeZone: string) => (value: LineChartX) =>
-  typeof value === 'string' ? readTimeInstant(value, timeZone) : Number.NaN;
-
-/** Reads x values as numbers; anything else is unreadable. */
-const readNumber = (value: LineChartX) => (typeof value === 'number' ? value : Number.NaN);
-
 /**
- * How a line chart reads its x values, as `createLineXAxis` does: the kind follows the first value,
- * and a value it cannot read is `NaN`.
+ * A reader of a line chart's x values that reads each distinct text once, in one pass over
+ * `series`: a date or date-time goes through a time-zone conversion that costs microseconds, so
+ * every later use (the value extent, the x extent, the placing, the labels) is a lookup. A value not
+ * in `series` is read when asked. Numbers read as themselves. Make it once per series and time zone,
+ * not per box size. `readText` converts one text (the time scale's reading by default).
  */
 export function createLineXReader(
-  values: readonly LineChartX[],
+  series: ReadonlyArray<{ points: ReadonlyArray<{ x: LineChartX }> }>,
   timeZone: string,
-): (value: LineChartX) => number {
-  return typeof values[0] === 'number' ? readNumber : createTimeReader(timeZone);
+  readText: (text: string, timeZone: string) => number = readTimeInstant,
+): LineXReader {
+  const instants = new Map<string, number>();
+  for (const { points } of series) {
+    for (const { x } of points) {
+      if (typeof x === 'string' && !instants.has(x)) instants.set(x, readText(x, timeZone));
+    }
+  }
+  return (value) =>
+    typeof value === 'number' ? value : (instants.get(value) ?? readText(value, timeZone));
 }
 
 function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   const { range, timeZone, locale, tickCount } = options;
-  const read = createTimeReader(timeZone);
+  const readAny =
+    options.read ?? createLineXReader([{ points: options.values.map((x) => ({ x })) }], timeZone);
+  const read: LineXReader = (value) => (typeof value === 'string' ? readAny(value) : Number.NaN);
   const extent = findExtent(options.values, read, isText);
   const scale = createTimeScale({ domain: extent ?? ['', ''], range, timeZone, locale });
   const date = getDateTimeFormat(locale, { dateStyle: 'medium', timeZone });
@@ -90,7 +103,8 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
   });
   return {
     read,
-    map: (value) => (typeof value === 'string' ? scale.map(value) : Number.NaN),
+    map: (value) => scale.mapInstant(read(value)),
+    mapPosition: (position) => scale.mapInstant(position),
     format: (value) => {
       const at = read(value);
       if (!Number.isFinite(at)) return '';
@@ -99,6 +113,9 @@ function createTimeAxis(options: LineXAxisOptions): LineXAxis {
     ticks: scale.ticks({ count: tickCount }),
   };
 }
+
+/** Reads x values as numbers; anything else is unreadable. */
+const readNumber: LineXReader = (value) => (typeof value === 'number' ? value : Number.NaN);
 
 function createNumberAxis(options: LineXAxisOptions): LineXAxis {
   const read = readNumber;
@@ -113,6 +130,7 @@ function createNumberAxis(options: LineXAxisOptions): LineXAxis {
   return {
     read,
     map: (value) => scale.map(read(value)),
+    mapPosition: (position) => scale.map(position),
     format: (value) => (Number.isFinite(read(value)) ? labels.format(read(value)) : ''),
     ticks: extent ? scale.ticks() : [],
   };

@@ -73,7 +73,7 @@ function InsertDemo() {
     <div data-lab-demo="insert" style={{ maxWidth: 520 }}>
       <AssetPicker
         aria-label="Insert an image"
-        search={searchLibrary}
+        loadItems={searchLibrary}
         onSelect={(item) => setInserted(item.name)}
         onCancel={() => setInserted('cancelled')}
       />
@@ -90,7 +90,7 @@ function AlignedDemo() {
     <div data-lab-demo="aligned" style={{ maxWidth: 520 }}>
       <AssetPicker
         aria-label="Insert a centred image"
-        search={searchLibrary}
+        loadItems={searchLibrary}
         searchDelay={1000}
         onSelect={(item) => setInserted(item.name)}
       />
@@ -114,7 +114,7 @@ mountLab(
       <div data-lab-demo="failed" style={{ maxWidth: 520 }}>
         <AssetPicker
           aria-label="Insert from an offline library"
-          search={failingSearch}
+          loadItems={failingSearch}
           onSelect={() => {}}
         />
       </div>

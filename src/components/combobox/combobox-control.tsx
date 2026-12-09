@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, type Ref, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, type Ref, useRef } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type {
   BaseProps,
@@ -19,7 +19,7 @@ import { ComboboxInputs } from './combobox-frame.js';
 import { comboboxHooks as hooks } from './combobox-hooks.js';
 import type { ComboboxItem, ComboboxOption } from './combobox-options.js';
 import { ComboboxLayout } from './combobox-parts.js';
-import { ComboboxPickedText } from './combobox-picked-text.js';
+import { ComboboxEntryText, ComboboxPickedText } from './combobox-picked-text.js';
 import {
   type ComboboxChangeDetails,
   type ComboboxInputChangeDetails,
@@ -103,7 +103,7 @@ export interface ComboboxOptions<M extends ComboboxSelectionMode>
    */
   knownOptions?: Iterable<ComboboxOption> | undefined;
   /** The caller is still fetching suggestions: shows a busy indicator and marks the input busy. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   /** Defaults to `default`. */
   variant?: ComboboxVariant | undefined;
   /** Field size. Defaults to `md`. */
@@ -170,7 +170,19 @@ export type ComboboxProps<M extends ComboboxSelectionMode = 'single'> = {
 export type ComboboxControlProps = {
   selectionMode?: ComboboxSelectionMode | undefined;
 } & ComboboxOptions<ComboboxSelectionMode> &
-  ComboboxPaging;
+  ComboboxPaging &
+  ComboboxEntryProps;
+
+/** What a custom-value field adds: the text it holds as its value, and its Enter key. */
+interface ComboboxEntryProps {
+  /**
+   * The typed text a custom-value field holds, which the input keeps showing whatever React Aria
+   * writes; `undefined` leaves the text to the combobox (an option is picked, or no field owns it).
+   */
+  entryText?: string | undefined;
+  /** Called on each key in the input, after the combobox's own handling (which picks on Enter). */
+  onInputKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
+}
 
 /** Both ways of paging in one type; `ComboboxProps` lets a caller use only one. */
 type ComboboxPaging = {
@@ -257,7 +269,7 @@ function useComboboxData({
 /** A combobox of either selection mode; `Combobox` is its mode-checked face. */
 export function ComboboxControl({
   placeholder,
-  isPending = false,
+  isLoading = false,
   variant = 'default',
   size = 'md',
   className,
@@ -268,28 +280,31 @@ export function ComboboxControl({
   onChange,
   name,
   children,
+  entryText,
+  onInputKeyDown,
   ...rest
 }: ComboboxControlProps) {
   const isDisabled = useScopedDisabled(rest.isDisabled);
   const aria = omitModelProps(rest);
   const isMultiple = aria.selectionMode === 'multiple';
-  const modelOptions = { ...rest, isPending, isDisabled, isReadOnly };
+  const modelOptions = { ...rest, isLoading, isDisabled, isReadOnly };
   const combobox = useComboboxData({ inputRef, onChange, isMultiple, model: modelOptions, aria });
   const { input, setInput, reasons, model, reset, suggestions, known, collection } = combobox;
   const inline = useInlineCompletionState({ completesInline, suggestions });
   const createdRef = useRef<string | null>(null);
   const naming = useChipsLabel({ aria, isEnabled: isMultiple, inputRef: input });
-  const data = { variant, size, pending: model.isPending };
+  const data = { variant, size, loading: model.isLoading };
   const parts = {
     field: {
       variant,
       size,
       placeholder,
-      isPending: model.isPending,
+      isLoading: model.isLoading,
       isEditable: !isDisabled && !isReadOnly,
       chips: isMultiple ? { label: naming, options: model.flatOptions, known } : null,
       completion: inline.field,
       input: { ref: input, setRef: setInput },
+      onKeyDown: onInputKeyDown,
     },
     suggestions: {
       ...pickListProps(rest),
@@ -324,6 +339,7 @@ export function ComboboxControl({
       >
         <ComboboxReset {...reset} input={input} isControlled={aria.value !== undefined} />
         <ComboboxPickedText owner={aria} />
+        <ComboboxEntryText text={entryText} />
         <ComboboxLayout parts={parts}>{children}</ComboboxLayout>
         <ComboboxInputs name={name} isDisabled={isDisabled} owner={aria} />
       </AriaComboBox>

@@ -1,6 +1,8 @@
 export type {
   ComboboxChangeDetails,
   ComboboxChangeReason,
+  ComboboxCustomFieldProps,
+  ComboboxEntry,
   ComboboxFieldProps,
   ComboboxInputChangeDetails,
   ComboboxInputChangeReason,

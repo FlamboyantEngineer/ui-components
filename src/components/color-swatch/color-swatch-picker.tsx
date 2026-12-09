@@ -31,12 +31,12 @@ export type ColorSwatchPickerLayout = 'grid' | 'stack';
 export interface ColorSwatchPickerProps
   extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /**
-   * The picked color, as a hex, `rgb()`, `hsl()` or `hsb()` string (controlled). Empty or unreadable
-   * text picks nothing.
+   * The picked color, as a hex, `rgb()`, `hsl()` or `hsb()` string (controlled); `null` picks
+   * nothing, as unreadable text does.
    */
-  value?: string | undefined;
+  value?: string | null | undefined;
   /** The color picked at first, when uncontrolled. Nothing is picked without it. */
-  defaultValue?: string | undefined;
+  defaultValue?: string | null | undefined;
   /** Called with the picked item's `color`, as the item gives it. */
   onChange?: ((color: string) => void) | undefined;
   /** Defaults to `grid`. */
@@ -128,7 +128,7 @@ export function ColorSwatchPicker({
   const strings = useStrings();
   const surrounding = useSurroundingPicker();
   const [picked, setPicked] = useControllableState<string | null>(
-    value ?? surrounding.value,
+    value !== undefined ? value : surrounding.value,
     defaultValue ?? null,
     (color) => {
       if (color === null) return;

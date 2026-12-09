@@ -79,6 +79,21 @@ describe('PeriodField', () => {
   });
 
   it.each([
+    ['a minimum after today', { minValue: '2090-01' }, '2090', 'January 2090'],
+    ['a maximum before today', { maxValue: '2001-06' }, '2001', 'January 2001'],
+  ] as const)(
+    'UIC-PERIOD-FIELD-1.3 opens without a value on a page the bounds allow, for %s',
+    async (_case, bounds, heading, first) => {
+      const user = userEvent.setup();
+      render(<PeriodField label="Period" {...bounds} />);
+      await user.click(trigger(/^Period/));
+      expect(screen.getByRole('listbox')).toHaveAccessibleName(heading);
+      expect(screen.getByRole('option', { name: first })).toHaveFocus();
+      expect(screen.getByRole('option', { name: first })).not.toHaveAttribute('aria-disabled');
+    },
+  );
+
+  it.each([
     ['0001', '1 – 11', 'Previous', 11],
     ['9999', '9996 – 9999', 'Next', 4],
   ] as const)(

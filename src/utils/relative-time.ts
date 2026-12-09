@@ -77,7 +77,7 @@ const hourMs = 60 * minuteMs;
  * with an offset or a zone keeps its exact instant, also in an hour that daylight saving time
  * repeats; a value without either is local wall time.
  */
-function parseValue(value: string, zone: string): ParsedValue | null {
+function readValue(value: string, zone: string): ParsedValue | null {
   const date = parseIsoDate(value);
   if (date) return { date, instant: null };
   const dateTime = parseIsoDateTime(value, zone);
@@ -86,9 +86,41 @@ function parseValue(value: string, zone: string): ParsedValue | null {
   return { date: toCalendarDate(dateTime), instant: dateTime.toDate(zone) };
 }
 
-/** The calendar day of a moment in `zone`. */
+/** How many texts each memory below holds before it starts again; a long feed's timestamps fit. */
+const memoryLimit = 2000;
+
+/** A memory of values by text key that empties once it holds `memoryLimit` of them. */
+function createMemory<T>() {
+  const values = new Map<string, { value: T }>();
+  return (key: string, compute: () => T): T => {
+    const kept = values.get(key);
+    if (kept) return kept.value;
+    if (values.size >= memoryLimit) values.clear();
+    const value = compute();
+    values.set(key, { value });
+    return value;
+  };
+}
+
+const parsedMemory = createMemory<ParsedValue | null>();
+
+/**
+ * The value read in `zone`, remembered: a list re-rendering its timestamps reads each one once,
+ * since the time zone conversion is most of the cost of describing it.
+ */
+function parseValue(value: string, zone: string): ParsedValue | null {
+  return parsedMemory(`${zone}\u0000${value}`, () => readValue(value, zone));
+}
+
+let lastDay: { time: number; zone: string; day: CalendarDate } | null = null;
+
+/** The calendar day of a moment in `zone`; every timestamp of one render reads the same moment. */
 function toDay(moment: Date, zone: string): CalendarDate {
-  return toCalendarDate(fromDate(moment, zone));
+  const time = moment.getTime();
+  if (lastDay?.time === time && lastDay.zone === zone) return lastDay.day;
+  const day = toCalendarDate(fromDate(moment, zone));
+  lastDay = { time, zone, day };
+  return day;
 }
 
 /**
@@ -184,16 +216,22 @@ function describeInstant(
 }
 
 /** The value's absolute text, given its parsed date and instant. */
+const absoluteMemory = createMemory<string>();
+
 function formatAbsolute(
   parsed: ParsedValue,
   locale: string,
   { dateStyle = 'medium', timeStyle = 'short', timeZone }: AbsoluteTimeStyles,
 ): string {
-  return getDateFormatter(locale, {
-    dateStyle,
-    timeStyle: parsed.instant ? timeStyle : undefined,
-    timeZone,
-  }).format(parsed.instant ?? parsed.date.toDate(timeZone));
+  const moment = parsed.instant?.getTime() ?? parsed.date.toString();
+  const key = [locale, dateStyle, timeStyle, timeZone, moment].join('\u0000');
+  return absoluteMemory(key, () =>
+    getDateFormatter(locale, {
+      dateStyle,
+      timeStyle: parsed.instant ? timeStyle : undefined,
+      timeZone,
+    }).format(parsed.instant ?? parsed.date.toDate(timeZone)),
+  );
 }
 
 /**
