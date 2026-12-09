@@ -293,6 +293,18 @@ describe('TagsInput', () => {
     expect(tagTexts()).toEqual(['Apricot', 'Plum']);
   });
 
+  it('UIC-TAGS-INPUT-2.3 starts with uncontrolled text and adds it on Enter', async () => {
+    const user = userEvent.setup();
+    const onInputChange = vi.fn();
+    render(<TagsInput label="Fruit" defaultInputValue="Pear" onInputChange={onInputChange} />);
+    const input = screen.getByRole('textbox', { name: 'Fruit' });
+    expect(input).toHaveValue('Pear');
+    await user.type(input, 's{Enter}');
+    expect(tagTexts()).toEqual(['Pears']);
+    expect(input).toHaveValue('');
+    expect(onInputChange).toHaveBeenLastCalledWith('');
+  });
+
   it('UIC-TAGS-INPUT-2.3 takes controlled text and reports every change of it', async () => {
     const user = userEvent.setup();
     const changes: string[] = [];

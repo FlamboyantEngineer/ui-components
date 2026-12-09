@@ -1,14 +1,13 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import type { OpenStateProps } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger } from '../../primitives/index.js';
 import { DEFAULT_DROPDOWN_OFFSET } from '../../utils/overlay-defaults.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
 import { useLatest } from '../../utils/use-latest.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import {
   Field,
   type FieldControlProps,
@@ -39,7 +38,10 @@ import { type CascaderLoader, useCascaderLoads } from './use-cascader-loads.js';
 export interface CascaderFieldProps extends FieldInputProps<CascaderValue>, OpenStateProps {
   /** The top-level options, each holding its children or loading them through `loadChildren`. */
   options: readonly CascaderOption[];
-  /** Loads the children of an option with `hasChildren` and no `children` when it is opened. */
+  /**
+   * Loads the children of an option with `hasChildren` and no `children` when it is opened, again
+   * in each opening of the panels. Keep it stable: a new function forgets every loaded branch.
+   */
   loadChildren?: CascaderLoader | undefined;
   /** Shown while nothing is chosen. Defaults to the provider's `selectPlaceholder`. */
   placeholder?: string | undefined;
@@ -67,7 +69,7 @@ function buildPanels({
     if (!isCascaderBranch(option) || panels.length !== index + 1) return;
     const path = trail.slice(0, index + 1);
     const children = getChildren(path);
-    const load = loads.read(path);
+    const load = loads.readChildren(path);
     const status =
       children || !loads.hasLoader ? 'ready' : load?.status === 'failed' ? 'failed' : 'loading';
     panels.push({
@@ -89,16 +91,13 @@ function useCascaderNavigation(
   state: FieldState<CascaderValue>,
   props: Pick<CascaderFieldProps, 'isOpen' | 'defaultOpen' | 'onOpenChange'>,
 ) {
-  const isEditable = !state.isReadOnly && !state.isDisabled;
-  const [isOpen, setOpen] = useControllableState(
-    props.isOpen,
-    Boolean(props.defaultOpen),
-    props.onOpenChange,
+  const { isOpen: isShown, changeOpen } = useLockedOpenState(
+    props,
+    state.isReadOnly || state.isDisabled,
   );
   const [active, setActive] = useState<readonly Key[]>([]);
   const [focus, setFocus] = useState<CascaderFocusRequest | null>(null);
   // Each opening, by a press or by an owner of the open state, starts again at the chosen value.
-  const isShown = isOpen && isEditable;
   const [wasShown, setWasShown] = useState(false);
   if (isShown !== wasShown) {
     setWasShown(isShown);
@@ -108,17 +107,7 @@ function useCascaderNavigation(
       setFocus(focusOnPath(path));
     }
   }
-  useCloseWhenLocked(isOpen, !isEditable, () => setOpen(false));
-  return {
-    isOpen: isShown,
-    active,
-    focus,
-    setActive,
-    setFocus,
-    changeOpen: (next: boolean) => {
-      if (!next || isEditable) setOpen(next);
-    },
-  };
+  return { isOpen: isShown, active, focus, setActive, setFocus, changeOpen };
 }
 
 /** Focus on a path's deepest option, or on the first top-level option of an empty path. */
@@ -127,30 +116,32 @@ function focusOnPath(path: readonly Key[]): CascaderFocusRequest {
 }
 
 /**
- * The deepest option of the active path when it is a branch whose children are neither given nor
- * loading, loaded or failed: a path opened from the saved value loads it as a press would.
+ * The branches of the active path whose children the host loads and this opening has not loaded:
+ * a path opened from the saved value loads them as presses would, and an opening loads again what
+ * an earlier one loaded.
  */
-function findUnloadedBranch(
+function findBranchesToLoad(
   trail: readonly CascaderOption[],
-  options: { getChildren: CascaderChildren; loads: ReturnType<typeof useCascaderLoads> },
-): readonly CascaderOption[] | null {
-  const branch = trail.at(-1);
-  if (!branch || !isCascaderBranch(branch) || !options.loads.hasLoader) return null;
-  if (options.getChildren(trail) || options.loads.read(trail)) return null;
-  return trail;
+  loads: ReturnType<typeof useCascaderLoads>,
+): Array<readonly CascaderOption[]> {
+  if (!loads.hasLoader) return [];
+  return trail.flatMap((option, index) => {
+    const path = trail.slice(0, index + 1);
+    return isCascaderBranch(option) && !option.children && loads.needs(path) ? [path] : [];
+  });
 }
 
-/** Loads the unloaded branch at the end of the active path while the panels are open. */
+/** Loads the branches of the active path this opening has not loaded, while the panels are open. */
 function useLoadOnOpen(
-  trail: readonly CascaderOption[] | null,
+  trails: ReadonlyArray<readonly CascaderOption[]>,
   loads: ReturnType<typeof useCascaderLoads>,
 ) {
-  const key = trail ? toCascaderPathKey(trail.map((option) => option.id)) : null;
+  const key = trails.map((trail) => toCascaderPathKey(trail.map((option) => option.id))).join('\n');
   const load = useLatest(() => {
-    if (trail) loads.load(trail);
+    for (const trail of trails) loads.load(trail);
   });
   useEffect(() => {
-    if (key !== null) load.current();
+    if (key !== '') load.current();
   }, [key, load]);
 }
 
@@ -162,21 +153,18 @@ function useCascaderField(props: CascaderFieldProps) {
     isEmpty: (value) => value === null || value.length === 0,
     isEqual: isSameCascaderPath,
   });
-  const loads = useCascaderLoads(rest.loadChildren);
   const navigation = useCascaderNavigation(state, rest);
+  const loads = useCascaderLoads(rest.loadChildren, navigation.isOpen);
   const getChildren: CascaderChildren = (path) => {
     const branch = path.at(-1);
     if (branch?.children) return branch.children;
-    const load = loads.read(path);
-    return load?.status === 'ready' ? load.options : undefined;
+    const load = loads.readChildren(path);
+    return load?.status === 'failed' ? undefined : load?.options;
   };
   const { active, setActive, setFocus } = navigation;
   const trailOf = (path: readonly Key[]) =>
     resolveCascaderPath(rest.options, { path, getChildren });
-  useLoadOnOpen(
-    navigation.isOpen ? findUnloadedBranch(trailOf(active), { getChildren, loads }) : null,
-    loads,
-  );
+  useLoadOnOpen(navigation.isOpen ? findBranchesToLoad(trailOf(active), loads) : [], loads);
   return {
     state,
     field,
@@ -193,8 +181,7 @@ function useCascaderField(props: CascaderFieldProps) {
         navigation.changeOpen(false);
         return;
       }
-      const trail = trailOf(path);
-      if (!getChildren(trail)) loads.load(trail);
+      if (!option.children) loads.load(trailOf(path));
       setFocus({ level: level + 1, key: null });
     },
     back: (level: number) => {

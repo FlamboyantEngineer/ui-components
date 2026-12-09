@@ -492,6 +492,30 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('UIC-EMOJI-PICKER-3.1 takes its open state from the owner and reports a choice closing it', async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <EmojiPickerTrigger loadEmoji={loadFixture} isOpen onOpenChange={onOpenChange}>
+        <Button>React</Button>
+      </EmojiPickerTrigger>,
+    );
+    expect(await screen.findByRole('dialog', { name: 'Emoji picker' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('row', { name: 'grinning face' }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    rerender(
+      <EmojiPickerTrigger loadEmoji={loadFixture} isOpen={false} onOpenChange={onOpenChange}>
+        <Button>React</Button>
+      </EmojiPickerTrigger>,
+    );
+    expect(screen.queryByRole('dialog', { name: 'Emoji picker' })).not.toBeInTheDocument();
+    rerender(
+      <EmojiPickerTrigger loadEmoji={loadFixture} isOpen isDisabled onOpenChange={onOpenChange}>
+        <Button>React</Button>
+      </EmojiPickerTrigger>,
+    );
+    expect(screen.queryByRole('dialog', { name: 'Emoji picker' })).not.toBeInTheDocument();
+  });
+
   it('UIC-EMOJI-PICKER-2.1 UIC-EMOJI-PICKER-3.1 keeps a loading popover open on Enter', async () => {
     const onSelect = vi.fn();
     render(

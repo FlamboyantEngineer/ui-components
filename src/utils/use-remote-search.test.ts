@@ -34,6 +34,17 @@ describe('useRemoteSearch', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('UIC-COMBOBOX-5.1 searches the empty query at mount without the typing delay', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
+    const { result } = renderHook(() =>
+      useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay: 200 }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(load).toHaveBeenCalledWith('', expect.any(AbortSignal));
+    expect(result.current.results).toEqual(words);
+  });
+
   it('UIC-COMBOBOX-5.1 lists nothing for a short query and nothing without a loader', async () => {
     const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
     const { result, rerender } = renderHook(

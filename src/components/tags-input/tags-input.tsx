@@ -32,8 +32,10 @@ export type TagsInputDuplicateMatch = 'similar' | 'exact';
 export interface TagsInputProps extends FieldInputProps<string[]>, FieldTextInputProps {
   /** The text typed in the input and not yet added, controlled. */
   inputValue?: string | undefined;
+  /** The text in the input at first, when uncontrolled, such as a restored draft. */
+  defaultInputValue?: string | undefined;
   /** Called with the input's text as it changes. */
-  onInputChange?: ((value: string) => void) | undefined;
+  onInputChange?: ((text: string) => void) | undefined;
   /** Characters that add the typed text as a tag, besides Enter. Defaults to a comma. */
   delimiters?: readonly string[] | undefined;
   /** The most tags the field takes; a tag past it is refused. */
@@ -119,13 +121,14 @@ export function TagsInput({
   spellCheck,
   enterKeyHint,
   inputValue,
+  defaultInputValue = '',
   onInputChange,
   addOnBlur = false,
   allowsEditing = false,
   ...given
 }: TagsInputProps) {
   const { rules, props } = useTagRules(given);
-  const [text, setText] = useControllableState(inputValue, '', onInputChange);
+  const [text, setText] = useControllableState(inputValue, defaultInputValue, onInputChange);
   const [attempt, setAttempt] = useState<TagAttempt | null>(null);
   // A refusal shows while the input still holds its text, checked against the current tags.
   const findRejection = (value: readonly string[]) =>

@@ -50,7 +50,7 @@ Verification: `src/components/file-field/file-field.test.tsx`
 
 ### UIC-FILE-FIELD-2.1 - Held files
 
-Each held file shall be listed in the upload's file list, before the uploads, with its name, its size when given, its thumbnail (`previewUrl`) or the glyph of its `type`, and a download link (`ui-file-field__download`, a `Link` with the `download` glyph named by the provider string `downloadFile`) that downloads `downloadUrl` under the file's name, when it has one.
+Each held file shall be listed in the upload's file list, before the uploads, with its name, its size when given, its thumbnail (`previewUrl`) or the glyph of its `type`, and a download link (`ui-file-field__download`, a `Link` with the `download` glyph named by the provider string `downloadFile`) that downloads `downloadUrl` under the file's name, when it has one. The link opens in a new tab (`target="_blank"`, with the `rel="noopener noreferrer"` `Link` gives it; the reference sheet hides the external glyph beside the download glyph): a browser ignores `download` for a file on another origin and would otherwise navigate the whole page to it, while a file on the page's own origin still downloads.
 
 Implementation: `src/components/file-field/file-field.tsx`, `src/components/file-field/file-field-parts.tsx`, `src/core/glyphs.tsx`
 Verification: `src/components/file-field/file-field.test.tsx`, `e2e/file-field.spec.ts`

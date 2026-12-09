@@ -35,6 +35,9 @@ function FileDownloadLink({ item, href }: { item: FileFieldItem; href: string })
       className={hooks.slotClass('download')}
       href={href}
       download={item.name}
+      // A browser ignores `download` for a file on another origin and navigates to it instead; a
+      // new tab keeps the page. A file on the page's own origin still downloads.
+      target="_blank"
       aria-label={strings.downloadFile(item.name)}
       isStandalone
     >

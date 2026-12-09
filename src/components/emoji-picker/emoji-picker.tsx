@@ -1,11 +1,15 @@
 'use client';
 
-import { type ReactNode, useContext, useRef, useState } from 'react';
-import type { AriaLabellingProps } from '../../core/events.js';
+import { type ReactNode, useContext, useRef } from 'react';
+import type {
+  AriaLabellingProps,
+  OpenStateProps,
+  OverlayPositionProps,
+} from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Dialog, DialogTrigger, OverlayTriggerStateContext } from '../../primitives/index.js';
-import { useCloseWhenLocked } from '../../utils/use-close-when-locked.js';
+import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { PopoverPanel } from '../popover/popover.js';
 import { EmojiPickerBody } from './emoji-picker-body.js';
@@ -45,7 +49,8 @@ export interface EmojiPickerProps
   children?: ReactNode;
 }
 
-export interface EmojiPickerTriggerProps extends Omit<EmojiPickerProps, 'children'> {
+export interface EmojiPickerTriggerProps
+  extends Omit<EmojiPickerProps, 'children'>, OpenStateProps {
   /** The button that opens the picker, such as a `Button`. */
   children: ReactNode;
   /**
@@ -53,6 +58,8 @@ export interface EmojiPickerTriggerProps extends Omit<EmojiPickerProps, 'childre
    * button too, so it reads as unavailable.
    */
   isDisabled?: boolean | undefined;
+  /** Where the popover opens against the button. Defaults to `bottom`. */
+  placement?: OverlayPositionProps['placement'];
 }
 
 /** The search field, the body and a footer with the preview and the skin tones. */
@@ -144,19 +151,20 @@ function TriggeredEmojiPicker(props: EmojiPickerProps) {
 export function EmojiPickerTrigger({
   children,
   isDisabled = false,
+  isOpen: openProp,
+  defaultOpen,
+  onOpenChange,
+  placement,
   ...props
 }: EmojiPickerTriggerProps) {
-  const [isOpen, setOpen] = useState(false);
-  useCloseWhenLocked(isOpen, isDisabled, () => setOpen(false));
+  const { isOpen, changeOpen } = useLockedOpenState(
+    { isOpen: openProp, defaultOpen, onOpenChange },
+    isDisabled,
+  );
   return (
-    <DialogTrigger
-      isOpen={isOpen && !isDisabled}
-      onOpenChange={(next) => {
-        if (!next || !isDisabled) setOpen(next);
-      }}
-    >
+    <DialogTrigger isOpen={isOpen} onOpenChange={changeOpen}>
       {children}
-      <PopoverPanel {...hooks.slot('popover', { layer: 'dropdown' })}>
+      <PopoverPanel {...hooks.slot('popover', { layer: 'dropdown' })} placement={placement}>
         <TriggeredEmojiPicker {...props} />
       </PopoverPanel>
     </DialogTrigger>
