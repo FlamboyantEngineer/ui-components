@@ -5,6 +5,7 @@ import { mapTreeToDepth } from '../../utils/map-tree.js';
 import { maxMarkupDepth } from '../../utils/markup.js';
 import { toImageProps } from '../icon/icon-props.js';
 import { parseSvgMarkup, type SvgElementNode, type SvgNode } from './parse-svg-markup.js';
+import { isRootOwnedSvgAttribute } from './svg-policy.js';
 import { createSvgReferenceScope, type SvgReferenceScope } from './svg-references.js';
 
 export interface SvgMarkupProps extends RefProps<SVGSVGElement>, BaseProps {
@@ -22,14 +23,6 @@ const reactPropNames = new Map<string, string>([
   ['crossorigin', 'crossOrigin'],
   ['xmlns:xlink', 'xmlnsXlink'],
 ]);
-
-/**
- * Root attributes the component and its caller own, and those that would let the drawing paint
- * outside its box or over the page (overflow, transforms, filters, masks, clips, opacity); the
- * markup's values are dropped.
- */
-const ownedRootAttribute =
-  /^(class|style|width|height|role|focusable|tabindex|id|aria-.+|data-.+|overflow|transform|transform-origin|transform-box|filter|mask|clip-path|opacity)$/i;
 
 function toCamelCase(name: string): string {
   return name.replaceAll(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase());
@@ -109,7 +102,7 @@ export function renderSvgDrawing(tree: SvgElementNode, instanceId: string): SvgD
   const scope = createSvgReferenceScope(tree, instanceId);
   const rootAttributes = scope('svg', tree.attributes) ?? {};
   return {
-    rootProps: toElementProps(rootAttributes, (name) => !ownedRootAttribute.test(name)),
+    rootProps: toElementProps(rootAttributes, (name) => !isRootOwnedSvgAttribute(name)),
     children: renderChildren(tree, scope),
   };
 }
