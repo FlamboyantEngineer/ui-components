@@ -4,7 +4,8 @@
 // check`) without running the package scripts, so it never rebuilds files that checks running
 // beside it read. `--dir <path>` checks another package directory instead of the checkout, such as
 // the release tree `npm run release` is about to tag. Every source map in the tarball must resolve
-// each of its sources to a file the tarball ships, or embed it (UIC-LABS-1.5).
+// each of its sources to a file the tarball ships, or embed it (UIC-LABS-1.5). Every target the
+// `exports` map names must be packed, and every explicit JavaScript entry must import.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { packTarball } from '../tooling/lib/npm.mjs';
 import { reportProblems } from '../tooling/lib/script.mjs';
 import { extractTarGz } from '../tooling/lib/tar.mjs';
 import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from './lib/fonts.mjs';
+import { exportTargetProblems, importableEntries } from './lib/package-exports.mjs';
 import {
   REFERENCE_STYLESHEET,
   referenceStylesheetProblems,
@@ -52,15 +54,25 @@ function reactAriaPinProblems(dependencies) {
 }
 
 /**
- * UIC-BUTTON-22.5: the packed focused entry point exposes the same group parts as the button entry.
+ * Imports every explicit JavaScript entry of the packed package once (UIC-PRIMITIVES-2.4), and
+ * checks that the focused `/button/group` entry exposes the button entry's group parts
+ * (UIC-BUTTON-22.5).
  * @param {string} installed
+ * @param {string[]} entries
  * @param {string} packageName
  */
-function buttonGroupProblems(installed, packageName) {
+function entryImportProblems(installed, entries, packageName) {
   const probe = `
     import assert from 'node:assert/strict';
-    import * as group from ${JSON.stringify(`${packageName}/button/group`)};
-    import * as button from ${JSON.stringify(`${packageName}/button`)};
+    for (const entry of ${JSON.stringify(entries)}) {
+      try {
+        await import(entry);
+      } catch (error) {
+        throw new Error('Unable to import ' + entry + ': ' + error);
+      }
+    }
+    const group = await import(${JSON.stringify(`${packageName}/button/group`)});
+    const button = await import(${JSON.stringify(`${packageName}/button`)});
     for (const part of ['ButtonGroup', 'ButtonGroupSeparator', 'ButtonGroupText']) {
       assert.ok(part in group, part + ' is missing from /button/group');
       assert.equal(group[part], button[part], part + ' differs from /button');
@@ -74,7 +86,8 @@ function buttonGroupProblems(installed, packageName) {
     });
     return [];
   } catch (error) {
-    return [`Unable to import the packed /button/group: ${String(error)}`];
+    const stderr = error instanceof Error && 'stderr' in error ? String(error.stderr) : '';
+    return [`The packed entries do not all import: ${stderr || String(error)}`];
   }
 }
 
@@ -191,7 +204,14 @@ try {
   } catch {
     problems.push('the packed tarball contains host references (see above)');
   }
-  problems.push(...buttonGroupProblems(installed, manifest.name));
+  problems.push(
+    ...exportTargetProblems(manifest.exports, files),
+    ...entryImportProblems(
+      installed,
+      importableEntries(manifest.exports, manifest.name),
+      manifest.name,
+    ),
+  );
 
   if (problems.length === 0) {
     console.log(
