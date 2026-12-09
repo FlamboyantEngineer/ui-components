@@ -53,6 +53,13 @@ Verification: `src/components/code-block/code-block.test.tsx`, `e2e/code-block.s
 Implementation: `src/components/code-block/code-block.tsx`, `src/components/code-block/code-block-parts.tsx`, `labs/reference/code-block.css`
 Verification: `src/components/code-block/code-block.test.tsx`, `src/components/code-block/code-block-parts.test.tsx`
 
+### UIC-CODE-BLOCK-1.8 - Long blocks draw in chunks
+
+A block of more than 100 lines, code or terminal, shall draw its lines in chunks of 50 (past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold): each chunk within a viewport of the view, of the nearest scrolling ancestor or else the page, draws its lines in a `ui-code-block__chunk` span, and every other chunk stands in as one `ui-code-block__window` span holding its lines' text and line breaks, so the block's text, a selection, find in page and Copy stay whole while a 5,000-line block mounts 50 lines, not 5,000. A first render, on a server too, draws the first chunk; once mounted, the chunks near the view draw as the reader scrolls, and a chunk the reader leaves stands in again unless it holds focus. Tokens are read only as far as the drawn chunks reach. Where `IntersectionObserver` is missing every chunk draws.
+
+Implementation: `src/components/code-block/code-block-content.tsx`, `src/utils/use-chunk-window.ts`
+Verification: `src/components/code-block/code-block-streaming.test.tsx`
+
 ## UIC-CODE-BLOCK-2 - Actions
 
 ### UIC-CODE-BLOCK-2.1 - Copy
@@ -127,6 +134,8 @@ Verification: `src/components/code-block/code-block-parts.test.tsx`, `e2e/code-b
 | `ui-code-block__line`                | slot      | `code-block-line`                                                | A line of a terminal block, or of numbered code.                         |
 | `ui-code-block__line-number`         | slot      |                                                                  | A line's empty number, hidden from assistive technology.                 |
 | `ui-code-block__prompt`              | slot      |                                                                  | A command line's prompt, hidden from assistive technology.               |
+| `ui-code-block__chunk`               | slot      |                                                                  | A drawn chunk of 50 lines of a block over 100 lines.                     |
+| `ui-code-block__window`              | slot      |                                                                  | A chunk not drawn yet, standing in as its lines' text.                   |
 | `ui-code-block__footer`              | slot      | `code-block-footer`                                              | What follows composed code, such as a caption.                           |
 | `data-variant`                       | attribute | `code`, `terminal`, `default`, `added`, `removed`, `highlighted` | The kind of block; on a composed line, how it stands out.                |
 | `data-size`                          | attribute | `default`, `sm`                                                  | The block's padding and type size.                                       |
