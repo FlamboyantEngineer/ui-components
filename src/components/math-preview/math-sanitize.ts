@@ -101,12 +101,15 @@ export function isMathElement(name: string): boolean {
   return elements.has(name);
 }
 
-/** The `<math>` elements of markup parsed as an inert HTML document, or none without a parser. */
-export function parseMathElements(markup: string, ownerDocument?: Document): Element[] {
+/**
+ * The first `<math>` element of markup parsed as an inert HTML document, or `null` without one or
+ * without a parser. The first in document order is never nested in another, so math inside math
+ * is drawn once, inside its parent, and any later top-level element is left out.
+ */
+export function parseMathElement(markup: string, ownerDocument?: Document): Element | null {
   const Parser = ownerDocument?.defaultView?.DOMParser ?? globalThis.DOMParser;
-  if (Parser === undefined) return [];
-  const parsed = new Parser().parseFromString(markup, 'text/html');
-  return [...parsed.body.querySelectorAll('math')];
+  if (Parser === undefined) return null;
+  return new Parser().parseFromString(markup, 'text/html').body.querySelector('math');
 }
 
 function copyAllowed(node: Node, ownerDocument: Document): Node | null {
@@ -130,8 +133,8 @@ function copyAllowed(node: Node, ownerDocument: Document): Node | null {
  * or `null` when the markup holds no math or no HTML parser is available.
  */
 export function sanitizeMathMarkup(markup: string, ownerDocument: Document): Element | null {
-  const [math] = parseMathElements(markup, ownerDocument);
-  if (math === undefined) return null;
+  const math = parseMathElement(markup, ownerDocument);
+  if (math === null) return null;
   const copy = copyAllowed(math, ownerDocument);
   return copy && isElement(copy) ? copy : null;
 }

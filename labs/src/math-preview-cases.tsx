@@ -21,6 +21,7 @@ export function MathFieldSizes() {
           <div style={column}>
             <MathField
               label={`Equation, ${size}`}
+              display="display"
               size={size}
               defaultValue={String.raw`\sum_{k=1}^{n} k = \frac{n(n+1)}{2}`}
             />
