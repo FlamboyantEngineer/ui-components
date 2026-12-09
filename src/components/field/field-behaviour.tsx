@@ -83,8 +83,8 @@ function useAutoFocus(autoFocus: boolean | undefined, slots: FieldSlots) {
     isDone.current = true;
     const active = getComposedActiveElement(control);
     const isInDialog = isDialogEntering !== undefined;
-    const isOnDialog =
-      isInDialog && active !== null && active === control.closest('[role="dialog"]');
+    // Focus waiting on the dialog, or on a drawer's overlay around it while the panel slid in.
+    const isOnDialog = isInDialog && active !== null && active.contains(control);
     if (active === focusedBefore || isFocusLost(control) || isOnDialog) {
       focusControl(control, isInDialog ? { preventScroll: true } : undefined);
     }

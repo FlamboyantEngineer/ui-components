@@ -27,15 +27,20 @@ function readArguments(message: string, locale: string): string[] {
 }
 
 describe('shipped language files', () => {
-  const english = entriesOf(locales.en);
+  const english = entriesOf(locales.en.messages);
 
-  it('UIC-PROVIDER-3.5 ships modules that match their JSON files', () => {
-    expect({ ...locales }).toEqual({ en: enJson, es: esJson, fr: frJson, ja: jaJson });
+  it('UIC-PROVIDER-3.5 ships modules that match their JSON files, named by their language', () => {
+    expect({ ...locales }).toEqual({
+      en: { language: 'en', messages: enJson },
+      es: { language: 'es', messages: esJson },
+      fr: { language: 'fr', messages: frJson },
+      ja: { language: 'ja', messages: jaJson },
+    });
   });
 
   it.each(Object.entries(locales))(
     'UIC-PROVIDER-3.5 %s has every English key, with messages that read the English arguments',
-    (language, messages) => {
+    (language, { messages }) => {
       expect(Object.keys(messages)).toEqual(english.map(([key]) => key));
       for (const [key, message] of english) {
         const translated = messages[key];

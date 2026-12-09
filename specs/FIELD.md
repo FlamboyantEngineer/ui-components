@@ -99,7 +99,7 @@ Verification: `src/components/field/field.test.tsx`, `src/components/select-fiel
 
 ### UIC-FIELD-2.1 - Value
 
-`useFieldState` shall take a controlled `value` with `onChange`, or hold the value itself. An uncontrolled field starts at its `committedValue` when given and otherwise at its `defaultValue`. `setValue` changes the value and calls `onChange`. Actions and checks read the options of the last committed render: while a transition to new options suspends, the field still shown keeps its own value, callbacks, validators and lock.
+`useFieldState` shall take a controlled `value` with `onChange`, or hold the value itself. An uncontrolled field starts at its `committedValue` when given and otherwise at its `defaultValue`. A field whose caller stops controlling it (`value` turns `undefined`) goes on from the last controlled value, as [UIC-COMPOSITION-5.1](COMPOSITION.md#uic-composition-51---controllable-values) says, and a development build warns once. `setValue` changes the value and calls `onChange`. Actions and checks read the options of the last committed render: while a transition to new options suspends, the field still shown keeps its own value, callbacks, validators and lock.
 
 Implementation: `src/components/field/field-state.ts`
 Verification: `src/components/field/field-state.test.tsx`

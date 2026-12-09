@@ -355,7 +355,8 @@ describe('MiniApp', () => {
     const frame = frameOf();
     const first = connect(frame);
     first.send({ type: 'ready' });
-    await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));
+    first.send({ type: 'focus', visible: true });
+    await waitFor(() => expect(frame).toHaveAttribute('data-focus-visible', 'true'));
     const closed = new Promise((resolve) => {
       first.port.addEventListener('close', resolve);
     });
@@ -364,6 +365,8 @@ describe('MiniApp', () => {
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'loading'));
     await closed;
     expect(frameOf()).toBe(frame);
+    // The reloaded document starts unfocused and reports focus only when it changes.
+    expect(frame).not.toHaveAttribute('data-focus-visible');
     const second = connect(frame);
     second.send({ type: 'ready' });
     await waitFor(() => expect(rootOf(frame)).toHaveAttribute('data-status', 'ready'));

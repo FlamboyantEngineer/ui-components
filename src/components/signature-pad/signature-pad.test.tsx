@@ -312,8 +312,8 @@ describe('SignaturePad', () => {
     expect(onCommit).toHaveBeenLastCalledWith({ ...drawing, paths: [drawing.paths[0]] });
     await user.click(undo);
     expect(onCommit).toHaveBeenLastCalledWith(null);
-    expect(undo).toBeDisabled();
-    expect(clear).toBeDisabled();
+    expect(undo).toHaveAttribute('aria-disabled', 'true');
+    expect(clear).toHaveAttribute('aria-disabled', 'true');
     render(<SignaturePad label="Second" defaultValue={drawing} onCommit={onCommit} />);
     await user.click(requireDefined(screen.getAllByRole('button', { name: 'Clear' })[1]));
     expect(onCommit).toHaveBeenLastCalledWith(null);

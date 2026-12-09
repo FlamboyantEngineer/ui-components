@@ -229,6 +229,8 @@ function CommandList({
   isVirtualized: boolean;
 }) {
   const strings = useStrings();
+  const empty = emptyState === undefined ? strings.noResults : emptyState;
+  const emptyElement = useMemo(() => <span {...hooks.slot('empty')}>{empty}</span>, [empty]);
   const list = (
     <Menu
       {...menu}
@@ -236,11 +238,7 @@ function CommandList({
       items={pages.menuItems}
       onAction={pages.onAction}
       highlightMatches
-      emptyState={
-        <span {...hooks.slot('empty')}>
-          {emptyState === undefined ? strings.noResults : emptyState}
-        </span>
-      }
+      emptyState={emptyElement}
     />
   );
   return (

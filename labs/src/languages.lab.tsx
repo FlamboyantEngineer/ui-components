@@ -75,7 +75,7 @@ function SwitchingPage() {
         onChange={(key) => setLanguage(readChoice(namesOf(languages), key, language))}
         data-lab-field="language"
       />
-      <UiProvider locale={locale} messagesLocale={language} messages={languages[language]}>
+      <UiProvider locale={locale} translation={languages[language]}>
         <div lang={locale} data-lab-output="page">
           <Pagination pageCount={12} defaultPage={4} />
           <p>
@@ -112,11 +112,7 @@ mountLab(
       <StateMatrix
         axes={{ count: ['1', '2', '3', '1200'], language: languageNames }}
         render={({ count, language }) => (
-          <UiProvider
-            locale={languageLocales[language]}
-            messagesLocale={language}
-            messages={languages[language]}
-          >
+          <UiProvider locale={languageLocales[language]} translation={languages[language]}>
             <span lang={languageLocales[language]}>
               <Counted count={Number(count)} />
             </span>
@@ -128,7 +124,7 @@ mountLab(
       title="Locale from the browser"
       description="A provider given French messages but no locale formats them in the locale the components use: the browser's here, or a host's own locale provider. Open the lab in a French browser and the count groups its digits the French way."
     >
-      <UiProvider messagesLocale="fr" messages={languages.fr}>
+      <UiProvider translation={languages.fr}>
         <span data-lab-output="browser-locale">
           <Counted count={1200} />
         </span>

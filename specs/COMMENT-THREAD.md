@@ -111,7 +111,7 @@ Verification: `src/components/comment-thread/comment-thread-header.test.tsx`
 
 ### UIC-COMMENT-THREAD-1.16 - Reopen in the menu
 
-With `resolveInMenu`, a resolved thread that offers Reopen ([UIC-COMMENT-THREAD-1.4](#uic-comment-thread-14---resolve-and-reopen)) shall show it as an entry of the header menu, after the opening comment's entries, instead of the header button. Resolve stays a button while the thread is open.
+With `resolveInMenu`, a resolved thread that offers Reopen ([UIC-COMMENT-THREAD-1.4](#uic-comment-thread-14---resolve-and-reopen)) shall show it as an entry of the header menu, after the opening comment's entries, instead of the header button. Resolve stays a button while the thread is open; when its press moves it into the menu, focus moves to the header menu's button.
 
 Implementation: `src/components/comment-thread/comment-thread-header.tsx`
 Verification: `src/components/comment-thread/comment-thread-header.test.tsx`

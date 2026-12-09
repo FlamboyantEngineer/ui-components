@@ -84,16 +84,22 @@ function useSteering(options: ChatQueueProps['options'], track: ChatProgress['tr
   return { steeringId, steer };
 }
 
-/** Tells the host which queued message the composer edits, and when the edit ends. */
+/**
+ * Tells the host which queued message the composer edits, and when the edit ends: only on a real
+ * change, so a handler written inline never hears the edit end and start again on each render.
+ */
 function useQueuedEditReport(
   editingId: string | undefined,
   onQueuedEditChange: ((id: string | undefined) => void) | undefined,
 ) {
+  const latestReport = useLatest(onQueuedEditChange);
   useEffect(() => {
-    if (editingId === undefined || !onQueuedEditChange) return undefined;
-    onQueuedEditChange(editingId);
-    return () => onQueuedEditChange(undefined);
-  }, [editingId, onQueuedEditChange]);
+    if (editingId === undefined) return undefined;
+    // The end goes to the handler of the render that ends the edit.
+    const report = (id: string | undefined) => latestReport.current?.(id);
+    report(editingId);
+    return () => report(undefined);
+  }, [editingId, latestReport]);
 }
 
 /**

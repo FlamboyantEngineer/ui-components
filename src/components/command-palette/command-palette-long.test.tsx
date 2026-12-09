@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
+import { countCommits, totalDrawn } from '../../../test/render-counts.js';
 import { CommandPalette, type CommandPaletteEntry } from './command-palette.js';
 
 function commands(count: number): CommandPaletteEntry[] {
@@ -59,5 +60,21 @@ describe('CommandPalette long lists', () => {
     expect(filter).toHaveBeenCalledTimes(ranked);
     await user.keyboard('2');
     expect(filter.mock.calls.length).toBeGreaterThan(ranked);
+  });
+
+  it('UIC-COMMAND-PALETTE-2.9 draws only the rows in view when its owner renders or a key narrows 10,000 commands', async () => {
+    const items = commands(10_000);
+    const onAction = vi.fn();
+    const { rerender } = render(<CommandPalette defaultOpen items={items} onAction={onAction} />);
+    const counts = await countCommits(() =>
+      rerender(<CommandPalette defaultOpen items={items} onAction={onAction} />),
+    );
+    // About 120 for the dialog, the field and the rows in view, whatever the number of commands.
+    expect(totalDrawn(counts)).toBeLessThan(200);
+    const user = userEvent.setup();
+    const typed = await countCommits(() => user.keyboard('m'));
+    expect(screen.getByRole('searchbox')).toHaveValue('m');
+    // The rows in view draw their new highlight; the commands out of view are not drawn.
+    expect(totalDrawn(typed)).toBeLessThan(400);
   });
 });
