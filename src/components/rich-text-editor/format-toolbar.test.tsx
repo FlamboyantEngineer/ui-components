@@ -208,7 +208,28 @@ describe('FormatToolbar', () => {
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
   });
 
-  it('UIC-RICH-TEXT-EDITOR-6.3 links a bare host, with or without a port, as a web address and keeps relative ones', async () => {
+  it('UIC-RICH-TEXT-EDITOR-6.3 disables the link button where no link can go', async () => {
+    const user = userEvent.setup();
+    renderEditor({
+      defaultValue: {
+        type: 'doc',
+        content: [
+          { type: 'codeBlock', content: [{ type: 'text', text: 'let x' }] },
+          { type: 'paragraph', content: [{ type: 'text', text: 'plain' }] },
+        ],
+      },
+      toolbar: <FormatToolbar />,
+      children: <ViewProbe />,
+    });
+    await user.click(getContent());
+    selectRange(3);
+    const link = within(toolbar()).getByRole('button', { name: 'Link' });
+    expect(link).toBeDisabled();
+    selectRange(10);
+    expect(link).toBeEnabled();
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-6.3 links a bare host, with or without a port, as a web address, an e-mail address as mailto and keeps relative ones', async () => {
     const { user, value } = renderEditor({
       defaultValue: note,
       toolbar: <FormatToolbar />,
@@ -221,6 +242,7 @@ describe('FormatToolbar', () => {
       ['example.org:8080/x', 'https://example.org:8080/x'],
       ['/guide#pears', '/guide#pears'],
       ['mailto:a@example.org', 'mailto:a@example.org'],
+      ['name@example.org', 'mailto:name@example.org'],
     ] as const) {
       selectRange(6, 11);
       await user.click(within(toolbar()).getByRole('button', { name: 'Link' }));

@@ -179,6 +179,19 @@ test.describe('Rich Text Editor lab', () => {
     await expect.poll(async () => (await blockTypes(page)).at(-1)).toBe('paragraph');
   });
 
+  test('UIC-RICH-TEXT-EDITOR-3.2 makes a task of a list item and leaves arithmetic alone', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('rich-text-editor');
+    const box = await clearFull(page);
+    await page.keyboard.type('- [x] packed\n\n2*3*4 and ***both***');
+    await expect.poll(() => blockTypes(page)).toEqual(['taskList', 'paragraph']);
+    await expect(box.getByRole('checkbox').first()).toBeChecked();
+    await expect(box.locator('p').last()).toContainText('2*3*4 and both');
+    await expect(box.locator('strong em, em strong')).toHaveText('both');
+  });
+
   test('UIC-RICH-TEXT-EDITOR-6.2 UIC-RICH-TEXT-EDITOR-6.3 changes the block type and edits a link from the toolbar', async ({
     page,
     lab,
