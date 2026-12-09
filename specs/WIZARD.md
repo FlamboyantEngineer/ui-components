@@ -94,7 +94,7 @@ Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`
 
 ### UIC-WIZARD-3.1 - Focus follows the step
 
-After every move made from the wizard (Next, Back, Skip or a step in the list), focus shall move to the new panel's heading, which is focusable only by script (`tabIndex={-1}`). The first render moves no focus.
+After every move made from the wizard (Next, Back, Skip or a step in the list), focus shall move to the new panel's heading, which is focusable only by script (`tabIndex={-1}`), once that step is shown. A move a controlled owner refuses moves no focus, then or later: a step the owner shows on its own (a deep link, a restart) leaves focus where it is. The first render moves no focus.
 
 Implementation: `src/components/wizard/wizard-navigation.ts`
 Verification: `src/components/wizard/wizard.test.tsx`, `e2e/wizard.spec.ts`
