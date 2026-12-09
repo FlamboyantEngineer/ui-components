@@ -33,6 +33,8 @@ interface WeekDayProps extends Pick<
 > {
   date: string;
   column: number;
+  /** The focused day's column, or -1 when the week does not hold it. */
+  focusedColumn: number;
   segments: readonly WeekSegment[];
   previews: readonly WeekSegment[];
   laneCount: number;
@@ -68,6 +70,7 @@ function WeekGutter({ day }: Pick<CalendarWeekProps, 'day'>) {
 function WeekDay({
   date,
   column,
+  focusedColumn,
   segments,
   previews,
   laneCount,
@@ -95,7 +98,7 @@ function WeekDay({
           column={column}
           laneCount={laneCount}
           context={event}
-          isTabbable={isActive}
+          focusedColumn={focusedColumn}
           time="none"
         />
       </div>
@@ -163,6 +166,7 @@ export function CalendarWeek({ grid, titleId, days, ...rest }: CalendarWeekProps
             {...rest}
             date={date}
             column={column}
+            focusedColumn={days.indexOf(rest.day.focused)}
             segments={segments}
             previews={previews}
             laneCount={laneCount}
