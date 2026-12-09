@@ -93,13 +93,15 @@ describe('ColorField formats and channels', () => {
     expect(fireEvent.wheel(green, { deltaY: -100 })).toBe(false);
     expect(green).toHaveValue('103');
     expect(onChange).toHaveBeenLastCalledWith('#33679980');
+    // A wheel that counts in lines steps once per notch.
     fireEvent.wheel(green, { deltaY: 1, deltaMode: 1 });
-    fireEvent.wheel(green, { deltaY: 3, deltaMode: 1 });
     expect(green).toHaveValue('102');
+    fireEvent.wheel(green, { deltaY: 3, deltaMode: 1 });
+    expect(green).toHaveValue('101');
     // A zoom gesture and a sideways wheel stay the browser's.
     expect(fireEvent.wheel(green, { deltaY: -100, ctrlKey: true })).toBe(true);
     expect(fireEvent.wheel(green, { deltaX: 100, deltaY: 10 })).toBe(true);
-    expect(green).toHaveValue('102');
+    expect(green).toHaveValue('101');
     expect(within(dialog).getByRole('textbox', { name: 'Red' })).toHaveValue('51');
     expect(within(dialog).getByRole('textbox', { name: 'Alpha' })).toHaveValue('50%');
   });

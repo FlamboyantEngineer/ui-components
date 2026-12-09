@@ -260,16 +260,22 @@ export function toInlineStart(
   return isRtl ? { right: offset } : { left: offset };
 }
 
+/** Whether any day of `days` falls in `bounds`; with no bounds, always. */
+function keepsADay(days: Pick<ItemDays, 'start' | 'end'>, bounds: TimelineRange | undefined) {
+  return !bounds || (days.end >= bounds.start && days.start <= bounds.end);
+}
+
 /**
  * The change an arrow key asks for: Left and Right move the item by one unit of the scale, keeping
  * a bar's length in days; with Shift they move a bar's last day, never before its first. On a
- * right-to-left axis Left moves later and Right earlier. `null` for any other key, and for Shift
- * with a milestone.
+ * right-to-left axis Left moves later and Right earlier. `null` for any other key, for Shift with a
+ * milestone, and for a step that would leave no day of the item in `bounds` (the host's range), so
+ * the item never leaves the chart under the keys.
  */
 export function resolveKeyboardChange(
   item: ReadItem,
   key: { key: string; shiftKey: boolean; isRtl?: boolean | undefined },
-  scale: TimelineScale,
+  { scale, bounds }: { scale: TimelineScale; bounds?: TimelineRange | undefined },
 ): ItemDays | null {
   const step = { ArrowLeft: -1, ArrowRight: 1 }[key.key];
   if (step === undefined) return null;
@@ -279,33 +285,50 @@ export function resolveKeyboardChange(
     if (item.kind === 'milestone') return null;
     const end = addTimeUnits(item.end, unit, direction);
     if (!isTimelineDate(end)) return null;
-    return { id: item.id, start: item.start, end: end < item.start ? item.start : end };
+    const next = { id: item.id, start: item.start, end: end < item.start ? item.start : end };
+    return keepsADay(next, bounds) ? next : null;
   }
   const start = addTimeUnits(item.start, unit, direction);
   const end = addTimeUnits(item.end, 'day', countDays(item.start, start));
   // A move past the supported planning range is refused, keeping the item where it is.
-  return isTimelineDate(start) && isTimelineDate(end) ? { id: item.id, start, end } : null;
+  if (!isTimelineDate(start) || !isTimelineDate(end)) return null;
+  return keepsADay({ start, end }, bounds) ? { id: item.id, start, end } : null;
 }
 
-/** The change a pointer drag of `days` whole days asks for, by what it grabbed. */
-export function resolveDragChange(item: ReadItem, edge: TimelineDragEdge, days: number): ItemDays {
-  // A drag stops at the ends of the supported planning range.
+/**
+ * The change a pointer drag of `days` whole days asks for, by what it grabbed. The drag stops at
+ * the ends of the supported planning range, and where the item would keep no day in `bounds` (the
+ * host's range).
+ */
+export function resolveDragChange(
+  item: ReadItem,
+  {
+    edge,
+    days,
+    bounds,
+  }: { edge: TimelineDragEdge; days: number; bounds?: TimelineRange | undefined },
+): ItemDays {
   const earliest = countDays(item.start, planningDateRange.start);
   const latest = countDays(item.end, planningDateRange.end);
+  // The last day may not go before the bounds' first, nor the first day past the bounds' last.
+  const endLeast = bounds ? countDays(item.end, bounds.start) : -Infinity;
+  const startMost = bounds ? countDays(item.start, bounds.end) : Infinity;
   const shift = (date: string, least: number, most: number) =>
     addTimeUnits(date, 'day', Math.min(Math.max(days, least), most));
   if (edge === 'start') {
-    const start = shift(item.start, earliest, Infinity);
+    const start = shift(item.start, earliest, startMost);
     return { id: item.id, start: start > item.end ? item.end : start, end: item.end };
   }
   if (edge === 'end') {
-    const end = shift(item.end, -Infinity, latest);
+    const end = shift(item.end, endLeast, latest);
     return { id: item.id, start: item.start, end: end < item.start ? item.start : end };
   }
+  const least = Math.max(earliest, endLeast);
+  const most = Math.min(latest, startMost);
   return {
     id: item.id,
-    start: shift(item.start, earliest, latest),
-    end: shift(item.end, earliest, latest),
+    start: shift(item.start, least, most),
+    end: shift(item.end, least, most),
   };
 }
 

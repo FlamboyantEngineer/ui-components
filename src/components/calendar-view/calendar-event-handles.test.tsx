@@ -193,4 +193,34 @@ describe('CalendarView event drags', () => {
     expect(onEventAction).not.toHaveBeenCalled();
     expect(onEventChange).not.toHaveBeenCalled();
   });
+
+  it('UIC-CALENDAR-VIEW-6.3 shows the last day after an end step, so an end past midnight keeps focus', async () => {
+    const user = userEvent.setup();
+    const onEventChange = vi.fn();
+    const late = {
+      id: 'late',
+      title: 'Late shift',
+      start: '2026-03-18T22:00',
+      end: '2026-03-19T02:00',
+    };
+    render(
+      <Calendar
+        events={[late]}
+        onEventChange={onEventChange}
+        defaultView="day"
+        defaultDate="2026-03-19"
+        eventDragMode="resize"
+      />,
+    );
+    button('Change end of Late shift').focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() => expect(button('Change end of Late shift')).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(onEventChange).toHaveBeenLastCalledWith(
+      { ...late, end: '2026-03-19T02:30' },
+      { ...late, end: '2026-03-19T02:15' },
+    );
+    await waitFor(() => expect(button('Change end of Late shift')).toHaveFocus());
+    expect(screen.getByRole('grid', { name: /March 19/ })).toBeInTheDocument();
+  });
 });

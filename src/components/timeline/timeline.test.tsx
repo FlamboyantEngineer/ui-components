@@ -1196,4 +1196,24 @@ describe('Timeline', () => {
       '10 Mar 2026 to 20 Mar 2026. Depends on Measure rooms and Get quotes. Too early',
     );
   });
+
+  it('UIC-TIMELINE-2.2 refuses a key that would move an item out of the host range, keeping focus', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    render(
+      <UiProvider locale="en-US">
+        <OwnedTimeline onItemChange={onItemChange} />
+      </UiProvider>,
+    );
+    const handover = item('Handover');
+    handover.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onItemChange).not.toHaveBeenCalled();
+    expect(item('Handover')).toHaveFocus();
+    const measure = item('Measure rooms');
+    measure.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(onItemChange).not.toHaveBeenCalled();
+    expect(item('Measure rooms')).toHaveFocus();
+  });
 });

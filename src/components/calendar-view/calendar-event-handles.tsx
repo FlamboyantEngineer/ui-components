@@ -339,7 +339,7 @@ interface EventHandlesOptions {
   timeZone: string;
   onEventChange: ((next: CalendarViewEvent, previous: CalendarViewEvent) => void) | undefined;
   allows: (event: CalendarViewEvent, change: CalendarEventChange) => boolean;
-  /** Shows the day an event a keyboard step moved now starts on. */
+  /** Shows the day the part a keyboard step moved lands on: the event's start, or its last day for its end. */
   onMoved: (day: string) => void;
 }
 
@@ -365,7 +365,8 @@ export function useEventHandles(options: EventHandlesOptions) {
         if (gesture) refocus.current = { identity: toKeyIdentity(next.id), gesture };
         onEventChange?.(next, previous);
         const [placed] = readEvents([next], timeZone);
-        if (gesture && placed) onMoved(placed.startDay);
+        // An end step leaves the start where it was, perhaps in another period than the edge.
+        if (gesture && placed) onMoved(gesture === 'end' ? placed.endDay : placed.startDay);
       },
     }),
     [mode, dragMode, timeZone, allows, dragged, onEventChange, onMoved],

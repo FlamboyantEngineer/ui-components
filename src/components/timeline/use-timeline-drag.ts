@@ -9,6 +9,7 @@ import {
   type ReadItem,
   resolveDragChange,
   type TimelineDragEdge,
+  type TimelineRange,
 } from './timeline-geometry.js';
 
 interface TimelineDragOptions {
@@ -25,6 +26,8 @@ interface TimelineDragOptions {
   onDraft: (change: ItemDays | null) => void;
   /** The change a finished drag asks for. */
   onCommit: (change: ItemDays) => void;
+  /** The host's range, which the item keeps a day in, if it gives one. */
+  bounds: TimelineRange | undefined;
 }
 
 interface Drag {
@@ -37,6 +40,7 @@ interface Drag {
   /** Whether the pointer has travelled past the threshold, so the press is a drag. */
   hasMoved: boolean;
   change: ItemDays | null;
+  bounds: TimelineRange | undefined;
 }
 
 /** Pointer travel, in pixels, past which a press becomes a drag and does not select. */
@@ -56,8 +60,8 @@ function canDrag(
   return edge === 'move' ? options.canMove : options.canResize;
 }
 
-function resolveDraft({ origin, edge, days }: Drag): ItemDays | null {
-  const next = resolveDragChange(origin, edge, days);
+function resolveDraft({ origin, edge, days, bounds }: Drag): ItemDays | null {
+  const next = resolveDragChange(origin, { edge, days, bounds });
   return next.start === origin.start && next.end === origin.end ? null : next;
 }
 
@@ -102,6 +106,7 @@ export function useTimelineDrag({
   canResize,
   onDraft,
   onCommit,
+  bounds,
 }: TimelineDragOptions) {
   const moved = useRef(false);
   const [isDragging, setDragging] = useState(false);
@@ -149,6 +154,7 @@ export function useTimelineDrag({
         days: 0,
         hasMoved: false,
         change: null,
+        bounds,
       };
     },
     onMove: move,

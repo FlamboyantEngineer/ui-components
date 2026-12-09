@@ -48,30 +48,40 @@ describe('timeline planning range', () => {
   it('UIC-TIMELINE-2.1 UIC-TIMELINE-2.2 stops moves and resizes at the ends of the range', () => {
     const last: ReadItem = { id: 'a', kind: 'bar', start: '9998-12-28', end: '9998-12-30' };
     const first: ReadItem = { id: 'a', kind: 'bar', start: '0002-01-02', end: '0002-01-04' };
-    expect(resolveDragChange(last, 'move', 5)).toEqual({
+    expect(resolveDragChange(last, { edge: 'move', days: 5 })).toEqual({
       id: 'a',
       start: '9998-12-29',
       end: '9998-12-31',
     });
-    expect(resolveDragChange(last, 'end', 5).end).toBe('9998-12-31');
-    expect(resolveDragChange(first, 'move', -5)).toEqual({
+    expect(resolveDragChange(last, { edge: 'end', days: 5 }).end).toBe('9998-12-31');
+    expect(resolveDragChange(first, { edge: 'move', days: -5 })).toEqual({
       id: 'a',
       start: '0002-01-01',
       end: '0002-01-03',
     });
-    expect(resolveDragChange(first, 'start', -400).start).toBe('0002-01-01');
-    expect(resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: false }, 'week')).toBeNull();
-    expect(resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: true }, 'week')).toBeNull();
-    expect(resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: false }, 'day')).toEqual({
+    expect(resolveDragChange(first, { edge: 'start', days: -400 }).start).toBe('0002-01-01');
+    expect(
+      resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: false }, { scale: 'week' }),
+    ).toBeNull();
+    expect(
+      resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: true }, { scale: 'week' }),
+    ).toBeNull();
+    expect(
+      resolveKeyboardChange(last, { key: 'ArrowRight', shiftKey: false }, { scale: 'day' }),
+    ).toEqual({
       id: 'a',
       start: '9998-12-29',
       end: '9998-12-31',
     });
-    expect(resolveKeyboardChange(first, { key: 'ArrowLeft', shiftKey: false }, 'day')).toEqual({
+    expect(
+      resolveKeyboardChange(first, { key: 'ArrowLeft', shiftKey: false }, { scale: 'day' }),
+    ).toEqual({
       id: 'a',
       start: '0002-01-01',
       end: '0002-01-03',
     });
-    expect(resolveKeyboardChange(first, { key: 'ArrowLeft', shiftKey: false }, 'month')).toBeNull();
+    expect(
+      resolveKeyboardChange(first, { key: 'ArrowLeft', shiftKey: false }, { scale: 'month' }),
+    ).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ import {
   type TimelineAxis,
   type TimelineDependency,
   type TimelineItem,
+  type TimelineRange,
   type TimelineScale,
   type TimelineScaleCells,
   timelineScales,
@@ -27,6 +28,8 @@ export interface TimelineChartModel {
   rows: readonly VisibleRow[];
   itemsByRow: ReadonlyMap<Key, readonly TimelineItem[]> | null;
   layout: TimelineLayout;
+  /** The host's range when it gives a readable one: keys and drags keep each item in it. */
+  bounds: TimelineRange | undefined;
 }
 
 interface TimelineChartOptions extends Pick<TimelineProps, 'rows' | 'items' | 'range' | 'view'> {
@@ -74,6 +77,11 @@ export function useTimelineChart({
   // A replacement range object or an item edit within the same dates keeps the drawn scale.
   const start = resolved?.start;
   const end = resolved?.end;
+  const isHostRange = resolved !== null && resolved === range;
+  const bounds = useMemo(
+    () => (isHostRange && start && end ? { start, end } : undefined),
+    [isHostRange, start, end],
+  );
   const axis = useMemo(
     () => (start && end ? createTimelineAxis({ start, end }, scale, locale) : null),
     [start, end, scale, locale],
@@ -107,5 +115,5 @@ export function useTimelineChart({
       applyTimelineDraft(placed, { axis, rows, entries, dependencies, rowHeight, draft }),
     [axis, rows, entries, placed, dependencies, rowHeight, draft],
   );
-  return axis && cells && layout ? { axis, cells, rows, itemsByRow, layout } : null;
+  return axis && cells && layout ? { axis, cells, rows, itemsByRow, layout, bounds } : null;
 }
