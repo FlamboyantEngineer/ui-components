@@ -51,7 +51,7 @@ const adversarialMarkups = {
   'HTML breakout': `<html:iframe src="javascript:${attack}"/><p><img src="x" onerror="${attack}"/></p>`,
   'CDATA in description': `<desc><![CDATA[</desc><img src="x" onerror="${attack}">]]></desc>`,
   'event handler': `<circle cx="12" cy="12" r="4" onload="${attack}" onclick="${attack}"/>`,
-  'root animation': `<set attributeName="overflow" to="visible"/><animateTransform attributeName="transform" type="scale" to="100" dur="1s" fill="freeze"/><animate attributeName="opacity" to="0" dur="1s" fill="freeze"/><rect width="9999" height="9999" opacity="0.2"/>`,
+  'root animation': `<set attributeName="overflow" to="visible"/><animateTransform attributeName="transform" type="scale" to="20" dur="1s" fill="freeze"/><animate attributeName="opacity" to="0.6" dur="1s" fill="freeze"/><rect width="9999" height="9999" opacity="0.2"/>`,
   'press hijack': `<path d="M4 4h16v16H4Z" data-key="other" data-edge="start" role="row" aria-selected="true"/>`,
 } satisfies Record<string, string>;
 
