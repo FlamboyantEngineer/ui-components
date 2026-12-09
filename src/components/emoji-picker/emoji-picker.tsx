@@ -7,7 +7,8 @@ import type {
   OverlayPositionProps,
 } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
-import { useStrings } from '../../core/provider.js';
+import { usePersistentState, useStrings } from '../../core/provider.js';
+import { createListCodec } from '../../utils/json-codec.js';
 import { Dialog, DialogTrigger, OverlayTriggerStateContext } from '../../primitives/index.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
@@ -43,6 +44,11 @@ export interface EmojiPickerProps
   /** Focus the search field when the picker mounts. */
   autoFocus?: boolean | undefined;
   /**
+   * Keeps the recently used emoji in the provider's storage under this key when the owner does not
+   * hold them (`recentEmoji`); without either they last as long as the picker.
+   */
+  persistKey?: string | undefined;
+  /**
    * The picker's parts (`EmojiPickerSearch`, `EmojiPickerBody`, `EmojiPickerPreview`,
    * `EmojiPickerSkinTones`) in a layout of the caller's own, instead of the default one.
    */
@@ -76,6 +82,31 @@ function EmojiPickerLayout({ hideSkinTones }: Pick<EmojiPickerProps, 'hideSkinTo
   );
 }
 
+const emojiKeysCodec = createListCodec((value): value is string => typeof value === 'string');
+
+/**
+ * The recent emoji: the owner's list, or else the picker's own, kept through the provider's storage
+ * under `persistKey` (for the picker's lifetime without one). Either way each choice reports the
+ * updated list.
+ */
+function useRecentEmoji({
+  recentEmoji,
+  onRecentEmojiChange,
+  persistKey,
+}: Pick<EmojiPickerProps, 'recentEmoji' | 'onRecentEmojiChange' | 'persistKey'>) {
+  const [kept, setKept] = usePersistentState<readonly string[]>(persistKey, () => [], {
+    codec: emojiKeysCodec,
+  });
+  if (recentEmoji !== undefined) return { recentEmoji, onRecentEmojiChange };
+  return {
+    recentEmoji: kept,
+    onRecentEmojiChange: (next: string[]) => {
+      setKept(next);
+      onRecentEmojiChange?.(next);
+    },
+  };
+}
+
 /**
  * Chooses a standard or custom emoji: search, category tabs, a two-dimensional emoji grid, recently
  * used emoji and a skin tone choice. Data comes in as props and leaves through callbacks.
@@ -89,6 +120,7 @@ export function EmojiPicker({
   hideSkinTones,
   recentEmoji,
   onRecentEmojiChange,
+  persistKey,
   customEmoji,
   onSearchChange,
   autoFocus,
@@ -105,13 +137,13 @@ export function EmojiPicker({
   const strings = useStrings();
   const rootRef = useRef<HTMLElement>(null);
   const rootRefs = useMergedRefs(rootRef, ref);
+  const recent = useRecentEmoji({ recentEmoji, onRecentEmojiChange, persistKey });
   const state = useEmojiPickerState({
     onSelect,
     skinTone,
     defaultSkinTone,
     onSkinToneChange,
-    recentEmoji,
-    onRecentEmojiChange,
+    ...recent,
     customEmoji,
     onSearchChange,
     autoFocus,

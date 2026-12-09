@@ -7,6 +7,7 @@ import { elementOf, htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
+import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
 import { Dialog } from '../dialog/dialog.js';
 import { type CustomEmoji, type NativeEmoji, parseEmojiData } from './emoji-catalog.js';
@@ -137,6 +138,31 @@ describe('EmojiPicker', { timeout: 15_000 }, () => {
     expect(await screen.findByRole('tab', { name: 'Recently used' })).toBeInTheDocument();
     expect(container.querySelector('.ui-emoji-picker')).not.toHaveAttribute('data-loading');
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-EMOJI-PICKER-2.2 keeps its own recent emoji in storage under persistKey', async () => {
+    const storage = createMemoryStorage();
+    const onRecentEmojiChange = vi.fn();
+    const { unmount } = render(
+      <UiProvider storage={storage}>
+        <EmojiPicker
+          loadEmoji={loadFixture}
+          persistKey="reactions"
+          onRecentEmojiChange={onRecentEmojiChange}
+        />
+      </UiProvider>,
+    );
+    const grid = await screen.findByRole('grid', { name: 'Smileys & Emotion' });
+    await userEvent.click(within(grid).getByRole('row', { name: 'grinning face' }));
+    expect(onRecentEmojiChange).toHaveBeenCalledWith(['😀']);
+    expect(storage.getItem('reactions')).toBe('["😀"]');
+    unmount();
+    render(
+      <UiProvider storage={storage}>
+        <EmojiPicker loadEmoji={loadFixture} persistKey="reactions" />
+      </UiProvider>,
+    );
+    expect(await screen.findByRole('tab', { name: 'Recently used' })).toBeInTheDocument();
   });
 
   it('UIC-EMOJI-PICKER-1.2 keeps the first category shown when custom and recent tabs arrive', async () => {

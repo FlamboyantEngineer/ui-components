@@ -57,7 +57,7 @@ Verification: `src/components/emoji-picker/emoji-picker.test.tsx`, `e2e/emoji-pi
 
 ### UIC-EMOJI-PICKER-2.2 - Recently used emoji
 
-`recentEmoji` shall list keys, most recent first: a standard emoji's glyph, in any skin tone, or `:shortcode:` for a custom emoji. Keys that match no emoji are skipped, and so are keys naming an emoji already listed (a repeat, or the same emoji in another skin tone), so each emoji counts once; the rest fill the recently used tab in order.
+`recentEmoji` shall list keys, most recent first: a standard emoji's glyph, in any skin tone, or `:shortcode:` for a custom emoji. Keys that match no emoji are skipped, and so are keys naming an emoji already listed (a repeat, or the same emoji in another skin tone), so each emoji counts once; the rest fill the recently used tab in order. Without `recentEmoji` the picker holds the list itself: through the provider's storage adapter under `persistKey`, as a JSON array of keys, so it survives remounts, or for the picker's lifetime without one; each choice still reports the updated list to `onRecentEmojiChange`. The owner's `recentEmoji` wins, and nothing is stored then, as `CharacterGrid` does with its `recentCharacters` and `persistKey` ([UIC-CHARACTER-GRID-2.2](CHARACTER-GRID.md)).
 
 Implementation: `src/components/emoji-picker/emoji-picker-state.ts`, `src/components/emoji-picker/emoji-catalog.ts`
 Verification: `src/components/emoji-picker/emoji-catalog.test.ts`, `src/components/emoji-picker/emoji-picker.test.tsx`

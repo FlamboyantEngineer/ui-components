@@ -33,16 +33,28 @@ function toRecentCharacters(
   return [...recent.values()];
 }
 
+/** Where a grid's recent characters live: the owner's list, or the grid's own store. */
+export interface RecentCharacterOptions {
+  /** The owner's list (controlled), most recent first. */
+  recent: readonly string[] | undefined;
+  /** Called with the updated list after a choice. */
+  onRecentChange: ((recent: string[]) => void) | undefined;
+  /** Where the grid keeps its own list in the provider's storage, when uncontrolled. */
+  persistKey: string | undefined;
+}
+
 /**
- * The characters chosen last, kept through the provider's storage under `persistKey` (or for the
- * component's lifetime without one) as a list of characters. A stored character no category still
- * offers, or one stored again further down, is left out, and the list stops at `recentLimit`.
+ * The characters chosen last: the owner's list, or else kept through the provider's storage under
+ * `persistKey` (or for the component's lifetime without one) as a list of characters. A character
+ * no category still offers, or one listed again further down, is left out, and the list stops at
+ * `recentLimit`.
  */
 export function useRecentCharacters(
-  persistKey: string | undefined,
+  { recent: owned, onRecentChange, persistKey }: RecentCharacterOptions,
   categories: readonly CharacterGridCategory[],
 ): RecentCharacters {
-  const [stored, setStored] = usePersistentState(persistKey, () => [], { codec: charListCodec });
+  const [kept, setKept] = usePersistentState(persistKey, () => [], { codec: charListCodec });
+  const stored = owned ?? kept;
   const known = useMemo(() => {
     const byChar = new Map<string, CharacterGridCharacter>();
     for (const character of categories.flatMap((category) => category.characters)) {
@@ -54,14 +66,15 @@ export function useRecentCharacters(
   const characters = useMemo(() => toRecentCharacters(stored, known), [stored, known]);
   return {
     characters,
-    remember: (character) =>
-      setStored((previous) => {
-        const recent = new Set([character.char]);
-        for (const char of previous) {
-          if (known.has(char)) recent.add(char);
-          if (recent.size === recentLimit) break;
-        }
-        return [...recent];
-      }),
+    remember: (character) => {
+      const recent = new Set([character.char]);
+      for (const char of stored) {
+        if (recent.size === recentLimit) break;
+        if (known.has(char)) recent.add(char);
+      }
+      const next = [...recent];
+      if (owned === undefined) setKept(next);
+      onRecentChange?.(next);
+    },
   };
 }
