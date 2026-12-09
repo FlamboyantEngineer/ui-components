@@ -15,6 +15,7 @@ describe('matchesChord', () => {
       expect(matchesChord(ctrlK, chord)).toBe(true);
     }
     expect(matchesChord(press({ key: 'k', code: 'KeyK', altKey: true }), 'Option+K')).toBe(true);
+    expect(matchesChord(press({ key: 'k', code: 'KeyK', ctrlKey: true }), 'Mod+K')).toBe(true);
     expect(matchesChord(press({ key: 'k', code: 'KeyK', metaKey: true }), 'Command+K')).toBe(true);
     expect(matchesChord(press({ key: 'k', code: 'KeyK', metaKey: true }), 'Win+K')).toBe(true);
     const up = press({ key: 'ArrowUp', code: 'ArrowUp', ctrlKey: true });

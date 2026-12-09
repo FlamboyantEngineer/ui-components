@@ -46,6 +46,7 @@ type PhysicalModifier = Exclude<ShortcutModifier, 'primary'>;
 /** Modifier names a chord may write, lower case: the common names on every platform. */
 const aliases = new Map<string, ShortcutModifier>([
   ['ctrl', 'primary'],
+  ['mod', 'primary'],
   ['control', 'control'],
   ['alt', 'alt'],
   ['option', 'alt'],
