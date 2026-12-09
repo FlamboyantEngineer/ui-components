@@ -99,7 +99,9 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   html: [
     { type: 'comment', pattern: /<!--[\s\S]*?(?:-->|$)/ },
     // A tag, its quoted attribute values included, is one token; quotes in text are not strings.
-    { type: 'keyword', pattern: /<\/?[\w:-]+(?:\s[^<>]*)?\/?>|<!DOCTYPE[^>]*>/i },
+    // A tag not closed yet runs to the next tag or the end, so typing its `>` lines below reads
+    // it again from its start (reading stays local, UIC-CODE-EDITOR-1.2).
+    { type: 'keyword', pattern: /<\/?[\w:-]+(?:\s[^<>]*)?(?:\/?>|(?=<)|$)|<!DOCTYPE[^>]*>/i },
   ],
   css: [
     { type: 'comment', pattern: /\/\*[\s\S]*?(?:\*\/|$)/ },

@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
+import { createCodeTokenizer } from '../code-editor/code-languages.js';
 import { Markdown } from '../markdown/markdown.js';
+import { CodeBlock } from './code-block.js';
 import { createCodeBlockOverride } from './markdown-code-block.js';
 
 const renderNode = createCodeBlockOverride();
@@ -20,5 +22,20 @@ describe('CodeBlock while streaming', () => {
     const code = view.container.querySelector('.ui-code-block__code');
     expect(code?.textContent).toBe(`${lines.join('\n')}\n`);
     expect(code?.querySelectorAll('[data-token="string"]')).toHaveLength(300);
+  });
+
+  it('UIC-CODE-BLOCK-1.4 colors a custom token whose closer streams in lines later', () => {
+    const tokenize = createCodeTokenizer([{ type: 'string', pattern: /"[^"]*"/ }]);
+    const chunks = ['x = "one', '\ntwo', '\nthree', '\nfour', '\nfive" + y'];
+    let code = '';
+    const view = render(<CodeBlock code={code} tokenize={tokenize} />);
+    for (const chunk of chunks) {
+      code += chunk;
+      view.rerender(<CodeBlock code={code} tokenize={tokenize} />);
+    }
+    const strings = [...view.container.querySelectorAll('[data-token="string"]')];
+    expect(strings.map((token) => token.textContent).join('\n')).toBe(
+      '"one\ntwo\nthree\nfour\nfive"',
+    );
   });
 });

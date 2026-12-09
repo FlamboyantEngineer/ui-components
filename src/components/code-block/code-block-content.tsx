@@ -6,6 +6,7 @@
 import { memo, type ReactNode, useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { CodeToken, CodeTokenizer } from '../code-editor/code-editor.js';
+import { readsLocally } from '../code-editor/code-languages.js';
 import { createCodeLineCache } from '../code-editor/code-line-cache.js';
 import type { CodeLine as CodeLineRecord } from '../code-editor/code-lines.js';
 import { TextMatch } from '../text-match/text-match.js';
@@ -179,9 +180,13 @@ const CodeLine = memo(function CodeLine({ line, number, lineBreak }: CodeLinePro
 
 export function CodeTokens({ code, tokenize, numbered }: CodeTokensProps) {
   // The editor's line cache tokenizes again only from the line above a change, and keeps the
-  // records of the lines it did not change.
+  // records of the lines it did not change. A custom syntax rule can read far past its token, so
+  // its tokens are checked against a whole reading on each change, as the editor does on a pause.
   const [cache] = useState(createCodeLineCache);
-  const lines = useMemo(() => cache.update(code, tokenize), [cache, code, tokenize]);
+  const lines = useMemo(() => {
+    const drawn = cache.update(code, tokenize);
+    return readsLocally(tokenize) || !cache.verify() ? drawn : cache.update(code, tokenize);
+  }, [cache, code, tokenize]);
   return lines.map((line, index) => (
     <CodeLine
       key={line.key}
