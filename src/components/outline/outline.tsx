@@ -1,15 +1,19 @@
 'use client';
 
 import {
+  createContext,
+  memo,
   type MouseEvent,
   type ReactNode,
   type RefObject,
-  useEffect,
+  useContext,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
+  useState,
+  useSyncExternalStore,
 } from 'react';
-import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -21,23 +25,27 @@ import {
   type FormatOutlineNumberOptions,
 } from '../../utils/outline-number.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
+import { requireDefined } from '../../utils/require-defined.js';
 import { scrollToStartWithin } from '../../utils/scroll-geometry.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
+import { useStoreValue } from '../../utils/use-store-value.js';
+import { createValueStore, type ValueStore } from '../../utils/value-store.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
-import { useScrollSpy } from '../scroll-region/scroll-region.js';
 import {
   flattenOutline,
   nestOutlineHeadings,
   type OutlineEntry,
   type OutlineHeading,
 } from './outline-tree.js';
+import { type OutlineCurrentChange, useCurrentHeading } from './use-current-heading.js';
 import { useOutlineExpansion } from './use-outline-expansion.js';
 import { useOutlineFocusRecovery } from './use-outline-focus.js';
 import { useOutlineKeys } from './use-outline-keys.js';
 
 export type { OutlineHeading } from './outline-tree.js';
+export type { OutlineCurrentChange } from './use-current-heading.js';
 
 export interface OutlineProps
   extends BaseProps, AriaLabellingProps, ExpansionProps, RefProps<HTMLElement> {
@@ -50,8 +58,12 @@ export interface OutlineProps
   currentKey?: string | null | undefined;
   /** The heading current at first (uncontrolled), until tracking or a followed entry moves it. */
   defaultCurrentKey?: string | null | undefined;
-  /** Called with a heading's id when scroll tracking or a followed entry makes it current. */
-  onCurrentKeyChange?: ((id: string) => void) | undefined;
+  /**
+   * Called with a heading's id when scroll tracking or a followed entry makes it current, and why:
+   * `scroll` for tracking, `follow` for an entry the reader followed. The heading tracking finds
+   * as the outline mounts is not reported.
+   */
+  onCurrentKeyChange?: ((id: string, details: OutlineCurrentChange) => void) | undefined;
   /** The scrolling viewport that holds the headings; the outline marks the heading read there. */
   viewportRef?: RefObject<HTMLElement | null> | undefined;
   /** How far below the viewport's top a heading must reach to become current, in pixels. */
@@ -70,23 +82,44 @@ export interface OutlineProps
   emptyState?: ReactNode;
 }
 
-interface OutlineContext {
+/** What every entry shares; it changes only with the outline's settings, so no entry redraws for it. */
+interface OutlineContextValue {
   baseId: string;
-  currentKey: string | null | undefined;
-  currentAncestors: ReadonlySet<string>;
   hasToggles: boolean;
-  /** The heading whose link is the outline's one tab stop. */
-  tabStop: string | undefined;
   isNumbered: boolean;
   numberOptions: FormatOutlineNumberOptions | undefined;
-  isExpanded: (entry: OutlineEntry) => boolean;
+  /** Each entry's marks, read by the entry itself, so a new current heading redraws two entries. */
+  marks: ValueStore<OutlineMarks>;
   setExpanded: (entry: OutlineEntry, isExpanded: boolean) => void;
   onFollow: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
 }
 
-const hooks = createHooks('outline', ['empty', 'list', 'item', 'row', 'link', 'number', 'label']);
+/** The current heading, the headings it nests under, the tab stop and the expanded parents. */
+interface OutlineMarks {
+  current: string | null | undefined;
+  currentAncestors: ReadonlySet<string>;
+  tabStop: string | undefined;
+  expanded: ReadonlySet<string>;
+}
 
-const noViewport: RefObject<HTMLElement | null> = { current: null };
+const CURRENT = 1;
+const CURRENT_WITHIN = 2;
+const EXPANDED = 4;
+const TAB_STOP = 8;
+
+/** One entry's marks as bits, so an entry redraws only when one of its own changes. */
+function readMarks(marks: OutlineMarks, id: string): number {
+  return (
+    (marks.current === id ? CURRENT : 0) |
+    (marks.currentAncestors.has(id) ? CURRENT_WITHIN : 0) |
+    (marks.expanded.has(id) ? EXPANDED : 0) |
+    (marks.tabStop === id ? TAB_STOP : 0)
+  );
+}
+
+const OutlineContext = createContext<OutlineContextValue | null>(null);
+
+const hooks = createHooks('outline', ['empty', 'list', 'item', 'row', 'link', 'number', 'label']);
 
 /** A plain primary click; others (a new tab, a download) keep the browser's behaviour. */
 function isPlainClick(event: MouseEvent) {
@@ -113,34 +146,40 @@ function revealHeading(scope: Node, id: string, viewport: HTMLElement | null) {
   if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
 }
 
-function OutlineList(props: {
+const OutlineList = memo(function OutlineList(props: {
   entries: readonly OutlineEntry[];
-  context: OutlineContext;
   id?: string | undefined;
   hidden?: boolean | undefined;
 }) {
   return (
     <ol {...hooks.slot('list')} id={props.id} hidden={props.hidden}>
       {props.entries.map((entry) => (
-        <OutlineItem key={entry.heading.id} entry={entry} context={props.context} />
+        <OutlineItem key={entry.heading.id} entry={entry} />
       ))}
     </ol>
   );
-}
+});
 
-function OutlineItem({ entry, context }: { entry: OutlineEntry; context: OutlineContext }) {
+/** One entry, drawn again only when its own marks change (UIC-OUTLINE-2.3). */
+const OutlineItem = memo(function OutlineItem({ entry }: { entry: OutlineEntry }) {
   const strings = useStrings();
+  const context = requireDefined(useContext(OutlineContext));
   const { heading, children } = entry;
+  const marks = useSyncExternalStore(
+    context.marks.subscribe,
+    () => readMarks(context.marks.get(), heading.id),
+    () => readMarks(context.marks.get(), heading.id),
+  );
   const hasChildren = children.length > 0;
-  const isExpanded = hasChildren && context.isExpanded(entry);
-  const isCurrent = heading.id === context.currentKey;
+  const isExpanded = hasChildren && (marks & EXPANDED) !== 0;
+  const isCurrent = (marks & CURRENT) !== 0;
   const listId = `${context.baseId}-${entry.path.join('-')}`;
   return (
     <li
       {...hooks.slot('item', {
         level: heading.level,
         current: isCurrent,
-        currentWithin: context.currentAncestors.has(heading.id),
+        currentWithin: (marks & CURRENT_WITHIN) !== 0,
         expanded: isExpanded,
       })}
     >
@@ -161,7 +200,7 @@ function OutlineItem({ entry, context }: { entry: OutlineEntry; context: Outline
           href={`#${heading.id}`}
           aria-current={isCurrent ? 'location' : undefined}
           aria-expanded={hasChildren ? isExpanded : undefined}
-          tabIndex={heading.id === context.tabStop ? 0 : -1}
+          tabIndex={(marks & TAB_STOP) === 0 ? -1 : 0}
           onClick={(event) => context.onFollow(event, heading.id)}
         >
           {context.isNumbered ? (
@@ -174,38 +213,24 @@ function OutlineItem({ entry, context }: { entry: OutlineEntry; context: Outline
           <span {...hooks.slot('label')}>{heading.label}</span>
         </a>
       </div>
-      {hasChildren ? (
-        <OutlineList entries={children} context={context} id={listId} hidden={!isExpanded} />
-      ) : null}
+      {hasChildren ? <OutlineList entries={children} id={listId} hidden={!isExpanded} /> : null}
     </li>
   );
-}
+});
 
 /**
- * The current heading: controlled by `currentKey`, or held by the outline from
- * `defaultCurrentKey`. The heading the viewport's scroll position reaches and an entry the reader
- * follows make a heading current, reported through `onCurrentKeyChange`; a controlled outline
- * shows them once the host passes them back.
+ * Keeps focus in the outline when an entry holding it is hidden or removed. It reads the entries'
+ * marks, so it checks after the commit that redraws the entries for them, not only after the
+ * outline's own.
  */
-function useCurrentHeading(entries: readonly OutlineEntry[], props: OutlineProps) {
-  const { viewportRef, trackingOffset, onCurrentKeyChange } = props;
-  const ids = useMemo(() => entries.map((entry) => entry.heading.id), [entries]);
-  const tracked = useScrollSpy(viewportRef ?? noViewport, { ids, offset: trackingOffset });
-  const [current, setCurrent] = useControllableState<string | null>(
-    props.currentKey,
-    props.defaultCurrentKey ?? null,
-    (next) => {
-      if (next !== null) onCurrentKeyChange?.(next);
-    },
-  );
-  const latestSet = useLatest(setCurrent);
-  // Only a change of the tracked heading moves the current one, so a followed entry stays current
-  // until the reader scrolls on.
-  useEffect(() => {
-    if (tracked !== undefined) latestSet.current(tracked);
-  }, [tracked, latestSet]);
-  const ancestors = entries.find((entry) => entry.heading.id === current)?.ancestors ?? [];
-  return { current, setCurrent, currentAncestors: new Set(ancestors) };
+function OutlineFocusKeeper(props: {
+  rootRef: RefObject<HTMLElement | null>;
+  entries: readonly OutlineEntry[];
+  marks: ValueStore<OutlineMarks>;
+}) {
+  useStoreValue(props.marks);
+  useOutlineFocusRecovery(props.rootRef, props.entries);
+  return null;
 }
 
 /**
@@ -224,30 +249,41 @@ export function Outline(props: OutlineProps) {
   const entries = useMemo(() => flattenOutline(roots), [roots]);
   const parents = useMemo(() => entries.filter((entry) => entry.children.length > 0), [entries]);
   const { isExpanded, setExpanded } = useOutlineExpansion(parents, props);
-  const { current, setCurrent, currentAncestors } = useCurrentHeading(entries, props);
+  const { current, follow, currentAncestors } = useCurrentHeading(entries, props);
   const rootRef = useRef<HTMLElement>(null);
   const mergedRef = useMergedRefs(rootRef, ref);
-  useOutlineFocusRecovery(rootRef, entries);
   const keys = useOutlineKeys({ rootRef, entries, current, isExpanded, setExpanded });
-  const context: OutlineContext = {
-    baseId,
-    currentKey: current,
+  const view: OutlineMarks = {
+    current,
     currentAncestors,
-    hasToggles: parents.length > 0,
     tabStop: keys.tabStop,
-    isNumbered,
-    numberOptions,
-    isExpanded,
-    setExpanded,
-    onFollow: (event, headingId) => {
-      if (!isPlainClick(event)) return;
-      event.preventDefault();
-      onNavigate?.(headingId);
-      setCurrent(headingId);
-      const viewport = props.viewportRef?.current ?? null;
-      revealHeading(viewport ?? event.currentTarget, headingId, viewport);
-    },
+    expanded: new Set(parents.filter(isExpanded).map((entry) => entry.heading.id)),
   };
+  const [marks] = useState(() => createValueStore(view));
+  useLayoutEffect(() => {
+    marks.set(view);
+  });
+  const latest = useLatest({ setExpanded, follow, onNavigate, viewportRef: props.viewportRef });
+  const hasToggles = parents.length > 0;
+  const context = useMemo<OutlineContextValue>(
+    () => ({
+      baseId,
+      hasToggles,
+      isNumbered,
+      numberOptions,
+      marks,
+      setExpanded: (entry, next) => latest.current.setExpanded(entry, next),
+      onFollow: (event, headingId) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        latest.current.onNavigate?.(headingId);
+        latest.current.follow(headingId);
+        const viewport = latest.current.viewportRef?.current ?? null;
+        revealHeading(viewport ?? event.currentTarget, headingId, viewport);
+      },
+    }),
+    [baseId, hasToggles, isNumbered, numberOptions, marks, latest],
+  );
   const hasNotice = roots.length === 0 && (isLoading || !isEmptyNode(emptyState));
   return (
     <nav
@@ -270,7 +306,12 @@ export function Outline(props: OutlineProps) {
           className={hooks.slotClass('empty')}
         />
       ) : null}
-      {roots.length > 0 ? <OutlineList entries={roots} context={context} /> : null}
+      {roots.length > 0 ? (
+        <OutlineContext value={context}>
+          <OutlineList entries={roots} />
+        </OutlineContext>
+      ) : null}
+      <OutlineFocusKeeper rootRef={rootRef} entries={entries} marks={marks} />
     </nav>
   );
 }

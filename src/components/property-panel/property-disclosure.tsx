@@ -14,7 +14,7 @@ import { booleanCodec } from '../../utils/json-codec.js';
  * section shows its own start, so the first render (a server render included) already draws the
  * open sections.
  */
-export interface SectionStart {
+interface SectionStart {
   /** Records a section's start, once per key. */
   register: (key: Key, isExpanded: boolean) => void;
   /** The sections whose start the panel has recorded. */

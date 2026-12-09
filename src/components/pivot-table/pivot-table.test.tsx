@@ -458,7 +458,12 @@ describe('PivotTable', { timeout: 20_000 }, () => {
 
   it('UIC-PIVOT-TABLE-2.6 keeps a sort whose column has not been drawn yet, while records load', () => {
     const onSortChange = vi.fn();
-    const sort: PivotSort = { by: 'value', value: 'boxes', column: [2024], direction: 'descending' };
+    const sort: PivotSort = {
+      by: 'value',
+      value: 'boxes',
+      column: [2024],
+      direction: 'descending',
+    };
     const loading = (records: typeof sales, isLoading: boolean) => (
       <PivotTable
         aria-label="Sales"

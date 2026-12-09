@@ -350,5 +350,5 @@ export {
   THUMB_ARROW_STEP,
 } from './scroll-region-defaults.js';
 export { useOverlayMetrics } from './use-overlay-metrics.js';
-export { useScrollSpy } from './use-scroll-spy.js';
+export { resolveScrollSpy, useScrollSpy } from './use-scroll-spy.js';
 export { useSharedViewportObserver } from './use-shared-viewport-observer.js';

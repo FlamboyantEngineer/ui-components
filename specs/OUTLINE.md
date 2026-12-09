@@ -36,17 +36,24 @@ Verification: `src/components/outline/outline.test.tsx`, `src/utils/scroll-geome
 
 ### UIC-OUTLINE-2.1 - Marking the current heading
 
-The current heading's link shall carry `aria-current="location"` and its item `data-current`; the items of the entries it nests under publish `data-current-within`, so a collapsed section still shows that it holds the reader's place. The current heading is `currentKey` (controlled; `null` marks none) or held by the outline from `defaultCurrentKey` (none by default). Scroll tracking ([UIC-OUTLINE-2.2](#uic-outline-22---scroll-tracking)) and a followed entry ([UIC-OUTLINE-3.1](#uic-outline-31---following-an-entry)) make a heading current and report its id through `onCurrentKeyChange`; a controlled outline shows it once the host passes it back.
+The current heading's link shall carry `aria-current="location"` and its item `data-current`; the items of the entries it nests under publish `data-current-within`, so a collapsed section still shows that it holds the reader's place. The current heading is `currentKey` (controlled; `null` marks none) or held by the outline from `defaultCurrentKey` (none by default). Scroll tracking ([UIC-OUTLINE-2.2](#uic-outline-22---scroll-tracking)) and a followed entry ([UIC-OUTLINE-3.1](#uic-outline-31---following-an-entry)) make a heading current and report its id through `onCurrentKeyChange(id, { reason })`, `reason` being `scroll` for tracking and `follow` for a followed entry; a controlled outline shows it once the host passes it back. The heading tracking finds as the outline mounts is a baseline, not a change: it is reported to nobody, and shown only when neither `currentKey` nor `defaultCurrentKey` gave a start, so `defaultCurrentKey` holds until the tracked heading changes or the reader follows an entry.
 
 Implementation: `src/components/outline/outline.tsx`
 Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
 
 ### UIC-OUTLINE-2.2 - Scroll tracking
 
-`viewportRef`, the scrolling element that holds the headings, shall make the current heading the one `useScrollSpy` reports over every heading's id: the last whose top has reached `trackingOffset` pixels (0 by default) below the viewport's top, the first before any has, and the last at the end. It updates as the viewport scrolls or resizes, as content inside it changes and as fonts load, and follows the ref to a viewport that mounts after the outline or replaces the previous one. Tracking runs whether or not `currentKey` is given; only a change of the tracked heading moves the current one, so a followed entry stays current until the reader scrolls on. Headings are looked up in the viewport's tree: its shadow root when it sits in one, else its document, so an outline embedded in a web component follows its own headings and never a heading with the same id outside that root.
+`viewportRef`, the scrolling element that holds the headings, shall make the current heading the one `useScrollSpy` reports over every heading's id: the last whose top has reached `trackingOffset` pixels (0 by default) below the viewport's top, the first before any has, and the last at the end. It updates as the viewport scrolls or resizes, as content inside it changes and as fonts load, and follows the ref to a viewport that mounts after the outline or replaces the previous one. Tracking runs whether or not `currentKey` is given; only a change of the tracked heading moves the current one. A followed entry stays current until the reader scrolls on: tracked changes are held back from the moment an entry is followed (the outline's own reveal scroll, which near the document's end may leave an earlier heading at the top) until the reader's next scroll gesture in the viewport, a wheel turn, a touch, a press or a key. Headings are looked up in the viewport's tree: its shadow root when it sits in one, else its document, so an outline embedded in a web component follows its own headings and never a heading with the same id outside that root.
 
 Implementation: `src/components/outline/outline.tsx`, `src/components/scroll-region/use-scroll-spy.ts`
 Verification: `src/components/outline/outline.test.tsx`, `e2e/outline.spec.ts`
+
+### UIC-OUTLINE-2.3 - Entries redraw on their own marks
+
+Each entry shall render again only when one of its own marks changes: whether it is current, holds the current heading, is expanded, or is the tab stop. A new current heading renders the entries it leaves and reaches and the parents whose `data-current-within` changes; collapsing an entry renders that entry; a parent render with the same headings renders none. Measured in the unit test environment at 200 headings, a new current heading went from every entry to two. Focus kept in the outline (UIC-OUTLINE-4.1) is checked after the commit that redraws the entries, too.
+
+Implementation: `src/components/outline/outline.tsx`
+Verification: `src/components/outline/outline-renders.test.tsx`
 
 ## UIC-OUTLINE-3 - Navigation
 

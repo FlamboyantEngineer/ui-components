@@ -418,7 +418,10 @@ describe('Accordion', () => {
       <FruitGroup defaultExpandedKeys={['plums', 'apples']} onExpandedChange={onExpandedChange} />,
     );
     expect(screen.getByRole('button', { name: 'Plums' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: 'Apples' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Apples' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     expect(onExpandedChange).not.toHaveBeenCalled();
   });
 

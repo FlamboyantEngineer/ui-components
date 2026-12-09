@@ -237,7 +237,12 @@ describe('Table cell editing', { timeout: 15_000 }, () => {
       },
     ];
     render(
-      <Table aria-label="Fruit" rows={fruit} columns={popupColumns} onCellsChange={onCellsChange} />,
+      <Table
+        aria-label="Fruit"
+        rows={fruit}
+        columns={popupColumns}
+        onCellsChange={onCellsChange}
+      />,
     );
     cell('Red').focus();
     await user.keyboard('{F2}');

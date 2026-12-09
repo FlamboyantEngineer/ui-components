@@ -246,7 +246,7 @@ describe('Outline', () => {
     );
     expect(currentName()).toBe('Scope');
     await user.click(screen.getByRole('link', { name: 'Design' }));
-    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('design');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('design', { reason: 'follow' });
     expect(currentName()).toBe('Design');
   });
 
@@ -315,11 +315,11 @@ describe('Outline', () => {
     }
     scroll(viewport);
     expect(currentName()).toBe('Introduction');
-    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro', { reason: 'scroll' });
     scrollTop = 620;
     scroll(viewport);
     expect(currentName()).toBe('Terms');
-    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms', { reason: 'scroll' });
     scrollTop = 560;
     scroll(viewport);
     expect(currentName()).toBe('Scope');
@@ -330,7 +330,7 @@ describe('Outline', () => {
     // A controlled outline still tracks and reports, and shows what the host passes.
     scrollTop = 20;
     scroll(viewport);
-    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro', { reason: 'scroll' });
     expect(currentName()).toBe('Design');
   });
 
@@ -642,5 +642,100 @@ describe('Outline', () => {
     expect(nav).toHaveAttribute('data-panel', 'left');
     expect(nav).toHaveAccessibleDescription('Follow an entry to jump to it.');
     expectHooksMatchSpec(container, 'OUTLINE', { callerAttributes: ['data-panel'] });
+  });
+});
+
+/** A viewport already laid out when the outline mounts, scrolled by `scrollTo`. */
+function laidOutViewport() {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+  const tops = new Map([
+    ['intro', 0],
+    ['scope', 300],
+    ['terms', 600],
+    ['design', 900],
+  ]);
+  let scrollTop = 0;
+  const viewport = document.createElement('div');
+  Object.defineProperties(viewport, {
+    scrollTop: { configurable: true, get: () => scrollTop },
+    scrollHeight: { configurable: true, get: () => 2000 },
+    clientHeight: { configurable: true, get: () => 200 },
+  });
+  viewport.getBoundingClientRect = () => boxRect({ top: 0 });
+  for (const [id, top] of tops) {
+    const heading = document.createElement('h2');
+    heading.id = id;
+    heading.getBoundingClientRect = () => boxRect({ top: top - scrollTop });
+    viewport.append(heading);
+  }
+  document.body.append(viewport);
+  return {
+    ref: { current: viewport },
+    viewport,
+    scrollTo(top: number) {
+      scrollTop = top;
+
+      fireEvent.scroll(viewport);
+      act(() => frames.splice(0).forEach((callback) => callback(0)));
+    },
+    remove: () => viewport.remove(),
+  };
+}
+
+const tracked = headings.filter(
+  (heading) => heading.id !== 'abbreviations' && heading.id !== 'layout',
+);
+
+describe('Outline tracking start', () => {
+  it('UIC-OUTLINE-2.1 UIC-OUTLINE-2.2 keeps defaultCurrentKey at mount and reports only later tracking', () => {
+    const page = laidOutViewport();
+    const onCurrentKeyChange = vi.fn();
+    render(
+      <Outline
+        headings={tracked}
+        viewportRef={page.ref}
+        defaultCurrentKey="scope"
+        onCurrentKeyChange={onCurrentKeyChange}
+      />,
+    );
+    expect(currentName()).toBe('Scope');
+    expect(onCurrentKeyChange).not.toHaveBeenCalled();
+    page.scrollTo(620);
+    expect(currentName()).toBe('Terms');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms', { reason: 'scroll' });
+    page.remove();
+  });
+
+  it('UIC-OUTLINE-2.2 shows the tracked heading at mount without a starting key, reporting nothing', () => {
+    const page = laidOutViewport();
+    const onCurrentKeyChange = vi.fn();
+    render(
+      <Outline headings={tracked} viewportRef={page.ref} onCurrentKeyChange={onCurrentKeyChange} />,
+    );
+    expect(currentName()).toBe('Introduction');
+    expect(onCurrentKeyChange).not.toHaveBeenCalled();
+    page.remove();
+  });
+
+  it('UIC-OUTLINE-3.1 keeps a followed entry current through its own reveal scroll', async () => {
+    const user = userEvent.setup();
+    const page = laidOutViewport();
+    const onCurrentKeyChange = vi.fn();
+    render(
+      <Outline headings={tracked} viewportRef={page.ref} onCurrentKeyChange={onCurrentKeyChange} />,
+    );
+    await user.click(screen.getByRole('link', { name: 'Design' }));
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('design', { reason: 'follow' });
+    // The last section is short: the reveal stops with Terms at the top.
+    page.scrollTo(700);
+    expect(currentName()).toBe('Design');
+    // The reader's own scroll moves the mark again.
+
+    fireEvent.wheel(page.viewport);
+    page.scrollTo(320);
+    expect(currentName()).toBe('Scope');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('scope', { reason: 'scroll' });
+    page.remove();
   });
 });

@@ -71,11 +71,7 @@ function useKeyboardNavigationLock() {
  */
 function useEditorFocus(attach: (ownsFocus: () => boolean) => () => void) {
   const focused = useRef<Element | null>(null);
-  useLayoutEffect(
-    () =>
-      attach(() => isFocused(focused.current)),
-    [attach],
-  );
+  useLayoutEffect(() => attach(() => isFocused(focused.current)), [attach]);
   return {
     onFocus: (event: FocusEvent<HTMLElement>) => {
       focused.current = event.target;
