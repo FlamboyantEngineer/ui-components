@@ -169,7 +169,7 @@ Verification: `src/components/markdown/markdown.test.tsx`
 
 ### UIC-MARKDOWN-2.11 - Streaming: incomplete syntax
 
-While `isStreaming`, the root shall publish `data-streaming`, and a text `source` is prepared before it is parsed so that its end renders as it will once complete, never flashing raw markers where that can be avoided. The parser itself is unchanged, and the preparation is pure text in, text out:
+While `isStreaming`, the root shall publish `data-streaming`, and a text `source` is prepared before it is parsed so that its end renders as it will once complete, never flashing raw markers where that can be avoided. The parser itself is unchanged, and the preparation is pure text in, text out: A fence line reads in time linear in its length, whatever follows its run of backticks or tildes (a line separator included).
 
 - An unclosed fence already shows as code to the end of its container; inside it, a last line that may yet close the fence (fewer fence characters than the opening) waits.
 - Outside a fence, a last line that cannot be read yet waits: an opening fence whose language may be partial, one or two backticks or tildes, a line of only block markers (a list marker, `#`, `>`, `-`, `=`, `*`, `_`, `+`) or an ordered marker, and a table row. A table row without a divider row under it yet waits too.

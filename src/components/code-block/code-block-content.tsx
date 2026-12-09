@@ -5,7 +5,10 @@
 
 import { memo, type ReactNode, useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
+import { requireDefined } from '../../utils/require-defined.js';
+import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import type { CodeToken, CodeTokenizer } from '../code-editor/code-editor.js';
+import { readsLocally } from '../code-editor/code-languages.js';
 import { createCodeLineCache } from '../code-editor/code-line-cache.js';
 import type { CodeLine as CodeLineRecord } from '../code-editor/code-lines.js';
 import { TextMatch } from '../text-match/text-match.js';
@@ -26,7 +29,9 @@ export interface TerminalLine {
 
 /** Whether a command's line ends in a line continuation: an odd run of backslashes at its end. */
 function endsInContinuation(text: string): boolean {
-  const run = /\\+$/.exec(text)?.[0].length ?? 0;
+  // Counted back from the end, so a long run of backslashes elsewhere costs nothing.
+  let run = 0;
+  while (text[text.length - 1 - run] === '\\') run += 1;
   return run % 2 === 1;
 }
 
@@ -43,6 +48,8 @@ export const codeBlockHooks = createHooks(
     'line',
     'line-number',
     'prompt',
+    'chunk',
+    'window',
     'footer',
   ],
   {
@@ -177,19 +184,87 @@ const CodeLine = memo(function CodeLine({ line, number, lineBreak }: CodeLinePro
   );
 });
 
+/** How many lines a code text holds: one more than its line breaks. */
+function countLines(code: string): number {
+  let count = 1;
+  for (let at = code.indexOf('\n'); at !== -1; at = code.indexOf('\n', at + 1)) count += 1;
+  return count;
+}
+
+/** The last line the drawn chunks reach, so the tokens are read only as far as they draw. */
+function lastDrawnLine(window: ChunkWindow): number {
+  let last = 0;
+  for (let chunk = 0; chunk < window.count; chunk += 1) {
+    if (window.isDrawn(chunk)) last = window.rows(chunk).end;
+  }
+  return last;
+}
+
+/**
+ * Lines a chunk at a time: a chunk near the view draws its lines, each other chunk stands in as
+ * one `ui-code-block__window` span holding its lines' text, so the text, a selection and Copy
+ * stay whole while a long block mounts a few chunks (UIC-CODE-BLOCK-1.8).
+ */
+function ChunkedLines({
+  window,
+  textOf,
+  renderLine,
+}: {
+  window: ChunkWindow;
+  textOf: (index: number) => string;
+  renderLine: (index: number) => ReactNode;
+}) {
+  if (window.count === 1) {
+    const { end } = window.rows(0);
+    return Array.from({ length: end }, (_, index) => renderLine(index));
+  }
+  return Array.from({ length: window.count }, (_, chunk) => {
+    const { start, end } = window.rows(chunk);
+    const indices = Array.from({ length: end - start }, (_, offset) => start + offset);
+    if (window.isDrawn(chunk)) {
+      return (
+        <span key={chunk} ref={window.watchChunk(chunk)} {...hooks.slot('chunk')}>
+          {indices.map(renderLine)}
+        </span>
+      );
+    }
+    return (
+      <span key={chunk} ref={window.watchChunk(chunk)} {...hooks.slot('window')}>
+        {indices.map(textOf).join('')}
+      </span>
+    );
+  });
+}
+
 export function CodeTokens({ code, tokenize, numbered }: CodeTokensProps) {
+  const window = useChunkWindow({ rows: countLines(code) });
   // The editor's line cache tokenizes again only from the line above a change, and keeps the
-  // records of the lines it did not change.
+  // records of the lines it did not change. A custom syntax rule can read far past its token, so
+  // its tokens are checked against a whole reading on each change, as the editor does on a pause.
   const [cache] = useState(createCodeLineCache);
-  const lines = useMemo(() => cache.update(code, tokenize), [cache, code, tokenize]);
-  return lines.map((line, index) => (
-    <CodeLine
-      key={line.key}
-      line={line}
-      number={numbered === null ? undefined : readLineNumber(index, numbered)}
-      lineBreak={index < lines.length - 1 ? '\n' : ''}
+  const upTo = lastDrawnLine(window);
+  const lines = useMemo(() => {
+    const drawn = cache.update(code, tokenize, upTo);
+    return readsLocally(tokenize) || !cache.verify() ? drawn : cache.update(code, tokenize, upTo);
+  }, [cache, code, tokenize, upTo]);
+  const lineBreak = (index: number) => (index < lines.length - 1 ? '\n' : '');
+  return (
+    <ChunkedLines
+      window={window}
+      textOf={(index) => `${lines[index]?.text ?? ''}${lineBreak(index)}`}
+      renderLine={(index) => {
+        const line = requireDefined(lines[index]);
+        return (
+          <CodeLine
+            key={line.key}
+            line={line}
+            number={numbered === null ? undefined : readLineNumber(index, numbered)}
+            lineBreak={lineBreak(index)}
+          />
+        );
+      }}
     />
-  ));
+  );
 }
 
 interface TerminalLinesProps {
@@ -201,19 +276,34 @@ interface TerminalLinesProps {
 
 /** Terminal lines; the prompt is decoration, hidden from assistive technology and from Copy. */
 export function TerminalLines({ lines, prompt, numbered }: TerminalLinesProps) {
-  return lines.map((line, index) => (
-    <Line
-      key={index}
-      number={readLineNumber(index, numbered)}
-      kind={line.kind}
-      lineBreak={index < lines.length - 1 ? (line.lineBreak ?? '\n') : ''}
-    >
-      {line.kind === 'command' && !line.isContinuation ? (
-        <span {...hooks.slot('prompt')} aria-hidden="true">
-          {`${prompt} `}
-        </span>
-      ) : null}
-      <TextMatch>{line.text}</TextMatch>
-    </Line>
-  ));
+  const window = useChunkWindow({ rows: lines.length });
+  const lineBreak = (index: number, line: TerminalLine) =>
+    index < lines.length - 1 ? (line.lineBreak ?? '\n') : '';
+  return (
+    <ChunkedLines
+      window={window}
+      textOf={(index) => {
+        const line = requireDefined(lines[index]);
+        return `${line.text}${lineBreak(index, line)}`;
+      }}
+      renderLine={(index) => {
+        const line = requireDefined(lines[index]);
+        return (
+          <Line
+            key={index}
+            number={readLineNumber(index, numbered)}
+            kind={line.kind}
+            lineBreak={lineBreak(index, line)}
+          >
+            {line.kind === 'command' && !line.isContinuation ? (
+              <span {...hooks.slot('prompt')} aria-hidden="true">
+                {`${prompt} `}
+              </span>
+            ) : null}
+            <TextMatch>{line.text}</TextMatch>
+          </Line>
+        );
+      }}
+    />
+  );
 }

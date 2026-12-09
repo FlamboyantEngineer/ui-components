@@ -24,7 +24,9 @@ export interface Fence {
 // Block lines hold each tab as a tab character followed by a NUL for every further column it
 // covers, so one character is one column at any container depth (see toBlockLine). Whitespace
 // patterns therefore read `[ \t\0]`.
-const fenceOpen = /^([ \t\0]{0,3})(`{3,}|~{3,})(.*)$/;
+// The info string reads `[^\n]` rather than `.`: a line separator in it would end `.` short of the
+// line's end and make the fence run backtrack over every length (seconds on one long line).
+const fenceOpen = /^([ \t\0]{0,3})(`{3,}|~{3,})([^\n]*)$/;
 const fenceClose = /^[ \t\0]{0,3}(`{3,}|~{3,})[ \t\0]*$/;
 const atxHeading = /^[ \t\0]{0,3}(#{1,6})(?=[ \t]|$)(.*)$/;
 const thematicBreak = /^[ \t\0]{0,3}([-*_])(?:[ \t\0]*\1){2,}[ \t\0]*$/;

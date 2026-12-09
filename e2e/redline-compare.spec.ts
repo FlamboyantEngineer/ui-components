@@ -183,3 +183,24 @@ test.describe('Redline Compare lab', () => {
     ).toBeFocused();
   });
 });
+
+test('UIC-REDLINE-COMPARE-2.5 draws a long comparison a chunk at a time and draws a change before focusing it', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('redline-compare');
+  const demo = page.locator('[data-lab-demo="long"]');
+  await expect(demo.locator('.ui-redline-compare__window').first()).toBeAttached();
+  expect(await demo.locator('.ui-redline-compare__row').count()).toBeLessThanOrEqual(150);
+  for (let step = 0; step < 15; step += 1) {
+    await demo.getByRole('button', { name: 'Next change' }).click();
+  }
+  await expect(page.locator(':focus')).toContainText('Paragraph 1500 of');
+  await expect(page.locator(':focus')).toBeInViewport();
+  await demo.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(
+    demo.locator('.ui-redline-compare__row', { hasText: 'Paragraph 2000 of' }),
+  ).toBeVisible();
+});

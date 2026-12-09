@@ -38,6 +38,16 @@ function shuffleWords(seed: number): string {
 const rewrittenDocument = () =>
   Array.from({ length: 400 }, (_, index) => shuffleWords(index + 1)).join('\n');
 
+/** A 2,000-paragraph document with ids and its revision, one paragraph in a hundred reworded. */
+const longDocument: DocumentBlock[] = Array.from({ length: 2000 }, (_, index) => ({
+  id: `p${index + 1}`,
+  type: 'paragraph',
+  text: `Paragraph ${index + 1} of the long document.`,
+}));
+const longRevision = longDocument.map((block, index) =>
+  index % 100 === 99 ? { ...block, text: `Paragraph ${index + 1}, reworded in review.` } : block,
+);
+
 const toParagraphs = (text: string): DocumentBlock[] =>
   text.split('\n').map((line) => ({ type: 'paragraph', text: line }));
 
@@ -255,6 +265,18 @@ mountLab(
           />
         )}
       </LargeInputDemo>
+    </LabSection>
+    <LabSection
+      title="Long document"
+      description="Two thousand paragraphs, twenty reworded: only the rows near the view draw, fifty at a time, and the rest stand in as plain text. Step to a far change and its rows draw before it takes focus."
+    >
+      <div data-lab-demo="long" style={{ maxHeight: 360, overflow: 'auto' }}>
+        <RedlineCompare
+          aria-label="Long document"
+          oldBlocks={longDocument}
+          newBlocks={longRevision}
+        />
+      </div>
     </LabSection>
     <LabSection
       title="Rebuilt documents"

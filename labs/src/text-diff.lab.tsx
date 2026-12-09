@@ -218,6 +218,11 @@ function LineDrafts() {
 }
 
 const cities = ['Lisbon', 'Porto', 'Coimbra', 'Braga', 'Faro', 'Évora', 'Aveiro', 'Viseu'];
+const longText = Array.from({ length: 3000 }, (_, index) => `record ${index + 1}: ${index * 3}`);
+const longEdited = longText.map((line, index) =>
+  index % 300 === 299 ? `${line} (checked)` : line,
+);
+
 const shortList = Array.from({ length: 24 }, (_, index) => `${cities[index % 8]} ${index + 1}`);
 const longList = Array.from({ length: 60 }, (_, index) => `Stop ${index + 1}`);
 
@@ -317,6 +322,18 @@ mountLab(
             layout={layout}
           />
         )}
+      />
+    </LabSection>
+    <LabSection
+      title="Long diff"
+      description="Three thousand lines, ten edited, with every line shown: only the rows near the view draw, fifty at a time, and the rest stand in as plain text. Step to a far change and its rows draw before it takes focus."
+    >
+      <TextDiff
+        aria-label="Long diff"
+        data-lab-demo="long"
+        oldText={longText.join('\n')}
+        newText={longEdited.join('\n')}
+        context={3000}
       />
     </LabSection>
     <LabSection

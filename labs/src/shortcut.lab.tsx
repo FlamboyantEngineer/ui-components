@@ -32,6 +32,7 @@ const chords = [
   'Ctrl + Shift + ↑',
   'Ctrl+Alt+Enter',
   'Escape',
+  'option-esc',
 ] as const;
 const legend = [
   { keys: ['↑', '↓'], action: 'move' },
