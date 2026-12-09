@@ -4,7 +4,9 @@ import { memo, useId } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useLocale } from '../../primitives/index.js';
+import { isShallowEqual } from '../../utils/is-shallow-equal.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { isSameArray } from '../../utils/use-stable-array.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
 import {
   type ItemDays,
@@ -99,7 +101,24 @@ const TimelineRowLabel = memo(function TimelineRowLabel({
       />
     </div>
   );
-});
+}, isSameRowLabel);
+
+/**
+ * Whether a row label shows the same: its own items are the same objects, and their predecessors
+ * are, so a change to another row's items or dependencies leaves it alone; a column list rebuilt
+ * with the same columns is the same.
+ */
+function isSameRowLabel(previous: RowLabelProps, next: RowLabelProps): boolean {
+  const { items, predecessors, rowColumns, ...rest } = next;
+  const { items: previousItems, predecessors: previousPredecessors, ...previousRest } = previous;
+  const { rowColumns: previousColumns, ...previousOthers } = previousRest;
+  return (
+    isShallowEqual(rest, previousOthers) &&
+    isSameArray(rowColumns, previousColumns) &&
+    isSameArray(items, previousItems) &&
+    items.every((item) => predecessors.get(item.id) === previousPredecessors.get(item.id))
+  );
+}
 
 const noItems: readonly TimelineItem[] = [];
 

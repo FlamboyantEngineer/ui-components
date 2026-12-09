@@ -73,9 +73,76 @@ interface DraftOptions extends TimelineLayoutOptions {
 
 type ReadLookup = (id: Key) => { item: TimelineItem; read: ReadItem | null } | undefined;
 
+/**
+ * What earlier layouts made, by item object: an item the host passes again keeps its read days and
+ * its placed object while its place is the same, so its button need not render again
+ * (UIC-TIMELINE-8.4). Predecessors are kept by item id while they say the same.
+ */
+export interface TimelineLayoutCache {
+  entries: WeakMap<TimelineItem, ReadTimelineEntry>;
+  placed: WeakMap<TimelineItem, PlacedItem>;
+  predecessors: Map<Key, ItemPredecessors>;
+  /** The last layout's predecessors, kept while every entry stays the same. */
+  predecessorMap: ReadonlyMap<Key, ItemPredecessors> | null;
+}
+
+export function createTimelineLayoutCache(): TimelineLayoutCache {
+  return {
+    entries: new WeakMap(),
+    placed: new WeakMap(),
+    predecessors: new Map(),
+    predecessorMap: null,
+  };
+}
+
 /** Each item with its own days, read once for every layout of the same items. */
-export function readTimelineEntries(items: readonly TimelineItem[]): Map<Key, ReadTimelineEntry> {
-  return new Map(items.map((item) => [item.id, { item, source: readTimelineItem(item) }]));
+export function readTimelineEntries(
+  items: readonly TimelineItem[],
+  cache?: TimelineLayoutCache,
+): Map<Key, ReadTimelineEntry> {
+  return new Map(
+    items.map((item) => {
+      const known = cache?.entries.get(item);
+      const entry = known ?? { item, source: readTimelineItem(item) };
+      if (!known) cache?.entries.set(item, entry);
+      return [item.id, entry];
+    }),
+  );
+}
+
+/** The placed object an earlier layout made for the same item at the same place, else this one. */
+function keepPlaced(entry: PlacedItem, cache: TimelineLayoutCache | undefined): PlacedItem {
+  const known = cache?.placed.get(entry.item);
+  const isSame =
+    known !== undefined &&
+    known.source === entry.source &&
+    known.rowIndex === entry.rowIndex &&
+    known.left === entry.left &&
+    known.right === entry.right;
+  if (isSame) return known;
+  cache?.placed.set(entry.item, entry);
+  return entry;
+}
+
+/** The predecessors, each keeping the object an earlier layout made while it says the same. */
+function keepPredecessors(
+  predecessors: Map<Key, ItemPredecessors>,
+  cache: TimelineLayoutCache | undefined,
+): ReadonlyMap<Key, ItemPredecessors> {
+  if (!cache) return predecessors;
+  for (const [id, entry] of predecessors) {
+    const known = cache.predecessors.get(id);
+    if (known && isSamePredecessors(known, entry)) predecessors.set(id, known);
+    else cache.predecessors.set(id, entry);
+  }
+  const last = cache.predecessorMap;
+  const isSame =
+    last !== null &&
+    last.size === predecessors.size &&
+    [...predecessors].every(([id, entry]) => last.get(id) === entry);
+  if (isSame) return last;
+  cache.predecessorMap = predecessors;
+  return predecessors;
 }
 
 function collectPredecessors(
@@ -121,7 +188,10 @@ function connect(
  * between visible items, and each item's predecessors. Items whose row is hidden or whose first
  * day is not a date are left out; their dependencies still count toward descriptions.
  */
-export function resolveTimelineLayout(options: TimelineLayoutOptions): TimelineLayout {
+export function resolveTimelineLayout(
+  options: TimelineLayoutOptions,
+  cache?: TimelineLayoutCache,
+): TimelineLayout {
   const { axis, rows, entries, dependencies, rowHeight } = options;
   const rowIndex = new Map(rows.map((entry, index) => [entry.row.id, index]));
   const placed = new Map<Key, PlacedItem>();
@@ -129,7 +199,8 @@ export function resolveTimelineLayout(options: TimelineLayoutOptions): TimelineL
   for (const { item, source } of entries.values()) {
     const index = rowIndex.get(item.rowId);
     if (!source || index === undefined || !isInTimelineRange(axis, source)) continue;
-    const entry = { item, read: source, source, rowIndex: index, ...resolveItemSpan(axis, source) };
+    const span = resolveItemSpan(axis, source);
+    const entry = keepPlaced({ item, read: source, source, rowIndex: index, ...span }, cache);
     placed.set(item.id, entry);
     requireDefined(rowItems.get(item.rowId)).push(entry);
   }
@@ -143,7 +214,8 @@ export function resolveTimelineLayout(options: TimelineLayoutOptions): TimelineL
     const entry = entries.get(id);
     return entry && { item: entry.item, read: entry.source };
   };
-  return { placed, rowItems, connectors, predecessors: collectPredecessors(read, dependencies) };
+  const predecessors = keepPredecessors(collectPredecessors(read, dependencies), cache);
+  return { placed, rowItems, connectors, predecessors };
 }
 
 function isSamePredecessors(a: ItemPredecessors | undefined, b: ItemPredecessors | undefined) {
