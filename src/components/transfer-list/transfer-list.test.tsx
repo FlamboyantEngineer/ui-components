@@ -475,4 +475,15 @@ describe('TransferList', () => {
     expect(typed.drawn['ListViewItem']).toBeUndefined();
     expect(filter).toHaveValue('x');
   });
+
+  it('UIC-TRANSFER-LIST-1.5 leaves the chosen side alone while the available side filters, with reordering on', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 50 }, (_, index) => ({ id: index, label: `Item ${index}` }));
+    render(<TransferList aria-label="Many" items={many} defaultValue={[1, 2]} allowsReordering />);
+    const filter = screen.getByRole('searchbox', { name: 'Filter available' });
+    await user.click(filter);
+    const typed = await countCommits(() => user.keyboard('x'));
+    expect(typed.drawn['TransferPane']).toBe(1);
+    expect(filter).toHaveValue('x');
+  });
 });

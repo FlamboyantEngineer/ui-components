@@ -3,8 +3,6 @@
 import { useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import {
-  ArrowDownGlyph,
-  ArrowUpGlyph,
   ChevronDoubleLeftGlyph,
   ChevronDoubleRightGlyph,
   ChevronLeftGlyph,
@@ -17,7 +15,12 @@ import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
 import type { TransferDrop } from './transfer-moves.js';
-import { type TransferListItem, type TransferListSide, TransferPane } from './transfer-pane.js';
+import {
+  type TransferListItem,
+  type TransferListSide,
+  TransferPane,
+  type TransferStepDirection,
+} from './transfer-pane.js';
 import { type TransferSide, useTransferList } from './use-transfer-list.js';
 
 export type { TransferListItem, TransferListSide } from './transfer-pane.js';
@@ -88,33 +91,6 @@ function MoveButtons({ from, side, toLabel, onTransfer }: MoveButtonsProps) {
   );
 }
 
-interface ReorderButtonsProps {
-  up: { canStep: boolean; onStep: () => void };
-  down: { canStep: boolean; onStep: () => void };
-  isDisabled: boolean;
-}
-
-/** The chosen side's move up and move down buttons. */
-function ReorderButtons({ isDisabled, ...steps }: ReorderButtonsProps) {
-  const strings = useStrings();
-  return (
-    <div {...hooks.slot('reorder')}>
-      {(['up', 'down'] as const).map((direction) => (
-        <Button
-          key={direction}
-          icon={direction === 'up' ? ArrowUpGlyph : ArrowDownGlyph}
-          label={strings.moveItem(direction)}
-          tooltip={strings.moveItem(direction)}
-          size="sm"
-          variant="ghost"
-          isDisabled={isDisabled || !steps[direction].canStep}
-          onPress={steps[direction].onStep}
-        />
-      ))}
-    </div>
-  );
-}
-
 type TransferModel = ReturnType<typeof useTransferList>;
 
 /**
@@ -133,6 +109,7 @@ function useSideHandlers(model: TransferModel) {
       available: handlers('available'),
       chosen: handlers('chosen'),
       onReorder: (drop: TransferDrop) => latest.current.drop(drop),
+      onStep: (direction: TransferStepDirection) => latest.current[direction].onStep(),
     };
   }, [latest]);
 }
@@ -192,9 +169,6 @@ export function TransferList({
     rowHeight,
     ...handlers[side],
   });
-  const reorderTools = allowsReordering ? (
-    <ReorderButtons up={model.up} down={model.down} isDisabled={isDisabled} />
-  ) : null;
   return (
     <div
       {...rest}
@@ -228,7 +202,10 @@ export function TransferList({
       <TransferPane
         {...pane('chosen')}
         onReorder={allowsReordering && !isDisabled ? handlers.onReorder : undefined}
-        tools={reorderTools}
+        // The reorder buttons take booleans and a stable handler, so the pane's memo holds.
+        canStepUp={model.up.canStep}
+        canStepDown={model.down.canStep}
+        onStep={allowsReordering ? handlers.onStep : undefined}
       />
     </div>
   );
