@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
+import { isElement } from '../../utils/is-element.js';
 import { Button } from '../button/button.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs.js';
 
@@ -133,4 +134,43 @@ it('UIC-TABS-3.11 tracks mounted ID changes and a replacement visual list', asyn
       screen.getAllByRole('tab').map((element) => element.id),
     ),
   );
+});
+
+/** Tabs whose action, written inline, shows a count the parent holds. */
+function Counted({ count }: { count: number }) {
+  return (
+    <Tabs defaultSelectedKey="one">
+      <TabsList
+        aria-label="Counted"
+        overflow="menu"
+        renderAfterTab={(key) => (key === 'one' ? <Button>{`Added ${count}`}</Button> : null)}
+      >
+        <TabsTrigger id="one">One</TabsTrigger>
+        <TabsTrigger id="two">Two</TabsTrigger>
+      </TabsList>
+      <TabsContent id="one">First page.</TabsContent>
+      <TabsContent id="two">Second page.</TabsContent>
+    </Tabs>
+  );
+}
+
+it('UIC-TABS-3.11 draws fresh actions on a parent render without measuring or observing the list again', () => {
+  const observed = vi.spyOn(MutationObserver.prototype, 'observe');
+  const listObservations = () =>
+    observed.mock.calls.filter(
+      ([target]) =>
+        isElement(target) &&
+        target.querySelector(':scope > .ui-tabs__list, :scope .ui-tabs__tab') !== null,
+    );
+  const { rerender } = render(<Counted count={0} />);
+  const watching = listObservations().length;
+  expect(watching).toBeGreaterThan(0);
+  const style = vi.spyOn(window, 'getComputedStyle');
+  // A new inline `renderAfterTab` that draws the same action.
+  rerender(<Counted count={0} />);
+  rerender(<Counted count={0} />);
+  expect(style.mock.calls.filter(([element]) => element.closest('.ui-tabs'))).toEqual([]);
+  rerender(<Counted count={2} />);
+  expect(screen.getByText('Added 2')).toBeInTheDocument();
+  expect(listObservations()).toHaveLength(watching);
 });
