@@ -77,6 +77,8 @@ export interface ButtonProps
 
 **C7. Components and hooks satisfy the React Compiler's rules.** Every rule of `eslint-plugin-react-hooks`'s `recommended-latest` set runs at error over `src`, `labs/src` and `test`: no mutation of props, state or hook results (`immutability`), no impure calls during render (`purity`), no writes to outer variables from a component (`globals`; a test captures a component's setter through `useImperativeHandle` or records through a spy), no synchronous `setState` in an effect unless a comment says why the DOM must commit first (`set-state-in-effect`), and manual memoization the compiler can keep. A host that compiles with the React Compiler then optimises every component. **(enforced)**
 
+**C8. A control's own press never drops focus.** A button whose `isDisabled` reads state its own `onPress` changes (Previous at the first page, Move with nothing left to move, Clear once empty) passes `focusableWhenDisabled` while the component itself is enabled, so Chromium does not blur it. A control that its own press removes (Load more on the last page, Retry once sending) hands focus on with `useFocusHandover` before it goes. **(checked in review)**
+
 ## TypeScript
 
 Adapted from the agent-rules TypeScript set ([coding-rules/README.md](coding-rules/README.md)). They apply to every TypeScript file. The enforced ones run in `npm run lint` through the `ui-components/typescript` configs in `eslint.config.js`, which load the TypeScript program; ESLint runs with a 6 GB heap for that reason.

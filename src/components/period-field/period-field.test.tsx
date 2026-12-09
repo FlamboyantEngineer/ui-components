@@ -66,12 +66,15 @@ describe('PeriodField', () => {
     expect(screen.getByText('Choose a value on or before 2030.')).toBeInTheDocument();
     await user.click(trigger(/^Season/));
     expect(screen.getByRole('listbox')).toHaveAccessibleName('2028 – 2039');
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('option', { name: '2031' })).toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(screen.getByRole('listbox')).toHaveAccessibleName('2016 – 2027');
     expect(screen.getByRole('option', { name: '2018' })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await user.click(screen.getByRole('option', { name: '2020' }));
     expect(onChange).toHaveBeenLastCalledWith('2020');
     expect(screen.queryByText('Choose a value on or before 2030.')).not.toBeInTheDocument();
@@ -104,7 +107,7 @@ describe('PeriodField', () => {
       await user.click(trigger(/^Year/));
       expect(screen.getByRole('listbox')).toHaveAccessibleName(heading);
       expect(periods()).toHaveLength(count);
-      expect(screen.getByRole('button', { name: limit })).toBeDisabled();
+      expect(screen.getByRole('button', { name: limit })).toHaveAttribute('aria-disabled', 'true');
     },
   );
 
@@ -116,7 +119,7 @@ describe('PeriodField', () => {
     render(<PeriodField label="Month" defaultValue={value} />);
     await user.click(trigger(/^Month/));
     expect(periods()).toHaveLength(12);
-    expect(screen.getByRole('button', { name: limit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: limit })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('UIC-PERIOD-FIELD-1.1 shows an unreadable value as itself and clears with Delete', async () => {

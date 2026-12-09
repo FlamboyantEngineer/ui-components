@@ -211,6 +211,7 @@ export function SignatureImageArea(props: SignatureImageAreaProps) {
           label={strings.clear}
           tooltip={strings.clear}
           isDisabled={!isEditable || image === null}
+          focusableWhenDisabled={isEditable}
           onPress={intake.clear}
         />
       </div>

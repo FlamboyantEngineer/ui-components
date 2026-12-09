@@ -26,20 +26,28 @@ function toSurfaceControlProps(control: FieldControlProps) {
   return props;
 }
 
+interface CodeFormatProps {
+  isFieldDisabled: boolean;
+  isFormattable: boolean;
+  onPress: () => void;
+}
+
 /**
  * A code field with optional JSON parsing and schema validation. JSON follows `schema` when
  * given, with problems marked where they are, completions and hover documentation from the schema,
  * and a Format button that rewrites valid text with standard indentation. It commits when focus
  * leaves the field and when the text is formatted. Blank text is valid unless the field is required.
  */
-function CodeFormat({ isDisabled, onPress }: { isDisabled: boolean; onPress: () => void }) {
+function CodeFormat({ isFieldDisabled, isFormattable, onPress }: CodeFormatProps) {
   const strings = useStrings();
   return (
     <Button
       className={hooks.slotClass('format')}
       size="xs"
       variant="ghost"
-      isDisabled={isDisabled}
+      isDisabled={isFieldDisabled || !isFormattable}
+      // Formatting makes the text formatted, which disables the button: it keeps focus.
+      focusableWhenDisabled={!isFieldDisabled}
       onPress={onPress}
     >
       {strings.format}
@@ -69,6 +77,17 @@ function useCodeFieldCheck(props: CodeEditorFieldProps) {
       (isJson ? check(normalizeCodeSource(value)).issue : null) ??
       (problem ? { severity: 'error', message: problem.message } : null),
   };
+}
+
+/** Formats the JSON text and commits it, when formatting changes it. */
+function formatCode(
+  state: { value: string; setValue: (value: string) => void; commit: () => void },
+  indent: number,
+) {
+  const next = formatJson(state.value, indent);
+  if (next === null || next === state.value) return;
+  state.setValue(next);
+  state.commit();
 }
 
 function useCodeField({ size = 'md', variant: _variant, ...props }: CodeEditorFieldProps) {
@@ -114,12 +133,6 @@ function useCodeField({ size = 'md', variant: _variant, ...props }: CodeEditorFi
     [tokenize, language, syntax],
   );
   const completions = useMemo(() => (schema ? createJsonCompletion(schema) : undefined), [schema]);
-  const format = () => {
-    const next = formatJson(state.value, indent);
-    if (next === null || next === state.value) return;
-    state.setValue(next);
-    state.commit();
-  };
   // A disabled editor keeps the button, disabled, so disabling never changes the editor's size.
   const hasFormat = isJson && !state.isReadOnly;
   // One shape whatever the language and read-only state, so the host's toolbar keeps its elements.
@@ -128,7 +141,11 @@ function useCodeField({ size = 'md', variant: _variant, ...props }: CodeEditorFi
       <>
         {suppliedToolbar}
         {hasFormat ? (
-          <CodeFormat isDisabled={state.isDisabled || !isFormattable} onPress={format} />
+          <CodeFormat
+            isFieldDisabled={state.isDisabled}
+            isFormattable={isFormattable}
+            onPress={() => formatCode(state, indent)}
+          />
         ) : null}
       </>
     );

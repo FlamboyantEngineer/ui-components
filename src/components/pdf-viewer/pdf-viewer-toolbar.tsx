@@ -133,6 +133,7 @@ function PdfViewerPageNav({
         label={strings.previousPage}
         size="sm"
         isDisabled={!isReady || currentPage <= 0}
+        focusableWhenDisabled={isReady}
         onPress={() => onPageChange(currentPage - 1)}
       />
       <NumberField
@@ -173,6 +174,7 @@ function PdfViewerPageNav({
         label={strings.nextPage}
         size="sm"
         isDisabled={!isReady || currentPage >= pageCount - 1}
+        focusableWhenDisabled={isReady}
         onPress={() => onPageChange(currentPage + 1)}
       />
     </div>

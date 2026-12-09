@@ -66,7 +66,7 @@ Verification: `src/components/signature-pad/signature-path.test.ts`
 
 ### UIC-SIGNATURE-PAD-2.3 - Undo stroke and Clear
 
-The draw mode shall end with Undo stroke and Clear icon buttons (in `ui-signature-pad__actions`, named by the provider strings `undoStroke` and `clear`, UIC-SIGNATURE-PAD-1.6). Undo stroke removes the last stroke and Clear removes them all, each committing the result; a drawing left with no stroke is `null`. Both are disabled while the drawing is empty.
+The draw mode shall end with Undo stroke and Clear icon buttons (in `ui-signature-pad__actions`, named by the provider strings `undoStroke` and `clear`, UIC-SIGNATURE-PAD-1.6). Undo stroke removes the last stroke and Clear removes them all, each committing the result; a drawing left with no stroke is `null`. Both are disabled while the drawing is empty; in an editable pad they stay focusable then (`aria-disabled`), so the press that empties the drawing keeps focus on the button. The image mode's Clear does the same.
 
 Implementation: `src/components/signature-pad/signature-surface.tsx`, `src/core/strings/field.ts`
 Verification: `src/components/signature-pad/signature-pad.test.tsx`, `e2e/signature-pad.spec.ts`

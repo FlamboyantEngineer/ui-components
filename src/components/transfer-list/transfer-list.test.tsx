@@ -234,7 +234,10 @@ describe('TransferList', () => {
     expect(
       container.querySelector('[data-side="chosen"] .ui-transfer-list__empty'),
     ).toHaveTextContent('No results');
-    expect(screen.getByRole('button', { name: 'Move all to available' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move all to available' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await user.clear(screen.getByRole('searchbox', { name: 'Filter chosen' }));
     expect(container.querySelector('[data-side="chosen"] .ui-transfer-list__empty')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Move all to available' }));
@@ -245,12 +248,29 @@ describe('TransferList', () => {
     expectHooksMatchSpec(container, 'TRANSFER-LIST', { slots: ['empty'] });
   });
 
+  it('UIC-TRANSFER-LIST-2.2 keeps focus on a move button its own press disables', async () => {
+    const user = userEvent.setup();
+    render(<TransferList aria-label="Cities" items={cities.slice(0, 1)} />);
+    const moveAll = screen.getByRole('button', { name: 'Move all to chosen' });
+    moveAll.focus();
+    await user.keyboard('{Enter}');
+    expect(rows('Chosen')).toEqual(['Lisbon']);
+    expect(moveAll).toHaveFocus();
+    expect(moveAll).toBeEnabled();
+    expect(moveAll).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('UIC-TRANSFER-LIST-2.5 natively disables every move button of a disabled list', () => {
+    render(<TransferList aria-label="Cities" items={cities} isDisabled />);
+    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toBeDisabled();
+  });
+
   it('UIC-TRANSFER-LIST-2.2 moves the selection or every shown item, which becomes the new selection', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<Controlled onChange={onChange} />);
     const forward = screen.getByRole('button', { name: 'Move selected to chosen' });
-    expect(forward).toBeDisabled();
+    expect(forward).toHaveAttribute('aria-disabled', 'true');
     await user.click(within(side('Available')).getByRole('row', { name: 'Lima' }));
     await user.keyboard('{Control>}');
     await user.click(within(side('Available')).getByRole('row', { name: 'Lisbon' }));
@@ -272,7 +292,10 @@ describe('TransferList', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Filter available' }), 'l');
     await user.click(screen.getByRole('button', { name: 'Move all to chosen' }));
     expect(onChange).toHaveBeenLastCalledWith(['quito', 'lisbon', 'oslo', 'lima', 'malmo']);
-    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move all to chosen' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('UIC-TRANSFER-LIST-1.4 matches every normalized term on either side independently', async () => {
@@ -326,7 +349,10 @@ describe('TransferList', () => {
     await user.click(screen.getByRole('button', { name: 'Move up' }));
     expect(onChange).toHaveBeenLastCalledWith(['lima', 'oslo', 'lisbon']);
     expect(rows('Chosen')).toEqual(['Lima', 'Lisbon']);
-    expect(screen.getByRole('button', { name: 'Move up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move up' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('UIC-TRANSFER-LIST-2.4 reorders the chosen side with move up and move down', async () => {
@@ -342,14 +368,14 @@ describe('TransferList', () => {
     expect(container.querySelector('.ui-transfer-list')).toHaveAttribute('data-reordering', 'true');
     const up = screen.getByRole('button', { name: 'Move up' });
     const down = screen.getByRole('button', { name: 'Move down' });
-    expect(up).toBeDisabled();
+    expect(up).toHaveAttribute('aria-disabled', 'true');
     await user.click(within(side('Chosen')).getByRole('row', { name: 'Quito' }));
-    expect(down).toBeDisabled();
+    expect(down).toHaveAttribute('aria-disabled', 'true');
     await user.click(up);
     expect(rows('Chosen')).toEqual(['Lisbon', 'Quito', 'Oslo']);
     await user.click(up);
     expect(rows('Chosen')).toEqual(['Quito', 'Lisbon', 'Oslo']);
-    expect(up).toBeDisabled();
+    expect(up).toHaveAttribute('aria-disabled', 'true');
     await user.click(down);
     expect(rows('Chosen')).toEqual(['Lisbon', 'Quito', 'Oslo']);
     expect(within(side('Chosen')).getAllByRole('button', { name: /drag/i }).length).toBeGreaterThan(
