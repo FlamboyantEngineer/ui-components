@@ -89,9 +89,7 @@ describe('sanitizeHtml', () => {
   });
 
   it('UIC-HTML-MARKUP-1.1 returns a frozen tree of lower-case elements and decoded text', () => {
-    const nodes = sanitizeHtml(
-      'Intro <P LANG="fr">Fish &amp; chips&nbsp;&mdash; <B>hot</B></P>',
-    );
+    const nodes = sanitizeHtml('Intro <P LANG="fr">Fish &amp; chips&nbsp;&mdash; <B>hot</B></P>');
     expect(nodes).toEqual([
       { type: 'text', text: 'Intro ' },
       {
