@@ -122,7 +122,6 @@ const allowedFunctions: ReadonlySet<string> = new Set(
 );
 
 const presentationProperties: ReadonlySet<string> = new Set(presentationNames.split(/\s+/));
-const functionPattern = /([a-z-][\w-]*)\s*\(/gi;
 const urlStart = /url\s*\(\s*/iy;
 const rasterDataUrl = /^data:image\/(?:png|jpeg|gif|webp|avif);base64,[\w+/=\s]*$/i;
 
@@ -177,12 +176,29 @@ function readUrlTargets(value: string): string[] | null {
   return depth === 0 ? targets : null;
 }
 
+/**
+ * The names of the functions a value calls (`rgb` in `rgb(0 0 0)`), lower-cased: for each `(`, the
+ * word before it, starting at its first letter or hyphen. Read backwards from each bracket, so a
+ * long word with no bracket costs one pass instead of one pass per character.
+ */
+function readFunctionNames(value: string): string[] {
+  const names: string[] = [];
+  for (let paren = value.indexOf('('); paren !== -1; paren = value.indexOf('(', paren + 1)) {
+    let end = paren;
+    while (end > 0 && /\s/.test(value[end - 1] ?? '')) end -= 1;
+    let start = end;
+    while (start > 0 && /[\w-]/.test(value[start - 1] ?? '')) start -= 1;
+    const word = value.slice(start, end);
+    const first = word.search(/[a-z-]/i);
+    if (first !== -1) names.push(word.slice(first).toLowerCase());
+  }
+  return names;
+}
+
 /** A value that loads nothing and runs nothing: known functions, and `url()` of a fragment only. */
 function isSafeValue(value: string): boolean {
   if (/[\\<>]|\/\*|@|javascript:|expression\s*\(/i.test(value)) return false;
-  for (const [, name = ''] of value.matchAll(functionPattern)) {
-    if (!allowedFunctions.has(name.toLowerCase())) return false;
-  }
+  if (!readFunctionNames(value).every((name) => allowedFunctions.has(name))) return false;
   const targets = readUrlTargets(value);
   return targets !== null && targets.every((target) => target.startsWith('#'));
 }
@@ -190,10 +206,7 @@ function isSafeValue(value: string): boolean {
 /** A `begin` or `end` list of clock values, element events and timing functions only. */
 function isSafeTiming(value: string): boolean {
   if (/[\\<>"'@]|\/\*|javascript:/i.test(value)) return false;
-  for (const [, name = ''] of value.matchAll(functionPattern)) {
-    if (!timingFunctions.has(name.toLowerCase())) return false;
-  }
-  return true;
+  return readFunctionNames(value).every((name) => timingFunctions.has(name));
 }
 
 /** A link to a fragment of the same drawing; `<image>` may also embed a raster data URL. */
@@ -283,8 +296,8 @@ export function isRefusedAnimation(tag: string, attributes: Readonly<Record<stri
 }
 
 /**
- * Whether an animation written directly in the root `<svg>` is refused. Without a link it targets
- * the root, so it may not change what the root's own attributes may not (UIC-SVG-MARKUP-2.2): a
+ * Whether an animation written directly in the root `<svg>` is refused. Without a kept link (one
+ * that `filterValue` does not drop) it targets the root, so it may not change what the root's own attributes may not (UIC-SVG-MARKUP-2.2): a
  * root-owned attribute, or a motion or transform, which move the root.
  */
 export function isRefusedRootAnimation(
@@ -293,7 +306,9 @@ export function isRefusedRootAnimation(
 ): boolean {
   const lower = tag.toLowerCase();
   if (!animationElements.has(lower) || lower === 'mpath') return false;
-  if (readAttribute(attributes, 'href') ?? readAttribute(attributes, 'xlink:href')) return false;
+  // A link the policy drops leaves the animation targeting the root, so only a kept link counts.
+  const links = [readAttribute(attributes, 'href'), readAttribute(attributes, 'xlink:href')];
+  if (links.some((link) => link !== undefined && isSafeLink(lower, link))) return false;
   if (lower === 'animatemotion' || lower === 'animatetransform') return true;
   const target = readAttribute(attributes, 'attributename')?.trim() ?? '';
   return isRootOwnedSvgAttribute(target);

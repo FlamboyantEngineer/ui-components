@@ -246,6 +246,60 @@ describe('parseSvgMarkup', () => {
     expect(element(tree.children[1]).attributes.attributeName).toBe('viewBox');
   });
 
+  it('UIC-SVG-MARKUP-2.2 judges a root animation by the link it keeps, not the one it wrote', () => {
+    const tree = parse(
+      [
+        '<svg viewBox="0 0 10 10">',
+        '<animateTransform href="https://example.com/a" attributeName="transform" type="translate" from="0" to="500" dur="1s"/>',
+        '<set xlink:href="javascript:1" attributeName="opacity" to="0"/>',
+        '<animateMotion href="url(#g)" path="M0 0 L999 999" dur="1s"/>',
+        '<set href="https://example.com/a" xlink:href="#g" attributeName="opacity" to="0"/>',
+        '<g id="g"/>',
+        '</svg>',
+      ].join(''),
+    );
+    expect(tree.children.map((node) => element(node).tag)).toEqual(['set', 'g']);
+    expect(element(tree.children[0]).attributes).toEqual({
+      'xlink:href': '#g',
+      attributeName: 'opacity',
+      to: '0',
+    });
+  });
+
+  it('UIC-SVG-MARKUP-1.2 reads long attribute values in time that grows with their length', () => {
+    // 50,000 word characters took seconds when each position rescanned the word for a bracket.
+    const word = 'a'.repeat(200_000);
+    const started = performance.now();
+    const tree = parse(
+      `<svg viewBox="0 0 1 1"><rect fill="${word}" d="${word}" style="fill:${word}"/><animate attributeName="x" begin="${word}"/></svg>`,
+    );
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(element(tree.children[0]).attributes.fill).toBe(word);
+    expect(element(tree.children[1]).attributes.begin).toBe(word);
+  });
+
+  it('UIC-SVG-MARKUP-1.2 names a function by the word before its bracket, from its first letter', () => {
+    const fills = [
+      'rgb (0 0 0)',
+      '1rgb(0 0 0)',
+      '_-x(1)',
+      'a\tb\n url (#g)',
+      'calc( var(--a) )',
+      '9(1)',
+    ];
+    const tree = parse(
+      `<svg viewBox="0 0 1 1">${fills.map((fill) => `<rect fill="${fill}"/>`).join('')}</svg>`,
+    );
+    expect(tree.children.map((node) => element(node).attributes.fill)).toEqual([
+      'rgb (0 0 0)',
+      '1rgb(0 0 0)',
+      undefined,
+      'a\tb\n url (#g)',
+      'calc( var(--a) )',
+      '9(1)',
+    ]);
+  });
+
   it('UIC-SVG-MARKUP-1.2 drops values whose url() or strings are not closed or are malformed', () => {
     const dropped = [
       'url(https://example.com/x.svg#g',
