@@ -75,7 +75,7 @@ function Panel({
 function RowSample({ state }: { state: (typeof rowStates)[number] }) {
   if (state === 'group') {
     return (
-      <PropertyGroup heading="Paper">
+      <PropertyGroup title="Paper">
         <TextSetting label="Size" value="A4" />
         <TextSetting label="Orientation" value="Portrait" />
       </PropertyGroup>
@@ -132,7 +132,7 @@ function SectionSample({ state, name }: { state: (typeof sectionStates)[number];
 function CardSample({ state, name }: { state: (typeof cardStates)[number]; name: string }) {
   return (
     <PropertyCard
-      name="Heading"
+      title="Heading"
       summary={state === 'summary' ? 'Serif 22' : undefined}
       defaultExpanded={state === 'open'}
       isOverridden={state === 'overridden'}
@@ -359,7 +359,7 @@ mountLab(
         <PropertyPanel aria-label="Remembered" header={<strong>Frame</strong>}>
           <PropertySection title="Print" headingLevel={2} persistKey="property-panel.print">
             <TextSetting label="Copies" value="2" />
-            <PropertyCard name="Bleed" summary="3 mm">
+            <PropertyCard title="Bleed" summary="3 mm">
               <TextSetting label="Bleed size" value="3" unit="mm" />
             </PropertyCard>
           </PropertySection>

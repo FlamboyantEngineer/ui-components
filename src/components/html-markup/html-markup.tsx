@@ -1,12 +1,13 @@
 'use client';
 
-import { createElement, Fragment, type ReactNode, useMemo } from 'react';
+import { createContext, createElement, Fragment, type ReactNode, use, useMemo } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { UiLink } from '../../core/provider.js';
 import { mapTreeToDepth } from '../../utils/map-tree.js';
-import { maxMarkupDepth } from '../../utils/markup.js';
+import { type MarkupImagePolicy, maxMarkupDepth } from '../../utils/markup.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
+import { Checkbox } from '../checkbox/checkbox.js';
 import { TextMatch } from '../text-match/text-match.js';
 import {
   defaultHtmlPolicy,
@@ -22,13 +23,20 @@ export interface HtmlMarkupProps extends RefProps<HTMLDivElement>, BaseProps {
   /** What the sanitizer keeps. Defaults to `defaultHtmlPolicy`. */
   policy?: HtmlPolicy | undefined;
   /**
+   * How images show. `show` (the default) loads each from its source, without a referrer and
+   * lazily; `link` loads nothing and shows a link to the source named by its `alt` (the address
+   * where it has none), plain text inside another link. Use `link` for content from an untrusted
+   * writer whose images could track who reads it.
+   */
+  images?: MarkupImagePolicy | undefined;
+  /**
    * Replaces a kept element: receives the sanitized element and its rendered children. Return
    * `undefined` to keep the default element, `null` to render nothing.
    */
   renderElement?: ((element: HtmlElementNode, children: ReactNode) => ReactNode) | undefined;
 }
 
-const hooks = createHooks('html-markup');
+const hooks = createHooks('html-markup', ['image-link', 'task']);
 
 const reactPropNames = new Map<string, string>([
   ['accesskey', 'accessKey'],
@@ -59,16 +67,76 @@ function toElementProps(attributes: Readonly<Record<string, string>>): MarkupEle
   return props;
 }
 
-function renderDefaultElement(element: HtmlElementNode, children: ReactNode): ReactNode {
+/** Whether an element sits inside a link, where an image shown as a link is plain text. */
+const InLinkContext = createContext(false);
+
+/** An image the `link` policy shows as a link to its source named by its text. */
+function ImageLink({ attributes }: { attributes: Readonly<Record<string, string>> }) {
+  const isInLink = use(InLinkContext);
+  const { src, title } = attributes;
+  const text = attributes.alt || src || '';
+  if (isInLink || !src) return <span {...hooks.slot('image-link')}>{text}</span>;
+  return (
+    <UiLink className={hooks.slotClass('image-link')} href={src} title={title}>
+      {text}
+    </UiLink>
+  );
+}
+
+/** The text of a task item's first paragraph, which names its checkbox. */
+function taskLabel(item: HtmlElementNode): string {
+  const nodes = [...item.children];
+  for (let node = nodes.shift(); node; node = nodes.shift()) {
+    if (node.type === 'text') continue;
+    if (node.tag === 'p') return textOf(node);
+    if (node.tag === 'div') nodes.unshift(...node.children);
+  }
+  return '';
+}
+
+function textOf(element: HtmlElementNode): string {
+  const parts: string[] = [];
+  const nodes: HtmlNode[] = [...element.children];
+  for (let node = nodes.shift(); node; node = nodes.shift()) {
+    if (node.type === 'text') parts.push(node.text);
+    else nodes.unshift(...node.children);
+  }
+  return parts.join('').trim();
+}
+
+const isTaskItem = (element: HtmlElementNode) =>
+  element.tag === 'li' && element.attributes['data-type'] === 'taskItem';
+
+/** A task item the rich text editor wrote: a read-only checkbox named by its first paragraph. */
+function renderTask(element: HtmlElementNode, children: ReactNode): ReactNode {
+  const checked = element.attributes['data-checked'] === 'true';
+  return (
+    <li {...toElementProps(element.attributes)} {...hooks.slot('task')}>
+      <Checkbox size="sm" isReadOnly isSelected={checked} aria-label={taskLabel(element)} />
+      {children}
+    </li>
+  );
+}
+
+function renderDefaultElement(
+  element: HtmlElementNode,
+  children: ReactNode,
+  images: MarkupImagePolicy,
+): ReactNode {
   const props = toElementProps(element.attributes);
   const { href } = element.attributes;
   if (element.tag === 'a' && href !== undefined) {
     return (
-      <UiLink {...props} href={href}>
-        {children}
-      </UiLink>
+      <InLinkContext value>
+        <UiLink {...props} href={href}>
+          {children}
+        </UiLink>
+      </InLinkContext>
     );
   }
+  if (element.tag === 'img' && images === 'link')
+    return <ImageLink attributes={element.attributes} />;
+  if (isTaskItem(element)) return renderTask(element, children);
   // Content attributes a host's policy keeps (`referrerpolicy`, `loading`) override the defaults.
   const elementProps = element.tag === 'img' ? { ...untrustedImageProps, ...props } : props;
   return createElement(
@@ -80,7 +148,11 @@ function renderDefaultElement(element: HtmlElementNode, children: ReactNode): Re
 
 type ElementRenderer = HtmlMarkupProps['renderElement'];
 
-function renderNodes(nodes: readonly HtmlNode[], renderElement: ElementRenderer): ReactNode[] {
+function renderNodes(
+  nodes: readonly HtmlNode[],
+  renderElement: ElementRenderer,
+  images: MarkupImagePolicy,
+): ReactNode[] {
   return mapTreeToDepth<HtmlNode, ReactNode>(nodes, {
     getChildren: (node) => (node.type === 'element' ? node.children : undefined),
     transform: (node, children, index) => {
@@ -88,7 +160,7 @@ function renderNodes(nodes: readonly HtmlNode[], renderElement: ElementRenderer)
       const custom = renderElement?.(node, children);
       return (
         <Fragment key={index}>
-          {custom === undefined ? renderDefaultElement(node, children) : custom}
+          {custom === undefined ? renderDefaultElement(node, children, images) : custom}
         </Fragment>
       );
     },
@@ -104,6 +176,7 @@ export function HtmlMarkup({
   ref,
   markup,
   policy = defaultHtmlPolicy,
+  images = 'show',
   renderElement,
   className,
   id,
@@ -112,7 +185,7 @@ export function HtmlMarkup({
   const nodes = useMemo(() => sanitizeHtml(markup, policy), [markup, policy]);
   return (
     <div ref={ref} {...hooks.root({ className, props: rest })} id={id}>
-      {renderNodes(nodes, renderElement)}
+      {renderNodes(nodes, renderElement, images)}
     </div>
   );
 }

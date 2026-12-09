@@ -221,19 +221,19 @@ describe('ToolbarRow', () => {
     const user = userEvent.setup();
     const onPress = vi.fn();
     const { container, rerender } = render(
-      <ToolbarRow aria-label="Editing" isPending>
+      <ToolbarRow aria-label="Editing" isLoading>
         <button type="button" onClick={onPress}>
           Bold
         </button>
       </ToolbarRow>,
     );
     const row = requireDefined(container.querySelector('.ui-toolbar-row'));
-    expect(row).toHaveAttribute('data-pending', 'true');
+    expect(row).toHaveAttribute('data-loading', 'true');
     expect(row).toHaveAttribute('inert');
     expectHooksMatchSpec(container, 'TOOLBAR-ROW');
 
     rerender(
-      <ToolbarRow aria-label="Editing" isPending overflow="scroll">
+      <ToolbarRow aria-label="Editing" isLoading overflow="scroll">
         <button type="button">Bold</button>
       </ToolbarRow>,
     );
@@ -247,7 +247,7 @@ describe('ToolbarRow', () => {
       </ToolbarRow>,
     );
     const toolbar = rowOf(screen.getByRole('toolbar', { name: 'Editing' }));
-    expect(toolbar).not.toHaveAttribute('data-pending');
+    expect(toolbar).not.toHaveAttribute('data-loading');
     expect(toolbar).not.toHaveAttribute('inert');
     await user.click(screen.getByRole('button', { name: 'Bold' }));
     expect(onPress).toHaveBeenCalledTimes(1);

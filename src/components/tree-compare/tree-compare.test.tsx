@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { Key } from '../../core/props.js';
 import { UiProvider } from '../../core/provider.js';
@@ -86,6 +86,25 @@ const create = (): CompareTreeNode[] => {
 };
 
 const draw = () => <TreeCompare aria-label="Deep hierarchy" left={create()} right={create()} />;
+
+const flat = (count: number, suffix = ''): CompareTreeNode[] =>
+  Array.from({ length: count }, (_, id) => ({
+    id,
+    label: `Row ${id}${id === count - 1 ? suffix : ''}`,
+  }));
+
+// jsdom has no scrolling; the tree's handle scrolls a revealed row into view.
+const scrollIntoView = vi.fn();
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+beforeEach(() => {
+  scrollIntoView.mockClear();
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
+afterEach(() => {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+});
 
 describe('TreeCompare', () => {
   it('UIC-TREE-COMPARE-3.1 keeps controlled iterator expansion across rerenders', () => {
@@ -343,6 +362,29 @@ describe('TreeCompare', () => {
     expect(row('Purpose and scope, changed from Scope')).toHaveFocus();
     await user.click(previous);
     expect(row('Tools, moved here')).toHaveFocus();
+  });
+
+  it('UIC-TREE-COMPARE-4.1 scrolls the row it steps to into view', async () => {
+    const user = userEvent.setup();
+    render(<Compare />);
+    await user.click(screen.getByRole('button', { name: 'Next difference' }));
+    const target = row('Purpose and scope, changed from Scope');
+    expect(target).toHaveFocus();
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(target);
+  });
+
+  it('UIC-TREE-COMPARE-3.1 passes virtualized to the tree', () => {
+    const { rerender } = render(
+      <TreeCompare
+        aria-label="Long"
+        left={flat(150)}
+        right={flat(150, ', revised')}
+        virtualized={false}
+      />,
+    );
+    expect(screen.getByRole('treegrid')).not.toHaveAttribute('data-virtualized');
+    rerender(<TreeCompare aria-label="Long" left={flat(150)} right={flat(150, ', revised')} />);
+    expect(screen.getByRole('treegrid')).toHaveAttribute('data-virtualized');
   });
 
   it('UIC-TREE-COMPARE-4.1 expands the rows above a difference before focusing it', async () => {

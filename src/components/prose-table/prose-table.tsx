@@ -7,8 +7,8 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 export type ProseTableAlign = 'start' | 'center' | 'end';
 
 export interface ProseTableCell {
-  /** Stable within its row or heading list. */
-  key: string;
+  /** Identifies the cell, stable within its row or heading list. */
+  id: string;
   content: ReactNode;
 }
 
@@ -21,12 +21,12 @@ export interface ProseTableColumn extends ProseTableCell {
 }
 
 export interface ProseTableRow {
-  /** DOM id for linking to this row from another view. */
-  id?: string | undefined;
+  /** DOM id of the row, for linking to it from another view. */
+  anchorId?: string | undefined;
   /** Identifies the current row in a linked view. */
   'aria-current'?: NativeProps<'tr'>['aria-current'];
-  /** Stable within the table. */
-  key: string;
+  /** Identifies the row, stable within the table. */
+  id: string;
   cells: readonly ProseTableCell[];
 }
 
@@ -69,14 +69,14 @@ function ProseTableBodyCell({
 
 function renderRows(rows: readonly ProseTableRow[], header: readonly ProseTableColumn[]) {
   return rows.map((row) => (
-    <tr key={row.key} id={row.id} aria-current={row['aria-current']}>
+    <tr key={row.id} id={row.anchorId} aria-current={row['aria-current']}>
       {row.cells.map((cell, index) => (
-        <ProseTableBodyCell key={cell.key} column={header[index]}>
+        <ProseTableBodyCell key={cell.id} column={header[index]}>
           {cell.content}
         </ProseTableBodyCell>
       ))}
       {header.slice(row.cells.length).map((column) => (
-        <ProseTableBodyCell key={`missing:${column.key}`} column={column} />
+        <ProseTableBodyCell key={`missing:${column.id}`} column={column} />
       ))}
     </tr>
   ));
@@ -98,7 +98,7 @@ export function ProseTable({
       <thead>
         <tr>
           {header.map((column) => (
-            <th key={column.key} {...dataAttributes({ align: column.align })} scope="col">
+            <th key={column.id} {...dataAttributes({ align: column.align })} scope="col">
               {column.content}
             </th>
           ))}

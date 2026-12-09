@@ -18,7 +18,7 @@ function isPopupButton(element: Element): boolean {
 }
 
 /**
- * Whether focus entering an entry makes its annotation active: focus on the entry or a control in
+ * Whether focus entering an entry makes its annotation current: focus on the entry or a control in
  * it, but not on a button that opens a menu or another popup (so a card's menu opens without the
  * card moving), and not inside a popup it rendered elsewhere in the document. A text box that
  * offers completions is not such a button: focus in it activates the entry.
@@ -80,11 +80,11 @@ function followPress(entry: HTMLElement, onEnd: () => void): () => void {
 }
 
 /**
- * An entry's focus and press handlers: focus moving into it makes its annotation active
+ * An entry's focus and press handlers: focus moving into it makes its annotation current
  * (`isActivatingFocus`), at once from the keyboard, but after the press is released and its click
  * has run when a pointer press brought it, and then only while focus is still in the entry. So the
  * first press on a control of an inactive card acts on that control before the cards are laid out
- * again around the newly active one, which would move the control from under the pointer.
+ * again around the newly current one, which would move the control from under the pointer.
  */
 export function useEntryActivation(onActivate: () => void) {
   const activate = useLatest(onActivate);

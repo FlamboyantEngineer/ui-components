@@ -164,43 +164,64 @@ export function findMatchFrom(matches: readonly PdfMatch[], pageIndex: number): 
   );
 }
 
-/** The ranges of every page that has matches, keyed by page index, none current; none without `highlightAll`. */
-export function groupMatchRanges(
+/** The matches on `pageIndex`, as a range of indexes into `matches`, which are in page order. */
+function findPageMatches(matches: readonly PdfMatch[], pageIndex: number): [number, number] {
+  const lowerBound = (page: number) => {
+    let low = 0;
+    let high = matches.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if ((matches[middle]?.pageIndex ?? 0) < page) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  return [lowerBound(pageIndex), lowerBound(pageIndex + 1)];
+}
+
+/** A page's match ranges with the match at `current` marked; the same array while nothing changed. */
+type PdfPageRanges = (pageIndex: number, current: number) => readonly PdfMatchRange[];
+
+const noRanges: readonly PdfMatchRange[] = [];
+
+/**
+ * The match ranges of each page, grouped only when a page asks: a search over a long document
+ * groups the few pages near the view, not every match. A page keeps the same array while the
+ * current match is elsewhere, so stepping through matches draws only the pages it leaves and
+ * reaches. Without `highlightAll` only the current match has a range.
+ */
+export function createPageRanges(
   pages: readonly PdfPageText[],
   matches: readonly PdfMatch[],
   highlightAll = true,
-): ReadonlyMap<number, PdfMatchRange[]> {
-  const groups = new Map<number, PdfMatchRange[]>();
-  if (!highlightAll) return groups;
-  for (const match of matches) {
-    const page = pages[match.pageIndex];
-    if (!page) continue;
-    const ranges = groups.get(match.pageIndex) ?? [];
-    appendRunRanges(page, match, { ranges, isCurrent: false });
-    groups.set(match.pageIndex, ranges);
-  }
-  return groups;
-}
-
-/**
- * `groups` with the page of the `current` match grouped again so that match is current: every
- * match on the page with `highlightAll`, or the current one alone. Every other page keeps its
- * ranges as they are, so stepping through matches draws only the pages it leaves and reaches.
- */
-export function markCurrentMatch(
-  groups: ReadonlyMap<number, PdfMatchRange[]>,
-  { pages, matches }: { pages: readonly PdfPageText[]; matches: readonly PdfMatch[] },
-  { current, highlightAll = true }: { current: number; highlightAll?: boolean | undefined },
-): ReadonlyMap<number, PdfMatchRange[]> {
-  const match = matches[current];
-  const page = match && pages[match.pageIndex];
-  if (!match || !page) return groups;
-  const onPage = (index: number) => matches[index]?.pageIndex === match.pageIndex;
-  let first = current;
-  if (highlightAll) while (onPage(first - 1)) first -= 1;
-  const ranges: PdfMatchRange[] = [];
-  for (let index = first; index === current || (highlightAll && onPage(index)); index += 1) {
-    appendRunRanges(page, requireDefined(matches[index]), { ranges, isCurrent: index === current });
-  }
-  return new Map(groups).set(match.pageIndex, ranges);
+): PdfPageRanges {
+  const plain = new Map<number, readonly PdfMatchRange[]>();
+  let marked: { pageIndex: number; current: number; ranges: readonly PdfMatchRange[] } | null =
+    null;
+  const group = (pageIndex: number, current: number) => {
+    const page = pages[pageIndex];
+    const [first, end] = findPageMatches(matches, pageIndex);
+    if (!page || first === end) return noRanges;
+    const hasCurrent = current >= first && current < end;
+    if (!highlightAll && !hasCurrent) return noRanges;
+    const ranges: PdfMatchRange[] = [];
+    for (let index = highlightAll ? first : current; index < end; index += 1) {
+      const isCurrent = index === current;
+      appendRunRanges(page, requireDefined(matches[index]), { ranges, isCurrent });
+      if (!highlightAll) break;
+    }
+    return ranges;
+  };
+  return (pageIndex, current) => {
+    const onPage = matches[current]?.pageIndex === pageIndex;
+    if (!onPage) {
+      const cached = plain.get(pageIndex) ?? group(pageIndex, -1);
+      plain.set(pageIndex, cached);
+      return cached;
+    }
+    if (marked?.pageIndex !== pageIndex || marked.current !== current) {
+      marked = { pageIndex, current, ranges: group(pageIndex, current) };
+    }
+    return marked.ranges;
+  };
 }

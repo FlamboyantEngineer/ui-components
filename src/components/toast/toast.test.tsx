@@ -96,7 +96,7 @@ describe('ToastQueue', () => {
       </>,
     );
     act(() => {
-      queue.add({ title: 'Paused', action: { label: 'Open', onAction: () => {} } });
+      queue.add({ title: 'Paused', action: { label: 'Open', onPress: () => {} } });
     });
     const region = screen.getByRole('region');
     await advance(2000);
@@ -110,7 +110,7 @@ describe('ToastQueue', () => {
     expect(titles()).toEqual([]);
 
     act(() => {
-      queue.add({ title: 'Focused', action: { label: 'Open', onAction: () => {} } });
+      queue.add({ title: 'Focused', action: { label: 'Open', onPress: () => {} } });
     });
     await advance(1000);
     act(() => screen.getByRole('button', { name: 'Open' }).focus());
@@ -565,17 +565,17 @@ describe('Toast', () => {
   });
 
   it('UIC-TOAST-3.3 runs the action and then closes the toast', async () => {
-    const onAction = vi.fn();
+    const onPress = vi.fn();
     const queue = createToastQueue({ defaultTimeout: 0 });
     render(<ToastRegion queue={queue} />);
     act(() => {
-      queue.add({ title: 'Row deleted', action: { label: 'Undo', onAction } });
+      queue.add({ title: 'Row deleted', action: { label: 'Undo', onPress } });
     });
     const action = screen.getByRole('button', { name: 'Undo' });
     expect(action).toHaveClass('ui-button', 'ui-toast__action');
     expectHooksMatchSpec(document.body, 'TOAST', { slots: ['action'] });
     await userEvent.click(action);
-    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
@@ -909,10 +909,10 @@ describe('Toast updates and motion', () => {
     async (closing) => {
       const user = userEvent.setup();
       const queue = createToastQueue({ defaultTimeout: 0 });
-      const onAction = vi.fn();
+      const onPress = vi.fn();
       const onClose = vi.fn();
       const key = queue.add(
-        { title: 'Changes saved', action: { label: 'Undo', onAction } },
+        { title: 'Changes saved', action: { label: 'Undo', onPress } },
         { onClose },
       );
       render(<ToastRegion queue={queue} />);
@@ -928,7 +928,7 @@ describe('Toast updates and motion', () => {
       expect(undo).toHaveAttribute('aria-disabled', 'true');
       await user.keyboard('{Enter}');
       await user.click(undo);
-      expect(onAction).toHaveBeenCalledTimes(closing === 'action' ? 1 : 0);
+      expect(onPress).toHaveBeenCalledTimes(closing === 'action' ? 1 : 0);
       expect(onClose).not.toHaveBeenCalled();
       await exit.finish();
       expect(toast).not.toBeInTheDocument();
@@ -999,7 +999,7 @@ describe('Toast updates and motion', () => {
         queue.add(
           {
             title: 'Row deleted',
-            action: { label: 'Open trash', onAction: () => setPage('trash') },
+            action: { label: 'Open trash', onPress: () => setPage('trash') },
           },
           { onClose },
         );
@@ -1049,10 +1049,10 @@ describe('Toast updates and motion', () => {
   it('UIC-TOAST-4.2 swipes a toast away past the threshold and returns it otherwise', async () => {
     const user = userEvent.setup();
     const queue = createToastQueue({ defaultTimeout: 0 });
-    const onAction = vi.fn();
+    const onPress = vi.fn();
     render(<ToastRegion queue={queue} swipeDirection="left" swipeThreshold={40} />);
     act(() => {
-      queue.add({ title: 'Row deleted', action: { label: 'Undo', onAction } });
+      queue.add({ title: 'Row deleted', action: { label: 'Undo', onPress } });
     });
     const toast = screen.getByRole('alertdialog', { name: 'Row deleted' });
     expect(toast).toHaveAttribute('data-swipe-direction', 'left');
@@ -1082,13 +1082,13 @@ describe('Toast updates and motion', () => {
       { coords: { clientX: 150, clientY: 10 } },
       { keys: '[/MouseLeft]' },
     ]);
-    expect(onAction).not.toHaveBeenCalled();
+    expect(onPress).not.toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('UIC-TOAST-4.2 clears text a cross-axis drag selected when the next swipe starts', () => {
     const queue = createToastQueue({ defaultTimeout: 0 });
-    render(<ToastRegion queue={queue} swipeDirection="up" />);
+    render(<ToastRegion queue={queue} swipeDirection="top" />);
     act(() => {
       queue.add({ title: 'Crate packed' });
     });
@@ -1110,7 +1110,7 @@ describe('Toast updates and motion', () => {
     ['en-US', 'end', 'right', '30px', 230],
     ['ar-EG', 'end', 'left', '-30px', 170],
     ['ar-EG', 'start', 'right', '30px', 230],
-    ['ar-EG', 'up', 'up', '', 200],
+    ['ar-EG', 'top', 'top', '', 200],
   ] as const)(
     'UIC-TOAST-4.2 in %s resolves %s to %s',
     (locale, direction, resolved, travel, clientX) => {

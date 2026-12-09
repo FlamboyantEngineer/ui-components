@@ -143,6 +143,28 @@ test.describe('Relation Matrix lab', () => {
     expect(Math.round((next?.y ?? 0) - (first?.y ?? 0))).toBe(48);
   });
 
+  test('UIC-RELATION-MATRIX-3.1 windows by itself at the row height the stylesheet draws', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('relation-matrix');
+    const matrix = demo(page, 'tall-automatic').getByRole('grid', {
+      name: 'Tall rows, windowed by itself',
+    });
+    await expect(matrix).toHaveAttribute('data-virtualized', 'true');
+    const first = matrix.locator('[role="row"][aria-rowindex="2"]');
+    const second = matrix.locator('[role="row"][aria-rowindex="3"]');
+    await expect(first.getByRole('rowheader')).toHaveCSS('min-height', '48px');
+    await expect
+      .poll(async () => {
+        const [top, next] = await Promise.all([first.boundingBox(), second.boundingBox()]);
+        return Math.round((next?.y ?? 0) - (top?.y ?? 0));
+      })
+      .toBe(48);
+    const cell = await first.locator('[aria-colindex="2"]').boundingBox();
+    expect(Math.round(cell?.height ?? 0)).toBe(48);
+  });
+
   test('UIC-RELATION-MATRIX-2.4 edits a cell of a windowed matrix far from the start', async ({
     page,
     lab,

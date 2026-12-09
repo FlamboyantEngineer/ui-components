@@ -70,3 +70,30 @@ export function FilterChip({
     </li>
   );
 }
+
+/**
+ * A filter whose field the host no longer lists: it cannot be edited, but it still filters, so it
+ * stays in view, reading that the field is unavailable, with its remove button.
+ */
+export function UnavailableFilterChip({
+  fieldId,
+  onRemove,
+}: {
+  fieldId: string;
+  onRemove: () => void;
+}) {
+  const strings = useStrings();
+  const text = strings.conditionFieldUnavailable(fieldId);
+  return (
+    <li {...hooks.slot('chip', { field: fieldId, unavailable: true })}>
+      <span {...hooks.slot('chip-field')}>{text}</span>
+      <Button
+        icon={CloseGlyph}
+        size="sm"
+        label={strings.removeFilter(text)}
+        className={hooks.slotClass('chip-remove')}
+        onPress={onRemove}
+      />
+    </li>
+  );
+}

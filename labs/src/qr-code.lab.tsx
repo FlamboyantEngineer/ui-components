@@ -17,9 +17,9 @@ function Editable() {
   return (
     <div>
       <TextField label="Text to encode" value={value} onChange={setValue} data-lab-field="qr" />
-      <p>
+      <div>
         <QrCode value={value} data-lab-code="editable" />
-      </p>
+      </div>
       <p>
         Symbol:{' '}
         <output data-lab-output="symbol">

@@ -6,7 +6,7 @@ import {
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 import {
   AttachedGroups,
-  PendingToolbar,
+  LoadingToolbar,
   PresentationChanges,
   ToolbarAlignment,
   ToolbarEdgeFades,
@@ -14,6 +14,7 @@ import {
   ToolbarPickers,
   ToolbarScrollButtons,
 } from './toolbar-row-cases.js';
+import { ToolbarRightToLeft } from './toolbar-row-direction-cases.js';
 import { ToolbarMenuSections } from './toolbar-row-menu-cases.js';
 
 const frameStyle = (width: number) => ({ width });
@@ -106,10 +107,16 @@ mountLab(
       <ToolbarPickers />
     </LabSection>
     <LabSection
-      title="Pending toolbar"
+      title="Text field on a right-to-left page"
+      description="Left moves the caret towards the end of the Hebrew text, then on to the tool on the left; Right moves it towards the start, then on to the tool on the right."
+    >
+      <ToolbarRightToLeft />
+    </LabSection>
+    <LabSection
+      title="Loading toolbar"
       description="While the editor starts, the row keeps its place but is not painted and its tools are inert, so the text below never moves."
     >
-      <PendingToolbar />
+      <LoadingToolbar />
     </LabSection>
   </>,
 );

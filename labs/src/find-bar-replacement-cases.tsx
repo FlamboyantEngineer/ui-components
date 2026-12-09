@@ -40,6 +40,7 @@ function HostReplacement() {
       </Button>
       <FindBar
         label="Find jam"
+        aria-label="Find jam"
         query="jam"
         matchCount={matches.length}
         currentIndex={index}

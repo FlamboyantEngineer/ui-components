@@ -147,7 +147,10 @@ export function useDiagramController(options: DiagramControllerOptions): Diagram
     element: viewportElement,
     bounds,
   });
-  const allKeys = [...options.nodes.map((node) => node.id), ...edges.map((edge) => edge.id)];
+  const allKeys = useMemo(
+    () => [...options.nodes.map((node) => node.id), ...edges.map((edge) => edge.id)],
+    [options.nodes, edges],
+  );
   const selection = useDiagramSelection({ ...options, allKeys });
   const moves = useNodeMoves({
     ...options,

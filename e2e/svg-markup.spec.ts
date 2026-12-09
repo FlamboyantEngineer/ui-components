@@ -169,12 +169,21 @@ test.describe('SVG Markup lab', () => {
     await expect(sanitised).not.toHaveAttribute('onload');
     await expect(sanitised.locator('a')).toHaveCount(0);
     const adversarial = page.locator('[data-lab-adversarial] svg');
-    await expect(adversarial).toHaveCount(13);
+    await expect(adversarial).toHaveCount(15);
     await expect(
       adversarial.locator(
-        'a, foreignObject, style, iframe, img, [href*="remote"], [fill*="remote"], [stroke*="remote"], [style*="remote"]',
+        'a, foreignObject, style, iframe, img, [href*="remote"], [fill*="remote"], [stroke*="remote"], [style*="remote"], [data-key], [data-edge], [role="row"], [aria-selected]',
       ),
     ).toHaveCount(0);
+    const rootAnimated = page.getByRole('img', { name: 'Sanitised root animation' });
+    await expect(rootAnimated.locator('set, animate, animateTransform')).toHaveCount(0);
+    expect(
+      await rootAnimated.evaluate((svg) => {
+        const style = getComputedStyle(svg);
+        const box = svg.getBoundingClientRect();
+        return [style.overflow, style.opacity, Math.round(box.width), Math.round(box.height)];
+      }),
+    ).toEqual(['hidden', '1', 24, 24]);
     expect(await page.evaluate(() => 'unsafe' in window)).toBe(false);
     await expect(page.locator('[data-lab-missing] svg')).toHaveCount(0);
   });

@@ -100,6 +100,20 @@ test.describe('Pivot Table lab', () => {
     await expect(missing).not.toContainText('native code');
   });
 
+  test('UIC-PIVOT-TABLE-2.6 reports the sort in pivot terms', async ({ page, lab }) => {
+    await lab.open('pivot-table');
+    const sales = field(page, 'sales');
+    await expect(output(page, 'sort')).toHaveText('none');
+    await sales.getByRole('columnheader', { name: 'Total' }).click();
+    await expect(output(page, 'sort')).toHaveText(
+      '{"by":"value","value":"boxes","direction":"ascending"}',
+    );
+    await sales.getByRole('columnheader', { name: 'Total' }).click();
+    await expect(output(page, 'sort')).toHaveText(
+      '{"by":"value","value":"boxes","direction":"descending"}',
+    );
+  });
+
   test('UIC-PIVOT-TABLE-2.6 keeps a sort on its region and value as columns arrive and move', async ({
     page,
     lab,

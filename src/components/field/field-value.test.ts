@@ -10,6 +10,21 @@ interface Loop {
 const adder = (offset: number) => (value: number) => value + offset;
 
 describe('field values', () => {
+  it('UIC-FIELD-2.3 compares texts and other primitives without building keys', () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+    const text = 'a'.repeat(100_000);
+    expect(isFieldValueEqual(text, `${text}b`)).toBe(false);
+    expect(isFieldValueEqual(text, '')).toBe(false);
+    expect(isFieldValueEqual(text, text.slice(0))).toBe(true);
+    expect(isFieldValueEqual(0, -0)).toBe(true);
+    expect(isFieldValueEqual(Number.NaN, Number.NaN)).toBe(true);
+    expect(isFieldValueEqual('1', 1)).toBe(false);
+    expect(isFieldValueEqual(null, {})).toBe(false);
+    expect(isFieldValueEqual([], undefined)).toBe(false);
+    expect(stringify).not.toHaveBeenCalled();
+    stringify.mockRestore();
+  });
+
   it('UIC-FIELD-2.3 compares values by structure, ignoring key order and identity', () => {
     expect(isFieldValueEqual({ b: [1, { c: 2 }], a: 'x' }, { a: 'x', b: [1, { c: 2 }] })).toBe(
       true,

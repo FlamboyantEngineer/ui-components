@@ -10,6 +10,7 @@ import { Popover, PopoverTrigger } from '../popover/popover.js';
 import { SelectField } from '../select-field/select-field.js';
 import { TextField } from '../text-field/text-field.js';
 import { type FormatItem, getBlockItems } from './format-items.js';
+import type { RichTextCommand } from './rich-text-command.js';
 import type { RichTextController } from './rich-text-controller.js';
 
 interface FormatControlProps {
@@ -101,19 +102,26 @@ export function BlockTypeSelect({
 const schemePrefix = /^[a-z][a-z\d+.-]*:/i;
 /** A host and port (`localhost:3000`, `example.org:8080/x`), which reads like a scheme but is not one. */
 const hostAndPort = /^[a-z\d.-]+:\d+(?:[/?#]|$)/i;
+/** An e-mail address without a scheme: one `@`, with no `/` before it. */
+const emailAddress = /^[^@/\s]+@[^@/\s]+$/;
 
 /**
  * The address a typed link points at: `www.example.org` reads as `https://www.example.org`, since
  * a reader typing a bare host means a web address, not a page beside this one, and so does a host
- * with a port (`localhost:3000`). An address with a scheme, or a relative one (starting with `/`,
+ * with a port (`localhost:3000`); `name@example.org` reads as `mailto:name@example.org`. An address
+ * with a scheme, or a relative one (starting with `/`,
  * `#`, `?` or `.`), is kept as typed.
  */
 function toLinkAddress(typed: string): string {
   const address = typed.trim();
   if (address === '' || /^[/#?.]/.test(address)) return address;
   if (schemePrefix.test(address) && !hostAndPort.test(address)) return address;
+  if (emailAddress.test(address)) return `mailto:${address}`;
   return `https://${address}`;
 }
+
+/** A sample address, to ask whether a link could go at the selection at all. */
+const sampleLink: RichTextCommand = { type: 'set-link', href: 'https://example.org' };
 
 /**
  * The link button, pressed on a link, and its popover: an address field that links the selection
@@ -151,7 +159,9 @@ export function LinkButton({ controller, className, onCommand }: OverlayControlP
         tooltip={strings.link}
         size="sm"
         isSelected={controller.link !== null}
-        isDisabled={!controller.isEditable}
+        isDisabled={
+          !controller.isEditable || (controller.link === null && !controller.can(sampleLink))
+        }
       />
       <Popover className={className} placement="bottom start" aria-label={strings.link}>
         <form onSubmit={apply}>

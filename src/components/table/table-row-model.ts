@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react';
 import type { DragTrigger } from '../../core/props.js';
+import type { ValueStore } from '../../utils/value-store.js';
 import type { TableRowAttributes } from './table.js';
 import type { TableGroup } from './table-groups.js';
 import type { TableStructure } from './table-structure.js';
-import type { CellEditing } from './use-cell-editing.js';
+import type { CellEditing, TableEditingCell } from './use-cell-editing.js';
 import type { TablePinOffsets } from './use-pinned-offsets.js';
+
+/** Cell editing as the rows see it. */
+interface TableRowEditing<T> extends Pick<
+  CellEditing<T>,
+  'commit' | 'cancel' | 'release' | 'dismiss'
+> {
+  cell: ValueStore<TableEditingCell | null>;
+}
 
 /** What every row and cell of a table renders from. */
 export interface TableRowModel<T> {
@@ -27,6 +36,10 @@ export interface TableRowModel<T> {
     hasStickyEdges: boolean;
     report: (offsets: TablePinOffsets) => void;
   };
-  editing: Pick<CellEditing<T>, 'editing' | 'commit' | 'cancel' | 'release' | 'dismiss'>;
+  /**
+   * Ending an edit, and the cell being edited in a store each cell subscribes to, so opening or
+   * closing an editor renders those two cells and leaves the model, and every row, unchanged.
+   */
+  editing: TableRowEditing<T>;
   renderGroupLabel?: ((group: TableGroup<T>) => ReactNode) | undefined;
 }

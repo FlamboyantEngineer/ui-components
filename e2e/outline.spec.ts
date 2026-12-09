@@ -52,11 +52,13 @@ test.describe('Outline lab', () => {
     await expect(demo.locator('#guide-viewpoints')).toBeFocused();
     await expect(demo.locator('[data-lab-followed]')).toHaveText('guide-viewpoints');
     await expect(current).toHaveText('3.3.1 Viewpoints');
+    await expect(demo.locator('[data-lab-reading]')).toHaveText('guide-viewpoints');
     expect(page.url()).not.toContain('#guide-viewpoints');
 
     const viewport = demo.getByRole('region', { name: 'Guide text' });
     await viewport.evaluate((element) => element.scrollTo({ top: 0 }));
     await expect(current).toHaveText('1 Welcome');
+    await expect(demo.locator('[data-lab-reading]')).toHaveText('guide-welcome');
 
     await outline.getByRole('link', { name: '2.2 By air' }).focus();
     await page.keyboard.press('Enter');

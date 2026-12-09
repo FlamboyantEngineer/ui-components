@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { recordIntersections } from '../../../test/observers.js';
 import { keysOf } from '../../../test/selection.js';
 import { MoreVerticalGlyph, PlusGlyph, SaveGlyph } from '../../core/glyphs.js';
 import type { Selection } from '../../core/props.js';
@@ -313,6 +314,36 @@ describe('DropdownMenu', () => {
     await waitFor(() => expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus());
     await user.keyboard('co');
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copy']);
+  });
+
+  it('UIC-DROPDOWN-MENU-1.4 passes the empty notice, match marks and loading props to the menu', async () => {
+    const user = userEvent.setup();
+    const intersections = recordIntersections();
+    const onLoadMore = vi.fn();
+    const menu = (isLoadingMore: boolean) => (
+      <DropdownMenu
+        label="Move to"
+        isFilterable
+        highlightMatches
+        emptyState="No folder matches"
+        isLoadingMore={isLoadingMore}
+        onLoadMore={onLoadMore}
+        items={items}
+      />
+    );
+    const { rerender } = render(menu(false));
+    await user.click(screen.getByRole('button', { name: 'Move to' }));
+    await waitFor(() => expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveFocus());
+    act(() => intersections.reportInView(intersections.observed[0]));
+    expect(onLoadMore).toHaveBeenCalledOnce();
+    rerender(menu(true));
+    expect(document.querySelector('.ui-menu__load-more')).toHaveTextContent('Loading');
+    await user.keyboard('co');
+    expect(document.querySelector('mark')).toHaveTextContent('Co');
+    rerender(menu(false));
+    await user.keyboard('zz');
+    expect(screen.getByText('No folder matches')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it('UIC-DROPDOWN-MENU-1.4 keeps the page scrollable and includes submenus in outside dismissal', async () => {

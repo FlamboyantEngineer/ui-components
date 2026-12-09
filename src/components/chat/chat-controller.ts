@@ -9,6 +9,7 @@ import type {
   ChatEngineConfig,
   ChatQueuedMessage,
   ChatSendFunction,
+  ChatSendOptions,
   ChatUploadFunction,
 } from './chat-controller-state.js';
 import {
@@ -17,14 +18,15 @@ import {
   type ChatMessagesUpdate,
   createChatEngine,
 } from './chat-engine.js';
+import { type ChatMessageText, listPrompts } from './chat-model.js';
 import type { ChatMessageData, ChatOutgoingMessage } from './chat-parts.js';
 import type { ChatQuestionAnswer } from './chat-question.js';
-import { listPrompts } from './chat-reply.js';
 
 export type {
   ChatQueuedMessage,
   ChatSendContext,
   ChatSendFunction,
+  ChatSendOptions,
   ChatUploadContext,
   ChatUploadFunction,
 } from './chat-controller-state.js';
@@ -58,7 +60,10 @@ export interface ChatControllerProps {
   messages: readonly ChatMessageData[];
   /** A reply is running. */
   isPending: boolean;
-  /** Sends the reader's message, or queues it while a reply runs. */
+  /**
+   * Sends the reader's message, or queues it while a reply runs. It takes what the composer sends,
+   * a blank message too when the chat's `allowsEmptySubmit` lets one through.
+   */
   onSend: (message: ChatOutgoingMessage) => void;
   /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
   onSendNow: (message: ChatOutgoingMessage) => void;
@@ -84,8 +89,8 @@ export interface ChatControllerProps {
   onQueueChange: (queue: readonly ChatQueuedMessage[]) => void;
   /** Records the queued message the reader edits, or `undefined` when the edit ends; it waits meanwhile. */
   onQueuedEditChange: (id: string | undefined) => void;
-  /** The text of the messages the reader sent, oldest first, for the composer's recall. */
-  history: readonly string[];
+  /** The messages the reader sent, oldest first, with their pills, for the composer's recall. */
+  history: readonly ChatMessageText[];
   /** The files the composer holds for the next message. */
   attachments: readonly AttachmentData[];
   /** Attaches and uploads files; set only with `upload`. */
@@ -104,10 +109,13 @@ export interface ChatController {
   queue: readonly ChatQueuedMessage[];
   /** What the assistant is doing while its reply runs, such as `Searching recipes…`. */
   statusText: string | undefined;
-  /** Sends the reader's message, or queues it while a reply runs, with the message it quotes. */
-  send: (message: ChatOutgoingMessage) => void;
+  /**
+   * Sends the reader's message, or queues it while a reply runs, with the message it quotes. A blank
+   * message without files is dropped unless `options.allowsEmpty`.
+   */
+  send: (message: ChatOutgoingMessage, options?: ChatSendOptions) => void;
   /** Stops the running reply and sends the reader's message at once, ahead of the queue. */
-  sendNow: (message: ChatOutgoingMessage) => void;
+  sendNow: (message: ChatOutgoingMessage, options?: ChatSendOptions) => void;
   /** Stops the running reply and sends the queued message `id` at once, ahead of the rest of the queue. */
   steer: (id: string) => void;
   /** Stops the running reply, keeping what it streamed. */
@@ -148,12 +156,19 @@ function useChatProps(
   const { currentUserId, upload } = options;
   const canUpload = upload !== undefined;
   const history = useMemo(() => listPrompts(messages, currentUserId), [messages, currentUserId]);
+  const { onSend, onSendNow } = useMemo(
+    () => ({
+      onSend: (message: ChatOutgoingMessage) => engine.send(message, composerSend),
+      onSendNow: (message: ChatOutgoingMessage) => engine.sendNow(message, composerSend),
+    }),
+    [engine],
+  );
   return useMemo(
     () => ({
       messages,
       isPending,
-      onSend: engine.send,
-      onSendNow: engine.sendNow,
+      onSend,
+      onSendNow,
       onSteer: engine.steer,
       onStop: engine.stop,
       onRetry: engine.retry,
@@ -171,9 +186,12 @@ function useChatProps(
       onRemoveAttachment: canUpload ? engine.removeAttachment : undefined,
       onRetryAttachment: canUpload ? engine.retryAttachment : undefined,
     }),
-    [engine, messages, isPending, queue, history, attachments, canUpload],
+    [engine, messages, isPending, queue, history, attachments, canUpload, onSend, onSendNow],
   );
 }
+
+/** The composer is the gate for blank messages: what it sends is meant to be sent. */
+const composerSend: ChatSendOptions = { allowsEmpty: true };
 
 /**
  * Turns a host's `send`, which streams library events, into a chat's state and callbacks: the

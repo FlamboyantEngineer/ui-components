@@ -75,7 +75,7 @@ function SwitchingPage() {
         onChange={(key) => setLanguage(readChoice(namesOf(languages), key, language))}
         data-lab-field="language"
       />
-      <UiProvider locale={locale} messages={languages[language]}>
+      <UiProvider locale={locale} messagesLocale={language} messages={languages[language]}>
         <div lang={locale} data-lab-output="page">
           <Pagination pageCount={12} defaultPage={4} />
           <p>
@@ -112,7 +112,11 @@ mountLab(
       <StateMatrix
         axes={{ count: ['1', '2', '3', '1200'], language: languageNames }}
         render={({ count, language }) => (
-          <UiProvider locale={languageLocales[language]} messages={languages[language]}>
+          <UiProvider
+            locale={languageLocales[language]}
+            messagesLocale={language}
+            messages={languages[language]}
+          >
             <span lang={languageLocales[language]}>
               <Counted count={Number(count)} />
             </span>
@@ -124,11 +128,26 @@ mountLab(
       title="Locale from the browser"
       description="A provider given French messages but no locale formats them in the locale the components use: the browser's here, or a host's own locale provider. Open the lab in a French browser and the count groups its digits the French way."
     >
-      <UiProvider messages={languages.fr}>
+      <UiProvider messagesLocale="fr" messages={languages.fr}>
         <span data-lab-output="browser-locale">
           <Counted count={1200} />
         </span>
       </UiProvider>
+    </LabSection>
+    <LabSection
+      title="English text in another locale"
+      description="A host that ships English only and formats in the reader's locale: plurals and list words follow the English text, numbers follow the locale."
+    >
+      <StateMatrix
+        axes={{ count: ['0', '1', '2', '21', '1200'], locale: ['ru-RU', 'fr-FR'] }}
+        render={({ count, locale }) => (
+          <UiProvider locale={locale}>
+            <span lang="en" data-lab-output={`english-${locale}-${count}`}>
+              <Counted count={Number(count)} />
+            </span>
+          </UiProvider>
+        )}
+      />
     </LabSection>
   </>,
 );

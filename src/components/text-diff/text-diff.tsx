@@ -3,6 +3,7 @@
 import {
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useId,
   useLayoutEffect,
   useMemo,
@@ -131,14 +132,25 @@ function TextDiffBody({ blocks, isSplit, fold, options }: BodyProps) {
   const [newPane, setNewPane] = useState<HTMLElement | null>(null);
   useSyncedScroll([oldPane, newPane], { getAnchors: readRowAnchors, enabled: isSplit });
   const pane = { className: hooks.slotClass('pane'), role: 'group', tabIndex: 0 } as const;
-  if (!isSplit) {
+  const { context, expanded } = fold;
+  // The rows stay the same objects until the texts or the opened folds change, so the memoized
+  // rows draw again only when their own state does.
+  const unifiedRows = useMemo(
+    () => (isSplit ? null : createUnifiedRows(blocks, { context, expanded })),
+    [blocks, isSplit, context, expanded],
+  );
+  const splitRows = useMemo(
+    () => (isSplit ? createSplitRows(blocks, { context, expanded }) : null),
+    [blocks, isSplit, context, expanded],
+  );
+  if (unifiedRows) {
     return (
       <ScrollRegion {...pane} axis="both" data-side="both" aria-label={strings.textDiffLines}>
-        <UnifiedTable rows={createUnifiedRows(blocks, fold)} options={options} />
+        <UnifiedTable rows={unifiedRows} options={options} />
       </ScrollRegion>
     );
   }
-  const rows = createSplitRows(blocks, fold);
+  const rows = splitRows ?? [];
   return (
     <div {...hooks.slot('panes')}>
       <ScrollRegion
@@ -205,10 +217,13 @@ export function TextDiff({
     setCurrent(change);
     focusRow(getChangeRowId(baseId, block, isSplit));
   };
-  const onExpand = (fold: FoldRow) => {
-    setExpanded(new Set(expanded).add(fold.block));
-    pendingFocus.current = getRowId(baseId, isSplit ? 'new' : 'both', fold.firstId);
-  };
+  const onExpand = useCallback(
+    (fold: FoldRow) => {
+      setExpanded(new Set(expanded).add(fold.block));
+      pendingFocus.current = getRowId(baseId, isSplit ? 'new' : 'both', fold.firstId);
+    },
+    [setExpanded, expanded, baseId, isSplit],
+  );
   const onKeyDown = (event: KeyboardEvent) => {
     const widget = `.${hooks.slotClass('widget')}`;
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target, widget)) {

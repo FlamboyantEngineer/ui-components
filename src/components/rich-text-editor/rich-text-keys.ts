@@ -16,6 +16,7 @@ import type { Command, EditorState, Plugin } from 'prosemirror-state';
 import { findWrapping } from 'prosemirror-transform';
 import { toEngineCommand } from './engine-commands.js';
 import { placeAfterLeaf } from './insert-commands.js';
+import { makeItemTask } from './list-conversion.js';
 import type { RichTextCommand } from './rich-text-command.js';
 
 /** Where an input rule's match starts and where the caret is. */
@@ -44,20 +45,30 @@ const commandKeys: ReadonlyArray<[string, RichTextCommand]> = [
   ['Alt-Shift-ArrowDown', { type: 'move-block', direction: 'down' }],
 ];
 
+/** Whether text holds an odd number of backticks, so a code span is open where it ends. */
+const isInOpenCode = (text: string) => (text.match(/`/g)?.length ?? 0) % 2 === 1;
+
 /**
- * Wraps `*text*`-style delimited text in a mark once the closing delimiter is typed. Only the
- * delimiters are removed, so the marks and inline nodes (links, hard breaks) inside stay.
+ * Wraps `*text*`-style delimited text in marks once the closing delimiter is typed. Only the
+ * delimiters are removed, so the marks and inline nodes (links, hard breaks) inside stay. A rule
+ * other than code's does nothing inside a code span still open before it.
  */
-function markRule(pattern: RegExp, type: MarkType): InputRule {
+function markRule(pattern: RegExp, types: readonly MarkType[], isCode = false): InputRule {
   const wrap = (state: EditorState, match: RegExpMatchArray, ...[start, end]: RuleRange) => {
     const [whole, before = '', text = ''] = match;
     if (!text) return null;
+    if (!isCode && isInOpenCode((match.input ?? '').slice(0, (match.index ?? 0) + before.length))) {
+      return null;
+    }
     const delimiter = (whole.length - before.length - text.length) / 2;
     const from = start + before.length;
     // The typed character is the closing delimiter's last one; the rest of it is in the document.
     const textEnd = end - (delimiter - 1);
     const tr = state.tr.delete(textEnd, end).delete(from, from + delimiter);
-    return tr.addMark(from, textEnd - delimiter, type.create()).removeStoredMark(type);
+    for (const type of types) tr.addMark(from, textEnd - delimiter, type.create());
+    // After every step: a step clears the stored marks, so text typed next takes none of them.
+    for (const type of types) tr.removeStoredMark(type);
+    return tr;
   };
   return new InputRule(pattern, wrap, { inCodeMark: false });
 }
@@ -79,14 +90,20 @@ function dividerRule(type: NodeType): InputRule {
   });
 }
 
-/** Typing `[ ] ` or `[x] ` at the start of a block makes it an open or done task. */
+/**
+ * Typing `[ ] ` or `[x] ` at the start of a block makes it an open or done task: a paragraph is
+ * wrapped in a task list, and the first paragraph of a list item (`- [ ] `) turns that item into a
+ * task.
+ */
 function taskRule(list: NodeType): InputRule {
   return new InputRule(/^\s*\[([ x]?)\]\s$/i, (state, match, ...[start, end]: RuleRange) => {
+    const checked = match[1]?.toLowerCase() === 'x';
     const tr = state.tr.delete(start, end);
+    const item = makeItemTask(tr, tr.doc.resolve(start), { taskList: list, checked });
+    if (item) return item;
     const range = tr.doc.resolve(start).blockRange();
     const wrapping = range && findWrapping(range, list);
     if (!range || !wrapping) return null;
-    const checked = match[1]?.toLowerCase() === 'x';
     const wrappers = wrapping.map((wrapper, index) =>
       index === 1 ? { ...wrapper, attrs: { checked } } : wrapper,
     );
@@ -116,14 +133,29 @@ function blockRules(schema: Schema): InputRule[] {
   ].filter((rule): rule is InputRule => Boolean(rule));
 }
 
+/** Where an opening delimiter may stand: at the start, or after white space or opening punctuation. */
+const opener = String.raw`(^|[\s([{"'\u2018\u201c])`;
+
+/**
+ * A rule's pattern: `delimiter`, text that neither starts nor ends with white space or the
+ * delimiter's character, and `delimiter` again, opened where `opener` allows.
+ */
+function delimited(delimiter: string): RegExp {
+  const character = delimiter.charAt(0);
+  const escaped = delimiter.replaceAll(/[*~]/g, String.raw`\$&`);
+  const inner = `[^${character}\\s](?:[^${character}]*[^${character}\\s])?`;
+  return new RegExp(`${opener}${escaped}(${inner})${escaped}$`);
+}
+
 function markRules(schema: Schema): InputRule[] {
   const { bold, italic, strike, code } = schema.marks;
   return [
-    bold && markRule(/(^|[^*])\*\*([^*]+)\*\*$/, bold),
-    italic && markRule(/(^|[^*])\*([^*\s][^*]*)\*$/, italic),
-    italic && markRule(/(^|[^_\w])_([^_\s][^_]*)_$/, italic),
-    strike && markRule(/(^|[^~])~~([^~]+)~~$/, strike),
-    code && markRule(/(^|[^`])`([^`]+)`$/, code),
+    bold && italic && markRule(delimited('***'), [bold, italic]),
+    bold && markRule(delimited('**'), [bold]),
+    italic && markRule(delimited('*'), [italic]),
+    italic && markRule(/(^|[^_\w])_([^_\s](?:[^_]*[^_\s])?)_$/, [italic]),
+    strike && markRule(delimited('~~'), [strike]),
+    code && markRule(/(^|[^`])`([^`]+)`$/, [code], true),
   ].filter((rule): rule is InputRule => Boolean(rule));
 }
 

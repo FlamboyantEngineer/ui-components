@@ -18,7 +18,7 @@ test.describe('QR Code lab', () => {
       const modules = Number(version) * 4 + 17 + 8;
       expect((await code.boundingBox())?.width).toBe(modules * 3);
     }
-    const wide = matrixCell(page, 'quietZone=0 moduleSize=4').locator('.ui-qr-code');
+    const wide = matrixCell(page, 'quietZone=0 moduleSize=4').locator('.ui-qr-code__symbol');
     await expect(wide).toHaveAttribute('viewBox', '0 0 25 25');
     expect((await wide.boundingBox())?.width).toBe(100);
   });
@@ -45,6 +45,9 @@ test.describe('QR Code lab', () => {
       'data-version',
       '40',
     );
+    const tooLong = matrixCell(page, 'case=too long').locator('.ui-qr-code');
+    await expect(tooLong).toHaveAttribute('data-invalid', 'length');
+    await expect(tooLong.locator('svg')).toHaveCount(0);
   });
 
   test('UIC-QR-CODE-2.1 paints dark modules on a light ground and passes axe', async ({

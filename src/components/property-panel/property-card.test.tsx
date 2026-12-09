@@ -17,7 +17,7 @@ describe('PropertyCard', () => {
     const onPress = vi.fn();
     const { container } = render(
       <PropertyCard
-        name="Heading"
+        title="Heading"
         summary="Serif 22"
         actions={<Button icon={UndoGlyph} label="Reset heading" onPress={onPress} />}
       >
@@ -29,13 +29,13 @@ describe('PropertyCard', () => {
     expect(root).toHaveClass('ui-property-card');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'chevron-right');
-    expect(container.querySelector('.ui-property-card__name')).toHaveTextContent('Heading');
+    expect(container.querySelector('.ui-property-card__title')).toHaveTextContent('Heading');
     expect(container.querySelector('.ui-property-card__summary')).toHaveTextContent('Serif 22');
     const body = htmlElement(container.querySelector('.ui-property-card__body'));
     expect(body).toHaveAttribute('hidden');
     expect(screen.getByText('Font')).toBeInTheDocument();
     expectHooksMatchSpec(container, 'PROPERTY-PANEL', {
-      slots: slots('header', 'trigger', 'chevron', 'name', 'summary', 'actions', 'body'),
+      slots: slots('header', 'trigger', 'chevron', 'title', 'summary', 'actions', 'body'),
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset heading' }));
@@ -52,13 +52,13 @@ describe('PropertyCard', () => {
   it('UIC-PROPERTY-PANEL-2.6 opens by default or under control', async () => {
     const onExpandedChange = vi.fn();
     const { rerender } = render(
-      <PropertyCard name="Body" defaultExpanded>
+      <PropertyCard title="Body" defaultExpanded>
         <PropertyRow label="Size">11</PropertyRow>
       </PropertyCard>,
     );
     expect(screen.getByRole('button', { name: 'Body' })).toHaveAttribute('aria-expanded', 'true');
     rerender(
-      <PropertyCard name="Body" isExpanded={false} onExpandedChange={onExpandedChange}>
+      <PropertyCard title="Body" isExpanded={false} onExpandedChange={onExpandedChange}>
         <PropertyRow label="Size">11</PropertyRow>
       </PropertyCard>,
     );
@@ -70,7 +70,7 @@ describe('PropertyCard', () => {
 
   it('UIC-PROPERTY-PANEL-2.7 marks a card that overrides a value or holds an overridden row', () => {
     const { container, rerender } = render(
-      <PropertyCard name="Caption" isOverridden>
+      <PropertyCard title="Caption" isOverridden>
         <PropertyRow label="Size">9</PropertyRow>
       </PropertyCard>,
     );
@@ -82,7 +82,7 @@ describe('PropertyCard', () => {
     expectHooksMatchSpec(container, 'PROPERTY-PANEL', { slots: slots('override') });
 
     rerender(
-      <PropertyCard name="Caption">
+      <PropertyCard title="Caption">
         <PropertyRow label="Size" isOverridden>
           9
         </PropertyRow>
@@ -91,7 +91,7 @@ describe('PropertyCard', () => {
     expect(root).toHaveAttribute('data-overridden', 'true');
 
     rerender(
-      <PropertyCard name="Caption">
+      <PropertyCard title="Caption">
         <PropertyRow label="Size">9</PropertyRow>
       </PropertyCard>,
     );

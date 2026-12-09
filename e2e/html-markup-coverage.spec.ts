@@ -8,7 +8,8 @@ test.describe('HTML Markup lab coverage', () => {
     await lab.open('html-markup');
     const demo = page.locator('[data-lab-demo="sanitizer"]');
     const tree = demo.locator('[data-lab-output="sanitized-tree"]');
-    await expect(tree).toContainText('<p class="note">');
+    await expect(tree).toContainText('<p>');
+    await expect(tree).not.toContainText('class="note"');
     await expect(tree).not.toContainText('onclick');
     await expect(tree).not.toContainText('steal()');
     await expect(tree).toContainText('<a href="/plums" target="_blank" rel="noopener noreferrer">');

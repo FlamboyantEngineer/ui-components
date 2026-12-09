@@ -23,6 +23,8 @@ async function drawPrintedPage<V extends PdfViewport, C extends PdfTextContent>(
     await task.promise;
   } finally {
     signal.removeEventListener('abort', cancel);
+    // A print draws every page once: none of them needs to stay parsed afterwards.
+    bitmap.page.cleanup?.();
   }
   signal.throwIfAborted();
   const blob = await new Promise<Blob | null>((resolve) => {

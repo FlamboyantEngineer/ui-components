@@ -31,7 +31,6 @@ interface MessageComposerModel {
 const plainFormat: ComposerFormat<string> = {
   empty: '',
   toText: (value) => value,
-  fromText: (text) => text,
   codec: createMessageCodec(
     (text) => ({ text, tokens: [] }),
     (message) => message.text,

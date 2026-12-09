@@ -27,10 +27,15 @@ interface WholeSelection {
   release: () => void;
   /** Empties every cell and focuses the first one. */
   clear(): void;
+  /** Replaces the whole code with `text`, written from the first cell, as one edit. */
+  replace(text: string): void;
 }
 
 /** The whole-code selection: Ctrl or Cmd with A selects every cell until another key or a press. */
-export function useWholeSelection(clear: () => void): WholeSelection {
+export function useWholeSelection(edits: {
+  clear: () => void;
+  replace: (text: string) => void;
+}): WholeSelection {
   const [isSelected, setSelected] = useState(false);
   return {
     isSelected,
@@ -38,14 +43,36 @@ export function useWholeSelection(clear: () => void): WholeSelection {
     release: () => setSelected(false),
     clear: () => {
       setSelected(false);
-      clear();
+      edits.clear();
+    },
+    replace: (text) => {
+      setSelected(false);
+      edits.replace(text);
     },
   };
 }
 
+const modifierKeys = new Set(['Control', 'Meta', 'Shift', 'Alt', 'AltGraph', 'OS']);
+
+/** Ctrl or Cmd with C, X or V: the clipboard events that follow act on the whole code. */
+function isClipboardChord(event: KeyboardEvent<HTMLInputElement>) {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    ['c', 'x', 'v'].includes(event.key.toLowerCase())
+  );
+}
+
+/** A key that types one character, with no command modifier. */
+function isTypedCharacter(event: KeyboardEvent<HTMLInputElement>) {
+  return Array.from(event.key).length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+}
+
 /**
- * Ctrl or Cmd with A selects every cell, and Backspace or Delete then empties them all; any other
- * key ends the selection and acts as usual. Tells whether the key was taken.
+ * Ctrl or Cmd with A selects every cell. On that selection Backspace or Delete empties them all, a
+ * typed character replaces the code from the first cell, and copy, cut and paste act on the whole
+ * code (their events follow the chord); a modifier alone keeps the selection. Any other key ends
+ * the selection and acts as usual. Tells whether the key was taken.
  */
 function handleWholeSelectionKey(event: KeyboardEvent<HTMLInputElement>, cell: CellKeyContext) {
   const { whole } = cell;
@@ -57,9 +84,15 @@ function handleWholeSelectionKey(event: KeyboardEvent<HTMLInputElement>, cell: C
     return true;
   }
   if (!whole.isSelected) return false;
+  if (modifierKeys.has(event.key) || isClipboardChord(event)) return true;
   if ((event.key === 'Backspace' || event.key === 'Delete') && cell.isEditable) {
     event.preventDefault();
     whole.clear();
+    return true;
+  }
+  if (isTypedCharacter(event) && cell.isEditable) {
+    event.preventDefault();
+    whole.replace(event.key);
     return true;
   }
   whole.release();

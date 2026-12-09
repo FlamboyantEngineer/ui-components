@@ -12,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '../../src/components/empty-state/index.js';
+import { Section } from '../../src/components/section-header/section-header.js';
 import { SearchGlyph, WarningGlyph } from '../../src/core/glyphs.js';
 import { Glyph } from '../../src/core/provider.js';
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
@@ -142,6 +143,16 @@ mountLab(
       description="Reload shows the loading notice in place of the list; Finish loading replaces the notice with the content."
     >
       <ReloadDemo />
+    </LabSection>
+    <LabSection
+      title="Inside sections"
+      description="Without headingLevel the notice's heading sits one level below the section that holds it: h5 inside a section nested in another."
+    >
+      <Section title="Regions">
+        <Section title="Towns">
+          <EmptyState title="No towns" description="Add a town to this region." />
+        </Section>
+      </Section>
     </LabSection>
   </>,
 );

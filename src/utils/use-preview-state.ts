@@ -83,23 +83,28 @@ export function usePreviewState({
     [releaseCard],
   );
   const { isOpen } = overlay;
-  const state = useMemo<PreviewState>(() => {
-    const cancel = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-    };
-    const hide = (instant: boolean) => {
+  const cancel = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  const hide = useCallback(
+    (instant: boolean) => {
       cancel();
       releaseCard();
       // A card that opened without an animation leaves without one too: flipping the flag while it
       // leaves would stall its exit.
       if (instant) setInstant(true);
       latestRef.current.overlay.close();
-    };
+    },
+    [cancel, releaseCard, latestRef],
+  );
+  // What another card calls to close this one as it opens: at once, without an exit animation.
+  const closeNow = useCallback(() => hide(true), [hide]);
+  const state = useMemo<PreviewState>(() => {
     const show = (instant: boolean) => {
       cancel();
-      for (const [other, closeNow] of openCards) if (other !== card) closeNow();
-      openCards.set(card, () => hide(true));
+      for (const [other, closeOther] of openCards) if (other !== card) closeOther();
+      openCards.set(card, closeNow);
       setInstant(instant);
       warmUp();
       latestRef.current.overlay.open();
@@ -126,14 +131,16 @@ export function usePreviewState({
         schedule(immediate ? 0 : latestRef.current.closeDelay, () => hide(false));
       },
     };
-  }, [isOpen, isInstant, card, latestRef, releaseCard]);
+  }, [isOpen, isInstant, card, latestRef, cancel, hide, closeNow]);
+  // One entry per opening, a controlled one too, in the order the cards opened: a render of an
+  // open card leaves its place.
   useEffect(() => {
     if (!isOpen) return;
-    openCards.set(card, () => state.close(true));
+    openCards.set(card, closeNow);
     warmUp();
     return () => {
       releaseCard();
     };
-  }, [isOpen, card, state, releaseCard]);
+  }, [isOpen, card, closeNow, releaseCard]);
   return state;
 }

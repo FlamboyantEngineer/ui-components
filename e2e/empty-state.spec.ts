@@ -97,3 +97,12 @@ test('UIC-EMPTY-STATE-3.1 lays out composed media, text and action', async ({ la
   await expect(page.getByRole('button', { name: 'Clear filters' })).toBeVisible();
   await expect(page.locator('.ui-empty-state__media')).toHaveAttribute('aria-hidden', 'true');
 });
+
+test('UIC-EMPTY-STATE-1.1 sits one heading level below the section that holds it', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('empty-state');
+  await expect(page.getByRole('heading', { level: 4, name: 'Towns' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 5, name: 'No towns' })).toBeVisible();
+});

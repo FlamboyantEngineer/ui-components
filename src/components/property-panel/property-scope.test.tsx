@@ -44,23 +44,23 @@ function Settings({ query }: { query: string }) {
   return (
     <PropertyScope query={query}>
       <PropertySection title="Page setup" defaultExpanded={false}>
-        <PropertyGroup heading="Paper">
+        <PropertyGroup title="Paper">
           <PropertyRow label="Paper size">
             <Draft label="Paper size value" />
           </PropertyRow>
           <PropertyRow label="Orientation">portrait</PropertyRow>
         </PropertyGroup>
-        <PropertyGroup heading="Edges">
+        <PropertyGroup title="Edges">
           <PropertyRow label="Margins" keywords={['Top', 'Bottom']}>
             10
           </PropertyRow>
         </PropertyGroup>
       </PropertySection>
       <PropertySection title="Text styles">
-        <PropertyCard name="Line-height">
+        <PropertyCard title="Line-height">
           <PropertyRow label="Value">1.5</PropertyRow>
         </PropertyCard>
-        <PropertyCard name="Body">
+        <PropertyCard title="Body">
           <PropertyRow label="Font family">Serif</PropertyRow>
         </PropertyCard>
       </PropertySection>
@@ -103,13 +103,13 @@ function Inspector({ query }: { query: string }) {
       <PropertyScope query={query}>
         <PropertyPanel aria-label="Inspector">
           <PropertySection title="Dimensions">
-            <PropertyGroup heading="Measures">
+            <PropertyGroup title="Measures">
               <PropertyRow label="Width">
                 <Draft label="Width value" />
               </PropertyRow>
               <PropertyRow label="Depth">3</PropertyRow>
             </PropertyGroup>
-            <PropertyCard name="Frame">
+            <PropertyCard title="Frame">
               <PropertyRow label="Width offset">2</PropertyRow>
             </PropertyCard>
           </PropertySection>
@@ -177,8 +177,8 @@ describe('PropertyScope', () => {
     expect(pageTrigger).toHaveAttribute('aria-expanded', 'true');
 
     rerender(<Settings query="body" />);
-    const body = part('ui-property-card', 'name', 'Body');
-    const lineHeight = part('ui-property-card', 'name', 'Line-height');
+    const body = part('ui-property-card', 'title', 'Body');
+    const lineHeight = part('ui-property-card', 'title', 'Line-height');
     expect(body).not.toHaveAttribute('hidden');
     expect(body).toHaveAttribute('data-expanded', 'true');
     expect(lineHeight).toHaveAttribute('hidden');
@@ -206,16 +206,16 @@ describe('PropertyScope', () => {
     expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
-  it('UIC-PROPERTY-PANEL-4.3 marks terms in titles, headings, names and labels without renaming them', () => {
+  it('UIC-PROPERTY-PANEL-4.3 marks terms in titles and labels without renaming them', () => {
     render(
       <PropertyScope query="pa">
         <PropertySection title="Page setup">
-          <PropertyGroup heading="Paper">
+          <PropertyGroup title="Paper">
             <PropertyRow label="Padding" htmlFor="padding">
               <input id="padding" />
             </PropertyRow>
           </PropertyGroup>
-          <PropertyCard name="Palette">
+          <PropertyCard title="Palette">
             <PropertyRow label="Accent">x</PropertyRow>
           </PropertyCard>
           <PropertyRow label="Pet name">
@@ -232,7 +232,7 @@ describe('PropertyScope', () => {
       ['Pa', 'ui-property-section__title'],
       ['Pa', 'ui-property-group__heading'],
       ['Pa', 'ui-property-row__label'],
-      ['Pa', 'ui-property-card__name'],
+      ['Pa', 'ui-property-card__title'],
     ]);
     expect(screen.getByRole('textbox', { name: 'Padding' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Paper' })).toBeInTheDocument();
@@ -291,7 +291,7 @@ describe('PropertyScope', () => {
         <PropertySection title="Orchard">
           <PropertyRow label="Apple">red</PropertyRow>
           <PropertyRow label="Grape">green</PropertyRow>
-          <PropertyCard name="Apricot tree">
+          <PropertyCard title="Apricot tree">
             <PropertyRow label="Height">3 m</PropertyRow>
           </PropertyCard>
         </PropertySection>
@@ -308,7 +308,7 @@ describe('PropertyScope', () => {
       return (
         <PropertyScope query={query} filter={filter}>
           <PropertySection title="Size">
-            <PropertyGroup heading="Box">
+            <PropertyGroup title="Box">
               <PropertyRow label="Width">1</PropertyRow>
               <PropertyRow label="Height">2</PropertyRow>
             </PropertyGroup>

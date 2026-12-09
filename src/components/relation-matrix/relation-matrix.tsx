@@ -4,12 +4,13 @@
 // library's own grid that windows both axes, since React Aria's table renders every column of a
 // row. Its keyboard contract is in specs/RELATION-MATRIX.md (UIC-RELATION-MATRIX-4.2).
 
-import { useRef } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
+import { useElementSize } from '../../utils/use-element-size.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import type { MatrixPosition } from './matrix-navigation.js';
 import { RelationMatrixHeader } from './relation-matrix-header.js';
@@ -85,10 +86,42 @@ export interface RelationMatrixProps
    * virtualizes by itself while either axis has more than 100 entries.
    */
   virtualized?: boolean | undefined;
-  /** The height of every row in pixels, while virtualized. Defaults to 32. */
+  /**
+   * The height of every row in pixels, while virtualized. Unset, a matrix that virtualizes by
+   * itself takes the height of its first drawn row header, at least 32; `virtualized` alone fixes
+   * 32.
+   */
   rowHeight?: number | undefined;
   /** The width of every column in pixels. Defaults to 32. */
   columnWidth?: number | undefined;
+}
+
+/**
+ * Whether the matrix virtualizes, its counts and its row height: `rowHeight`, or, for a matrix that virtualizes
+ * by itself without one, the height the stylesheet gives its first drawn row header, at least the
+ * default, so turning windowing on past 100 entries keeps the rows as tall as they were drawn in
+ * flow.
+ */
+function useMatrixSizing(
+  root: RefObject<HTMLDivElement | null>,
+  props: Pick<RelationMatrixProps, 'rows' | 'columns' | 'virtualized' | 'rowHeight'>,
+) {
+  const { rows, columns, virtualized: virtualizedProp, rowHeight } = props;
+  const rowCount = rows.length;
+  const virtualized = shouldVirtualize(Math.max(rowCount, columns.length), virtualizedProp);
+  const isMeasured = virtualized && virtualizedProp === undefined && rowHeight === undefined;
+  const [header, setHeader] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const first = isMeasured
+      ? (root.current?.querySelector<HTMLElement>(`.${hooks.slotClass('row-header')}`) ?? null)
+      : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The first row header exists only once the rows are committed.
+    setHeader((last) => (last === first ? last : first));
+  }, [root, isMeasured, rowCount]);
+  const size = useElementSize(header, { box: 'border-box', enabled: isMeasured });
+  const measured = Math.max(defaultRowHeight, Math.ceil(size?.height ?? 0));
+  const resolvedHeight = rowHeight ?? (isMeasured ? measured : defaultRowHeight);
+  return { virtualized, rowHeight: resolvedHeight, rowCount, columnCount: columns.length };
 }
 
 const allAxisActions: readonly RelationMatrixAxisOperation[] = ['move', 'insert', 'remove'];
@@ -156,21 +189,21 @@ export function RelationMatrix({
   axisActions = allAxisActions,
   menuIcons,
   virtualized: virtualizedProp,
-  rowHeight = defaultRowHeight,
+  rowHeight: rowHeightProp,
   columnWidth = defaultColumnWidth,
   className,
   ref,
   ...rest
 }: RelationMatrixProps) {
   const [root, setRoot] = useForwardedRef(ref);
-  const virtualized = shouldVirtualize(Math.max(rows.length, columns.length), virtualizedProp);
+  const sizing = { rows, columns, virtualized: virtualizedProp, rowHeight: rowHeightProp };
+  const { virtualized, rowHeight, ...counts } = useMatrixSizing(root, sizing);
   const header = useRef<HTMLDivElement>(null);
   const corner = useRef<HTMLDivElement>(null);
   const { index, kindMap, onCellPress, rowIds, columnIds } = useRelationIndex(
     { rows, columns, relations, kinds },
     onCellAction,
   );
-  const counts = { rowCount: rows.length, columnCount: columns.length };
   const navigation = useMatrixNavigation({ root, rowIds, columnIds, onCellAction: onCellPress });
   const view = useMatrixWindow({
     root,

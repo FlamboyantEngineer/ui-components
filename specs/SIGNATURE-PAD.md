@@ -22,7 +22,7 @@ Verification: `src/components/signature-pad/signature-pad.test.tsx`, `e2e/signat
 
 ### UIC-SIGNATURE-PAD-1.3 - Form value
 
-With `name`, a form shall submit the value as JSON text under that name through one hidden input (empty text while empty); a disabled field submits nothing. The name also shows the nearest form's external errors for it (UIC-FIELD-3.9).
+With `name`, a form shall submit the value as JSON text under that name through one hidden input (empty text while empty); a disabled field submits nothing. The JSON is written only with `name`, and once for each value, not on every render. The name also shows the nearest form's external errors for it (UIC-FIELD-3.9).
 
 Implementation: `src/components/signature-pad/signature-pad.tsx`
 Verification: `src/components/signature-pad/signature-pad.test.tsx`

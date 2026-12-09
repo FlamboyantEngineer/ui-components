@@ -101,6 +101,38 @@ describe('StateMachineSequence sequence activation and selection', () => {
     expect(screen.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('UIC-STATE-MACHINE-VIEW-5.1 holds its own selections from their defaults without an owner', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    const onTransitionSelectionChange = vi.fn();
+    render(
+      <Sequence
+        defaultSelectedKey="draft"
+        onSelectionChange={onSelectionChange}
+        onTransitionSelectionChange={onTransitionSelectionChange}
+      />,
+    );
+    const draftState = screen.getByRole('button', { name: 'Draft' });
+    expect(draftState).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Approved' }));
+    expect(onSelectionChange).toHaveBeenCalledWith('approved');
+    expect(screen.getByRole('button', { name: 'Approved' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(draftState).toHaveAttribute('aria-pressed', 'false');
+    const approve = screen.getByRole('button', { name: 'Approve' });
+    expect(approve).toHaveAttribute('aria-pressed', 'false');
+    await user.click(approve);
+    expect(onTransitionSelectionChange).toHaveBeenCalledWith('approve');
+    expect(approve).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('UIC-STATE-MACHINE-VIEW-5.1 starts from a default selected transition', () => {
+    render(<Sequence defaultSelectedTransitionKey="submit" />);
+    expect(screen.getByRole('button', { name: 'Submit' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('UIC-STATE-MACHINE-VIEW-5.1 keeps numeric and text keys and the two key spaces apart', async () => {
     const user = userEvent.setup();
     const onStateAction = vi.fn();

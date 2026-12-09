@@ -363,3 +363,23 @@ it('UIC-STATE-MACHINE-VIEW-4.5 observes viewport/content changes and releases ob
     vi.unstubAllGlobals();
   }
 });
+
+it('UIC-STATE-MACHINE-VIEW-4.5 measures again when the content changes, not on every render', () => {
+  const reads = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+  const view = render(
+    <StateMachineSequence states={states} transitions={transitions} className="first" />,
+  );
+  reads.mockClear();
+  view.rerender(
+    <StateMachineSequence states={states} transitions={transitions} className="second" />,
+  );
+  expect(reads).not.toHaveBeenCalled();
+  view.rerender(
+    <StateMachineSequence
+      states={states.slice(0, 2)}
+      transitions={transitions}
+      className="second"
+    />,
+  );
+  expect(reads).toHaveBeenCalled();
+});

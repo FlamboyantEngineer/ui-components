@@ -148,7 +148,7 @@
 }
 
 /* A pending row keeps its size but is not painted, so the content below never moves. */
-.ui-toolbar-row[data-pending] {
+.ui-toolbar-row[data-loading] {
   visibility: hidden;
 }
 

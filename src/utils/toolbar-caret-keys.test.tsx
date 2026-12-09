@@ -6,6 +6,7 @@ import { PinInput } from '../components/pin-input/pin-input.js';
 import { SelectField } from '../components/select-field/select-field.js';
 import { TextField } from '../components/text-field/text-field.js';
 import { ToolbarRow } from '../components/toolbar-row/toolbar-row.js';
+import { UiProvider } from '../core/provider.js';
 
 const toolbars = {
   ToolbarRow: (children: ReactNode) => <ToolbarRow aria-label="Tools">{children}</ToolbarRow>,
@@ -43,6 +44,35 @@ describe('text controls inside toolbars', () => {
       expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
     },
   );
+
+  it('UIC-TOOLBAR-ROW-1.1 leaves a right-to-left field from the end its caret faces', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale="he-IL">
+        <div dir="rtl">
+          <ToolbarRow aria-label="Tools">
+            <button type="button">Bold</button>
+            <TextField label="Find" defaultValue="abc" />
+            <button type="button">Next</button>
+          </ToolbarRow>
+        </div>
+      </UiProvider>,
+    );
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Find' });
+    await user.click(field);
+    // At the start of right-to-left text, Left moves the caret into the text.
+    await user.keyboard('{Home}{ArrowLeft}');
+    expect(field).toHaveFocus();
+    // At its end, Left leaves for the tool on that side.
+    await user.keyboard('{End}{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(field).toHaveFocus();
+    await user.keyboard('{End}{ArrowRight}');
+    expect(field).toHaveFocus();
+    await user.keyboard('{Home}{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
+  });
 
   it('UIC-TOOLBAR-ROW-1.1 leaves the arrows between PIN cells to the PIN input', async () => {
     const user = userEvent.setup();

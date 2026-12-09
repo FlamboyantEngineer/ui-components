@@ -15,7 +15,7 @@ describe('MathField', () => {
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     const root = container.querySelector('.ui-math-field');
     expect(root).toHaveClass('ui-field', 'host');
-    expect(root).toHaveAttribute('data-display', 'display');
+    expect(root).toHaveAttribute('data-display', 'inline');
     expect(
       container.querySelector('[data-token="keyword"], [data-token="operator"]'),
     ).not.toBeNull();
@@ -131,7 +131,7 @@ describe('MathField', () => {
   it('UIC-MATH-PREVIEW-2.3 breaks display math lines on Enter and submits on Ctrl+Enter', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<MathField label="Formula" defaultValue="a" onSubmit={onSubmit} />);
+    render(<MathField label="Formula" display="display" defaultValue="a" onSubmit={onSubmit} />);
     const editor = screen.getByRole('textbox', { name: 'Formula' });
     await user.click(editor);
     await user.keyboard('{End}{Enter}b{Control>}{Enter}{/Control}');

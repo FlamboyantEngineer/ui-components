@@ -232,7 +232,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="One-time code"
-      description="Type, paste or autofill a code. onComplete runs when the code is finished or pasted whole, and on Enter; retyping a cell of a full code only commits. Ctrl+A then Backspace empties every cell."
+      description="Type, paste or autofill a code. onComplete runs when the code is finished or pasted whole, and on Enter; retyping a cell of a full code only commits. Ctrl+A selects the whole code: Backspace empties it, typing or pasting replaces it, and copy or cut take all of it."
     >
       <OneTimeCode />
     </LabSection>

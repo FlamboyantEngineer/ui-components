@@ -648,6 +648,7 @@
   "filterValue": "Valor",
   "filterRange": "{start} y {end}",
   "conditionIncomplete": "Introduce un valor.",
+  "conditionFieldUnavailable": "{field} ya no está disponible",
   "conditions": "Condiciones",
   "conditionGroup": "Grupo",
   "conditionRule": "Regla {position}",

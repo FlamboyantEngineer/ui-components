@@ -77,3 +77,12 @@ export declare function classify(
   entry: { record: MutationRecord | null; run: HistoryRun },
   context: ClassifyContext,
 ): Promise<Evidence['scope']>;
+export declare function fetchGitHub(
+  path: string,
+  options: {
+    token: string | undefined;
+    apiUrl?: string;
+    fetchFn?: (url: string, init: RequestInit) => Promise<Response>;
+    sleep?: (ms: number) => Promise<void>;
+  },
+): ReturnType<Response['json']>;

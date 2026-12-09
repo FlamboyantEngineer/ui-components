@@ -285,7 +285,7 @@ export function ChatControllerDemo() {
           </Stack>
           <ol aria-label="Sent prompts">
             {props.history.map((prompt, index) => (
-              <li key={index}>{prompt}</li>
+              <li key={index}>{prompt.text}</li>
             ))}
           </ol>
         </Stack>

@@ -1,8 +1,7 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useStrings } from '../../core/provider.js';
-import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { highlightTextRuns } from './highlights.js';
 import { capCanvasPixels } from './page-bitmap.js';
@@ -24,10 +23,14 @@ interface PdfViewerPageProps<
   pageIndex: number;
   /** CSS pixels per point. */
   scale: number;
+  /** Device pixels per CSS pixel in the page's window. */
+  pixelRatio: number;
   isNear: boolean;
   ranges: readonly PdfMatchRange[];
+  /** Changes to bring the current match into view; only the page that holds it is given one. */
   revealKey: number;
-  pages: Pick<PdfPagesController, 'registerPage' | 'revealElement'>;
+  registerPage: PdfPagesController['registerPage'];
+  revealElement: PdfPagesController['revealElement'];
   /** Follows the page's links. */
   linkService: PdfLinkService;
   /** The caller's content over the page. */
@@ -68,42 +71,40 @@ function useMatchHighlights({
 
 /**
  * A page's size in CSS pixels at the zoom, and its canvas's size in device pixels while it is near
- * the view, which follows the pixel ratio of the canvas's window.
+ * the view.
  */
-function usePageSize<V extends PdfViewport, C extends PdfTextContent>({
+function readPageSize<V extends PdfViewport, C extends PdfTextContent>({
   loaded,
   pageIndex,
   scale,
+  pixelRatio,
   isNear,
-  canvas,
-}: Pick<PdfViewerPageProps<V, C>, 'loaded' | 'pageIndex' | 'scale' | 'isNear'> & {
-  canvas: HTMLCanvasElement | null;
-}) {
+}: Pick<PdfViewerPageProps<V, C>, 'loaded' | 'pageIndex' | 'scale' | 'pixelRatio' | 'isNear'>) {
   const size = loaded.sizes[pageIndex] ?? noSize;
   const width = size.width * scale;
   const height = size.height * scale;
-  const ratio = useDevicePixelRatio(canvas);
-  return { width, height, pixels: isNear ? capCanvasPixels(width, height, ratio) : noSize };
+  return { width, height, pixels: isNear ? capCanvasPixels(width, height, pixelRatio) : noSize };
 }
 
 /**
  * One page: its bitmap with the selectable text layer and the links over it, sized to the zoom.
  */
-export function PdfViewerPage<V extends PdfViewport, C extends PdfTextContent>({
+function PdfViewerPageContent<V extends PdfViewport, C extends PdfTextContent>({
   loaded,
   pageIndex,
   scale,
+  pixelRatio,
   isNear,
   ranges,
   revealKey,
-  pages,
+  registerPage,
+  revealElement,
   linkService,
   renderOverlay,
   onPageError,
 }: PdfViewerPageProps<V, C>) {
   const strings = useStrings();
-  const { registerPage, revealElement } = pages;
-  // The canvas's window sets its pixel ratio, so the canvas is held in state.
+  // The render draws into the canvas once it is mounted, so the canvas is held in state.
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const layerRef = useRef<HTMLDivElement | null>(null);
   const annotationLayerRef = useRef<HTMLDivElement | null>(null);
@@ -111,7 +112,7 @@ export function PdfViewerPage<V extends PdfViewport, C extends PdfTextContent>({
     (element: HTMLDivElement | null) => registerPage(pageIndex, element),
     [pageIndex, registerPage],
   );
-  const { width, height, pixels } = usePageSize({ loaded, pageIndex, scale, isNear, canvas });
+  const { width, height, pixels } = readPageSize({ loaded, pageIndex, scale, pixelRatio, isNear });
   const { textLayer, failure, retry } = usePageRender({
     loaded,
     pageIndex,
@@ -169,3 +170,7 @@ export function PdfViewerPage<V extends PdfViewport, C extends PdfTextContent>({
     </div>
   );
 }
+
+/** A page renders again only when one of its own props changes, not for each change of the viewer. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
+export const PdfViewerPage = memo(PdfViewerPageContent) as typeof PdfViewerPageContent;

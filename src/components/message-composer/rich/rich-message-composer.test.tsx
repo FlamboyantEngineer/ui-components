@@ -357,7 +357,7 @@ describe('RichMessageComposer', () => {
     }
     expect(onCancel).not.toHaveBeenCalled();
     view.unmount();
-    const { user } = renderComposer({ history: ['Earlier message'] });
+    const { user } = renderComposer({ history: [{ text: 'Earlier message', tokens: [] }] });
     await user.click(box());
     for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
       // eslint-disable-next-line testing-library/prefer-user-event -- user-event cannot set isComposing or keyCode 229
@@ -424,7 +424,13 @@ describe('RichMessageComposer', () => {
 
   it('UIC-MESSAGE-COMPOSER-3.5 recalls earlier prompts as text until the reader edits one', async () => {
     const onChange = vi.fn();
-    const { user } = renderComposer({ history: ['Plan a trip', '```\nls\n```'], onChange });
+    const { user } = renderComposer({
+      history: [
+        { text: 'Plan a trip', tokens: [] },
+        { text: '```\nls\n```', tokens: [] },
+      ],
+      onChange,
+    });
     await user.click(box());
     await user.keyboard('{ArrowUp}');
     expect(box().querySelector('pre')).toHaveTextContent('ls');
@@ -434,6 +440,24 @@ describe('RichMessageComposer', () => {
     expect(onChange).toHaveBeenLastCalledWith({ text: '', tokens: [] });
     await user.keyboard('{ArrowUp}{ArrowUp}!{ArrowDown}');
     expect(onChange).toHaveBeenLastCalledWith({ text: 'Plan a trip!', tokens: [] });
+  });
+
+  it('UIC-MESSAGE-COMPOSER-3.5 recalls an earlier message with its pills and sends them again', async () => {
+    const sent: MessageComposerMessage = {
+      text: '/summarize @Maria Santos please',
+      tokens: [
+        { start: 0, end: 10, kind: 'command', id: 'summarize', label: 'summarize' },
+        { start: 11, end: 24, kind: 'mention', id: 'maria', label: 'Maria Santos' },
+      ],
+    };
+    const { user, onSubmit } = renderComposer({ history: [sent] });
+    await user.click(box());
+    await user.keyboard('{ArrowUp}');
+    const pills = [...box().querySelectorAll('.ui-message-composer__pill')];
+    expect(pills.map((pill) => pill.getAttribute('data-kind'))).toEqual(['command', 'mention']);
+    expect(pills.map((pill) => pill.textContent)).toEqual(['/summarize', '@Maria Santos']);
+    await user.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledWith(sent);
   });
 
   it('UIC-MESSAGE-COMPOSER-3.6 starts a fresh undo history for another draft owner with the same text', async () => {

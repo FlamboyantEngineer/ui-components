@@ -8,10 +8,10 @@ import { createToastTimer } from './toast-timer.js';
 
 export type ToastTone = Extract<Tone, 'info' | 'success' | 'warning' | 'danger'>;
 
-/** An inline action. Pressing it runs `onAction`, then dismisses the toast. */
+/** An inline action, drawn as a button: pressing it runs `onPress`, then dismisses the toast. */
 export interface ToastAction {
   label: string;
-  onAction: () => void;
+  onPress: () => void;
 }
 
 /** What a toast shows. */
@@ -190,7 +190,7 @@ function createLifecycle(
       // A host action may dispatch another press synchronously, before the toast starts its exit.
       hasActed = true;
       try {
-        content.action.onAction();
+        content.action.onPress();
       } finally {
         close();
       }

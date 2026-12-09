@@ -79,6 +79,45 @@ describe('useMarkdownBlocks', () => {
     expect(next.counts.calls).toBe(paragraphs.length);
   });
 
+  it('UIC-MARKDOWN-2.12 redraws only fragment links while a heading streams in', () => {
+    const start = `${paragraphs.join('\n\n')}\n\nSee [the intro](#intro).\n\n# I`;
+    const chunks = ['I', 'In', 'Int', 'Intr', 'Intro'].map(
+      (heading) => `${start.slice(0, -1)}${heading}`,
+    );
+    for (const headingIdPrefix of [undefined, 'doc-']) {
+      const { counts, renderNode } = createCounter();
+      const { rerender, unmount } = render(
+        <Markdown
+          source={requireDefined(chunks[0])}
+          isStreaming
+          headingIdPrefix={headingIdPrefix}
+          renderNode={renderNode}
+        />,
+      );
+      const first = counts.calls;
+      for (const source of chunks.slice(1)) {
+        rerender(
+          <Markdown
+            source={source}
+            isStreaming
+            headingIdPrefix={headingIdPrefix}
+            renderNode={renderNode}
+          />,
+        );
+      }
+      // The paragraph with the link follows the ids with a prefix; the others are kept.
+      const perChunk = headingIdPrefix === undefined ? 0 : 1;
+      expect(counts.calls - first).toBe(perChunk * (chunks.length - 1));
+      if (headingIdPrefix !== undefined) {
+        expect(screen.getByRole('link', { name: 'the intro' })).toHaveAttribute(
+          'href',
+          '#doc-intro',
+        );
+      }
+      unmount();
+    }
+  });
+
   it('UIC-MARKDOWN-2.12 renders nothing again for the same source and renderNode', () => {
     const { counts, renderNode } = createCounter();
     const source = paragraphs.join('\n\n');

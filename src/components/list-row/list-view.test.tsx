@@ -613,6 +613,45 @@ describe('ListView', () => {
     expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
   });
 
+  it('UIC-LIST-ROW-3.6 counts the rows of sections and of any iterable of items', () => {
+    stubElementSize(300, 200);
+    interface Group {
+      id: string;
+      name: string;
+      rows: { id: string; name: string }[];
+    }
+    const groups: Group[] = Array.from({ length: 6 }, (_, group) => ({
+      id: `g${group}`,
+      name: `Group ${group}`,
+      rows: Array.from({ length: 20 }, (_, row) => ({
+        id: `g${group}-${row}`,
+        name: `Row ${row}`,
+      })),
+    }));
+    const sectioned = (getSectionItems?: (item: Group) => Iterable<object> | undefined) => (
+      <ListView aria-label="Groups" items={groups} getSectionItems={getSectionItems} rowHeight={40}>
+        {(group) => (
+          <ListViewSection id={group.id} title={group.name} items={group.rows}>
+            {(row) => <ListViewItem id={row.id} title={row.name} />}
+          </ListViewSection>
+        )}
+      </ListView>
+    );
+    const { rerender } = render(sectioned());
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-virtualized');
+    rerender(sectioned((group) => group.rows));
+    expect(screen.getByRole('grid')).toHaveAttribute('data-virtualized', 'true');
+    const many = new Set(
+      Array.from({ length: 101 }, (_, index) => ({ id: index, name: `Fruit ${index}` })),
+    );
+    rerender(
+      <ListView aria-label="Set" items={many} rowHeight={40}>
+        {(item) => <ListViewItem title={item.name} />}
+      </ListView>,
+    );
+    expect(screen.getByRole('grid')).toHaveAttribute('data-virtualized', 'true');
+  });
+
   it('UIC-LIST-ROW-3.6 asks for more rows only while none are loading', () => {
     // An observer that reports the loader in view as soon as it watches it.
     vi.stubGlobal(

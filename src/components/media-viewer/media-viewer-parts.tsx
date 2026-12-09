@@ -112,6 +112,9 @@ export function MediaHeaderActions(props: MediaHeaderActionsProps) {
           className={hooks.slotClass('download')}
           href={item.downloadUrl}
           download={item.name}
+          // Browsers ignore `download` for another origin and follow the link instead; a new tab
+          // keeps the viewer and the page open, and a same-origin file still downloads.
+          target="_blank"
           aria-label={strings.downloadFile(item.name)}
           isStandalone
         >

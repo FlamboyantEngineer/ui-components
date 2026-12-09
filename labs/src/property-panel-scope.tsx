@@ -30,7 +30,7 @@ function Swatches({
         </PropertyRow>
       </PropertySection>
       <PropertySection title="Sizes" defaultExpanded={false}>
-        <PropertyGroup heading="Box">
+        <PropertyGroup title="Box">
           <PropertyRow label="Width" unit="px">
             320
           </PropertyRow>
@@ -38,7 +38,7 @@ function Swatches({
             200
           </PropertyRow>
         </PropertyGroup>
-        <PropertyCard name="Shadow" summary="4 px">
+        <PropertyCard title="Shadow" summary="4 px">
           <PropertyRow label="Blur" unit="px">
             4
           </PropertyRow>

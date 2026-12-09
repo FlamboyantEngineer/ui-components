@@ -134,6 +134,30 @@ describe('ToolbarRow overflow menu', () => {
     );
   });
 
+  it('UIC-TOOLBAR-ROW-2.2 keeps a collapsed tool toggled and pending in the menu', async () => {
+    const user = userEvent.setup();
+    stubWidths(() => 50);
+    const onWrap = vi.fn();
+    render(
+      <ToolbarRow
+        aria-label="Format"
+        overflow="menu"
+        items={[
+          { id: 'bold', label: 'Bold', priority: 1, onPress: pressNothing },
+          { id: 'wrap', label: 'Wrap lines', isSelected: true, onPress: onWrap },
+          { id: 'sync', label: 'Sync', isPending: true, onPress: pressNothing },
+        ]}
+        renderItem={(item) => <button type="button">{item.label}</button>}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '2 more items' }));
+    const wrap = await screen.findByRole('menuitemcheckbox', { name: 'Wrap lines' });
+    expect(wrap).toBeChecked();
+    expect(screen.getByRole('menuitem', { name: /^Sync/ })).toHaveAttribute('data-pending', 'true');
+    await user.click(wrap);
+    expect(onWrap).toHaveBeenCalledOnce();
+  });
+
   it('UIC-TOOLBAR-ROW-2.2 runs a hidden tool chosen from the menu', async () => {
     const user = userEvent.setup();
     stubWidths(() => 50);

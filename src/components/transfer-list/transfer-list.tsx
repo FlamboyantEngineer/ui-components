@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import {
   ArrowDownGlyph,
@@ -9,11 +10,13 @@ import {
   ChevronLeftGlyph,
   ChevronRightGlyph,
 } from '../../core/glyphs.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, Key, RefProps, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { shouldVirtualize } from '../../utils/automatic-virtualization.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { Button } from '../button/button.js';
 import { transferListHooks as hooks } from './transfer-list-hooks.js';
+import type { TransferDrop } from './transfer-moves.js';
 import { type TransferListItem, type TransferListSide, TransferPane } from './transfer-pane.js';
 import { type TransferSide, useTransferList } from './use-transfer-list.js';
 
@@ -112,6 +115,39 @@ function ReorderButtons({ isDisabled, ...steps }: ReorderButtonsProps) {
   );
 }
 
+type TransferModel = ReturnType<typeof useTransferList>;
+
+/**
+ * Each side's handlers, the same functions on every render, reading the latest model when called,
+ * so a side whose rows, filter and selection are unchanged renders nothing.
+ */
+function useSideHandlers(model: TransferModel) {
+  const latest = useLatest(model);
+  return useMemo(() => {
+    const handlers = (side: TransferListSide) => ({
+      onSelectionChange: (keys: Selection) => latest.current.select(side, keys),
+      onAction: (key: Key) => latest.current.act(side, key),
+      onFilterTextChange: (text: string) => latest.current.filter(side, text),
+    });
+    return {
+      available: handlers('available'),
+      chosen: handlers('chosen'),
+      onReorder: (drop: TransferDrop) => latest.current.drop(drop),
+    };
+  }, [latest]);
+}
+
+/** Whether either side virtualizes, as each side's list decides it. */
+function isVirtualized(
+  sides: Record<TransferListSide, { shown: readonly unknown[] }>,
+  virtualized: boolean | undefined,
+): boolean {
+  return (
+    shouldVirtualize(sides.available.shown.length, virtualized) ||
+    shouldVirtualize(sides.chosen.shown.length, virtualized)
+  );
+}
+
 /**
  * Chooses a subset of items, in order, between two lists: the available items and the chosen ones.
  * Each side filters its rows, counts them and selects several (Shift and Ctrl or Cmd); buttons move
@@ -137,6 +173,7 @@ export function TransferList({
   const strings = useStrings();
   const model = useTransferList({ items, value, defaultValue, onChange, disabledKeys, isDisabled });
   const { sides } = model;
+  const handlers = useSideHandlers(model);
   const labels = {
     available: availableLabel ?? strings.availableItems,
     chosen: chosenLabel ?? strings.chosenItems,
@@ -150,11 +187,10 @@ export function TransferList({
     filterText: sides[side].filterText,
     disabledKeys: model.blocked,
     isDisabled,
-    virtualized: shouldVirtualize(sides[side].shown.length, virtualized),
+    // Unset lets the list decide by itself and measure its rows, as a list of its own would.
+    virtualized,
     rowHeight,
-    onSelectionChange: (keys: Parameters<typeof model.select>[1]) => model.select(side, keys),
-    onAction: (key: Key) => model.act(side, key),
-    onFilterTextChange: (text: string) => model.filter(side, text),
+    ...handlers[side],
   });
   const reorderTools = allowsReordering ? (
     <ReorderButtons up={model.up} down={model.down} isDisabled={isDisabled} />
@@ -166,9 +202,9 @@ export function TransferList({
         className,
         props: rest,
         data: {
-          reorderable: allowsReordering,
+          reordering: allowsReordering,
           disabled: isDisabled,
-          virtualized: pane('available').virtualized || pane('chosen').virtualized,
+          virtualized: isVirtualized(sides, virtualized),
         },
       })}
       id={id}
@@ -191,7 +227,7 @@ export function TransferList({
       </div>
       <TransferPane
         {...pane('chosen')}
-        onReorder={allowsReordering && !isDisabled ? model.drop : undefined}
+        onReorder={allowsReordering && !isDisabled ? handlers.onReorder : undefined}
         tools={reorderTools}
       />
     </div>

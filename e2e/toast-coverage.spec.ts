@@ -144,15 +144,15 @@ test.describe('Toast lab coverage', () => {
 
     // up, with a 40px threshold, in a region.
     await area.getByText('Right to left', { exact: true }).click();
-    await area.getByRole('button', { name: 'up', exact: true }).click();
+    await area.getByRole('button', { name: 'top', exact: true }).click();
     const threshold = area.getByRole('textbox', { name: 'Swipe threshold (px)' });
     await threshold.fill('40');
     await threshold.press('Enter');
     await area.getByText('In a region', { exact: true }).click();
-    await expect(output(page, 'Swipe settings')).toHaveText('up, 40px, left to right, region');
+    await expect(output(page, 'Swipe settings')).toHaveText('top, 40px, left to right, region');
     await add.click();
     toast = page.locator('[data-lab-region="swipe"] .ui-toast', { hasText: 'Crate 3 packed' });
-    await expect(toast).toHaveAttribute('data-swipe-direction', 'up');
+    await expect(toast).toHaveAttribute('data-swipe-direction', 'top');
     // A drag across the axis does nothing, and leaves no selection that would stop the next swipe.
     await drag(page, toast, 60, 0);
     await expect(toast).toBeVisible();

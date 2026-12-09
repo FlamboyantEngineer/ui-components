@@ -102,6 +102,7 @@ function GuideViewport(props: {
 function Reader({ demo = 'reader', name = 'Guide', isPlain = false }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [followed, setFollowed] = useState('nothing yet');
+  const [reading, setReading] = useState('nothing yet');
   return (
     <div style={columns} data-lab-demo={demo}>
       <div style={{ width: 220 }}>
@@ -112,9 +113,13 @@ function Reader({ demo = 'reader', name = 'Guide', isPlain = false }) {
           trackingOffset={40}
           isNumbered
           onNavigate={(id) => setFollowed(id)}
+          onCurrentKeyChange={setReading}
         />
         <p>
           Followed: <output data-lab-followed="">{followed}</output>
+        </p>
+        <p>
+          Reading: <output data-lab-reading="">{reading}</output>
         </p>
       </div>
       <div style={frame}>

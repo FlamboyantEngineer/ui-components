@@ -3,7 +3,7 @@
 import type { RefObject } from 'react';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
-import { FindBar } from '../find-bar/find-bar.js';
+import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import type { PdfSearchOptions } from './pdf-search.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import type { PdfSearchState } from './use-pdf-search.js';
@@ -33,21 +33,24 @@ export function PdfViewerSearch({ search, fieldRef }: PdfViewerSearchProps) {
   const strings = useStrings();
   const { options, setOptions } = search;
   return (
-    <FindBar
-      className={hooks.slotClass('group')}
-      label={strings.findInDocument}
-      placeholder={strings.findInDocument}
-      query={search.query}
-      onQueryChange={search.setQuery}
-      matchCount={search.query.trim() ? search.total : undefined}
-      currentIndex={search.current}
-      isPending={search.isPending}
-      onNext={search.findNext}
-      onPrevious={search.findPrevious}
-      options={optionKeys.map((key) => ({ id: key, label: strings[key] }))}
-      selectedOptions={optionKeys.filter((key) => options[key])}
-      onSelectedOptionsChange={(keys) => setOptions(toSearchOptions(keys))}
-      inputRef={fieldRef}
-    />
+    // The find row is part of its component, not a landmark of the page.
+    <FindBarLandmarkContext value={false}>
+      <FindBar
+        className={hooks.slotClass('group')}
+        label={strings.findInDocument}
+        placeholder={strings.findInDocument}
+        query={search.query}
+        onQueryChange={search.setQuery}
+        matchCount={search.query.trim() ? search.total : undefined}
+        currentIndex={search.current}
+        isPending={search.isPending}
+        onNext={search.findNext}
+        onPrevious={search.findPrevious}
+        options={optionKeys.map((key) => ({ id: key, label: strings[key] }))}
+        selectedOptions={optionKeys.filter((key) => options[key])}
+        onSelectedOptionsChange={(keys) => setOptions(toSearchOptions(keys))}
+        inputRef={fieldRef}
+      />
+    </FindBarLandmarkContext>
   );
 }

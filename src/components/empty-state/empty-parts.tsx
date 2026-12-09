@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useHeadingLevel } from '../../core/heading-level.js';
 import type { BaseProps, NativeProps, RefProps, Size } from '../../core/props.js';
 import type { HeadingLevel } from '../section-header/section-header.js';
 import { emptyStateHooks as hooks } from './empty-state-hooks.js';
@@ -55,8 +58,8 @@ export function EmptyMedia({ className, variant = 'default', ...rest }: EmptyMed
 }
 
 /** The notice's heading. */
-export function EmptyTitle({ className, headingLevel = 3, ...rest }: EmptyTitleProps) {
-  const Heading = `h${headingLevel}` as const;
+export function EmptyTitle({ className, headingLevel, ...rest }: EmptyTitleProps) {
+  const Heading = `h${useHeadingLevel(headingLevel)}` as const;
   return <Heading {...rest} {...hooks.slot('title', undefined, className)} />;
 }
 

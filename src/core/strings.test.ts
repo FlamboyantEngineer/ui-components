@@ -37,7 +37,7 @@ describe('default strings (UIC-PROVIDER-3.1)', () => {
   }, 30_000);
 
   it('UIC-PROVIDER-3.1 gathers the text of every module the strings index lists', () => {
-    const strings = compileStrings(en, 'en-US');
+    const strings = compileStrings(en, { language: 'en', locale: 'en-US' });
     const functions = Object.values(modules).flatMap((module) => Object.keys(module.arguments));
     expect(functions.length).toBeGreaterThan(0);
     for (const key of functions) {

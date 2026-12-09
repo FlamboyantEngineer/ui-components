@@ -44,6 +44,7 @@ function FieldDemo() {
     <div data-lab-demo="field" style={column}>
       <MathField
         label="Equation"
+        display="display"
         description="Type LaTeX; leave the field to commit, Escape restores."
         value={value}
         onChange={setValue}
@@ -100,6 +101,7 @@ function SlowDemo() {
     <div data-lab-demo="slow" style={column}>
       <MathField
         label="Slow renderer"
+        display="display"
         description="This renderer takes 800 ms. Type a character and delete it before the answer arrives. The previous math stays marked stale until the restored source finishes."
         value={source}
         onChange={setSource}

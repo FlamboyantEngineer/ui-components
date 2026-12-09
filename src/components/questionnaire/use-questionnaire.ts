@@ -173,16 +173,21 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
   const position = Math.max(found, 0);
   const currentKey = items?.[position] ?? null;
   const count = items?.length ?? 0;
-  const movedFocus = useRef(false);
+  // The question a step asked for: focus follows only when that question is the one shown next, so
+  // a step the host refused never moves focus on a later change of its own.
+  const requested = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!movedFocus.current) return;
-    movedFocus.current = false;
-    focusItem(formRef.current, currentKey);
+    if (requested.current !== null && requested.current === currentKey) {
+      focusItem(formRef.current, currentKey);
+    }
   }, [currentKey, formRef]);
+  useLayoutEffect(() => {
+    requested.current = null;
+  });
   const goTo = (index: number) => {
     const key = items?.[index];
     if (key === undefined) return;
-    movedFocus.current = true;
+    requested.current = key;
     setCurrent(key);
   };
   const mark = (names: readonly string[]) => setMarked((shown) => new Set([...shown, ...names]));
@@ -199,6 +204,8 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     if (event.target !== event.currentTarget) return undefined;
     event.preventDefault();
     if (items && position < count - 1) return goNext();
+    // A read-only questionnaire shows its answers; it never sends them.
+    if (options.isReadOnly) return undefined;
     const read = refresh();
     const unanswered = unansweredRequired(read, [...read.required]);
     const first = readItems(formRef.current).find((item) => unanswered.includes(item.name));

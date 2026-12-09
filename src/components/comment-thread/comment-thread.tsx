@@ -46,6 +46,8 @@ export interface CommentThreadProps
    * pending, and the state flips once it resolves.
    */
   onResolvedChange?: ((isResolved: boolean) => CallbackResult) | undefined;
+  /** Receives a failed `onResolvedChange`, a throw or a rejected promise; without it the error is rethrown. */
+  onResolvedChangeError?: ((cause: unknown) => void) | undefined;
   /** Shows Resolve and Reopen as icon buttons, named by their label, which their tooltip shows. */
   resolveIconOnly?: boolean | undefined;
   /**
@@ -318,6 +320,7 @@ export function CommentThread({
   isResolved,
   defaultResolved = false,
   onResolvedChange,
+  onResolvedChangeError,
   resolveIconOnly,
   statusIconOnly,
   resolveInMenu,
@@ -342,6 +345,7 @@ export function CommentThread({
     isResolved,
     defaultResolved,
     onResolvedChange,
+    onResolvedChangeError,
   });
   const [firstMenuStore] = useState(createFirstCommentMenuStore);
   const firstMenu = useFirstCommentMenu(firstInMenu ? firstMenuStore : null);

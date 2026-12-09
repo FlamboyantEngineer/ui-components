@@ -51,7 +51,7 @@ const presentationNames = `
 /** Attributes kept on kept elements, keyed by lower-case name, valued by their SVG spelling. */
 const drawingAttributes = byLowerCase(`
   ${presentationNames}
-  id class lang role style xml:lang xml:space xmlns xmlns:xlink version
+  id class lang style xml:lang xml:space xmlns xmlns:xlink version
   x y x1 y1 x2 y2 cx cy r rx ry fx fy fr dx dy width height d points pathLength viewBox
   preserveAspectRatio gradientUnits gradientTransform spreadMethod offset patternUnits
   patternContentUnits patternTransform clipPathUnits maskUnits maskContentUnits markerUnits
@@ -80,7 +80,39 @@ const unanimatableAttributes: ReadonlySet<string> = new Set([
 ]);
 
 /** Attributes holding names or prose rather than drawing values, exempt from the value check. */
-const freeTextAttribute = /^(?:id|class|lang|role|xml:lang|aria-.+|data-.+)$/;
+const freeTextAttribute = /^(?:id|class|lang|xml:lang|aria-.+)$/;
+
+/**
+ * The ARIA attributes a drawing may use to name or hide its parts. Other `aria-*`, every `data-*`
+ * and most roles are dropped: the library delegates presses and drags through those attributes
+ * (`closest('[data-key]')`, `[role="row"]`), so a drawing must not carry them.
+ */
+const labellingAttributes: ReadonlySet<string> = new Set([
+  'aria-label',
+  'aria-labelledby',
+  'aria-describedby',
+  'aria-hidden',
+]);
+
+/** Roles a part of a drawing may take: an image, a graphic, or nothing. */
+const drawingRoles: ReadonlySet<string> = new Set([
+  'img',
+  'graphics-document',
+  'graphics-object',
+  'graphics-symbol',
+  'presentation',
+  'none',
+]);
+
+/** Functions a `begin` or `end` item may use (`id.repeat(2)`, `accessKey(s)`). */
+const timingFunctions: ReadonlySet<string> = new Set(['repeat', 'accesskey']);
+
+/**
+ * Root attributes the component and its caller own, and those that would let the drawing paint
+ * outside its box or over the page (overflow, transforms, filters, masks, clips, opacity).
+ */
+const rootOwnedAttribute =
+  /^(?:class|style|width|height|role|focusable|tabindex|id|aria-.+|data-.+|overflow|transform|transform-origin|transform-box|filter|mask|clip-path|opacity)$/i;
 
 /** CSS functions a value may use; `url()` only for a fragment in the same drawing. */
 const allowedFunctions: ReadonlySet<string> = new Set(
@@ -147,12 +179,21 @@ function readUrlTargets(value: string): string[] | null {
 
 /** A value that loads nothing and runs nothing: known functions, and `url()` of a fragment only. */
 function isSafeValue(value: string): boolean {
-  if (/[\\<>]|\/\*|@|javascript:|expression/i.test(value)) return false;
+  if (/[\\<>]|\/\*|@|javascript:|expression\s*\(/i.test(value)) return false;
   for (const [, name = ''] of value.matchAll(functionPattern)) {
     if (!allowedFunctions.has(name.toLowerCase())) return false;
   }
   const targets = readUrlTargets(value);
   return targets !== null && targets.every((target) => target.startsWith('#'));
+}
+
+/** A `begin` or `end` list of clock values, element events and timing functions only. */
+function isSafeTiming(value: string): boolean {
+  if (/[\\<>"'@]|\/\*|javascript:/i.test(value)) return false;
+  for (const [, name = ''] of value.matchAll(functionPattern)) {
+    if (!timingFunctions.has(name.toLowerCase())) return false;
+  }
+  return true;
 }
 
 /** A link to a fragment of the same drawing; `<image>` may also embed a raster data URL. */
@@ -198,7 +239,7 @@ function isSafeNamespace(name: string, value: string): boolean {
 /** The kept spelling of an attribute, or null when the policy drops it. */
 function toKeptName(name: string): string | null {
   const lower = name.toLowerCase();
-  if (/^(?:aria|data)-[\w.-]+$/.test(lower)) return lower;
+  if (labellingAttributes.has(lower) || lower === 'role') return lower;
   return drawingAttributes.get(lower) ?? null;
 }
 
@@ -218,18 +259,75 @@ export function isTextOnlySvgTag(tag: string): boolean {
   return textOnlyElements.has(tag.toLowerCase());
 }
 
+/** Whether the markup's root may not keep its own `name` attribute (UIC-SVG-MARKUP-2.2). */
+export function isRootOwnedSvgAttribute(name: string): boolean {
+  return rootOwnedAttribute.test(name);
+}
+
+function readAttribute(attributes: Readonly<Record<string, string>>, name: string) {
+  return Object.entries(attributes).find(([written]) => written.toLowerCase() === name)?.[1];
+}
+
 /**
  * Whether a kept element is an animation the policy refuses: it targets a link, a style or an
- * attribute the policy drops.
+ * attribute the policy drops, or its `end` is refused, which would let it run longer than written.
  */
 export function isRefusedAnimation(tag: string, attributes: Readonly<Record<string, string>>) {
   if (!animationElements.has(tag.toLowerCase())) return false;
-  const target = Object.entries(attributes).find(
-    ([name]) => name.toLowerCase() === 'attributename',
-  )?.[1];
+  const end = readAttribute(attributes, 'end');
+  if (end !== undefined && !isSafeTiming(end)) return true;
+  const target = readAttribute(attributes, 'attributename');
   if (target === undefined) return false;
   const name = target.trim().toLowerCase();
   return unanimatableAttributes.has(name) || toKeptName(name) === null;
+}
+
+/**
+ * Whether an animation written directly in the root `<svg>` is refused. Without a link it targets
+ * the root, so it may not change what the root's own attributes may not (UIC-SVG-MARKUP-2.2): a
+ * root-owned attribute, or a motion or transform, which move the root.
+ */
+export function isRefusedRootAnimation(
+  tag: string,
+  attributes: Readonly<Record<string, string>>,
+): boolean {
+  const lower = tag.toLowerCase();
+  if (!animationElements.has(lower) || lower === 'mpath') return false;
+  if (readAttribute(attributes, 'href') ?? readAttribute(attributes, 'xlink:href')) return false;
+  if (lower === 'animatemotion' || lower === 'animatetransform') return true;
+  const target = readAttribute(attributes, 'attributename')?.trim() ?? '';
+  return isRootOwnedSvgAttribute(target);
+}
+
+function filterRole(value: string): string | null {
+  const role = value.trim().toLowerCase();
+  return drawingRoles.has(role) ? role : null;
+}
+
+/** No `begin` means "now", so a refused `begin` becomes `indefinite` and never starts. */
+function filterTiming(name: 'begin' | 'end', value: string): string | null {
+  if (isSafeTiming(value)) return value;
+  return name === 'begin' ? 'indefinite' : null;
+}
+
+/** The kept value of one kept attribute, or null when the policy drops it. */
+function filterValue(tag: string, name: string, value: string): string | null {
+  switch (name) {
+    case 'href':
+    case 'xlink:href':
+      return isSafeLink(tag.toLowerCase(), value) ? value : null;
+    case 'class':
+      return filterClassName(value) || null;
+    case 'style':
+      return filterStyle(value) || null;
+    case 'role':
+      return filterRole(value);
+    case 'begin':
+    case 'end':
+      return filterTiming(name, value);
+    default:
+      return freeTextAttribute.test(name) || isSafeValue(value) ? value : null;
+  }
 }
 
 /** The attributes the policy keeps, in their SVG spelling, with unsafe values dropped. */
@@ -242,17 +340,8 @@ export function filterSvgAttributes(
     const name = toKeptName(written);
     if (name === null || Object.hasOwn(kept, name)) continue;
     if (!isSafeNamespace(name, value)) continue;
-    if (name === 'href' || name === 'xlink:href') {
-      if (isSafeLink(tag.toLowerCase(), value)) kept[name] = value;
-    } else if (name === 'class') {
-      const className = filterClassName(value);
-      if (className) kept[name] = className;
-    } else if (name === 'style') {
-      const style = filterStyle(value);
-      if (style) kept[name] = style;
-    } else if (freeTextAttribute.test(name) || isSafeValue(value)) {
-      kept[name] = value;
-    }
+    const filtered = filterValue(tag, name, value);
+    if (filtered !== null) kept[name] = filtered;
   }
   return kept;
 }

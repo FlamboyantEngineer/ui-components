@@ -174,7 +174,7 @@ describe('MessageComposer conversations', () => {
     await user.keyboard('{Enter}');
     expect(onSubmit).toHaveBeenCalledWith('Hello there');
     unmount();
-    expect(storage.getItem('draft:a')).toBe('{"text":"","tokens":[]}');
+    expect(storage.getItem('draft:a')).toBeNull();
     storage.setItem('draft:c', '{"text":3}');
     render(<Conversation draftKey="draft:c" />);
     expect(input()).toHaveValue('Hello');

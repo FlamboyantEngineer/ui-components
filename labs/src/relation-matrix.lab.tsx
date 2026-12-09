@@ -172,7 +172,7 @@ function applyAxisAction(
   action: RelationMatrixAxisAction,
   create: () => RelationMatrixItem,
 ): RelationMatrixItem[] {
-  const at = items.findIndex((item) => item.id === action.item);
+  const at = items.findIndex((item) => item.id === action.key);
   const next = [...items];
   if (at < 0) return next;
   if (action.action === 'remove') next.splice(at, 1);
@@ -214,10 +214,10 @@ function EditableMatrix({
     // A removed item takes its relations with it.
     if (action.action === 'remove') {
       setRelations(
-        relations.filter((relation) => (isRow ? relation.row : relation.column) !== action.item),
+        relations.filter((relation) => (isRow ? relation.row : relation.column) !== action.key),
       );
     }
-    setOutput(`${action.axis} ${String(action.item)}: ${action.action}`);
+    setOutput(`${action.axis} ${String(action.key)}: ${action.action}`);
   };
   return (
     <div data-lab-demo={demo}>
@@ -374,6 +374,34 @@ function SwitchedMatrix() {
   );
 }
 
+/**
+ * A hundred and one requirements whose row headers the page makes 48 pixels tall: windowing
+ * starts by itself and takes the drawn row height, so rows never overlap.
+ */
+function TallAutomaticMatrix() {
+  const rows = manyRows.slice(0, 101);
+  const columns = manyColumns.slice(0, 12);
+  const columnIds = new Set(columns.map((column) => column.id));
+  return (
+    <div data-lab-demo="tall-automatic">
+      <style>
+        {'[data-lab-demo="tall-automatic"] .ui-relation-matrix__row-header { min-height: 48px; }'}
+      </style>
+      <RelationMatrix
+        aria-label="Tall rows, windowed by itself"
+        rows={rows}
+        columns={columns}
+        relations={manyRelations.filter(
+          (relation) =>
+            columnIds.has(String(relation.column)) && rows.some((row) => row.id === relation.row),
+        )}
+        kinds={kinds}
+        columnLabels="truncated"
+      />
+    </div>
+  );
+}
+
 mountLab(
   <>
     <LabSection
@@ -458,6 +486,12 @@ mountLab(
       description="Two thousand requirements against four hundred tests, windowed on both axes by itself, since each axis has more than a hundred: only the rows and columns in view render. Every ninth requirement is uncovered. Row height switches the windowed rows between the 32 pixel default and 48 pixels: headers and cells stay in line as you scroll and move with the arrow keys. A cell's context menu edits its relation anywhere in the matrix."
     >
       <LargeMatrix />
+    </LabSection>
+    <LabSection
+      title="Tall rows, windowed by itself"
+      description="A hundred and one requirements, so the matrix windows its rows by itself, with row headers the page styles 48 pixels tall and no rowHeight: the windowed rows take the height of the first drawn row header and stay in line."
+    >
+      <TallAutomaticMatrix />
     </LabSection>
     <LabSection
       title="Turning windowing on"

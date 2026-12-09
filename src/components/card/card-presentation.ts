@@ -58,9 +58,17 @@ const thresholdsFor = (steps: CardPresentationSteps, axis: 'width' | 'height'): 
   minimal: steps.minimal?.[axis] ?? -Infinity,
 });
 
+interface AxisPresentations {
+  width: CardPresentation;
+  height: CardPresentation;
+}
+
+const fullOnBothAxes: AxisPresentations = { width: 'full', height: 'full' };
+
 /**
  * The presentation of a card from its border box against the host's breakpoints: the smaller of
- * what its width and its height call for. A card without breakpoints, or not measured yet, is
+ * what its width and its height call for, each axis keeping its own band, so a presentation one
+ * axis caused never holds the other back. A card without breakpoints, or not measured yet, is
  * `full`. The card's size comes from its container, not its content, so a change of presentation
  * never changes the size it is measured by.
  */
@@ -70,15 +78,13 @@ export function useCardPresentation(
 ): CardPresentation {
   const isAdaptive = steps?.compact !== undefined || steps?.minimal !== undefined;
   const size = useElementSize(element, { box: 'border-box', enabled: isAdaptive });
-  const [shown, setShown] = useState<CardPresentation>('full');
+  const [shown, setShown] = useState<AxisPresentations>(fullOnBothAxes);
   if (!steps || !isAdaptive || !size) {
-    if (shown !== 'full') setShown('full');
+    if (shown !== fullOnBothAxes) setShown(fullOnBothAxes);
     return 'full';
   }
-  const next = smaller(
-    presentationFor(size.width, thresholdsFor(steps, 'width'), shown),
-    presentationFor(size.height, thresholdsFor(steps, 'height'), shown),
-  );
-  if (next !== shown) setShown(next);
-  return next;
+  const width = presentationFor(size.width, thresholdsFor(steps, 'width'), shown.width);
+  const height = presentationFor(size.height, thresholdsFor(steps, 'height'), shown.height);
+  if (width !== shown.width || height !== shown.height) setShown({ width, height });
+  return smaller(width, height);
 }

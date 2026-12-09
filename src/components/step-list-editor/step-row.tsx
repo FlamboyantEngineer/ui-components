@@ -1,7 +1,7 @@
 'use client';
 
 // One step of a step list editor: its drag handle, number, text fields and menu.
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, memo } from 'react';
 import { DragHandleGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
@@ -114,9 +114,10 @@ function StepMenu({ id, index, count, number, onAction }: StepMenuProps) {
 
 /**
  * One step: a drag handle, its number, a multi-line text field per column and its menu while
- * editable. Alt+ArrowUp and Alt+ArrowDown anywhere in the step but its text fields move it.
+ * editable. Alt+ArrowUp and Alt+ArrowDown anywhere in the step but its text fields move it. Drawn
+ * again only when its own props change, so typing in one step leaves the others alone.
  */
-export function StepRow(props: StepRowProps) {
+export const StepRow = memo(function StepRow(props: StepRowProps) {
   const { step, number, columns, committed, isReadOnly, drag, onChange, onStep } = props;
   const strings = useStrings();
   const label = strings.stepLabel(number);
@@ -199,4 +200,4 @@ export function StepRow(props: StepRowProps) {
       )}
     </li>
   );
-}
+});

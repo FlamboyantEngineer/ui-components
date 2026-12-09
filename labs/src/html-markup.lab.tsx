@@ -24,13 +24,19 @@ const samples = {
     '<tbody><tr><td>Apple</td><td>1,240</td></tr><tr><td>Pear</td><td>86</td></tr></tbody></table>',
   ].join(''),
   'table shorthand':
-    '<table><caption>Crates by hand</caption><col><col class="count"><tr><th scope="col">Fruit<th scope="col">Crates<tr><td>Quince<td>12</table>',
+    '<table><caption>Crates by hand</caption><col><col span="1"><tr><th scope="col">Fruit<th scope="col">Crates<tr><td>Quince<td>12</table>',
   lists: [
     '<ul><li>Apples<ul><li>Bramley</li><li>Cox</li></ul></li><li>Pears</ul>',
     '<ol start="3"><li>Wash<li>Core</ol>',
     '<details><summary>Storage notes</summary><p>Keep pears apart from apples.</p></details>',
   ].join(''),
   code: '<p>Run <code>press --batch 4</code>:</p><pre><code>press --batch 4 --cool</code></pre>',
+  'task list': [
+    '<ul data-type="taskList">',
+    '<li data-type="taskItem" data-checked="true"><label><input type="checkbox" disabled checked></label><div><p>Wash the crates</p></div></li>',
+    '<li data-type="taskItem" data-checked="false"><label><input type="checkbox" disabled></label><div><p>Label the <strong>pears</strong></p></div></li>',
+    '</ul>',
+  ].join(''),
 } as const;
 
 const unsafe = [
@@ -89,7 +95,7 @@ mountLab(
   <>
     <LabSection
       title="Content"
-      description="Rich text, a table, a table written in shorthand (columns without a column group, rows without a body), lists with a disclosure and code, at body size and at a small size."
+      description="Rich text, a table, a table written in shorthand (columns without a column group, rows without a body), lists with a disclosure, code and a task list the rich text editor wrote, at body size and at a small size."
     >
       <StateMatrix
         axes={{ content: namesOf(samples), text: ['body', 'small'] }}
@@ -119,12 +125,17 @@ mountLab(
     </LabSection>
     <LabSection
       title="Images"
-      description="An image from the content sends no referrer and loads lazily, so a remote image does not learn the page's URL or report that the page was opened. This policy also allows data: images."
+      description="An image from the content sends no referrer and loads lazily, so a remote image does not learn the page's URL or report that the page was opened. This policy also allows data: images. Below, the link image policy shows each image as a link to its source instead."
     >
       <HtmlMarkup
         data-lab-images
         policy={withDataImages}
         markup={`<figure><img src="${pearDrawing}" alt="A pear" width="48" height="48"><figcaption>Conference pear</figcaption></figure>`}
+      />
+      <HtmlMarkup
+        data-lab-image-links
+        images="link"
+        markup={`<p>With images="link" nothing loads: <img src="https://example.com/pear.png" alt="A pear"> and <a href="/guides"><img src="/guides.png" alt="the guide"></a>.</p>`}
       />
     </LabSection>
     <LabSection

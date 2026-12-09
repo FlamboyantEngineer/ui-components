@@ -124,6 +124,7 @@ describe('UiProvider options', () => {
   it('UIC-PROVIDER-4.1 reports the locale its text and components format in', () => {
     render(
       <I18nProvider locale="fr-FR">
+        <Locale name="No provider" />
         <UiProvider>
           <Locale name="Host locale" />
           <UiProvider locale="de-DE">
@@ -132,6 +133,7 @@ describe('UiProvider options', () => {
         </UiProvider>
       </I18nProvider>,
     );
+    expect(screen.getByRole('status', { name: 'No provider' })).toHaveTextContent('fr-FR');
     expect(screen.getByRole('status', { name: 'Host locale' })).toHaveTextContent('fr-FR');
     expect(screen.getByRole('status', { name: 'Own locale' })).toHaveTextContent('de-DE');
   });

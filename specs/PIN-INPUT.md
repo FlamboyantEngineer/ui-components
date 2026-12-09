@@ -127,7 +127,7 @@ Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec
 
 ### UIC-PIN-INPUT-2.9 - Selecting the whole code
 
-Ctrl+A (Cmd+A on macOS) in a cell shall select every cell of a non-empty code, publishing `data-selected` on each cell, instead of selecting the cell's own character. Backspace or Delete then empties every cell in one edit and focuses the first cell; a read-only or disabled field keeps its code. Any other key, a press on a cell, a paste or focus leaving the field ends the selection without a change, and the key then acts as usual.
+Ctrl+A (Cmd+A on macOS) in a cell shall select every cell of a non-empty code, publishing `data-selected` on each cell, instead of selecting the cell's own character. On that selection the code acts as one text: Backspace or Delete empties every cell in one edit and focuses the first cell; a typed character, or a paste, replaces the code with its characters from the first cell in one edit; copy puts the whole code on the clipboard, and cut does too and then empties every cell. A read-only or disabled field keeps its code (copy still copies it). A modifier key alone keeps the selection. Any other key, a press on a cell or focus leaving the field ends the selection without a change, and the key then acts as usual.
 
 Implementation: `src/components/pin-input/pin-cell-keys.ts`, `src/components/pin-input/pin-input-cells.tsx`
 Verification: `src/components/pin-input/pin-input.test.tsx`, `e2e/pin-input.spec.ts`

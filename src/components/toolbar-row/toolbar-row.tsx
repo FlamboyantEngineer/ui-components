@@ -65,7 +65,7 @@ export interface ToolbarRowProps<T extends ToolbarRowItem = ToolbarRowItem>
   /** With scrolling overflow, draw paging buttons at overflowing edges. Defaults to true. */
   showScrollButtons?: boolean | undefined;
   /** The row keeps its place but its controls are inert, as while the surface they serve starts. */
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
 }
 
 export interface ToolbarRowGroupProps
@@ -184,7 +184,7 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
   showScrollButtons,
   items,
   renderItem,
-  isPending = false,
+  isLoading = false,
   grow,
   fill,
   clip,
@@ -209,7 +209,7 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
   // The row renders again as it scrolls; its controls read this only when it changes.
   const context = useMemo<ToolbarRowFlow>(() => ({ orientation, wrap }), [orientation, wrap]);
   const edges = isScroll ? scroll.edges : { start: false, end: false };
-  const data = { variant, orientation, space, justify, wrap, overflow, pending: isPending };
+  const data = { variant, orientation, space, justify, wrap, overflow, loading: isLoading };
   return (
     <div
       {...rest}
@@ -222,7 +222,7 @@ export function ToolbarRow<T extends ToolbarRowItem = ToolbarRowItem>({
           ...resolveContainment({ grow, fill, clip }),
         },
       })}
-      inert={isPending || undefined}
+      inert={isLoading || undefined}
       onFocus={(event: FocusEvent<HTMLDivElement>) => {
         onFocus?.(event);
         scroll.onFocus(event);

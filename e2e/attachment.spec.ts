@@ -237,6 +237,33 @@ test.describe('Chat Attachment lab', () => {
       expect(Math.abs(box.width - 160 * ratio), name).toBeLessThanOrEqual(2);
     }
   });
+
+  test('UIC-ATTACHMENT-1.6 opens a file on another origin in a new tab and keeps the application', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('attachment');
+    const downloads = page.locator('[data-lab-demo="downloads"]');
+    const labUrl = page.url();
+    const remote = downloads.getByRole('link', { name: 'Download Stored report.pdf' });
+    await expect(remote).toHaveAttribute('target', '_blank');
+    const href = await remote.getAttribute('href');
+    expect(new URL(href ?? '').origin).not.toBe(new URL(labUrl).origin);
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), remote.click()]);
+    // The file opens in a tab of its own; the lab stays where it was.
+    await tab.close();
+    expect(page.url()).toBe(labUrl);
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      downloads.getByRole('link', { name: 'Download Local report.pdf' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('Local report.pdf');
+    expect(page.url()).toBe(labUrl);
+
+    await downloads.getByRole('button', { name: 'Download Saved report.pdf' }).click();
+    await expect(downloads.locator('[data-lab-output="saves"]')).toHaveText('1');
+  });
 });
 
 test('UIC-ATTACHMENT-3.1 sets composed media beside or above the content at each size', async ({

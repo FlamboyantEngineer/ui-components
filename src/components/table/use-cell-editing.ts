@@ -32,7 +32,7 @@ export interface TableCellEdit<T> {
 }
 
 /** The cell being edited, by its row's collection key and column id, with its initial typed character. */
-interface TableEditingCell {
+export interface TableEditingCell {
   rowKey: string;
   columnId: string;
 }

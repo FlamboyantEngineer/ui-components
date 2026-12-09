@@ -144,6 +144,7 @@ function LiveThread() {
         onResolvedChange={(isResolved) =>
           settle(() => setLastAction(isResolved ? 'resolved' : 'reopened'))
         }
+        onResolvedChangeError={() => setError('The thread could not be resolved. Try again.')}
         error={error}
         data-lab-thread="live"
       >
@@ -172,6 +173,7 @@ function LiveThread() {
                     )
                 : undefined
             }
+            onDeleteError={() => setError('The comment could not be deleted. Try again.')}
             reactions={
               <ReactionBar
                 reactions={comment.reactions}

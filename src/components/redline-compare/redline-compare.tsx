@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, type Ref, useId, useMemo } from 'react';
+import { type KeyboardEvent, type Ref, useCallback, useId, useMemo } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -13,9 +13,9 @@ import {
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isSameDocument } from '../../utils/is-same-document.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
-import { requireDefined } from '../../utils/require-defined.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import {
   RedlineCompareColumns,
@@ -48,13 +48,20 @@ export interface RedlineCompareProps<B extends DocumentBlock = DocumentBlock>
   oldLabel?: string | undefined;
   /** Heads the new column of a split compare. Defaults to the provider's `valueAfter` string. */
   newLabel?: string | undefined;
-  /** The decisions taken so far by change key, controlled; without it the compare keeps them. */
-  resolutions?: Readonly<Record<string, RedlineDecision>> | undefined;
-  /** Called when the reader accepts or rejects a change. Without it no decision buttons draw. */
+  /** The decisions taken so far by change key, controlled. */
+  decisions?: RedlineDecisions | undefined;
+  /** The decisions the compare starts with when it keeps them itself (until the documents change). */
+  defaultDecisions?: RedlineDecisions | undefined;
+  /** Called with every decision once the reader accepts or rejects a change. */
+  onDecisionsChange?: ((decisions: RedlineDecisions) => void) | undefined;
+  /** Called with the one decision the reader took, and the row it is about. */
   onResolve?: ((resolution: RedlineResolution<B>) => void) | undefined;
 }
 
-const noDecisions: Readonly<Record<string, RedlineDecision>> = {};
+/** Decisions on changes, by the change row's key. */
+export type RedlineDecisions = Readonly<Record<string, RedlineDecision>>;
+
+const noDecisions: RedlineDecisions = {};
 
 /** A row the reader can step to and decide on: every difference but a moved block's old position. */
 const isChangeRow = (row: ComparedBlockRow) => row.change !== 'unchanged' && row.move !== 'from';
@@ -76,15 +83,15 @@ function useRedlineNavigation(
   );
   const index = changes.findIndex((row) => row.key === current);
   const rowId = (key: string) => `${baseId}-row-${positions.get(key)}`;
-  const focusRow = (key: string) => {
-    const element = getElementByIdWithin(rootRef.current, rowId(key));
-    element?.focus();
-    element?.scrollIntoView?.({ block: 'nearest' });
-  };
-  const goTo = (key: string) => {
-    if (changes.some((row) => row.key === key)) setCurrent(key);
-    focusRow(key);
-  };
+  const goTo = useCallback(
+    (key: string) => {
+      if (changes.some((row) => row.key === key)) setCurrent(key);
+      const element = getElementByIdWithin(rootRef.current, `${baseId}-row-${positions.get(key)}`);
+      element?.focus();
+      element?.scrollIntoView?.({ block: 'nearest' });
+    },
+    [changes, positions, baseId, rootRef, setCurrent],
+  );
   const move = (step: 1 | -1) => {
     const target = changes[current === null ? (step === 1 ? 0 : -1) : index + step];
     if (target) goTo(target.key);
@@ -100,6 +107,40 @@ function useRedlineNavigation(
 }
 
 /**
+ * The decisions on `comparison`'s changes, controlled by `decisions` or held here from
+ * `defaultDecisions` until the comparison changes, and a stable `resolve` that takes one and
+ * reports it, so the memoized rows draw again only when their own state changes.
+ */
+function useRedlineDecisions<B extends DocumentBlock>(
+  comparison: BlockComparison<B>,
+  options: Pick<
+    RedlineCompareProps<B>,
+    'decisions' | 'defaultDecisions' | 'onDecisionsChange' | 'onResolve'
+  >,
+) {
+  const [ownDecisions, setOwnDecisions] = useStateFor(
+    comparison,
+    options.defaultDecisions ?? noDecisions,
+  );
+  const decisions = options.decisions ?? ownDecisions;
+  const isControlled = options.decisions !== undefined;
+  const latest = useLatest({ ...options, decisions, comparison, isControlled });
+  const resolve = useCallback(
+    (key: string, decision: RedlineDecision) => {
+      const { decisions: taken, comparison: compared, ...callbacks } = latest.current;
+      if (taken[key] === decision) return;
+      const next = { ...taken, [key]: decision };
+      if (!callbacks.isControlled) setOwnDecisions(next);
+      callbacks.onDecisionsChange?.(next);
+      const row = compared.rows.find((entry) => entry.key === key);
+      if (row) callbacks.onResolve?.({ decision, row });
+    },
+    [latest, setOwnDecisions],
+  );
+  return { decisions, resolve };
+}
+
+/**
  * The block-level redline of two rich documents: blocks aligned by id or text, inserted and
  * deleted words inline, changed kinds and formatting noted, moved blocks linked between their two
  * positions, inline or side by side, with steps between changes and accept and reject buttons that
@@ -111,7 +152,9 @@ export function RedlineCompare<B extends DocumentBlock>({
   layout = 'inline',
   oldLabel,
   newLabel,
-  resolutions,
+  decisions: controlledDecisions,
+  defaultDecisions,
+  onDecisionsChange,
   onResolve,
   className,
   ref,
@@ -131,14 +174,14 @@ export function RedlineCompare<B extends DocumentBlock>({
     baseId,
     ref,
   );
-  const [ownDecisions, setOwnDecisions] = useStateFor(comparison, noDecisions);
-  const decisions = resolutions ?? ownDecisions;
+  const { decisions, resolve } = useRedlineDecisions(comparison, {
+    decisions: controlledDecisions,
+    defaultDecisions,
+    onDecisionsChange,
+    onResolve,
+  });
   const isSplit = layout === 'split';
-  const resolve = (row: ComparedBlockRow<B>, decision: RedlineDecision) => {
-    if (decisions[row.key] === decision) return;
-    if (!resolutions) setOwnDecisions({ ...ownDecisions, [row.key]: decision });
-    onResolve?.({ decision, row });
-  };
+  const canDecide = onResolve !== undefined || onDecisionsChange !== undefined;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey || isEditableTarget(event.target)) return;
     if (event.key === 'n') move(1);
@@ -171,10 +214,8 @@ export function RedlineCompare<B extends DocumentBlock>({
             isSplit={isSplit}
             isCurrent={row.key === current}
             decision={decisions[row.key]}
-            onResolve={
-              onResolve && isChangeRow(row) ? (decision) => resolve(row, decision) : undefined
-            }
-            onJump={() => goTo(requireDefined(row.counterpartKey))}
+            onResolve={canDecide && isChangeRow(row) ? resolve : undefined}
+            onJump={goTo}
           />
         ))}
       </ol>

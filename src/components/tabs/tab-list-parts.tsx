@@ -23,6 +23,7 @@ import {
 import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { isElement } from '../../utils/is-element.js';
 import { keyCollectionChildren } from '../../utils/key-collection-children.js';
+import { useEqualValue } from '../../utils/use-equal-value.js';
 import {
   type TabActions,
   TabActionsContext,
@@ -32,46 +33,65 @@ import {
 import { tabsHooks as hooks } from './tab-hooks.js';
 import type { TabsListProps } from './tab-list.js';
 import { useLastTabFocus, useRemovedTabSuccessor } from './tab-selection.js';
+import { useElementMutations } from './use-element-mutations.js';
 
-type Part = { id: string; key: Key; kind: 'tab' | 'action'; content?: ReactNode };
+type Part = { id: string; key: Key; kind: 'tab' | 'action' };
 
+/** The parts of a list, which keep their identity while the same tabs carry actions. */
 export interface TabListPartsModel {
   parts: readonly Part[];
   ids: readonly string[];
   byId: ReadonlyMap<string, Part>;
 }
 
-/** Actions have identities separate from selection keys, including typed and whitespace keys. */
+/** The list's parts and, by action part id, what each action draws in this render. */
+interface TabListParts {
+  model: TabListPartsModel | null;
+  contents: ReadonlyMap<string, ReactNode>;
+}
+
+const isSameModel = (kept: TabListPartsModel | null, next: TabListPartsModel | null) =>
+  kept !== null &&
+  next !== null &&
+  kept.ids.length === next.ids.length &&
+  kept.ids.every((id, index) => id === next.ids[index]);
+
+/**
+ * Actions have identities separate from selection keys, including typed and whitespace keys. The
+ * model keeps its identity while the same tabs carry actions, so a `renderAfterTab` written inline
+ * draws fresh content without measuring the list again.
+ */
 export function useTabListParts(
   state: TabListModel | null,
   renderAfterTab: ((key: Key) => ReactNode) | undefined,
-): TabListPartsModel | null {
+): TabListParts {
   const collection = state?.collection;
-  return useMemo(() => {
-    if (!collection || !renderAfterTab) return null;
+  const built = useMemo(() => {
+    const contents = new Map<string, ReactNode>();
+    if (!collection || !renderAfterTab) return { model: null, contents };
     const parts: Part[] = [];
     for (const node of collection) {
       parts.push({ id: JSON.stringify(['tab', node.key]), key: node.key, kind: 'tab' });
       const content = renderAfterTab(fromCollectionKey(node.key));
-      if (content !== null && content !== undefined && content !== false)
-        parts.push({
-          id: JSON.stringify(['action', node.key]),
-          key: node.key,
-          kind: 'action',
-          content,
-        });
+      if (content === null || content === undefined || content === false) continue;
+      const id = JSON.stringify(['action', node.key]);
+      parts.push({ id, key: node.key, kind: 'action' });
+      contents.set(id, content);
     }
-    if (!parts.some((part) => part.kind === 'action')) return null;
-    return {
+    if (contents.size === 0) return { model: null, contents };
+    const model: TabListPartsModel = {
       parts,
       ids: parts.map((part) => part.id),
       byId: new Map(parts.map((part) => [part.id, part])),
     };
+    return { model, contents };
   }, [collection, renderAfterTab]);
+  return { model: useEqualValue(built.model, isSameModel), contents: built.contents };
 }
 
 interface PartsContextValue {
   model: TabListPartsModel | null;
+  contents: ReadonlyMap<string, ReactNode>;
   tabKeys: ReadonlySet<Key> | null;
   visible: ReadonlySet<string> | null;
   outer: CollectionRenderer;
@@ -112,7 +132,7 @@ function PartsRoot(props: CollectionRootProps) {
             {part.kind === 'tab' ? (
               node?.render?.(node)
             ) : (
-              <span {...hooks.slot('action')}>{part.content}</span>
+              <span {...hooks.slot('action')}>{value.contents.get(part.id)}</span>
             )}
           </Fragment>
         );
@@ -125,10 +145,11 @@ function PartsRoot(props: CollectionRootProps) {
 function useOwnedTabIds(listRef: RefObject<HTMLElement | null>, enabled: boolean): string {
   const [ids, setIds] = useState('');
   const currentIds = useRef('');
-  useLayoutEffect(() => {
-    const element = listRef.current;
-    if (!enabled || !element) return undefined;
-    const sync = () => {
+  useElementMutations(
+    () => (enabled ? listRef.current : null),
+    () => {
+      const element = listRef.current;
+      if (!element) return;
       const next = [...element.querySelectorAll<HTMLElement>('.ui-tabs__tab[role="tab"]')]
         .flatMap((tab) => (tab.id && tab.closest('.ui-tabs__list') === element ? [tab.id] : []))
         .join(' ');
@@ -136,24 +157,22 @@ function useOwnedTabIds(listRef: RefObject<HTMLElement | null>, enabled: boolean
         currentIds.current = next;
         setIds(next);
       }
-    };
-    sync();
-    const Observer = element.ownerDocument.defaultView?.MutationObserver;
-    if (!Observer) return undefined;
-    const observer = new Observer(sync);
-    observer.observe(element, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['id', 'role'],
-    });
-    return () => observer.disconnect();
-  });
+    },
+    ownedIdMutations,
+  );
   return ids;
 }
 
+const ownedIdMutations: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ['id', 'role'],
+};
+
 interface TabListPartsProps extends BaseProps {
   model: TabListPartsModel | null;
+  contents: ReadonlyMap<string, ReactNode>;
   visible: ReadonlySet<string> | null;
   tabKeys: ReadonlySet<Key> | null;
   listRef: RefObject<HTMLElement | null>;
@@ -216,6 +235,7 @@ export function TabListStateSync({
 /** The visual list retains its geometry and handlers; the semantic list owns only native tabs. */
 export function TabListParts({
   model,
+  contents,
   visible,
   tabKeys,
   listRef,
@@ -229,8 +249,8 @@ export function TabListParts({
     [outer],
   );
   const value = useMemo(
-    () => ({ model, visible, tabKeys, outer }),
-    [model, visible, tabKeys, outer],
+    () => ({ model, contents, visible, tabKeys, outer }),
+    [model, contents, visible, tabKeys, outer],
   );
   const ids = useOwnedTabIds(listRef, model !== null);
   return (

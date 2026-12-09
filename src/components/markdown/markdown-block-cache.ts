@@ -41,6 +41,26 @@ export function signMarkdownNode(node: object): string {
   return parts.join('');
 }
 
+/** Whether a block holds a link to a `#fragment`, the only nodes that read the heading ids. */
+function holdsFragmentLink(block: MarkdownBlock): boolean {
+  const pending: unknown[] = [block];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (typeof value !== 'object' || value === null) continue;
+    if ('type' in value && value.type === 'link' && 'href' in value) {
+      if (typeof value.href === 'string' && value.href.startsWith('#')) return true;
+    }
+    for (const field of Array.isArray(value) ? value : Object.values(value)) pending.push(field);
+  }
+  return false;
+}
+
+/** Whether two contexts render alike apart from their heading ids. */
+const isSameRendering = (previous: RenderContext, context: RenderContext) =>
+  previous.renderNode === context.renderNode &&
+  previous.headingIdPrefix === context.headingIdPrefix &&
+  previous.images === context.images;
+
 /**
  * The elements of the document's top-level blocks. A block the previous render drew in the same
  * rendering context reuses its element, so React skips it and `renderNode` is not called for its
@@ -67,12 +87,18 @@ function renderBlocks(
   previous: BlockCache | null,
 ): BlockCache {
   const reusable =
-    previous?.context === context && previous.isStreaming === isStreaming ? previous : undefined;
+    previous && isSameRendering(previous.context, context) && previous.isStreaming === isStreaming
+      ? previous
+      : undefined;
+  // New heading ids change only the blocks that link to a fragment.
+  const idsChanged = reusable !== undefined && reusable.context.headingIds !== context.headingIds;
   const elements = new Map<MarkdownBlock, ReactNode>();
   const signed = new Map<string, ReactNode>();
   const rendered = blocks.map((block, index) => {
     let element: ReactNode;
-    if (reusable?.elements.has(block)) {
+    if (idsChanged && holdsFragmentLink(block)) {
+      element = renderMarkdownBlock(block, index, context);
+    } else if (reusable?.elements.has(block)) {
       element = reusable.elements.get(block);
     } else if (isStreaming) {
       const key = `${index}:${signMarkdownNode(block)}`;

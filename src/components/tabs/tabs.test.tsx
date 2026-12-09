@@ -67,6 +67,12 @@ function Forced() {
   );
 }
 
+/** A host that holds a key no tab has and takes every selection it hears. */
+function Repaired() {
+  const [key, setKey] = useState<Key>('kiwi');
+  return <Fruit selectedKey={key} onSelectionChange={setKey} />;
+}
+
 describe('Tabs', () => {
   it('UIC-TABS-2.2 UIC-COMPOSITION-4.1 updates disabled tabs when the caller mutates its set', () => {
     const keys = new Set(['banana']);
@@ -146,6 +152,29 @@ describe('Tabs', () => {
     render(<Fruit selectedKey="kiwi" onSelectionChange={onSelectionChange} />);
     await act(() => Promise.resolve());
     expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-TABS-2.1 reports the reader selections of a controlled key that names no tab', async () => {
+    const user = userEvent.setup();
+    const onSelectionChange = vi.fn();
+    render(<Fruit selectedKey="kiwi" onSelectionChange={onSelectionChange} />);
+    await act(() => Promise.resolve());
+    await user.click(screen.getByRole('tab', { name: 'Banana' }));
+    expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith('banana');
+    await user.keyboard('{ArrowRight}');
+    expect(onSelectionChange).toHaveBeenLastCalledWith('cherry');
+  });
+
+  it('UIC-TABS-2.1 lets a host repair a controlled key that names no tab', async () => {
+    const user = userEvent.setup();
+    render(<Repaired />);
+    await act(() => Promise.resolve());
+    expect(selected()).toBeUndefined();
+    await user.tab();
+    expect(screen.getByRole('tab', { name: 'Apple' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(selected()).toHaveTextContent('Banana');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Bananas are soft.');
   });
 
   it('UIC-TABS-1.1 draws no tab again for a parent render with equal props', async () => {
@@ -667,6 +696,35 @@ describe('Tabs remembered selection', () => {
     expect(client.getItem('fruit-tab')).toBe('"cherry"');
     act(() => app?.unmount());
     host.remove();
+  });
+
+  it('UIC-TABS-3.7 keeps the hydrated tabs when the store holds nothing else to restore', async () => {
+    const cases = [
+      { stored: createMemoryStorage(), selection: {} },
+      { stored: createMemoryStorage({ fruit: '"banana"' }), selection: {} },
+      { stored: createMemoryStorage({ fruit: '"cherry"' }), selection: { selectedKey: 'banana' } },
+    ];
+    for (const { stored, selection } of cases) {
+      const page = (storage: ReturnType<typeof createMemoryStorage>) => (
+        <UiProvider locale="en-US" storage={storage}>
+          <Fruit persistKey="fruit" defaultSelectedKey="banana" {...selection} />
+        </UiProvider>
+      );
+      const host = document.createElement('div');
+      document.body.append(host);
+      host.innerHTML = renderToString(page(createMemoryStorage()));
+      const list = host.querySelector('[role="tablist"]');
+      const panel = host.querySelector('[role="tabpanel"]');
+      let app: ReturnType<typeof hydrateRoot> | undefined;
+      await act(async () => {
+        app = hydrateRoot(host, page(stored));
+      });
+      expect(host.querySelector('[role="tablist"]')).toBe(list);
+      expect(host.querySelector('[role="tabpanel"]')).toBe(panel);
+      expect(panel).toHaveTextContent('Bananas are soft.');
+      act(() => app?.unmount());
+      host.remove();
+    }
   });
 
   it('UIC-TABS-3.7 stores the selection and restores it when the tabs mount again', async () => {

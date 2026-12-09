@@ -11,8 +11,8 @@ import { useEntryActivation } from './margin-focus.js';
 
 /** What a marker shows about its annotation. */
 export interface AnnotationMarkerState {
-  /** The annotation is the active one. */
-  isActive: boolean;
+  /** The annotation is the current one. */
+  isCurrent: boolean;
   /** Its anchor is gone (UIC-ANNOTATION-LAYER-1.5). */
   isOrphaned: boolean;
   /** Its card is open below the marker. */
@@ -79,7 +79,7 @@ export function AnnotationMarkerEntry({
       ref={entryRef}
       role="listitem"
       {...hooks.slot('entry', {
-        active: state.isActive,
+        current: state.isCurrent,
         orphaned: state.isOrphaned,
         open: state.isOpen,
       })}
@@ -94,14 +94,14 @@ export function AnnotationMarkerEntry({
         aria-expanded={state.isOpen}
         aria-controls={state.isOpen ? cardId : undefined}
         tabIndex={isTabStop ? 0 : -1}
-        {...hooks.slot('marker', { active: state.isActive })}
+        {...hooks.slot('marker', { current: state.isCurrent })}
         onClick={onToggle}
         onKeyDown={onMarkerKeyDown}
       >
         <span aria-hidden="true">{renderMarker?.(annotation, state) ?? index + 1}</span>
       </button>
       {state.isOpen ? (
-        <div id={cardId} {...hooks.slot('card', { active: state.isActive })}>
+        <div id={cardId} {...hooks.slot('card', { current: state.isCurrent })}>
           {renderCard(annotation, state)}
         </div>
       ) : null}

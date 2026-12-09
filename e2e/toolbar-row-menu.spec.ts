@@ -56,6 +56,23 @@ test.describe('Toolbar Row overflow menu', () => {
     await expect(find).toBeFocused();
   });
 
+  test('UIC-TOOLBAR-ROW-2.2 keeps a collapsed tool toggled and pending in the menu', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row');
+    const demo = page.locator('[data-lab-demo="stateful-tools"]');
+    await demo.getByRole('button', { name: /more items$/ }).click();
+    const wrap = page.getByRole('menuitemcheckbox', { name: 'Wrap lines' });
+    await expect(wrap).toBeChecked();
+    await expect(page.getByRole('menuitem', { name: /^Sync/ })).toHaveAttribute(
+      'data-pending',
+      'true',
+    );
+    await wrap.click();
+    await expect(demo.locator('[data-lab-output="wrap"]')).toHaveText('Not wrapping');
+  });
+
   test('UIC-TOOLBAR-ROW-2.2 keeps a disabled tool from running in the strip and the menu', async ({
     page,
     lab,

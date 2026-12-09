@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useContext, useMemo } from 'react';
+import { type ReactNode, useContext, useMemo, useState } from 'react';
 import type { BaseProps, Key, Orientation, RefProps, Size } from '../../core/props.js';
 import {
   TabListStateContext,
@@ -11,7 +11,6 @@ import { fromCollectionKey } from '../../utils/from-collection-key.js';
 import { keyCodec } from '../../utils/json-codec.js';
 import type { ElementRender } from '../../utils/render-element.js';
 import { toCollectionItemKey, toCollectionKey } from '../../utils/to-collection-key.js';
-import { useIsClient } from '../../utils/use-is-client.js';
 import { useKeySet } from '../../utils/use-key-set.js';
 import { usePersistedValue } from '../../utils/use-persisted-value.js';
 import { TabsSharedContext, useTabsShared } from './tab-actions.js';
@@ -79,16 +78,23 @@ type SelectionOptions = Pick<
   'persistKey' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
 >;
 
+/** The building block's selection props, and how many stored keys it started again from. */
+interface PersistedSelection {
+  selection: Omit<SelectionOptions, 'persistKey'>;
+  restore: number | undefined;
+}
+
 /**
  * The selection props for the building block: the caller's, or, with `persistKey` and no
  * `selectedKey`, an uncontrolled selection that starts from the provider's storage and is written
  * back on every change. With nothing stored it starts from `defaultSelectedKey`; the building block
  * replaces a key that no enabled tab has with the first enabled tab, which is then stored.
+ *
+ * `restore` counts the stored keys the building block has to start again from: a key read from the
+ * store (the first render after hydration, another `persistKey`) that is not the selection it
+ * holds. The selections it reports itself are already held, so they restore nothing.
  */
-function usePersistedSelection({
-  persistKey,
-  ...selection
-}: SelectionOptions): Omit<SelectionOptions, 'persistKey'> {
+function usePersistedSelection({ persistKey, ...selection }: SelectionOptions): PersistedSelection {
   const { selectedKey, onSelectionChange } = selection;
   const [storedKey, setStoredKey] = usePersistedValue<Key | null>({
     value: selectedKey,
@@ -101,8 +107,24 @@ function usePersistedSelection({
     persistKey,
     codec: keyCodec,
   });
-  if (persistKey === undefined || selectedKey !== undefined) return selection;
-  return { defaultSelectedKey: storedKey ?? undefined, onSelectionChange: setStoredKey };
+  const [held, setHeld] = useState({ key: storedKey, restore: 0 });
+  const isPersisted = persistKey !== undefined && selectedKey === undefined;
+  let current = held;
+  if (isPersisted && held.key !== storedKey) {
+    current = { key: storedKey, restore: held.restore + 1 };
+    setHeld(current);
+  }
+  if (!isPersisted) return { selection, restore: undefined };
+  return {
+    selection: {
+      defaultSelectedKey: current.key ?? undefined,
+      onSelectionChange: (key: Key) => {
+        setHeld((previous) => ({ key, restore: previous.restore }));
+        setStoredKey(key);
+      },
+    },
+    restore: current.restore,
+  };
 }
 
 /** Hands the list, its tabs and the panels React Aria's state only when something they draw changes. */
@@ -124,15 +146,15 @@ export function Tabs({
   onSelectionChange,
   ...rest
 }: TabsProps) {
-  const isClient = useIsClient();
   const blocked = useKeySet(rest.disabledKeys);
   const disabledKeys = useMemo(() => blocked && Array.from(blocked, toCollectionKey), [blocked]);
   const shared = useTabsShared({
     orientation: rest.orientation ?? 'horizontal',
     isDisabled: rest.isDisabled ?? false,
     disabledKeys,
+    isControlled: selectedKey !== undefined,
   });
-  const selection = usePersistedSelection({
+  const { selection, restore } = usePersistedSelection({
     persistKey,
     selectedKey,
     defaultSelectedKey,
@@ -146,9 +168,8 @@ export function Tabs({
   return (
     <TabsSharedContext value={shared}>
       <AriaTabs
-        // Another storage key restores that key's selection, as does the first render after
-        // hydration, which reads the store for the first time.
-        key={persistKey === undefined ? undefined : `${String(isClient)}:${persistKey}`}
+        // A stored key the list does not hold yet starts it again from that key.
+        key={restore}
         {...rest}
         selectedKey={toCollectionItemKey(selection.selectedKey)}
         defaultSelectedKey={toCollectionItemKey(selection.defaultSelectedKey)}

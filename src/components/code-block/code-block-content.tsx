@@ -3,9 +3,11 @@
 // The preformatted content of a code block: highlighted tokens, or terminal lines whose commands
 // follow a prompt, each line numbered on request (specs/CODE-BLOCK.md).
 
-import { type ReactNode, useMemo } from 'react';
+import { memo, type ReactNode, useMemo, useState } from 'react';
 import { createHooks } from '../../core/hooks.js';
 import type { CodeToken, CodeTokenizer } from '../code-editor/code-editor.js';
+import { createCodeLineCache } from '../code-editor/code-line-cache.js';
+import type { CodeLine as CodeLineRecord } from '../code-editor/code-lines.js';
 import { TextMatch } from '../text-match/text-match.js';
 
 /** One line of a terminal block: a command typed after the prompt, or output. */
@@ -89,25 +91,6 @@ export function readCodeBlockValue(code: string, commands: readonly TerminalLine
 }
 
 /**
- * Splits tokens into lines at their line breaks, which are dropped; a token across a break
- * continues on the next line with its type.
- */
-export function splitTokenLines(tokens: readonly CodeToken[]): CodeToken[][] {
-  let line: CodeToken[] = [];
-  const lines = [line];
-  for (const token of tokens) {
-    token.text.split('\n').forEach((text, index) => {
-      if (index > 0) {
-        line = [];
-        lines.push(line);
-      }
-      if (text) line.push({ ...token, text });
-    });
-  }
-  return lines;
-}
-
-/**
  * The lines that get a number: every line, except the empty one after a final line break, which
  * would number a row that shows nothing.
  */
@@ -167,19 +150,45 @@ interface CodeTokensProps {
   numbered: NumberedLines | null;
 }
 
-export function CodeTokens({ code, tokenize, numbered }: CodeTokensProps) {
-  const tokens = useMemo(() => (tokenize ? tokenize(code) : [{ text: code }]), [code, tokenize]);
-  const isNumbered = numbered !== null;
-  const lines = useMemo(() => (isNumbered ? splitTokenLines(tokens) : null), [isNumbered, tokens]);
-  if (!lines) return <Tokens tokens={tokens} />;
-  return lines.map((line, index) => (
-    <Line
-      key={index}
-      number={readLineNumber(index, numbered)}
-      lineBreak={index < lines.length - 1 ? '\n' : ''}
-    >
-      <Tokens tokens={line} />
+interface CodeLineProps {
+  line: CodeLineRecord;
+  /** The line's number; `undefined` draws the line's tokens without a line wrapper. */
+  number: number | null | undefined;
+  lineBreak: string;
+}
+
+/**
+ * One line of code. Its record stays the same object while its text and tokens stay, so a block
+ * that grows, such as one still streaming, draws only the lines that changed.
+ */
+const CodeLine = memo(function CodeLine({ line, number, lineBreak }: CodeLineProps) {
+  if (number === undefined) {
+    return (
+      <>
+        <Tokens tokens={line.tokens} />
+        {lineBreak}
+      </>
+    );
+  }
+  return (
+    <Line number={number} lineBreak={lineBreak}>
+      <Tokens tokens={line.tokens} />
     </Line>
+  );
+});
+
+export function CodeTokens({ code, tokenize, numbered }: CodeTokensProps) {
+  // The editor's line cache tokenizes again only from the line above a change, and keeps the
+  // records of the lines it did not change.
+  const [cache] = useState(createCodeLineCache);
+  const lines = useMemo(() => cache.update(code, tokenize), [cache, code, tokenize]);
+  return lines.map((line, index) => (
+    <CodeLine
+      key={line.key}
+      line={line}
+      number={numbered === null ? undefined : readLineNumber(index, numbered)}
+      lineBreak={index < lines.length - 1 ? '\n' : ''}
+    />
   ));
 }
 

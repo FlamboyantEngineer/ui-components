@@ -97,7 +97,8 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
     if (!signal.aborted && isSameOwner(latestOwner.current, from)) {
       if (codec.stringify(draft) === sent) setDraft(empty);
     } else if (from.key !== undefined && from.storage?.getItem(from.key) === sent) {
-      from.storage.setItem(from.key, codec.stringify(empty));
+      // A sent draft is empty, so it leaves the store rather than staying there as an empty value.
+      from.storage.removeItem(from.key);
     }
   };
   const track = (submission: PendingSubmission, isWaiting: boolean) => {

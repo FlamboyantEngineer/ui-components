@@ -89,6 +89,12 @@ export function SequenceExamples() {
         Last sequence action: <output data-lab-output="sequence-action">{lastAction}</output>
       </p>
       <StateMachineSequence
+        aria-label="Own selection"
+        states={items}
+        transitions={[]}
+        defaultSelectedKey="review"
+      />
+      <StateMachineSequence
         density="compact"
         aria-label="States only"
         states={items}

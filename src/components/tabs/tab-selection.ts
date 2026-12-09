@@ -28,14 +28,15 @@ function isSameOrder(left: readonly Key[], right: readonly Key[]) {
 
 /**
  * Selects another tab when the selected one leaves the list: the one that followed it, else the
- * one before it, as focus moves; a selected key the list never held selects its first enabled tab.
+ * one before it, as focus moves; a selected key the list never held selects its first enabled tab,
+ * which, when the host keeps that key, still takes the list's tab stop.
  * It selects through the list's state, after the commit's effects: an uncontrolled list's React
  * Aria state picks its first tab in its own effect, which this choice then replaces. Only the
  * successor of a tab that left is reported (`reportsSelection`). It acts once for each change of
  * the tabs, so a host that keeps a removed key selected is not asked again.
  */
 export function useRemovedTabSuccessor(state: TabListModel) {
-  const { successorKey } = useContext(TabsSharedContext);
+  const { successorKey, fallbackKey } = useContext(TabsSharedContext);
   const previous = useRef<Key[]>([]);
   useLayoutEffect(() => {
     const order = Array.from(state.collection, (node) => node.key);
@@ -50,27 +51,36 @@ export function useRemovedTabSuccessor(state: TabListModel) {
     const successor = findTabSuccessor(before, selected, isSelectable);
     const next = successor ?? order.find(isSelectable);
     if (next === undefined) return;
+    // The state reports synchronously, so the marks hold only while it selects.
+    const mark = successor === null ? fallbackKey : successorKey;
     queueMicrotask(() => {
-      // The state reports synchronously; only a successor of a tab that left is the host's news.
-      successorKey.current = successor;
+      mark.current = next;
       state.setSelectedKey(next);
-      successorKey.current = null;
+      mark.current = null;
+      // A controlled key the list never held stays: the tab takes the tab stop, so the reader can
+      // reach the list and select.
+      if (successor === null && !state.selectionManager.isFocused) {
+        state.selectionManager.setFocusedKey(next);
+      }
     });
   });
 }
 
 /**
- * Whether a selection of `key` is news for the host: a change from a tab the list holds to
- * another, or the successor of a selected tab that left. React Aria's own pick while no tab of the
- * list is selected (on mount, or once the selected tab left) and a repeat of the selected tab are
- * not.
+ * Whether a selection of `key` is news for the host: the reader's change from the selected tab to
+ * another, or the successor of a selected tab that left. The list's own picks are not: the first
+ * enabled tab in place of a key the list never held, React Aria's pick while an uncontrolled list
+ * has no selected tab (on mount, or once the selected tab left), and a repeat of the selected tab.
+ * A controlled key that names no tab leaves the reader's selections news, so the host can repair it.
  */
 export function reportsSelection(shared: TabsShared, key: Key): boolean {
   if (shared.successorKey.current === key) return true;
+  if (shared.fallbackKey.current === key) return false;
   const state = shared.stateRef.current;
   if (!state) return true;
   const current = state.selectedKey;
-  return current !== null && current !== key && state.collection.getItem(current) !== null;
+  if (current === key) return false;
+  return shared.isControlled || (current !== null && state.collection.getItem(current) !== null);
 }
 
 /**

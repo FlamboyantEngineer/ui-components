@@ -42,6 +42,18 @@ const entries: CommandPaletteEntry[] = [
 
 const exact = (text: string, input: string) => text === input;
 
+/** The locale's search tests, as React Aria's filter makes them. */
+const collator = (locale: string): CommandMatcher => {
+  const compare = new Intl.Collator(locale, { usage: 'search', sensitivity: 'base' }).compare;
+  return {
+    startsWith: (text, query) => compare(text.slice(0, query.length), query) === 0,
+    contains: (text, query) =>
+      Array.from({ length: text.length - query.length + 1 }, (_, at) => at).some(
+        (at) => compare(text.slice(at, at + query.length), query) === 0,
+      ),
+  };
+};
+
 describe('command palette entries', () => {
   it('UIC-COMMAND-PALETTE-2.7 finds a command by a keyword it does not show', () => {
     expect(labels(rankCommands(entries, { query: 'appear', match }))).toEqual(['Change theme']);
@@ -82,6 +94,27 @@ describe('command palette entries', () => {
     // A word may match a keyword while another matches the label.
     expect(labels(rankCommands(words, { query: 'theme DARK', match }))).toEqual(['Change theme']);
     expect(labels(rankCommands(words, { query: 'copy zzz', match }))).toEqual([]);
+  });
+
+  it('UIC-COMMAND-PALETTE-2.7 keeps the locale answer for every text', () => {
+    const turkish: CommandPaletteEntry[] = [
+      { id: 'insert', label: 'Insert' },
+      { id: 'index', label: 'index' },
+      { id: 'cafe', label: 'Café menu' },
+    ];
+    expect(labels(rankCommands(turkish, { query: 'in', match: collator('tr') }))).toEqual([
+      'index',
+    ]);
+    expect(labels(rankCommands(turkish, { query: 'in', match: collator('en') }))).toEqual([
+      'Insert',
+      'index',
+    ]);
+    expect(labels(rankCommands(turkish, { query: 'CAFE', match: collator('en') }))).toEqual([
+      'Café menu',
+    ]);
+    expect(labels(rankCommands(turkish, { query: 'café', match: collator('en') }))).toEqual([
+      'Café menu',
+    ]);
   });
 
   it('UIC-COMMAND-PALETTE-2.7 retains the order of a large run of matching commands', () => {

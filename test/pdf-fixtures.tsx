@@ -92,6 +92,7 @@ function createPage(pageLines: readonly string[], links: readonly TestLink[]) {
       };
     },
     getTextContent: vi.fn(async () => createTextContent(pageLines)),
+    cleanup: vi.fn(() => true),
     getAnnotations: vi.fn(async () => [
       ...links.map((link) => ({ subtype: 'Link', ...link })),
       { subtype: 'Text', rect: [0, 0, 20, 20] },

@@ -9,7 +9,6 @@ import { useShallowStable } from '../../utils/use-shallow-stable.js';
 export interface ComposerFormat<T> {
   empty: T;
   toText: (value: T) => string;
-  fromText: (text: string) => T;
   /** How the draft is stored under `persistKey`. */
   codec: PersistentStateCodec<T>;
 }
@@ -24,7 +23,7 @@ interface ComposerStateOptions<T> {
   onSubmitError?: ((cause: unknown) => void) | undefined;
   persistKey?: string | undefined;
   editValue?: T | undefined;
-  history?: readonly string[] | undefined;
+  history?: readonly T[] | undefined;
   onEditLast?: (() => void) | undefined;
   /** Sending waits, as while disabled or pending. */
   isBlocked: boolean;
@@ -62,8 +61,9 @@ export interface ComposerState<T> {
 }
 
 /** The history entry the composer shows, by its index, and its text as shown. */
-interface Recalled {
+interface Recalled<T> {
   index: number;
+  value: T;
   text: string;
 }
 
@@ -84,7 +84,11 @@ function useDraft<T>(options: ComposerStateOptions<T>) {
   const [own, setOwn, flush] = usePersistentState(
     options.persistKey,
     () => options.defaultValue ?? format.empty,
-    { codec: format.codec, writeDelay: draftWriteDelay },
+    {
+      codec: format.codec,
+      writeDelay: draftWriteDelay,
+      isEmpty: (draft) => format.toText(draft) === '',
+    },
   );
   const isControlled = value !== undefined;
   const draft = isControlled ? value : own;
@@ -108,18 +112,18 @@ function useEditedMessage<T>(editValue: T | undefined, empty: T) {
 }
 
 /** The next history entry to show, or `null` to leave it and show the empty draft again. */
-function stepHistory(
-  history: readonly string[],
-  recalled: Recalled | null,
+function stepHistory<T>(
+  history: readonly T[],
+  recalled: Recalled<T> | null,
   direction: RecallDirection,
-): Recalled | null | undefined {
+): Omit<Recalled<T>, 'text'> | null | undefined {
   const index = recalled
     ? recalled.index + (direction === 'older' ? -1 : 1)
     : direction === 'older'
       ? history.length - 1
       : -1;
-  const text = history[index];
-  if (text !== undefined) return { index, text };
+  const value = history[index];
+  if (value !== undefined) return { index, value };
   // Past the oldest entry the composer stays put; past the newest it shows the draft again.
   return recalled && direction === 'newer' ? null : undefined;
 }
@@ -133,7 +137,7 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
   const { format, editValue, onEditLast, history = [] } = options;
   const [draft, setDraft, flushDraft] = useDraft(options);
   const [edit, setEdit] = useEditedMessage(editValue, format.empty);
-  const [recalled, setRecalled] = useState<Recalled | null>(null);
+  const [recalled, setRecalled] = useState<Recalled<T> | null>(null);
   const submission = useDraftSubmission({
     ...options,
     empty: format.empty,
@@ -162,8 +166,8 @@ export function useComposerState<T>(options: ComposerStateOptions<T>): ComposerS
     }
     const next = stepHistory(history, current, direction);
     if (next === undefined) return current !== null;
-    setRecalled(next);
-    submission.setDraft(next ? format.fromText(next.text) : format.empty);
+    setRecalled(next && { ...next, text: format.toText(next.value) });
+    submission.setDraft(next ? next.value : format.empty);
     return true;
   };
   const submit = () => {

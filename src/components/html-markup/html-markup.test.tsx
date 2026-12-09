@@ -21,6 +21,7 @@ const reply =
 const replyPolicy = {
   ...defaultHtmlPolicy,
   attributes: [...defaultHtmlPolicy.attributes, 'data-person'],
+  classes: ['mention'],
 };
 
 describe('HtmlMarkup', () => {
@@ -127,6 +128,24 @@ describe('HtmlMarkup', () => {
     expect(root).toHaveAttribute('id', 'body');
     expect(root).toHaveAttribute('data-probe', 'markup');
     expectHooksMatchSpec(container, 'HTML-MARKUP', { callerAttributes: ['data-probe'] });
+  });
+
+  it('UIC-HTML-MARKUP-2.8 draws a task item the rich text editor wrote as a read-only checkbox', () => {
+    const { container } = render(
+      <HtmlMarkup
+        markup={
+          '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" disabled checked></label><div><p>Buy <em>flour</em></p></div></li>' +
+          '<li data-type="taskItem" data-checked="false"><label><input type="checkbox" disabled></label><div><p>Buy eggs</p></div></li></ul>'
+        }
+      />,
+    );
+    const done = screen.getByRole('checkbox', { name: 'Buy flour' });
+    expect(done).toBeChecked();
+    expect(done).toHaveAttribute('aria-readonly', 'true');
+    expect(screen.getByRole('checkbox', { name: 'Buy eggs' })).not.toBeChecked();
+    const items = container.querySelectorAll('li.ui-html-markup__task');
+    expect([...items].map((item) => item.getAttribute('data-checked'))).toEqual(['true', 'false']);
+    expect(items[0]).toHaveTextContent('Buy flour');
   });
 
   it('UIC-HTML-MARKUP-3.1 keeps the semantics of the content', () => {

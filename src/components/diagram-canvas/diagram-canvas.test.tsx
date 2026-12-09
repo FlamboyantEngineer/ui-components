@@ -381,6 +381,19 @@ describe('DiagramCanvas', () => {
     expect(contentOf(container).style.transform).toBe('translate(5px, 6px) scale(2)');
   });
 
+  it('UIC-DIAGRAM-CANVAS-3.1 pans and zooms without rendering the nodes again', () => {
+    const renderNode = vi.fn((item: { label?: string | undefined }) => <span>{item.label}</span>);
+    const { container } = render(
+      <DiagramCanvas nodes={pipeNodes} edges={pipeEdges} renderNode={renderNode} />,
+    );
+    renderNode.mockClear();
+    fireEvent.wheel(viewportOf(container), { deltaX: 0, deltaY: 10 });
+    // eslint-disable-next-line testing-library/prefer-user-event -- a key on the viewport zooms it
+    fireEvent.keyDown(viewportOf(container), { key: '+' });
+    expect(contentOf(container).style.transform).toBe('translate(0px, -12.5px) scale(1.25)');
+    expect(renderNode).not.toHaveBeenCalled();
+  });
+
   it('UIC-DIAGRAM-CANVAS-3.2 leaves the zoom reset button out unless showZoomReset', () => {
     stubViewportSize(400, 300);
     render(<DiagramCanvas nodes={pipeNodes} edges={pipeEdges} />);

@@ -6,6 +6,7 @@ import {
   type ChatEngineConfig,
   type ChatEngineContext,
   type ChatQueuedMessage,
+  type ChatSendOptions,
   type ChatSettled,
   createIdFactory,
   patchState,
@@ -166,12 +167,16 @@ function settle(engine: ChatEngineContext, settled: ChatSettled) {
   sendNextQueued(engine);
 }
 
-/** The reader's message with the uploaded files, which leave the composer; nothing when it is blank. */
+/**
+ * The reader's message with the uploaded files, which leave the composer; nothing when it is blank,
+ * unless `allowsEmpty` says a blank message carries the request.
+ */
 function takeOutgoing(
   engine: ChatEngineContext,
   { text, tokens, replyTo }: ChatOutgoingMessage,
+  { allowsEmpty = false }: ChatSendOptions,
 ): ChatQueuedMessage | undefined {
-  if (!text.trim() && !hasUploadedFiles(engine)) return undefined;
+  if (!allowsEmpty && !text.trim() && !hasUploadedFiles(engine)) return undefined;
   const attachments = takeUploadedFiles(engine);
   const message: ChatQueuedMessage = { id: engine.createId(), text };
   if (tokens?.length) message.tokens = tokens;
@@ -180,8 +185,8 @@ function takeOutgoing(
   return message;
 }
 
-function send(engine: ChatEngineContext, message: ChatOutgoingMessage) {
-  const outgoing = takeOutgoing(engine, message);
+function send(engine: ChatEngineContext, message: ChatOutgoingMessage, options: ChatSendOptions) {
+  const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
   dismissWaiting(engine);
   const { queue } = engine.store.get();
@@ -197,8 +202,12 @@ function send(engine: ChatEngineContext, message: ChatOutgoingMessage) {
  * Stops the running reply, keeping what it streamed, and sends the reader's message at once, ahead
  * of the queue, which goes on once the new reply finishes.
  */
-function sendNow(engine: ChatEngineContext, message: ChatOutgoingMessage) {
-  const outgoing = takeOutgoing(engine, message);
+function sendNow(
+  engine: ChatEngineContext,
+  message: ChatOutgoingMessage,
+  options: ChatSendOptions,
+) {
+  const outgoing = takeOutgoing(engine, message, options);
   if (!outgoing) return;
   if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });
   startTurn(engine, outgoing);
@@ -308,8 +317,10 @@ export function createChatEngine(
   };
   return {
     store: engine.store,
-    send: (message: ChatOutgoingMessage) => send(engine, message),
-    sendNow: (message: ChatOutgoingMessage) => sendNow(engine, message),
+    send: (message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
+      send(engine, message, options),
+    sendNow: (message: ChatOutgoingMessage, options: ChatSendOptions = {}) =>
+      sendNow(engine, message, options),
     steer: (id: string) => steer(engine, id),
     stop: () => {
       if (engine.run) endRun(engine, engine.run, { status: 'cancelled' });

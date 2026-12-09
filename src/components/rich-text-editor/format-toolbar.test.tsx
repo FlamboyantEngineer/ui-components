@@ -208,28 +208,50 @@ describe('FormatToolbar', () => {
     expectHooksMatchSpec(container, 'RICH-TEXT-EDITOR');
   });
 
-  it('UIC-RICH-TEXT-EDITOR-6.3 links a bare host, with or without a port, as a web address and keeps relative ones', async () => {
-    const { user, value } = renderEditor({
-      defaultValue: note,
+  it('UIC-RICH-TEXT-EDITOR-6.3 disables the link button where no link can go', async () => {
+    const user = userEvent.setup();
+    renderEditor({
+      defaultValue: {
+        type: 'doc',
+        content: [
+          { type: 'codeBlock', content: [{ type: 'text', text: 'let x' }] },
+          { type: 'paragraph', content: [{ type: 'text', text: 'plain' }] },
+        ],
+      },
       toolbar: <FormatToolbar />,
       children: <ViewProbe />,
     });
-    const linkOf = () => value()?.content?.[0]?.content?.[1]?.marks?.[0]?.attrs?.href;
-    for (const [typed, href] of [
-      ['www.example.org', 'https://www.example.org'],
-      ['localhost:3000', 'https://localhost:3000'],
-      ['example.org:8080/x', 'https://example.org:8080/x'],
-      ['/guide#pears', '/guide#pears'],
-      ['mailto:a@example.org', 'mailto:a@example.org'],
-    ] as const) {
+    await user.click(getContent());
+    selectRange(3);
+    const link = within(toolbar()).getByRole('button', { name: 'Link' });
+    expect(link).toBeDisabled();
+    selectRange(10);
+    expect(link).toBeEnabled();
+  });
+
+  it.each([
+    ['www.example.org', 'https://www.example.org'],
+    ['localhost:3000', 'https://localhost:3000'],
+    ['example.org:8080/x', 'https://example.org:8080/x'],
+    ['/guide#pears', '/guide#pears'],
+    ['mailto:a@example.org', 'mailto:a@example.org'],
+    ['name@example.org', 'mailto:name@example.org'],
+  ] as const)(
+    'UIC-RICH-TEXT-EDITOR-6.3 links %s as %s (bare hosts with or without a port as web addresses, e-mail addresses as mailto, relative ones kept)',
+    async (typed, href) => {
+      const { user, value } = renderEditor({
+        defaultValue: note,
+        toolbar: <FormatToolbar />,
+        children: <ViewProbe />,
+      });
       selectRange(6, 11);
       await user.click(within(toolbar()).getByRole('button', { name: 'Link' }));
       const address = screen.getByRole('textbox', { name: 'Link address' });
       await user.clear(address);
       await user.type(address, `${typed}{Enter}`);
-      expect(linkOf()).toBe(href);
-    }
-  });
+      expect(value()?.content?.[0]?.content?.[1]?.marks?.[0]?.attrs?.href).toBe(href);
+    },
+  );
 
   it.each([
     ['an ordinary form', 'plain'],

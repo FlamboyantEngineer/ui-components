@@ -201,6 +201,7 @@ export function SearchDocument({
             <SearchPane
               handleRef={handleRef}
               label="Find in the guide"
+              aria-label={`Find in the guide, ${name}`}
               placeholder="Find in the guide"
               query={query}
               onQueryChange={(next) => {

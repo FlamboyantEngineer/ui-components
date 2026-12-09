@@ -288,6 +288,20 @@ function RebuiltDeepTree() {
   );
 }
 
+/** Two hundred chapters with a changed one every fifty, so most differences start below the fold. */
+function createChapters(revision: 'earlier' | 'later'): CompareTreeNode[] {
+  return Array.from({ length: 200 }, (_, index) => ({
+    id: `chapter-${index + 1}`,
+    label:
+      revision === 'later' && (index + 1) % 50 === 0
+        ? `Chapter ${index + 1}, revised`
+        : `Chapter ${index + 1}`,
+  }));
+}
+
+const chaptersBefore = createChapters('earlier');
+const chaptersAfter = createChapters('later');
+
 mountLab(
   <>
     <LabSection
@@ -329,6 +343,14 @@ mountLab(
       description="One hundred nested unchanged nodes start collapsed. Reload their data after expanding a row: the visible expansion stays. The comparison helpers handle twenty thousand levels; React's nested collection commits impose a separate limit on the rendered widget's depth."
     >
       <RebuiltDeepTree />
+    </LabSection>
+    <LabSection
+      title="Long comparison"
+      description="Two hundred chapters, so the tree draws only the rows in view. Next difference and F7 scroll to a changed chapter far below and focus it."
+    >
+      <div data-lab-demo="long" style={{ blockSize: '18rem' }}>
+        <TreeCompare aria-label="Chapters" left={chaptersBefore} right={chaptersAfter} />
+      </div>
     </LabSection>
     <LabSection
       title="Nested changes"

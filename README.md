@@ -122,7 +122,8 @@ const storage = createSafeStorage(window.localStorage);
 <UiProvider
   glyphs={{ close: BoltIcon }} // replace one built-in glyph
   messages={{ ...fr, close: 'Fermer la fenêtre' }} // a language file, with any key replaced
-  locale="fr-FR" // plurals, numbers and lists; React Aria formatting and direction
+  messagesLocale="fr" // the language of the messages: their plurals and list words
+  locale="fr-FR" // numbers in the text; React Aria formatting and direction
   renderLink={renderLink} // library links
   navigate={router.navigate} // React Aria links, menu items and tabs with href
   storage={storage} // persisted layout state
@@ -133,7 +134,7 @@ const storage = createSafeStorage(window.localStorage);
 
 ### Languages
 
-All built-in text comes from a language file: a flat JSON object of [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) messages, one per key. The package ships `en` (the default), `fr`, `es` and `ja` from `@flamboyantengineer/ui-components/locales`, and as JSON from `@flamboyantengineer/ui-components/locales/<language>.json` for translation tools. Pass another file, or part of one, as `messages`; changing `messages` and `locale` switches every component below on the fly, as a language menu does. A host formats its own messages with the same rules through `useFormatMessage()` or `formatMessage()`:
+All built-in text comes from a language file: a flat JSON object of [ICU MessageFormat](https://unicode-org.github.io/icu/userguide/format_parse/messages/) messages, one per key. The package ships `en` (the default), `fr`, `es` and `ja` from `@flamboyantengineer/ui-components/locales`, and as JSON from `@flamboyantengineer/ui-components/locales/<language>.json` for translation tools. Pass another file, or part of one, as `messages`, and its language as `messagesLocale` (`fr`): the language picks plural forms and list words, while `locale` formats the numbers, so English text stays correct English in any reader's locale. Changing `messages`, `messagesLocale` and `locale` switches every component below on the fly, as a language menu does. A host formats its own messages with the same rules through `useFormatMessage()` or `formatMessage()`:
 
 ```tsx
 const format = useFormatMessage();

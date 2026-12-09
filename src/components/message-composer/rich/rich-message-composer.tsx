@@ -77,6 +77,11 @@ export interface RichMessageComposerProps extends MessageComposerSharedProps {
   onSubmitNow?: ((value: MessageComposerMessage) => CallbackResult) | undefined;
   /** The message being edited: while set, the composer shows it in place of the draft, with Save and Cancel. */
   editValue?: MessageComposerMessage | undefined;
+  /**
+   * The reader's earlier messages, oldest first, which the Up and Down arrows recall with their
+   * pills, so a recalled command or mention is sent as a token again.
+   */
+  history?: readonly MessageComposerMessage[] | undefined;
   /** The people `@` mentions. */
   mentions?: readonly MessageComposerMention[] | undefined;
   /** The commands `/` inserts. */
@@ -139,7 +144,6 @@ const fieldKeys: ComposerKeys = { submit: [], submitNow: [] };
 const richFormat: ComposerFormat<MessageComposerMessage> = {
   empty: emptyMessage,
   toText: (message) => message.text,
-  fromText: (text) => ({ text, tokens: [] }),
   codec: createMessageCodec(
     (message) => message,
     (message) => message,

@@ -177,7 +177,7 @@ describe('MessageComposer sending', () => {
     await act(async () => accepted.resolve());
     expect(input()).toHaveValue('Same text');
     expect(second.getItem('draft')).toBe(stored('Same text'));
-    expect(first.getItem('draft')).toBe(stored(''));
+    expect(first.getItem('draft')).toBeNull();
   });
 
   it('UIC-MESSAGE-COMPOSER-3.9 keeps the draft a message left when it is refused after the storage changed', async () => {
@@ -215,7 +215,7 @@ describe('MessageComposer sending', () => {
     await user.type(input(), 'Hello{Enter}');
     unmount();
     await act(async () => accepted.resolve());
-    expect(storage.getItem('draft')).toBe(stored(''));
+    expect(storage.getItem('draft')).toBeNull();
   });
 
   it('UIC-MESSAGE-COMPOSER-3.9 holds a controlled draft by its key whatever the storage', async () => {

@@ -29,9 +29,9 @@ import {
 
 export interface PropertyCardProps
   extends RefProps<HTMLDivElement>, Omit<BaseProps, 'id'>, PropertyExpansionProps {
-  /** The card's name, in its trigger. A query matches it for every row inside. */
-  name: string;
-  /** A short summary of the values inside, after the name. */
+  /** The card's title, in its trigger. A query matches it for every row inside. */
+  title: string;
+  /** A short summary of the values inside, after the title. */
   summary?: ReactNode;
   /** Whether a value inside overrides an inherited one; the rows inside also report it. */
   isOverridden?: boolean | undefined;
@@ -45,7 +45,7 @@ const hooks = createHooks('property-card', [
   'header',
   'trigger',
   'chevron',
-  'name',
+  'title',
   'summary',
   'override',
   'actions',
@@ -54,10 +54,10 @@ const hooks = createHooks('property-card', [
 
 /**
  * A collapsible group of related properties inside a section (React Aria `Disclosure`), counted as
- * one property of its section. A query keeps it while its name or a row inside matches, and opens it.
+ * one property of its section. A query keeps it while its title or a row inside matches, and opens it.
  */
 export function PropertyCard({
-  name,
+  title,
   summary,
   isOverridden = false,
   actions,
@@ -68,10 +68,10 @@ export function PropertyCard({
   className,
   ...rest
 }: PropertyCardProps) {
-  const level = usePropertyScopeLevel(name);
+  const level = usePropertyScopeLevel(title);
   const { parent, total, isFiltering } = level;
   // Until the rows inside have reported, the card stays shown rather than hide a match.
-  const isMatch = matchesPropertyScope(parent, [name]) || total.matches > 0 || total.isPending;
+  const isMatch = matchesPropertyScope(parent, [title]) || total.matches > 0 || total.isPending;
   const overridden = isOverridden || total.isOverridden;
   useReportPropertyTally(parent, {
     count: 1,
@@ -102,8 +102,8 @@ export function PropertyCard({
           {/* Spaces between the parts keep the trigger's accessible name readable. */}
           <AriaButton slot="trigger" className={hooks.slotClass('trigger')}>
             <Glyph icon={glyph} className={hooks.slotClass('chevron')} />
-            <span {...hooks.slot('name')}>
-              <TextMatch>{name}</TextMatch>
+            <span {...hooks.slot('title')}>
+              <TextMatch>{title}</TextMatch>
             </span>{' '}
             {isEmptyNode(summary) ? null : <span {...hooks.slot('summary')}>{summary}</span>}{' '}
             {overridden ? <OverrideMark className={hooks.slotClass('override')} /> : null}

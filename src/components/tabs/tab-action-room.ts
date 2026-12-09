@@ -5,6 +5,9 @@ import type { Key } from '../../core/props.js';
 import { measureContentBox, tolerance } from '../../utils/overflow-measure.js';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import type { TabListPartsModel } from './tab-list-parts.js';
+import { useElementMutations } from './use-element-mutations.js';
+
+const roomMutations: MutationObserverInit = { childList: true, subtree: true, characterData: true };
 
 const pixels = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
 
@@ -110,15 +113,14 @@ export function useTabActionScroll(
       setScroll(next);
     }
   }, [listRef, model, selectedKey, enabled]);
-  useLayoutEffect(measure);
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const Observer = list?.ownerDocument.defaultView?.MutationObserver;
-    if (!enabled || !model || !list?.parentElement || !Observer) return undefined;
-    const observer = new Observer(measure);
-    observer.observe(list.parentElement, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
-  });
+  // A render that changes none of the parts or the selection measures nothing: the observers hear
+  // what changes the list's room between renders.
+  useLayoutEffect(measure, [measure]);
+  useElementMutations(
+    () => (enabled && model ? listRef.current?.parentElement : null),
+    measure,
+    roomMutations,
+  );
   useResizeObserver(() => {
     const list = listRef.current;
     return enabled && model && list ? [list, list.parentElement, ...list.children] : [];

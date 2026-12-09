@@ -179,6 +179,31 @@ it('UIC-QUESTIONNAIRE-1.2 follows a controlled current question', async () => {
   expect(question('Anything else?')).toBeVisible();
 });
 
+/** A host that refuses every step and changes the current question with its own button. */
+function RefusingHost() {
+  const [currentKey, setCurrentKey] = useState('extras');
+  return (
+    <>
+      <button type="button" onClick={() => setCurrentKey('note')}>
+        Show the note
+      </button>
+      {/* The host refuses every step the questionnaire asks for. */}
+      <Trip currentKey={currentKey} onCurrentKeyChange={() => undefined} />
+    </>
+  );
+}
+
+it('UIC-QUESTIONNAIRE-1.2 moves no focus when the host applies a key of its own after refusing a step', async () => {
+  const user = userEvent.setup();
+  render(<RefusingHost />);
+  await user.click(screen.getByRole('button', { name: 'Previous' }));
+  expect(question('Anything else?')).toBeVisible();
+  const outside = screen.getByRole('button', { name: 'Show the note' });
+  await user.click(outside);
+  expect(screen.getByRole('textbox', { name: 'A note for the crew' })).toBeVisible();
+  expect(outside).toHaveFocus();
+});
+
 const choice = (name: string) => screen.getByText(name).closest('.ui-questionnaire__choice');
 
 it('UIC-QUESTIONNAIRE-1.3 answers with one radio, any checkboxes or the reader’s words', async () => {
@@ -483,11 +508,24 @@ it('UIC-QUESTIONNAIRE-1.4 reads the answers the caller keeps instead of its cont
   expect(onSubmit).toHaveBeenCalledWith({ note: ['Kept note'] });
 });
 
-it('UIC-QUESTIONNAIRE-1.5 UIC-QUESTIONNAIRE-2.1 shows the answers read-only and keeps an action unavailable with its hint', () => {
-  render(<KeptAnswer answers={{ note: [] }} isReadOnly />);
+it('UIC-QUESTIONNAIRE-1.5 shows the answers read-only and never submits them', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  render(<KeptAnswer answers={{ note: ['Kept note'] }} isReadOnly onSubmit={onSubmit} />);
   const form = screen.getByRole('form', { name: 'Note' });
   expect(form).toHaveAttribute('data-read-only', 'true');
   expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+  const submit = screen.getByRole('button', { name: 'Submit' });
+  expect(submit).toHaveAttribute('aria-disabled', 'true');
+  expectHooksMatchSpec(form, 'QUESTIONNAIRE');
+  await user.click(submit);
+  await user.type(screen.getByRole('textbox'), '{Enter}');
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it('UIC-QUESTIONNAIRE-2.1 keeps an action unavailable with its hint', () => {
+  render(<KeptAnswer answers={{ note: [] }} />);
+  const form = screen.getByRole('form', { name: 'Note' });
   const submit = screen.getByRole('button', { name: 'Submit' });
   expect(submit).toHaveAttribute('aria-disabled', 'true');
   expect(submit).toHaveClass('ui-questionnaire__submit');
