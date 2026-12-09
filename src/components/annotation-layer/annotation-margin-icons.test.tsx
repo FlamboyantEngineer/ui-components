@@ -73,8 +73,8 @@ describe('AnnotationMargin icons', () => {
 
   it('UIC-ANNOTATION-LAYER-2.5 opens several cards at once and lays the markers out again', async () => {
     const user = userEvent.setup();
-    const onOpenChange = vi.fn();
-    render(<Notes onOpenChange={onOpenChange} />);
+    const onOpenKeysChange = vi.fn();
+    render(<Notes onOpenKeysChange={onOpenKeysChange} />);
     const first = screen.getByRole('button', { name: 'Annotation 1 of 3' });
     const second = screen.getByRole('button', { name: 'Annotation 2 of 3' });
     const third = screen.getByRole('button', { name: 'Annotation 3 of 3' });
@@ -84,15 +84,15 @@ describe('AnnotationMargin icons', () => {
     expect(card).toHaveClass('ui-annotation-layer__card');
     expect(card).toHaveTextContent('Reply to first');
     expect(entries()[0]).toHaveAttribute('data-open', 'true');
-    expect(entries()[0]).toHaveAttribute('data-active', 'true');
+    expect(entries()[0]).toHaveAttribute('data-current', 'true');
     await user.click(third);
-    expect(onOpenChange).toHaveBeenLastCalledWith(new Set(['first', 'third']));
+    expect(onOpenKeysChange).toHaveBeenLastCalledWith(new Set(['first', 'third']));
     expect(screen.getAllByRole('button', { name: /Reply/ })).toHaveLength(2);
     expect(entries().map((entry) => entry.style.top)).toEqual(['0px', '78px', '200px']);
     await user.click(second);
     await user.click(second);
     expect(second).toHaveAttribute('aria-expanded', 'false');
-    expect(onOpenChange).toHaveBeenLastCalledWith(new Set(['first', 'third']));
+    expect(onOpenKeysChange).toHaveBeenLastCalledWith(new Set(['first', 'third']));
   });
 
   it('UIC-ANNOTATION-LAYER-2.5 moves between markers from one tab stop and closes a card on Escape', async () => {
@@ -126,7 +126,7 @@ describe('AnnotationMargin icons', () => {
     expect(second).toHaveAttribute('tabindex', '0');
   });
 
-  it('UIC-ANNOTATION-LAYER-2.5 follows controlled open cards and the active annotation', () => {
+  it('UIC-ANNOTATION-LAYER-2.5 follows controlled open cards and the current annotation', () => {
     const { rerender } = render(<Notes openKeys={['third']} />);
     expect(screen.getByRole('button', { name: 'Reply to third' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Annotation 3 of 3' })).toHaveTextContent('third*');

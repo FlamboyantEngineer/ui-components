@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
 import type { Key } from '../../core/props.js';
 import type { AnchoredAnnotation } from './anchor-geometry.js';
 
-/** What a margin inside a layer reads: the anchors, the active annotation and the layer element. */
+/** What a margin inside a layer reads: the anchors, the current annotation and the layer element. */
 interface AnnotationContextValue {
   anchors: readonly AnchoredAnnotation[];
   currentKey: Key | null;

@@ -17,7 +17,7 @@
   background: var(--ref-highlight);
 }
 
-.ui-annotation-layer__mark[data-active] {
+.ui-annotation-layer__mark[data-current] {
   background: var(--ref-highlight-current);
 }
 
@@ -31,7 +31,7 @@
   transition: top var(--ref-duration-fast) ease;
 }
 
-.ui-annotation-layer__card[data-active] {
+.ui-annotation-layer__card[data-current] {
   z-index: 1;
 }
 
@@ -108,7 +108,7 @@
   color: var(--ref-text);
 }
 
-.ui-annotation-layer__marker[data-active] {
+.ui-annotation-layer__marker[data-current] {
   border-color: var(--ref-warning-fill);
   color: var(--ref-text);
 }

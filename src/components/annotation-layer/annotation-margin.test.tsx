@@ -15,10 +15,10 @@ const rectAt = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
  * that opens a portal menu.
  */
 function MenuCards({
-  clearsActiveOnBlur,
+  clearsCurrentOnBlur,
   onNote,
 }: {
-  clearsActiveOnBlur?: boolean;
+  clearsCurrentOnBlur?: boolean;
   /** Called with the note button's name when it is clicked. */
   onNote?: (name: string) => void;
 }) {
@@ -33,12 +33,12 @@ function MenuCards({
     <>
       <AnnotationContext value={{ anchors, currentKey, setCurrentKey, layer: null }}>
         <AnnotationMargin
-          clearsActiveOnBlur={clearsActiveOnBlur}
-          renderCard={(annotation, { isActive }) => (
+          clearsCurrentOnBlur={clearsCurrentOnBlur}
+          renderCard={(annotation, { isCurrent }) => (
             <>
               <button type="button" onClick={(event) => onNote?.(event.currentTarget.textContent)}>
                 Note {annotation.id}
-                {isActive ? ' (active)' : ''}
+                {isCurrent ? ' (current)' : ''}
               </button>
               <input aria-label={`Reply to ${annotation.id}`} aria-haspopup="listbox" />
               <button type="button" aria-haspopup="menu" onClick={() => setMenuFor(annotation.id)}>
@@ -71,7 +71,7 @@ afterEach(() => {
 const rect = (top: number) => [{ top, left: 0, width: 10, height: 10 }];
 
 describe('AnnotationMargin', () => {
-  it('UIC-ANNOTATION-LAYER-2.10 opens a card menu without making the card active', async () => {
+  it('UIC-ANNOTATION-LAYER-2.10 opens a card menu without making the card current', async () => {
     const user = userEvent.setup();
     render(<MenuCards />);
     await user.click(screen.getByRole('button', { name: 'More for second' }));
@@ -81,7 +81,7 @@ describe('AnnotationMargin', () => {
     expect(screen.getByRole('status')).toHaveTextContent('second');
   });
 
-  it('UIC-ANNOTATION-LAYER-2.10 makes the card active when focus enters a text box that offers completions', async () => {
+  it('UIC-ANNOTATION-LAYER-2.10 makes the card current when focus enters a text box that offers completions', async () => {
     const user = userEvent.setup();
     render(<MenuCards />);
     await user.click(screen.getByRole('textbox', { name: 'Reply to second' }));
@@ -123,14 +123,14 @@ describe('AnnotationMargin', () => {
     expect(screen.getByRole('status')).toHaveTextContent('second');
   });
 
-  it('UIC-ANNOTATION-LAYER-2.9 makes no annotation active once focus leaves the margin, with clearsActiveOnBlur', async () => {
+  it('UIC-ANNOTATION-LAYER-2.9 makes no annotation current once focus leaves the margin, with clearsCurrentOnBlur', async () => {
     const user = userEvent.setup();
-    render(<MenuCards clearsActiveOnBlur />);
+    render(<MenuCards clearsCurrentOnBlur />);
     await user.click(screen.getByRole('button', { name: 'Note first' }));
     expect(screen.getByRole('status')).toHaveTextContent('first');
     await user.click(screen.getByRole('button', { name: 'More for first' }));
     expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: 'Note first (active)' }));
+    await user.click(screen.getByRole('button', { name: 'Note first (current)' }));
     expect(screen.getByRole('status')).toHaveTextContent('first');
     await user.click(screen.getByRole('button', { name: 'Outside' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('null'));
@@ -138,14 +138,14 @@ describe('AnnotationMargin', () => {
 
   it('UIC-ANNOTATION-LAYER-2.9 cancels a pending blur clear when the host disables it', () => {
     vi.useFakeTimers();
-    const { rerender } = render(<MenuCards clearsActiveOnBlur />);
+    const { rerender } = render(<MenuCards clearsCurrentOnBlur />);
     act(() => {
       screen.getByRole('button', { name: 'Note first' }).focus();
     });
     act(() => {
       screen.getByRole('button', { name: 'Outside' }).focus();
     });
-    rerender(<MenuCards clearsActiveOnBlur={false} />);
+    rerender(<MenuCards clearsCurrentOnBlur={false} />);
     act(() => {
       vi.runOnlyPendingTimers();
     });

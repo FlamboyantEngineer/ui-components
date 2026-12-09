@@ -18,7 +18,7 @@ describe('stackAnnotationCards', () => {
     ]);
   });
 
-  it('UIC-ANNOTATION-LAYER-2.2 keeps the active card at its anchor where the cards before it fit, never above the top', () => {
+  it('UIC-ANNOTATION-LAYER-2.2 keeps the current card at its anchor where the cards before it fit, never above the top', () => {
     expect(stackAnnotationCards(cards, { currentKey: 'b', gap: 10 })).toEqual([
       { id: 'a', top: 0, isOrphaned: false },
       { id: 'b', top: 60, isOrphaned: false },
@@ -42,7 +42,7 @@ describe('stackAnnotationCards', () => {
     ]);
   });
 
-  it('UIC-ANNOTATION-LAYER-2.8 lets the cards before the active one start above the top with overflow crowding', () => {
+  it('UIC-ANNOTATION-LAYER-2.8 lets the cards before the current one start above the top with overflow crowding', () => {
     expect(stackAnnotationCards(cards, { currentKey: 'b', gap: 10, crowding: 'overflow' })).toEqual(
       [
         { id: 'a', top: -40, isOrphaned: false },
@@ -69,7 +69,7 @@ describe('stackAnnotationCards', () => {
     ]);
     expect(stackAnnotationCards([], { currentKey: null, gap: 8 })).toEqual([]);
   });
-  it('UIC-ANNOTATION-LAYER-2.8 overlaps the cards that do not fit above the active one, which stays level', () => {
+  it('UIC-ANNOTATION-LAYER-2.8 overlaps the cards that do not fit above the current one, which stays level', () => {
     const crowded = [
       { id: 'w', anchorTop: 10, height: 100 },
       { id: 'x', anchorTop: 10, height: 100 },
@@ -95,7 +95,7 @@ describe('stackAnnotationCards', () => {
     expect(stackAnnotationCards(roomy, { currentKey: 'z', gap: 8, crowding: 'overlap' })).toEqual(
       stackAnnotationCards(roomy, { currentKey: 'z', gap: 8 }),
     );
-    // The active card's own anchor at the top: the cards before it share its place.
+    // The current card's own anchor at the top: the cards before it share its place.
     expect(
       stackAnnotationCards(cards, { currentKey: 'b', gap: 10, crowding: 'overlap' }).slice(0, 2),
     ).toEqual([

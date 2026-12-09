@@ -60,13 +60,13 @@ function createAnnotations(prefix: string): Annotation[] {
   ];
 }
 
-function renderCard(annotation: Annotation, { isActive, isOrphaned }: AnnotationCardState) {
+function renderCard(annotation: Annotation, { isCurrent, isOrphaned }: AnnotationCardState) {
   const note = requireDefined(noteText.get(String(annotation.id)));
   return (
     <CommentThread
       aria-label={`Note on ${note.quote}`}
       quote={isOrphaned ? `${note.quote} (anchor removed)` : note.quote}
-      isSelected={isActive}
+      isSelected={isCurrent}
       isReadOnly
     >
       <CommentThreadReply author={note.author} time="2026-04-20T09:30:00" text={note.text} />
@@ -150,7 +150,7 @@ function NumericAndTextIds() {
   return (
     <div data-lab-demo="id-types">
       <p>
-        Active: <output data-lab-active>{label(currentKey)}</output>
+        Current: <output data-lab-current>{label(currentKey)}</output>
       </p>
       <AnnotationLayer
         annotations={[
@@ -166,11 +166,11 @@ function NumericAndTextIds() {
         </p>
         <AnnotationMargin
           aria-label="Notes by id type"
-          renderCard={(annotation, { isActive }) => (
+          renderCard={(annotation, { isCurrent }) => (
             <CommentThread
               aria-label={`Note with the ${typeof annotation.id} ID 1`}
               quote={typeof annotation.id === 'number' ? 'paper and beans' : 'bake the shell blind'}
-              isSelected={isActive}
+              isSelected={isCurrent}
               isReadOnly
             >
               <CommentThreadReply
@@ -196,7 +196,7 @@ function LiveReview() {
     <div data-lab-demo="live">
       <div>
         <SegmentedChoice
-          aria-label="Cards that do not fit above the active one"
+          aria-label="Cards that do not fit above the current one"
           sizing="content"
           options={[
             { id: 'push', label: 'Push it down' },
@@ -209,14 +209,14 @@ function LiveReview() {
           }
         />{' '}
         <Switch isSelected={clears} onChange={setClears}>
-          Clear the active note when focus leaves
+          Clear the current note when focus leaves
         </Switch>
       </div>
       <p>
         <Button size="sm" onPress={() => setLong(!isLong)}>
           {isLong ? 'Remove the intro' : 'Add an intro'}
         </Button>{' '}
-        Active: <output data-lab-active>{currentKey ?? 'none'}</output>
+        Current: <output data-lab-current>{currentKey ?? 'none'}</output>
       </p>
       <AnnotationLayer
         annotations={createAnnotations('live')}
@@ -228,7 +228,7 @@ function LiveReview() {
           aria-label="Review notes"
           renderCard={renderCard}
           crowding={crowding}
-          clearsActiveOnBlur={clears}
+          clearsCurrentOnBlur={clears}
         />
       </AnnotationLayer>
     </div>
@@ -251,7 +251,7 @@ function IconsReview() {
           aria-label="Note markers"
           presentation="icons"
           openKeys={openKeys}
-          onOpenChange={setOpenKeys}
+          onOpenKeysChange={setOpenKeys}
           renderMarker={() => <ChatBubbleCheckGlyph />}
           renderCard={renderCard}
         />
@@ -314,7 +314,7 @@ function ScrollingReview() {
   return (
     <div data-lab-demo="scrolling">
       <p>
-        Active: <output data-lab-active>{currentKey ?? 'none'}</output>
+        Current: <output data-lab-current>{currentKey ?? 'none'}</output>
       </p>
       <AnnotationLayer
         annotations={[{ id: 'fold', targetId: 'scroll-step' }]}
@@ -331,20 +331,20 @@ mountLab(
   <>
     <LabSection
       title="Anchors and cards"
-      description="A region of the plan anchored by a rectangle, two phrases anchored by element, and a note whose anchor was removed. Cards align with the first line of multi-line anchors and stack without overlap; the active card stays level with its anchor, with the default and a wider gap."
+      description="A region of the plan anchored by a rectangle, two phrases anchored by element, and a note whose anchor was removed. Cards align with the first line of multi-line anchors and stack without overlap; the current card stays level with its anchor, with the default and a wider gap."
     >
       <StateMatrix
-        axes={{ active: ['none', 'kitchen', 'blind'], gap: ['8', '24'] }}
-        render={({ active, gap }) => {
-          const prefix = `${active}-${gap}`;
+        axes={{ current: ['none', 'kitchen', 'blind'], gap: ['8', '24'] }}
+        render={({ current, gap }) => {
+          const prefix = `${current}-${gap}`;
           return (
             <AnnotationLayer
               annotations={createAnnotations(prefix)}
-              defaultCurrentKey={active === 'none' ? null : active}
+              defaultCurrentKey={current === 'none' ? null : current}
             >
               <Method prefix={prefix} />
               <AnnotationMargin
-                aria-label={`Notes, ${active} active, gap ${gap}`}
+                aria-label={`Notes, ${current} current, gap ${gap}`}
                 gap={Number(gap)}
                 renderCard={renderCard}
               />
@@ -355,13 +355,13 @@ mountLab(
     </LabSection>
     <LabSection
       title="Live review"
-      description="Press a highlight or a card to make it active, or Tab to the cards and move with the arrow keys, Home and End. Where the notes before the active one do not fit above it, they push it down, start above the margin, or overlap one another so it stays level with its phrase. Turn off blur clearing to keep the active note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
+      description="Press a highlight or a card to make it current, or Tab to the cards and move with the arrow keys, Home and End. Where the notes before the current one do not fit above it, they push it down, start above the margin, or overlap one another so it stays level with its phrase. Turn off blur clearing to keep the current note after leaving the margin. Adding an intro moves the phrases: the layer measures them again and the cards follow."
     >
       <LiveReview />
     </LabSection>
     <LabSection
       title="Pressing a card's control"
-      description="The active note is taller, with a reply line. Holding Done on a note below it marks that note done when released: the note becomes active only after its button has acted, so the notes do not move from under the pointer while it is held."
+      description="The current note is taller, with a reply line. Holding Done on a note below it marks that note done when released: the note becomes current only after its button has acted, so the notes do not move from under the pointer while it is held."
     >
       <PressedControls />
     </LabSection>
@@ -389,19 +389,19 @@ mountLab(
     </LabSection>
     <LabSection
       title="Scrolling and changing content"
-      description="The steps scroll inside the layer, and their own button adds a step above the note without the layer rendering. The highlight stays inside the visible part of the phrase, even at the region’s edge, and disappear when it scrolls out. Pressing the phrase makes its note active."
+      description="The steps scroll inside the layer, and their own button adds a step above the note without the layer rendering. The highlight stays inside the visible part of the phrase, even at the region’s edge, and disappear when it scrolls out. Pressing the phrase makes its note current."
     >
       <ScrollingReview />
     </LabSection>
     <LabSection
       title="Zoomed surface"
-      description="The layer sits on a surface zoomed with a CSS scale, the same or different across and down. The highlight covers the phrase exactly, pressing the phrase up to its edges makes its note active, and the card stays level with it."
+      description="The layer sits on a surface zoomed with a CSS scale, the same or different across and down. The highlight covers the phrase exactly, pressing the phrase up to its edges makes its note current, and the card stays level with it."
     >
       <ZoomedReview />
     </LabSection>
     <LabSection
       title="Numeric and text IDs"
-      description="The numeric ID 1 and the text ID '1' anchor two phrases and identify separate cards: pressing either phrase or card makes only that one active."
+      description="The numeric ID 1 and the text ID '1' anchor two phrases and identify separate cards: pressing either phrase or card makes only that one current."
     >
       <NumericAndTextIds />
     </LabSection>

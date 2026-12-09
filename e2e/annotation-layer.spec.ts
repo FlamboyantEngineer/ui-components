@@ -9,7 +9,7 @@ async function boxOf(locator: Locator) {
   return box;
 }
 
-/** The active card sits level with its anchor, unless the card above it pushes it down. */
+/** The current card sits level with its anchor, unless the card above it pushes it down. */
 async function expectLevelOrPushed(card: Locator, previous: Locator, anchor: Locator) {
   const box = await boxOf(card);
   const above = await boxOf(previous);
@@ -25,7 +25,7 @@ test.describe('Annotation Layer lab', () => {
     lab,
   }) => {
     await lab.open('annotation-layer');
-    const layer = page.locator(cell('active=none gap=8'));
+    const layer = page.locator(cell('current=none gap=8'));
     const marks = layer.locator('.ui-annotation-layer__mark');
     await expect(marks).toHaveCount(3);
     await expect(layer.locator('.ui-annotation-layer__marks')).toHaveAttribute(
@@ -48,8 +48,8 @@ test.describe('Annotation Layer lab', () => {
     lab,
   }) => {
     await lab.open('annotation-layer');
-    const layer = page.locator(cell('active=none gap=8'));
-    const margin = layer.getByRole('list', { name: 'Notes, none active, gap 8' });
+    const layer = page.locator(cell('current=none gap=8'));
+    const margin = layer.getByRole('list', { name: 'Notes, none current, gap 8' });
     const cards = margin.locator('.ui-annotation-layer__card');
     await expect(cards).toHaveCount(4);
     await expect(cards.nth(3)).toHaveAttribute('data-orphaned', 'true');
@@ -63,7 +63,7 @@ test.describe('Annotation Layer lab', () => {
       const below = await boxOf(cards.nth(index));
       expect(below.y - (above.y + above.height)).toBeGreaterThanOrEqual(7.5);
     }
-    const wide = page.locator(cell('active=none gap=24')).locator('.ui-annotation-layer__card');
+    const wide = page.locator(cell('current=none gap=24')).locator('.ui-annotation-layer__card');
     const top = await boxOf(wide.nth(1));
     const next = await boxOf(wide.nth(2));
     expect(next.y - (top.y + top.height)).toBeGreaterThanOrEqual(23.5);
@@ -80,10 +80,10 @@ test.describe('Annotation Layer lab', () => {
     const demo = page.locator('[data-lab-demo="live"]');
     const phrase = demo.locator('#live-blind');
     await phrase.click();
-    await expect(demo.locator('[data-lab-active]')).toHaveText('blind');
+    await expect(demo.locator('[data-lab-current]')).toHaveText('blind');
     const card = demo.locator('.ui-annotation-layer__card').filter({ hasText: 'Fifteen minutes' });
-    await expect(card).toHaveAttribute('data-active', 'true');
-    await expect(demo.locator('.ui-annotation-layer__mark[data-active]')).toHaveCount(1);
+    await expect(card).toHaveAttribute('data-current', 'true');
+    await expect(demo.locator('.ui-annotation-layer__mark[data-current]')).toHaveCount(1);
     const cards = demo.locator('.ui-annotation-layer__card');
     await expect(async () => {
       await expectLevelOrPushed(card, cards.nth(1), phrase);
@@ -101,10 +101,10 @@ test.describe('Annotation Layer lab', () => {
     await intro.focus();
     await page.keyboard.press('Tab');
     await expect(cards.nth(0)).toBeFocused();
-    await expect(demo.locator('[data-lab-active]')).toHaveText('kitchen');
+    await expect(demo.locator('[data-lab-current]')).toHaveText('kitchen');
     await page.keyboard.press('ArrowDown');
     await expect(cards.nth(1)).toBeFocused();
-    await expect(demo.locator('[data-lab-active]')).toHaveText('butter');
+    await expect(demo.locator('[data-lab-current]')).toHaveText('butter');
     await page.keyboard.press('End');
     await expect(cards.nth(3)).toBeFocused();
     await page.keyboard.press('Home');
@@ -117,7 +117,7 @@ test.describe('Annotation Layer lab', () => {
     await expect(demo.getByRole('button', { name: 'Remove the intro' })).toBeVisible();
     await expect(async () => {
       const anchor = await boxOf(phrase);
-      const mark = await boxOf(demo.locator('.ui-annotation-layer__mark[data-active]'));
+      const mark = await boxOf(demo.locator('.ui-annotation-layer__mark[data-current]'));
       expect(anchor.y).toBeGreaterThan(before.y + 10);
       expect(Math.abs(mark.y - anchor.y)).toBeLessThan(1);
       await expectLevelOrPushed(cards.nth(1), cards.nth(0), phrase);
@@ -155,7 +155,7 @@ test.describe('Annotation Layer lab', () => {
     });
     await expectMarkOnPhrase();
     await phrase.click();
-    await expect(demo.locator('[data-lab-active]')).toHaveText('fold');
+    await expect(demo.locator('[data-lab-current]')).toHaveText('fold');
 
     // Scrolled partly out, the mark is cut at the region's edge; fully out, it goes, and returns.
     const add = demo.getByRole('button', { name: 'Add a step above' });
@@ -205,7 +205,7 @@ test.describe('Annotation Layer lab', () => {
     const phrase = demo.locator('#zoomed-glaze');
     const mark = demo.locator('.ui-annotation-layer__mark');
     const card = demo.locator('.ui-annotation-layer__card');
-    const active = demo.locator('[data-lab-active]');
+    const current = demo.locator('[data-lab-current]');
     for (const zoom of ['Stretch 150% by 200%', 'Zoom 150%', 'Actual size']) {
       await demo.getByRole('button', { name: zoom }).click();
       await expect(demo.locator(`[data-lab-zoom="${zoom}"]`)).toBeVisible();
@@ -222,9 +222,9 @@ test.describe('Annotation Layer lab', () => {
       // Just past the phrase's left and bottom edges hits nothing; just inside them, the note.
       await page.mouse.click(target.x - 3, target.y + target.height / 2);
       await page.mouse.click(target.x + target.width / 2, target.y + target.height + 3);
-      await expect(active).toHaveText('none');
+      await expect(current).toHaveText('none');
       await page.mouse.click(target.x + 2, target.y + target.height - 2);
-      await expect(active).toHaveText('glaze');
+      await expect(current).toHaveText('glaze');
       await demo.getByRole('button', { name: 'Clear' }).click();
     }
   });
@@ -256,14 +256,14 @@ test.describe('Annotation Layer lab', () => {
     await expect(card).not.toHaveAttribute('data-orphaned', 'true');
   });
 
-  test('UIC-ANNOTATION-LAYER-2.11 acts on a held press of a control in a card below the active one', async ({
+  test('UIC-ANNOTATION-LAYER-2.11 acts on a held press of a control in a card below the current one', async ({
     page,
     lab,
   }) => {
     await lab.open('annotation-layer');
     const demo = page.locator('[data-lab-demo="pressed"]');
     await demo.scrollIntoViewIfNeeded();
-    await expect(demo.locator('[data-lab-active]')).toHaveText('oven');
+    await expect(demo.locator('[data-lab-current]')).toHaveText('oven');
     const card = demo.locator('.ui-annotation-layer__card').filter({ hasText: 'Line the tins' });
     const doneButton = card.getByRole('button', { name: 'Done' });
     // Measured from the demo's top: cases above it may still settle by a pixel or two, which moves
