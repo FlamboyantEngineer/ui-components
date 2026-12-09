@@ -78,6 +78,12 @@ type SelectionOptions = Pick<
   'persistKey' | 'selectedKey' | 'defaultSelectedKey' | 'onSelectionChange'
 >;
 
+/** The building block's selection props, and how many stored keys it started again from. */
+interface PersistedSelection {
+  selection: Omit<SelectionOptions, 'persistKey'>;
+  restore: number | undefined;
+}
+
 /**
  * The selection props for the building block: the caller's, or, with `persistKey` and no
  * `selectedKey`, an uncontrolled selection that starts from the provider's storage and is written
@@ -88,10 +94,7 @@ type SelectionOptions = Pick<
  * store (the first render after hydration, another `persistKey`) that is not the selection it
  * holds. The selections it reports itself are already held, so they restore nothing.
  */
-function usePersistedSelection({ persistKey, ...selection }: SelectionOptions): {
-  selection: Omit<SelectionOptions, 'persistKey'>;
-  restore: number | undefined;
-} {
+function usePersistedSelection({ persistKey, ...selection }: SelectionOptions): PersistedSelection {
   const { selectedKey, onSelectionChange } = selection;
   const [storedKey, setStoredKey] = usePersistedValue<Key | null>({
     value: selectedKey,
