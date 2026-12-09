@@ -18,19 +18,19 @@ function makeLongPlan() {
     })),
   }));
   const items: TimelineItem[] = Array.from({ length: 400 }, (_, index) => {
-    const day = 2 + (index % 20);
+    const day = 1 + (index % 9) * 3;
     return {
       id: `task ${index}`,
       rowId: `row ${index}`,
       label: `Task ${index + 1}`,
       start: `2026-03-${String(day).padStart(2, '0')}`,
-      end: `2026-03-${String(day + 3).padStart(2, '0')}`,
+      end: `2026-03-${String(day + 2).padStart(2, '0')}`,
       progress: (index % 5) / 4,
     };
   });
-  // Each task leads to the next, but for the last of every twenty, whose next starts again early.
+  // Each task leads to the next, but for the last of every nine, whose next starts again early.
   const dependencies = Array.from({ length: 399 }, (_, index) => index)
-    .filter((index) => index % 20 !== 19)
+    .filter((index) => index % 9 !== 8)
     .map((index) => ({ from: `task ${index}`, to: `task ${index + 1}` }));
   return { rows, items, dependencies };
 }
