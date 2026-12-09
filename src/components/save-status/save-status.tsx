@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { CheckGlyph, ErrorGlyph, type GlyphComponent, OfflineGlyph } from '../../core/glyphs.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -65,8 +65,12 @@ export function SaveStatus({
       readsEnterLater: true,
     },
   );
-  const glyph = phaseGlyphs[phase];
-  const showLabel = isMounted && phase !== 'idle';
+  // Going to `idle` draws the phase being left while its exit runs, as a hidden `saved` does.
+  const [leftPhase, setLeftPhase] = useState(phase);
+  if (phase !== 'idle' && phase !== leftPhase) setLeftPhase(phase);
+  const drawn = phase === 'idle' ? leftPhase : phase;
+  const glyph = phaseGlyphs[drawn];
+  const showLabel = isMounted && drawn !== 'idle';
   return (
     <span
       {...rest}
@@ -81,7 +85,7 @@ export function SaveStatus({
           <>
             {glyph ? <Icon icon={glyph} className={hooks.slotClass('icon')} /> : null}
             <TruncationTooltip className={hooks.slotClass('label')}>
-              {labels?.[phase] ?? strings.saveStatus(phase)}
+              {labels?.[drawn] ?? strings.saveStatus(drawn)}
             </TruncationTooltip>
           </>
         ) : null}

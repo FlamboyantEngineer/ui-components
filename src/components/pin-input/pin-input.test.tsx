@@ -746,6 +746,32 @@ describe('PinInput', () => {
     expect(focusedIndex()).toBe(0);
   });
 
+  it('UIC-PIN-INPUT-2.9 copies, cuts, types over and pastes over the whole selected code', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PinInput label="Code" length={4} defaultValue="1234" onChange={onChange} />);
+    await user.click(htmlElement(cells()[2]));
+    await user.keyboard('{Control>}a{/Control}');
+    const copied = await user.copy();
+    expect(copied?.getData('text/plain')).toBe('1234');
+    expect(cells()[0]).toHaveAttribute('data-selected', 'true');
+    // A typed character replaces the code from the first cell, in one edit.
+    await user.keyboard('9');
+    expect(values()).toEqual(['9', '', '', '']);
+    expect(onChange).toHaveBeenLastCalledWith('9');
+    expect(focusedIndex()).toBe(1);
+    await user.keyboard('876{Control>}a{/Control}');
+    await user.paste('42');
+    expect(values()).toEqual(['4', '2', '', '']);
+    await user.click(htmlElement(cells()[0]));
+    await user.keyboard('{Control>}a{/Control}');
+    expect(cells()[0]).toHaveAttribute('data-selected', 'true');
+    const cut = await user.cut();
+    expect(cut?.getData('text/plain')).toBe('42');
+    expect(values()).toEqual(['', '', '', '']);
+    expect(focusedIndex()).toBe(0);
+  });
+
   it('UIC-PIN-INPUT-2.9 ends the whole selection on another key, a press or a locked field', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<PinInput label="Code" length={4} defaultValue="1234" />);

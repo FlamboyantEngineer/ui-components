@@ -3,6 +3,7 @@ import { isEmptyValue } from '../../utils/is-empty-value.js';
 import {
   canStepFieldHistory,
   createFieldHistory,
+  historyTextLimit,
   recordFieldHistory,
   stepFieldHistory,
 } from './field-history.js';
@@ -21,6 +22,23 @@ describe('field history', () => {
     history = recordFieldHistory(history, 'x');
     expect(history.entries).toEqual(['a', 'x']);
     expect(canStepFieldHistory(history, 1)).toBe(false);
+  });
+
+  it('UIC-FIELD-5.1 keeps at most the text limit of long texts, always the newest', () => {
+    const base = 'x'.repeat(200_000);
+    let history = createFieldHistory(base);
+    for (let count = 1; count <= 40; count += 1) {
+      history = recordFieldHistory(history, base + 'y'.repeat(count));
+    }
+    const total = history.entries.reduce((sum, entry) => sum + entry.length, 0);
+    expect(total).toBeLessThanOrEqual(historyTextLimit);
+    expect(history.entries).toHaveLength(9);
+    expect(history.entries.at(-1)).toBe(base + 'y'.repeat(40));
+    expect(history.index).toBe(8);
+    const huge = 'z'.repeat(historyTextLimit + 1);
+    history = recordFieldHistory(history, huge);
+    expect(history.entries).toEqual([huge]);
+    expect(canStepFieldHistory(history, -1)).toBe(false);
   });
 
   it('UIC-FIELD-5.1 keeps the last 100 values', () => {

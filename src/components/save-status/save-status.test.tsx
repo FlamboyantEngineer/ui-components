@@ -159,6 +159,25 @@ describe('SaveStatus', () => {
     expectHooksMatchSpec(container, 'SAVE-STATUS');
   });
 
+  it('UIC-SAVE-STATUS-1.4 keeps the label it leaves while going to idle exits', async () => {
+    const getAnimations = vi
+      .spyOn(Element.prototype, 'getAnimations')
+      .mockReturnValue([new AnimationStub({ finished: new Promise(() => {}) })]);
+    const { container, rerender } = render(
+      <SaveStatus phase="error" labels={{ error: 'Disk full' }} />,
+    );
+    rerender(<SaveStatus phase="idle" labels={{ error: 'Disk full' }} />);
+    expect(root(container)).toHaveAttribute('data-phase', 'idle');
+    expect(root(container)).toHaveAttribute('data-exiting', 'true');
+    expect(label(container)).toHaveTextContent('Disk full');
+    expect(container.querySelector('.ui-save-status__icon')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    getAnimations.mockReturnValue([]);
+    rerender(<SaveStatus phase="saving" />);
+    expect(label(container)).toHaveTextContent('Saving');
+    getAnimations.mockRestore();
+  });
+
   it('UIC-SAVE-STATUS-1.5 UIC-SAVE-STATUS-1.6 forwards the class, id and data attributes', () => {
     const { container } = render(
       <SaveStatus phase="saving" className="extra" id="status" data-editor="notes" />,

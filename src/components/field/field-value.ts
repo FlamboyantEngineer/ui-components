@@ -82,5 +82,13 @@ export function toFieldValueKey(value: unknown): string {
 /** Whether two field values are equal by structure: key order and object identity do not count. */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- compares values of any type by identity or structure.
 export function isFieldValueEqual(left: unknown, right: unknown): boolean {
-  return Object.is(left, right) || toFieldValueKey(left) === toFieldValueKey(right);
+  if (Object.is(left, right)) return true;
+  // Only two objects can be equal by structure; a primitive needs no key (`0` still equals `-0`).
+  if (!isObjectValue(left) || !isObjectValue(right)) return left === right;
+  return toFieldValueKey(left) === toFieldValueKey(right);
+}
+
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- tells objects from primitives and functions in values of any type.
+function isObjectValue(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
 }
