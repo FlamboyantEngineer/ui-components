@@ -54,6 +54,11 @@ export interface TreeCompareProps<T extends CompareTreeNode>
   defaultChangesOnly?: boolean | undefined;
   /** Called when the reader turns "only differences" on or off. */
   onChangesOnlyChange?: ((changesOnly: boolean) => void) | undefined;
+  /**
+   * Whether the tree draws only the rows in view, as `Tree` takes it. By default it does above
+   * 100 shown rows.
+   */
+  virtualized?: boolean | undefined;
 }
 
 type Row<T extends CompareTreeNode> = ComparedTreeRow<T>;
@@ -144,8 +149,8 @@ export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T
   const model = useTreeCompareModel(props);
   const { navigation, rows, counts, hasChanges, isFiltered, setFiltered } = model;
   const { expanded, setExpanded, onAction, onItemKeyDown } = model;
-  const { onFocus, step, treeRef, reveal } = navigation;
-  const { className, id, ref, leftLabel, rightLabel, renderLabel } = props;
+  const { onFocus, step, handleRef, reveal } = navigation;
+  const { className, id, ref, leftLabel, rightLabel, renderLabel, virtualized } = props;
   const {
     'aria-label': label,
     'aria-labelledby': labelledBy,
@@ -175,7 +180,8 @@ export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         aria-details={details}
-        ref={treeRef}
+        handleRef={handleRef}
+        virtualized={virtualized}
         className={hooks.slotClass('tree')}
         items={rows}
         getChildren={readChildren}

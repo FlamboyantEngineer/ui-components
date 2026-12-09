@@ -224,6 +224,30 @@ test.describe('Tree Compare lab', () => {
     ).toBeFocused();
   });
 
+  test('UIC-TREE-COMPARE-4.1 steps to differences the windowed rows have not drawn', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('tree-compare');
+    const demo = page.locator('[data-lab-demo="long"]');
+    const tree = demo.getByRole('treegrid', { name: 'Chapters' });
+    await expect(tree.getByRole('row', { name: 'Chapter 1', exact: true })).toBeVisible();
+    await expect(tree.getByRole('row', { name: 'Chapter 150', exact: true })).toHaveCount(0);
+    await demo.getByRole('button', { name: 'Next difference' }).click();
+    const first = tree.getByRole('row', { name: 'Chapter 50, revised, changed from Chapter 50' });
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await page.keyboard.press('F7');
+    await expect(
+      tree.getByRole('row', { name: 'Chapter 100, revised, changed from Chapter 100' }),
+    ).toBeFocused();
+    await page.keyboard.press('Shift+F7');
+    await page.keyboard.press('Shift+F7');
+    const last = tree.getByRole('row', { name: 'Chapter 200, revised, changed from Chapter 200' });
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport();
+  });
+
   test('UIC-TREE-COMPARE-4.2 follows a moved row to its other position', async ({ page, lab }) => {
     await lab.open('tree-compare');
     const parts = page.locator('[data-lab-demo="parts"]');
