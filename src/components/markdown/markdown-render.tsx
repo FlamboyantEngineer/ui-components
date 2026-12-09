@@ -1,7 +1,7 @@
 'use client';
 import { createElement, Fragment, type ReactNode } from 'react';
 import { mapTreeToDepth } from '../../utils/map-tree.js';
-import { maxMarkupDepth } from '../../utils/markup.js';
+import { type MarkupImagePolicy, maxMarkupDepth } from '../../utils/markup.js';
 import { untrustedImageProps } from '../../utils/safe-url.js';
 import { Checkbox } from '../checkbox/checkbox.js';
 import { Link } from '../link/link.js';
@@ -25,11 +25,8 @@ export interface RenderContext {
   renderNode: MarkdownRenderNode | undefined;
   headingIdPrefix: string | undefined;
   headingIds: ReadonlySet<string>;
-  images: MarkdownImagePolicy;
+  images: MarkupImagePolicy;
 }
-
-/** How a Markdown image shows: loaded from its source, or as a link to it named by its text. */
-export type MarkdownImagePolicy = 'show' | 'link';
 
 /**
  * A node to render, whether it sits directly in an item of a tight list, whether it sits inside a

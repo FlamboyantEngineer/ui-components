@@ -33,7 +33,7 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`, `src/component
 
 ### UIC-HTML-MARKUP-1.4 - Attributes
 
-Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook. Like `data-` attributes, classes get their meaning from the page (utility classes, the host's own components, the hooks of libraries built on this one), so the default policy keeps no `class`: a policy's `classes` lists the class names content may use, each exact or a prefix ending in `*` (`tone-*`), and `class` keeps only those; a policy that lists `class` in `attributes` without `classes` keeps any name but the library's hooks. The default policy keeps no `data-` attribute, because the page, not the content, gives those their meaning (the library and host scripts find elements by `data-key`, `data-trigger` and the like); a host that wants some lists them by name (`data-person`) or by prefix.
+Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts, and an entry `name=value`, such as `data-checked=true`, keeps the attribute only with that exact value). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook. Like `data-` attributes, classes get their meaning from the page (utility classes, the host's own components, the hooks of libraries built on this one), so the default policy keeps no `class`: a policy's `classes` lists the class names content may use, each exact or a prefix ending in `*` (`tone-*`), and `class` keeps only those; a policy that lists `class` in `attributes` without `classes` keeps any name but the library's hooks. The default policy keeps no `data-` attribute but the task list markup the [Rich Text Editor](RICH-TEXT-EDITOR.md) writes (`data-type` `taskList` or `taskItem`, `data-checked` `true` or `false`), because the page, not the content, gives those their meaning (the library and host scripts find elements by `data-key`, `data-trigger` and the like); a host that wants some lists them by name (`data-person`) or by prefix.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
 Verification: `src/components/html-markup/sanitize-html.test.ts`, `e2e/html-markup.spec.ts`
@@ -54,10 +54,10 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`
 
 ### UIC-HTML-MARKUP-1.7 - Policy
 
-A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case, and may list the `classes` content may use. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`); and the `http`, `https`, `mailto` and `tel` schemes.
+A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case, and may list the `classes` content may use. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`) and task list state; so every node and mark the Rich Text Editor's default schema writes comes back whole when its HTML is sanitized and parsed again; and the `http`, `https`, `mailto` and `tel` schemes.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
-Verification: `src/components/html-markup/sanitize-html.test.ts`
+Verification: `src/components/html-markup/sanitize-html.test.ts`, `src/components/rich-text-editor/rich-text-html-round-trip.test.ts`
 
 ## UIC-HTML-MARKUP-2 - Rendering
 
@@ -109,6 +109,20 @@ Verification: `src/components/html-markup/html-markup.test.tsx`, `e2e/html-marku
 Implementation: `src/components/html-markup/html-markup.tsx`
 Verification: `src/components/html-markup/html-markup.test.tsx`
 
+### UIC-HTML-MARKUP-2.7 - Image policy
+
+`images` shall choose how images show, with the same meaning and default as [Markdown](MARKDOWN.md)'s (`MarkupImagePolicy`): `show` (the default) draws each kept `<img>` as UIC-HTML-MARKUP-2.1 says; `link` loads nothing and draws a `ui-html-markup__image-link` link to the image's source through the provider's link renderer, named by its `alt` (the address where it has none) and titled by its `title`, or plain text in a `ui-html-markup__image-link` span inside another link or without a source. Element overrides still receive the `<img>` element.
+
+Implementation: `src/components/html-markup/html-markup.tsx`, `src/utils/markup.ts`
+Verification: `src/components/html-markup/html-markup-images.test.tsx`
+
+### UIC-HTML-MARKUP-2.8 - Task lists
+
+A kept `<li data-type="taskItem">` shall render as a `ui-html-markup__task` list item, with its kept attributes, that leads with a small read-only [Checkbox](CHECKBOX.md) selected when `data-checked` is `true` and named by the text of the item's first paragraph, then the item's content, as Markdown draws task items; the editor's own `<label><input></label>` is not kept.
+
+Implementation: `src/components/html-markup/html-markup.tsx`
+Verification: `src/components/html-markup/html-markup.test.tsx`
+
 ## UIC-HTML-MARKUP-3 - Accessibility
 
 ### UIC-HTML-MARKUP-3.1 - Content semantics
@@ -120,6 +134,8 @@ Verification: `src/components/html-markup/html-markup.test.tsx`, `e2e/html-marku
 
 ## Hooks
 
-| Hook             | Kind | Values | Description                      |
-| ---------------- | ---- | ------ | -------------------------------- |
-| `ui-html-markup` | root |        | The `<div>` holding the content. |
+| Hook                         | Kind | Values | Description                                         |
+| ---------------------------- | ---- | ------ | --------------------------------------------------- |
+| `ui-html-markup`             | root |        | The `<div>` holding the content.                    |
+| `ui-html-markup__image-link` | slot |        | An image the `link` policy shows as a link or text. |
+| `ui-html-markup__task`       | slot |        | A task item, holding its read-only checkbox.        |

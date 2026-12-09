@@ -2,13 +2,14 @@
 
 import { type ReactNode, useMemo, useState } from 'react';
 import type { BaseProps, RefProps } from '../../core/props.js';
+import type { MarkupImagePolicy } from '../../utils/markup.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { useMarkdownBlocks } from './markdown-block-cache.js';
 import { listMarkdownHeadings } from './markdown-headings.js';
 import { markdownHooks as hooks } from './markdown-hooks.js';
 import type { MarkdownDocument, MarkdownInline } from './markdown-nodes.js';
 import type { MarkdownRenderNode } from './markdown-place.js';
-import { type MarkdownImagePolicy, renderMarkdownNodes } from './markdown-render.js';
+import { renderMarkdownNodes } from './markdown-render.js';
 import { prepareStreamingMarkdown } from './markdown-streaming.js';
 import { parseMarkdown } from './parse-markdown.js';
 import { parseStreamingMarkdown, type StreamingMarkdownParse } from './parse-streaming-markdown.js';
@@ -32,7 +33,7 @@ export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {
    * lazily. `link` loads nothing: each image is a link to its source named by its text, for
    * content from an untrusted writer whose images could track who reads it.
    */
-  images?: MarkdownImagePolicy | undefined;
+  images?: MarkupImagePolicy | undefined;
   /**
    * The source is still arriving: incomplete syntax at its end renders as it will once complete,
    * and finished blocks keep their elements. Keep `renderNode` stable while streaming.

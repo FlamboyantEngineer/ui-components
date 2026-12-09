@@ -33,9 +33,11 @@ export interface HtmlPolicy {
   /** Elements kept. Any other element is unwrapped: its content stays in its place. */
   elements: readonly string[];
   /**
-   * Attributes kept on kept elements. A name ending in `*` keeps every name it starts (`data-*`).
-   * The default keeps no `data-` attribute: the page gives those their meaning, so a host lists the
-   * ones its content may carry.
+   * Attributes kept on kept elements. A name ending in `*` keeps every name it starts (`data-*`);
+   * `name=value` keeps the attribute only with that exact value. The default keeps no `data-`
+   * attribute but the task list markup the rich text editor writes (`data-type=taskItem`,
+   * `data-checked=true`, …): the page gives those their meaning, so a host lists the ones its
+   * content may carry.
    */
   attributes: readonly string[];
   /** URL schemes allowed in URL attributes (`href`, `src`, `cite`, …); relative URLs always pass. */
@@ -63,6 +65,7 @@ export const defaultHtmlPolicy: HtmlPolicy = Object.freeze({
     [
       'abbr alt cite colspan datetime dir headers height href lang open rel reversed',
       'rowspan scope span src start target title type width',
+      'data-type=taskList data-type=taskItem data-checked=true data-checked=false',
     ]
       .join(' ')
       .split(' '),
@@ -91,6 +94,11 @@ function isAllowedName(name: string, allowed: readonly string[]): boolean {
   );
 }
 
+/** Whether a policy's `attributes` keep `name` with `value`: by name, by prefix or as `name=value`. */
+function isAllowedNameValue(name: string, value: string, allowed: readonly string[]): boolean {
+  return isAllowedName(name, allowed) || allowed.includes(`${name}=${value}`);
+}
+
 function isSafeAttributeValue(name: string, value: string, schemes: readonly string[]): boolean {
   if (name === 'srcset') {
     return value
@@ -113,9 +121,10 @@ function filterClassName(value: string, classes: readonly string[] | undefined):
     .join(' ');
 }
 
-function isAllowedAttribute(name: string, policy: HtmlPolicy): boolean {
+function isAllowedAttribute(name: string, value: string, policy: HtmlPolicy): boolean {
   return (
-    (name === 'class' && policy.classes !== undefined) || isAllowedName(name, policy.attributes)
+    (name === 'class' && policy.classes !== undefined) ||
+    isAllowedNameValue(name, value, policy.attributes)
   );
 }
 
@@ -129,7 +138,7 @@ function filterAttributes(element: RawElement, policy: HtmlPolicy): Record<strin
   for (const [rawName, rawValue] of Object.entries(element.attributes)) {
     const name = rawName.toLowerCase();
     if (name.startsWith('on') || blockedAttributes.has(name) || Object.hasOwn(kept, name)) continue;
-    if (!isAllowedAttribute(name, policy)) continue;
+    if (!isAllowedAttribute(name, rawValue, policy)) continue;
     if (!isSafeAttributeValue(name, rawValue, policy.schemes)) continue;
     const value = name === 'class' ? filterClassName(rawValue, policy.classes) : rawValue;
     if (name === 'class' && !value) continue;
