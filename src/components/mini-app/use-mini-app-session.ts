@@ -142,7 +142,8 @@ async function answerCall(
 
 interface FrameScrollCapOptions {
   frameRef: RefObject<HTMLIFrameElement | null>;
-  portRef: RefObject<MessagePort | null>;
+  /** The session's channel; a restarted session's new document starts unable to scroll. */
+  port: MessagePort | null;
   contentHeightRef: RefObject<number>;
   height: number | undefined;
 }
@@ -152,16 +153,21 @@ interface FrameScrollCapOptions {
  * scrolls only while the host stylesheet caps the frame; a scrollbar it never needs would narrow its
  * content and so change the height it reports.
  */
-function useFrameScrollCap({ frameRef, portRef, contentHeightRef, height }: FrameScrollCapOptions) {
-  const scrollsRef = useRef(false);
+function useFrameScrollCap({ frameRef, port, contentHeightRef, height }: FrameScrollCapOptions) {
+  /** What the document on `port` was last told; a new channel's document has not been told yet. */
+  const toldRef = useRef<{ port: MessagePort | null; scrolls: boolean }>({
+    port: null,
+    scrolls: false,
+  });
   useEffect(() => {
     const frame = frameRef.current;
-    const port = portRef.current;
     if (!frame || !port || height === undefined) return;
+    if (toldRef.current.port !== port) toldRef.current = { port, scrolls: false };
+    const told = toldRef.current;
     const check = () => {
       const scrolls = isFrameCapped(frame, contentHeightRef.current);
-      if (scrolls === scrollsRef.current) return;
-      scrollsRef.current = scrolls;
+      if (scrolls === told.scrolls) return;
+      told.scrolls = scrolls;
       port.postMessage({ type: 'scroll', enabled: scrolls });
     };
     check();
@@ -171,7 +177,7 @@ function useFrameScrollCap({ frameRef, portRef, contentHeightRef, height }: Fram
     const observer = new Observer(check);
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [frameRef, portRef, contentHeightRef, height]);
+  }, [frameRef, port, contentHeightRef, height]);
 }
 
 /** Closes the frame's channel when the session unmounts. */
@@ -188,6 +194,8 @@ function useClosePortOnUnmount(portRef: RefObject<MessagePort | null>) {
 interface BridgePortOptions {
   frameRef: RefObject<HTMLIFrameElement | null>;
   portRef: RefObject<MessagePort | null>;
+  /** Called with the port taken. */
+  onConnect: (port: MessagePort) => void;
   /** Reads what arrives on the port taken. */
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- port messages arrive unchecked and are read by readFrameMessage.
   onPortMessage: RefObject<(port: MessagePort, data: unknown) => void>;
@@ -200,7 +208,7 @@ interface BridgePortOptions {
  * one; messages from one window arrive in the order they were posted, so a later document never
  * reaches the channel. It listens from the commit that inserts the frame, before its document runs.
  */
-function useBridgePort({ frameRef, portRef, onPortMessage }: BridgePortOptions) {
+function useBridgePort({ frameRef, portRef, onConnect, onPortMessage }: BridgePortOptions) {
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const owner = frame?.ownerDocument.defaultView;
@@ -211,10 +219,24 @@ function useBridgePort({ frameRef, portRef, onPortMessage }: BridgePortOptions) 
       if (!port || !isPosted(event.data) || event.data.type !== 'ui-mini-app:connect') return;
       port.onmessage = (message) => onPortMessage.current(port, message.data);
       portRef.current = port;
+      onConnect(port);
     };
     owner.addEventListener('message', onMessage);
     return () => owner.removeEventListener('message', onMessage);
-  }, [frameRef, portRef, onPortMessage]);
+  }, [frameRef, portRef, onConnect, onPortMessage]);
+}
+
+/**
+ * Calls `onTimeout` `readyTimeout` milliseconds after the commit that inserts the frame, and again
+ * after each start of a moved frame. The time runs from that commit, as the channel does: the bridge
+ * can say `ready` before passive effects run, and a timer started then would give it longer.
+ */
+function useReadyTimeout(readyTimeout: number, start: number, onTimeout: () => void) {
+  const latest = useLatest(onTimeout);
+  useLayoutEffect(() => {
+    const timer = setTimeout(() => latest.current(), readyTimeout);
+    return () => clearTimeout(timer);
+  }, [readyTimeout, start, latest]);
 }
 
 /**
@@ -230,6 +252,8 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
   const [focusVisible, setFocusVisible] = useState(false);
   const statusRef = useRef<MiniAppStatus>('loading');
   const portRef = useRef<MessagePort>(null);
+  /** The session's channel as state, so what is kept per session follows a restart. */
+  const [port, setPort] = useState<MessagePort | null>(null);
   /** Counts the starts, so the ready timer runs again for each. */
   const [start, setStart] = useState(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -279,15 +303,18 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
     const read = readFrameMessage(data);
     if (read) receive(port, read);
   });
-  useBridgePort({ frameRef, portRef, onPortMessage });
+  useBridgePort({ frameRef, portRef, onConnect: setPort, onPortMessage });
 
   // A moved frame loads its vetted document again: the session starts over on a new channel, which
-  // the reloaded bridge opens before the mini-app's code runs, and waits for `ready` again.
+  // the reloaded bridge opens before the mini-app's code runs, and waits for `ready` again. The new
+  // document starts unfocused and unable to scroll, so the per-session state starts over with it.
   const onLoad = useFrameLoads(frameRef, {
     onRestart: () => {
       if (statusRef.current === 'error') return false;
       portRef.current?.close();
       portRef.current = null;
+      setPort(null);
+      setFocusVisible(false);
       statusRef.current = 'loading';
       setStatus('loading');
       setStart((count) => count + 1);
@@ -297,21 +324,15 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
       fail({ kind: 'navigation', message: 'The mini-app frame loaded another document.' }),
   });
 
-  const { readyTimeout } = options;
-  // The time runs from the commit that inserts the frame, as the channel does: the bridge can say
-  // `ready` before passive effects run, and a timer started then would give it longer.
-  useLayoutEffect(() => {
-    const timer = setTimeout(() => {
-      if (statusRef.current !== 'loading') return;
-      fail({ kind: 'timeout', message: `The mini-app was not ready within ${readyTimeout} ms.` });
-    }, readyTimeout);
-    return () => clearTimeout(timer);
-    // `fail` reads only refs and setters, so the timer restarts only when the timeout changes or the
-    // moved frame starts again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readyTimeout, start]);
+  useReadyTimeout(options.readyTimeout, start, () => {
+    if (statusRef.current !== 'loading') return;
+    fail({
+      kind: 'timeout',
+      message: `The mini-app was not ready within ${options.readyTimeout} ms.`,
+    });
+  });
 
-  useFrameScrollCap({ frameRef, portRef, contentHeightRef, height });
+  useFrameScrollCap({ frameRef, port, contentHeightRef, height });
 
   useClosePortOnUnmount(portRef);
 
