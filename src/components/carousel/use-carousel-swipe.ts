@@ -85,8 +85,10 @@ function useSwipeState(isEnabled: boolean) {
     };
   }, [isEnabled]);
   const end = () => {
+    const gesture = gestureRef.current;
     gestureRef.current = null;
     setOffset(null);
+    if (gesture) releasePointer(gesture.viewport, gesture.pointerId);
   };
   return { gestureRef, suppressClickRef, offset, setOffset, end };
 }
@@ -167,12 +169,15 @@ export function useCarouselSwipe({ isEnabled, direction, onStep }: CarouselSwipe
       onPointerDown,
       onPointerMove,
       onPointerUp,
-      onPointerCancel: end,
+      onPointerCancel: (event: PointerEvent<HTMLElement>) => {
+        if (gestureRef.current?.pointerId === event.pointerId) end();
+      },
       // A touch's implicit capture on what it started over passes to the viewport; only the
       // viewport's own loss of the capture abandons the swipe.
       onLostPointerCapture: (event: PointerEvent<HTMLElement>) => {
-        if (event.target === event.currentTarget && gestureRef.current?.axis === 'horizontal')
-          end();
+        const gesture = gestureRef.current;
+        if (event.target !== event.currentTarget || gesture?.pointerId !== event.pointerId) return;
+        if (gesture.axis === 'horizontal') end();
       },
       onClickCapture,
     },

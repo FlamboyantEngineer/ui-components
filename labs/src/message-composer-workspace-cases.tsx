@@ -88,7 +88,7 @@ export function WorkspaceComposerSection() {
     <>
       <LabSection
         title="Sending across storage"
-        description="Each workspace keeps its draft in its own storage adapter, under the same key and with the same text. Send in North, then switch to South before the host accepts the message: South stays free to send and keeps its draft, and only North's stored draft empties."
+        description="Send in North, edit the draft in South, then return to North before the host accepts the message. North's sent draft clears on acceptance and South keeps its edits. Retyping the sent words in North before switching away keeps them as a new draft."
       >
         <WorkspaceComposer />
       </LabSection>

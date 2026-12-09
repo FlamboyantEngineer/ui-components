@@ -132,6 +132,21 @@ describe('RelativeDateField', () => {
     expect(root(container)).toHaveAttribute('data-mode', 'date-time');
   });
 
+  it('UIC-RELATIVE-DATE-FIELD-1.2 UIC-RELATIVE-DATE-FIELD-1.3 omits the preview for a value invalid in its mode', () => {
+    const { container } = renderInLocale(
+      <RelativeDateField
+        label="Due"
+        placeholder="Select a day"
+        value="2026-05-23T10:25"
+        validationMode="immediate"
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Select a day Due' })).toBeInTheDocument();
+    expect(container.querySelector('.ui-relative-date-field__preview')).toBeNull();
+    expect(root(container)).not.toHaveAttribute('data-relation');
+    expect(root(container)).toHaveAttribute('data-validation', 'invalid');
+  });
+
   it('UIC-RELATIVE-DATE-FIELD-1.3 lists presets and commits the date each stands for', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

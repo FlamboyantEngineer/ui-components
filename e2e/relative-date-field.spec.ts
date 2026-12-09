@@ -120,9 +120,9 @@ test.describe('Relative Date Field lab', () => {
       'Next 7 days',
     ]);
     await page.getByRole('option', { name: 'Next 7 days' }).click();
-    await expect(extra).toHaveText('{"start":"2026-04-20","end":"2026-04-27"}');
+    await expect(extra).toHaveText('{"start":"2026-04-20","end":"2026-04-26"}');
     await expect(
-      range.getByRole('button', { name: 'Today – Apr 27, 2026 Report period' }),
+      range.getByRole('button', { name: 'Today – In 6 days Report period' }),
     ).toBeVisible();
     await expect(range.locator('.ui-relative-date-field__preview time')).toHaveCount(2);
 

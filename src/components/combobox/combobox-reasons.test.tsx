@@ -229,4 +229,33 @@ describe('Combobox change reasons', () => {
     );
     expect(wrong).toBeTypeOf('function');
   });
+
+  it('UIC-COMBOBOX-6.2 reports a pick the host kept its value against once, not again on Tab', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Combobox aria-label="Fruit" defaultItems={fruit} value="apple" onChange={onChange} />);
+    await user.clear(input());
+    onChange.mockClear();
+    await user.type(input(), 'ban');
+    await user.click(await screen.findByRole('option', { name: 'Banana' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('banana', { reason: 'select' });
+    await user.tab();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(input()).toHaveValue('Apple');
+    expect(input()).not.toHaveFocus();
+  });
+
+  it('UIC-COMBOBOX-6.2 still picks another highlighted option with Tab after a kept pick', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Combobox aria-label="Fruit" defaultItems={fruit} value="apple" onChange={onChange} />);
+    await user.clear(input());
+    await user.type(input(), 'a');
+    await user.click(await screen.findByRole('option', { name: 'Apricot' }));
+    onChange.mockClear();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.tab();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0]?.[1]).toEqual({ reason: 'select' });
+  });
 });

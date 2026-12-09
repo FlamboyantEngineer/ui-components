@@ -126,6 +126,25 @@ export function overfillsMask(
 }
 
 /**
+ * Whether replacing `removed` with `inserted` between `before` and `after` would drop an accepted
+ * character the edit did not touch (UIC-MASKED-TEXT-FIELD-2.1): in a mask with slots of different
+ * kinds, the characters after the edit move to slots of another kind, which would throw them away
+ * (`K1A 0B1` in `A9A 9A9` losing `1` with the `K`). Such an edit is refused whole.
+ */
+export function dropsKeptCharacters(
+  edit: { before: string; removed: string; inserted: string; after: string },
+  mask: TextMask,
+): boolean {
+  const { before, removed, inserted, after } = edit;
+  const count = (text: string) => Array.from(unmaskText(text, mask)).length;
+  const kept = count(before);
+  const following = count(before + removed + after) - count(before + removed);
+  const brought = Math.max(0, readThroughMask(before + inserted, mask).accepted - kept);
+  const expected = Math.min(mask.size, kept + brought + following);
+  return count(before + inserted + after) < expected;
+}
+
+/**
  * The raw value of a value a host gives: read as raw when it is no longer than the mask's slots and
  * each character is one its slot accepts, in order, else as formatted text (`unmaskText`). A
  * literal that a slot also accepts, as `I` in `ID-AAA`, so stays a character of a raw value.
@@ -195,7 +214,8 @@ export function isNumericMask(mask: TextMask): boolean {
  * The formatted text and caret after Backspace (`direction` -1) next to literals, or Delete (1), at
  * a collapsed caret. Either key removes the nearest slot character past the literals, never a
  * literal, which would only come back. Delete leaves the caret where it was, since the text before
- * it stays. `null` when Backspace has a slot character to remove itself, or a key nothing at all.
+ * it stays. A removal that would drop a later character (`dropsKeptCharacters`) leaves the value
+ * and the caret as they were. `null` when Backspace has a slot character to remove itself, or a key nothing at all.
  */
 export function deleteAcrossLiterals(
   text: string,
@@ -212,7 +232,15 @@ export function deleteAcrossLiterals(
   while (index >= 0 && index < characters.length && isLiteralAt(index)) index += direction;
   if (index < 0 || index >= characters.length) return null;
   const prefix = characters.slice(0, index).join('');
-  const raw = unmaskText(prefix + characters.slice(index + 1).join(''), mask);
+  const edit = {
+    before: prefix,
+    removed: characters[index] ?? '',
+    inserted: '',
+    after: characters.slice(index + 1).join(''),
+  };
+  // A removal that would move later characters into slots that refuse them changes nothing.
+  if (dropsKeptCharacters(edit, mask)) return { raw: unmaskText(text, mask), caret };
+  const raw = unmaskText(prefix + edit.after, mask);
   if (direction === 1) return { raw, caret: Math.min(caret, maskText(raw, mask).length) };
   return { raw, caret: maskText(unmaskText(prefix, mask), mask).length };
 }

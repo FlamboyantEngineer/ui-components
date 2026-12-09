@@ -9,6 +9,7 @@ import {
   findChannelExtent,
   findNearestSample,
   type LinkedChartChannel,
+  type LinkedChartSample,
   measureChannel,
   orderSamples,
   sliceSamples,
@@ -57,6 +58,12 @@ interface AxisOptions {
   ranges?: ReadonlyMap<Key, ScaleInterval> | undefined;
 }
 
+interface AxisGroup {
+  members: LinkedChartChannel[];
+  low: number;
+  high: number;
+}
+
 /**
  * A channel's samples, in order and read once per `channels`: none of it depends on the y range,
  * so a y zoom step neither sorts nor scans them again.
@@ -88,18 +95,25 @@ export function orderChannels(channels: readonly LinkedChartChannel[]): OrderedC
  */
 function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
   const { height, layout, ranges } = options;
-  const groups = new Map<string, OrderedChannel[]>();
-  for (const entry of ordered) {
-    const key = axisKey(entry.channel, layout);
-    groups.set(key, [...(groups.get(key) ?? []), entry]);
+  const groups = new Map<string, AxisGroup>();
+  for (const {
+    channel,
+    domain: [low, high],
+  } of ordered) {
+    const key = axisKey(channel, layout);
+    const group = groups.get(key);
+    if (!group) {
+      groups.set(key, { members: [channel], low, high });
+      continue;
+    }
+    group.members.push(channel);
+    group.low = Math.min(group.low, low);
+    group.high = Math.max(group.high, high);
   }
-  return [...groups.entries()].map(([key, entries]) => {
-    const first = requireDefined(entries[0]).channel;
+  return [...groups].map(([key, { members, low, high }]) => {
+    const first = requireDefined(members[0]);
     const kind = first.yScale ?? 'linear';
-    const home: ScaleInterval = [
-      Math.min(...entries.map((entry) => entry.domain[0])),
-      Math.max(...entries.map((entry) => entry.domain[1])),
-    ];
+    const home: ScaleInterval = [low, high];
     const id = axisId(first, layout);
     const range = ranges?.get(id);
     const y = createNumericAxis({
@@ -109,7 +123,7 @@ function prepareAxes(ordered: readonly OrderedChannel[], options: AxisOptions) {
       format: first.formatY,
       tickCount: 4,
     });
-    return { key, id, home, kind, y, members: entries.map((entry) => entry.channel) };
+    return { key, id, home, kind, y, members };
   });
 }
 
@@ -138,15 +152,13 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
   let hasData = false;
   function* coordinates() {
     for (const channel of channels) {
-      const validY = (value: number | null | undefined) =>
+      const validY = (value: number | null | undefined): value is number =>
         isAxisValue(value ?? Number.NaN, channel.yScale ?? 'linear');
+      const validBand = ({ lower, upper }: Pick<LinkedChartSample, 'lower' | 'upper'>) =>
+        validY(lower) && validY(upper) && lower <= upper;
       for (const p of channel.samples) {
         if (!isAxisValue(p.x, kind)) continue;
-        if (
-          validY(p.y) ||
-          (validY(p.lower) && validY(p.upper) && Number(p.lower) <= Number(p.upper))
-        )
-          hasData = true;
+        if (validY(p.y) || validBand(p)) hasData = true;
         yield p.x;
       }
       for (const p of channel.reference ?? []) {
@@ -154,7 +166,11 @@ export function getCaptureDomain(channels: readonly LinkedChartChannel[], kind: 
         if (validY(p.y)) hasData = true;
         yield p.x;
       }
-      for (const p of channel.band ?? []) if (isAxisValue(p.x, kind)) yield p.x;
+      for (const p of channel.band ?? []) {
+        if (!isAxisValue(p.x, kind)) continue;
+        if (validBand(p)) hasData = true;
+        yield p.x;
+      }
     }
   }
   const extent = findAxisExtent(coordinates(), kind);

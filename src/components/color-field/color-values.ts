@@ -71,10 +71,18 @@ function toHexText(color: FormattableColor, notation: ColorNotation): string {
 
 const colorFunction = /^(rgb|hsl|hsb)a?\((.*)\)$/;
 
-/** A channel or alpha as React Aria reads it: an angle's `deg` dropped, an alpha percent a fraction. */
-function toChannelText(text: string, isAlpha: boolean): string {
-  if (isAlpha && text.endsWith('%')) return String(Number(text.slice(0, -1)) / 100);
-  return text.replace(/deg$/, '');
+/**
+ * A channel or alpha as React Aria reads it: a bare fraction with its leading zero (`.5` as
+ * `0.5`), an angle's `deg` dropped, an alpha percent a fraction, an RGB percent a 0 to 255 value,
+ * and an HSL or HSB percent channel given as a plain number with its `%`.
+ */
+function toChannelText(text: string, place: { space: string; index: number }): string {
+  const value = text.replace(/^([+-]?)\./, '$10.');
+  const percent = value.endsWith('%') ? Number(value.slice(0, -1)) : null;
+  if (place.index === 3) return percent === null ? value : String(percent / 100);
+  if (place.space === 'rgb') return percent === null ? value : String((percent * 255) / 100);
+  if (place.index === 0) return value.replace(/deg$/, '');
+  return percent === null && /^[+-]?[\d.]+$/.test(value) ? `${value}%` : value;
 }
 
 /**
@@ -95,7 +103,7 @@ function toReadableColor(text: string): string {
     : channels.split(' ');
   if (extra.length > 0 || (alpha !== undefined && values.length !== 3)) return text;
   const all = alpha === undefined ? values : [...values, alpha];
-  const written = all.map((value, index) => toChannelText(value, index === 3));
+  const written = all.map((value, index) => toChannelText(value, { space, index }));
   return `${space}${written.length === 4 ? 'a' : ''}(${written.join(', ')})`;
 }
 
@@ -144,7 +152,28 @@ export function toStoredValue(
   allowsTransparency = false,
 ): string {
   const notation = toNotation(color, format, allowsTransparency);
-  return format === 'hex' ? toHexText(color, notation).toLowerCase() : color.toString(notation);
+  if (format === 'hex') return toHexText(color, notation).toLowerCase();
+  return toRoundedChannels(color, notation).toString(notation);
+}
+
+/**
+ * A color in an HSL or HSB notation with its hue, saturation and lightness or brightness rounded to
+ * two decimals, so a conversion's float noise (`296.68000000000006`) never reaches the stored text
+ * and a stored text stays the same when stored again. RGB channels are kept as they are.
+ */
+function toRoundedChannels(color: FormattableColor, notation: ColorNotation): FormattableColor {
+  if (!/^hs[lb]/.test(notation)) return color;
+  const converted = parseColor(color.toString(notation));
+  return converted
+    .getColorChannels()
+    .reduce(
+      (rounded, channel) =>
+        rounded.withChannelValue(
+          channel,
+          Math.round(converted.getChannelValue(channel) * 100) / 100,
+        ),
+      converted,
+    );
 }
 
 /** A typed color text as the stored text, or `null` when it is no color. */

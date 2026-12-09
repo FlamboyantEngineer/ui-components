@@ -143,15 +143,19 @@ function isDay(value: unknown): value is string {
   return typeof value === 'string' && parseIsoDate(value) !== null;
 }
 
+function isCompleteNumberRange(value: FilterValue): boolean {
+  if (!isNumberRange(value)) return false;
+  const { min, max } = value;
+  if (min === null || min === undefined) return Number.isFinite(max);
+  if (max === null || max === undefined) return Number.isFinite(min);
+  return Number.isFinite(min) && Number.isFinite(max) && min <= max;
+}
+
 const completeValueTests: Readonly<Record<FilterValueKind, (value: FilterValue) => boolean>> = {
   none: () => true,
   text: (value) => typeof value === 'string' && value.trim() !== '',
   number: isNumber,
-  // A range needs one end; with both they are in order, as an inverted range would match nothing.
-  'number-range': (value) =>
-    isNumberRange(value) &&
-    (isNumber(value.min) || isNumber(value.max)) &&
-    !(isNumber(value.min) && isNumber(value.max) && value.min > value.max),
+  'number-range': isCompleteNumberRange,
   date: isDay,
   'date-range': (value) =>
     isDateRange(value) && isDay(value.start) && isDay(value.end) && value.start <= value.end,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   deleteAcrossLiterals,
+  dropsKeptCharacters,
   isMaskComplete,
   isNumericMask,
   maskPlaceholder,
@@ -125,5 +126,31 @@ describe('text masks', () => {
       caret: 4,
     });
     expect(deleteAcrossLiterals('(555) 1', 7, { direction: 1, mask: phone })).toBeNull();
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 tells an edit that drops untouched characters in a mixed mask', () => {
+    const postcode = parseTextMask('A9A 9A9');
+    const edit = (before: string, removed: string, inserted: string, after: string) =>
+      dropsKeptCharacters({ before, removed, inserted, after }, postcode);
+    expect(edit('', 'K', '', '1A 0B1')).toBe(true);
+    expect(edit('', '', 'M', 'K1A 0')).toBe(true);
+    expect(edit('K1A 0B', '1', '', '')).toBe(false);
+    expect(edit('K', '1', '2', 'A 0B1')).toBe(false);
+    expect(edit('', '', '', '')).toBe(false);
+    const digitsLetters = parseTextMask('9a9a');
+    expect(
+      dropsKeptCharacters({ before: '', removed: '1', inserted: '', after: 'b7' }, digitsLetters),
+    ).toBe(true);
+    expect(deleteAcrossLiterals('K1A 0B1', 0, { direction: 1, mask: postcode })).toEqual({
+      raw: 'K1A0B1',
+      caret: 0,
+    });
+    const phone = parseTextMask('(999) 999-9999');
+    expect(
+      dropsKeptCharacters(
+        { before: '(5', removed: '5', inserted: '', after: '5) 123-4567' },
+        phone,
+      ),
+    ).toBe(false);
   });
 });

@@ -281,14 +281,15 @@ describe('PdfViewer navigation', () => {
     expect(pageField()).not.toHaveValue('3');
   });
 
-  it('UIC-PDF-VIEWER-4.5 still lands a destination looked up across a rotation', async () => {
+  it('UIC-PDF-VIEWER-4.5 lands a destination at its position after rotating during the lookup', async () => {
     stubLayout();
     const engine = createEngine();
     const lookups = holdDestinations(engine);
     await renderReady({ defaultZoom: 100, destination: 'pending' }, engine);
     await userEvent.click(screen.getByRole('button', { name: 'More options' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Rotate clockwise' }));
-    await lookups.settle('pending', [{ num: 1, gen: 0 }, { name: 'Fit' }]);
+    await lookups.settle('pending', [{ num: 1, gen: 0 }, { name: 'XYZ' }, 48, 545, null]);
     await waitFor(() => expect(pageField()).toHaveValue('2'));
+    expect(scroller().scrollTop).toBeCloseTo(800 + 48 * pointsToPixels);
   });
 });
