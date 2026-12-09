@@ -255,6 +255,29 @@ export function addTimeUnits(date: string, unit: TimeScaleUnit, count: number): 
     : '';
 }
 
+/** Writes a tick's label in the scale's locale and time zone, and places it with `map`. */
+function createTickWriter({
+  locale,
+  timeZone,
+  map,
+}: {
+  locale: string;
+  timeZone: string;
+  map: (value: string) => number;
+}) {
+  const format = (value: string, unit: TimeTickUnit) => {
+    const instant = readTimeInstant(value, timeZone);
+    if (!Number.isFinite(instant)) return '';
+    return getDateTimeFormat(locale, { timeZone, ...labelFormats[unit] }).format(instant);
+  };
+  const toTick = (value: string, unit: TimeTickUnit) => ({
+    value,
+    position: map(value),
+    label: format(value, unit),
+  });
+  return { format, toTick };
+}
+
 /**
  * A time scale from a domain of ISO 8601 instants to a range of positions, linear in elapsed time,
  * with ticks at the starts of calendar days, weeks, months, quarters or years in its time zone.
@@ -271,16 +294,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
   const mapInstant = (instant: number) => (isReadable ? linear.map(instant) : Number.NaN);
   const map = (value: string) => mapInstant(readTimeInstant(value, timeZone));
   const hasClock = options.domain.some((text) => text.includes('T'));
-  const format = (value: string, unit: TimeTickUnit) => {
-    const instant = readTimeInstant(value, timeZone);
-    if (!Number.isFinite(instant)) return '';
-    return getDateTimeFormat(locale, { timeZone, ...labelFormats[unit] }).format(instant);
-  };
-  const toTick = (value: string, unit: TimeTickUnit) => ({
-    value,
-    position: map(value),
-    label: format(value, unit),
-  });
+  const { format, toTick } = createTickWriter({ locale, timeZone, map });
   const ticks = (tickOptions: TimeTickOptions = {}) => {
     if (!isReadable) return [];
     const [low, high] = [Math.min(start, end), Math.max(start, end)];
