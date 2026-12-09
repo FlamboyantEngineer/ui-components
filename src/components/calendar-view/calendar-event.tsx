@@ -59,7 +59,11 @@ interface CalendarEventLanesProps {
   column: number;
   laneCount: number;
   context: CalendarEventContext;
-  isTabbable: boolean;
+  /**
+   * The focused day's column in this week, or -1 when it is in another: a bar covering that column
+   * is in the Tab sequence, wherever it starts.
+   */
+  focusedColumn: number;
   time: CalendarEventButtonProps['time'];
 }
 
@@ -297,7 +301,7 @@ export function CalendarEventLanes({
   column,
   laneCount,
   context,
-  isTabbable,
+  focusedColumn,
   time,
 }: CalendarEventLanesProps) {
   const overlays = previews
@@ -331,7 +335,9 @@ export function CalendarEventLanes({
         key={toEventKey(segment.placed)}
         placed={segment.placed}
         context={context}
-        isTabbable={isTabbable}
+        isTabbable={
+          segment.column <= focusedColumn && focusedColumn < segment.column + segment.span
+        }
         time={time}
         placement="bar"
         continuesBefore={segment.continuesBefore}

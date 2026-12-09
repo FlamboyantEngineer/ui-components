@@ -601,3 +601,14 @@
 .ui-select-field__select-label {
   font-weight: var(--ref-font-weight-medium);
 }
+
+/* After a failed next page, the status and its retry sit below the options it kept. */
+.ui-select-field__load-failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--ref-border);
+  color: var(--ref-muted);
+}

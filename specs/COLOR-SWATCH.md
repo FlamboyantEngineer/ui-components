@@ -57,7 +57,7 @@ Verification: `src/components/color-swatch/color-swatch-picker.test.tsx`
 
 ### UIC-COLOR-SWATCH-2.4 - No value
 
-A controlled `value` that is empty or unreadable shall pick nothing, and the list stays controlled: a press reports the item through `onChange` and the list keeps showing `value`. Without `value` the list holds its own pick, starting at `defaultValue`, or at nothing without one; a later `defaultValue` changes nothing.
+A controlled `value` that is `null` (no color, as the Color Field and swatch hold it), empty or unreadable shall pick nothing, and the list stays controlled: a press reports the item through `onChange` and the list keeps showing `value`. Without `value` the list holds its own pick, starting at `defaultValue`, or at nothing without one; a later `defaultValue` changes nothing.
 
 Implementation: `src/components/color-swatch/color-swatch-picker.tsx`
 Verification: `src/components/color-swatch/color-swatch-picker-values.test.tsx`, `e2e/color-swatch.spec.ts`

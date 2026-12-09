@@ -24,6 +24,9 @@ import { type ChartReference, ChartReferences, type PlacedReference } from './ch
 import { splitLineChartOptions, useLineChartModel } from './line-chart-model.js';
 import type { LineChartPoint, LineGeometry } from './line-geometry.js';
 import type { LineChartX } from './line-x-axis.js';
+
+/** One drawn series' line, area and points. */
+type LinePath = LineGeometry['lines'][number];
 import { useChartFrame } from './use-chart-box.js';
 
 export type { LineChartPoint } from './line-geometry.js';
@@ -110,39 +113,67 @@ function toSeriesData(series: readonly LineChartSeries[], index: number) {
 }
 
 /**
+ * The points' shapes in paint order. Each point's name is written once per geometry, so a hover
+ * renders only the points it changes, and a legend highlight only reorders the shapes, which the
+ * marks keep.
+ */
+function useLineShapes(
+  paint: readonly LinePath[],
+  {
+    lines,
+    series,
+    xAxis,
+    writeValue,
+  }: Pick<LinePlotProps, 'series' | 'writeValue'> & Pick<LineGeometry, 'lines' | 'xAxis'>,
+) {
+  const strings = useStrings();
+  const shapesByLine = useMemo(
+    () =>
+      new Map(
+        lines.map((line) => [
+          line,
+          line.points.map((point): ChartMarkShape => ({
+            key: point.key,
+            element: 'circle',
+            hooks: (isActive) =>
+              lineChartHooks.slot('point', {
+                ...toSeriesData(series, point.series),
+                active: isActive,
+              }),
+            label: strings.chartValue(
+              requireDefined(series[point.series]).label,
+              xAxis.format(point.at),
+              writeValue(toDatum(series, point)),
+            ),
+            geometry: { cx: point.x, cy: point.y, r: 3 },
+          })),
+        ]),
+      ),
+    [lines, series, strings, xAxis, writeValue],
+  );
+  return useMemo(
+    () => paint.flatMap((line) => shapesByLine.get(line) ?? []),
+    [paint, shapesByLine],
+  );
+}
+
+/**
  * The axes, areas, lines and points, each point a focusable value with a tooltip. It skips a
  * render while its inputs are unchanged, as when the chart around it renders for its summary.
  */
 const LinePlot = memo(function LinePlot(props: LinePlotProps) {
   const { geometry, width, height, series, variant, writeValue, references } = props;
-  const strings = useStrings();
   const { plot, lines, xAxis, yTicks } = geometry;
   const all = useMemo(() => lines.flatMap((line) => line.points), [lines]);
   const front = lines.find((line) => series[line.series]?.id === props.front);
-  const paint = front ? [...lines.filter((line) => line !== front), front] : lines;
+  // The highlighted series paints last, over the others.
+  const paint = useMemo(
+    () => (front ? [...lines.filter((line) => line !== front), front] : lines),
+    [lines, front],
+  );
   const points = useChartPoints(all);
   const active = all.find((point) => point.key === points.activeKey);
-  // Each point's name is written once per geometry, so a hover renders only the points it changes.
-  const shapes = useMemo(() => {
-    const drawn = front
-      ? [...lines.filter((line) => line !== front), front].flatMap((line) => line.points)
-      : all;
-    return drawn.map((point): ChartMarkShape => ({
-      key: point.key,
-      element: 'circle',
-      hooks: (isActive) =>
-        lineChartHooks.slot('point', {
-          ...toSeriesData(series, point.series),
-          active: isActive,
-        }),
-      label: strings.chartValue(
-        requireDefined(series[point.series]).label,
-        xAxis.format(point.at),
-        writeValue(toDatum(series, point)),
-      ),
-      geometry: { cx: point.x, cy: point.y, r: 3 },
-    }));
-  }, [all, front, lines, series, strings, xAxis, writeValue]);
+  const shapes = useLineShapes(paint, { lines, series, xAxis, writeValue });
   return (
     <ChartPlot
       width={width}

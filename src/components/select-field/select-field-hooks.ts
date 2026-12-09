@@ -17,6 +17,7 @@ export const selectFieldHooks = createHooks(
     'loading',
     'listbox',
     'load-more',
+    'load-failed',
     'empty',
     'chip-list',
     'chip-icon',

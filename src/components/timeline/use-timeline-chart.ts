@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Key } from '../../core/props.js';
+import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import type { TimelineProps } from './timeline.js';
 import {
   createTimelineAxis,
@@ -9,6 +10,7 @@ import {
   type TimelineAxis,
   type TimelineDependency,
   type TimelineItem,
+  type TimelineRange,
   type TimelineScale,
   type TimelineScaleCells,
   timelineScales,
@@ -27,6 +29,8 @@ export interface TimelineChartModel {
   rows: readonly VisibleRow[];
   itemsByRow: ReadonlyMap<Key, readonly TimelineItem[]> | null;
   layout: TimelineLayout;
+  /** The host's range when it gives a readable one: keys and drags keep each item in it. */
+  bounds: TimelineRange | undefined;
 }
 
 interface TimelineChartOptions extends Pick<TimelineProps, 'rows' | 'items' | 'range' | 'view'> {
@@ -36,6 +40,8 @@ interface TimelineChartOptions extends Pick<TimelineProps, 'rows' | 'items' | 'r
   scale: TimelineScale;
   today: string | null;
   locale: string;
+  /** The day weeks start on, instead of the locale's first day of the week. */
+  firstDayOfWeek: TimeScaleWeekday | undefined;
   rowHeight: number;
   hasRowColumns: boolean;
 }
@@ -63,20 +69,27 @@ export function useTimelineChart({
   scale,
   today,
   locale,
+  firstDayOfWeek,
   rowHeight,
   hasRowColumns,
 }: TimelineChartOptions): TimelineChartModel | null {
   const isChart = view === 'chart';
+  const week = useMemo(() => ({ locale, firstDayOfWeek }), [locale, firstDayOfWeek]);
   const resolved = useMemo(
-    () => (isChart ? resolveTimelineRange({ range, items, scale, today, locale }) : null),
-    [isChart, range, items, scale, today, locale],
+    () => (isChart ? resolveTimelineRange({ range, items, scale, today, week }) : null),
+    [isChart, range, items, scale, today, week],
   );
   // A replacement range object or an item edit within the same dates keeps the drawn scale.
   const start = resolved?.start;
   const end = resolved?.end;
+  const isHostRange = resolved !== null && resolved === range;
+  const bounds = useMemo(
+    () => (isHostRange && start && end ? { start, end } : undefined),
+    [isHostRange, start, end],
+  );
   const axis = useMemo(
-    () => (start && end ? createTimelineAxis({ start, end }, scale, locale) : null),
-    [start, end, scale, locale],
+    () => (start && end ? createTimelineAxis({ start, end }, scale, week) : null),
+    [start, end, scale, week],
   );
   const cells = useMemo(() => {
     if (!axis) return null;
@@ -107,5 +120,5 @@ export function useTimelineChart({
       applyTimelineDraft(placed, { axis, rows, entries, dependencies, rowHeight, draft }),
     [axis, rows, entries, placed, dependencies, rowHeight, draft],
   );
-  return axis && cells && layout ? { axis, cells, rows, itemsByRow, layout } : null;
+  return axis && cells && layout ? { axis, cells, rows, itemsByRow, layout, bounds } : null;
 }

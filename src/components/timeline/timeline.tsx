@@ -8,6 +8,7 @@ import type { BaseProps, Key, RefProps, Selection, SelectionMode } from '../../c
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { materializeIterator } from '../../utils/materialize-iterator.js';
+import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 import { useKeySelection, useKeySet } from '../../utils/use-key-set.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { TimelineChart, type TimelineChartActions } from './timeline-chart.js';
@@ -68,6 +69,11 @@ export interface TimelineProps
   scale?: TimelineScale | undefined;
   /** The days shown. Defaults to the items' days widened to whole units of the scale, plus one on each side. */
   range?: TimelineRange | undefined;
+  /**
+   * The day weeks start on in the `week` scale's columns, its keyboard steps and the padded range:
+   * `mon` for ISO weeks. Defaults to the locale's first day of the week.
+   */
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
   /**
    * The clock that decides today, which the today marker marks. Defaults to the provider's, else
    * the current time; a server render and its hydration draw no marker.
@@ -252,6 +258,7 @@ export function Timeline({
   dependencies = noDependencies,
   scale = 'week',
   range,
+  firstDayOfWeek,
   getNow,
   timeZone,
   view = 'chart',
@@ -289,6 +296,7 @@ export function Timeline({
     scale,
     today: day,
     locale,
+    firstDayOfWeek,
     rowHeight,
     hasRowColumns: rowColumns.length > 0,
   });

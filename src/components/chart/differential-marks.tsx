@@ -9,7 +9,7 @@ import type { DrawnChannel } from './linked-model.js';
 
 export function getDifferentialMarks(placement: ChartPlacement, lane: DrawnChannel) {
   return placement.differentials.readings.flatMap((reading) => {
-    const pair = reading.cursor;
+    const pair = reading.differential;
     if (pair.axis === 'y' && pair.channelId !== lane.channel.id) return [];
     const scale = lane[pair.axis];
     const row = differentialKey(pair.id);

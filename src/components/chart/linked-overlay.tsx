@@ -201,7 +201,7 @@ function OverlayDrawing({
           key={index}
           lane={lane}
           readings={placement.differentials.readings.filter(
-            (r) => index === 0 || r.cursor.axis === 'y',
+            (r) => index === 0 || r.differential.axis === 'y',
           )}
           selected={placement.selection.current}
         />

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { ChartPoint } from './chart-point-keys.js';
 import { ChartMarks, useChartPoints } from './chart-points.js';
@@ -34,7 +35,49 @@ function Points({ points = values, isVertical = false }) {
   );
 }
 
+/** Records the ref callback the chart gives one value on each render. */
+function RecordedPoints({ seen }: { seen: Array<(element: SVGElement | null) => void> }) {
+  const navigation = useChartPoints(values);
+  seen.push(navigation.refFor('middle'));
+  return (
+    <svg role="group" aria-label="Values" {...navigation.plotHandlers}>
+      <ChartMarks
+        points={navigation}
+        shapes={values.map((point) => ({
+          key: point.key,
+          element: 'circle',
+          hooks: () => ({ className: 'value' }),
+          label: point.key,
+          geometry: { r: 2 },
+        }))}
+      />
+    </svg>
+  );
+}
+
 describe('chart point navigation', () => {
+  it('UIC-CHART-4.4 keeps one ref callback per value under StrictMode, so memoized marks hold', async () => {
+    const user = userEvent.setup();
+    const seen: Array<(element: SVGElement | null) => void> = [];
+    const view = render(
+      <StrictMode>
+        <RecordedPoints seen={seen} />
+      </StrictMode>,
+    );
+    for (let index = 0; index < 3; index++) {
+      view.rerender(
+        <StrictMode>
+          <RecordedPoints seen={seen} />
+        </StrictMode>,
+      );
+    }
+    expect(new Set(seen).size).toBe(1);
+    await user.tab();
+    expect(screen.getByRole('img', { name: 'middle' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('img', { name: 'last' })).toHaveFocus();
+  });
+
   it('UIC-CHART-4.3 follows point indices in either direction without wrapping', async () => {
     const user = userEvent.setup();
     render(<Points />);

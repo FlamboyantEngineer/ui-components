@@ -12,6 +12,8 @@ export {
   type ComboboxVariant,
 } from './combobox-control.js';
 export {
+  type ComboboxCustomFieldProps,
+  type ComboboxEntry,
   ComboboxField,
   ComboboxFieldOfEitherMode,
   type ComboboxFieldOfEitherModeProps,

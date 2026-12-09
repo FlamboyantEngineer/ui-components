@@ -23,7 +23,9 @@ const items: TimelineItem[] = [
   { id: 'c', rowId: 'gone', label: 'Hidden', start: '2026-03-01', end: '2026-03-08' },
   { id: 'd', rowId: 'two', label: 'Broken', start: 'soon' },
 ];
-const axis = createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'day', 'en-US');
+const axis = createTimelineAxis({ start: '2026-03-01', end: '2026-03-31' }, 'day', {
+  locale: 'en-US',
+});
 
 /** The layout of the items as given, with a drag's draft read in when there is one. */
 function resolveTimelineLayout(options: {

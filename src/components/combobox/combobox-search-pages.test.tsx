@@ -152,4 +152,26 @@ describe('Combobox pages of replaced searches', () => {
       ['from', 'second-next'],
     ]);
   });
+
+  it('UIC-COMBOBOX-5.3 says a failed next page and asks for it again on Retry', async () => {
+    const observers = stubObservers();
+    const user = userEvent.setup();
+    let isOffline = true;
+    const loadPages = vi.fn<ComboboxLoader>(async (_query, _signal, cursor) => {
+      if (cursor === undefined) return page(['First'], 'second');
+      if (isOffline) throw new Error('offline');
+      return page(['Second']);
+    });
+    render(<Combobox aria-label="Word" defaultOpen minSearchLength={0} loadItems={loadPages} />);
+    expect(await screen.findByRole('option', { name: 'First' })).toBeInTheDocument();
+    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    expect(await screen.findByRole('status')).toHaveTextContent('Search is unavailable.');
+    expect(optionLabels()).toEqual(['First']);
+    isOffline = false;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(optionLabels()).toEqual(['First', 'Second']));
+    expect(loadPages).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'second');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(input()).toHaveFocus();
+  });
 });

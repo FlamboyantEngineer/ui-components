@@ -67,3 +67,11 @@
   justify-content: end;
   gap: 8px;
 }
+
+/* After a failed next page, the status and its retry sit below the results it kept. */
+.ui-asset-picker__load-failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ref-muted);
+}

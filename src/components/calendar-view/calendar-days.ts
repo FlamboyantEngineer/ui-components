@@ -10,6 +10,7 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '../../primitives/index.js';
+import type { TimeScaleWeekday } from '../../utils/time-scale.js';
 
 /** A shift of a day by whole days, weeks or months. */
 interface DayShift {
@@ -58,23 +59,29 @@ export function isRepeatedTime(instant: number, timeZone: string): boolean {
   return toZoned(wall, timeZone, 'earlier').compare(toZoned(wall, timeZone, 'later')) !== 0;
 }
 
-/** The days of the week holding `day`, from the locale's first day of the week. */
-export function getWeekDays(day: string, locale: string): string[] {
-  const first = startOfWeek(readDay(day), locale);
+/** Where weeks start: on `firstDayOfWeek` when given, else on the locale's first day. */
+export interface CalendarWeekStart {
+  locale: string;
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
+}
+
+/** The days of the week holding `day`, from the week's first day. */
+export function getWeekDays(day: string, week: CalendarWeekStart): string[] {
+  const first = startOfWeek(readDay(day), week.locale, week.firstDayOfWeek);
   return Array.from({ length: 7 }, (_, index) => first.add({ days: index }).toString());
 }
 
-/** The weeks that show the month holding `day`, each from the locale's first day of the week. */
-export function getMonthWeeks(day: string, locale: string): string[][] {
+/** The weeks that show the month holding `day`, each from the week's first day. */
+export function getMonthWeeks(day: string, week: CalendarWeekStart): string[][] {
   const first = readDay(day).set({ day: 1 });
   const last = first.add({ months: 1 }).subtract({ days: 1 });
   const weeks: string[][] = [];
   for (
-    let start = startOfWeek(first, locale);
+    let start = startOfWeek(first, week.locale, week.firstDayOfWeek);
     start.compare(last) <= 0;
     start = start.add({ weeks: 1 })
   ) {
-    weeks.push(getWeekDays(start.toString(), locale));
+    weeks.push(getWeekDays(start.toString(), week));
   }
   return weeks;
 }
@@ -112,18 +119,28 @@ export function moveFocusedDay(
     key,
     period,
     isRightToLeft,
-    locale,
-  }: { key: string; period: CalendarPeriod; isRightToLeft: boolean; locale: string },
+    week,
+  }: { key: string; period: CalendarPeriod; isRightToLeft: boolean; week: CalendarWeekStart },
 ): string | null {
   const moves = new Map<string, () => string>([
     ['ArrowLeft', () => shiftDay(day, { days: isRightToLeft ? 1 : -1 })],
     ['ArrowRight', () => shiftDay(day, { days: isRightToLeft ? -1 : 1 })],
     ['ArrowUp', () => shiftDay(day, { weeks: -1 })],
     ['ArrowDown', () => shiftDay(day, { weeks: 1 })],
-    ['Home', () => getWeekDays(day, locale)[0] ?? day],
-    ['End', () => getWeekDays(day, locale)[6] ?? day],
+    ['Home', () => getWeekDays(day, week)[0] ?? day],
+    ['End', () => getWeekDays(day, week)[6] ?? day],
     ['PageUp', () => shiftPeriod(day, period, -1)],
     ['PageDown', () => shiftPeriod(day, period, 1)],
   ]);
   return moves.get(key)?.() ?? null;
+}
+
+/** The days of the period on show: the focused day's month or week, or the focused day alone. */
+export function getPeriodDays(
+  period: CalendarPeriod,
+  focused: string,
+  week: CalendarWeekStart,
+): string[] {
+  if (period === 'day') return [focused];
+  return period === 'month' ? getMonthDays(focused) : getWeekDays(focused, week);
 }

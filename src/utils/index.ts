@@ -124,6 +124,7 @@ export type {
   TimeScale,
   TimeScaleOptions,
   TimeScaleUnit,
+  TimeScaleWeekday,
   TimeTickOptions,
   TimeTickUnit,
 } from './time-scale.js';

@@ -147,7 +147,7 @@ describe('Combobox suggestions', () => {
           aria-label="City"
           items={items}
           inputValue={query}
-          isPending={pending}
+          isLoading={pending}
           onInputChange={(value) => {
             setQuery(value);
             setPending(true);

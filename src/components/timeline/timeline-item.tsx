@@ -12,6 +12,7 @@ import {
   readTimelineProgress,
   resolveKeyboardChange,
   type TimelineItem,
+  type TimelineRange,
   type TimelineScale,
   toInlineStart,
 } from './timeline-geometry.js';
@@ -34,6 +35,8 @@ interface TimelineItemButtonProps {
   menu: TimelineItemMenuOptions;
   onDraft: (days: ItemDays | null) => void;
   onCommit: (item: TimelineItem, days: ItemDays) => void;
+  /** The host's range, which keys and drags keep the item in, if it gives one. */
+  bounds: TimelineRange | undefined;
 }
 
 /** The text that describes an item: its days, progress, predecessors and how to move it. */
@@ -89,13 +92,14 @@ function useItemKeys(options: {
   canMove: boolean;
   canResize: boolean;
   onCommit: TimelineItemButtonProps['onCommit'];
+  bounds: TimelineRange | undefined;
 }) {
-  const { item, read, scale, isRtl, canMove, canResize, onCommit } = options;
+  const { item, read, scale, isRtl, canMove, canResize, onCommit, bounds } = options;
   return (event: KeyboardEvent<HTMLElement>) => {
     const key = { key: event.key, shiftKey: event.shiftKey, isRtl };
     const isAllowed = event.shiftKey ? canResize : canMove;
     const isEditKey = isAllowed && isFreeEditKey(event.nativeEvent);
-    const days = isEditKey ? resolveKeyboardChange(read, key, scale) : null;
+    const days = isEditKey ? resolveKeyboardChange(read, key, { scale, bounds }) : null;
     if (!days) return;
     event.preventDefault();
     if (days.start !== read.start || days.end !== read.end) onCommit(item, days);
@@ -120,25 +124,24 @@ export const TimelineItemButton = memo(function TimelineItemButton({
   menu,
   onDraft,
   onCommit,
+  bounds,
 }: TimelineItemButtonProps) {
   const descriptionId = useId();
   const { item, read, source, left, right } = placed;
   const isEditable = canMove || canResize;
   const description = useItemDescription(placed, predecessors, isEditable);
   const isRtl = useLocale().direction === 'rtl';
+  const edit = { read, isRtl, canMove, canResize, bounds };
   const drag = useTimelineDrag({
-    read,
+    ...edit,
     source,
     dayWidth,
-    isRtl,
-    canMove,
-    canResize,
     onDraft,
     onCommit: (days) => onCommit(item, days),
   });
   const progress = readTimelineProgress(placed.item);
   const isBar = read.kind === 'bar';
-  const onKeyDown = useItemKeys({ item, read, scale, isRtl, canMove, canResize, onCommit });
+  const onKeyDown = useItemKeys({ ...edit, item, scale, onCommit });
   const itemMenu = useItemMenu(item, menu, { onKeyDown });
   return (
     <>

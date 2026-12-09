@@ -360,6 +360,7 @@ function PlanDemo() {
   const [isLocked, setLocked] = useState(false);
   const [isSingle, setSingle] = useState(false);
   const [keepsLengths, setKeepsLengths] = useState(false);
+  const [isMonday, setMonday] = useState(false);
   const onItemChange = (next: TimelineItem) => {
     setItems((current) => applyChange(current, next));
     const end = next.end ?? next.start;
@@ -408,6 +409,9 @@ function PlanDemo() {
         <Button size="sm" onPress={() => setKeepsLengths((current) => !current)}>
           {keepsLengths ? 'Allow resizing' : 'Keep lengths'}
         </Button>
+        <Button size="sm" onPress={() => setMonday((current) => !current)}>
+          {isMonday ? 'Weeks from the locale' : 'Weeks from Monday'}
+        </Button>
       </div>
       <Timeline
         aria-label="Kitchen renovation"
@@ -415,6 +419,7 @@ function PlanDemo() {
         items={items}
         dependencies={planDependencies}
         scale={scale}
+        firstDayOfWeek={isMonday ? 'mon' : undefined}
         view={view}
         getNow={getNow}
         timeZone="UTC"

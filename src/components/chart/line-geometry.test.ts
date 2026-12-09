@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { readTimeInstant } from '../../utils/read-time-instant.js';
 import { toValueIdentity } from './chart-identity.js';
 import {
   createLineValueScale,
   type LineGeometryInput,
   resolveLineGeometry,
 } from './line-geometry.js';
+import { createLineXReader } from './line-x-axis.js';
 
 const base = {
   width: 120,
@@ -271,15 +273,39 @@ describe('resolveLineGeometry', () => {
       },
       y: index,
     }));
-    const geometry = resolveLineGeometry({
-      ...base,
-      downsample: false,
-      series: [{ series: 0, id: 0, points }],
-    });
+    const series = [{ series: 0, id: 0, points }];
+    const readX = createLineXReader(series, 'UTC');
+    reads = 0;
+    const geometry = resolveLineGeometry({ ...base, downsample: false, series, readX });
     expect(geometry.lines[0]?.points.map(({ at }) => at)).toEqual(
       Array.from({ length: count }, (_, x) => x),
     );
     expect(reads).toBeLessThanOrEqual(count * 4);
+  });
+
+  it('UIC-CHART-6.1 converts each date once per series and time zone, whatever the box size', () => {
+    const texts: string[] = [];
+    const readText = (text: string, timeZone: string) => {
+      texts.push(text);
+      return readTimeInstant(text, timeZone);
+    };
+    const days = Array.from({ length: 50 }, (_, day) => ({
+      x: new Date(Date.UTC(2026, 0, 1 + day)).toISOString().slice(0, 10),
+      y: day,
+    }));
+    const series = [
+      { series: 0, id: 'a', points: days },
+      { series: 1, id: 'b', points: days.map(({ x }) => ({ x, y: 1 })) },
+    ];
+    const readX = createLineXReader(series, 'America/New_York', readText);
+    const at = (width: number) =>
+      resolveLineGeometry({ ...base, width, timeZone: 'America/New_York', series, readX });
+    const narrow = at(120);
+    const wide = at(240);
+    expect(texts).toHaveLength(days.length);
+    expect(new Set(texts).size).toBe(days.length);
+    expect(wide.lines[0]?.points[0]?.position).toBe(Date.parse('2026-01-01T05:00:00Z'));
+    expect(wide.lines[0]?.points.at(-1)?.x).toBeGreaterThan(narrow.lines[0]?.points.at(-1)?.x ?? 0);
   });
   it('UIC-CHART-6.6 by itself draws a dense run within four points per pixel column, keeping identities', () => {
     expect(lay(200)).toHaveLength(200);

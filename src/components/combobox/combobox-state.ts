@@ -44,7 +44,7 @@ export interface ComboboxModelOptions extends InputTextOptions {
   loadItems?: ComboboxLoader | undefined;
   minSearchLength?: number | undefined;
   searchDelay?: number | undefined;
-  isPending?: boolean | undefined;
+  isLoading?: boolean | undefined;
   isDisabled?: boolean | undefined;
   isReadOnly?: boolean | undefined;
   onLoadMore?: (() => void) | undefined;
@@ -131,7 +131,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   const flatOptions = useMemo(() => flattenPickerItems(suggestions), [suggestions]);
   const more = search?.hasMore
     ? { onLoadMore: search.loadMore, isLoading: search.isLoadingMore }
-    : {};
+    : { onRetry: search?.hasFailedMore ? search.loadMore : undefined };
   return {
     isOpen,
     // React Aria reports the open state it holds; reporting only changes keeps a controlled list quiet.
@@ -146,7 +146,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
     flatOptions,
     /** The suggestions are the caller's filtered list or a search's results, never filtered here. */
     isControlled: Boolean(search ?? options.items),
-    isPending: Boolean(options.isPending || search?.isLoading),
+    isLoading: Boolean(options.isLoading || search?.isLoading),
     loading: search ? more : { onLoadMore: options.onLoadMore, isLoading: options.isLoadingMore },
     renderEmpty,
   };

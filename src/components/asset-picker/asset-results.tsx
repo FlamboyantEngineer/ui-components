@@ -3,6 +3,7 @@
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import type { RemoteSearch } from '../../utils/use-remote-search.js';
+import { Button } from '../button/button.js';
 import { CardGrid, CardGridItem } from '../card/card.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { Image } from '../image/image.js';
@@ -18,7 +19,8 @@ interface AssetResultsProps {
 
 /**
  * The search's assets as a single-selection grid of thumbnails with their names; choosing one
- * reports it, and the grid asks for the next page as its end scrolls into view.
+ * reports it, and the grid asks for the next page as its end scrolls into view. A next page that
+ * failed is said below the grid, with a retry.
  */
 export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps) {
   const strings = useStrings();
@@ -61,6 +63,14 @@ export function AssetResults({ search, chosenKey, onChoose }: AssetResultsProps)
           </CardGridItem>
         )}
       </CardGrid>
+      {search.hasFailedMore ? (
+        <div {...hooks.slot('load-failed')}>
+          <span role="status">{strings.searchFailed}</span>
+          <Button size="sm" variant="ghost" onPress={search.loadMore}>
+            {strings.retry}
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }

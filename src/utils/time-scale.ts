@@ -28,6 +28,17 @@ export interface TimeScaleOptions {
   timeZone?: string | undefined;
   /** BCP 47 locale of the labels and the first day of the week. Defaults to the runtime's. */
   locale?: string | undefined;
+  /** The day week ticks fall on, instead of the locale's first day of the week. */
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
+}
+
+/** A day of the week, as weeks name their first day. */
+export type TimeScaleWeekday = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
+
+/** Where weeks start: on `firstDayOfWeek` when given, else on the locale's first day. */
+interface WeekStart {
+  locale: string;
+  firstDayOfWeek?: TimeScaleWeekday | undefined;
 }
 
 export interface TimeTickOptions {
@@ -42,6 +53,8 @@ export interface TimeScale {
   readonly range: ScaleInterval;
   /** The position of an ISO 8601 date or date-time; `NaN` for text that is not one. */
   map(value: string): number;
+  /** The position of an instant in epoch milliseconds, for a caller that has read its values already. */
+  mapInstant(instant: number): number;
   /** The instant at a position, as an ISO 8601 date-time in UTC; empty for a non-finite position. */
   invert(position: number): string;
   /**
@@ -175,12 +188,12 @@ function planTicks(
 }
 
 /** The start of the unit holding `date`; years align to multiples of the step. */
-function floorToUnit(date: CalendarDate, plan: TickPlan, locale: string): CalendarDate {
+function floorToUnit(date: CalendarDate, plan: TickPlan, week: WeekStart): CalendarDate {
   switch (plan.unit) {
     case 'day':
       return date;
     case 'week':
-      return startOfWeek(date, locale);
+      return startOfWeek(date, week.locale, week.firstDayOfWeek);
     case 'month':
       return date.set({ day: 1 });
     case 'quarter':
@@ -206,23 +219,28 @@ function shiftByUnits(date: CalendarDate, unit: TimeScaleUnit, count: number): C
   }
 }
 
-function addUnit(date: CalendarDate, plan: TickPlan, locale: string): CalendarDate | undefined {
+function addUnit(date: CalendarDate, plan: TickPlan, week: WeekStart): CalendarDate | undefined {
   const next = shiftByUnits(date, plan.unit, plan.unit === 'year' ? plan.step : 1);
   // Calendar arithmetic clamps at its supported limit, sometimes between unit boundaries.
-  return next.compare(date) > 0 && floorToUnit(next, plan, locale).compare(next) === 0
+  return next.compare(date) > 0 && floorToUnit(next, plan, week).compare(next) === 0
     ? next
     : undefined;
 }
 
 /**
  * The first day of the calendar `unit` holding a `YYYY-MM-DD` date, as a `YYYY-MM-DD` date; weeks
- * start on the first day of the week of `locale` (the runtime's by default). Empty for a text that
- * is not a date.
+ * start on `firstDayOfWeek` when given, else on the first day of the week of `locale` (the runtime's
+ * by default). Empty for a text that is not a date.
  */
-export function floorToTimeUnit(date: string, unit: TimeScaleUnit, locale?: string): string {
+export function floorToTimeUnit(
+  date: string,
+  unit: TimeScaleUnit,
+  week: Pick<TimeScaleOptions, 'locale' | 'firstDayOfWeek'> = {},
+): string {
   const parsed = parseIsoDate(date);
-  const weekLocale = locale ?? getDateTimeFormat(undefined).resolvedOptions().locale;
-  return parsed ? floorToUnit(parsed, { unit, step: 1 }, weekLocale).toString() : '';
+  const locale = week.locale ?? getDateTimeFormat(undefined).resolvedOptions().locale;
+  const start = { locale, firstDayOfWeek: week.firstDayOfWeek };
+  return parsed ? floorToUnit(parsed, { unit, step: 1 }, start).toString() : '';
 }
 
 /**
@@ -237,21 +255,16 @@ export function addTimeUnits(date: string, unit: TimeScaleUnit, count: number): 
     : '';
 }
 
-/**
- * A time scale from a domain of ISO 8601 instants to a range of positions, linear in elapsed time,
- * with ticks at the starts of calendar days, weeks, months, quarters or years in its time zone.
- */
-export function createTimeScale(options: TimeScaleOptions): TimeScale {
-  const timeZone = options.timeZone ?? getLocalTimeZone();
-  const locale = options.locale ?? getDateTimeFormat(undefined).resolvedOptions().locale;
-  const start = readTimeInstant(options.domain[0], timeZone);
-  const end = readTimeInstant(options.domain[1], timeZone);
-  const isReadable = Number.isFinite(start) && Number.isFinite(end);
-  const linear = createLinearScale({ domain: [start, end], range: options.range });
-  const instantOf = (date: CalendarDate) => toZoned(date, timeZone).toDate().getTime();
-  const map = (value: string) =>
-    isReadable ? linear.map(readTimeInstant(value, timeZone)) : Number.NaN;
-  const hasClock = options.domain.some((text) => text.includes('T'));
+/** Writes a tick's label in the scale's locale and time zone, and places it with `map`. */
+function createTickWriter({
+  locale,
+  timeZone,
+  map,
+}: {
+  locale: string;
+  timeZone: string;
+  map: (value: string) => number;
+}) {
   const format = (value: string, unit: TimeTickUnit) => {
     const instant = readTimeInstant(value, timeZone);
     if (!Number.isFinite(instant)) return '';
@@ -262,6 +275,26 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     position: map(value),
     label: format(value, unit),
   });
+  return { format, toTick };
+}
+
+/**
+ * A time scale from a domain of ISO 8601 instants to a range of positions, linear in elapsed time,
+ * with ticks at the starts of calendar days, weeks, months, quarters or years in its time zone.
+ */
+export function createTimeScale(options: TimeScaleOptions): TimeScale {
+  const timeZone = options.timeZone ?? getLocalTimeZone();
+  const locale = options.locale ?? getDateTimeFormat(undefined).resolvedOptions().locale;
+  const week = { locale, firstDayOfWeek: options.firstDayOfWeek };
+  const start = readTimeInstant(options.domain[0], timeZone);
+  const end = readTimeInstant(options.domain[1], timeZone);
+  const isReadable = Number.isFinite(start) && Number.isFinite(end);
+  const linear = createLinearScale({ domain: [start, end], range: options.range });
+  const instantOf = (date: CalendarDate) => toZoned(date, timeZone).toDate().getTime();
+  const mapInstant = (instant: number) => (isReadable ? linear.map(instant) : Number.NaN);
+  const map = (value: string) => mapInstant(readTimeInstant(value, timeZone));
+  const hasClock = options.domain.some((text) => text.includes('T'));
+  const { format, toTick } = createTickWriter({ locale, timeZone, map });
   const ticks = (tickOptions: TimeTickOptions = {}) => {
     if (!isReadable) return [];
     const [low, high] = [Math.min(start, end), Math.max(start, end)];
@@ -275,8 +308,8 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
           ? undefined
           : lowDate.set({ year, month: 1, day: 1 });
       }
-      const date = floorToUnit(lowDate, plan, locale);
-      return instantOf(date) < low ? addUnit(date, plan, locale) : date;
+      const date = floorToUnit(lowDate, plan, week);
+      return instantOf(date) < low ? addUnit(date, plan, week) : date;
     };
     const countTicks = (plan: TickPlan) => {
       if (plan.unit === 'year') {
@@ -304,7 +337,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     );
     let date = firstTick(plan);
     const result: Array<ScaleTick<string>> = [];
-    for (; date && instantOf(date) <= high; date = addUnit(date, plan, locale)) {
+    for (; date && instantOf(date) <= high; date = addUnit(date, plan, week)) {
       result.push(toTick(date.toString(), plan.unit));
     }
     return result;
@@ -313,6 +346,7 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     domain: options.domain,
     range: linear.range,
     map,
+    mapInstant,
     invert: (position) => {
       const date = new Date(linear.invert(position));
       return isReadable && Number.isFinite(date.getTime()) ? date.toISOString() : '';

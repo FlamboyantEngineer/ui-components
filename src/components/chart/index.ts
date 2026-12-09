@@ -22,7 +22,12 @@ export type { ChartReference, ChartReferenceBand, ChartReferenceLine } from './c
 export { type LinkedChartCursorSample, sampleLinkedChannel } from './cursor-sampling.js';
 export type { DonutChartProps, DonutChartSegment } from './donut-chart.js';
 export { DonutChart } from './donut-chart.js';
-export { EventChart, type EventChartItem, type EventChartProps } from './event-chart.js';
+export {
+  EventChart,
+  type EventChartItem,
+  type EventChartProps,
+  type EventChartTooltipContext,
+} from './event-chart.js';
 export type {
   LineChartPoint,
   LineChartProps,

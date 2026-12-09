@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
+import type { CalendarWeekStart } from './calendar-days.js';
 import type { PlacedEvent } from './calendar-layout.js';
 import type { CalendarViewDay } from './calendar-view.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
@@ -14,6 +15,8 @@ export interface CalendarDayContext {
   /** Today, or `null` until the clock may be read. */
   today: string | null;
   format: CalendarFormat;
+  /** Where weeks start. */
+  week: CalendarWeekStart;
   renderDay: ((day: CalendarViewDay) => ReactNode) | undefined;
 }
 

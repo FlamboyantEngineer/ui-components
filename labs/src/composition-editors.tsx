@@ -166,7 +166,7 @@ export function AssetPlacementComposition() {
     <Stack space="md">
       <AssetPicker
         aria-label="Choose image"
-        search={searchAssets}
+        loadItems={searchAssets}
         onSelect={(item) => {
           setAsset(item);
           setAlt(item.alt ?? '');

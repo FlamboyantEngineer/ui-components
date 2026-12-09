@@ -45,10 +45,10 @@ Verification: `src/utils/linear-scale.test.ts`
 
 ### UIC-SCALES-2.1 - Mapping
 
-`createTimeScale({ domain, range })` shall take its domain and values as ISO 8601 texts and map them to positions linearly in elapsed time. A date (`2026-03-01`) stands for its first instant, a date-time with an offset or a zone for that instant, and a floating date-time for that wall time, all read in `timeZone` (an IANA name; the runtime's zone by default). `invert` returns the instant at a position as an ISO 8601 date-time in UTC (`2026-03-01T12:00:00.000Z`).
+`createTimeScale({ domain, range })` shall take its domain and values as ISO 8601 texts and map them to positions linearly in elapsed time. A date (`2026-03-01`) stands for its first instant, a date-time with an offset or a zone for that instant, and a floating date-time for that wall time, all read in `timeZone` (an IANA name; the runtime's zone by default). `invert` returns the instant at a position as an ISO 8601 date-time in UTC (`2026-03-01T12:00:00.000Z`), and `mapInstant` maps an instant in epoch milliseconds, for a caller that has read its values already. A date-time ending in `Z` or a `±hh:mm` offset is read with plain arithmetic, to the instant the zone conversion gives, without the conversion.
 
-Implementation: `src/utils/time-scale.ts`, `src/primitives/date-values.ts`
-Verification: `src/utils/time-scale.test.ts`
+Implementation: `src/utils/time-scale.ts`, `src/utils/read-time-instant.ts`, `src/primitives/date-values.ts`
+Verification: `src/utils/time-scale.test.ts`, `src/utils/read-time-instant.test.ts`
 
 ### UIC-SCALES-2.2 - Truthful edges
 
@@ -59,7 +59,7 @@ Verification: `src/utils/time-scale.test.ts`
 
 ### UIC-SCALES-2.3 - Calendar ticks
 
-`ticks({ unit })` shall return the starts of the calendar days, weeks, months, quarters (January, April, July, October) or years that fall inside the domain, as `YYYY-MM-DD` dates in increasing order, each positioned at midnight in the scale's time zone, so ticks stay on calendar boundaries across daylight saving changes. Weeks start on the first day of the week of `locale`. Tick generation shall stop at the supported calendar limit without repeating dates or emitting a clamped date between unit boundaries. `ticks({ unit: 'hour' })` and `ticks({ unit: 'minute' })` return the whole local hours or minutes inside the domain instead, as ISO 8601 date-times in UTC. Skipped clock boundaries produce no tick and a repeated boundary produces one tick per occurrence inside the domain.
+`ticks({ unit })` shall return the starts of the calendar days, weeks, months, quarters (January, April, July, October) or years that fall inside the domain, as `YYYY-MM-DD` dates in increasing order, each positioned at midnight in the scale's time zone, so ticks stay on calendar boundaries across daylight saving changes. Weeks start on `firstDayOfWeek` (`sun` to `sat`) when given, else on the first day of the week of `locale`. Tick generation shall stop at the supported calendar limit without repeating dates or emitting a clamped date between unit boundaries. `ticks({ unit: 'hour' })` and `ticks({ unit: 'minute' })` return the whole local hours or minutes inside the domain instead, as ISO 8601 date-times in UTC. Skipped clock boundaries produce no tick and a repeated boundary produces one tick per occurrence inside the domain.
 
 Implementation: `src/utils/time-scale.ts`
 Verification: `src/utils/time-scale.test.ts`, `e2e/chart-sparkline.spec.ts`
@@ -80,7 +80,7 @@ Verification: `src/utils/time-scale.test.ts`
 
 ### UIC-SCALES-2.6 - Calendar units
 
-`floorToTimeUnit(date, unit, locale)` shall return the first day of the day, week, month, quarter or year holding a `YYYY-MM-DD` date (weeks starting on the first day of the week of `locale`), and `addTimeUnits(date, unit, count)` the date moved by a whole number of those units, forward or back, a day past the end of the target month clamping to its last day (January 31 plus one month is February 28). Both return `YYYY-MM-DD` dates, and empty text for a text that is not a date or a count that is not a finite number. [Timeline](TIMELINE.md) steps and pads its range with them.
+`floorToTimeUnit(date, unit, { locale, firstDayOfWeek })` shall return the first day of the day, week, month, quarter or year holding a `YYYY-MM-DD` date (weeks starting on `firstDayOfWeek` when given, else on the first day of the week of `locale`), and `addTimeUnits(date, unit, count)` the date moved by a whole number of those units, forward or back, a day past the end of the target month clamping to its last day (January 31 plus one month is February 28). Both return `YYYY-MM-DD` dates, and empty text for a text that is not a date or a count that is not a finite number. [Timeline](TIMELINE.md) steps and pads its range with them.
 
 Implementation: `src/utils/time-scale.ts`
 Verification: `src/utils/time-scale.test.ts`

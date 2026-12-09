@@ -19,7 +19,7 @@ export function differentialRows(
   },
   s: ReturnType<typeof useStrings>,
 ) {
-  return placement.differentials.readings.map(({ cursor, from, to, delta }) => {
+  return placement.differentials.readings.map(({ differential: pair, from, to, delta }) => {
     const result = (format: (n: number) => string) => {
       const show = (v: number | null) => (v === null ? s.noData : format(v));
       const span = show(from) + ' → ' + show(to);
@@ -30,21 +30,21 @@ export function differentialRows(
         </span>
       );
     };
-    const sourceName = (end: typeof cursor.from) =>
+    const sourceName = (end: typeof pair.from) =>
       endpointLabel(end, placement.differentials.sources, s);
     const name = (
       <>
-        {cursor.label}
+        {pair.label}
         <small {...hooks.slot('sample-x')}>
-          {sourceName(cursor.from)} → {sourceName(cursor.to)}
+          {sourceName(pair.from)} → {sourceName(pair.to)}
         </small>
       </>
     );
-    return readingRow(differentialKey(cursor.id), [
+    return readingRow(differentialKey(pair.id), [
       name,
-      cursor.axis === 'x' ? result(formatX) : '—',
+      pair.axis === 'x' ? result(formatX) : '—',
       ...lanes.map((lane) =>
-        cursor.axis === 'y' && cursor.channelId === lane.channel.id
+        pair.axis === 'y' && pair.channelId === lane.channel.id
           ? result(lane.channel.formatY ?? String)
           : '—',
       ),
