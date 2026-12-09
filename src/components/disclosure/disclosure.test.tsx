@@ -400,6 +400,42 @@ describe('Accordion', () => {
     expect(screen.getByRole('button', { name: 'Dates' })).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('UIC-DISCLOSURE-3.2 opens only the first of several keys one at a time, and reports nothing for it', () => {
+    const onExpandedChange = vi.fn<(keys: Selection) => void>();
+    const keys = ['pears', 'plums'];
+    const { rerender } = render(
+      <FruitGroup expandedKeys={keys} onExpandedChange={onExpandedChange} />,
+    );
+    expect(screen.getByRole('button', { name: 'Pears' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Plums' })).toHaveAttribute('aria-expanded', 'false');
+    rerender(<FruitGroup expandedKeys={keys} onExpandedChange={onExpandedChange} />);
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-DISCLOSURE-3.2 opens only the first default key one at a time, without a report', () => {
+    const onExpandedChange = vi.fn<(keys: Selection) => void>();
+    render(
+      <FruitGroup defaultExpandedKeys={['plums', 'apples']} onExpandedChange={onExpandedChange} />,
+    );
+    expect(screen.getByRole('button', { name: 'Plums' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Apples' })).toHaveAttribute('aria-expanded', 'false');
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
+  it('UIC-DISCLOSURE-3.2 warns in development of a disclosure without id in an accordion', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <Accordion>
+        <Disclosure title="Notes">Body</Disclosure>
+        <Disclosure id="kept" title="Kept">
+          <Disclosure title="Inner">Nested in a panel, so not a group member</Disclosure>
+        </Disclosure>
+      </Accordion>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.lastCall?.[0]).toMatch(/needs an `id`/);
+  });
+
   it('UIC-DISCLOSURE-3.3 UIC-DISCLOSURE-1.7 disables every disclosure of a disabled group', () => {
     const ref = { current: null as HTMLDivElement | null };
     const { container } = render(

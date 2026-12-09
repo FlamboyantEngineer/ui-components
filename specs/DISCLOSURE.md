@@ -80,7 +80,7 @@ Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.s
 
 ### UIC-DISCLOSURE-3.2 - Expanded keys
 
-`expandedKeys` shall control which disclosures are open, `defaultExpandedKeys` start them, and `onExpandedChange` receive the requested set of keys (a `Set<Key>`) after each toggle. Keys are the disclosures' `id`s as given, of the type given: any `Key` names a disclosure, `0` and `''` included. A disclosure's own `isExpanded` and `defaultExpanded` give way to the group's keys.
+`expandedKeys` shall control which disclosures are open, `defaultExpandedKeys` start them, and `onExpandedChange` receive the requested set of keys (a `Set<Key>`) after each toggle. Keys are the disclosures' `id`s as given, of the type given: any `Key` names a disclosure, `0` and `''` included. A disclosure's own `isExpanded` and `defaultExpanded` give way to the group's keys. One at a time (the default), only the first key of `expandedKeys` or `defaultExpandedKeys` opens, and the group reports nothing for the others until the reader toggles a disclosure, so a host that holds two keys is not called again and again. Every disclosure of an `Accordion` needs an `id` (`AccordionItem` requires one): without one the group would report a generated key the host can neither store nor pass back, and a development build warns.
 
 Implementation: `src/components/disclosure/disclosure.tsx`
 Verification: `src/components/disclosure/disclosure.test.tsx`, `e2e/disclosure.spec.ts`

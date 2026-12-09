@@ -8,6 +8,7 @@ import type { BaseProps, Key, NativeProps, RefProps } from '../../core/props.js'
 import { useStrings } from '../../core/provider.js';
 import { DisclosureGroup, DisclosureGroupStateContext } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
+import { limitExpandedKeys } from '../disclosure/disclosure.js';
 import { FieldScopeContext, useFieldScope } from '../field/field.js';
 import { SearchField } from '../search-field/search-field.js';
 import { TextMatch } from '../text-match/text-match.js';
@@ -98,9 +99,13 @@ interface OwnExpansion {
   seen: ReadonlySet<Key>;
 }
 
-const startOwn = (isManaged: boolean, keys: Iterable<Key> | undefined): OwnExpansion => ({
+const startOwn = (
+  isManaged: boolean,
+  keys: Iterable<Key> | undefined,
+  isAccordion: boolean,
+): OwnExpansion => ({
   isManaged,
-  keys: new Set(keys),
+  keys: new Set(limitExpandedKeys(keys, !isAccordion)),
   seen: new Set(),
 });
 
@@ -131,8 +136,8 @@ function PanelBody({ expansion, children }: { expansion: PanelExpansion; childre
   const { expandedKeys, defaultExpandedKeys, onExpandedChange, allowsMultipleExpanded } = expansion;
   const isManaged = isManagingSections(expansion);
   const isAccordion = allowsMultipleExpanded === false;
-  const [own, setOwn] = useState(() => startOwn(isManaged, defaultExpandedKeys));
-  if (own.isManaged !== isManaged) setOwn(startOwn(isManaged, defaultExpandedKeys));
+  const [own, setOwn] = useState(() => startOwn(isManaged, defaultExpandedKeys, isAccordion));
+  if (own.isManaged !== isManaged) setOwn(startOwn(isManaged, defaultExpandedKeys, isAccordion));
   const derivesStart = isManaged && expandedKeys === undefined && defaultExpandedKeys === undefined;
   const registerStart = useCallback(
     (key: Key, isExpanded: boolean) =>
@@ -144,17 +149,28 @@ function PanelBody({ expansion, children }: { expansion: PanelExpansion; childre
       }),
     [isAccordion],
   );
+  const start = useMemo(
+    () =>
+      derivesStart
+        ? { register: registerStart, seen: own.seen, canOpen: !isAccordion || own.keys.size === 0 }
+        : null,
+    [derivesStart, registerStart, own.seen, own.keys, isAccordion],
+  );
+  const shownKeys = useMemo(
+    () => (expandedKeys === undefined ? undefined : limitExpandedKeys(expandedKeys, !isAccordion)),
+    [expandedKeys, isAccordion],
+  );
   return (
     <DisclosureGroup
       className={panelHooks.slotClass('body')}
-      expandedKeys={expandedKeys ?? own.keys}
+      expandedKeys={shownKeys ?? own.keys}
       onExpandedChange={(keys) => {
         if (expandedKeys === undefined) setOwn({ ...own, keys });
         onExpandedChange?.(keys);
       }}
       allowsMultipleExpanded={!isAccordion}
     >
-      <SectionStartContext value={derivesStart ? registerStart : null}>
+      <SectionStartContext value={start}>
         <ManagedSections isManaged={isManaged}>{children}</ManagedSections>
       </SectionStartContext>
     </DisclosureGroup>
