@@ -99,7 +99,7 @@ Verification: `src/components/field/field.test.tsx`, `src/components/select-fiel
 
 ### UIC-FIELD-2.1 - Value
 
-`useFieldState` shall take a controlled `value` with `onChange`, or hold the value itself. An uncontrolled field starts at its `committedValue` when given and otherwise at its `defaultValue`. `setValue` changes the value and calls `onChange`. Actions and checks read the options of the last committed render: while a transition to new options suspends, the field still shown keeps its own value, callbacks, validators and lock.
+`useFieldState` shall take a controlled `value` with `onChange`, or hold the value itself. An uncontrolled field starts at its `committedValue` when given and otherwise at its `defaultValue`. `setValue` changes the value and calls `onChange`; given a value equal to the one the field holds (by the field's `isEqual`), it does nothing, so a picker whose current choice is picked again (a date field's day, a period field's month, a relative date field's preset) reports no change. Actions and checks read the options of the last committed render: while a transition to new options suspends, the field still shown keeps its own value, callbacks, validators and lock.
 
 Implementation: `src/components/field/field-state.ts`
 Verification: `src/components/field/field-state.test.tsx`

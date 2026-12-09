@@ -264,8 +264,8 @@ interface LatestSnapshot<T> {
 }
 
 /**
- * Sets the value being edited, unless the field is locked or a native reset holds its changes. The
- * hold is the same object for the field's whole life.
+ * Sets the value being edited, unless the field is locked, a native reset holds its changes, or
+ * the value is the one it holds. The hold is the same object for the field's whole life.
  */
 function useSetValue<T>(
   latestRef: { current: LatestSnapshot<T> },
@@ -275,7 +275,8 @@ function useSetValue<T>(
   const setValue = useCallback(
     (next: T) => {
       const current = latestRef.current;
-      if (current.isLocked || hold.isHeld) return;
+      // A value equal to the held one (a picker's current choice picked again) changes nothing.
+      if (current.isLocked || hold.isHeld || current.isEqual(next, current.value)) return;
       current.value = next;
       current.isUnsettled = current.options.value !== undefined;
       markChanged();

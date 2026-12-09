@@ -47,6 +47,25 @@ describe('RelativeDateField presets', () => {
     expect(onCommit).toHaveBeenLastCalledWith('2026-06-06');
   });
 
+  it('UIC-RELATIVE-DATE-FIELD-2.2 reports nothing when the preset gives the value the field holds', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderInLocale(
+      <RelativeDateField
+        label="Due"
+        presets={[
+          { amount: 0, unit: 'day' },
+          { amount: 1, unit: 'day' },
+        ]}
+        defaultValue="2026-05-23"
+        onChange={onChange}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Due/ }));
+    await user.click(screen.getByRole('option', { name: 'Today' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('UIC-RELATIVE-DATE-FIELD-2.3 commits relative ranges and reads them relative to now', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
