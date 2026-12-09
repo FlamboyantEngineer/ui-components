@@ -44,7 +44,22 @@ type PerSide<T> = Record<TransferListSide, T>;
 
 const noKeys: ReadonlySet<Key> = new Set();
 
-function buildSide(
+/** The items of `all` that `filterText` matches. */
+function filterItems(
+  all: readonly TransferListItem[],
+  filterText: string,
+): readonly TransferListItem[] {
+  const terms = splitMatchTerms(filterText, { ignoreAccents: true });
+  if (terms.length === 0) return all;
+  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
+  return all.filter((item) => matches(normalizeMatchText(item.label, { ignoreAccents: true })));
+}
+
+/**
+ * One side's rows, filter and selection, each part kept while what it reads is unchanged, so a
+ * key typed in one side's filter or a selection made there leaves the other side's list alone.
+ */
+function useSide(
   all: readonly TransferListItem[],
   {
     filterText,
@@ -52,16 +67,31 @@ function buildSide(
     blocked,
   }: { filterText: string; selection: ReadonlySet<Key>; blocked: ReadonlySet<Key> },
 ): TransferSide {
-  const terms = splitMatchTerms(filterText, { ignoreAccents: true });
-  const matches = createFoldedTermsTest(terms, { ignoreAccents: true });
-  const shown =
-    terms.length === 0
-      ? all
-      : all.filter((item) => matches(normalizeMatchText(item.label, { ignoreAccents: true })));
-  const movable = new Set(shown.map((item) => item.id).filter((key) => !blocked.has(key)));
-  const filtered = new Set([...selection].filter((key) => movable.has(key)));
-  const selected = filtered.size === selection.size ? selection : filtered;
-  return { all, shown, selected, movable, filterText };
+  const shown = useMemo(() => filterItems(all, filterText), [all, filterText]);
+  const movable = useMemo(
+    () => new Set(shown.map((item) => item.id).filter((key) => !blocked.has(key))),
+    [shown, blocked],
+  );
+  const selected = useMemo(() => {
+    const filtered = new Set([...selection].filter((key) => movable.has(key)));
+    return filtered.size === selection.size ? selection : filtered;
+  }, [selection, movable]);
+  return useMemo(
+    () => ({ all, shown, selected, movable, filterText }),
+    [all, shown, selected, movable, filterText],
+  );
+}
+
+/** The items on each side, in the items' order and the chosen keys' order. */
+function useSideItems(items: readonly TransferListItem[], chosen: readonly Key[]) {
+  return useMemo(() => {
+    const held = new Set(chosen);
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return {
+      availableItems: items.filter((item) => !held.has(item.id)),
+      chosenItems: chosen.flatMap((key) => byId.get(key) ?? []),
+    };
+  }, [items, chosen]);
 }
 
 /**
@@ -86,17 +116,18 @@ export function useTransferList(options: TransferListOptions) {
     () => (isDisabled ? new Set(items.map((item) => item.id)) : disabled),
     [isDisabled, items, disabled],
   );
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const held = new Set(chosen);
+  const { availableItems, chosenItems } = useSideItems(items, chosen);
   const sides: PerSide<TransferSide> = {
-    available: buildSide(
-      items.filter((item) => !held.has(item.id)),
-      { filterText: filters.available, selection: selections.available, blocked },
-    ),
-    chosen: buildSide(
-      chosen.flatMap((key) => byId.get(key) ?? []),
-      { filterText: filters.chosen, selection: selections.chosen, blocked },
-    ),
+    available: useSide(availableItems, {
+      filterText: filters.available,
+      selection: selections.available,
+      blocked,
+    }),
+    chosen: useSide(chosenItems, {
+      filterText: filters.chosen,
+      selection: selections.chosen,
+      blocked,
+    }),
   };
   const transfer = (from: TransferListSide, keys: ReadonlySet<Key>) => {
     const moved = new Set([...keys].filter((key) => !blocked.has(key)));
