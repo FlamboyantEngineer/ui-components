@@ -41,7 +41,7 @@ function previewQueue(key: string, content: ToastContent): ToastQueue {
 function previewContent(tone: ToastTone, content: (typeof contents)[number]): ToastContent {
   const toast: ToastContent = { tone, title: titles[tone] };
   if (content !== 'title') toast.description = 'Changes to the city list were kept.';
-  if (content === 'action') toast.action = { label: 'Undo', onAction: () => {} };
+  if (content === 'action') toast.action = { label: 'Undo', onPress: () => {} };
   if (content === 'custom icon') toast.icon = HelpGlyph;
   return toast;
 }
@@ -121,7 +121,7 @@ function PushFromOverlay({ from }: { from: 'drawer' | 'dialog' }) {
           {
             title: `Pushed from the ${from}`,
             description: 'The toast stays above it.',
-            action: { label: 'Undo', onAction: () => {} },
+            action: { label: 'Undo', onPress: () => {} },
           },
           { timeout: 0 },
         )
@@ -244,7 +244,7 @@ function LeavingPageDemo() {
             leavingQueue.add(
               {
                 title: 'Row deleted',
-                action: { label: 'Open trash', onAction: () => setPage('trash') },
+                action: { label: 'Open trash', onPress: () => setPage('trash') },
               },
               { onClose: () => setClosedCount((count) => count + 1) },
             );
@@ -267,7 +267,7 @@ for (const [index, tone] of tones.entries()) {
     tone,
     title: titles[tone],
     description: index === 1 ? 'Changes to the city list were kept.' : undefined,
-    action: index === 3 ? { label: 'Retry', onAction: () => {} } : undefined,
+    action: index === 3 ? { label: 'Retry', onPress: () => {} } : undefined,
   });
 }
 
@@ -305,7 +305,7 @@ function LiveDemo() {
           data-lab-push="action"
           onPress={() =>
             liveQueue.add(
-              { title: 'Row deleted', action: { label: 'Undo', onAction: () => {} } },
+              { title: 'Row deleted', action: { label: 'Undo', onPress: () => {} } },
               { timeout: 0 },
             )
           }

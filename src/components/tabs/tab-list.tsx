@@ -302,7 +302,7 @@ export function TabsList({
   const { isMenu, isStrip, hasButtons, hasFades, hasEdges } = shape;
   const [listRef, setListRef] = useForwardedRef(ref);
   useIndicatorRelease(listRef, indicatorSelector);
-  const parts = useTabListParts(state, renderAfterTab);
+  const { model: parts, contents } = useTabListParts(state, renderAfterTab);
   const { menuMode, menu, scroll, elementRef, overflowing } = useTabListLayout(listRef, {
     state,
     parts,
@@ -327,6 +327,7 @@ export function TabsList({
   const list = (
     <TabListParts
       model={parts}
+      contents={contents}
       visible={menu.visibleParts}
       tabKeys={menu.visibleKeys}
       listRef={listRef}

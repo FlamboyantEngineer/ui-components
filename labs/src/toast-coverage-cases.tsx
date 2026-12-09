@@ -3,24 +3,20 @@
 
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
+import type { OverlayEdge } from '../../src/components/dialog/dialog.js';
 import { NumberField } from '../../src/components/number-field/number-field.js';
 import { Switch } from '../../src/components/switch/switch.js';
-import {
-  createToastQueue,
-  ToastList,
-  ToastRegion,
-  type ToastSwipeDirection,
-} from '../../src/components/toast/toast.js';
+import { createToastQueue, ToastList, ToastRegion } from '../../src/components/toast/toast.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection } from './chrome/index.js';
 import { LabOutput } from './lab-output.js';
 
 const swipeQueue = createToastQueue({ defaultTimeout: 0 });
-const directions: readonly ToastSwipeDirection[] = ['start', 'end', 'left', 'right', 'up', 'down'];
+const directions: readonly OverlayEdge[] = ['start', 'end', 'left', 'right', 'top', 'bottom'];
 
 /** Adds toasts to a list in place or a region, swiped away in the chosen direction. */
 function SwipeSettings() {
-  const [direction, setDirection] = useState<ToastSwipeDirection>('end');
+  const [direction, setDirection] = useState<OverlayEdge>('end');
   const [threshold, setThreshold] = useState(120);
   const [isRtl, setRtl] = useState(false);
   const [inRegion, setInRegion] = useState(false);
@@ -167,7 +163,7 @@ function ToastBatch() {
           queue.add(
             {
               title: 'File archived',
-              action: { label: 'Undo archive', onAction: () => setActions((count) => count + 1) },
+              action: { label: 'Undo archive', onPress: () => setActions((count) => count + 1) },
             },
             { onClose: () => setCloses((count) => count + 1) },
           );
@@ -190,7 +186,7 @@ export function ToastCoverageSections() {
     <>
       <LabSection
         title="Swipe direction and threshold"
-        description="swipeDirection and swipeThreshold on a ToastList in place, or on a ToastRegion with In a region. start and end follow the reading direction (Right to left switches the locale), left, right, up and down are physical; each toast shows its resolved direction in data-swipe-direction. A drag shorter than the threshold springs back; a longer one closes the toast and calls its onClose, listed below."
+        description="swipeDirection and swipeThreshold on a ToastList in place, or on a ToastRegion with In a region. start and end follow the reading direction (Right to left switches the locale), left, right, top and bottom are physical; each toast shows its resolved direction in data-swipe-direction. A drag shorter than the threshold springs back; a longer one closes the toast and calls its onClose, listed below."
       >
         <SwipeSettings />
       </LabSection>

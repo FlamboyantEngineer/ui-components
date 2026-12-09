@@ -175,8 +175,12 @@ test.describe('Dropdown Menu lab', () => {
     await expect(popovers(page).getByRole('searchbox', { name: 'Search' })).toBeFocused();
     await page.keyboard.type('os');
     await expect(popovers(page).getByRole('menuitem')).toHaveText(['Oslo']);
+    await expect(popovers(page).locator('mark')).toHaveText(['Os']);
     await page.keyboard.press('Enter');
     await expect(area.locator('[data-lab-output="moved"]')).toHaveText('oslo');
+    await area.getByRole('button', { name: 'Move to' }).click();
+    await page.keyboard.type('zz');
+    await expect(popovers(page).getByText('No city matches')).toBeVisible();
   });
 
   test('UIC-DROPDOWN-MENU-1.9 UIC-DROPDOWN-MENU-1.10 names a value trigger and explains its lock', async ({

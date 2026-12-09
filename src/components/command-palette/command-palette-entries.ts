@@ -43,18 +43,63 @@ function isCommandItem(entry: CommandPaletteEntry): entry is CommandPaletteItem 
   return entry.type === undefined || entry.type === 'item';
 }
 
+/** One text a command is found by: its label or a keyword, split into words once. */
+interface SearchText {
+  text: string;
+  words: readonly string[];
+  /** The text in lower case when it is printable ASCII, for a quick refusal; else `null`. */
+  ascii: string | null;
+}
+
+const printableAscii = /^[\x20-\x7e]*$/u;
+
+/** `text` in lower case when it is printable ASCII, else `null`. */
+function toAsciiLower(text: string): string | null {
+  return printableAscii.test(text) ? text.toLowerCase() : null;
+}
+
+/** The search texts of each command, made once per command object. */
+const searchTexts = new WeakMap<CommandPaletteItem, readonly SearchText[]>();
+
+function readSearchTexts(item: CommandPaletteItem): readonly SearchText[] {
+  let texts = searchTexts.get(item);
+  if (!texts) {
+    texts = [item.label, ...(item.keywords ?? [])].map((text) => ({
+      text,
+      words: text.split(wordSeparator),
+      ascii: toAsciiLower(text),
+    }));
+    searchTexts.set(item, texts);
+  }
+  return texts;
+}
+
+/** A typed text as the scoring reads it. */
+interface SearchQuery {
+  text: string;
+  ascii: string | null;
+}
+
+function toSearchQuery(text: string): SearchQuery {
+  return { text, ascii: toAsciiLower(text) };
+}
+
 /**
  * How well a command matches one text, lower first, or `null` when it does not: its whole label,
  * the start of its label, the start of a word of it, anywhere in it, then the same for each keyword
- * after every label match.
+ * after every label match. Printable ASCII that does not hold the query in lower case is refused
+ * before the locale's tests: two such texts that differ in lower case never compare equal, while
+ * the tests still decide the rest (Turkish `I` is not `i`).
  */
-function scoreText(item: CommandPaletteItem, query: string, match: CommandMatcher) {
-  const texts = [item.label, ...(item.keywords ?? [])];
-  for (const [position, text] of texts.entries()) {
+function scoreText(item: CommandPaletteItem, query: SearchQuery, match: CommandMatcher) {
+  for (const [position, { text, words, ascii }] of readSearchTexts(item).entries()) {
+    if (ascii !== null && query.ascii !== null && !ascii.includes(query.ascii)) continue;
     const base = position === 0 ? 0 : 4;
-    if (match.startsWith(text, query)) return match.startsWith(query, text) ? base : base + 1;
-    if (text.split(wordSeparator).some((word) => match.startsWith(word, query))) return base + 2;
-    if (match.contains(text, query)) return base + 3;
+    if (match.startsWith(text, query.text)) {
+      return match.startsWith(query.text, text) ? base : base + 1;
+    }
+    if (words.some((word) => match.startsWith(word, query.text))) return base + 2;
+    if (match.contains(text, query.text)) return base + 3;
   }
   return null;
 }
@@ -68,13 +113,12 @@ const wordsBase = 8;
  * order, after every phrase match, by its best word. Keywords never mark the label (only the label's
  * own text is highlighted).
  */
-function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMatcher) {
-  const phrase = scoreText(item, query, match);
+function scoreCommand(item: CommandPaletteItem, query: TypedQuery, match: CommandMatcher) {
+  const phrase = scoreText(item, query.phrase, match);
   if (phrase !== null) return phrase;
-  const words = query.split(/\s+/u);
-  if (words.length < 2) return null;
+  if (query.words.length < 2) return null;
   let best = Infinity;
-  for (const word of words) {
+  for (const word of query.words) {
     const score = scoreText(item, word, match);
     if (score === null) return null;
     best = Math.min(best, score);
@@ -85,12 +129,18 @@ function scoreCommand(item: CommandPaletteItem, query: string, match: CommandMat
 /** A command's score under the caller's filter, which only keeps or drops, or the ranking. */
 function scoreEntry(
   item: CommandPaletteItem,
-  query: string,
+  query: TypedQuery,
   options: { match: CommandMatcher; filter?: CommandPaletteFilter | undefined },
 ): number | null {
   const { filter } = options;
   if (!filter) return scoreCommand(item, query, options.match);
-  return [item.label, ...(item.keywords ?? [])].some((text) => filter(text, query)) ? 0 : null;
+  return readSearchTexts(item).some(({ text }) => filter(text, query.phrase.text)) ? 0 : null;
+}
+
+/** The typed text as one phrase and as its words. */
+interface TypedQuery {
+  phrase: SearchQuery;
+  words: readonly SearchQuery[];
 }
 
 /**
@@ -104,8 +154,17 @@ export function rankCommands(
   entries: readonly CommandPaletteEntry[],
   options: { query: string; match: CommandMatcher; filter?: CommandPaletteFilter | undefined },
 ): readonly CommandPaletteEntry[] {
-  const query = options.query.trim();
-  if (query === '') return entries;
+  const text = options.query.trim();
+  if (text === '') return entries;
+  const query = { phrase: toSearchQuery(text), words: text.split(/\s+/u).map(toSearchQuery) };
+  return rankEntries(entries, query, options);
+}
+
+function rankEntries(
+  entries: readonly CommandPaletteEntry[],
+  query: TypedQuery,
+  options: { match: CommandMatcher; filter?: CommandPaletteFilter | undefined },
+): readonly CommandPaletteEntry[] {
   const kept: CommandPaletteEntry[] = [];
   // Commands sort among the commands around them; sections stay where they were.
   let run: Array<{ entry: CommandPaletteItem; score: number }> = [];
@@ -117,7 +176,7 @@ export function rankCommands(
   for (const entry of entries) {
     if (isCommandSection(entry)) {
       flush();
-      const items = rankCommands(entry.items, options);
+      const items = rankEntries(entry.items, query, options);
       if (items.length > 0) kept.push({ ...entry, items });
     } else if (isCommandItem(entry)) {
       const score = scoreEntry(entry, query, options);
