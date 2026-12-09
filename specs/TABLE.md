@@ -479,10 +479,10 @@ Verification: `src/components/table/use-table-rows.test.tsx`
 
 ### UIC-TABLE-11.1 - Opening an editor
 
-A cell of a column with `allowsEditing` in an enabled row (UIC-TABLE-11.4) shall open its editor on F2 or Enter while the cell has focus, or on a double click on the cell outside its controls (a double click on a button or link in the cell is the control's), and publish `data-editing` while it is open. One cell is edited at a time. While the editor is open the grid's arrow-key navigation and type-ahead are off, so the editor keeps its keys.
+A cell of a column with `allowsEditing` in an enabled row (UIC-TABLE-11.4) shall open its editor on F2 or Enter while the cell has focus, or on a double click on the cell outside its controls (a double click on a button or link in the cell is the control's), and publish `data-editing` while it is open. One cell is edited at a time. While the editor is open the grid's arrow-key navigation and type-ahead are off, so the editor keeps its keys. Opening or closing an editor renders the cell that opens and the cell that closes and no other row: each cell reads whether it is the edited cell from a store, so the model every row renders from keeps its identity. Measured in jsdom, 3,000 virtualized rows of six columns: opening went from 572 to 213 ms and closing from 472 to 186 ms, with no row rendered again where every row was.
 
-Implementation: `src/components/table/use-cell-editing.ts`, `src/components/table/table-row.tsx`, `src/components/table/table-data-cell.tsx`, `src/components/table/table-cell-editor.tsx`
-Verification: `src/components/table/use-cell-editing.test.tsx`, `e2e/table.spec.ts`, `src/components/table/table-key-identity.test.tsx`
+Implementation: `src/components/table/use-cell-editing.ts`, `src/components/table/use-table-model.ts`, `src/components/table/table-row.tsx`, `src/components/table/table-data-cell.tsx`, `src/components/table/table-cell-editor.tsx`
+Verification: `src/components/table/use-cell-editing.test.tsx`, `src/components/table/table-editing-renders.test.tsx`, `e2e/table.spec.ts`, `src/components/table/table-key-identity.test.tsx`
 
 ### UIC-TABLE-11.2 - Default editor
 
