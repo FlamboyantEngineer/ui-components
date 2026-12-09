@@ -44,6 +44,32 @@ function LineRow({ line }: { line: MergeLine }) {
   );
 }
 
+/**
+ * One chunk's rows on one side, padded with filler rows to the chunk's row count. Memoized, so
+ * moving between conflicts draws only the chunks it leaves and reaches.
+ */
+const ChunkRows = memo(function ChunkRows(props: {
+  block: MergeBlock;
+  side: MergeSide;
+  isCurrent: boolean;
+}) {
+  const { block, side, isCurrent } = props;
+  return (
+    <tbody {...hooks.slot('chunk', { kind: block.chunk.kind, current: isCurrent })}>
+      {Array.from({ length: block.rows }, (_, row) => {
+        const line = block.lines[side][row];
+        return line ? (
+          <LineRow key={row} line={line} />
+        ) : (
+          <tr key={row} aria-hidden="true" {...hooks.slot('filler')}>
+            <td colSpan={3} />
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+});
+
 /** A titled pane with a scrolling area, shared by the input sides and the result. */
 export function MergePane({ side, label, paneRef, children }: MergeFrameProps) {
   const titleId = useId();
@@ -82,24 +108,12 @@ export const MergeSidePane = memo(function MergeSidePane({
     <MergePane side={side} label={label} paneRef={paneRef}>
       <table {...hooks.slot('table')}>
         {blocks.map((block) => (
-          <tbody
+          <ChunkRows
             key={block.index}
-            {...hooks.slot('chunk', {
-              kind: block.chunk.kind,
-              current: block.conflict !== null && block.conflict === current,
-            })}
-          >
-            {Array.from({ length: block.rows }, (_, row) => {
-              const line = block.lines[side][row];
-              return line ? (
-                <LineRow key={row} line={line} />
-              ) : (
-                <tr key={row} aria-hidden="true" {...hooks.slot('filler')}>
-                  <td colSpan={3} />
-                </tr>
-              );
-            })}
-          </tbody>
+            block={block}
+            side={side}
+            isCurrent={block.conflict !== null && block.conflict === current}
+          />
         ))}
       </table>
     </MergePane>

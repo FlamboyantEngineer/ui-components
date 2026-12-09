@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { MergeView, type MergeViewResult } from '../../src/components/merge-view/merge-view.js';
+import {
+  type MergeConflictResolution,
+  MergeView,
+  type MergeViewResult,
+} from '../../src/components/merge-view/merge-view.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 import { ShadowRootApp } from './shadow-root-host.js';
@@ -105,7 +109,10 @@ function RecipeMerge() {
         data-lab-field="recipe"
       />
       <Output name="unresolved" value={result ? String(result.unresolved) : 'none yet'} />
-      <Output name="resolutions" value={result ? result.resolutions.join(', ') : 'none yet'} />
+      <Output
+        name="resolutions"
+        value={result ? result.resolutions.map((entry) => entry.resolution).join(', ') : 'none yet'}
+      />
       <pre data-lab-output="text">{result?.text ?? ''}</pre>
     </>
   );
@@ -146,6 +153,32 @@ function QueuedMerge() {
         data-lab-field="queued"
       />
       <pre data-lab-output="queued-text">{result?.text ?? ''}</pre>
+    </>
+  );
+}
+
+/** The page keeps the resolutions, so hiding and showing the view again keeps the unfinished merge. */
+function SavedMerge() {
+  const [resolutions, setResolutions] = useState<MergeConflictResolution[]>([]);
+  const [isShown, setShown] = useState(true);
+  return (
+    <>
+      <Button onPress={() => setShown(!isShown)}>{isShown ? 'Hide merge' : 'Show merge'}</Button>
+      {isShown ? (
+        <MergeView
+          aria-label="Saved merge"
+          base={'Oven at 180\nBake 20 minutes\nCool on a rack'}
+          ours={'Oven at 200\nBake 20 minutes\nCool on a rack'}
+          theirs={'Oven at 170\nBake 20 minutes\nCool in the tin'}
+          resolutions={resolutions}
+          onResolutionsChange={setResolutions}
+          data-lab-field="saved"
+        />
+      ) : null}
+      <Output
+        name="saved-resolutions"
+        value={resolutions.map((entry) => entry.resolution).join(', ') || 'none yet'}
+      />
     </>
   );
 }
@@ -201,6 +234,12 @@ mountLab(
       description="Next merge shows another set of texts in the same view: every conflict starts over unresolved, and undo in its editor never brings back the previous merge's text."
     >
       <QueuedMerge />
+    </LabSection>
+    <LabSection
+      title="Saved resolutions"
+      description="The page holds the resolutions: take a side, hide the merge and show it again, and the conflict keeps its resolution."
+    >
+      <SavedMerge />
     </LabSection>
     <LabSection
       title="Blank lines"
