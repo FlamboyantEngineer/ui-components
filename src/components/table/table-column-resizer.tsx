@@ -87,6 +87,34 @@ function useResize(props: TableColumnResizerProps, ref: RefObject<HTMLDivElement
 
 type Resize = ReturnType<typeof useResize>;
 
+interface ResizeSession {
+  session: WeakKey | null;
+  table: { setKeyboardNavigationDisabled: (disabled: boolean) => void } | null;
+  cancel: () => void;
+}
+
+/**
+ * Cancels a keyboard resize when the widths change owner, and when the resizer goes: removing a
+ * focused element need not blur it, so navigation is given back here.
+ */
+function useEndWithOwner(latest: RefObject<ResizeSession>, owner: WeakKey) {
+  useLayoutEffect(() => {
+    const { session: begun, table: grid, cancel } = latest.current;
+    if (begun === null || begun === owner) return;
+    grid?.setKeyboardNavigationDisabled(false);
+    cancel();
+  }, [latest, owner]);
+  useEffect(
+    () => () => {
+      const { session: begun, table: grid, cancel } = latest.current;
+      if (begun === null) return;
+      grid?.setKeyboardNavigationDisabled(false);
+      cancel();
+    },
+    [latest],
+  );
+}
+
 /**
  * The resizer's keys: Enter starts a keyboard resize, the arrows step the width while it lasts, and
  * Enter, Escape, Space, Tab or leaving the resizer end it. While it lasts, the grid's arrow keys
@@ -111,26 +139,14 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
       resize.cancel();
     },
   });
-  // A new owner cancels the resize, and so does the resizer going: removing a focused element
-  // need not blur it, so navigation is given back here.
-  useLayoutEffect(() => {
-    const { session: begun, table: grid, cancel } = latest.current;
-    if (begun === null || begun === owner) return;
-    grid?.setKeyboardNavigationDisabled(false);
-    cancel();
-  }, [latest, owner]);
-  useEffect(
-    () => () => {
-      const { session: begun, table: grid, cancel } = latest.current;
-      if (begun === null) return;
-      grid?.setKeyboardNavigationDisabled(false);
-      cancel();
-    },
-    [latest],
-  );
-  const end = () => {
+  useEndWithOwner(latest, owner);
+  // Whether an arrow key changed the width since the keyboard resize began.
+  const hasStepped = useRef(false);
+  /** Keeps and reports the width an arrow key set; ending without one, or with Escape, cancels. */
+  const end = (keep: boolean) => {
     setMode(false);
-    resize.finish(resize.readWidth());
+    if (keep && hasStepped.current) resize.finish(resize.readWidth());
+    else resize.cancel();
   };
   // A key held on the slider changes its value natively; only the key handling below resizes then.
   const isKeyHeld = useRef(false);
@@ -147,6 +163,7 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     if (!isResizing) {
       if (event.key !== 'Enter') return;
       event.preventDefault();
+      hasStepped.current = false;
       resize.resize(resize.readWidth());
       setMode(true);
       return;
@@ -157,8 +174,12 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     if (step === undefined && !['Enter', 'Escape', ' ', 'Tab'].includes(event.key)) return;
     if (event.key !== 'Tab') event.preventDefault();
     event.stopPropagation();
-    if (step === undefined) end();
-    else resize.resize(resize.fit(resize.readWidth() + step * keyStep));
+    if (step === undefined) {
+      end(event.key !== 'Escape');
+      return;
+    }
+    hasStepped.current = true;
+    resize.resize(resize.fit(resize.readWidth() + step * keyStep));
   };
   const release = () => {
     isKeyHeld.current = false;
@@ -170,7 +191,7 @@ function useResizeKeys(resize: Resize, owner: WeakKey) {
     onKeyUp: release,
     onBlur: () => {
       release();
-      if (isResizing) end();
+      if (isResizing) end(true);
     },
   };
 }

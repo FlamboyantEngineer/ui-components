@@ -369,6 +369,13 @@ describe('Board', () => {
     expect(done.querySelector('.ui-board__empty')).toHaveTextContent('No cards');
   });
 
+  it('UIC-BOARD-1.5 says what an empty cell holds through emptyState, for every cell or per cell', () => {
+    const { rerender } = render(<TaskBoard emptyState="Nothing here yet" />);
+    expect(grid('Done').querySelector('.ui-board__empty')).toHaveTextContent('Nothing here yet');
+    rerender(<TaskBoard emptyState={(cell) => `Nothing in ${String(cell.column)}`} />);
+    expect(grid('Done').querySelector('.ui-board__empty')).toHaveTextContent('Nothing in done');
+  });
+
   it('UIC-BOARD-1.6 adds cards to the cell whose button is pressed', async () => {
     const onAddCard = vi.fn();
     const { container, rerender } = render(<TaskBoard lanes={lanes} onAddCard={onAddCard} />);

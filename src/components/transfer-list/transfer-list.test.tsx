@@ -3,7 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -337,10 +339,7 @@ describe('TransferList', () => {
         allowsReordering
       />,
     );
-    expect(container.querySelector('.ui-transfer-list')).toHaveAttribute(
-      'data-reorderable',
-      'true',
-    );
+    expect(container.querySelector('.ui-transfer-list')).toHaveAttribute('data-reordering', 'true');
     const up = screen.getByRole('button', { name: 'Move up' });
     const down = screen.getByRole('button', { name: 'Move down' });
     expect(up).toBeDisabled();
@@ -454,5 +453,26 @@ describe('TransferList', () => {
     rerender(view(false));
     expect(container.firstElementChild).not.toHaveAttribute('data-virtualized');
     expect(within(side('Available')).getAllByRole('row')).toHaveLength(148);
+  });
+
+  it('UIC-TRANSFER-LIST-1.5 measures the rows of a side that virtualizes by itself, as a list view does', () => {
+    stubElementSize(300, 200);
+    const many = Array.from({ length: 101 }, (_, index) => ({ id: index, label: `Item ${index}` }));
+    render(<TransferList aria-label="Many" items={many} defaultValue={[]} />);
+    const list = htmlElement(side('Available').closest('.ui-list-view'));
+    expect(list).toHaveAttribute('data-virtualized', 'true');
+    expect(list).toHaveAttribute('data-measured-rows', 'true');
+  });
+
+  it('UIC-TRANSFER-LIST-1.5 leaves the other side alone while one side filters', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 50 }, (_, index) => ({ id: index, label: `Item ${index}` }));
+    render(<TransferList aria-label="Many" items={many} defaultValue={[]} />);
+    const filter = screen.getByRole('searchbox', { name: 'Filter chosen' });
+    await user.click(filter);
+    const typed = await countCommits(() => user.keyboard('x'));
+    expect(typed.drawn['TransferPane']).toBe(1);
+    expect(typed.drawn['ListViewItem']).toBeUndefined();
+    expect(filter).toHaveValue('x');
   });
 });

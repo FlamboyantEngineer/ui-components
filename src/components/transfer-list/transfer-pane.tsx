@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
+import { memo, type ReactNode, useId, useMemo } from 'react';
 import type { Key, Selection } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import type { IconSource } from '../icon/icon.js';
@@ -39,7 +39,7 @@ interface TransferPaneProps {
   onFilterTextChange: (text: string) => void;
   disabledKeys: ReadonlySet<Key>;
   isDisabled: boolean;
-  virtualized: boolean;
+  virtualized: boolean | undefined;
   rowHeight?: number | undefined;
   /** Reorders the side's rows by drag and drop, when set. */
   onReorder?: ((drop: TransferDrop) => void) | undefined;
@@ -47,11 +47,25 @@ interface TransferPaneProps {
   tools?: ReactNode;
 }
 
+/** One row of a side, the same function on every render so the list keeps its rows. */
+function renderItem(item: TransferListItem) {
+  return (
+    <ListViewItem
+      id={item.id}
+      title={item.label}
+      meta={item.description}
+      icon={item.icon}
+      textValue={item.label}
+    />
+  );
+}
+
 /**
  * One side of a transfer list: its title and counts, its filter and its rows on a `ListView`, where
  * a press selects, Shift and Ctrl or Cmd extend the selection, and a double click or Enter moves.
+ * Memoized: a change to the other side renders nothing here.
  */
-export function TransferPane({
+export const TransferPane = memo(function TransferPane({
   side,
   label,
   total,
@@ -73,6 +87,12 @@ export function TransferPane({
   const countId = useId();
   const count =
     selected.size > 0 ? strings.itemsAndSelected(total, selected.size) : strings.itemCount(total);
+  const isFiltered = filterText.trim() !== '';
+  const emptyState = useMemo(
+    () => <span {...hooks.slot('empty')}>{isFiltered ? strings.noResults : strings.noItems}</span>,
+    [isFiltered, strings],
+  );
+  const reorder = useMemo(() => (onReorder ? { onMove: onReorder } : undefined), [onReorder]);
   return (
     <div {...hooks.slot('pane', { side })}>
       <div {...hooks.slot('header')}>
@@ -106,23 +126,11 @@ export function TransferPane({
         onAction={onAction}
         virtualized={virtualized}
         rowHeight={rowHeight}
-        reorder={onReorder ? { onMove: onReorder } : undefined}
-        emptyState={
-          <span {...hooks.slot('empty')}>
-            {filterText.trim() ? strings.noResults : strings.noItems}
-          </span>
-        }
+        reorder={reorder}
+        emptyState={emptyState}
       >
-        {(item) => (
-          <ListViewItem
-            id={item.id}
-            title={item.label}
-            meta={item.description}
-            icon={item.icon}
-            textValue={item.label}
-          />
-        )}
+        {renderItem}
       </ListView>
     </div>
   );
-}
+});

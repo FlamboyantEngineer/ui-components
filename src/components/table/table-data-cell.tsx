@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, memo, type ReactNode } from 'react';
+import { type CSSProperties, memo, type ReactNode, useSyncExternalStore } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { Button as AriaButton, Cell, type CellRenderProps } from '../../primitives/index.js';
 import { readOwn } from '../../utils/read-own.js';
@@ -66,6 +66,17 @@ function canHoldControls(column: TableColumn<never>): boolean {
   );
 }
 
+/** Whether this cell is the one being edited, read again only when the edited cell changes. */
+function useIsEditingCell<T extends TableRow>(
+  model: TableRowModel<T>,
+  row: T,
+  columnId: string,
+): boolean {
+  const { cell } = model.editing;
+  const read = () => isEditingCell(cell.get(), row, columnId);
+  return useSyncExternalStore(cell.subscribe, read, read);
+}
+
 /** One data cell: its drag handle, expand button, value or editor, and range marks. */
 export function TableDataCell<T extends TableRow>(props: {
   row: T;
@@ -77,7 +88,7 @@ export function TableDataCell<T extends TableRow>(props: {
   const pin = getColumnPin(model.structure, column);
   const pinStyle = getPinStyle(pin, readOwn(model.pinOffsets, column.id));
   const isTree = model.structure.treeColumn === column.id;
-  const isEditing = isEditingCell(model.editing.editing, row, column.id);
+  const isEditing = useIsEditingCell(model, row, column.id);
   const style = isTree
     ? ({ level }: CellRenderProps): CSSProperties => ({
         ...pinStyle,

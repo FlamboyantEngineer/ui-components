@@ -77,4 +77,43 @@ test.describe('Table handle', () => {
     await expect(cell).toBeFocused();
     expect(await isInView(cell, scroller)).toBe(true);
   });
+
+  test('UIC-TABLE-7.3 UIC-TABLE-19.1 reveals a row after the table stops virtualizing while scrolled to the end', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('table');
+    const section = page.locator('[data-lab-section="Revealing rows by id"]');
+    const scroller = section.locator('[data-lab="reveal-threshold"] .ui-table__scroll');
+    await expect(section.locator('[data-lab="reveal-threshold"] .ui-table')).toHaveAttribute(
+      'data-virtualized',
+      'true',
+    );
+    await scroller.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await section.getByRole('button', { name: 'Remove stop 101' }).click();
+    await expect(section.locator('[data-lab="reveal-threshold"] .ui-table')).not.toHaveAttribute(
+      'data-virtualized',
+    );
+    await section.getByRole('button', { name: 'Reveal the first stop' }).click();
+    await expect(section.locator('[data-lab-output="Threshold reveal result"]')).toHaveText(
+      'found',
+    );
+    const row = section
+      .locator('[data-lab="reveal-threshold"]')
+      .getByRole('row', { name: /^Stop 1\b/ });
+    expect(await isInView(row, scroller)).toBe(true);
+    // A scroll made by code stays put: a later change inside the table, here a hover state the
+    // host's row content draws, does not send the view back to the offset it had while virtualized.
+    await scroller.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await scroller.evaluate((element) => {
+      element.querySelector('[role="row"]')?.setAttribute('data-hovered', 'true');
+      element.querySelector('[role="rowheader"]')?.append(document.createElement('span'));
+    });
+    await page.waitForTimeout(100);
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+  });
 });

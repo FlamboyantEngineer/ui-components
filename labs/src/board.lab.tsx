@@ -181,6 +181,7 @@ function MovingBoard() {
           setOrder(applyColumnMove(order, move));
         }}
         onAction={(key) => setOutput(`Opened ${String(key)}`)}
+        emptyState={(cell) => `Drop a chore in ${String(cell.column)}`}
         renderColumnActions={(column) => (
           <ColumnActions
             column={column}

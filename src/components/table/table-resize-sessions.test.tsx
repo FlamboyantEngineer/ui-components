@@ -179,4 +179,45 @@ describe('Table resize sessions', { timeout: 15_000 }, () => {
     expect(onColumnLayoutChange).not.toHaveBeenCalled();
     expect(storage.getItem('first')).toBe('{"widths":{"a":140}}');
   });
+
+  it.each(['{Enter}', '{Escape}', ' ', '{Tab}'])(
+    'UIC-TABLE-4.2 keeps and reports nothing when a keyboard resize ends with %s and no arrow key',
+    async (key) => {
+      const user = userEvent.setup();
+      const onColumnLayoutChange = vi.fn();
+      const storage = createMemoryStorage();
+      render(
+        <UiProvider storage={storage}>
+          <Table
+            aria-label="Letters"
+            rows={letters}
+            columns={[
+              { id: 'a', header: 'A', width: '1fr', allowsResizing: true },
+              { id: 'b', header: 'B', width: '2fr' },
+            ]}
+            persistKey="letters"
+            onColumnLayoutChange={onColumnLayoutChange}
+          />
+        </UiProvider>,
+      );
+      const before = tracks();
+      screen.getByRole('columnheader', { name: /^A/ }).focus();
+      await user.keyboard('{ArrowRight}{Enter}');
+      await user.keyboard(key);
+      expect(onColumnLayoutChange).not.toHaveBeenCalled();
+      expect(storage.getItem('letters')).toBeNull();
+      expect(tracks()).toBe(before);
+    },
+  );
+
+  it('UIC-TABLE-4.2 returns to the starting width when Escape ends a keyboard resize', async () => {
+    const user = userEvent.setup();
+    const onColumnLayoutChange = vi.fn();
+    render(<Letters storage={createMemoryStorage()} onColumnLayoutChange={onColumnLayoutChange} />);
+    await startKeyboardResize(user);
+    expect(tracks()).toBe('150px minmax(75px, 1fr)');
+    await user.keyboard('{Escape}');
+    expect(tracks()).toBe('140px minmax(75px, 1fr)');
+    expect(onColumnLayoutChange).not.toHaveBeenCalled();
+  });
 });

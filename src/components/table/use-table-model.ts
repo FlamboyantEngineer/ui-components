@@ -1,6 +1,8 @@
 'use client';
 
+import { useLayoutEffect, useState } from 'react';
 import { useShallowStable } from '../../utils/use-shallow-stable.js';
+import { createValueStore } from '../../utils/value-store.js';
 import type { TableStatus } from './table-body.js';
 import type { TableRowModel } from './table-row-model.js';
 import type { TableRow } from './table-rows.js';
@@ -31,7 +33,12 @@ export function useRowModel<T extends TableRow>(
     options;
   const { structure, status, reordering, isReorderable, pinOffsets, rowPins } = parts;
   const { editing, commit, cancel, release, dismiss } = parts.editing;
-  const editingModel = useShallowStable({ editing, commit, cancel, release, dismiss });
+  // The store starts with the first render's cell, so a server render and hydration agree.
+  const [cell] = useState(() => createValueStore(editing));
+  useLayoutEffect(() => {
+    cell.set(editing);
+  }, [cell, editing]);
+  const editingModel = useShallowStable({ cell, commit, cancel, release, dismiss });
   return useShallowStable<TableRowModel<T>>({
     structure,
     renderRowActions,
