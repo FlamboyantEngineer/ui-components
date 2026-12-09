@@ -27,7 +27,7 @@ Verification: `src/components/masked-text-field/text-mask.test.ts`, `src/compone
 
 ### UIC-MASKED-TEXT-FIELD-1.4 - Form value
 
-With `name`, the field shall submit the raw value (`formValue="raw"`, the default) through a hidden input beside the field, or the formatted text (`formValue="formatted"`) from the input itself. A disabled field submits nothing, nor does one inside a disabled fieldset or form scope.
+With `name`, the field shall submit the raw value (`formValue="raw"`, the default) through a hidden input inside the field, or the formatted text (`formValue="formatted"`) from the input itself. A disabled field submits nothing, nor does one inside a disabled fieldset or form scope. In both modes the field holds its `name`, so the errors its form gives that name (`validationErrors`) show on the field.
 
 Implementation: `src/components/masked-text-field/masked-text-field.tsx`
 Verification: `src/components/masked-text-field/masked-text-field.test.tsx`, `e2e/masked-text-field.spec.ts`
