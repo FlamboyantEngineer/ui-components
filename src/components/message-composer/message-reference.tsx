@@ -59,6 +59,8 @@ export function MessageReference({
   preview,
   onRemove,
   className,
+  id,
+  ref,
   ...rest
 }: MessageReferenceProps) {
   const strings = useStrings();
@@ -86,7 +88,7 @@ export function MessageReference({
     </span>
   );
   return (
-    <span {...hooks.root({ className, props: rest })}>
+    <span {...hooks.root({ className, props: rest })} id={id} ref={ref}>
       {target}
       {description ? (
         <>
