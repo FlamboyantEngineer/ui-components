@@ -101,7 +101,16 @@ describe('rich-text commands', () => {
     );
     const numbered = bullets && run(bullets, { type: 'toggle-wrap', node: 'orderedList' });
     expect(blocks(numbered)?.[0]).toMatchObject({ type: 'orderedList', attrs: { start: 1 } });
-    expect(numbered && run(numbered, { type: 'toggle-wrap', node: 'taskList' })).toBeNull();
+    const tasks = numbered && run(numbered, { type: 'toggle-wrap', node: 'taskList' });
+    expect(blocks(tasks)).toEqual([
+      {
+        type: 'taskList',
+        content: [{ type: 'taskItem', attrs: { checked: false }, content: [p(text('Plums'))] }],
+      },
+    ]);
+    const renumbered = tasks && run(tasks, { type: 'toggle-wrap', node: 'orderedList' });
+    expect(blocks(renumbered)).toEqual(blocks(numbered));
+    expect(renumbered?.selection.from).toBe(numbered?.selection.from);
     const lifted = numbered && run(numbered, { type: 'toggle-wrap', node: 'orderedList' });
     expect(blocks(lifted)).toEqual([p(text('Plums'))]);
     const quoted = run(state, { type: 'toggle-wrap', node: 'blockquote' });
@@ -171,6 +180,17 @@ describe('rich-text commands', () => {
     expect(run(state, { type: 'set-link', href: 'javascript:alert(1)' })).toBeNull();
     expect(run(state, { type: 'set-link', href: ' ' })).toBeNull();
     expect(run(stateOf([p(text('a'))], 1), { type: 'set-link', href: null })).toBeNull();
+  });
+
+  it('UIC-RICH-TEXT-EDITOR-5.4 refuses a link where none can go: code text or a code block', () => {
+    const href = 'https://example.org';
+    const coded = stateOf([p(text('see '), text('x.y', [{ type: 'code' }]))], 5, 8);
+    expect(run(coded, { type: 'set-link', href })).toBeNull();
+    const mixed = coded.apply(coded.tr.setSelection(TextSelection.create(coded.doc, 1, 8)));
+    expect(run(mixed, { type: 'set-link', href })).not.toBeNull();
+    const block = stateOf([{ type: 'codeBlock', content: [text('let x')] }], 3);
+    expect(run(block, { type: 'set-link', href })).toBeNull();
+    expect(blocks(block)).toEqual([{ type: 'codeBlock', content: [text('let x')] }]);
   });
 
   it('UIC-RICH-TEXT-EDITOR-5.4 changes and removes a link whose parts are formatted differently', () => {

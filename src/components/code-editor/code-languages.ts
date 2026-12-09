@@ -26,9 +26,21 @@ export interface CodeSyntaxRule {
 }
 export type CodeSyntax = readonly CodeSyntaxRule[];
 
+// Every rule's reading depends only on the text from just before its start to just past its token,
+// or to its line's end, so the editor's rescan after an edit (from the line above it) gives the
+// same tokens as a whole scan, and a quote typed far below never changes a token above. A quote
+// that is not closed ends at its line's end; a form that spans lines (template literals, triple
+// quotes, block comments, CDATA) runs to the end of the text when it is not closed.
+
+/** A string in `quote` marks that ends at its line's end when it is not closed. */
+function lineString(quote: string): string {
+  return `${quote}(?:\\\\[\\s\\S]?|[^${quote}\\\\\\n])*(?:${quote}|(?=\\n)|$)`;
+}
+
+const lineQuoted = `${lineString('"')}|${lineString("'")}`;
 const quoted: CodeSyntaxRule = {
   type: 'string',
-  pattern: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/,
+  pattern: new RegExp(`${lineQuoted}|\`(?:\\\\[\\s\\S]?|[^\`\\\\])*(?:\`|$)`),
 };
 const numeric: CodeSyntaxRule = {
   type: 'number',
@@ -61,7 +73,7 @@ const javaKeywords =
 const java: CodeSyntax = [
   comment,
   { type: 'string', pattern: /"""[\s\S]*?(?:"""|$)/ },
-  { type: 'string', pattern: /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/ },
+  { type: 'string', pattern: new RegExp(lineQuoted) },
   { type: 'keyword', pattern: /@\w+/ },
   { type: 'number', pattern: /\b(?:0[xb][\da-f_]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?)[dfl]?\b/i },
   { type: 'keyword', pattern: new RegExp(`\\b(?:${javaKeywords})\\b`) },
@@ -70,8 +82,9 @@ const xml: CodeSyntax = [
   { type: 'comment', pattern: /<!--[\s\S]*?(?:-->|$)/ },
   { type: 'string', pattern: /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)/ },
   { type: 'keyword', pattern: /<[?!/]?[\w:.-]*|\??\/?>/ },
-  { type: 'string', pattern: /"[^"]*"|'[^']*'/ },
-  { type: 'key', pattern: /(?=([\w:.-]+))\1(?=\s*=)/ },
+  // Quotes after a word character are apostrophes in text (`it's`), not attribute values.
+  { type: 'string', pattern: /(?<!\w)(?:"[^"\n]*(?:"|(?=\n)|$)|'[^'\n]*(?:'|(?=\n)|$))/ },
+  { type: 'key', pattern: /(?=([\w:.-]+))\1(?=[ \t]*=)/ },
 ];
 const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   javascript: js,
@@ -85,14 +98,14 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
   ],
   html: [
     { type: 'comment', pattern: /<!--[\s\S]*?(?:-->|$)/ },
+    // A tag, its quoted attribute values included, is one token; quotes in text are not strings.
     { type: 'keyword', pattern: /<\/?[\w:-]+(?:\s[^<>]*)?\/?>|<!DOCTYPE[^>]*>/i },
-    quoted,
   ],
   css: [
     { type: 'comment', pattern: /\/\*[\s\S]*?(?:\*\/|$)/ },
     quoted,
     { type: 'number', pattern: /#[\da-f]{3,8}\b|\b\d+(?:\.\d+)?(?:px|em|rem|vh|vw|s|ms|%)?/i },
-    { type: 'keyword', pattern: /--?[\w-]+|(?=([\w-]+))\1(?=\s*:)/ },
+    { type: 'keyword', pattern: /--?[\w-]+|(?=([\w-]+))\1(?=[ \t]*:)/ },
   ],
   sql: [
     { type: 'comment', pattern: /--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/ },
@@ -122,14 +135,15 @@ const presets: Record<Exclude<CodeLanguage, 'text' | 'json'>, CodeSyntax> = {
     { type: 'comment', pattern: /(?:^|(?<=\s))#[^\n]*/ },
     { type: 'keyword', pattern: /^(?:---|\.\.\.)$/m },
     { type: 'key', pattern: /[^\s#:'"[\]{},-][^\n#:]*(?=:(?:\s|$))/ },
-    quoted,
+    // A quote after a word character is an apostrophe in a plain value (`it's`).
+    { type: 'string', pattern: new RegExp(`(?<!\\w)(?:${lineQuoted})`) },
     numeric,
     { type: 'keyword', pattern: /\b(?:true|false|null|yes|no|on|off)\b|~/i },
   ],
   xml,
   shell: [
     { type: 'comment', pattern: /(?:^|(?<=\s))#[^\n]*/ },
-    { type: 'string', pattern: /"(?:\\.|[^"\\])*"|'[^']*'/ },
+    { type: 'string', pattern: /"(?:\\[\s\S]?|[^"\\])*(?:"|$)|'[^']*(?:'|$)/ },
     { type: 'literal', pattern: /\$(?:\{[^}\n]*\}|\w+|[?#$!@*-])/ },
     numeric,
     {
@@ -211,6 +225,19 @@ export function findScanStep(tokenizer: CodeTokenizer | undefined): CodeScanStep
   return tokenizer && scanSteps.get(tokenizer);
 }
 
+/**
+ * The steps whose reading depends only on the text from just before an offset to just past its
+ * token or to its line's end: the presets' and JSON's. After an edit, reading them again from the
+ * line above it gives the same tokens as reading the whole source.
+ */
+const localSteps = new WeakSet<CodeScanStep>([readJsonToken]);
+
+/** Whether tokenizing again around an edit gives what tokenizing the whole source gives. */
+export function readsLocally(tokenizer: CodeTokenizer | undefined): boolean {
+  const step = findScanStep(tokenizer);
+  return step !== undefined && localSteps.has(step);
+}
+
 /** A tokenizer that reads with `step`, joining neighbouring plain runs. */
 function tokenizerFromStep(step: CodeScanStep): CodeTokenizer {
   const tokenizer: CodeTokenizer = (source) =>
@@ -230,10 +257,11 @@ export function createCodeTokenizer(
 }
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the presets table is keyed by CodeLanguage, so the built table has the same keys
 const tokenizers = Object.fromEntries(
-  Object.entries(presets).map(([language, syntax]) => [
-    language,
-    createCodeTokenizer(syntax, { wordStarts: true }),
-  ]),
+  Object.entries(presets).map(([language, syntax]) => {
+    const step = createScanStep(syntax, { wordStarts: true });
+    localSteps.add(step);
+    return [language, tokenizerFromStep(step)];
+  }),
 ) as Record<keyof typeof presets, CodeTokenizer>;
 
 /**

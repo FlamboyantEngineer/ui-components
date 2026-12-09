@@ -10,6 +10,13 @@ import { decodeHTML, decodeHTMLAttribute, decodeHTMLStrict } from 'entities/deco
  */
 export const maxMarkupDepth = 256;
 
+/**
+ * How `Markdown` and `HtmlMarkup` show the content's images: `show` loads each from its source,
+ * without a referrer and lazily; `link` loads nothing and shows a link to the source named by the
+ * image's text, for content from an untrusted writer whose images could track who reads it.
+ */
+export type MarkupImagePolicy = 'show' | 'link';
+
 interface MarkupTextToken {
   readonly type: 'text';
   readonly text: string;

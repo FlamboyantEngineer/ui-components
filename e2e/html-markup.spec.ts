@@ -75,6 +75,31 @@ test.describe('HTML Markup lab', () => {
       .toBe(true);
   });
 
+  test('UIC-HTML-MARKUP-2.7 shows images as links with the link policy', async ({ page, lab }) => {
+    await lab.open('html-markup');
+    const links = page.locator('[data-lab-image-links]');
+    await expect(links.getByRole('img')).toHaveCount(0);
+    await expect(links.getByRole('link', { name: 'A pear' })).toHaveAttribute(
+      'href',
+      'https://example.com/pear.png',
+    );
+    await expect(links.getByRole('link', { name: 'the guide' })).toHaveAttribute('href', '/guides');
+  });
+
+  test('UIC-HTML-MARKUP-2.8 draws a stored task list with read-only checkboxes', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('html-markup');
+    const tasks = matrixCell(page, 'content=task list text=body').locator('.ui-html-markup');
+    const done = tasks.getByRole('checkbox', { name: 'Wash the crates' });
+    await expect(done).toBeChecked();
+    await expect(tasks.getByRole('checkbox', { name: 'Label the pears' })).not.toBeChecked();
+    await done.click({ force: true });
+    await expect(done).toBeChecked();
+    await lab.expectAccessible('.ui-html-markup');
+  });
+
   test('UIC-HTML-MARKUP-2.3 UIC-HTML-MARKUP-2.4 replaces elements and marks the find query', async ({
     page,
     lab,

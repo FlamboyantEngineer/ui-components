@@ -68,6 +68,24 @@ test.describe('Merge View lab', () => {
     await lab.expectAccessible('[data-lab-field="recipe"]');
   });
 
+  test('UIC-MERGE-VIEW-2.6 keeps controlled resolutions across a remount', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('merge-view');
+    const saved = () => field(page, 'saved');
+    await saved()
+      .getByRole('group', { name: 'Conflict 1 of 1' })
+      .getByRole('button', { name: 'Take Theirs' })
+      .click();
+    await expect(output(page, 'saved-resolutions')).toHaveText('theirs');
+    await page.getByRole('button', { name: 'Hide merge' }).click();
+    await page.getByRole('button', { name: 'Show merge' }).click();
+    const first = saved().getByRole('group', { name: 'Conflict 1 of 1' });
+    await expect(first).toHaveAttribute('data-resolution', 'theirs');
+    await expect(first.getByRole('textbox')).toHaveValue('Oven at 170');
+  });
+
   test('UIC-MERGE-VIEW-2.4 UIC-MERGE-VIEW-3.2 moves between conflicts and edits a result', async ({
     page,
     lab,

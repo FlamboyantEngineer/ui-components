@@ -2,7 +2,7 @@
 
 import { createElement, type ReactNode } from 'react';
 import { isElement } from '../../utils/is-element.js';
-import { isMathElement, parseMathElements, readMathAttributes } from './math-sanitize.js';
+import { isMathElement, parseMathElement, readMathAttributes } from './math-sanitize.js';
 
 function toReact(node: Node, key: string): ReactNode {
   if (node.nodeType === 3) return node.textContent;
@@ -15,9 +15,11 @@ function toReact(node: Node, key: string): ReactNode {
   return createElement(name, { ...readMathAttributes(element), key }, ...children);
 }
 
-/** The `<math>` elements of MathML markup as React elements, or `null` when there are none. */
+/**
+ * The first `<math>` element of MathML markup as a React element, the same element
+ * `sanitizeMathMarkup` keeps, or `null` when there is none.
+ */
 export function renderMathMarkup(markup: string): ReactNode {
-  const maths = parseMathElements(markup);
-  if (maths.length === 0) return null;
-  return maths.map((math, index) => toReact(math, String(index)));
+  const math = parseMathElement(markup);
+  return math === null ? null : toReact(math, '0');
 }

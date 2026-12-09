@@ -11,14 +11,12 @@ export type MergeSide = 'ours' | 'base' | 'theirs';
 type MergeLineChange = 'unchanged' | 'changed' | 'conflict';
 
 /**
- * How a conflict was resolved: not yet, by taking our lines, their lines, ours then theirs, the
- * base's lines, or by editing its result.
+ * How a conflict stands: unresolved, resolved by taking our lines, their lines, ours then theirs or
+ * the base's lines, or by editing its result, with the text the reader typed.
  */
-export type MergeResolution = 'unresolved' | 'ours' | 'theirs' | 'both' | 'base' | 'edited';
-
-/** A conflict's resolution, with the text the reader typed once edited. */
-export type ConflictState =
-  { resolution: Exclude<MergeResolution, 'edited'> } | { resolution: 'edited'; text: string };
+export type MergeConflictResolution =
+  | { resolution: 'unresolved' | 'ours' | 'theirs' | 'both' | 'base' }
+  | { resolution: 'edited'; text: string };
 
 /** One line of a side. */
 export interface MergeLine {
@@ -89,7 +87,7 @@ export function getCleanLines(chunk: MergeChunk): readonly string[] {
  */
 function getConflictLines(
   chunk: MergeChunk,
-  state: ConflictState,
+  state: MergeConflictResolution,
   markers: ConflictMarkers,
 ): readonly string[] {
   switch (state.resolution) {
@@ -113,25 +111,42 @@ function getConflictLines(
 /** A conflict's result text: its result lines joined by line breaks. */
 export function getConflictText(
   chunk: MergeChunk,
-  state: ConflictState,
+  state: MergeConflictResolution,
   markers: ConflictMarkers,
 ): string {
   if (state.resolution === 'edited') return state.text;
   return getConflictLines(chunk, state, markers).join('\n');
 }
 
+/** The three texts a merge view merges. */
+export interface MergeTexts {
+  base: string;
+  ours: string;
+  theirs: string;
+}
+
+/**
+ * Whether the merge ends with a line break, merged three ways like a line: as ours has it when ours
+ * changed it from the base, otherwise as theirs has it.
+ */
+function endsWithBreak({ base, ours, theirs }: MergeTexts): boolean {
+  const isOurs = finalBreak.test(ours);
+  return isOurs !== finalBreak.test(base) ? isOurs : finalBreak.test(theirs);
+}
+
 /**
  * The merged text: clean chunks' lines and each conflict's result lines in order, joined by the
- * first line break `ours` uses (`\n` when it has none), and ending with one when `ours` does and the
- * merge has a line, even an empty one.
+ * first line break `ours` uses (`\n` when it has none), and ending with one when the merge keeps a
+ * final line break (`endsWithBreak`) and has a line, even an empty one.
  */
 export function createMergeText(options: {
   blocks: readonly MergeBlock[];
-  states: readonly ConflictState[];
+  states: readonly MergeConflictResolution[];
   markers: ConflictMarkers;
-  ours: string;
+  texts: MergeTexts;
 }): string {
-  const { blocks, states, markers, ours } = options;
+  const { blocks, states, markers, texts } = options;
+  const { ours } = texts;
   const lines = blocks.flatMap((block) =>
     block.conflict === null
       ? getCleanLines(block.chunk)
@@ -139,7 +154,7 @@ export function createMergeText(options: {
   );
   const lineBreak = /\r\n|\r|\n/.exec(ours)?.[0] ?? '\n';
   const text = lines.join(lineBreak);
-  return finalBreak.test(ours) && lines.length > 0 ? `${text}${lineBreak}` : text;
+  return endsWithBreak(texts) && lines.length > 0 ? `${text}${lineBreak}` : text;
 }
 
 const finalBreak = /(?:\r\n|\r|\n)$/;

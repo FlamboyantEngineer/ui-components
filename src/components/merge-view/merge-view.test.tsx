@@ -5,11 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { en } from '../../core/locales/index.js';
 // oxlint-disable-next-line import/no-namespace -- the module's whole shape (typeof the namespace) is the type it checks or fakes
 import type * as messageFormat from '../../core/message-format.js';
 import { formatMessage } from '../../core/message-format.js';
 import { requireDefined } from '../../utils/require-defined.js';
+import type { MergeConflictResolution } from './merge-blocks.js';
 import { MergeView } from './merge-view.js';
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- spies on the real formatter, unchanged, to count the messages a render formats; nothing is replaced.
@@ -34,6 +36,8 @@ const lineTexts = (scope: Element) =>
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const firstConflict = () => screen.getByRole('group', { name: 'Conflict 1 of 1' });
 
 const drawsLine = () =>
   vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
@@ -215,8 +219,8 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(conflict).toHaveAttribute('data-resolution', 'theirs');
     expect(conflict.querySelector('.ui-merge-view__resolution')).toHaveTextContent('Resolved');
     expect(onChange).toHaveBeenLastCalledWith({
-      text: 'flour\nbrown sugar\neggs\ncream\nbutter\nsalt\nbake hot\n',
-      resolutions: ['theirs'],
+      text: 'flour\nbrown sugar\neggs\ncream\nbutter\nsalt\nbake hot',
+      resolutions: [{ resolution: 'theirs' }],
       unresolved: 0,
     });
     await user.click(within(conflict).getByRole('button', { name: 'Take both' }));
@@ -225,7 +229,9 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(editor).toHaveValue('milk');
     await user.click(within(conflict).getByRole('button', { name: 'Take Ours' }));
     expect(editor).toHaveValue('oat milk');
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ resolutions: ['ours'] }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ resolutions: [{ resolution: 'ours' }] }),
+    );
   });
 
   it('UIC-MERGE-VIEW-2.5 reports the empty line a taken side holds', async () => {
@@ -236,7 +242,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
     await user.click(within(conflict).getByRole('button', { name: 'Take Ours' }));
     expect(onChange).toHaveBeenLastCalledWith({
       text: 'a\n\nb',
-      resolutions: ['ours'],
+      resolutions: [{ resolution: 'ours' }],
       unresolved: 0,
     });
   });
@@ -254,7 +260,7 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(conflict).toHaveAttribute('data-resolution', 'edited');
     expect(onChange).toHaveBeenLastCalledWith({
       text: 'flour\nbrown sugar\neggs\nwhole milk\nsalt\nbake hot',
-      resolutions: ['edited'],
+      resolutions: [{ resolution: 'edited', text: 'whole milk' }],
       unresolved: 0,
     });
     rerender(<MergeView base={base} ours={ours} theirs={`${theirs}\nserve`} onChange={onChange} />);
@@ -419,6 +425,64 @@ describe('MergeView', { timeout: 15_000 }, () => {
     expect(container.querySelector('[data-current]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Next conflict' })).toBeDisabled();
     expectHooksMatchSpec(container, 'MERGE-VIEW', { slots: ['navigation', 'previous', 'next'] });
+  });
+
+  it('UIC-MERGE-VIEW-2.6 starts from default resolutions and reports each change', async () => {
+    const user = userEvent.setup();
+    const onResolutionsChange = vi.fn();
+    render(
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={theirs}
+        defaultResolutions={[{ resolution: 'edited', text: 'whole milk' }]}
+        onResolutionsChange={onResolutionsChange}
+      />,
+    );
+    const conflict = screen.getByRole('group', { name: 'Conflict 1 of 1' });
+    expect(within(conflict).getByRole('textbox')).toHaveValue('whole milk');
+    expect(conflict).toHaveAttribute('data-resolution', 'edited');
+    await user.click(within(conflict).getByRole('button', { name: 'Take Theirs' }));
+    expect(onResolutionsChange).toHaveBeenLastCalledWith([{ resolution: 'theirs' }]);
+    expect(within(conflict).getByRole('textbox')).toHaveValue('cream\nbutter');
+  });
+
+  it('UIC-MERGE-VIEW-2.6 shows controlled resolutions and keeps them across a remount', async () => {
+    const user = userEvent.setup();
+    const onResolutionsChange = vi.fn();
+    const view = (resolutions: MergeConflictResolution[]) => (
+      <MergeView
+        base={base}
+        ours={ours}
+        theirs={theirs}
+        resolutions={resolutions}
+        onResolutionsChange={onResolutionsChange}
+      />
+    );
+    const { rerender, unmount } = render(view([{ resolution: 'ours' }]));
+    await user.click(within(firstConflict()).getByRole('button', { name: 'Take Theirs' }));
+    expect(onResolutionsChange).toHaveBeenLastCalledWith([{ resolution: 'theirs' }]);
+    // Controlled: the view shows what the caller passes until the caller passes the change.
+    expect(firstConflict()).toHaveAttribute('data-resolution', 'ours');
+    rerender(view([{ resolution: 'theirs' }]));
+    expect(firstConflict()).toHaveAttribute('data-resolution', 'theirs');
+    unmount();
+    render(view([{ resolution: 'edited', text: 'whole milk' }]));
+    expect(within(firstConflict()).getByRole('textbox')).toHaveValue('whole milk');
+  });
+
+  it('UIC-MERGE-VIEW-2.6 draws only the conflict a resolution changes', async () => {
+    const user = userEvent.setup();
+    const lines = Array.from({ length: 60 }, (_, index) => `line ${index}`);
+    const edit = (word: string) =>
+      lines.map((line, index) => (index % 6 === 3 ? `${line} ${word}` : line)).join('\n');
+    render(<MergeView base={lines.join('\n')} ours={edit('ours')} theirs={edit('theirs')} />);
+    const first = screen.getByRole('group', { name: 'Conflict 1 of 10' });
+    const taken = await countCommits(() =>
+      user.click(within(first).getByRole('button', { name: 'Take Theirs' })),
+    );
+    expect(taken.drawn.ConflictBlock ?? 0).toBeLessThanOrEqual(1);
+    expect(taken.drawn.ChunkRows ?? 0).toBeLessThanOrEqual(3);
   });
 
   it('UIC-MERGE-VIEW-4.2 forwards ref to its root', () => {

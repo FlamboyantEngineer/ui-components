@@ -167,6 +167,26 @@ describe('diffLines', () => {
     expect(hunks.every((hunk) => hunk.kind === 'equal' || hunk.lines.length === 1)).toBe(true);
   });
 
+  for (const [lines, changes] of [
+    [100_000, 4000],
+    [200_000, 2000],
+    [200_000, 4000],
+  ] as const) {
+    it(`UIC-DIFF-1.3 keeps ${lines} lines with ${changes} scattered one-line changes exact`, () => {
+      const step = lines / changes;
+      const before = Array.from({ length: lines }, (_, index) => `Line ${index}`);
+      const after = before.map((line, index) =>
+        index % step === Math.floor(step / 2) ? `${line} edited` : line,
+      );
+      const started = performance.now();
+      const hunks = diffLines(before.join('\n'), after.join('\n'));
+      expect(performance.now() - started).toBeLessThan(2500);
+      const changed = hunks.filter((hunk) => hunk.kind === 'delete').flatMap((hunk) => hunk.lines);
+      expect(changed).toHaveLength(changes);
+      expect(sideOf(hunks, 'new')).toEqual(after);
+    });
+  }
+
   it('UIC-DIFF-1.3 keeps the lines in common when the search stops before a shortest path', () => {
     // 3,000 scattered changes need more steps than one search makes.
     const before = Array.from({ length: 20_000 }, (_, index) => `Line ${index}`);

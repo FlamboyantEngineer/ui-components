@@ -88,3 +88,28 @@
 .ui-html-markup a .ui-text-match {
   color: var(--ref-text);
 }
+
+.ui-html-markup__task {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-inline-start: -1.5em;
+  list-style: none;
+}
+
+.ui-html-markup__task > .ui-checkbox {
+  margin-block-start: 0.2em;
+}
+
+.ui-html-markup__task > :not(.ui-checkbox) {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-html-markup__task > div > :last-child {
+  margin-bottom: 0;
+}
+
+.ui-html-markup__image-link {
+  font-style: italic;
+}

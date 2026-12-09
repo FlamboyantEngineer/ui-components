@@ -4,7 +4,7 @@
 // source, as before.
 
 import { chunkCodeLines, type CodeChunk } from './code-chunks.js';
-import { findScanStep } from './code-languages.js';
+import { findScanStep, readsLocally } from './code-languages.js';
 import type { CodeToken, CodeTokenizer } from './code-layers.js';
 import {
   type CodeLine,
@@ -87,13 +87,41 @@ function redrawLines(
   return { ...next, lineTokens, edit: { first, last, added } };
 }
 
+/**
+ * The line starts of `next`, from those of `previous` and the edit between them: the starts up
+ * to the edit stay, those after it move by the length it added, and only the edited text is
+ * searched for line breaks.
+ */
+function editLineStarts(
+  starts: readonly number[],
+  { previous, next }: { previous: string; next: string },
+  edit: { start: number; end: number },
+): number[] {
+  const oldEnd = previous.length - edit.end;
+  const newEnd = next.length - edit.end;
+  const delta = next.length - previous.length;
+  const kept = lastAtOrBefore(starts, edit.start) + 1;
+  const updated = starts.slice(0, kept);
+  for (let at = next.indexOf('\n', edit.start); at !== -1 && at < newEnd;) {
+    updated.push(at + 1);
+    at = next.indexOf('\n', at + 1);
+  }
+  for (let index = kept; index < starts.length; index++) {
+    const start = starts[index] ?? 0;
+    if (start > oldEnd) updated.push(start + delta);
+  }
+  return updated;
+}
+
 /** Tokenizes the source again after an edit: only the lines whose steps were read again. */
 function tokenizeEdit(previous: Tokenized, source: string): Tokenized {
   const step = findScanStep(previous.tokenizer);
   const { scan, tokenizer } = previous;
   if (!step || !scan) return tokenizeAll(source, { tokenizer });
   const read = rescan(step, { scan, source: previous.source }, source);
-  const starts = findLineStarts(source);
+  const starts = read
+    ? editLineStarts(previous.starts, { previous: previous.source, next: source }, read.edit)
+    : findLineStarts(source);
   // Past where the steps end: those lines are plain runs, cut again from the new source.
   if (!read) return tokenizeAll(source, { tokenizer, upTo: lastAtOrBefore(starts, scan.end) });
   const first = lastAtOrBefore(starts, read.from);
@@ -134,6 +162,8 @@ export function createCodeLineCache() {
   let lines: CodeLine[] = [];
   let decorations = new Map<number, CodeLineDecorations>();
   let chunks: CodeChunk[] = [];
+  /** The whole-source scan a check reads in slices, and the source it reads. */
+  let checking: { source: string; scan: CodeScan } | null = null;
   const draw = (next: Tokenized) => {
     tokenized = next;
     const { edit, source, starts } = next;
@@ -152,6 +182,29 @@ export function createCodeLineCache() {
     );
     lines = lines.slice(0, first).concat(edited, lines.slice(last + 1 - added));
     return lines;
+  };
+  /**
+   * Reads the whole source again, `slice` characters at a time, to check the tokens read around
+   * the edits: a custom syntax rule can read far past its token, such as a quote whose partner
+   * was typed many lines below. Presets and JSON never need it, so they have nothing to check.
+   * Returns `'pending'` while the reading goes on (a new source starts it again), then whether
+   * the lines changed, drawing the whole source's tokens when they differ.
+   */
+  const check = (slice: number): boolean | 'pending' => {
+    const current = tokenized;
+    const step = findScanStep(current?.tokenizer);
+    if (!current?.scan || !step || readsLocally(current.tokenizer)) return false;
+    if (checking?.source !== current.source) {
+      checking = { source: current.source, scan: { starts: [], tokens: [], end: 0 } };
+    }
+    const { scan, source } = checking;
+    scanTo(step, scan, { source, limit: scan.end + slice });
+    if (scan.end < source.length) return 'pending';
+    checking = null;
+    if (sameScan(scan, current.scan)) return false;
+    const { starts } = current;
+    draw({ ...current, scan, lineTokens: linesOfScan({ scan, source, starts }), edit: undefined });
+    return true;
   };
   return {
     /**
@@ -186,19 +239,8 @@ export function createCodeLineCache() {
       decorations = decorateCodeLines(drawn, marks, decorations);
       return decorations;
     },
-    /**
-     * Tokenizes the whole source again and keeps the result when it differs from the edits' one,
-     * which happens where a rule reads text far past its token, such as a quote whose partner was
-     * typed many lines below, and where the steps were not read to the end yet. Returns whether
-     * the lines changed.
-     */
-    verify(): boolean {
-      const current = tokenized;
-      if (!current?.scan) return false;
-      const whole = tokenizeAll(current.source, { tokenizer: current.tokenizer });
-      if (!whole.scan || sameScan(whole.scan, current.scan)) return false;
-      draw(whole);
-      return true;
-    },
+    check,
+    /** Checks the whole source at once (`check` in one slice); returns whether the lines changed. */
+    verify: (): boolean => check(Infinity) === true,
   };
 }

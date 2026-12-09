@@ -1,11 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 import { requireDefined } from '../../utils/require-defined.js';
-import { resolveCodeTokenizer } from './code-languages.js';
+import { createCodeTokenizer, resolveCodeTokenizer } from './code-languages.js';
 import type { CodeTokenizer } from './code-layers.js';
 import { createCodeLineCache } from './code-line-cache.js';
 import { splitTokenLines } from './code-lines.js';
 
-const languages = ['javascript', 'html', 'css', 'python', 'markdown', 'yaml', 'json'] as const;
+const languages = [
+  'javascript',
+  'typescript',
+  'html',
+  'css',
+  'sql',
+  'python',
+  'java',
+  'markdown',
+  'c',
+  'cpp',
+  'yaml',
+  'xml',
+  'shell',
+  'json',
+] as const;
 const sample = [
   '/* A basket */',
   'let basket = "pears and plums"; // ripe',
@@ -35,6 +50,12 @@ const pieces = [
   '/*',
   '*/',
   '<!--',
+  '`',
+  '\\',
+  "'''",
+  '"""',
+  '```',
+  '=',
 ];
 
 /** The lines' tokens as a whole-source run of `tokenize` gives them. */
@@ -43,7 +64,7 @@ function wholeLines(tokenize: CodeTokenizer, source: string) {
 }
 
 describe('code line cache', () => {
-  it('UIC-CODE-EDITOR-1.2 tokenizes edits to the same lines as the whole source, checked once typing pauses', () => {
+  it('UIC-CODE-EDITOR-1.2 tokenizes edits of every preset to the same lines as the whole source', () => {
     let seed = 7;
     const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
     for (const language of languages) {
@@ -60,15 +81,12 @@ describe('code line cache', () => {
         const lines = cache.update(source, tokenize);
         expect(lines.map(({ text }) => text)).toEqual(source.split('\n'));
         expect(new Set(lines.map(({ key }) => key)).size).toBe(lines.length);
-        cache.verify();
-        expect(cache.update(source, tokenize).map(({ tokens }) => tokens)).toEqual(
-          wholeLines(tokenize, source),
-        );
+        expect(lines.map(({ tokens }) => tokens)).toEqual(wholeLines(tokenize, source));
       }
     }
   });
 
-  it('UIC-CODE-EDITOR-1.2 reads a preset only as far as the lines asked for, the rest once typing pauses', () => {
+  it('UIC-CODE-EDITOR-1.2 reads a preset only as far as the lines asked for, the rest when asked', () => {
     let seed = 11;
     const random = () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
     for (const language of languages) {
@@ -89,8 +107,7 @@ describe('code line cache', () => {
         const further = cache.update(source, tokenize, upTo + 8);
         expect(further.map(({ text }) => text)).toEqual(source.split('\n'));
         if (edit % 10 === 9) {
-          cache.verify();
-          expect(cache.update(source, tokenize, upTo).map(({ tokens }) => tokens)).toEqual(
+          expect(cache.update(source, tokenize).map(({ tokens }) => tokens)).toEqual(
             wholeLines(tokenize, source),
           );
         }
@@ -98,7 +115,7 @@ describe('code line cache', () => {
     }
   });
 
-  it('UIC-CODE-EDITOR-1.2 leaves the lines past those asked for unread until typing pauses', () => {
+  it('UIC-CODE-EDITOR-1.2 leaves the lines past those asked for unread until they are asked for', () => {
     const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const source = Array.from({ length: 5000 }, (_, index) => `let row${index} = 1`).join('\n');
     const cache = createCodeLineCache();
@@ -107,8 +124,10 @@ describe('code line cache', () => {
     expect(exec.mock.calls.length).toBeLessThan(500);
     exec.mockRestore();
     expect(lines[4000]?.tokens).toEqual([{ text: 'let row4000 = 1' }]);
-    expect(cache.verify()).toBe(true);
-    expect(cache.update(source, tokenize, 10)[4000]?.tokens).toEqual(
+    // A pause reads nothing more: the preset's tokens need no check against the whole source.
+    expect(cache.verify()).toBe(false);
+    expect(cache.update(source, tokenize, 10)[4000]?.tokens).toEqual([{ text: 'let row4000 = 1' }]);
+    expect(cache.update(source, tokenize, 4000)[4000]?.tokens).toEqual(
       wholeLines(tokenize, source)[4000],
     );
   });
@@ -127,16 +146,34 @@ describe('code line cache', () => {
     expect(exec.mock.calls.length).toBeLessThan(200);
   });
 
-  it('UIC-CODE-EDITOR-1.2 draws again when a quote typed far below pairs with an earlier one', () => {
+  it('UIC-CODE-EDITOR-1.2 keeps a preset line when a quote is typed far below it', () => {
     const tokenize = requireDefined(resolveCodeTokenizer({ language: 'javascript' }));
     const cache = createCodeLineCache();
     const before = ['let a = "open', ...Array<string>(20).fill('let b = 1'), 'let c = 2'].join(
       '\n',
     );
+    const opened = cache.update(before, tokenize)[0];
+    const after = `${before}"`;
+    const lines = cache.update(after, tokenize);
+    expect(lines[0]).toBe(opened);
+    expect(lines.map(({ tokens }) => tokens)).toEqual(wholeLines(tokenize, after));
+    expect(cache.verify()).toBe(false);
+  });
+
+  it('UIC-CODE-EDITOR-1.2 checks custom syntax against the whole source in slices once typing pauses', () => {
+    const tokenize = createCodeTokenizer([{ type: 'string', pattern: /"[^"]*"/ }]);
+    const cache = createCodeLineCache();
+    const before = ['a = "open', ...Array<string>(20).fill('b = 1'), 'c = 2'].join('\n');
     cache.update(before, tokenize);
     const after = `${before}"`;
     cache.update(after, tokenize);
-    expect(cache.verify()).toBe(true);
+    const results = [];
+    for (let result = cache.check(2); ; result = cache.check(2)) {
+      results.push(result);
+      if (result !== 'pending') break;
+    }
+    expect(results.length).toBeGreaterThan(1);
+    expect(results.at(-1)).toBe(true);
     expect(cache.update(after, tokenize).map(({ tokens }) => tokens)).toEqual(
       wholeLines(tokenize, after),
     );
