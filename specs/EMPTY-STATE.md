@@ -6,7 +6,7 @@
 
 ### UIC-EMPTY-STATE-1.1 - Structure
 
-`EmptyState` shall render a `<section>` holding its `title` as a heading (level 3 unless `headingLevel` chooses 1 to 6) in the `ui-empty-state__title` slot, followed by its `description` in a `<p>` in the `ui-empty-state__description` slot, so assistive technology reads them in order. Without a title no heading renders.
+`EmptyState` shall render a `<section>` holding its `title` as a heading whose level is `headingLevel` (1 to 6), else one below the enclosing [Section](SECTION-HEADER.md)'s heading, else 3 outside any section, so the notice's title never sits above the section that holds it in the `ui-empty-state__title` slot, followed by its `description` in a `<p>` in the `ui-empty-state__description` slot, so assistive technology reads them in order. Without a title no heading renders.
 
 Implementation: `src/components/empty-state/empty-state.tsx`
 Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-state.spec.ts`
@@ -66,7 +66,7 @@ Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-stat
 
 ### UIC-EMPTY-STATE-3.1 - Caller-composed notice
 
-`Empty` shall draw a static empty notice containing caller-supplied parts with the same sizes, heading and description hooks as `EmptyState`. `EmptyHeader` groups `EmptyMedia`, `EmptyTitle` and `EmptyDescription`. The media is decorative and inert, with a `default` or `icon` presentation, and `EmptyContent` groups optional calls to action or additional content.
+`Empty` shall draw a static empty notice containing caller-supplied parts with the same sizes, heading and description hooks as `EmptyState`. `EmptyHeader` groups `EmptyMedia`, `EmptyTitle` and `EmptyDescription`; `EmptyTitle` takes its level as `EmptyState`'s title does. The media is decorative and inert, with a `default` or `icon` presentation, and `EmptyContent` groups optional calls to action or additional content.
 
 Implementation: `src/components/empty-state/empty-parts.tsx`
 Verification: `src/components/empty-state/empty-state.test.tsx`, `e2e/empty-state.spec.ts`

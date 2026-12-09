@@ -28,10 +28,9 @@ interface ThumbDrag {
  * the measurements change.
  */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
-export function useScrollTop(scrollRef: RefObject<HTMLElement | null>, measured: unknown): number {
+export function useScrollTop(container: HTMLElement | null, measured: unknown): number {
   const [top, setTop] = useState(0);
   useEffect(() => {
-    const container = scrollRef.current;
     const view = container?.ownerDocument.defaultView;
     if (!container || !view) return undefined;
     let frame = 0;
@@ -48,7 +47,7 @@ export function useScrollTop(scrollRef: RefObject<HTMLElement | null>, measured:
       container.removeEventListener('scroll', onScroll);
       if (frame !== 0) view.cancelAnimationFrame(frame);
     };
-  }, [scrollRef, measured]);
+  }, [container, measured]);
   return top;
 }
 

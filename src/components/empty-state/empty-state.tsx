@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { useHeadingLevel } from '../../core/heading-level.js';
 import type { BaseProps, NativeProps, RefProps } from '../../core/props.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { Icon, type IconSource, toIconProps } from '../icon/icon.js';
@@ -50,13 +51,14 @@ export function EmptyState({
   title,
   variant = 'empty',
   size = 'md',
-  headingLevel = 3,
+  headingLevel: headingLevelProp,
   icon,
   actions,
   className,
   ...rest
 }: EmptyStateProps) {
   const isLoading = variant === 'loading';
+  const headingLevel = useHeadingLevel(headingLevelProp);
 
   return (
     <section

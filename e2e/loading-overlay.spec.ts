@@ -117,6 +117,27 @@ test.describe('Loading Overlay lab', () => {
     await lab.expectAccessible();
   });
 
+  test('UIC-LOADING-OVERLAY-3.1 UIC-ENTER-EXIT-1.3 leaves after its exit even while a host animation repeats for ever', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('loading-overlay');
+    // A host stylesheet that pulses the overlay without end and fades it out on exit.
+    await page.addStyleTag({
+      content: `
+        @keyframes host-pulse { from { outline-width: 0 } to { outline-width: 2px } }
+        .ui-loading-overlay { animation: host-pulse 1s infinite alternate; transition: opacity 150ms; }
+        .ui-loading-overlay[data-exiting] { opacity: 0; }
+      `,
+    });
+    const demo = page.locator('[data-lab-demo="region"]');
+    const overlay = demo.locator('.ui-loading-overlay');
+    await demo.getByRole('button', { name: 'Start loading' }).click();
+    await expect(overlay).toBeVisible();
+    await demo.getByRole('button', { name: 'Stop loading' }).click();
+    await expect(overlay).toHaveCount(0, { timeout: 2000 });
+  });
+
   test('UIC-LOADING-OVERLAY-3.3 keeps and returns focus inside a shadow root', async ({
     page,
     lab,
