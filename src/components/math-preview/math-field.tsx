@@ -26,7 +26,7 @@ import {
 
 export interface MathFieldProps
   extends FieldInputProps<string>, Pick<FieldTextInputProps, 'placeholder'> {
-  /** How the preview sets the math: `inline` or `display` (the default). */
+  /** How the preview sets the math: `inline` (the default, as in `MathPreview`) or `display`. */
   display?: MathDisplay | undefined;
   /** Typesets the source to MathML. Defaults to KaTeX, loaded the first time it is needed. */
   renderer?: MathRenderer | undefined;
@@ -110,7 +110,7 @@ export function MathField(props: MathFieldProps) {
     emptyValue: '',
   });
   const {
-    display = 'display',
+    display = 'inline',
     renderer = renderKatexMath,
     maxLength = DEFAULT_MATH_MAX_LENGTH,
   } = rest;

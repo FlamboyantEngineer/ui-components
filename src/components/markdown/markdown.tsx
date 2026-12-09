@@ -45,6 +45,9 @@ export interface MarkdownProps extends RefProps<HTMLDivElement>, BaseProps {
  * The document to draw: the given one, the parsed source, or while streaming, the source parsed
  * from where the previous parse stopped settling.
  */
+/** No heading ids, for a document whose headings have none. */
+const noHeadings: readonly string[] = [];
+
 function useMarkdownDocument(
   source: MarkdownProps['source'],
   isStreaming: boolean,
@@ -83,9 +86,16 @@ export function Markdown({
   ...rest
 }: MarkdownProps) {
   const tree = useMarkdownDocument(source, isStreaming);
-  // The ids by content, so the blocks keep their context while the headings stay the same.
+  // The ids by content, so the blocks keep their context while the headings stay the same. Only
+  // links to a fragment read them, and only with a prefix, so without one they are never listed.
   const headings = useStableArray(
-    useMemo(() => listMarkdownHeadings(tree).map((heading) => heading.id), [tree]),
+    useMemo(
+      () =>
+        headingIdPrefix === undefined
+          ? noHeadings
+          : listMarkdownHeadings(tree).map((heading) => heading.id),
+      [tree, headingIdPrefix],
+    ),
   );
   const context = useMemo(
     () => ({ renderNode, headingIdPrefix, headingIds: new Set(headings), images }),

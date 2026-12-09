@@ -27,7 +27,7 @@ Verification: `src/components/math-preview/math-preview.test.tsx`
 
 ### UIC-MATH-PREVIEW-1.4 - Safe rendering
 
-A renderer (`MathRenderer`) shall turn source into `{ ok: true, mathml }` or `{ ok: false, message }`, and the preview renders the markup only through an allow-list: MathML Core elements (`math`, `mrow`, `mi`, `mn`, `mo`, `mfrac`, `msqrt`, `mtable` and the rest of the presentation set, `semantics` and `annotation`) and their presentation attributes become React elements. Any other element is dropped with its content, and so are other attributes, including `href`, `style`, `class` and event handlers; `mathcolor` and `mathbackground` take color names or hex values only. There is no raw-markup escape hatch. The default renderer, `renderKatexMath`, typesets to MathML only with KaTeX's `trust` off, so `\href`, `\url`, `\includegraphics` and HTML commands render nothing active and show as their source in the text color, and bounds sizes (`maxSize` 50 em) and macro expansions (`maxExpand` 500) so a short source cannot grow without end.
+A renderer (`MathRenderer`) shall turn source into `{ ok: true, mathml }` or `{ ok: false, message }`, and the preview renders the markup only through an allow-list: MathML Core elements (`math`, `mrow`, `mi`, `mn`, `mo`, `mfrac`, `msqrt`, `mtable` and the rest of the presentation set, `semantics` and `annotation`) and their presentation attributes become React elements. Only the markup's first `<math>` element is drawn, so a `<math>` nested in another draws once, inside its parent. Any other element is dropped with its content, and so are other attributes, including `href`, `style`, `class` and event handlers; `mathcolor` and `mathbackground` take color names or hex values only. There is no raw-markup escape hatch. The default renderer, `renderKatexMath`, typesets to MathML only with KaTeX's `trust` off, so `\href`, `\url`, `\includegraphics` and HTML commands render nothing active and show as their source in the text color, and bounds sizes (`maxSize` 50 em) and macro expansions (`maxExpand` 500) so a short source cannot grow without end.
 
 Implementation: `src/components/math-preview/math-markup.tsx`, `src/components/math-preview/katex-renderer.ts`
 Verification: `src/components/math-preview/math-markup.test.tsx`, `src/components/math-preview/katex-renderer.test.ts`
@@ -43,7 +43,7 @@ Verification: `test/package.test.ts`, `src/components/math-preview/math-preview.
 
 ### UIC-MATH-PREVIEW-2.1 - Source and preview
 
-`MathField` shall render a `Field` whose root also carries `ui-math-field` and publishes `data-display` (`display` by default) and `data-status`. Its control is a `CodeEditor` surface (`ui-math-field__editor`) without line numbers that wraps long lines and highlights commands, braces, scripts and digits; below it a group named by the provider string `mathPreview` (`ui-math-field__preview`) holds a `ui-math-preview` of the source, which describes the editor. Typing, deleting and input-method composition happen in the editor alone: the preview never changes the source, the caret, the selection or focus.
+`MathField` shall render a `Field` whose root also carries `ui-math-field` and publishes `data-display` (`inline` by default, as `MathPreview`) and `data-status`. Its control is a `CodeEditor` surface (`ui-math-field__editor`) without line numbers that wraps long lines and highlights commands, braces, scripts and digits; below it a group named by the provider string `mathPreview` (`ui-math-field__preview`) holds a `ui-math-preview` of the source, which describes the editor. Typing, deleting and input-method composition happen in the editor alone: the preview never changes the source, the caret, the selection or focus.
 
 Implementation: `src/components/math-preview/math-field.tsx`
 Verification: `src/components/math-preview/math-field.test.tsx`, `e2e/math-preview.spec.ts`
@@ -66,7 +66,7 @@ Verification: `src/components/math-preview/math-field.test.tsx`
 
 ### UIC-MATH-PREVIEW-3.1 - Sanitizing markup
 
-`sanitizeMathMarkup(markup, ownerDocument)` shall parse MathML markup as an inert HTML document and return its first `<math>` element rebuilt in `ownerDocument` through the allow-list of UIC-MATH-PREVIEW-1.4, as a detached MathML element; it returns `null` when the markup holds no math or no HTML parser is available. It needs no React, so a host can insert math into its own DOM.
+`sanitizeMathMarkup(markup, ownerDocument)` shall parse MathML markup as an inert HTML document and return its first `<math>` element (never one nested in another, and the same element `MathPreview` draws) rebuilt in `ownerDocument` through the allow-list of UIC-MATH-PREVIEW-1.4, as a detached MathML element; it returns `null` when the markup holds no math or no HTML parser is available. It needs no React, so a host can insert math into its own DOM.
 
 Implementation: `src/components/math-preview/math-sanitize.ts`
 Verification: `src/components/math-preview/math-element.test.ts`, `e2e/math-preview.spec.ts`
