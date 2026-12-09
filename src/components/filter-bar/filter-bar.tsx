@@ -12,7 +12,7 @@ import { assignOccurrenceKeys, toOccurrenceKey } from '../../utils/stable-keys.j
 import { Button } from '../button/button.js';
 import { DropdownMenu } from '../dropdown-menu/dropdown-menu.js';
 import { filterBarHooks as hooks } from './filter-bar-hooks.js';
-import { FilterChip } from './filter-chip.js';
+import { FilterChip, UnavailableFilterChip } from './filter-chip.js';
 import { createFilterCondition, type FilterCondition, type FilterField } from './filter-model.js';
 
 export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
@@ -30,13 +30,53 @@ export interface FilterBarProps extends RefProps<HTMLDivElement>, BaseProps, Ari
 
 const emptyValue: readonly FilterCondition[] = [];
 
-/** The chips to draw: each condition whose field is known, keyed by its field and occurrence. */
+/**
+ * The chips to draw, one per condition, keyed by its field and occurrence; `field` is undefined
+ * for a condition whose field the host no longer lists.
+ */
 function listChips(value: readonly FilterCondition[], fields: readonly FilterField[]) {
   const keyed = assignOccurrenceKeys(value, (condition) => condition.field);
-  return keyed.flatMap(({ key, value: condition }, index) => {
+  return keyed.map(({ key, value: condition }, index) => {
     const field = fields.find((candidate) => candidate.id === condition.field);
-    return field ? [{ key, condition, field, index }] : [];
+    return { key, condition, field, index };
   });
+}
+
+type FilterChipEntry = ReturnType<typeof listChips>[number];
+
+/** The chips, an editable one for each condition on a known field and an unavailable one else. */
+function FilterChipList(props: {
+  chips: readonly FilterChipEntry[];
+  openKey: string | null;
+  onOpenKeyChange: (key: string | null) => void;
+  onChange: (index: number, condition: FilterCondition) => void;
+  onRemove: (index: number) => void;
+}) {
+  const { chips, openKey, onOpenKeyChange, onChange, onRemove } = props;
+  if (chips.length === 0) return null;
+  return (
+    <ul {...hooks.slot('list')}>
+      {chips.map(({ key, condition, field, index }) =>
+        field ? (
+          <FilterChip
+            key={key}
+            field={field}
+            condition={condition}
+            isOpen={openKey === key}
+            onOpenChange={(isOpen) => onOpenKeyChange(isOpen ? key : null)}
+            onChange={(next) => onChange(index, next)}
+            onRemove={() => onRemove(index)}
+          />
+        ) : (
+          <UnavailableFilterChip
+            key={key}
+            fieldId={condition.field}
+            onRemove={() => onRemove(index)}
+          />
+        ),
+      )}
+    </ul>
+  );
 }
 
 /**
@@ -90,21 +130,15 @@ export function FilterBar({
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.filters)}
     >
       {isEmptyNode(search) ? null : <div {...hooks.slot('search')}>{search}</div>}
-      {chips.length > 0 ? (
-        <ul {...hooks.slot('list')}>
-          {chips.map(({ key, condition, field, index }) => (
-            <FilterChip
-              key={key}
-              field={field}
-              condition={condition}
-              isOpen={openKey === key}
-              onOpenChange={(isOpen) => setOpenKey(isOpen ? key : null)}
-              onChange={(next) => setValue(value.map((entry, at) => (at === index ? next : entry)))}
-              onRemove={() => remove(index)}
-            />
-          ))}
-        </ul>
-      ) : null}
+      <FilterChipList
+        chips={chips}
+        openKey={openKey}
+        onOpenKeyChange={setOpenKey}
+        onChange={(index, next) =>
+          setValue(value.map((entry, at) => (at === index ? next : entry)))
+        }
+        onRemove={remove}
+      />
       <DropdownMenu
         ref={addRef}
         label={strings.addFilter}

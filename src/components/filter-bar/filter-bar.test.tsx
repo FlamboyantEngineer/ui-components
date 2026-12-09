@@ -63,7 +63,7 @@ describe('FilterBar', () => {
     );
     const bar = screen.getByRole('group', { name: 'Filters' });
     const chips = within(bar).getAllByRole('listitem');
-    expect(chips).toHaveLength(2);
+    expect(chips).toHaveLength(3);
     expect(chips[0]).toHaveAttribute('data-field', 'genre');
     expect(chips[0]).not.toHaveAttribute('data-incomplete');
     expect(chips[1]).toHaveAttribute('data-incomplete', 'true');
@@ -89,6 +89,28 @@ describe('FilterBar', () => {
         name: 'Remove filter Genre is any of History, Travel',
       }),
     ).toHaveClass('ui-filter-bar__chip-remove');
+  });
+
+  it('UIC-FILTER-BAR-2.1 shows a filter whose field is gone, and removes it', async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(
+      <FilterBar
+        fields={fields}
+        defaultValue={[{ field: 'color', operator: 'equals', value: 'red' }]}
+        onChange={onValue}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Filters' });
+    expect(group).not.toHaveAttribute('data-empty');
+    const chip = within(group).getByRole('listitem');
+    expect(chip).toHaveAttribute('data-unavailable', 'true');
+    expect(chip).toHaveTextContent('color is no longer available');
+    await user.click(
+      within(chip).getByRole('button', { name: 'Remove filter color is no longer available' }),
+    );
+    expect(onValue).toHaveBeenLastCalledWith([]);
+    expect(group).toHaveAttribute('data-empty', 'true');
   });
 
   it('UIC-FILTER-BAR-2.2 opens a chip’s editor and follows each edit', async () => {

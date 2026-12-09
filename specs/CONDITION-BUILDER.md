@@ -41,7 +41,7 @@ Verification: `src/components/condition-builder/condition-builder.test.tsx`, `sr
 
 ### UIC-CONDITION-BUILDER-1.6 - Validation
 
-A rule shall show a message (`ui-condition-builder__message`) that describes it and publishes `data-invalid` on it: the message `validate(rule)` returns, or else, for a rule missing its value, the provider string `conditionIncomplete`, which also publishes `data-incomplete`.
+A rule shall show a message (`ui-condition-builder__message`) that describes it and publishes `data-invalid` on it: the message `validate(rule)` returns, or else, for a rule missing its value, the provider string `conditionIncomplete`, and for a rule whose `field` the host no longer lists in `fields`, the provider string `conditionFieldUnavailable` with the field's id; both publish `data-incomplete`, and the rule's field choice shows no field.
 
 Implementation: `src/components/condition-builder/condition-rule.tsx`
 Verification: `src/components/condition-builder/condition-builder.test.tsx`, `e2e/condition-builder.spec.ts`
