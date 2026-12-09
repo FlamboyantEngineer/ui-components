@@ -105,7 +105,7 @@ describe('shared tooling', () => {
     }
   });
 
-  it('UIC-TOOLING-1.3 declares the tools it loads as optional peers', () => {
+  it('UIC-TOOLING-1.3 keeps the tools it loads out of the package peers', () => {
     const manifest = readManifest(join(repository, 'package.json'));
     const tools = ['@eslint/js', 'eslint', 'eslint-plugin-simple-import-sort', 'globals'];
     const oxlint = ['@cloudflare/oxlint-config', '@oxlint/plugins', 'eslint-plugin-playwright'];
@@ -118,9 +118,10 @@ describe('shared tooling', () => {
       'typescript',
       'typescript-eslint',
     ]) {
-      expect(manifest.peerDependencies[name], name).toBeDefined();
-      expect(manifest.peerDependenciesMeta?.[name]?.optional, name).toBe(true);
+      expect(manifest.peerDependencies[name], name).toBeUndefined();
+      expect(manifest.devDependencies[name], name).toBeDefined();
     }
+    expect(manifest.devDependencies['@oxlint/plugins']).toBe(manifest.devDependencies.oxlint);
   });
 
   it('UIC-TOOLING-2.3 enforces names, re-exports, layers and cycles', () => {
