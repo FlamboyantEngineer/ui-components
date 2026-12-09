@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   Combobox,
+  type ComboboxEntry,
   ComboboxField,
   type ComboboxItem,
   type ComboboxLoader,
@@ -27,7 +28,7 @@ import { LabOutput } from './lab-output.js';
 import { ShadowRootApp } from './shadow-root-host.js';
 
 const sizes = ['xs', 'sm', 'md', 'lg'] as const;
-const states = ['resting', 'with value', 'disabled', 'read-only', 'invalid', 'pending'] as const;
+const states = ['resting', 'with value', 'disabled', 'read-only', 'invalid', 'loading'] as const;
 
 const fruit: ComboboxItem[] = [
   { id: 'apple', label: 'Apple', description: 'Crisp and sweet', icon: PlusGlyph },
@@ -85,7 +86,6 @@ function findCities(query: string): ComboboxOption[] {
 
 /** Each keystroke asks for suggestions; they arrive only when the reader delivers them. */
 function Remote() {
-  const [query, setQuery] = useState('');
   const [items, setItems] = useState<ComboboxOption[]>(cities);
   const [request, setRequest] = useState<string | null>(null);
   return (
@@ -96,13 +96,9 @@ function Remote() {
         placeholder="Search cities"
         description="Suggestions wait for Deliver suggestions."
         items={items}
-        inputValue={query}
-        isPending={request !== null}
+        isLoading={request !== null}
         allowsCustomValue
-        onInputChange={(value) => {
-          setQuery(value);
-          setRequest(value);
-        }}
+        onInputChange={(text) => setRequest(text)}
       />
       <p>
         <Button
@@ -538,6 +534,31 @@ function RequiredPick() {
   );
 }
 
+/** A required field that takes a listed city or any typed name, and reports each commit. */
+function RequiredCustomCity() {
+  const [committed, setCommitted] = useState<ComboboxEntry>(null);
+  return (
+    <LabForm label="Trip">
+      <ComboboxField
+        label="City"
+        name="city"
+        defaultItems={cities}
+        allowsCustomValue
+        isRequired
+        showRestoreButton
+        onCommit={setCommitted}
+      />
+      <LabOutput name="Committed city">
+        {committed === null
+          ? 'none'
+          : 'id' in committed
+            ? `id ${String(committed.id)}`
+            : `text ${committed.text}`}
+      </LabOutput>
+    </LabForm>
+  );
+}
+
 /** The cities each chips case starts with: none, one, or enough to wrap in a narrow column. */
 const chipValues = new Map<string, string[]>([
   ['none', []],
@@ -580,7 +601,7 @@ mountLab(
             isDisabled={state === 'disabled'}
             isReadOnly={state === 'read-only'}
             isInvalid={state === 'invalid'}
-            isPending={state === 'pending'}
+            isLoading={state === 'loading'}
           />
         )}
       />
@@ -735,6 +756,12 @@ mountLab(
       description="Submit with nothing picked: the browser blocks it. Pick a fruit and submit: the form sends its id under fruit; Reset clears it."
     >
       <RequiredPick />
+    </LabSection>
+    <LabSection
+      title="Required typed city in a form"
+      description="Type a city that is not listed, such as Paris, and press Enter or leave the field: the typed text is the field's value, so the form submits it under city. Pick a listed city instead and the value is its id. Submit while the field is empty: the field shows that a value is required."
+    >
+      <RequiredCustomCity />
     </LabSection>
     <LabSection title="Chips with icons" description="Each chip leads with its option's icon.">
       <Combobox

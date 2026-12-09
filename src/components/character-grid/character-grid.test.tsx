@@ -326,6 +326,33 @@ describe('CharacterGrid', () => {
     expect(headings(againContainer)).toEqual(['Currency']);
   });
 
+  it('UIC-CHARACTER-GRID-2.2 takes the recent characters from its owner and reports each choice', async () => {
+    const user = userEvent.setup();
+    const onRecentCharactersChange = vi.fn();
+    const storage = createMemoryStorage();
+    const { container } = render(
+      <UiProvider storage={storage}>
+        <CharacterGrid
+          categories={categories}
+          onSelect={() => {}}
+          recentCharacters={['→']}
+          onRecentCharactersChange={onRecentCharactersChange}
+          persistKey="symbols"
+        />
+      </UiProvider>,
+    );
+    expect(headings(container)).toEqual(['Recently used', 'Arrows', 'Currency']);
+    await user.click(cell('Euro sign'));
+    expect(onRecentCharactersChange).toHaveBeenCalledWith(['€', '→']);
+    expect(storage.getItem('symbols')).toBeNull();
+    const recent = htmlElement(container.querySelector('.ui-character-grid__section'));
+    expect(
+      within(recent)
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toEqual(['Recently used', '→']);
+  });
+
   it('UIC-CHARACTER-GRID-2.2 keeps at most 16, drops characters no longer offered and survives bad values', async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 20 }, (_, index) => String.fromCodePoint(0x24_60 + index));
@@ -453,6 +480,10 @@ describe('CharacterGrid', () => {
     );
     expect(container.querySelectorAll('.ui-character-grid__cell')).toHaveLength(300);
     expect(headings(container)).toEqual(['Letters']);
+    await user.type(screen.getByRole('searchbox'), 'ideograph');
+    expect(container.querySelectorAll('.ui-character-grid__cell')).toHaveLength(60);
+    expect(cell('Ideograph 59')).toBeInTheDocument();
+    await user.clear(screen.getByRole('searchbox'));
     await user.hover(cell('Ideograph 299'));
     rerender(<CharacterGrid categories={large} onSelect={() => {}} className="again" />);
     expect(container.querySelector('.ui-character-grid__preview-name')).toHaveTextContent(
@@ -473,15 +504,16 @@ describe('CharacterGrid', () => {
     for (const section of container.querySelectorAll<HTMLElement>('.ui-character-grid__section')) {
       expect(section.style.gridTemplateColumns).toBe('repeat(8, minmax(0, 1fr))');
     }
-    expect(cell('Euro sign').style.fontFamily).toBe('Georgia, serif');
+    const root = requireRoot(container);
+    expect(root.style.getPropertyValue('--ui-character-grid-font-family')).toBe('Georgia, serif');
+    expect(cell('Euro sign')).not.toHaveAttribute('style');
     await user.hover(cell('Euro sign'));
     const preview = container.querySelector<HTMLElement>('.ui-character-grid__preview-char');
-    expect(preview?.style.fontFamily).toBe('Georgia, serif');
+    expect(preview).not.toHaveAttribute('style');
     expect(container.querySelector('.ui-character-grid__preview-code')).toHaveTextContent('U+20AC');
   });
 
-  it('UIC-CHARACTER-GRID-1.5 carries the caller font weight, style and color', async () => {
-    const user = userEvent.setup();
+  it('UIC-CHARACTER-GRID-1.5 publishes the caller font weight, style and color on its root', () => {
     const { container } = render(
       <CharacterGrid
         categories={categories}
@@ -491,14 +523,12 @@ describe('CharacterGrid', () => {
         color="rgb(200, 0, 0)"
       />,
     );
-    const euro = cell('Euro sign');
-    expect(euro.style.fontWeight).toBe('700');
-    expect(euro.style.fontStyle).toBe('italic');
-    expect(euro.style.color).toBe('rgb(200, 0, 0)');
-    expect(euro.style.fontFamily).toBe('');
-    await user.hover(euro);
-    const preview = container.querySelector<HTMLElement>('.ui-character-grid__preview-char');
-    expect(preview?.style.fontStyle).toBe('italic');
+    const root = requireRoot(container);
+    expect(root.style.getPropertyValue('--ui-character-grid-font-weight')).toBe('700');
+    expect(root.style.getPropertyValue('--ui-character-grid-font-style')).toBe('italic');
+    expect(root.style.getPropertyValue('--ui-character-grid-color')).toBe('rgb(200, 0, 0)');
+    expect(root.style.getPropertyValue('--ui-character-grid-font-family')).toBe('');
+    expect(cell('Euro sign')).not.toHaveAttribute('style');
   });
 
   it('UIC-CHARACTER-GRID-1.6 shows each cell symbol and code in its tooltip', () => {
@@ -511,8 +541,15 @@ describe('CharacterGrid', () => {
     const { container } = renderGrid();
     expect(container.querySelector('.ui-character-grid__section')).not.toHaveAttribute('style');
     expect(cell('Euro sign')).not.toHaveAttribute('style');
+    expect(requireRoot(container)).not.toHaveAttribute('style');
   });
 });
+
+function requireRoot(container: HTMLElement): HTMLElement {
+  const root = container.querySelector<HTMLElement>('.ui-character-grid');
+  if (!root) throw new Error('No character grid root');
+  return root;
+}
 
 function requireCircled(offered: readonly CharacterGridCategory[]): CharacterGridCategory {
   const circled = offered.find((category) => category.id === 'circled');

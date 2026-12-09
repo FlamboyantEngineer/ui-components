@@ -2,6 +2,7 @@
 
 import {
   type ChangeEvent,
+  type KeyboardEvent,
   type RefCallback,
   type RefObject,
   useContext,
@@ -35,7 +36,7 @@ interface ComboboxFrameProps {
   variant: 'default' | 'search';
   size: ControlSize;
   placeholder: string | undefined;
-  isPending: boolean;
+  isLoading: boolean;
   /** Neither disabled nor read-only. */
   isEditable: boolean;
   /** A multiple combobox's label text and options, to show its chosen options as chips; else `null`. */
@@ -44,6 +45,8 @@ interface ComboboxFrameProps {
   completion: InlineCompletion | null;
   /** The input element, for the combobox's own use, and the ref to put on it. */
   input: { ref: RefObject<HTMLInputElement | null>; setRef: RefCallback<HTMLInputElement> };
+  /** Called on each key in the input, after React Aria's own handling. */
+  onKeyDown?: ((event: KeyboardEvent<HTMLInputElement>) => void) | undefined;
 }
 
 /** What inline completion needs: the options it completes from and where it reports. */
@@ -131,11 +134,12 @@ export function ComboboxFrame({
   variant,
   size,
   placeholder,
-  isPending,
+  isLoading,
   isEditable,
   chips,
   completion,
   input,
+  onKeyDown,
   fieldProps,
 }: ComboboxFrameProps) {
   const { ref: inputRef, setRef } = input;
@@ -156,12 +160,13 @@ export function ComboboxFrame({
           // In a multiple combobox the input follows the chips, as shadcn/ui's chips input.
           {...(chips === null ? {} : { 'data-slot': 'combobox-chip-input' })}
           placeholder={placeholder}
-          aria-busy={isPending || undefined}
+          aria-busy={isLoading || undefined}
           aria-autocomplete={completion ? 'both' : undefined}
           onChange={onChange}
+          onKeyDown={onKeyDown}
         />
       </span>
-      {isPending ? <Spinner size="sm" className={hooks.slotClass('spinner')} /> : null}
+      {isLoading ? <Spinner size="sm" className={hooks.slotClass('spinner')} /> : null}
       {isEditable ? <ClearButton inputRef={inputRef} /> : null}
       <AriaButton className={hooks.slotClass('button')}>
         <Glyph icon={ChevronDownGlyph} />

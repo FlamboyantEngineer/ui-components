@@ -215,7 +215,6 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
 }: PeoplePickerProps<M>) {
   const strings = useStrings();
   const sectionId = useId();
-  const sources = { currentUser, knownPeople, recent };
   const given = useMemo(
     () => toGivenPeople({ currentUser, knownPeople, recent }),
     [currentUser, knownPeople, recent],
@@ -224,6 +223,27 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
   const load = usePeopleSearch(loadItems, learn);
   const knownOptions = useMemo(() => Array.from(people.values(), toOption), [people]);
   const current = currentUser ? people.get(currentUser.id) : undefined;
+  // Everything downstream is memoized on the idle list's identity, so it changes only with its sources.
+  const idleItems = useMemo(
+    () =>
+      toIdleItems({ currentUser, knownPeople, recent }, people, {
+        id: sectionId,
+        label: strings.recentPeople,
+      }),
+    [currentUser, knownPeople, recent, people, sectionId, strings.recentPeople],
+  );
+  const identitySize = identitySizes[size];
+  const renderOption = useCallback(
+    (option: ComboboxOption) => {
+      const person = people.get(option.id);
+      return person ? (
+        <PersonRow person={person} isCurrent={person === current} size={identitySize} />
+      ) : (
+        option.label
+      );
+    },
+    [people, current, identitySize],
+  );
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the picker runs the field in mode M, as `selectionMode` says, so every value it reports has M's shape
   const field = rest as Omit<ComboboxFieldOfEitherModeProps, 'loadItems'>;
   return (
@@ -232,16 +252,9 @@ export function PeoplePicker<M extends ComboboxSelectionMode = 'single'>({
       className={mergeClassNames(hooks.className, className)}
       size={size}
       loadItems={load}
-      items={toIdleItems(sources, people, { id: sectionId, label: strings.recentPeople })}
+      items={idleItems}
       knownOptions={knownOptions}
-      renderOption={(option) => {
-        const person = people.get(option.id);
-        return person ? (
-          <PersonRow person={person} isCurrent={person === current} size={identitySizes[size]} />
-        ) : (
-          option.label
-        );
-      }}
+      renderOption={renderOption}
     />
   );
 }

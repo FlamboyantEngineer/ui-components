@@ -4,6 +4,7 @@ import { createHooks } from '../../core/hooks.js';
 export const assetPickerHooks = createHooks('asset-picker', [
   'search',
   'results',
+  'load-failed',
   'item',
   'thumbnail',
   'name',

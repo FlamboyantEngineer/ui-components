@@ -220,7 +220,37 @@ describe('CascaderField', () => {
     expect(within(panel('East')).getByRole('option', { name: 'Mesa' })).toHaveFocus();
     await user.keyboard('{Escape}');
     await user.click(trigger());
-    expect(calls).toHaveLength(1);
+    // Each opening asks again, keeping the children it has in view meanwhile.
+    expect(calls.map((call) => call.option.id)).toEqual(['east', 'east']);
+    expect(within(panel('East')).getByRole('option', { name: 'Mesa' })).toBeInTheDocument();
+    await act(async () =>
+      calls[1]?.resolve([
+        { id: 'mesa', label: 'Mesa' },
+        { id: 'ridge', label: 'Ridge' },
+      ]),
+    );
+    expect(within(panel('East')).getByRole('option', { name: 'Ridge' })).toBeInTheDocument();
+    expect(
+      within(panel('East')).queryByRole('option', { name: 'Dune Field' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('UIC-CASCADER-FIELD-3.1 forgets loaded children when the loader changes', async () => {
+    const user = userEvent.setup();
+    const first = createLoader();
+    const second = createLoader();
+    const remote: CascaderOption[] = [{ id: 'east', label: 'East', hasChildren: true }];
+    const { rerender } = render(
+      <CascaderField label="Place" options={remote} loadChildren={first.loadChildren} />,
+    );
+    await user.click(trigger());
+    await user.click(screen.getByRole('option', { name: 'East' }));
+    await act(async () => first.calls[0]?.resolve([{ id: 'dune', label: 'Dune Field' }]));
+    expect(within(panel('East')).getByRole('option', { name: 'Dune Field' })).toBeInTheDocument();
+    rerender(<CascaderField label="Place" options={remote} loadChildren={second.loadChildren} />);
+    await user.click(screen.getByRole('option', { name: 'East' }));
+    expect(second.calls.map((call) => call.option.id)).toEqual(['east']);
+    expect(screen.queryByRole('option', { name: 'Dune Field' })).not.toBeInTheDocument();
   });
 
   it('UIC-CASCADER-FIELD-3.1 fails a load whose loader throws at once', async () => {

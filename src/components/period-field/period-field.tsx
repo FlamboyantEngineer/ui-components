@@ -20,7 +20,12 @@ import {
 import { PopoverPanel } from '../popover/popover.js';
 import { periodFieldHooks as hooks } from './period-field-hooks.js';
 import { PeriodPicker, usePeriodFormats } from './period-picker.js';
-import { type PeriodGranularity, periodLimits, readPeriod } from './period-values.js';
+import {
+  type PeriodGranularity,
+  type PeriodIndex,
+  periodLimits,
+  readPeriod,
+} from './period-values.js';
 
 export interface PeriodFieldProps extends FieldInputProps<string | null>, OpenStateProps {
   /** Whether the value is a calendar month (`YYYY-MM`, the default) or a year (`YYYY`). */
@@ -76,6 +81,11 @@ function PeriodTrigger(props: {
   );
 }
 
+/** A period moved into the bounds: the page a field without a value opens on is never all disabled. */
+function clampPeriod(index: PeriodIndex, lower: PeriodIndex, upper: PeriodIndex): PeriodIndex {
+  return Math.min(Math.max(index, lower), upper);
+}
+
 /**
  * A field whose value is a calendar month (`YYYY-MM`) or year (`YYYY`), never a day or an instant:
  * a trigger showing the period in the locale opens a grid of a year's months or of twelve years,
@@ -104,6 +114,8 @@ export function PeriodField(props: PeriodFieldProps) {
     today === null
       ? null
       : readPeriod(today.slice(0, granularity === 'month' ? 7 : 4), granularity);
+  const lower = min ?? periodLimits[granularity].first;
+  const upper = max ?? periodLimits[granularity].last;
   const text = state.value === null ? null : index === null ? state.value : formats.full(index);
   return (
     <Field
@@ -129,9 +141,9 @@ export function PeriodField(props: PeriodFieldProps) {
                 <PeriodPicker
                   granularity={granularity}
                   value={index}
-                  fallback={current ?? min ?? max ?? periodLimits[granularity].first}
-                  min={min ?? periodLimits[granularity].first}
-                  max={max ?? periodLimits[granularity].last}
+                  fallback={clampPeriod(current ?? lower, lower, upper)}
+                  min={lower}
+                  max={upper}
                   isReadOnly={state.isReadOnly}
                   onPick={(picked) => {
                     state.setValue(picked);

@@ -43,6 +43,18 @@ describe('ColorSwatchPicker values', () => {
     expect(selectedNames()).toEqual(['Green']);
     rerender(<Primaries value="" />);
     expect(selectedNames()).toEqual([]);
+    rerender(<Primaries value="#00ff00" />);
+    rerender(<Primaries value={null} />);
+    expect(selectedNames()).toEqual([]);
+  });
+
+  it('UIC-COLOR-SWATCH-2.4 stays controlled on a null value', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Primaries value={null} onChange={onChange} />);
+    await user.click(screen.getByRole('option', { name: 'Green' }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('#00ff00');
+    expect(selectedNames()).toEqual([]);
   });
 
   it('UIC-COLOR-SWATCH-2.4 reports a pick but stays on the controlled value', async () => {

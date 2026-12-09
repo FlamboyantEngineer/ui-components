@@ -25,6 +25,7 @@ export const comboboxHooks = createHooks(
     'option-indicator',
     'create',
     'load-more',
+    'load-failed',
     'empty',
     'list-header',
   ],

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
 import {
   CascaderField,
@@ -106,13 +106,14 @@ const remote: CascaderOption[] = [
 /** Answers after a pause; the third branch fails until it is retried twice. */
 function useSlowLoader() {
   const [log, setLog] = useState<string[]>([]);
-  const [failures, setFailures] = useState(0);
-  const loadChildren: CascaderLoader = (option, { signal }) => {
+  const failures = useRef(0);
+  // One loader for the lab's life: a new loader would forget every load (UIC-CASCADER-FIELD-3.1).
+  const loadChildren = useCallback<CascaderLoader>((option, { signal }) => {
     setLog((current) => [...current, String(option.id)]);
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => {
-        if (option.id === 'faulty' && failures < 2) {
-          setFailures((count) => count + 1);
+        if (option.id === 'faulty' && failures.current < 2) {
+          failures.current += 1;
           reject(new Error('Offline'));
           return;
         }
@@ -123,7 +124,7 @@ function useSlowLoader() {
       }, 600);
       signal.addEventListener('abort', () => window.clearTimeout(timer));
     });
-  };
+  }, []);
   return { loadChildren, log };
 }
 

@@ -8,18 +8,18 @@ import { type RemoteSearch, useRemoteSearch } from '../../utils/use-remote-searc
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import { assetPickerHooks as hooks } from './asset-picker-hooks.js';
-import type { AssetPickerItem, AssetPickerSearch } from './asset-picker-types.js';
+import type { AssetPickerItem, AssetPickerLoader } from './asset-picker-types.js';
 import { AssetResults } from './asset-results.js';
 
-export type { AssetPickerItem, AssetPickerPage, AssetPickerSearch } from './asset-picker-types.js';
+export type { AssetPickerItem, AssetPickerLoader, AssetPickerPage } from './asset-picker-types.js';
 
 export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /**
    * Finds the assets matching a query, or with `cursor` the next page; the empty query, searched
-   * as the picker mounts, browses. It should stop when `signal` aborts. Keep it stable: a new
+   * as the picker mounts, browses, as `loadItems` does on the other pickers. It should stop when `signal` aborts. Keep it stable: a new
    * function ends the running search.
    */
-  search: AssetPickerSearch;
+  loadItems: AssetPickerLoader;
   /** Called with the chosen asset when the reader confirms it. */
   onSelect: (item: AssetPickerItem) => void;
   /** Called when the reader cancels; without it there is no Cancel button. */
@@ -29,7 +29,7 @@ export interface AssetPickerProps extends RefProps<HTMLDivElement>, BaseProps, A
 }
 
 /**
- * A new `search` function ends the running search (it is the search's source), so the picker
+ * A new `loadItems` function ends the running search (it is the search's source), so the picker
  * searches its current query again with it rather than sitting idle with no results.
  */
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity whose change resets the state.
@@ -47,7 +47,7 @@ function useSearchAgainWith<T>(load: unknown, search: RemoteSearch<T>) {
  * and returns the selected asset. The host owns alternative text, sizing and placement.
  */
 export function AssetPicker({
-  search: load,
+  loadItems: load,
   onSelect,
   onCancel,
   searchDelay,
@@ -59,6 +59,9 @@ export function AssetPicker({
   const search = useRemoteSearch({ load, source: load, minSearchLength: 0, searchDelay });
   useSearchAgainWith(load, search);
   const [choice, choose] = useState<AssetPickerItem | null>(null);
+  // A search that no longer lists the chosen asset drops it, so Insert never places an asset the
+  // reader cannot see; the next page only adds results, so it keeps it.
+  if (choice && !search.results.some((asset) => asset.id === choice.id)) choose(null);
   return (
     <div {...rest} {...hooks.root({ className, props: rest })} ref={ref} role="group">
       <SearchField {...hooks.slot('search')} label={strings.assetSearch} onChange={search.search} />

@@ -279,6 +279,8 @@ describe('FileField', () => {
     expect(link).toHaveClass('ui-file-field__download', 'ui-link');
     expect(link).toHaveAttribute('href', '/files/report');
     expect(link).toHaveAttribute('download', 'Report.pdf');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link.querySelector('[data-glyph="download"]')).not.toBeNull();
     expect(second?.querySelector('.ui-file-upload__file-preview')).toHaveAttribute(
       'src',
