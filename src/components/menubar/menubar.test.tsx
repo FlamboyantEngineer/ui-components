@@ -517,6 +517,6 @@ describe('Menubar text fields', () => {
     await user.keyboard('{ArrowLeft}{ArrowRight}');
     expect(field).toHaveFocus();
     expect(field).toHaveValue('al');
-    expect(screen.queryByRole('menuitem', { name: 'Undo' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Undo' })).not.toBeInTheDocument();
   });
 });
