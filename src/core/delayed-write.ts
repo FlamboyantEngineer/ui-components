@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { UiStorage } from './storage.js';
 
-/** A change waiting to be written, with the store it belongs to; encoded only when written. */
+/**
+ * A change waiting to be written, with the store it belongs to; encoded only when written. `null`
+ * from `encode` removes the stored item instead.
+ */
 interface PendingWrite {
   storage: UiStorage;
   key: string;
-  encode: () => string;
+  encode: () => string | null;
 }
 
 /** The stored text under `key`, or `null` when there is none or the adapter throws (blocked storage). */
@@ -36,7 +39,11 @@ export function useDelayedWrite(owner: {
     pending.current = null;
     // Persistence is best effort: a codec or an adapter that throws drops the write, not the tree.
     try {
-      write?.storage.setItem(write.key, write.encode());
+      if (write) {
+        const text = write.encode();
+        if (text === null) write.storage.removeItem(write.key);
+        else write.storage.setItem(write.key, text);
+      }
     } catch {
       // Dropped.
     }

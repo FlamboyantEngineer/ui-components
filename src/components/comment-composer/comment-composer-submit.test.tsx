@@ -54,7 +54,7 @@ describe('CommentComposer submission', () => {
     await act(async () => accepted.resolve());
     expect(box()).toHaveValue('Draft B');
     expect(storage.getItem('B')).toBe('"Draft B"');
-    expect(storage.getItem('A')).toBe('""');
+    expect(storage.getItem('A')).toBeNull();
     rerenderWith(storage, { persistKey: 'A', onSubmit });
     expect(box()).toHaveValue('');
   });
@@ -71,7 +71,7 @@ describe('CommentComposer submission', () => {
     await act(async () => accepted.resolve());
     expect(box()).toHaveValue('Same text');
     expect(second.getItem('draft')).toBe('"Same text"');
-    expect(first.getItem('draft')).toBe('""');
+    expect(first.getItem('draft')).toBeNull();
   });
 
   it('UIC-COMMENT-COMPOSER-1.3 empties the stored draft of a composer that unmounted while it submitted', async () => {
@@ -83,12 +83,12 @@ describe('CommentComposer submission', () => {
     await user.click(submitButton());
     unmount();
     await act(async () => accepted.resolve());
-    expect(storage.getItem('draft')).toBe('""');
+    expect(storage.getItem('draft')).toBeNull();
     renderInStorage(storage, props);
     expect(box()).toHaveValue('');
   });
 
-  it.each(['getItem', 'setItem'] as const)(
+  it.each(['getItem', 'removeItem'] as const)(
     'UIC-COMMENT-COMPOSER-1.3 settles a send after the original adapter refuses %s',
     async (method) => {
       const user = userEvent.setup();

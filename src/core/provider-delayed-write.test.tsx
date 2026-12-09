@@ -181,6 +181,31 @@ describe('persistent state with a write delay', () => {
     expect(storage.getItem('note')).toBe('"draft"');
   });
 
+  it('UIC-PROVIDER-6.3 removes an empty value from the adapter instead of writing it', () => {
+    vi.useFakeTimers();
+    const storage = createMemoryStorage({ draft: '"hello"' });
+    const removeItem = vi.spyOn(storage, 'removeItem');
+    const { result } = renderHook(
+      () =>
+        usePersistentState('draft', '', {
+          codec: textCodec,
+          writeDelay: 300,
+          isEmpty: (value) => value === '',
+        }),
+      { wrapper: ({ children }) => <UiProvider storage={storage}>{children}</UiProvider> },
+    );
+    expect(result.current[0]).toBe('hello');
+    act(() => result.current[1](''));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(removeItem).toHaveBeenCalledExactlyOnceWith('draft');
+    expect(storage.getItem('draft')).toBeNull();
+    act(() => result.current[1]('again'));
+    act(() => result.current[2]());
+    expect(storage.getItem('draft')).toBe('"again"');
+  });
+
   it('UIC-PROVIDER-6.2 keeps rendering over an adapter or codec that throws', () => {
     const throwing: UiStorage = {
       getItem: () => {

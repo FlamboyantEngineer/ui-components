@@ -128,6 +128,11 @@ export interface PersistentStateOptions<T> {
    * typing, writes once. The state itself changes at once. Defaults to 0, writing each change.
    */
   writeDelay?: number | undefined;
+  /**
+   * Whether a value is empty, such as a cleared draft: an empty value is removed from the adapter
+   * (`removeItem`) instead of written, so keys for values nobody needs do not pile up.
+   */
+  isEmpty?: ((value: T) => boolean) | undefined;
 }
 
 /** The value, its setter, and `flush`, which writes a delayed change to the adapter now. */
@@ -350,7 +355,7 @@ export function usePersistentState<T>(
   initialValue: T | (() => T),
   options: PersistentStateOptions<T>,
 ): PersistentState<T> {
-  const { codec, writeDelay = 0 } = options;
+  const { codec, writeDelay = 0, isEmpty } = options;
   const adapter = useStorage();
   // Neither the server render nor hydration reads the store, so both show the fallback; the render
   // after hydration reads it as an adapter change would.
@@ -379,7 +384,7 @@ export function usePersistentState<T>(
     setState(current);
   }
 
-  const latestRef = useLatest({ ...current, codec, writeDelay, read });
+  const latestRef = useLatest({ ...current, codec, writeDelay, isEmpty, read });
   const delayed = useDelayedWrite(current);
   // The last owner's pending change lands in its layout cleanup, after the new owner was read in
   // render. A new adapter over the same backing store then holds newer text than that read, so the
@@ -392,12 +397,13 @@ export function usePersistentState<T>(
 
   const setValue = useCallback<Dispatch<SetStateAction<T>>>(
     (action) => {
-      const { key, storage, codec, value, writeDelay } = latestRef.current;
+      const { key, storage, codec, value, writeDelay, isEmpty } = latestRef.current;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function action is the updater for T
       const next = typeof action === 'function' ? (action as (previous: T) => T)(value) : action;
       latestRef.current.value = next;
       if (key !== undefined && storage !== undefined) {
-        const write = { storage, key, encode: () => codec.stringify(next) };
+        const encode = () => (isEmpty?.(next) ? null : codec.stringify(next));
+        const write = { storage, key, encode };
         delayed.schedule(write, writeDelay);
       }
       setState({ key, storage, value: next, raw: latestRef.current.raw });
