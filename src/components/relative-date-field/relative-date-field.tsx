@@ -254,6 +254,16 @@ function usePick<K extends RelativeDateFieldMode>(
   return { commit, pickDate };
 }
 
+/** The caller's presets, else the mode's defaults, without those that cannot resolve. */
+function readPresets(
+  given: readonly AnyPreset[] | undefined,
+  kind: RelativeDateFieldMode,
+): readonly AnyPreset[] {
+  const presets = (given ??
+    (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
+  return presets.filter(isResolvablePreset);
+}
+
 /**
  * A field that sets a date, an instant or a range of dates from relative presets (React Aria
  * `Select`), and with `showCalendar` from a calendar beside them: the trigger reads the value
@@ -280,10 +290,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   );
   const getNow = useGetNow();
   const now = useNow();
-  const presets = (
-    (props.presets ??
-      (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[]
-  ).filter(isResolvablePreset);
+  const presets = readPresets(props.presets, kind);
   // Presets resolve against the clock read when one is picked; before then they are all enabled.
   const context = (at: Date): PresetContext => ({ now: at, timeZone, kind, locale });
   const value = state.value ?? null;
