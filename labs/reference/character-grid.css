@@ -62,7 +62,10 @@
 .ui-character-grid__cell,
 .ui-character-grid__preview-char {
   font-family: var(--ui-character-grid-font-family, inherit);
-  font-weight: var(--ui-character-grid-font-weight, inherit);
+  font-weight: var(
+    --ui-character-grid-font-weight,
+    inherit
+  ); /* token-exempt: the caller's own weight */
   font-style: var(--ui-character-grid-font-style, inherit);
   color: var(--ui-character-grid-color, inherit);
 }

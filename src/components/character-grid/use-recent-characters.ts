@@ -5,10 +5,11 @@ import { usePersistentState } from '../../core/provider.js';
 import { createListCodec } from '../../utils/json-codec.js';
 import type { CharacterGridCategory, CharacterGridCharacter } from './character-filter.js';
 
-/** The characters chosen last, most recent first, and how to record a choice. */
+/** The characters chosen last, most recent first, and how to choose one, which records it. */
 interface RecentCharacters {
   characters: CharacterGridCharacter[];
-  remember: (character: CharacterGridCharacter) => void;
+  /** Records the character, if any, and reports it to the grid's `onSelect`. */
+  choose: (character: CharacterGridCharacter | undefined) => void;
 }
 
 const charListCodec = createListCodec((value): value is string => typeof value === 'string');
@@ -34,13 +35,15 @@ function toRecentCharacters(
 }
 
 /** Where a grid's recent characters live: the owner's list, or the grid's own store. */
-export interface RecentCharacterOptions {
+interface RecentCharacterOptions {
   /** The owner's list (controlled), most recent first. */
   recent: readonly string[] | undefined;
   /** Called with the updated list after a choice. */
   onRecentChange: ((recent: string[]) => void) | undefined;
   /** Where the grid keeps its own list in the provider's storage, when uncontrolled. */
   persistKey: string | undefined;
+  /** Receives each chosen character after it is recorded. */
+  onSelect: (character: CharacterGridCharacter) => void;
 }
 
 /**
@@ -50,7 +53,7 @@ export interface RecentCharacterOptions {
  * `recentLimit`.
  */
 export function useRecentCharacters(
-  { recent: owned, onRecentChange, persistKey }: RecentCharacterOptions,
+  { recent: owned, onRecentChange, persistKey, onSelect }: RecentCharacterOptions,
   categories: readonly CharacterGridCategory[],
 ): RecentCharacters {
   const [kept, setKept] = usePersistentState(persistKey, () => [], { codec: charListCodec });
@@ -66,7 +69,8 @@ export function useRecentCharacters(
   const characters = useMemo(() => toRecentCharacters(stored, known), [stored, known]);
   return {
     characters,
-    remember: (character) => {
+    choose: (character) => {
+      if (!character) return;
       const recent = new Set([character.char]);
       for (const char of stored) {
         if (recent.size === recentLimit) break;
@@ -75,6 +79,7 @@ export function useRecentCharacters(
       const next = [...recent];
       if (owned === undefined) setKept(next);
       onRecentChange?.(next);
+      onSelect(character);
     },
   };
 }

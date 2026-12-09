@@ -336,3 +336,15 @@
 .ui-combobox-field[data-dirty] .ui-combobox__field {
   border-color: var(--ref-dirty);
 }
+
+/* After a failed next page, the status and its retry sit below the options it kept. */
+.ui-combobox__load-failed {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid var(--ref-border);
+  color: var(--ref-muted);
+}

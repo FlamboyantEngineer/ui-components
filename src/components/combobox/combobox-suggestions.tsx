@@ -21,6 +21,7 @@ import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { DEFAULT_DROPDOWN_OFFSET, DEFAULT_OVERLAY_GUTTER } from '../../utils/overlay-defaults.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useFrameFlag } from '../../utils/use-frame-flag.js';
+import { Button } from '../button/button.js';
 import {
   flattenPickerItems,
   isPickerSection,
@@ -61,8 +62,15 @@ interface ComboboxSuggestionsProps extends ComboboxOptionDisplay {
   virtualized?: boolean | undefined;
   /** Ends the list with an action row that adds the typed text, while no option has it as label. */
   onCreateOption?: ((text: string) => void) | undefined;
-  /** The loading row at the end of the list, shown when either is set. */
-  loading: { onLoadMore?: (() => void) | undefined; isLoading?: boolean | undefined };
+  /**
+   * The loading row at the end of the list, shown when `onLoadMore` or `isLoading` is set, and the
+   * retry below the list after a next page failed.
+   */
+  loading: {
+    onLoadMore?: (() => void) | undefined;
+    isLoading?: boolean | undefined;
+    onRetry?: (() => void) | undefined;
+  };
   /** Highlight the first enabled option while the list is open. */
   autoHighlight?: boolean | undefined;
   /** The input's text. */
@@ -202,9 +210,28 @@ function OptionList(props: ComboboxSuggestionsProps & { filterText: string }) {
   );
 }
 
+/** Says the next page failed, below the options it kept, and asks for that page again. */
+function LoadFailed({
+  inputRef,
+  onRetry,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  onRetry: () => void;
+}) {
+  const strings = useStrings();
+  return (
+    <ComboboxListHeader slot={hooks.slot('load-failed')} inputRef={inputRef}>
+      <span role="status">{strings.searchFailed}</span>
+      <Button size="sm" variant="ghost" onPress={onRetry}>
+        {strings.retry}
+      </Button>
+    </ComboboxListHeader>
+  );
+}
+
 /**
  * The suggestion list: the list header, then a listbox of options and sections, then the add row and
- * the loading row, or the empty content, in a popover on the `dropdown` layer that publishes the
+ * the loading row, or the empty content, and a retry after a failed next page, in a popover on the `dropdown` layer that publishes the
  * field's width as `--ui-trigger-width`. It also keeps an option highlighted when asked and holds the building
  * block's open state to the combobox's.
  */
@@ -249,6 +276,9 @@ export function ComboboxSuggestions(props: ComboboxSuggestionsProps) {
           </ComboboxListHeader>
         ) : null}
         <OptionList {...props} filterText={filterText} />
+        {props.loading.onRetry ? (
+          <LoadFailed inputRef={inputRef} onRetry={props.loading.onRetry} />
+        ) : null}
       </Popover>
     </>
   );

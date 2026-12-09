@@ -8,8 +8,8 @@ import type {
 } from '../../core/events.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
 import { usePersistentState, useStrings } from '../../core/provider.js';
-import { createListCodec } from '../../utils/json-codec.js';
 import { Dialog, DialogTrigger, OverlayTriggerStateContext } from '../../primitives/index.js';
+import { createListCodec } from '../../utils/json-codec.js';
 import { useLockedOpenState } from '../../utils/use-locked-open-state.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { PopoverPanel } from '../popover/popover.js';

@@ -2,7 +2,7 @@
 
 import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from 'react';
 import type { AriaLabellingProps } from '../../core/events.js';
-import { createHooks, type MeasuredStyle, measuredProperty } from '../../core/hooks.js';
+import { createHooks, measuredProperty, type MeasuredStyle } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { GridList, GridListHeader, GridListItem, GridListSection } from '../../primitives/index.js';
@@ -93,10 +93,11 @@ function toFontProperties(font: CharacterFont): MeasuredStyle | undefined {
     ['character-grid-font-style', font.fontStyle],
     ['character-grid-color', font.color],
   ];
-  const given = properties.flatMap(([name, value]) =>
-    value === undefined || value === '' ? [] : [measuredProperty(name, value)],
-  );
-  return given.length > 0 ? Object.assign({}, ...given) : undefined;
+  const style: MeasuredStyle = {};
+  for (const [name, value] of properties) {
+    if (value !== undefined && value !== '') Object.assign(style, measuredProperty(name, value));
+  }
+  return Object.keys(style).length > 0 ? style : undefined;
 }
 
 /** How many matches a search shows at most, best first in the categories' order, as the emoji picker does. */
@@ -274,19 +275,14 @@ export function CharacterGrid({
   const strings = useStrings();
   const [query, setQuery] = useState('');
   const [active] = useState(() => createValueStore<CharacterGridCharacter | null>(null));
-  const recent = useRecentCharacters(
-    { recent: recentCharacters, onRecentChange: onRecentCharactersChange, persistKey },
+  const { characters: recent, choose } = useRecentCharacters(
+    { recent: recentCharacters, onRecentChange: onRecentCharactersChange, persistKey, onSelect },
     categories,
   );
-  const { sections, byKey } = useSections(categories, query, recent.characters);
+  const { sections, byKey } = useSections(categories, query, recent);
   const { gridRef, moveToGrid } = useMoveToGrid();
   const labelledBy = rest['aria-labelledby'];
   const label = labelledBy ? undefined : (rest['aria-label'] ?? strings.characterGrid);
-  const choose = (character: CharacterGridCharacter | undefined) => {
-    if (!character) return;
-    recent.remember(character);
-    onSelect(character);
-  };
   return (
     <div
       ref={ref}

@@ -44,7 +44,10 @@ export interface RemoteSearch<T> {
   isLoadingMore: boolean;
   /** The latest results have another page. */
   hasMore: boolean;
+  /** The latest search failed: nothing is listed until the next search. */
   hasFailed: boolean;
+  /** The next page failed: the pages shown stay, and `loadMore` asks for that page again. */
+  hasFailedMore: boolean;
   /** The query of the latest search. */
   query: string;
   /** The query is too short to search. */
@@ -57,7 +60,7 @@ export interface RemoteSearch<T> {
   searchNow(query: string): void;
   /** Stops pending work and keeps the results already shown. */
   cancel(): void;
-  /** Loads the next page of the latest results. */
+  /** Loads the next page of the latest results, or again the page that failed. */
   loadMore: () => void;
 }
 
@@ -100,11 +103,14 @@ interface SearchState<T> {
   source: unknown;
   items: readonly T[];
   cursor: string | undefined;
-  status: 'idle' | 'loading' | 'loadingMore' | 'failed';
+  status: 'idle' | 'loading' | 'loadingMore' | 'failed' | 'failedMore';
   scope: AbortController;
 }
 
-/** Whether the shown results may load their next page: not while searching or after a failure. */
+/**
+ * Whether the shown results offer their next page: not while searching, after a failed search or
+ * after a failed page, which waits for a retry rather than asking again as the end shows.
+ */
 const canPage = (status: SearchState<unknown>['status']) =>
   status === 'idle' || status === 'loadingMore';
 
@@ -126,6 +132,40 @@ function useSearchState<T>(source: unknown) {
   return { state, current, commit };
 }
 
+type SearchRef<T> = { current: SearchState<T> };
+
+/**
+ * Loads the page after the latest results, or again the page that failed, and appends it while
+ * its search is still the latest; a failure keeps the results and their cursor.
+ */
+async function loadNextPage<T>(
+  current: SearchRef<T>,
+  commit: (next: SearchState<T>) => void,
+  options: {
+    run: RemoteLoader<T> | undefined;
+    // oxlint-disable-next-line anti-slop/no-unknown-parameters -- any value serves as the identity of a source.
+    isLatestSource: (source: unknown) => boolean;
+  },
+) {
+  const from = current.current;
+  const { run } = options;
+  const canLoad = from.status === 'idle' || from.status === 'failedMore';
+  if (!run || !canLoad || from.cursor === undefined || !options.isLatestSource(from.source)) return;
+  const isCurrent = () => current.current.scope === from.scope && !from.scope.signal.aborted;
+  commit({ ...from, status: 'loadingMore' });
+  try {
+    const page = await loadRemotePage(run, {
+      query: from.query.trim(),
+      signal: from.scope.signal,
+      cursor: from.cursor,
+    });
+    if (!isCurrent()) return;
+    commit({ ...from, items: [...from.items, ...page.items], cursor: page.cursor, status: 'idle' });
+  } catch {
+    if (isCurrent()) commit({ ...from, status: 'failedMore' });
+  }
+}
+
 /**
  * Searches through the caller's loader as the query changes, after a pause in typing, and loads the
  * next page of the results on request. Each search owns its pages: starting another aborts it, and
@@ -133,7 +173,8 @@ function useSearchState<T>(source: unknown) {
  * is only ever passed back with its own query and source. A new source aborts the running search and
  * keeps the results shown without a next page until the caller searches again. While a search runs
  * the previous results stay in view without a next page; a failed search lists nothing and reports
- * the failure until the next search, and a failed next page keeps the pages already shown.
+ * the failure until the next search. A failed next page keeps the pages already shown and its cursor,
+ * so `loadMore` asks for the same page again.
  */
 export function useRemoteSearch<T>({
   load,
@@ -173,24 +214,11 @@ export function useRemoteSearch<T>({
       if (isCurrent(next.scope)) commit({ ...next, items: [], status: 'failed' });
     }
   };
-  const loadMore = async () => {
-    const from = current.current;
-    const run = loader.current;
-    if (!run || from.status !== 'idle' || from.cursor === undefined) return;
-    if (from.source !== latestSource.current) return;
-    commit({ ...from, status: 'loadingMore' });
-    try {
-      const page = await loadRemotePage(run, {
-        query: from.query.trim(),
-        signal: from.scope.signal,
-        cursor: from.cursor,
-      });
-      if (!isCurrent(from.scope)) return;
-      commit({ ...from, items: [...from.items, ...page.items], cursor: page.cursor });
-    } catch {
-      if (isCurrent(from.scope)) commit({ ...from, status: 'failed' });
-    }
-  };
+  const loadMore = () =>
+    void loadNextPage(current, commit, {
+      run: loader.current,
+      isLatestSource: (from) => from === latestSource.current,
+    });
   // Like a list that loads as it mounts, the empty query searches at once where it is long enough.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the first search runs once
   useEffect(() => (searchOnMount ? void start('', true) : undefined), []);
@@ -209,12 +237,13 @@ export function useRemoteSearch<T>({
     hasMore:
       state.cursor !== undefined && canPage(state.status) && state.source === source && !isTooShort,
     hasFailed: state.status === 'failed',
+    hasFailedMore: state.status === 'failedMore' && state.source === source && !isTooShort,
     query: state.query,
     isTooShort,
     minSearchLength,
     search: (query) => void start(query, false),
     searchNow: (query) => void start(query, true),
     cancel,
-    loadMore: () => void loadMore(),
+    loadMore,
   };
 }

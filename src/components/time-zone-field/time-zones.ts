@@ -184,7 +184,9 @@ export async function describeZonesInSlices(
   for (let start = 0; start < ids.length; start += sliceSize) {
     if (signal.aborted) return;
     describeZones(ids.slice(start, start + sliceSize), describing);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
   }
 }
 

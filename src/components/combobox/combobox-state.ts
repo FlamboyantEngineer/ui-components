@@ -131,7 +131,7 @@ export function useComboboxModel(options: ComboboxModelOptions, reasons: Combobo
   const flatOptions = useMemo(() => flattenPickerItems(suggestions), [suggestions]);
   const more = search?.hasMore
     ? { onLoadMore: search.loadMore, isLoading: search.isLoadingMore }
-    : {};
+    : { onRetry: search?.hasFailedMore ? search.loadMore : undefined };
   return {
     isOpen,
     // React Aria reports the open state it holds; reporting only changes keeps a controlled list quiet.

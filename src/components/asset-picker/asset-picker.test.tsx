@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -152,5 +152,37 @@ describe('AssetPicker', () => {
     renderPicker({ onCancel });
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-ASSET-PICKER-1.1 says a failed next page and asks for it again on Retry', async () => {
+    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      function createObserver(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        observers.push(callback);
+        return { observe() {}, disconnect() {} };
+      },
+    );
+    const user = userEvent.setup();
+    let isOffline = true;
+    const loadItems = vi.fn(async (_query: string, _signal: AbortSignal, cursor?: string) => {
+      if (cursor === undefined) return { items: [requireDefined(assets[0])], cursor: 'next' };
+      if (isOffline) throw new Error('offline');
+      return { items: [requireDefined(assets[1])] };
+    });
+    const { container } = renderPicker({ loadItems });
+    expect(await within(grid()).findByRole('row', { name: 'Loaf' })).toBeVisible();
+    act(() => observers.at(-1)?.([{ isIntersecting: true }]));
+    expect(await screen.findByText('Search is unavailable.')).toHaveAttribute('role', 'status');
+    expect(within(grid()).getByRole('row', { name: 'Loaf' })).toBeVisible();
+    expectHooksMatchSpec(container, 'ASSET-PICKER', {
+      slots: ['search', 'results', 'load-failed', 'item', 'thumbnail', 'name', 'actions'],
+    });
+    isOffline = false;
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await within(grid()).findByRole('row', { name: 'Rolls' })).toBeVisible();
+    expect(loadItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'next');
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });
