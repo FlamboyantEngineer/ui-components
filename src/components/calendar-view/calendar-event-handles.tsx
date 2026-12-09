@@ -238,8 +238,9 @@ export function useEventDrag(options: EventDragOptions) {
       if (next) context.commit(next, event, null);
     },
     onCancel: () => {
-      // An abandoned drag has no release, so its flag would otherwise wait for the next press.
-      dragged.current = false;
+      // The flag stays: an Escape-cancelled drag still ends in a release over the event, which is
+      // not a click. A stale flag is harmless: the next pointer press clears it, and a key or a
+      // screen reader's press ignores it.
       setDragging(false);
       context.preview(null);
     },
@@ -339,7 +340,7 @@ interface EventHandlesOptions {
   timeZone: string;
   onEventChange: ((next: CalendarViewEvent, previous: CalendarViewEvent) => void) | undefined;
   allows: (event: CalendarViewEvent, change: CalendarEventChange) => boolean;
-  /** Shows the day an event a keyboard step moved now starts on. */
+  /** Shows the day the part a keyboard step moved lands on: the event's start, or its last day for its end. */
   onMoved: (day: string) => void;
 }
 
@@ -365,7 +366,8 @@ export function useEventHandles(options: EventHandlesOptions) {
         if (gesture) refocus.current = { identity: toKeyIdentity(next.id), gesture };
         onEventChange?.(next, previous);
         const [placed] = readEvents([next], timeZone);
-        if (gesture && placed) onMoved(placed.startDay);
+        // An end step leaves the start where it was, perhaps in another period than the edge.
+        if (gesture && placed) onMoved(gesture === 'end' ? placed.endDay : placed.startDay);
       },
     }),
     [mode, dragMode, timeZone, allows, dragged, onEventChange, onMoved],

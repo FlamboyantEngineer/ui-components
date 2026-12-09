@@ -67,7 +67,7 @@ export function usePlotPointer(view: NumericViewport, zoomAt: PlotZoomAt | undef
       if (!isZoomWheel(event) || !event.deltaY) return;
       event.preventDefault();
       const pixels = toWheelPixels(event, { width: element.clientWidth, height: 400 });
-      const direction = count(pixels.y);
+      const direction = count(pixels.y, event.deltaMode);
       if (direction === null) return;
       const zoomIn = direction === 1;
       // A trackpad pinch may synthesize Ctrl+wheel without a physical Control key.

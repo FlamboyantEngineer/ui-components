@@ -119,7 +119,7 @@ describe('calendar layout', () => {
     expect((fall?.end ?? 0) - (fall?.start ?? 0)).toBe(24.5 * 3_600_000);
     expect(fall?.isSpan).toBe(false);
     expect(autumn?.isSpan).toBe(true);
-    const bars = layoutWeek(getWeekDays('2026-03-08', 'en-US'), placed.slice(0, 1), {
+    const bars = layoutWeek(getWeekDays('2026-03-08', { locale: 'en-US' }), placed.slice(0, 1), {
       spansOnly: true,
     });
     expect(bars.segments.map((segment) => [segment.placed.event.id, segment.span])).toEqual([
@@ -138,7 +138,7 @@ describe('calendar layout', () => {
       ],
       'UTC',
     );
-    const days = getWeekDays(day('2026-03-18'), 'en-US');
+    const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
     const { segments, laneCount } = layoutWeek(days, placed, { spansOnly: false });
     expect(ids(segments)).toEqual([
       ['trip', 0, 2, 0],
@@ -170,7 +170,7 @@ describe('calendar layout', () => {
       title: `Event ${index}`,
       start: '2026-03-18',
     }));
-    const days = getWeekDays(day('2026-03-18'), 'en-US');
+    const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
     const crowded = layoutWeek(days, readEvents(many, 'UTC'), { spansOnly: false }).segments;
     expect(countVisibleLanes(crowded, 3)).toBe(2);
     expect(countVisibleLanes(crowded, 4)).toBe(4);
@@ -218,7 +218,7 @@ describe('calendar layout', () => {
     );
     const preview = (placed: typeof review) => (placed ? [{ ...placed, isPreview: true }] : []);
     const settled = [review, trip, ...rest].flatMap((placed) => (placed ? [placed] : []));
-    const days = getWeekDays(day('2026-03-18'), 'en-US');
+    const days = getWeekDays(day('2026-03-18'), { locale: 'en-US' });
     const week = layoutWeek(days, settled, { spansOnly: true });
     const dragging = layoutWeek(days, [...settled, ...preview(trip)], { spansOnly: true });
     expect(ids(dragging.segments)).toEqual(ids(week.segments));

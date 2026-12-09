@@ -93,7 +93,12 @@ function useEscapeToClose(
   }, [isOpen, close, anchor]);
 }
 
-/** The stable ref callback of each key, and the key of each element it was given. */
+/**
+ * The stable ref callback of each key, and the key of each element it was given. A callback lives
+ * as long as its key is among the points (`prune`), not as long as its element: React detaches and
+ * attaches refs again under StrictMode and when an element's type changes, and a new callback each
+ * time would re-render every memoized mark.
+ */
 function useMarkElements() {
   const [registry] = useState(() => {
     const elements = new Map<string, SVGElement>();
@@ -102,22 +107,25 @@ function useMarkElements() {
     const refFor = (key: string) => {
       let callback = callbacks.get(key);
       if (!callback) {
+        let own: SVGElement | null = null;
         callback = (element) => {
-          const previous = elements.get(key);
-          if (previous) keys.delete(previous);
+          // Detaching forgets only the element this callback set, never a newer one.
+          if (own && elements.get(key) === own) elements.delete(key);
+          if (own) keys.delete(own);
+          own = element;
           if (element) {
             elements.set(key, element);
             keys.set(element, key);
-          } else {
-            elements.delete(key);
-            callbacks.delete(key);
           }
         };
         callbacks.set(key, callback);
       }
       return callback;
     };
-    return { elements, keys, refFor };
+    const prune = (live: ReadonlyMap<string, unknown>) => {
+      for (const key of callbacks.keys()) if (!live.has(key)) callbacks.delete(key);
+    };
+    return { elements, keys, refFor, prune };
   });
   return registry;
 }
@@ -130,9 +138,13 @@ function useMarkElements() {
  * `points` array while the values are unchanged: it is indexed once per array.
  */
 export function useChartPoints(points: readonly ChartPoint[], isVertical = false): ChartPoints {
-  const { elements, keys: keyOf, refFor } = useMarkElements();
+  const { elements, keys: keyOf, refFor, prune } = useMarkElements();
   const anchor = useRef<SVGElement | null>(null);
   const byKey = useMemo(() => new Map(points.map((point) => [point.key, point])), [points]);
+  // Values that went give up their ref callbacks once their elements detached.
+  useEffect(() => {
+    prune(byKey);
+  }, [byKey, prune]);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [held, setActiveKey] = useState<string | null>(null);
   // A value that went (filtered out, hidden or removed) gives up its tooltip, its anchor and the
@@ -169,6 +181,9 @@ export function useChartPoints(points: readonly ChartPoint[], isVertical = false
         if (keyOf.has(event.target)) setActiveKey(null);
       },
       onKeyDown: (event) => {
+        // A modified arrow is a browser or host shortcut (Alt+ArrowLeft goes back), not a step.
+        const { altKey, ctrlKey, metaKey, isComposing } = event.nativeEvent;
+        if (altKey || ctrlKey || metaKey || isComposing) return;
         const key = keyOf.get(event.target);
         const from = key === undefined ? undefined : latest.current.byKey.get(key);
         if (!from) return;

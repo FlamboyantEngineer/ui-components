@@ -439,6 +439,21 @@ describe('ZoomControl', () => {
     expect(onChange).toHaveBeenCalledTimes(3);
   });
 
+  it('UIC-ZOOM-CONTROL-1.11 steps once per notch of a wheel that counts in lines or pages', () => {
+    const onChange = vi.fn();
+    render(<ZoomControl levels={levels} value={100} onChange={onChange} />);
+    const group = screen.getByRole('group', { name: 'Zoom' });
+    // Firefox reports a notch as three lines, which is 48 pixels: short of a pixel step.
+    fireEvent.wheel(group, { deltaY: -3, deltaMode: 1 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(125);
+    fireEvent.wheel(group, { deltaY: 1, deltaMode: 1 });
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith(75);
+    fireEvent.wheel(group, { deltaY: 1, deltaMode: 2 });
+    expect(onChange).toHaveBeenCalledTimes(3);
+  });
+
   it('UIC-ZOOM-CONTROL-1.11 leaves the wheel to the page when opted out or disabled', () => {
     const onChange = vi.fn();
     const { rerender } = render(

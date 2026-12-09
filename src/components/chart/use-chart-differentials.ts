@@ -13,9 +13,9 @@ import {
 import type { DrawnChannel } from './linked-model.js';
 
 export interface ChartDifferentialProps {
-  differentialCursors?: readonly LinkedChartDifferential[] | undefined;
-  defaultDifferentialCursors?: readonly LinkedChartDifferential[] | undefined;
-  onDifferentialCursorsChange?: ((cursors: readonly LinkedChartDifferential[]) => void) | undefined;
+  differentials?: readonly LinkedChartDifferential[] | undefined;
+  defaultDifferentials?: readonly LinkedChartDifferential[] | undefined;
+  onDifferentialsChange?: ((differentials: readonly LinkedChartDifferential[]) => void) | undefined;
 }
 
 const empty: readonly LinkedChartDifferential[] = [];
@@ -26,9 +26,9 @@ export function useChartDifferentials(
   select: (key: string) => void,
 ) {
   const [pairs, setPairs] = useControllableState(
-    props.differentialCursors,
-    props.defaultDifferentialCursors ?? empty,
-    props.onDifferentialCursorsChange,
+    props.differentials,
+    props.defaultDifferentials ?? empty,
+    props.onDifferentialsChange,
   );
   const makeId = useIdFactory();
   const change = (id: Key, side: 'from' | 'to', end: LinkedChartEndpoint) => {

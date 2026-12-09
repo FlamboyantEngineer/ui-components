@@ -220,6 +220,7 @@ export function TimelineChart({
   actions,
   rowColumns,
   itemsByRow,
+  bounds,
 }: TimelineChartProps) {
   const isRtl = useLocale().direction === 'rtl';
   const baseId = useId();
@@ -277,6 +278,7 @@ export function TimelineChart({
                   menu={actions.itemMenu}
                   onDraft={actions.onDraft}
                   onCommit={actions.onCommit}
+                  bounds={bounds}
                 />
               ))}
             </div>

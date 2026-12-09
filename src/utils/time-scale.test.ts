@@ -88,7 +88,7 @@ describe('createTimeScale', () => {
     ]);
   });
 
-  it('UIC-SCALES-2.3 starts weeks on the first day of the locale', () => {
+  it('UIC-SCALES-2.3 starts weeks on the first day of the locale, or the given one', () => {
     const domain = ['2026-03-01', '2026-03-20'] as const;
     expect(
       utc({ domain, locale: 'en-US' })
@@ -97,6 +97,11 @@ describe('createTimeScale', () => {
     ).toEqual(['2026-03-01', '2026-03-08', '2026-03-15']);
     expect(
       utc({ domain, locale: 'en-GB' })
+        .ticks({ unit: 'week' })
+        .map((tick) => tick.value),
+    ).toEqual(['2026-03-02', '2026-03-09', '2026-03-16']);
+    expect(
+      utc({ domain, locale: 'en-US', firstDayOfWeek: 'mon' })
         .ticks({ unit: 'week' })
         .map((tick) => tick.value),
     ).toEqual(['2026-03-02', '2026-03-09', '2026-03-16']);
@@ -278,8 +283,11 @@ describe('createTimeScale', () => {
 describe('floorToTimeUnit and addTimeUnits', () => {
   it('UIC-SCALES-2.6 finds the first day of the calendar unit holding a date', () => {
     expect(floorToTimeUnit('2026-03-18', 'day')).toBe('2026-03-18');
-    expect(floorToTimeUnit('2026-03-18', 'week', 'en-US')).toBe('2026-03-15');
-    expect(floorToTimeUnit('2026-03-18', 'week', 'en-GB')).toBe('2026-03-16');
+    expect(floorToTimeUnit('2026-03-18', 'week', { locale: 'en-US' })).toBe('2026-03-15');
+    expect(floorToTimeUnit('2026-03-18', 'week', { locale: 'en-GB' })).toBe('2026-03-16');
+    expect(floorToTimeUnit('2026-03-18', 'week', { locale: 'en-US', firstDayOfWeek: 'mon' })).toBe(
+      '2026-03-16',
+    );
     expect(floorToTimeUnit('2026-03-18', 'month')).toBe('2026-03-01');
     expect(floorToTimeUnit('2026-05-18', 'quarter')).toBe('2026-04-01');
     expect(floorToTimeUnit('2026-05-18', 'year')).toBe('2026-01-01');

@@ -110,6 +110,20 @@ describe('BarChart', () => {
     expect(bars().filter((bar) => bar.getAttribute('tabindex') === '0')).toHaveLength(1);
   });
 
+  it('UIC-CHART-4.3 leaves arrows held with Alt, Control or Meta to the browser', async () => {
+    const user = userEvent.setup();
+    render(<BarChart aria-label="Crates" categories={months} series={crates} />);
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(focused()).toBe('Apples, Feb: 18');
+    for (const modifier of ['Alt', 'Control', 'Meta']) {
+      await user.keyboard(`{${modifier}>}{ArrowLeft}{/${modifier}}`);
+      expect(focused()).toBe('Apples, Feb: 18');
+    }
+  });
+
   it('UIC-CHART-4.3 runs categories down the keyboard for horizontal bars', async () => {
     const user = userEvent.setup();
     render(

@@ -126,6 +126,29 @@ test.describe('Calendar View dragging', () => {
     await expect(eventNamed(page, 'Offsite')).toHaveCount(1);
   });
 
+  test('UIC-CALENDAR-VIEW-6.2 does not open an event released over itself after Escape cancelled its drag', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('calendar-view');
+    const grid = demo(page);
+    const pairing = eventNamed(page, 'Pairing');
+    await pairing.scrollIntoViewIfNeeded();
+    const box = requireDefined(await pairing.boundingBox());
+    const from = await center(pairing);
+    // A short drag that leaves the pointer over the event.
+    await dragTo(page, pairing, { x: from.x, y: from.y + box.height / 4 });
+    await expect(grid.locator('[data-preview]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(grid.locator('[data-preview]')).toHaveCount(0);
+    await page.mouse.up();
+    await expect(output(page)).toHaveText('No change yet');
+    await expect(editor(page)).toHaveCount(0);
+    // The next plain click opens it.
+    await pairing.click();
+    await expect(output(page)).toHaveText('Opened pairing');
+  });
+
   test('UIC-CALENDAR-VIEW-6.2 keeps a drag while the host re-renders with copies of its events', async ({
     page,
     lab,

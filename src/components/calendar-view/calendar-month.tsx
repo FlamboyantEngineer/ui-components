@@ -32,6 +32,8 @@ interface CalendarMonthProps {
 interface MonthDayProps extends Omit<CalendarMonthProps, 'grid' | 'titleId'> {
   date: string;
   column: number;
+  /** The focused day's column in this week, or -1. */
+  focusedColumn: number;
   segments: readonly WeekSegment[];
   previews: readonly WeekSegment[];
   visibleLanes: number;
@@ -39,7 +41,8 @@ interface MonthDayProps extends Omit<CalendarMonthProps, 'grid' | 'titleId'> {
 
 /** One day of the month: its bars lane by lane, spacers where a lane is taken or empty, then `+n more`. */
 function MonthDay(props: MonthDayProps) {
-  const { date, column, segments, previews, visibleLanes, events, day, event } = props;
+  const { date, column, focusedColumn, segments, previews, visibleLanes, events, day, event } =
+    props;
   const covering = findColumnSegments(segments, column);
   const shown = covering.filter((segment) => segment.lane < visibleLanes);
   const laneCount = findMaximum(shown, (segment) => segment.lane + 1, 0);
@@ -60,7 +63,7 @@ function MonthDay(props: MonthDayProps) {
           column={column}
           laneCount={laneCount}
           context={event}
-          isTabbable={isActive}
+          focusedColumn={focusedColumn}
           time="start"
         />
         {covering.length > shown.length ? (
@@ -79,7 +82,10 @@ function MonthDay(props: MonthDayProps) {
 
 /** One week row of the month, its events packed into lanes across its days. */
 function MonthWeek(
-  props: Omit<MonthDayProps, 'date' | 'column' | 'segments' | 'previews' | 'visibleLanes'> & {
+  props: Omit<
+    MonthDayProps,
+    'date' | 'column' | 'focusedColumn' | 'segments' | 'previews' | 'visibleLanes'
+  > & {
     days: string[];
   },
 ) {
@@ -94,6 +100,7 @@ function MonthWeek(
           {...rest}
           date={date}
           column={column}
+          focusedColumn={days.indexOf(rest.day.focused)}
           segments={segments}
           previews={previews}
           visibleLanes={visibleLanes}
@@ -106,7 +113,7 @@ function MonthWeek(
 /** The month view: weekday headers, then one row per week of the focused day's month. */
 export function CalendarMonth({ grid, titleId, ...rest }: CalendarMonthProps) {
   const { ref, onKeyDown, onFocus } = grid;
-  const weeks = getMonthWeeks(rest.day.focused, rest.day.format.locale);
+  const weeks = getMonthWeeks(rest.day.focused, rest.day.week);
   return (
     <div
       ref={ref}

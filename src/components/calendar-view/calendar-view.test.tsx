@@ -509,3 +509,25 @@ describe('CalendarView', () => {
     expect(document.querySelector('[data-date="2026-03-19"]')).toHaveFocus();
   });
 });
+
+describe('CalendarView weeks', () => {
+  it('UIC-CALENDAR-VIEW-1.5 starts weeks on the given first day, whatever the locale', async () => {
+    const user = userEvent.setup();
+    render(
+      <UiProvider locale="en-US">
+        <CalendarView
+          events={[]}
+          timeZone="UTC"
+          defaultDate="2026-03-18"
+          firstDayOfWeek="mon"
+          getNow={() => new Date('2026-03-18T10:00:00Z')}
+        />
+      </UiProvider>,
+    );
+    expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Monday');
+    const cell = document.querySelector<HTMLElement>('[data-date="2026-03-18"]');
+    cell?.focus();
+    await user.keyboard('{Home}');
+    expect(document.querySelector('[data-date="2026-03-16"]')).toHaveFocus();
+  });
+});

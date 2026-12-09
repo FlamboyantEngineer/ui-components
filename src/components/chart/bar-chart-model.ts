@@ -31,13 +31,13 @@ function useBarGeometry(
 ): BarGeometry {
   const { locale } = useLocale();
   const { categories, series, layout, orientation, width, height } = input;
-  const { formatOptions, formatAxisValue } = input;
+  const { formatOptions, formatAxisValue, minValue, maxValue } = input;
   const values = useMemo(() => {
     if (orientation !== 'vertical') return undefined;
     const margin = { ...barMargin, left: 0 };
     const unmeasured = { categories, series, layout, orientation, width, height, margin, locale };
     return createBarValueScale(
-      { ...unmeasured, formatOptions, formatAxisValue },
+      { ...unmeasured, formatOptions, formatAxisValue, minValue, maxValue },
       resolvePlotBox(width, height, margin),
     );
   }, [
@@ -50,6 +50,8 @@ function useBarGeometry(
     locale,
     formatOptions,
     formatAxisValue,
+    minValue,
+    maxValue,
   ]);
   const labels = useMemo(
     () => (values ? values.ticks().map((tick) => tick.label) : categories),
@@ -59,7 +61,10 @@ function useBarGeometry(
   return useMemo(() => {
     const margin = { ...barMargin, left };
     const measured = { categories, series, layout, orientation, width, height, margin, locale };
-    return resolveBarGeometry({ ...measured, formatOptions, formatAxisValue }, values);
+    return resolveBarGeometry(
+      { ...measured, formatOptions, formatAxisValue, minValue, maxValue },
+      values,
+    );
   }, [
     values,
     left,
@@ -72,7 +77,19 @@ function useBarGeometry(
     locale,
     formatOptions,
     formatAxisValue,
+    minValue,
+    maxValue,
   ]);
+}
+
+type BarScaleKey = 'minValue' | 'maxValue' | 'formatOptions' | 'formatAxisValue';
+
+/** The props that set the value scale and its labels, apart from the rest of the chart's props. */
+export function splitBarScaleOptions(
+  props: BarChartProps,
+): [Pick<BarChartProps, BarScaleKey>, Omit<BarChartProps, BarScaleKey>] {
+  const { minValue, maxValue, formatOptions, formatAxisValue, ...rest } = props;
+  return [{ minValue, maxValue, formatOptions, formatAxisValue }, rest];
 }
 
 interface BarChartModelInput {

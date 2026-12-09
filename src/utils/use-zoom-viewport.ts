@@ -119,8 +119,7 @@ export function useZoomViewport({
       event.preventDefault();
       const { isReady: ready, onStep: step, zoom: current } = latest.current;
       if (!ready || !step || pixels.y === 0) return;
-      // A wheel that counts in lines or pages, as some mice do, steps once per event.
-      const direction = event.deltaMode === 0 ? count(pixels.y) : pixels.y < 0 ? 1 : -1;
+      const direction = count(pixels.y, event.deltaMode);
       if (direction === null) return;
       const canvas = canvasRef.current;
       const target = step(direction);

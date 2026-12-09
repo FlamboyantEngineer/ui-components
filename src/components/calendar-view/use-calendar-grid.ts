@@ -14,7 +14,7 @@ import {
   isFocusLost,
 } from '../../utils/focus-target.js';
 import { isElement } from '../../utils/is-element.js';
-import { type CalendarPeriod, moveFocusedDay } from './calendar-days.js';
+import { type CalendarPeriod, type CalendarWeekStart, moveFocusedDay } from './calendar-days.js';
 
 interface CalendarGridOptions {
   /** The focused day, which holds the grid's tab stop. */
@@ -24,6 +24,8 @@ interface CalendarGridOptions {
   period: CalendarPeriod;
   /** Whether a day focused by pointer may become the focused day (days of other months may not). */
   isInPeriod: (day: string) => boolean;
+  /** Where weeks start, for Home and End. */
+  week: CalendarWeekStart;
 }
 
 /** A calendar grid's keyboard navigation between days and its single tab stop. */
@@ -48,8 +50,9 @@ export function useCalendarGrid({
   setFocused,
   period,
   isInPeriod,
+  week,
 }: CalendarGridOptions): CalendarGrid {
-  const { locale, direction } = useLocale();
+  const { direction } = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   /** The day a keyboard move asked for, focused once it is the focused day. */
   const pendingFocus = useRef<{ day: string } | null>(null);
@@ -79,7 +82,7 @@ export function useCalendarGrid({
         return;
       const isRightToLeft = direction === 'rtl';
       const from = target.getAttribute('data-date') ?? focused;
-      const next = moveFocusedDay(from, { key: event.key, period, isRightToLeft, locale });
+      const next = moveFocusedDay(from, { key: event.key, period, isRightToLeft, week });
       if (!next) return;
       event.preventDefault();
       if (next === focused) {

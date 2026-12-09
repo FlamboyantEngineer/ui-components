@@ -56,6 +56,38 @@ describe('resolveBarGeometry', () => {
     ]);
   });
 
+  it('UIC-CHART-5.2 fixes either end of the value axis and cuts a bar past it at the plot edge', () => {
+    const input: BarGeometryInput = {
+      categories: ['A', 'B'],
+      series: [{ series: 0, id: 0, values: [40, 130] }],
+      layout: 'grouped',
+      orientation: 'vertical',
+      width: 220,
+      height: 120,
+      margin,
+      locale: 'en-US',
+    };
+    const fixed = resolveBarGeometry({ ...input, maxValue: 100 });
+    expect(fixed.values.domain).toEqual([0, 100]);
+    expect(fixed.values.ticks().at(-1)?.label).toBe('100');
+    expect(fixed.bars.map((bar) => [bar.y, bar.height])).toEqual([
+      [70, 40],
+      [10, 100],
+    ]);
+    // Two charts given the same ends share a scale, whatever their values.
+    const other = resolveBarGeometry({
+      ...input,
+      series: [{ series: 0, id: 0, values: [10, 20] }],
+      maxValue: 100,
+    });
+    expect(other.values.domain).toEqual(fixed.values.domain);
+    // A fixed low end above zero keeps the axis there; bars start at the plot's edge.
+    const raised = resolveBarGeometry({ ...input, minValue: 20, maxValue: 140 });
+    expect(raised.values.domain).toEqual([20, 140]);
+    expect(raised.bars.every((bar) => bar.y + bar.height === 110)).toBe(true);
+    expect(resolveBarGeometry(input).values.domain).toEqual([0, 150]);
+  });
+
   it('UIC-CHART-5.1 UIC-CHART-5.2 stacks positive values up and negative values down, horizontally', () => {
     const geometry = resolveBarGeometry({
       categories: ['A'],

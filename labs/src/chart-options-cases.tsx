@@ -1,6 +1,7 @@
 // The options every chart takes, driven from one set of controls: the view (chart or table), the
 // summary shown or kept for assistive technology, the legend shown or not, and the hidden series
 // held by the host. Beside them, each chart's own options: a bar chart's value and axis writers,
+// two bar charts on one fixed value axis,
 // tooltip, currency and series hidden at first, opening on its table; a heatmap's bounds, levels,
 // cell size, number format and value writer; a scatter chart's height, axis ranges, writers and
 // tooltip; a donut chart's value writer and tooltip; and a legend that hides a
@@ -30,6 +31,11 @@ const sales: BarChartSeries[] = [
   { id: 'north', label: 'North', values: [1200, 1350, 1610, 1480] },
   { id: 'south', label: 'South', values: [940, 1020, 1180, 1300] },
 ];
+/** Last year's sales, lower: drawn beside this year's on the same fixed scale. */
+const lastYear: BarChartSeries[] = sales.map((entry) => ({
+  ...entry,
+  values: entry.values.map((value) => Math.round(value * 0.6)),
+}));
 const trend: LineChartSeries[] = [
   { id: 'north', label: 'North', points: quarters.map((x, index) => ({ x, y: 10 + index * 4 })) },
   { id: 'south', label: 'South', points: quarters.map((x, index) => ({ x, y: 18 - index * 2 })) },
@@ -154,7 +160,7 @@ export function ChartOptionsCases() {
       </LabSection>
       <LabSection
         title="Each chart's own options"
-        description="A bar chart in euros with its own value and axis writers and tooltip, opening on its table with South hidden; a heatmap with bounds, three levels, larger cells, a percent format and its own value writer and tooltip; a scatter chart with fixed axis ranges, height, axis and value writers and a tooltip; a donut chart opening on its table with its own value writer and tooltip; a legend hiding a series at first; and a host's chart frame opening on its table."
+        description="A bar chart in euros with its own value and axis writers and tooltip, opening on its table with South hidden; two bar charts sharing a value axis fixed from 0 to 2,000; a heatmap with bounds, three levels, larger cells, a percent format and its own value writer and tooltip; a scatter chart with fixed axis ranges, height, axis and value writers and a tooltip; a donut chart opening on its table with its own value writer and tooltip; a legend hiding a series at first; and a host's chart frame opening on its table."
       >
         <div data-lab-demo="bar-formats">
           <BarChart
@@ -172,6 +178,23 @@ export function ChartOptionsCases() {
             defaultHiddenKeys={['south']}
             defaultView="table"
           />
+        </div>
+        <div data-lab-demo="bar-shared-scale" style={{ display: 'flex', gap: 16 }}>
+          {[
+            { label: 'Sales this year', values: sales },
+            { label: 'Sales last year', values: lastYear },
+          ].map((chart) => (
+            <div key={chart.label} style={{ flex: 1 }}>
+              <BarChart
+                label={chart.label}
+                categories={quarters}
+                series={chart.values}
+                minValue={0}
+                maxValue={2000}
+                height={160}
+              />
+            </div>
+          ))}
         </div>
         <div data-lab-demo="heatmap-options">
           <CalendarHeatmap

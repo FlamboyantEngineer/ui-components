@@ -19,11 +19,17 @@ export function isZoomWheel(event: Pick<WheelEvent, 'ctrlKey' | 'metaKey'>): boo
  * Adds up vertical wheel travel, in pixels, into steps: each call returns `1` once the travel rolled
  * up (away from the reader) reaches one step, `-1` once the travel down does, and `null` until then.
  * A change of direction starts a new step, and one call steps once at most, so a fast notch is still
- * one step.
+ * one step. A wheel that counts in lines or pages (`deltaMode` 1 or 2, as Firefox reports a mouse
+ * wheel) steps once per event, whatever its pixels add up to.
  */
-export function createWheelStepCounter(): (deltaY: number) => 1 | -1 | null {
+export function createWheelStepCounter(): (deltaY: number, deltaMode?: number) => 1 | -1 | null {
   let travelled = 0;
-  return (deltaY) => {
+  return (deltaY, deltaMode = 0) => {
+    if (deltaY === 0) return null;
+    if (deltaMode !== 0) {
+      travelled = 0;
+      return deltaY < 0 ? 1 : -1;
+    }
     if (Math.sign(travelled) !== Math.sign(deltaY)) travelled = 0;
     travelled += deltaY;
     if (Math.abs(travelled) < pixelsPerStep && Math.abs(deltaY) < pixelsPerStep) return null;
@@ -58,7 +64,7 @@ export function useWheelSteps(
       if (Math.abs(delta.y) <= Math.abs(delta.x)) return;
       event.preventDefault();
       event.stopPropagation();
-      const direction = count(delta.y);
+      const direction = count(delta.y, event.deltaMode);
       if (direction !== null) step.current(direction, event);
     };
     element.addEventListener('wheel', onWheel, { capture: true, passive: false });
