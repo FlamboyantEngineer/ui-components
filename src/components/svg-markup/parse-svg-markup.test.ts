@@ -168,10 +168,82 @@ describe('parseSvgMarkup', () => {
       fill: 'url(#fade)',
       class: 'tile',
       mask: "url( '#m' )",
-      'data-part': 'tile',
       'aria-label': 'Tile',
       style: 'stroke: red; --tone: 3; -webkit-transform: none',
     });
+  });
+
+  it('UIC-SVG-MARKUP-1.2 drops the data attributes, roles and states the library reads to handle presses', () => {
+    const tree = parse(
+      [
+        '<svg>',
+        '<path data-key="other" role="row" data-edge="start" data-level="3" data-trigger="x"',
+        ' data-carousel-no-swipe="" aria-selected="true" aria-checked="true" aria-disabled="true"',
+        ' aria-label="Arrow" aria-hidden="false" aria-describedby="d" d="M0 0"/>',
+        '<g role="IMG" aria-labelledby="t"/><g role="button"/><g role="graphics-symbol"/>',
+        '<set attributeName="data-key" to="other"/><set attributeName="role" to="row"/>',
+        '</svg>',
+      ].join(''),
+    );
+    expect(tree.children.map((node) => element(node).attributes)).toEqual([
+      { 'aria-label': 'Arrow', 'aria-hidden': 'false', 'aria-describedby': 'd', d: 'M0 0' },
+      { role: 'img', 'aria-labelledby': 't' },
+      {},
+      { role: 'graphics-symbol' },
+    ]);
+  });
+
+  it('UIC-SVG-MARKUP-1.2 never lets a refused begin start an animation at once, and drops one whose end is refused', () => {
+    const tree = parse(
+      [
+        '<svg><rect>',
+        '<animate attributeName="x" to="2" dur="1s" begin="url(https://example.com/x)"/>',
+        '<animate attributeName="x" to="3" dur="1s" begin="a.repeat(2); accessKey(s); 2s"/>',
+        '<animate attributeName="x" to="4" dur="1s" end="url(https://example.com/x)"/>',
+        '<animate attributeName="x" to="5" dur="indefinite" end="1s; accessKey(e)"/>',
+        '</rect><text font-family="Expression Sans" fill="expression (1)"/></svg>',
+      ].join(''),
+    );
+    const rect = element(tree.children[0]);
+    expect(rect.children.map((node) => element(node).attributes)).toEqual([
+      { attributeName: 'x', to: '2', dur: '1s', begin: 'indefinite' },
+      { attributeName: 'x', to: '3', dur: '1s', begin: 'a.repeat(2); accessKey(s); 2s' },
+      { attributeName: 'x', to: '5', dur: 'indefinite', end: '1s; accessKey(e)' },
+    ]);
+    expect(element(tree.children[1]).attributes).toEqual({ 'font-family': 'Expression Sans' });
+  });
+
+  it('UIC-SVG-MARKUP-2.2 drops animations of the root that would change what the root may not keep', () => {
+    const tree = parse(
+      [
+        '<svg viewBox="0 0 10 10" id="root">',
+        '<set attributeName="overflow" to="visible"/>',
+        '<animateTransform attributeName="transform" type="scale" to="100" dur="1s" fill="freeze"/>',
+        '<animate attributeName="OPACITY" to="0"/>',
+        '<animate attributeName=" clip-path " to="none"/>',
+        '<animate attributeName="width" to="9999"/>',
+        '<animateMotion path="M0 0 L999 999" dur="1s"/>',
+        '<set href="#root" attributeName="overflow" to="visible"/>',
+        '<animate attributeName="viewBox" to="0 0 20 20"/>',
+        '<g id="g"><set attributeName="overflow" to="visible"/></g>',
+        '<set href="#g" attributeName="opacity" to="0"/>',
+        '<rect width="9999" height="9999"/>',
+        '</svg>',
+      ].join(''),
+    );
+    expect(tree.children.map((node) => element(node).tag)).toEqual([
+      'set',
+      'animate',
+      'g',
+      'set',
+      'rect',
+    ]);
+    expect(element(tree.children[0]).attributes).toEqual({
+      href: '#root',
+      attributeName: 'overflow',
+      to: 'visible',
+    });
+    expect(element(tree.children[1]).attributes.attributeName).toBe('viewBox');
   });
 
   it('UIC-SVG-MARKUP-1.2 drops values whose url() or strings are not closed or are malformed', () => {

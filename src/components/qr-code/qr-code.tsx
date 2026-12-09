@@ -7,7 +7,7 @@ import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { encodeQr, type QrErrorCorrection } from './encode-qr.js';
 
-export interface QrCodeProps extends BaseProps, AriaLabellingProps, RefProps<SVGSVGElement> {
+export interface QrCodeProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
   /** The text to encode, such as a URL. */
   value: string;
   /** How much damage the code survives: `low`, `medium` (the default), `quartile` or `high`. */
@@ -18,7 +18,7 @@ export interface QrCodeProps extends BaseProps, AriaLabellingProps, RefProps<SVG
   moduleSize?: number | undefined;
 }
 
-const hooks = createHooks('qr-code', ['modules']);
+const hooks = createHooks('qr-code', ['symbol', 'modules']);
 
 const defaultQuietZone = 4;
 const defaultModuleSize = 4;
@@ -45,8 +45,10 @@ function tracePath(modules: ReadonlyArray<readonly boolean[]>, offset: number): 
 }
 
 /**
- * A QR code for `value`, drawn as an SVG image of its dark modules with a quiet zone around them.
- * The host stylesheet colors the modules and the ground; unstyled, they are black on the page.
+ * A QR code for `value`: an image of its dark modules with a quiet zone around them, in the same
+ * shape as `Barcode` (a root holding the drawn symbol). The host stylesheet colors the modules and
+ * the ground; unstyled, they are black on the page. A value too long for any version draws no
+ * symbol and publishes why in `data-invalid` (`length`).
  */
 export function QrCode({
   value,
@@ -64,24 +66,31 @@ export function QrCode({
     moduleSize !== undefined && Number.isFinite(moduleSize) && moduleSize > 0
       ? moduleSize
       : defaultModuleSize;
-  const extent = (symbol?.size ?? 21) + margin * 2;
+  const extent = (symbol?.size ?? 0) + margin * 2;
   const label = symbol ? strings.qrCodeOf(value) : strings.qrCodeTooLong;
   return (
-    <svg
+    <div
       {...rest}
       {...hooks.root({
         className,
-        data: { errorCorrection, version: symbol?.version, invalid: symbol === undefined },
+        data: { errorCorrection, version: symbol?.version, invalid: symbol ? undefined : 'length' },
       })}
       role="img"
       aria-label={ariaLabel ?? (rest['aria-labelledby'] ? undefined : label)}
-      width={extent * scale}
-      height={extent * scale}
-      viewBox={`0 0 ${extent} ${extent}`}
-      shapeRendering="crispEdges"
-      focusable="false"
     >
-      {symbol ? <path {...hooks.slot('modules')} d={tracePath(symbol.modules, margin)} /> : null}
-    </svg>
+      {symbol ? (
+        <svg
+          {...hooks.slot('symbol')}
+          width={extent * scale}
+          height={extent * scale}
+          viewBox={`0 0 ${extent} ${extent}`}
+          shapeRendering="crispEdges"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path {...hooks.slot('modules')} d={tracePath(symbol.modules, margin)} />
+        </svg>
+      ) : null}
+    </div>
   );
 }

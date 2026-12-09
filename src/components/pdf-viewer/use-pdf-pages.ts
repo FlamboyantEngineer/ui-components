@@ -29,13 +29,13 @@ export interface PdfPagesController {
   currentPage: number;
   /** Every page element, by page index. */
   elements: NearPages['elements'];
-  registerPage(pageIndex: number, element: HTMLElement | null): void;
+  registerPage: (pageIndex: number, element: HTMLElement | null) => void;
   /**
    * Scrolls a page, or a rectangle on it, to where the first page sits when the view is at the top.
    */
   scrollToPage(pageIndex: number, rect?: PagePixelRect): void;
   /** Scrolls an element inside a page into the middle of the view unless it is fully visible. */
-  revealElement(element: HTMLElement): void;
+  revealElement: (element: HTMLElement) => void;
   /** Call from the scroller's scroll handler. */
   handleScroll: () => void;
   /** Reports a shared scroll measurement once the view is measured. */

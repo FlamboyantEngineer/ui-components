@@ -1,11 +1,12 @@
 'use client';
 
-import type { PointerEvent } from 'react';
+import { memo, type PointerEvent, useMemo } from 'react';
+import type { Key } from '../../core/props.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
-import { findDiagramBounds, resolveNodeRect } from './diagram-model.js';
+import { type DiagramNode, findDiagramBounds, resolveNodeRect } from './diagram-model.js';
 import type { DiagramPoint, DiagramRect } from './edge-route.js';
 import type { DiagramController } from './use-diagram-controller.js';
 
@@ -28,6 +29,29 @@ function toViewBoxPoint(
   return { x: viewBox.x + (client.x - left) / scale, y: viewBox.y + (client.y - top) / scale };
 }
 
+/** The overview's nodes, drawn again only when the nodes or the selection change, not on a pan. */
+const DiagramMinimapNodes = memo(function DiagramMinimapNodes({
+  nodes,
+  selected,
+}: {
+  nodes: readonly DiagramNode[];
+  selected: ReadonlySet<Key>;
+}) {
+  return nodes.map((node) => {
+    const rect = resolveNodeRect(node);
+    return (
+      <rect
+        key={toKeyIdentity(node.id)}
+        {...hooks.slot('minimap-node', { selected: selected.has(node.id) })}
+        x={rect.x}
+        y={rect.y}
+        width={rect.width}
+        height={rect.height}
+      />
+    );
+  });
+});
+
 /**
  * A small overview of every node and the part of the diagram in view. Pressing or dragging on it
  * centres the view there. It repeats what the canvas shows, so it is hidden from assistive
@@ -43,8 +67,10 @@ export function DiagramMinimap({ controller }: DiagramMinimapProps) {
     width: (size?.width ?? 0) / factor,
     height: (size?.height ?? 0) / factor,
   };
+  // The nodes' extent is measured again only when they change, not on every pan step.
+  const all = useMemo(() => findDiagramBounds(nodes.map(resolveNodeRect)), [nodes]);
   const viewBox = requireDefined(
-    findDiagramBounds([...nodes.map(resolveNodeRect), visible], minimapPadding),
+    findDiagramBounds(all ? [all, visible] : [visible], minimapPadding),
   );
   const centreAt = (event: PointerEvent<SVGSVGElement>) => {
     const point = toViewBoxPoint(event.currentTarget, viewBox, {
@@ -79,19 +105,7 @@ export function DiagramMinimap({ controller }: DiagramMinimapProps) {
       style={{ touchAction: 'none' }}
       {...drag}
     >
-      {nodes.map((node) => {
-        const rect = resolveNodeRect(node);
-        return (
-          <rect
-            key={toKeyIdentity(node.id)}
-            {...hooks.slot('minimap-node', { selected: selection.selected.has(node.id) })}
-            x={rect.x}
-            y={rect.y}
-            width={rect.width}
-            height={rect.height}
-          />
-        );
-      })}
+      <DiagramMinimapNodes nodes={nodes} selected={selection.selected} />
       <rect {...hooks.slot('minimap-viewport')} {...visible} fill="none" />
     </svg>
   );

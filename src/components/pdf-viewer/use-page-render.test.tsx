@@ -88,6 +88,22 @@ describe('PdfViewer page failures', () => {
     expect(page.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('UIC-PDF-VIEWER-2.1 asks the engine to release a page once it leaves the view', async () => {
+    const observer = stubIntersectionObserver();
+    const engine = createEngine();
+    renderViewer({}, engine);
+    await waitFor(() => expect(observer.observed).toHaveLength(3));
+    const [first, second, third] = await Promise.all([1, 2, 3].map((n) => engine.pdf.getPage(n)));
+    act(() => observer.report([0, 1], true));
+    await waitFor(() => expect(engine.render).toHaveBeenCalledTimes(2));
+    expect(first?.cleanup).not.toHaveBeenCalled();
+    act(() => observer.report([0], false));
+    expect(first?.cleanup).toHaveBeenCalledTimes(1);
+    expect(second?.cleanup).not.toHaveBeenCalled();
+    // A page that never came near holds nothing to release.
+    expect(third?.cleanup).not.toHaveBeenCalled();
+  });
+
   it('UIC-PDF-VIEWER-2.6 does not treat a cancelled drawing as a failure', async () => {
     const onPageError = vi.fn();
     const engine = createEngine();

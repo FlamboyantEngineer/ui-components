@@ -2,10 +2,16 @@
 
 .ui-qr-code {
   display: inline-block;
+  min-width: 84px;
+  min-height: 84px;
   vertical-align: middle;
   border-radius: var(--ref-radius);
   outline: 1px solid var(--ref-border);
   background: #ffffff; /* token-exempt: scanners need a white quiet zone */
+}
+
+.ui-qr-code__symbol {
+  display: block;
 }
 
 .ui-qr-code__modules {

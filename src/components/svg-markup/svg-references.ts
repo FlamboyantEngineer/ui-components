@@ -25,7 +25,7 @@ const animationTags: ReadonlySet<string> = new Set([
 ]);
 
 /** Attributes holding names or prose, which reference nothing. */
-const freeTextAttribute = /^(?:class|lang|role|xml:lang|xml:space|aria-.+|data-.+)$/;
+const freeTextAttribute = /^(?:class|lang|role|xml:lang|xml:space|aria-.+)$/;
 
 /**
  * A `url(#id)` reference, quoted or not. The policy has already refused every other `url()`. As in

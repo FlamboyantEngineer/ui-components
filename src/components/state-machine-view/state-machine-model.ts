@@ -88,13 +88,17 @@ export interface StateMachineSequenceOptions {
   density?: StateMachineDensity | undefined;
   /** Optional sequence distances in CSS pixels; omitted values use the documented defaults. */
   sequenceGeometry?: StateMachineSequenceGeometry | undefined;
-  /** The host-selected state, independent of the current machine state; `null` selects none. */
+  /** The selected state (controlled), independent of the current machine state; `null` selects none. */
   selectedKey?: Key | null | undefined;
-  /** Asks the host to select a state, or none when the selected state is removed or disabled. */
+  /** The state selected at first while the sequence holds its own selection. */
+  defaultSelectedKey?: Key | null | undefined;
+  /** Reports a state selected, or none when the selected state is removed or disabled. */
   onSelectionChange?: ((key: Key | null) => void) | undefined;
-  /** The host-selected transition; `null` selects none. */
+  /** The selected transition (controlled); `null` selects none. */
   selectedTransitionKey?: Key | null | undefined;
-  /** Asks the host to select a transition, or none when the selected transition is gone. */
+  /** The transition selected at first while the sequence holds its own selection. */
+  defaultSelectedTransitionKey?: Key | null | undefined;
+  /** Reports a transition selected, or none when the selected transition is gone. */
   onTransitionSelectionChange?: ((key: Key | null) => void) | undefined;
   /** Every press, Enter or Space on an enabled state, selected or current ones included. */
   onStateAction?: ((key: Key, state: StateMachineState, event: PressEvent) => void) | undefined;

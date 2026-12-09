@@ -16,7 +16,7 @@ export interface DiagramConnection {
 }
 
 /** A connection in progress, from a port, with the pointer's diagram position while dragging. */
-interface DiagramConnecting {
+export interface DiagramConnecting {
   node: Key;
   port: string;
   pointer: DiagramPoint | null;

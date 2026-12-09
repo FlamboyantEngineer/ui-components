@@ -1,8 +1,9 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { useResizeObserver } from '../../utils/use-resize-observer.js';
 import type { SequenceMeasurements } from './sequence-layout.js';
+import type { StateMachineModelProps, StateMachineSequenceOptions } from './state-machine-model.js';
 import { hooks } from './state-machine-view-hooks.js';
 
 type Sizes = SequenceMeasurements['labels'];
@@ -56,14 +57,25 @@ function readSizes(root: HTMLElement, states: boolean): Sizes {
   return sizes;
 }
 
-/** Measures committed label content and its own viewport, including container-only resizes. */
-export function useSequenceMeasurements(root: HTMLDivElement | null): SequenceMeasurements {
+/** What the measured content is drawn from: a change of any of them measures again. */
+type MeasuredInputs = Pick<StateMachineModelProps, 'states' | 'transitions'> &
+  Pick<StateMachineSequenceOptions, 'size' | 'density' | 'sequenceGeometry'>;
+
+/**
+ * Measures committed label content and its own viewport, including container-only resizes. It
+ * measures after a commit that changed what is drawn, and when the observer sees a size change;
+ * a render that changes neither forces no layout.
+ */
+export function useSequenceMeasurements(
+  root: HTMLDivElement | null,
+  { states, transitions, size, density, sequenceGeometry }: MeasuredInputs,
+): SequenceMeasurements {
   const [measurements, setMeasurements] = useState<SequenceMeasurements>(() => ({
     viewportWidth: 0,
     states: new Map(),
     labels: new Map(),
   }));
-  const measure = () => {
+  const measure = useCallback(() => {
     if (!root) return;
     const next = {
       viewportWidth: root.clientWidth,
@@ -77,11 +89,11 @@ export function useSequenceMeasurements(root: HTMLDivElement | null): SequenceMe
         ? previous
         : next,
     );
-  };
+  }, [root]);
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Intrinsic content sizes exist only after the DOM commits.
     measure();
-  });
+  }, [measure, states, transitions, size, density, sequenceGeometry]);
   useResizeObserver(
     () =>
       root

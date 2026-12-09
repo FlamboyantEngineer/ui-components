@@ -218,6 +218,19 @@ describe('PdfViewer', () => {
     expect(onZoomChange).toHaveBeenLastCalledWith(150, 150);
   });
 
+  it('UIC-PDF-VIEWER-3.1 reports a repeated request the caller declined', async () => {
+    const onZoomChange = vi.fn();
+    await renderReady({ zoom: 100, onZoomChange });
+    onZoomChange.mockClear();
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
+    await userEvent.click(zoomIn);
+    await userEvent.click(zoomIn);
+    expect(onZoomChange.mock.calls).toEqual([
+      [125, 125],
+      [125, 125],
+    ]);
+  });
+
   it('UIC-PDF-VIEWER-3.2 presses the fit mode that applies', async () => {
     await renderReady();
     const fitWidth = screen.getByRole('button', { name: 'Fit page width' });

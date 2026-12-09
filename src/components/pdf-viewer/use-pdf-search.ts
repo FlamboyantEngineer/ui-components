@@ -1,13 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useLatest } from '../../utils/use-latest.js';
 import {
+  createPageRanges,
   findMatchFrom,
   findTextMatches,
-  groupMatchRanges,
-  markCurrentMatch,
   type PdfMatch,
   type PdfMatchRange,
   type PdfSearchOptions,
@@ -31,6 +38,8 @@ interface UsePdfSearchOptions {
   /** The caller's find options; `undefined` keeps them in the viewer. */
   searchOptions?: PdfSearchOptions | undefined;
   onSearchOptionsChange?: ((options: PdfSearchOptions) => void) | undefined;
+  /** The caller's find controls, the only reader of `results`: without them none are built. */
+  renderSearch?: ((search: PdfSearchControls) => ReactNode) | undefined;
 }
 
 /** One ordered result, with offsets into its page's source text. */
@@ -52,7 +61,7 @@ export interface PdfSearchControls {
   isPending: boolean;
   /** Text extraction state; errors never masquerade as a successful empty search. */
   status: 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
-  /** Ordered results, shared with the viewer's highlighting pass. */
+  /** Ordered results with their page's text; built only for controls drawn by `renderSearch`. */
   results: readonly PdfSearchResult[];
   /** Activates an index in the complete result set, wrapping it. */
   selectResult: (index: number) => void;
@@ -64,8 +73,8 @@ export interface PdfSearchControls {
 }
 
 export interface PdfSearchState extends PdfSearchControls {
-  /** Match ranges per page index. */
-  rangesByPage: ReadonlyMap<number, PdfMatchRange[]>;
+  /** A page's match ranges, the same array while they have not changed. */
+  getPageRanges: (pageIndex: number) => readonly PdfMatchRange[];
   /** Changes whenever the current match should be brought into view. */
   revealKey: number;
 }
@@ -79,6 +88,7 @@ interface OwnSelection {
 }
 
 const noOptions: PdfSearchOptions = {};
+const noResults: readonly PdfSearchResult[] = [];
 
 /** Every find option, with its default where it is not set. */
 function resolveSearchOptions(options: PdfSearchOptions): Required<PdfSearchOptions> {
@@ -171,14 +181,17 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
   const { loaded, pages, onSearchQueryChange } = options;
   const { nearPages, scrollToPage } = pages;
   const [query, setQuery] = useControllableState(options.searchQuery, '', onSearchQueryChange);
+  // The field shows each key at once; the search follows when React has time, so typing the first
+  // letters of a query in a long document never waits for every page to be searched.
+  const searched = useDeferredValue(query);
   const isSearching = query.trim() !== '';
   const extraction = usePdfPageTexts(loaded, query.trim());
   const texts = extraction?.texts ?? null;
   const search = useSearchOptions(options);
   const { matchCase, ignoreAccents, wholeWords, highlightAll } = search.options;
   const matches = useMemo(
-    () => (texts ? findTextMatches(texts, query, { matchCase, ignoreAccents, wholeWords }) : []),
-    [texts, query, matchCase, ignoreAccents, wholeWords],
+    () => (texts ? findTextMatches(texts, searched, { matchCase, ignoreAccents, wholeWords }) : []),
+    [texts, searched, matchCase, ignoreAccents, wholeWords],
   );
   const { current, revealKey, selectResult } = useCurrentMatch(options, matches);
 
@@ -193,13 +206,13 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     }
   }, [currentMatch, nearPages, scrollToPage, revealKey]);
 
+  const readsResults = options.renderSearch !== undefined;
   const results = useMemo(
     () =>
-      matches.map((match) => ({
-        ...match,
-        text: texts?.[match.pageIndex]?.text ?? '',
-      })),
-    [matches, texts],
+      readsResults
+        ? matches.map((match) => ({ ...match, text: texts?.[match.pageIndex]?.text ?? '' }))
+        : noResults,
+    [matches, texts, readsResults],
   );
   const status = !isSearching
     ? 'idle'
@@ -210,20 +223,20 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
         : texts.some((text) => text.text.trim())
           ? 'ready'
           : 'unavailable';
-  // Every match is grouped once per search; stepping through them groups only the current page again.
-  const allRanges = useMemo(
-    () => groupMatchRanges(texts ?? [], matches, highlightAll),
+  // Only the pages that draw ask for their ranges; stepping regroups only the current page.
+  const pageRanges = useMemo(
+    () => createPageRanges(texts ?? [], matches, highlightAll),
     [texts, matches, highlightAll],
   );
-  const rangesByPage = useMemo(
-    () => markCurrentMatch(allRanges, { pages: texts ?? [], matches }, { current, highlightAll }),
-    [allRanges, texts, matches, current, highlightAll],
+  const getPageRanges = useCallback(
+    (pageIndex: number) => pageRanges(pageIndex, current),
+    [pageRanges, current],
   );
   return {
     ...search,
     query,
     setQuery,
-    isPending: status === 'loading',
+    isPending: status === 'loading' || searched !== query,
     status,
     results,
     selectResult,
@@ -231,7 +244,7 @@ export function usePdfSearch(options: UsePdfSearchOptions): PdfSearchState {
     current,
     findNext: () => selectResult(current + 1),
     findPrevious: () => selectResult(current - 1),
-    rangesByPage,
+    getPageRanges,
     revealKey,
   };
 }

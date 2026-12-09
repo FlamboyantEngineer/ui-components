@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { EditGlyph, ImageGlyph, ItalicGlyph } from '../../core/glyphs.js';
 import { useStrings } from '../../core/provider.js';
 import { Input } from '../../primitives/index.js';
@@ -144,6 +144,12 @@ function SignatureControls(props: SignatureControlsProps) {
     image: strings.signatureImage,
   };
   const icons = { draw: EditGlyph, type: ItalicGlyph, image: ImageGlyph } as const;
+  // An image signature can be megabytes of data URL: it is written out only for a form field, and
+  // once per value, not on each pointer move.
+  const formValue = useMemo(
+    () => (name && state.value ? JSON.stringify(state.value) : null),
+    [name, state.value],
+  );
   return (
     <>
       {modes ? (
@@ -169,11 +175,7 @@ function SignatureControls(props: SignatureControlsProps) {
       ) : null}
       <SignatureEntry {...props} />
       <SignatureImageChooser intake={props.intake} />
-      <FieldFormValue
-        name={name}
-        value={state.value ? JSON.stringify(state.value) : null}
-        isDisabled={state.isDisabled}
-      />
+      <FieldFormValue name={name} value={formValue} isDisabled={state.isDisabled} />
     </>
   );
 }
