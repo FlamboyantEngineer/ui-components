@@ -7,7 +7,14 @@ import { actionKeys } from '../../../test/menu-fixtures.js';
 import type { Key } from '../../core/props.js';
 import { I18nProvider, type Selection } from '../../primitives/index.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { type MenuEntry, MenuItem, MenuSection } from '../menu/menu.js';
+import {
+  Menu,
+  type MenuEntry,
+  MenuItem,
+  MenuPopover,
+  MenuSection,
+  SubmenuTrigger,
+} from '../menu/menu.js';
 import { Menubar, MenubarMenu, type MenubarProps } from './menubar.js';
 
 const fileEntries: MenuEntry[] = [
@@ -479,5 +486,37 @@ describe('Menubar', () => {
     await user.click(screen.getByRole('menuitemradio', { name: 'Dark' }));
     expect(screen.getByRole('status')).toHaveTextContent('dark');
     expect(openMenus()).toHaveLength(0);
+  });
+});
+
+describe('Menubar text fields', () => {
+  it('UIC-MENUBAR-2.2 leaves the arrow keys of a filter field in a submenu to the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menubar aria-label="Editor">
+        <MenubarMenu label="Insert">
+          <MenuItem id="table">Table</MenuItem>
+          <SubmenuTrigger>
+            <MenuItem id="symbol">Symbol</MenuItem>
+            <MenuPopover>
+              <Menu aria-label="Symbols" isFilterable>
+                <MenuItem id="alpha">Alpha</MenuItem>
+                <MenuItem id="beta">Beta</MenuItem>
+              </Menu>
+            </MenuPopover>
+          </SubmenuTrigger>
+        </MenubarMenu>
+        <MenubarMenu label="Edit" items={editEntries} />
+      </Menubar>,
+    );
+    await user.click(top('Insert'));
+    await user.click(screen.getByRole('menuitem', { name: 'Symbol' }));
+    const field = await screen.findByRole('searchbox');
+    field.focus();
+    await user.keyboard('al');
+    await user.keyboard('{ArrowLeft}{ArrowRight}');
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('al');
+    expect(screen.queryByRole('menuitem', { name: 'Undo' })).toBeNull();
   });
 });
