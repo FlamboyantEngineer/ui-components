@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { countCommits } from '../../../test/render-counts.js';
@@ -69,4 +70,29 @@ describe('DiagramCanvas render cost', () => {
       expect(selected).toBe(isControlled);
     },
   );
+
+  it('UIC-DIAGRAM-CANVAS-1.2 draws again only the edges a node selection or a moved node touch', async () => {
+    const large = makeDiagram(2000);
+    const view = (nodes: readonly DiagramNode[]) => (
+      <DiagramCanvas
+        aria-label="Plant"
+        nodes={nodes}
+        edges={large.edges}
+        selectionMode="multiple"
+      />
+    );
+    const { rerender } = render(view(large.nodes));
+    const user = userEvent.setup();
+    const selecting = await countCommits(() =>
+      user.click(screen.getByRole('group', { name: 'Node 5' })),
+    );
+    expect(screen.getByRole('group', { name: 'Node 5' })).toHaveAttribute('data-selected');
+    expect(selecting.drawn.DiagramEdgeShape).toBeUndefined();
+    const moved = large.nodes.map((node) =>
+      node.id === 'n5' ? { ...node, y: node.y + 40 } : node,
+    );
+    const moving = await countCommits(() => rerender(view(moved)));
+    // The two edges joined to the node; every edge drew again before.
+    expect(moving.drawn.DiagramEdgeShape).toBe(2);
+  });
 });
