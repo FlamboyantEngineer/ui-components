@@ -8,7 +8,6 @@ export type {
   ToastQueueOptions,
   ToastRegionProps,
   ToastStackSettings,
-  ToastSwipeDirection,
   ToastTone,
   ToastUpdateOptions,
 } from './toast.js';
