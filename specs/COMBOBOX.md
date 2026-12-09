@@ -166,10 +166,10 @@ Verification: `src/components/combobox/combobox-chips.test.tsx`
 
 ### UIC-COMBOBOX-4.1 - Virtualized list
 
-Without `virtualized`, the list of suggestions renders virtualized by itself once it holds more than 100 suggestions, and stays so while the field is mounted, so filtering never swaps the list under the reader; `virtualized={false}` keeps every option in the document and `virtualized` virtualizes any list. With `virtualized`, the listbox shall render inside a React Aria `Virtualizer` with a `ListLayout` ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)) that measures each row, drawing only the options in view of the listbox, positioned absolutely, while the keyboard reaches every option and each keeps its hooks, `aria-setsize` and `aria-posinset`. Filtering, sections, the add row and the loading row work the same.
+Without `virtualized`, the list of suggestions renders virtualized by itself once it holds more than 100 suggestions, and stays so while the field is mounted, so filtering never swaps the list under the reader; `virtualized={false}` keeps every option in the document and `virtualized` virtualizes any list. With `virtualized`, the listbox shall render inside a React Aria `Virtualizer` with a `ListLayout` ([UIC-COLLECTIONS-1.1](COLLECTIONS.md#uic-collections-11---virtualized-rendering)) that measures each row, drawing only the options in view of the listbox, positioned absolutely, while the keyboard reaches every option and each keeps its hooks, `aria-setsize` and `aria-posinset`. Filtering, sections, the add row and the loading row work the same. Opening and closing the list keeps every option's item, so neither draws an option again, and the options the caller knows (`knownOptions`, a people picker's `knownPeople`) join the list only while it is closed, without new items for the suggestions.
 
-Implementation: `src/components/combobox/combobox-suggestions.tsx`
-Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `e2e/combobox.spec.ts`
+Implementation: `src/components/combobox/combobox-suggestions.tsx`, `src/components/combobox/combobox-state.ts`
+Verification: `src/components/combobox/combobox-suggestions.test.tsx`, `src/components/combobox/combobox-renders.test.tsx`, `e2e/combobox.spec.ts`
 
 ### UIC-COMBOBOX-4.2 - Loading more
 
