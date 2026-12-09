@@ -6,7 +6,7 @@
 
 ### UIC-SEARCH-PANE-1.1 - Find row
 
-`SearchPane` shall render a `ui-search-pane` element whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
+`SearchPane` shall render a `ui-search-pane` element, a `search` landmark named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `search` string, whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/use-search-pane.ts`
 Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`

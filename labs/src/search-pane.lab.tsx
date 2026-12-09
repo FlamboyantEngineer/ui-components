@@ -78,6 +78,7 @@ function ManyResults() {
       <div style={{ display: 'flex', flexDirection: 'column', width: 380, height: 360 }}>
         <SearchPane
           label="Find in the log"
+          aria-label="Find in the log"
           defaultQuery="pear"
           results={isEntryMoved ? reorderedResults : manyResults}
           currentKey={currentKey}
@@ -155,6 +156,7 @@ mountLab(
           <div style={{ display: 'flex', flexDirection: 'column', width: 320, maxHeight: 280 }}>
             <SearchPane
               label={`Find, ${state}, ${mode}`}
+              aria-label={`Find, ${state}, ${mode}`}
               {...stateProps[state]}
               {...modeProps[mode]}
             />

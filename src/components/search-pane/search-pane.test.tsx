@@ -50,6 +50,15 @@ function ReplacingHost(props: Partial<SearchPaneProps>) {
 }
 
 describe('SearchPane', () => {
+  it('UIC-SEARCH-PANE-1.1 is one search landmark named by its strings or the caller', () => {
+    const { rerender } = render(pane());
+    expect(screen.getAllByRole('search')).toHaveLength(1);
+    expect(screen.getByRole('search', { name: 'Search' })).toHaveClass('ui-search-pane');
+
+    rerender(pane({ 'aria-label': 'Search the recipe' }));
+    expect(screen.getByRole('search', { name: 'Search the recipe' })).toBeInTheDocument();
+  });
+
   it('UIC-SEARCH-PANE-1.1 UIC-SEARCH-PANE-5.2 draws a find row with the query and options', async () => {
     const user = userEvent.setup();
     const onQueryChange = vi.fn();

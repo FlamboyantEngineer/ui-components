@@ -1,7 +1,15 @@
 'use client';
 
-import { type KeyboardEvent, type Ref, type RefObject, useEffect, useLayoutEffect } from 'react';
+import {
+  type KeyboardEvent,
+  type Ref,
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
+import type { AriaLabellingProps } from '../../core/events.js';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -12,7 +20,7 @@ import { isElement, isNode } from '../../utils/is-element.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
-import { findBarHooks as hooks } from './find-bar-hooks.js';
+import { findBarHooks as hooks, FindBarLandmarkContext, searchLandmark } from './find-bar-hooks.js';
 import { FindBarOptions, FindBarReplace } from './find-bar-parts.js';
 
 /** A way of matching the reader can turn on or off, such as matching case or whole words. */
@@ -24,7 +32,7 @@ export interface FindBarOption {
 /** The Previous and Next match buttons while there is no match: disabled, or left out. */
 export type FindBarEmptyNavigation = 'disabled' | 'hidden';
 
-export interface FindBarProps extends RefProps<HTMLDivElement>, BaseProps {
+export interface FindBarProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /** Names the find box. Defaults to the provider's `find` string. */
   label?: string | undefined;
   /** Hint shown in the empty find box. */
@@ -224,6 +232,19 @@ function closeOnEscape(event: KeyboardEvent<HTMLDivElement>, onClose: (() => voi
   onClose();
 }
 
+/** The bar's selected options, which it owns so they outlast the options control. */
+function useSelectedOptions({
+  selectedOptions,
+  defaultSelectedOptions,
+  onSelectedOptionsChange,
+}: Pick<FindBarProps, 'selectedOptions' | 'defaultSelectedOptions' | 'onSelectedOptionsChange'>) {
+  return useControllableState<Iterable<Key>>(
+    selectedOptions,
+    defaultSelectedOptions ?? noOptions,
+    (keys) => onSelectedOptionsChange?.(new Set(keys)),
+  );
+}
+
 /**
  * A find row: the find box with the match count, previous and next match, optional matching
  * options, an optional replacement with Replace and Replace all, and an optional Close button. The
@@ -252,9 +273,6 @@ export function FindBar({
   isReplaceDisabled,
   isReplaceAllDisabled,
   options,
-  selectedOptions,
-  defaultSelectedOptions,
-  onSelectedOptionsChange,
   onClose,
   inputRef,
   replacementInputRef,
@@ -263,6 +281,7 @@ export function FindBar({
   ...rest
 }: FindBarProps) {
   const strings = useStrings();
+  const isLandmark = useContext(FindBarLandmarkContext);
   const [rootRef, setRootRef] = useForwardedRef(ref);
   useFocusLeavesDisabledButtons(rootRef);
   const find = { label, placeholder, query, defaultQuery, onQueryChange, inputRef };
@@ -273,11 +292,7 @@ export function FindBar({
     defaultReplacement ?? '',
     onReplacementChange,
   );
-  const [selected, setSelected] = useControllableState<Iterable<Key>>(
-    selectedOptions,
-    defaultSelectedOptions ?? noOptions,
-    (keys) => onSelectedOptionsChange?.(new Set(keys)),
-  );
+  const [selected, setSelected] = useSelectedOptions(rest);
   const replace = {
     replacement: currentReplacement,
     setReplacement,
@@ -293,6 +308,7 @@ export function FindBar({
       ref={setRootRef}
       {...hooks.root({ className, props: rest, data: { pending: isPending } })}
       id={id}
+      {...(isLandmark ? searchLandmark(rest, strings.find) : undefined)}
       onKeyDownCapture={(event) => closeOnEscape(event, onClose)}
     >
       <FindBarFind {...find} {...steps} />
