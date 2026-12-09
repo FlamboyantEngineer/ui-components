@@ -122,7 +122,7 @@ export function useTileMoves({
     };
     const end = (session: number) => {
       if (active.current?.id === session) active.current = null;
-      pending.current = null;
+      if (pending.current?.session === session) pending.current = null;
       setGesture((current) => (current?.session === session ? null : current));
     };
     return {

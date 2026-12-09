@@ -17,15 +17,26 @@ function Notice({ isOpen, readsEnterLater }: { isOpen: boolean; readsEnterLater?
 }
 
 interface FakeAnimation {
-  finished: Promise<void>;
+  animation: Animation;
   finish: () => void;
   cancel: () => void;
 }
 
-function createAnimation(): FakeAnimation {
+function createAnimation({
+  playState,
+  endTime,
+}: { playState?: AnimationPlayState; endTime?: number } = {}): FakeAnimation {
   const run = deferred();
+  const animation = new AnimationStub({ finished: run.promise, playState });
+  if (endTime !== undefined) {
+    animation.effect = {
+      getComputedTiming: () => ({ endTime }),
+      getTiming: () => ({}),
+      updateTiming() {},
+    };
+  }
   return {
-    finished: run.promise,
+    animation,
     finish: () => run.resolve(),
     cancel: () => run.reject(new DOMException('Cancelled', 'AbortError')),
   };
@@ -33,7 +44,7 @@ function createAnimation(): FakeAnimation {
 
 /** Gives every element the animations returned by `next`, as `Element.getAnimations` would. */
 function stubAnimations(next: () => FakeAnimation[]) {
-  const getAnimations = vi.fn(() => next().map(({ finished }) => new AnimationStub({ finished })));
+  const getAnimations = vi.fn(() => next().map(({ animation }) => animation));
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,
     value: getAnimations,
@@ -83,13 +94,32 @@ describe('useEnterExit', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 
-  it('UIC-ENTER-EXIT-1.3 finishes the exit when its animation is cancelled', async () => {
+  it('UIC-ENTER-EXIT-1.3 waits for the remaining animation after another is cancelled', async () => {
     let animations: FakeAnimation[] = [];
     stubAnimations(() => animations);
     const { rerender } = render(<Notice isOpen />);
     const fade = createAnimation();
-    animations = [fade];
+    const slide = createAnimation();
+    animations = [fade, slide];
     rerender(<Notice isOpen={false} />);
+    await act(async () => fade.cancel());
+    expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
+    await act(async () => slide.cancel());
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+  });
+
+  it('UIC-ENTER-EXIT-1.3 completes a cancelled exit alongside paused and infinite animations', async () => {
+    let animations: FakeAnimation[] = [];
+    stubAnimations(() => animations);
+    const { rerender } = render(<Notice isOpen />);
+    const fade = createAnimation();
+    animations = [
+      fade,
+      createAnimation({ playState: 'paused' }),
+      createAnimation({ endTime: Infinity }),
+    ];
+    rerender(<Notice isOpen={false} />);
+    expect(screen.getByText('Saved')).toHaveAttribute('data-exiting', 'true');
     await act(async () => fade.cancel());
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });

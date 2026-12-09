@@ -379,6 +379,86 @@ describe('Carousel', () => {
     expectHooksMatchSpec(container, 'CAROUSEL', { slots: ['rotation'] });
   });
 
+  it('UIC-CAROUSEL-3.1 keeps rotating when a controlled host declines a move', () => {
+    mockReducedMotion(false);
+    vi.useFakeTimers();
+    const onIndexChange = vi.fn();
+    const renderCarousel = (index: number) => (
+      <Carousel
+        aria-label="Cities"
+        autoplay
+        interval={1000}
+        index={index}
+        onIndexChange={onIndexChange}
+      >
+        {slides()}
+      </Carousel>
+    );
+    const { container, rerender } = render(renderCarousel(0));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1]]);
+    expect(shown(container)).toBe('Lisbon');
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    rerender(renderCarousel(1));
+    act(() => {
+      vi.advanceTimersByTime(999);
+    });
+    expect(shown(container)).toBe('Oslo');
+    expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1], [1], [2]]);
+  });
+
+  it('UIC-CAROUSEL-3.1 waits the full interval beyond the browser timer limit', () => {
+    mockReducedMotion(false);
+    vi.useFakeTimers();
+    const interval = 2 ** 31 + 10;
+    const onIndexChange = vi.fn();
+    const { unmount } = render(
+      <Carousel
+        aria-label="Cities"
+        autoplay
+        interval={interval}
+        index={0}
+        onIndexChange={onIndexChange}
+      >
+        {slides()}
+      </Carousel>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    expect(onIndexChange).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(interval - 11);
+    });
+    expect(onIndexChange).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1]]);
+    act(() => {
+      vi.advanceTimersByTime(interval);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(interval);
+    });
+    expect(onIndexChange.mock.calls).toEqual([[1], [1]]);
+  });
+
   it('UIC-CAROUSEL-3.2 pauses while hovered or focused, but not on its rotation button', async () => {
     mockReducedMotion(false);
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -730,7 +810,7 @@ describe('Carousel', () => {
         { keys: '[MouseLeft>]', target: viewport, coords: { clientX: 100, clientY: 50 } },
         { target: viewport, coords: { clientX: 200, clientY: 50 } },
       ]);
-      fireEvent.lostPointerCapture(viewport);
+      fireEvent.lostPointerCapture(viewport, { pointerId: 1 });
       expect(viewport).not.toHaveAttribute('data-swiping');
       await user.pointer({ keys: '[/MouseLeft]', target: viewport });
       expect(onIndexChange).toHaveBeenCalledTimes(1);
@@ -756,6 +836,38 @@ describe('Carousel', () => {
       expect(viewport).not.toHaveAttribute('data-swiping');
       await user.pointer({ keys: '[/MouseLeft]', target: viewport });
       expect(change).not.toHaveBeenCalled();
+    });
+
+    it('UIC-CAROUSEL-2.3 releases the captured swipe when a second finger cancels it', async () => {
+      const user = userEvent.setup();
+      const onIndexChange = vi.fn();
+      const { container } = render(
+        <Carousel aria-label="Cities" allowsSwiping onIndexChange={onIndexChange}>
+          {slides()}
+        </Carousel>,
+      );
+      const viewport = htmlElement(container.querySelector('.ui-carousel__viewport'));
+      const captured = new Set<number>();
+      Object.assign(viewport, {
+        setPointerCapture: (id: number) => captured.add(id),
+        hasPointerCapture: (id: number) => captured.has(id),
+        releasePointerCapture: (id: number) => captured.delete(id),
+      });
+      await user.pointer([
+        { keys: '[TouchA>]', target: viewport, coords: { clientX: 200, clientY: 50 } },
+        { pointerName: 'TouchA', target: viewport, coords: { clientX: 100, clientY: 50 } },
+      ]);
+      expect(viewport).toHaveAttribute('data-swiping');
+      expect(captured.size).toBe(1);
+
+      await user.pointer({ keys: '[TouchB>]', target: viewport });
+      expect(viewport).not.toHaveAttribute('data-swiping');
+      expect(captured.size).toBe(0);
+      await user.pointer([
+        { keys: '[/TouchB]', target: viewport },
+        { keys: '[/TouchA]', target: viewport },
+      ]);
+      expect(onIndexChange).not.toHaveBeenCalled();
     });
 
     it('UIC-CAROUSEL-2.3 drops a press released outside before it became a swipe', async () => {

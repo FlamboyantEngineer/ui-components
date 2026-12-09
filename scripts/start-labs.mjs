@@ -8,6 +8,7 @@ import { lstatSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { runNpm } from '../tooling/lib/npm.mjs';
 import { flag } from '../tooling/lib/script.mjs';
+import { labBuildDir, readLabBuildOutputs } from './lib/labs.mjs';
 import { root } from './lib/root.mjs';
 
 const dryRun = flag('dry-run');
@@ -29,6 +30,9 @@ const BUILD_SOURCES = [
   'scripts/lib/react-aria-locales.mjs',
   'scripts/lib/reference-stylesheet.mjs',
   'scripts/lib/fonts.mjs',
+  'scripts/lib/root.mjs',
+  'tooling/lib/script.mjs',
+  'bin/lab-server.mjs',
 ];
 
 function stat(path, follow = true) {
@@ -58,12 +62,15 @@ function installReason() {
 }
 
 function buildReason() {
-  const built = stat(join(root, 'labs', 'build', 'index.js'));
-  // The index and the page boot script are produced by independent builds.
-  if (!built?.isFile() || !stat(join(root, 'labs', 'build', 'boot.js'))?.isFile())
-    return 'the labs are not built';
+  const built = stat(join(labBuildDir, 'index.js'));
+  if (!built?.isFile()) return 'the labs are not built';
   const source = BUILD_SOURCES.find((path) => changedSince(join(root, path), built.mtimeMs));
-  return source && `${source} changed since the last build`;
+  if (source) return `${source} changed since the last build`;
+
+  const outputs = readLabBuildOutputs();
+  if (!outputs || outputs.some((file) => !stat(join(labBuildDir, file))?.isFile()))
+    return 'the labs are not built';
+  return undefined;
 }
 
 function run(reason, args) {

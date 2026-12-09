@@ -22,7 +22,7 @@ Verification: `src/utils/use-enter-exit.test.tsx`, `src/components/save-status/s
 
 When `isOpen` turns false, `isExiting` shall be true and the element stay mounted until every animation and transition running on it once it publishes the exiting state has finished or been cancelled; an animation that repeats for ever (a host's pulse or shimmer) or is paused never finishes, so the exit does not wait for it, nor does entering. It then unmounts in the same frame, so it never paints again in its resting style. Where the Web Animations API is missing, an element counts as having no animations and unmounts at once; components read running animations only through `listAnimations`, which checks for it.
 
-Implementation: `src/utils/use-enter-exit.ts`, `src/utils/list-animations.ts`
+Implementation: `src/utils/use-enter-exit.ts`, `src/utils/list-animations.ts`, `labs/src/banner.lab.tsx`
 Verification: `src/utils/use-enter-exit.test.tsx`, `src/utils/list-animations.test.ts`, `e2e/banner.spec.ts`, `e2e/loading-overlay.spec.ts`
 
 ### UIC-ENTER-EXIT-1.4 - Reopening while exiting

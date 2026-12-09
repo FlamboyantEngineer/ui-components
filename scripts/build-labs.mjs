@@ -10,19 +10,25 @@ import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { build as runBuild, context as createContext } from 'esbuild';
-import { flag, option } from '../tooling/lib/script.mjs';
+import { flag, option, relativePosix } from '../tooling/lib/script.mjs';
 import { createFontBundle, FONT_DIRECTORY } from './lib/fonts.mjs';
-import { labsDir, labSourceDir, listLabSources } from './lib/labs.mjs';
+import {
+  labBuildDir,
+  labBuildInventory,
+  labsDir,
+  labSourceDir,
+  listLabSources,
+} from './lib/labs.mjs';
 import { LAB_LOCALES, optimizeLocalesForEsbuild } from './lib/react-aria-locales.mjs';
 import { BROWSER_TARGETS } from './lib/reference-stylesheet.mjs';
 import { root } from './lib/root.mjs';
 
-const defaultOutdir = join(labsDir, 'build');
-const outdir = resolve(root, option('outdir', defaultOutdir));
-const isDefaultOutdir = outdir === defaultOutdir;
+const outdir = resolve(root, option('outdir', labBuildDir));
+const isDefaultOutdir = outdir === labBuildDir;
 const dev = flag('dev');
 const watch = flag('watch');
 const referenceOnly = flag('reference');
+const builtFiles = [];
 
 const labNames = referenceOnly ? [] : listLabSources();
 const entryPoints = {
@@ -50,6 +56,7 @@ if (!referenceOnly) {
   for (const [target, source] of Object.entries(staticFiles)) {
     mkdirSync(dirname(join(outdir, target)), { recursive: true });
     copyFileSync(source, join(outdir, target));
+    builtFiles.push(join(outdir, target));
   }
 }
 
@@ -61,13 +68,16 @@ if (isDefaultOutdir) {
     const destination = join(root, target);
     mkdirSync(dirname(destination), { recursive: true });
     copyFileSync(source, destination);
+    builtFiles.push(destination);
   }
 }
 mkdirSync(outdir, { recursive: true });
 writeFileSync(join(outdir, 'fonts.css'), fonts.css);
+builtFiles.push(join(outdir, 'fonts.css'));
 
 /** @type {import('esbuild').BuildOptions} */
 const options = {
+  absWorkingDir: root,
   entryPoints,
   outdir,
   bundle: true,
@@ -102,6 +112,40 @@ const bootOptions = {
 };
 
 const builds = referenceOnly ? [options] : [options, bootOptions];
+
+if (isDefaultOutdir && !referenceOnly) {
+  // The two builds finish independently, including in watch mode. Record a complete set only
+  // once both have succeeded. Metafiles list the current chunks, even when older ones remain.
+  /** @type {Map<import('esbuild').BuildOptions, string[]>} */
+  const outputsByBuild = new Map();
+  for (const build of builds) {
+    build.metafile = true;
+    build.plugins = [
+      ...(build.plugins ?? []),
+      {
+        name: 'lab-build-inventory',
+        setup(pluginBuild) {
+          pluginBuild.onEnd(({ errors, metafile }) => {
+            if (errors.length > 0 || !metafile) {
+              outputsByBuild.delete(build);
+              rmSync(labBuildInventory, { force: true });
+              return;
+            }
+            outputsByBuild.set(
+              build,
+              Object.keys(metafile.outputs).map((path) => resolve(root, path)),
+            );
+            if (outputsByBuild.size === builds.length) {
+              const paths = [...builtFiles, ...[...outputsByBuild.values()].flat()];
+              const inventory = paths.map((path) => relativePosix(outdir, path)).sort();
+              writeFileSync(labBuildInventory, `${inventory.join('\n')}\n`);
+            }
+          });
+        },
+      },
+    ];
+  }
+}
 
 if (watch) {
   const contexts = await Promise.all(builds.map((build) => createContext(build)));

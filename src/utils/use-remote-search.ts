@@ -80,16 +80,15 @@ export async function loadRemotePage<T>(
 }
 
 function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, milliseconds);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, milliseconds);
+    signal.addEventListener('abort', finish, { once: true });
   });
 }
 
@@ -207,6 +206,7 @@ export function useRemoteSearch<T>({
     const { signal } = next.scope;
     try {
       if (!isImmediate) await wait(searchDelay, signal);
+      if (!isCurrent(next.scope)) return;
       const page = await loadRemotePage(loader.current ?? load, { query: trimmed, signal });
       if (isCurrent(next.scope))
         commit({ ...next, items: page.items, cursor: page.cursor, status: 'idle' });

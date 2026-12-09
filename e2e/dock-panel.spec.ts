@@ -361,6 +361,26 @@ test.describe('Dock Panel lab', () => {
     expect(Math.round((await box(inspector(page))).width)).toBe(330);
   });
 
+  test('UIC-DOCK-PANEL-2.4 follows launcher order after reordering and removing a pane', async ({
+    page,
+    lab,
+  }) => {
+    await page.clock.install();
+    await lab.open('dock-panel');
+    const demo = frame(page, 'changing-launchers');
+    const panel = demo.getByRole('region', { name: 'Workspace resources', exact: true });
+    await demo.getByRole('button', { name: 'Reverse launchers' }).press('Enter');
+    await demo.getByRole('button', { name: 'Remove Files in one second' }).press('Enter');
+    const files = panel.getByRole('button', { name: 'Files' });
+    await files.focus();
+    await page.clock.runFor(1000);
+    await expect(files).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Links' })).toBeFocused();
+    await demo.getByRole('button', { name: 'Restore Files' }).press('Enter');
+    await files.press('Enter');
+    await expect(panel.getByRole('tab', { name: 'Files' })).toBeFocused();
+  });
+
   test('UIC-DOCK-PANEL-4.1 opens a pane in a drawer on a narrow frame', async ({ page, lab }) => {
     await lab.open('dock-panel');
     const panel = page.getByRole('region', { name: 'Helper', exact: true });

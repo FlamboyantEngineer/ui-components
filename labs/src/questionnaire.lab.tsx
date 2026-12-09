@@ -1,4 +1,6 @@
 import { type ReactNode, useState } from 'react';
+import { Button } from '../../src/components/button/button.js';
+import { Dialog, DialogTrigger } from '../../src/components/dialog/dialog.js';
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -125,6 +127,36 @@ function EnclosingFieldset({ children }: { children: ReactNode }) {
   );
 }
 
+function QuestionnaireWithDialog() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <Questionnaire aria-label="Survey with a dialog">
+      <QuestionnaireItem name="note" isRequired>
+        <QuestionnaireTitle>Travel note</QuestionnaireTitle>
+        <QuestionnaireInput />
+        <QuestionnaireError />
+      </QuestionnaireItem>
+      <DialogTrigger>
+        <Button>Open preferences</Button>
+        <Dialog title="Preferences">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSaved(true);
+            }}
+          >
+            <Button type="submit">Save preferences</Button>
+            <output>{saved ? 'Preferences saved' : ''}</output>
+          </form>
+        </Dialog>
+      </DialogTrigger>
+      <QuestionnaireActions>
+        <QuestionnaireSubmit />
+      </QuestionnaireActions>
+    </Questionnaire>
+  );
+}
+
 /**
  * Answers kept outside the form, as drafts that outlive its controls: Next and Submit stay
  * unavailable, with a hint, until the shown question has an answer; read-only shows them unchanged.
@@ -221,6 +253,9 @@ mountLab(
       <EnclosingFieldset>
         <TripQuestions isStepping={false} label="Survey in an enclosing fieldset" multiline />
       </EnclosingFieldset>
+    </LabSection>
+    <LabSection title="Independent dialog form">
+      <QuestionnaireWithDialog />
     </LabSection>
   </>,
 );

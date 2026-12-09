@@ -88,6 +88,48 @@ function Controlled() {
   );
 }
 
+function ControlledRotation() {
+  const [index, setIndex] = useState(0);
+  const [requests, setRequests] = useState(0);
+  const [acceptsMoves, setAcceptsMoves] = useState(false);
+  const [usesLongInterval, setUsesLongInterval] = useState(false);
+  return (
+    <div data-lab-demo="controlled-rotation">
+      <label>
+        <input
+          type="checkbox"
+          checked={acceptsMoves}
+          onChange={(event) => setAcceptsMoves(event.target.checked)}
+        />
+        Apply requested slide changes
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={usesLongInterval}
+          onChange={(event) => setUsesLongInterval(event.target.checked)}
+        />
+        Use a 30-day interval
+      </label>
+      <p>
+        Slide change requests <span data-lab-output="rotation-requests">{requests}</span>
+      </p>
+      <Carousel
+        aria-label="Controlled rotating cities"
+        autoplay
+        interval={usesLongInterval ? 30 * 24 * 60 * 60 * 1000 : 3000}
+        index={index}
+        onIndexChange={(next) => {
+          setRequests((count) => count + 1);
+          if (acceptsMoves) setIndex(next);
+        }}
+      >
+        {citySlides()}
+      </Carousel>
+    </div>
+  );
+}
+
 const later = (change: () => void) => window.setTimeout(change, 1000);
 
 /**
@@ -296,8 +338,14 @@ mountLab(
       </Carousel>
     </LabSection>
     <LabSection
+      title="Controlled autoplay"
+      description="Rotation keeps requesting the next slide while the host holds the current one. Apply the requested changes to move on every three seconds, or switch to a 30-day interval to see rotation wait."
+    >
+      <ControlledRotation />
+    </LabSection>
+    <LabSection
       title="Several cards a page"
-      description="Three cards a page, two a move: the last page ends on the last card, so it overlaps the one before. Dots pick a page, and a swipe across the cards (touch, pen or mouse) moves one page; switch to one a page and the shown cards keep their place."
+      description="Three cards fit on each page and one move advances two cards, so the last page overlaps the one before. Dots pick a page and swiping across the cards moves one page. A second finger cancels the swipe. Switch to one card a page to keep the first shown card in place."
     >
       <CardRow />
     </LabSection>
