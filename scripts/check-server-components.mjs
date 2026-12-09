@@ -66,6 +66,7 @@ import {
   MessageScrollerProvider, MessageScrollerViewport,
 } from '${manifest.name}/message-scroller';
 import { splitTextDiff } from '${manifest.name}/text-diff/inline';
+import { PlacesTree } from './places-tree.js';
 
 export default function Page() {
   const diff = splitTextDiff('old text', 'new text');
@@ -90,6 +91,7 @@ export default function Page() {
           </MessageScroller>
         </MessageScrollerProvider>
         <InputGroup><InputGroupTextarea aria-label="Prompt" /></InputGroup>
+        <PlacesTree />
       </main>
     </UiProvider>
   );
@@ -224,6 +226,31 @@ export default function Page() {
   );
 }
 `;
+// A tree with rows needs a text function, so the host renders it from its own client module.
+const PLACES_TREE = `'use client';
+import { Tree } from '${manifest.name}/tree';
+
+const places = [
+  { id: 'north', name: 'North', children: [{ id: 'harbor', name: 'Harbor' }, { id: 'mill', name: 'Mill' }] },
+  { id: 'south', name: 'South' },
+];
+
+export function PlacesTree() {
+  return (
+    <Tree
+      aria-label="Places"
+      items={places}
+      getTextValue={(item) => item.name}
+      currentKey="harbor"
+      defaultExpandedKeys={['north']}
+      selectionMode="multiple"
+      checkboxSelection
+      selectionPropagation
+      defaultSelectedKeys={['harbor']}
+    />
+  );
+}
+`;
 const RICH_TEXT_PEERS = Object.keys(manifest.peerDependencies).filter(
   (name) =>
     name === '@handlewithcare/react-prosemirror' ||
@@ -343,6 +370,7 @@ try {
   write('app/layout.js', LAYOUT);
   write('app/page.js', ROOT_PAGE);
   write('app/subpaths/page.js', SUBPATH_PAGE);
+  write('app/subpaths/places-tree.js', PLACES_TREE);
   write('app/helpers/page.js', HELPERS_PAGE);
   write('app/dates/page.js', DATES_PAGE);
   install([
@@ -379,6 +407,10 @@ try {
     'class="ui-glyph',
     'First assistant reply.',
     'aria-label="Prompt"',
+    'class="ui-tree',
+    'Harbor',
+    'aria-current',
+    'data-indeterminate',
   ]);
   await checkPage(browser, origin, '/dates', [
     'class="ui-date-time-field',
