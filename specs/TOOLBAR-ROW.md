@@ -1,6 +1,6 @@
 # Toolbar Row
 
-Generic groups of tools with keyboard navigation, wrapping, scrolling, edge fades, an overflow menu and pending presentation.
+Generic groups of tools with keyboard navigation, wrapping, scrolling, edge fades, an overflow menu and a loading presentation.
 
 ## UIC-TOOLBAR-ROW-1 - Behavior
 
@@ -34,9 +34,9 @@ Verification: `src/components/toolbar-row/toolbar-row.test.tsx`, `e2e/toolbar-ro
 Implementation: `src/components/toolbar-row/toolbar-row.tsx`, `src/components/toolbar-row/use-toolbar-scroll.ts`, `labs/reference/layout.css`, `labs/reference/toolbar-row.css`
 Verification: `src/components/toolbar-row/toolbar-row.test.tsx`, `src/components/layout/layout-identity.test.tsx`, `e2e/toolbar-row.spec.ts`
 
-### UIC-TOOLBAR-ROW-1.5 - Pending toolbar
+### UIC-TOOLBAR-ROW-1.5 - Loading toolbar
 
-While `isPending` is set, `ToolbarRow` shall keep its place and size in the layout but make its controls inert (`inert`: none takes focus or a press, and assistive technology skips them) and publish `data-pending`, so the stylesheet can withhold its paint while the surface it serves starts, and the content below never moves when the controls appear.
+While `isLoading` is set, `ToolbarRow` shall keep its place and size in the layout but make its controls inert (`inert`: none takes focus or a press, and assistive technology skips them) and publish `data-loading`, so the stylesheet can withhold its paint while the surface it serves starts, and the content below never moves when the controls appear.
 
 Implementation: `src/components/toolbar-row/toolbar-row.tsx`, `labs/reference/layout.css`, `labs/reference/toolbar-row.css`
 Verification: `src/components/toolbar-row/toolbar-row.test.tsx`, `e2e/toolbar-row.spec.ts`
@@ -59,9 +59,9 @@ Verification: `src/components/toolbar-row/toolbar-row-menu.test.tsx`
 
 ### UIC-TOOLBAR-ROW-2.2 - Collapsing into a menu by priority
 
-With `overflow="menu"`, `items` and `renderItem`, a horizontal row shall publish `data-overflow="menu"` and `data-wrap="nowrap"` and render only the tools that fit, as [`useOverflowItems`](OVERFLOW-LIST.md) measures them: tools with a higher `priority` stay longest, and tools of the same priority leave from the end, keeping their order. Tools compare by `id`, so a host that builds `items` on each render is not measured afresh each time. While tools are hidden, a `ui-toolbar-row__overflow` element at the end of the strip holds an icon-only [Dropdown Menu](DROPDOWN-MENU.md) named by the provider's `moreItems` text with the count, listing the hidden tools by `label` with their `icon` and `isDisabled`; choosing one runs its `onPress`, which every tool given as data has, so a collapsed tool still acts. In a `toolbar` row the menu button is one of the toolbar's controls, so the arrow keys reach it. The strip does not scroll, so no fades or scroll buttons render; the reference sheet keeps every tool at its natural width.
+With `overflow="menu"`, `items` and `renderItem`, a horizontal row shall publish `data-overflow="menu"` and `data-wrap="nowrap"` and render only the tools that fit, as [`useOverflowItems`](OVERFLOW-LIST.md) measures them: tools with a higher `priority` stay longest, and tools of the same priority leave from the end, keeping their order. Tools compare by `id`, so a host that builds `items` on each render is not measured afresh each time. While tools are hidden, a `ui-toolbar-row__overflow` element at the end of the strip holds an icon-only [Dropdown Menu](DROPDOWN-MENU.md) named by the provider's `moreItems` text with the count, listing the hidden tools by `label` with their `icon`, `isDisabled` and `isPending`, and a toggle tool (one with `isSelected`) as a check item, checked while it is on, as [Action Row](ACTION-ROW.md)'s menu shows its actions (both build their entries with one helper); choosing one runs its `onPress`, which every tool given as data has, so a collapsed tool still acts. In a `toolbar` row the menu button is one of the toolbar's controls, so the arrow keys reach it. The strip does not scroll, so no fades or scroll buttons render; the reference sheet keeps every tool at its natural width.
 
-Implementation: `src/components/toolbar-row/toolbar-row.tsx`, `src/components/toolbar-row/toolbar-row-menu.tsx`, `src/utils/use-overflow-items.ts`, `labs/reference/toolbar-row.css`
+Implementation: `src/components/toolbar-row/toolbar-row.tsx`, `src/components/toolbar-row/toolbar-row-menu.tsx`, `src/utils/overflow-menu-entry.ts`, `src/utils/use-overflow-items.ts`, `labs/reference/toolbar-row.css`
 Verification: `src/components/toolbar-row/toolbar-row-menu.test.tsx`, `e2e/toolbar-row-menu.spec.ts`
 
 ### UIC-TOOLBAR-ROW-2.3 - Changing the overflow mode
@@ -100,7 +100,7 @@ Verification: `src/components/toolbar-row/toolbar-row-menu.test.tsx`, `e2e/toolb
 | `data-overflow-start`           | state     | `true`                                                                | A scrolling row hides controls past its start.              |
 | `data-overflow-end`             | state     | `true`                                                                | A scrolling row hides controls past its end.                |
 | `data-attached`                 | state     | `true`                                                                | A toolbar group whose controls are joined.                  |
-| `data-pending`                  | state     | `true`                                                                | A toolbar row whose controls are inert while it starts.     |
+| `data-loading`                  | state     | `true`                                                                | A toolbar row whose controls are inert while it starts.     |
 | `data-grow`                     | state     | `true`, `auto`, `none`                                                | Growth inside a flex parent; absent for the default sizing. |
 | `data-fill`                     | state     | `true`                                                                | Takes the containing block's full block size.               |
 | `data-clip`                     | state     | `true`                                                                | Clips overflowing content.                                  |

@@ -119,6 +119,44 @@ function DisablableTool() {
   );
 }
 
+/** A toggle tool and a pending tool that keep their state when they collapse into the menu. */
+function StatefulTools() {
+  const [isWrapped, setWrapped] = useState(true);
+  const tools: ToolbarRowItem[] = [
+    { id: 'bold', label: 'Bold', priority: 1, onPress: pressNothing },
+    {
+      id: 'wrap',
+      label: 'Wrap lines',
+      isSelected: isWrapped,
+      onPress: () => setWrapped(!isWrapped),
+    },
+    { id: 'sync', label: 'Sync', isPending: true, onPress: pressNothing },
+  ];
+  return (
+    <div style={{ width: 120 }} data-lab-demo="stateful-tools">
+      <ToolbarRow
+        aria-label="Stateful tools"
+        justify="start"
+        space="xs"
+        overflow="menu"
+        items={tools}
+        renderItem={(tool) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            isSelected={tool.isSelected}
+            isPending={tool.isPending}
+            onPress={tool.onPress}
+          >
+            {tool.label}
+          </Button>
+        )}
+      />
+      <LabOutput name="wrap">{isWrapped ? 'Wrapping' : 'Not wrapping'}</LabOutput>
+    </div>
+  );
+}
+
 export function ToolbarMenuSections() {
   return (
     <>
@@ -142,6 +180,12 @@ export function ToolbarMenuSections() {
         description="Link carries isDisabled, which renderItem passes to its button and the overflow menu gives its entry. Narrow puts Link in the menu, Wide in the strip; neither runs it while disabled. Turn Disable Link off and choose it to see the action run."
       >
         <DisablableTool />
+      </LabSection>
+      <LabSection
+        title="Toggled and pending tools in the menu"
+        description="Wrap lines is a toggle that is on and Sync is running. Collapsed into the menu, Wrap lines is a checked item and Sync shows as pending."
+      >
+        <StatefulTools />
       </LabSection>
     </>
   );

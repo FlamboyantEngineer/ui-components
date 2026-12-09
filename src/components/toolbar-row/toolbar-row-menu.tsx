@@ -8,6 +8,7 @@ import type { ComponentHooks } from '../../core/hooks.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { mergeRefs } from '../../utils/merge-props.js';
+import { toOverflowMenuEntry } from '../../utils/overflow-menu-entry.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useOverflowFocus } from '../../utils/use-overflow-focus.js';
 import { useOverflowItems } from '../../utils/use-overflow-items.js';
@@ -23,6 +24,10 @@ export interface ToolbarRowItem {
   icon?: IconSource;
   /** Disables the tool's menu entry. */
   isDisabled?: boolean | undefined;
+  /** A toggle tool's state: its menu entry is a check item, checked while it is on. */
+  isSelected?: boolean | undefined;
+  /** The tool's action is running: its menu entry shows it as pending. */
+  isPending?: boolean | undefined;
   /**
    * Runs when the tool is chosen from the overflow menu, so a collapsed tool does what its
    * `renderItem` button does.
@@ -52,8 +57,7 @@ function OverflowMenu<T extends ToolbarRowItem>({
         size="sm"
         placement="bottom end"
         label={strings.moreItems(hidden.length)}
-        items={hidden.map(({ id, label, icon, isDisabled }) => ({ id, label, icon, isDisabled }))}
-        onAction={(key) => hidden.find((item) => item.id === key)?.onPress()}
+        items={hidden.map((item) => toOverflowMenuEntry(item))}
       />
     </div>
   );
