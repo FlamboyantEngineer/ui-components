@@ -342,6 +342,28 @@ describe('Completions engine', () => {
     await waitFor(() => expect(optionTexts()).toEqual(['apricot']));
   });
 
+  it('UIC-COMPLETION-LIST-2.8 lets Tab leave once a lock or a removed source drops a pending lookup', async () => {
+    const user = userEvent.setup();
+    const answers: Array<(options: Completion[]) => void> = [];
+    const source: CompletionSource = () =>
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
+    const { rerender } = render(<Notes completions={source} />);
+    for (const drop of [{ completions: source, isLocked: true }, { completions: undefined }]) {
+      await user.click(input());
+      await user.keyboard('{Control>}a{/Control}{Backspace}ap');
+      const pending = answers.at(-1);
+      rerender(<Notes {...drop} />);
+      await act(async () => pending?.([{ label: 'apple' }]));
+      rerender(<Notes completions={() => []} />);
+      // No answer is on its way, and the place at the caret has no options: Tab leaves.
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+      rerender(<Notes completions={source} />);
+    }
+  });
+
   it('UIC-COMPLETION-LIST-2.2 discards pending answers when completions are removed', async () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
