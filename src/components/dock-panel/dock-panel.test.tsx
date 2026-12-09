@@ -352,6 +352,9 @@ describe('DockPanel keyboard and focus', () => {
     const onExpandedChange = vi.fn();
     render(<Panel defaultExpanded={false} onExpandedChange={onExpandedChange} />);
     act(() => screen.getByRole('button', { name: 'Files' }).focus());
+    // Before the first launcher the arrow stops, rather than focus the toolbar itself.
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('button', { name: 'Files' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
     expect(screen.getByRole('button', { name: 'People' })).toHaveFocus();
     await userEvent.keyboard('{Home}');

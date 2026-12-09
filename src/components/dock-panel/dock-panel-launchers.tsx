@@ -100,6 +100,27 @@ function moveToBound(event: KeyboardEvent<HTMLElement>) {
   target.focus();
 }
 
+/** The arrow that moves toward the first launcher along the strip, mirrored right to left. */
+function previousKey(orientation: 'horizontal' | 'vertical', isRtl: boolean): string {
+  if (orientation === 'vertical') return 'ArrowUp';
+  return isRtl ? 'ArrowRight' : 'ArrowLeft';
+}
+
+/**
+ * Stops the toolbar's arrow before the first launcher: React Aria's toolbar walks every focusable
+ * element, and the scroller, focusable from script (see `renderScroller`), is one, so it would take
+ * focus and draw no ring. The arrow stops there, as the opposite one does after the last.
+ */
+function stopBeforeFirst(event: KeyboardEvent<HTMLElement>, key: string) {
+  if (event.key !== key || event.altKey || event.ctrlKey || event.metaKey) return;
+  const first = event.currentTarget.querySelector(
+    `.${hooks.slotClass('launcher')}:not([disabled])`,
+  );
+  if (first === null || first !== event.target) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 /**
  * The launcher list scrolls, and Firefox would make a scroller a tab stop of its own; the arrow
  * keys and the launchers already reach everything in it.
@@ -171,11 +192,16 @@ export function DockPanelLaunchers({
 }: DockPanelLaunchersProps) {
   const strings = useStrings();
   const orientation = position === 'bottom' ? 'horizontal' : 'vertical';
+  const backKey = previousKey(orientation, useLocale().direction === 'rtl');
   const listRef = useRef<HTMLDivElement>(null);
   const edges = useDockPanelFades(listRef, orientation);
   return (
     // The toolbar forwards no key handlers, so its wrapper hears Home and End as they bubble.
-    <div {...hooks.slot('strip', { orientation })} onKeyDown={moveToBound}>
+    <div
+      {...hooks.slot('strip', { orientation })}
+      onKeyDownCapture={(event) => stopBeforeFirst(event, backKey)}
+      onKeyDown={moveToBound}
+    >
       <Toolbar
         aria-label={strings.panelPanes(label)}
         orientation={orientation}
