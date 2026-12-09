@@ -34,4 +34,18 @@ describe('relation matrix model', () => {
     ]);
     expect(toggleRelation([], { row: 'r2', column: 'c2' })).toEqual([{ row: 'r2', column: 'c2' }]);
   });
+
+  it('UIC-RELATION-MATRIX-2.2 keeps the relations of a row a toggle leaves alone', () => {
+    const relations = [
+      { row: 'r1', column: 'c1' },
+      { row: 'r2', column: 'c2' },
+    ];
+    const cache = new Map();
+    const first = indexRelations(relations, { rows, columns }, cache);
+    const toggled = toggleRelation(relations, { row: 'r2', column: 'c1' });
+    const next = indexRelations(toggled, { rows, columns }, cache);
+    expect(next.row('r1')).toBe(first.row('r1'));
+    expect(next.row('r2')).not.toBe(first.row('r2'));
+    expect(next.countRow('r2')).toBe(2);
+  });
 });

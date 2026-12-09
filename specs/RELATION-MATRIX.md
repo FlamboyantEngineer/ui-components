@@ -50,7 +50,7 @@ Verification: `src/components/relation-matrix/matrix-navigation.test.ts`, `src/c
 
 ### UIC-RELATION-MATRIX-2.2 - Cell actions
 
-With `onCellAction`, a press on a body cell, or Enter or Space while it has focus, shall call `onCellAction({ row, column, relation })` with the cell's row and column keys and its relation (`null` for an empty cell), and the root publishes `data-actionable`. The matrix never changes its relations itself: the owner adds or removes the relation and renders the matrix again; `toggleRelation(relations, { row, column, kind })` returns the relations with that cell's relation removed, or added with `kind` when it had none. Without `onCellAction` a press only moves focus.
+With `onCellAction`, a press on a body cell, or Enter or Space while it has focus, shall call `onCellAction({ row, column, relation })` with the cell's row and column keys and its relation (`null` for an empty cell), and the root publishes `data-actionable`. The matrix never changes its relations itself: the owner adds or removes the relation and renders the matrix again; `toggleRelation(relations, { row, column, kind })` returns the relations with that cell's relation removed, or added with `kind` when it had none. Without `onCellAction` a press only moves focus. New relations draw again only the rows whose relations changed (and the header row's counts), not every cell.
 
 Numeric and text keys with the same characters shall remain separate row and column identities during rendering, navigation and actions.
 
