@@ -50,9 +50,9 @@ Verification: `src/components/code-editor/code-editor.test.tsx`
 
 ### UIC-CODE-EDITOR-1.7 - Single line
 
-`multiline={false}` shall keep the source on one line, for a query or an expression: the text area has one row, reports `aria-multiline="false"` and never wraps (`data-wrap="off"` whatever `wrap` says), the root publishes `data-single-line`, Enter inserts no line break and, without `onSubmit`, reaches the caller's `onKeyDown` (after an open completion list has taken it), and line breaks typed or pasted into the text reach `onChange` as spaces. A paste with line breaks is inserted already joined, as one undo step, and the caret stays right after it wherever it was pasted; line breaks that arrive another way (a drop, an input method) are joined in place with the selection kept. Multiple lines are the default.
+`multiline={false}` shall keep the source on one line, for a query or an expression: the text area has one row, reports `aria-multiline="false"` and never wraps (`data-wrap="off"` whatever `wrap` says), the root publishes `data-single-line`, Enter inserts no line break and, without `onSubmit`, reaches the caller's `onKeyDown` (after an open completion list has taken it), and line breaks typed or pasted into the text reach `onChange` as spaces. A paste with line breaks is inserted already joined, as one undo step, and the caret stays right after it wherever it was pasted; line breaks that arrive another way (a drop, an input method) are joined in place with the selection kept. A read-only or disabled editor refuses every paste, with or without line breaks, and none of the editor's own edits (indentation, pairs, completions, replacements) reaches `onChange` while it is locked. Multiple lines are the default.
 
-Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-area.tsx`, `src/components/code-editor/use-code-keys.ts`, `labs/reference/code-editor.css`
+Implementation: `src/components/code-editor/code-editor.tsx`, `src/components/code-editor/code-area.tsx`, `src/components/code-editor/use-code-keys.ts`, `src/components/code-editor/use-code-edits.ts`, `labs/reference/code-editor.css`
 Verification: `src/components/code-editor/code-editor.test.tsx`
 
 ### UIC-CODE-EDITOR-1.8 - Resizing

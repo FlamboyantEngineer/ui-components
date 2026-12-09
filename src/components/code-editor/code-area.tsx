@@ -173,7 +173,8 @@ function useInputProps(
       completion.track('input');
     },
     onPaste: (event) => {
-      if (multiline) return;
+      // A locked text area refuses the paste itself; only an unlocked one-line area joins it.
+      if (multiline || locks.isReadOnly || locks.isDisabled) return;
       const pasted = event.clipboardData.getData('text/plain');
       if (!/[\r\n]/.test(pasted)) return;
       // Inserted joined, as one edit the text area keeps in its undo history, so the caret
