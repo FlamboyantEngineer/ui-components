@@ -20,6 +20,7 @@ import {
   createLineXReader,
   type LineChartX,
   type LineXAxis,
+  type LineXReader,
 } from './line-x-axis.js';
 
 /** One value of a line chart's series. */
@@ -50,6 +51,11 @@ export interface LineGeometryInput {
   maxValue?: number | undefined;
   timeZone: string;
   locale: string;
+  /**
+   * Reads the x values. Defaults to a reader made for `series`; the chart passes one it keeps while
+   * its series and time zone stay, so a new box size reads no date again.
+   */
+  readX?: LineXReader | undefined;
   formatOptions?: Intl.NumberFormatOptions | undefined;
   /** Writes the value axis labels instead of `formatOptions`. */
   formatAxisValue?: ((value: number) => string) | undefined;
@@ -104,7 +110,9 @@ const yTickSpacing = 40;
 /** The automatic value extent covers only points drawn: those whose x the axis can read. */
 function findValueDomain(input: LineGeometryInput): [number, number] {
   const first = input.series.find(({ points }) => points.length > 0)?.points[0];
-  const read = createLineXReader(first ? [first.x] : [], input.timeZone);
+  const readX = input.readX ?? createLineXReader(input.series, input.timeZone);
+  // The kind follows the first value, as the x axis's does.
+  const read = (x: LineChartX) => (typeof x === typeof first?.x ? readX(x) : Number.NaN);
   // One pass, each x read once, with no copy of the points.
   let min = 0;
   let max = 0;
@@ -174,7 +182,7 @@ function placeSeries(
       position: at,
       at: x,
       value,
-      x: roundCoordinate(scales.xAxis.map(x)),
+      x: roundCoordinate(scales.xAxis.mapPosition(at)),
       y: roundCoordinate(scales.y(value)),
     });
   }
@@ -239,14 +247,16 @@ export function resolveLineGeometry(
   valueScale?: LinearScale,
 ): LineGeometry {
   const plot = resolvePlotBox(input.width, input.height, input.margin);
+  const readX = input.readX ?? createLineXReader(input.series, input.timeZone);
   const xAxis = createLineXAxis({
+    read: readX,
     values: input.series.flatMap(({ points }) => points.map((point) => point.x)),
     range: [plot.left, plot.right],
     tickCount: countTicks(plot.right - plot.left, xTickSpacing),
     timeZone: input.timeZone,
     locale: input.locale,
   });
-  const values = valueScale ?? createLineValueScale(input, plot);
+  const values = valueScale ?? createLineValueScale({ ...input, readX }, plot);
   const [low, high] = [Math.min(...values.domain), Math.max(...values.domain)];
   const baseline = roundCoordinate(values.map(clamp(0, low, high)));
   const lines = input.series.map((entry) => {

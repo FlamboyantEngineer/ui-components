@@ -45,10 +45,10 @@ Verification: `src/utils/linear-scale.test.ts`
 
 ### UIC-SCALES-2.1 - Mapping
 
-`createTimeScale({ domain, range })` shall take its domain and values as ISO 8601 texts and map them to positions linearly in elapsed time. A date (`2026-03-01`) stands for its first instant, a date-time with an offset or a zone for that instant, and a floating date-time for that wall time, all read in `timeZone` (an IANA name; the runtime's zone by default). `invert` returns the instant at a position as an ISO 8601 date-time in UTC (`2026-03-01T12:00:00.000Z`).
+`createTimeScale({ domain, range })` shall take its domain and values as ISO 8601 texts and map them to positions linearly in elapsed time. A date (`2026-03-01`) stands for its first instant, a date-time with an offset or a zone for that instant, and a floating date-time for that wall time, all read in `timeZone` (an IANA name; the runtime's zone by default). `invert` returns the instant at a position as an ISO 8601 date-time in UTC (`2026-03-01T12:00:00.000Z`), and `mapInstant` maps an instant in epoch milliseconds, for a caller that has read its values already. A date-time ending in `Z` or a `±hh:mm` offset is read with plain arithmetic, to the instant the zone conversion gives, without the conversion.
 
-Implementation: `src/utils/time-scale.ts`, `src/primitives/date-values.ts`
-Verification: `src/utils/time-scale.test.ts`
+Implementation: `src/utils/time-scale.ts`, `src/utils/read-time-instant.ts`, `src/primitives/date-values.ts`
+Verification: `src/utils/time-scale.test.ts`, `src/utils/read-time-instant.test.ts`
 
 ### UIC-SCALES-2.2 - Truthful edges
 
