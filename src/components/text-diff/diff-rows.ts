@@ -78,10 +78,10 @@ export interface FoldOptions {
   expanded: ReadonlySet<number>;
 }
 
-/** Lines folded out of one unchanged block, and the lines kept before and after the fold. */
+/** The fold row for an unchanged block, and the lines kept before and after it. */
 interface FoldedLines {
   head: DiffLine[];
-  hidden: DiffLine[];
+  fold: FoldRow[];
   tail: DiffLine[];
 }
 
@@ -139,22 +139,19 @@ function foldLines(
   { context, expanded }: FoldOptions,
 ): FoldedLines {
   const { lines } = block;
-  if (expanded.has(block.index) || blocks.length === 1)
-    return { head: lines, hidden: [], tail: [] };
+  if (expanded.has(block.index) || blocks.length === 1) return { head: lines, fold: [], tail: [] };
   const lead = block.index === 0 ? 0 : context;
   const trail = block.index === blocks.length - 1 ? 0 : context;
-  if (lines.length <= lead + trail) return { head: lines, hidden: [], tail: [] };
-  return {
-    head: lines.slice(0, lead),
-    hidden: lines.slice(lead, lines.length - trail),
-    tail: lines.slice(lines.length - trail),
-  };
-}
-
-function toFoldRow(block: number, hidden: DiffLine[]): FoldRow[] {
-  const first = hidden[0];
-  if (!first) return [];
-  return [{ kind: 'fold', key: `f${block}`, block, count: hidden.length, firstId: first.id }];
+  if (lines.length <= lead + trail) return { head: lines, fold: [], tail: [] };
+  const head = lines.slice(0, lead);
+  const tail = lines.slice(lines.length - trail);
+  const count = lines.length - head.length - tail.length;
+  const first = lines[head.length];
+  const fold: FoldRow[] =
+    count > 0 && first
+      ? [{ kind: 'fold', key: `f${block.index}`, block: block.index, count, firstId: first.id }]
+      : [];
+  return { head, fold, tail };
 }
 
 /** The blocks of the line diff of two texts, changes numbered in order. */
@@ -209,12 +206,8 @@ export function createUnifiedRows(blocks: readonly DiffBlock[], options: FoldOpt
   return blocks.flatMap((block): UnifiedRow[] => {
     if (block.kind === 'change')
       return [...block.removed, ...block.added].map(unifiedLine(block.change));
-    const { head, hidden, tail } = foldLines(block, blocks, options);
-    return [
-      ...head.map(unifiedLine(null)),
-      ...toFoldRow(block.index, hidden),
-      ...tail.map(unifiedLine(null)),
-    ];
+    const { head, fold, tail } = foldLines(block, blocks, options);
+    return [...head.map(unifiedLine(null)), ...fold, ...tail.map(unifiedLine(null))];
   });
 }
 
@@ -243,7 +236,7 @@ export function createSplitRows(blocks: readonly DiffBlock[], options: FoldOptio
         };
       });
     }
-    const { head, hidden, tail } = foldLines(block, blocks, options);
-    return [...head.map(splitLine), ...toFoldRow(block.index, hidden), ...tail.map(splitLine)];
+    const { head, fold, tail } = foldLines(block, blocks, options);
+    return [...head.map(splitLine), ...fold, ...tail.map(splitLine)];
   });
 }

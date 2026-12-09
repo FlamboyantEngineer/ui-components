@@ -263,6 +263,7 @@ function NestedLog() {
 
 function Chapters() {
   const ref = useRef<HTMLDivElement>(null);
+  const [showsText, setShowsText] = useState(true);
   const ids = chapters.map((chapter) => `chapter-${chapter.toLowerCase()}`);
   const active = useScrollSpy(ref, { ids, offset: 8 });
   const [read, setRead] = useState('Not read yet');
@@ -277,7 +278,7 @@ function Chapters() {
           {chapters.map((chapter, index) => (
             <li key={chapter}>
               <a
-                href={`#${ids[index]}`}
+                href={showsText ? `#${ids[index]}` : undefined}
                 aria-current={active === ids[index] ? 'location' : undefined}
               >
                 {chapter}
@@ -286,19 +287,24 @@ function Chapters() {
           ))}
         </ul>
       </nav>
-      <div style={frame(280, 160)} data-lab-region="spy">
-        <ScrollRegion ref={ref} role="region" aria-label="Chapters text" tabIndex={0}>
-          {chapters.map((chapter, index) => (
-            <section key={chapter} id={ids[index]} style={{ minHeight: 180 }}>
-              <h3 style={{ margin: 0 }}>{chapter}</h3>
-              <p>{cities.slice(index * 4, index * 4 + 4).join(', ')}.</p>
-            </section>
-          ))}
-        </ScrollRegion>
-      </div>
+      {showsText ? (
+        <div style={frame(280, 160)} data-lab-region="spy">
+          <ScrollRegion ref={ref} role="region" aria-label="Chapters text" tabIndex={0}>
+            {chapters.map((chapter, index) => (
+              <section key={chapter} id={ids[index]} style={{ minHeight: 180 }}>
+                <h3 style={{ margin: 0 }}>{chapter}</h3>
+                <p>{cities.slice(index * 4, index * 4 + 4).join(', ')}.</p>
+              </section>
+            ))}
+          </ScrollRegion>
+        </div>
+      ) : null}
       <div>
-        <Button size="sm" onPress={readCurrent}>
+        <Button size="sm" onPress={readCurrent} isDisabled={!showsText}>
           Read the current section
+        </Button>
+        <Button size="sm" onPress={() => setShowsText(!showsText)}>
+          {showsText ? 'Remove chapters text' : 'Restore chapters text'}
         </Button>
         <LabOutput name="resolved-section">{read}</LabOutput>
       </div>
@@ -555,7 +561,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Scroll spy"
-      description="The table of contents marks the chapter at the top of the scrolled text."
+      description="The table of contents marks the chapter at the top of the scrolled text. Removing the text clears the current chapter until the viewport returns."
     >
       <Chapters />
     </LabSection>

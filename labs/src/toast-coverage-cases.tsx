@@ -185,6 +185,38 @@ function ToastBatch() {
   );
 }
 
+function SharedToastExit() {
+  const [queue] = useState(() => createToastQueue({ defaultTimeout: 0 }));
+  const [closed, setClosed] = useState(0);
+  return (
+    <div data-lab-demo="toast-shared-exit">
+      <style>{`
+        [data-lab-demo="toast-shared-exit"] .ui-toast { transition: none; }
+        @media (prefers-reduced-motion: no-preference) {
+          @keyframes shared-toast-exit { from { opacity: 1; } to { opacity: 0; } }
+          [data-lab-region="shared-exit"] .ui-toast[data-exiting] {
+            animation: shared-toast-exit 750ms linear;
+          }
+        }
+      `}</style>
+      <Button
+        size="sm"
+        onPress={() =>
+          queue.add(
+            { title: 'Report saved' },
+            { id: 'saved', onClose: () => setClosed((count) => count + 1) },
+          )
+        }
+      >
+        Show notification in both views
+      </Button>
+      <ToastList queue={queue} />
+      <ToastRegion aria-label="Shared notifications" queue={queue} data-lab-region="shared-exit" />
+      <LabOutput name="Shared dismissal count">{closed}</LabOutput>
+    </div>
+  );
+}
+
 export function ToastCoverageSections() {
   return (
     <>
@@ -205,6 +237,12 @@ export function ToastCoverageSections() {
         description="Focus the notification region with F6, then Tab to reach older notifications. The list scrolls when the viewport cannot fit the stack. Undo archive runs once, even when pressed again before the notification leaves."
       >
         <ToastBatch />
+      </LabSection>
+      <LabSection
+        title="Shared queue exits"
+        description="Dismiss the notification in either view. The preview clears immediately, the floating copy plays its exit, and the dismissal count updates after both copies leave."
+      >
+        <SharedToastExit />
       </LabSection>
     </>
   );

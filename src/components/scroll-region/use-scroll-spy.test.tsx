@@ -23,19 +23,29 @@ function stubLayout(viewport: HTMLElement) {
   }
 }
 
-function Contents({ ids, offset }: { ids: readonly string[]; offset?: number }) {
+function Contents({
+  ids,
+  offset,
+  showsViewport = true,
+}: {
+  ids: readonly string[];
+  offset?: number;
+  showsViewport?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useScrollSpy(ref, { ids, offset });
   return (
     <>
       <nav aria-label="Contents">{active ?? 'none'}</nav>
-      <ScrollRegion ref={ref} id="chapters">
-        {['apples', 'pears', 'plums'].map((id) => (
-          <section key={id} id={id}>
-            {id}
-          </section>
-        ))}
-      </ScrollRegion>
+      {showsViewport ? (
+        <ScrollRegion ref={ref} id="chapters">
+          {['apples', 'pears', 'plums'].map((id) => (
+            <section key={id} id={id}>
+              {id}
+            </section>
+          ))}
+        </ScrollRegion>
+      ) : null}
     </>
   );
 }
@@ -147,6 +157,26 @@ describe('useScrollSpy', () => {
     expect(resolveScrollSpy(viewport, { ids: ['apples', 'pears'] })).toBe('apples');
   });
 
+  it('UIC-SCROLL-REGION-4.5 clears the current section when its viewport leaves', () => {
+    const ids = ['apples', 'pears'];
+    Object.assign(sectionTops, { apples: 100, pears: 400 });
+    const { rerender } = render(<Contents ids={ids} />);
+    const viewport = requireDefined(document.getElementById('chapters'));
+    stubLayout(viewport);
+    scroll(viewport);
+    expect(toc()).toHaveTextContent('apples');
+
+    rerender(<Contents ids={ids} showsViewport={false} />);
+    expect(toc()).toHaveTextContent('none');
+
+    rerender(<Contents ids={ids} />);
+    const replacement = requireDefined(document.getElementById('chapters'));
+    stubLayout(replacement);
+    viewportBox.scrollTop = 300;
+    scroll(replacement);
+    expect(toc()).toHaveTextContent('pears');
+  });
+
   it('UIC-SCROLL-REGION-4.5 follows viewport resizes', () => {
     const callbacks: Array<() => void> = [];
     vi.stubGlobal(
@@ -169,20 +199,22 @@ describe('useScrollSpy', () => {
     expect(toc()).toHaveTextContent('pears');
   });
 
-  it('UIC-SCROLL-REGION-4.5 reads the sections once per animation frame', () => {
+  it('UIC-SCROLL-REGION-4.5 shares one measurement for scrolling and content changes in a frame', async () => {
     Object.assign(sectionTops, { apples: 100, pears: 400, plums: 700 });
     render(<Contents ids={['apples', 'pears', 'plums']} />);
     const viewport = requireDefined(document.getElementById('chapters'));
     stubLayout(viewport);
     scroll(viewport);
+    const apples = requireDefined(document.getElementById('apples'));
     const pears = requireDefined(document.getElementById('pears'));
     const read = vi.spyOn(pears, 'getBoundingClientRect');
-    const earlier = vi.spyOn(
-      requireDefined(document.getElementById('apples')),
-      'getBoundingClientRect',
-    );
+    const earlier = vi.spyOn(apples, 'getBoundingClientRect');
     viewportBox.scrollTop = 300;
     for (let index = 0; index < 20; index += 1) fireEvent.scroll(viewport);
+    await act(async () => {
+      apples.append(document.createElement('p'));
+      await Promise.resolve();
+    });
     expect(read).not.toHaveBeenCalled();
     expect(toc()).toHaveTextContent('apples');
     flushFrames();

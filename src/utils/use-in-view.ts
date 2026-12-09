@@ -53,6 +53,7 @@ export function useInView(
     let active = true;
     let observer: IntersectionObserver | null = null;
     let previous: ReturnType<typeof toObserverInit>;
+    let resizeTarget: Element | null = null;
     const observe = () => {
       if (!active) return;
       const init = toObserverInit(element, scrollOffset);
@@ -67,11 +68,16 @@ export function useInView(
       }, init);
       observer = next;
       observer.observe(element);
+      const root = init?.root ?? element.ownerDocument.documentElement;
+      if (resize && resizeTarget !== root) {
+        if (resizeTarget) resize.unobserve(resizeTarget);
+        resize.observe(root);
+        resizeTarget = root;
+      }
     };
-    observe();
     const hasOffset = scrollOffset !== undefined && Number.isFinite(scrollOffset);
     const resize = hasOffset && view?.ResizeObserver ? new view.ResizeObserver(observe) : null;
-    if (resize) resize.observe(previous?.root ?? element.ownerDocument.documentElement);
+    observe();
     if (hasOffset) view?.addEventListener('resize', observe);
     return () => {
       active = false;

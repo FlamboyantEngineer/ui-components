@@ -1,6 +1,6 @@
 // Shared lab discovery, page templates and server address for the lab scripts and the browser tests.
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_LABS_HOST, DEFAULT_LABS_PORT } from '../../bin/lab-server.mjs';
 import { REFERENCE_LAYER, SHADCN_LAYER, SHADCN_TOKENS_LAYER } from './reference-stylesheet.mjs';
@@ -8,9 +8,18 @@ import { root } from './root.mjs';
 
 export { root };
 export const labsDir = join(root, 'labs');
+export const labBuildDir = join(labsDir, 'build');
 export const labSourceDir = join(labsDir, 'src');
 export const referenceDir = join(labsDir, 'reference');
 export const shadcnDir = join(labsDir, 'shadcn');
+export const labBuildInventory = join(labBuildDir, 'outputs.txt');
+
+/** The paths recorded by a full build, relative to its output directory. */
+export function readLabBuildOutputs() {
+  if (!statSync(labBuildInventory, { throwIfNoEntry: false })?.isFile()) return undefined;
+  const paths = readFileSync(labBuildInventory, 'utf8').trimEnd();
+  return paths ? paths.split('\n') : undefined;
+}
 
 /** Where the lab server listens by default; `LABS_PORT` picks another port. */
 export const LABS_HOST = DEFAULT_LABS_HOST;

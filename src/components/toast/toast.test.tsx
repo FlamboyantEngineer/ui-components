@@ -657,15 +657,17 @@ function pointer(
   fireEvent[type](target, { pointerId: 3, button: 0, isPrimary: true, ...init });
 }
 
-/** Gives every element one running animation until `finish` is called, as an exit would. */
-function holdAnimations() {
+/** Gives matching elements one running animation until `finish` is called, as an exit would. */
+function holdAnimations(matches: (element: Element) => boolean = () => true) {
   const exit = deferred();
   const finished = exit.promise;
   const finish = () => exit.resolve();
   let isHolding = false;
   Object.defineProperty(Element.prototype, 'getAnimations', {
     configurable: true,
-    value: () => (isHolding ? [{ finished }] : []),
+    value(this: Element) {
+      return isHolding && matches(this) ? [{ finished }] : [];
+    },
   });
   return {
     start: () => {
@@ -869,6 +871,36 @@ describe('Toast updates and motion', () => {
     act(() => queue.close(key));
     await exit.finish();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIC-TOAST-4.1 waits for the last animated copy before removing a closing toast', async () => {
+    const onClose = vi.fn();
+    const queue = createToastQueue({ defaultTimeout: 0 });
+    const key = queue.add({ title: 'Saved' }, { onClose });
+    render(
+      <>
+        <ToastRegion queue={queue} aria-label="Notifications" />
+        <section aria-label="Preview">
+          <ToastList queue={queue} />
+        </section>
+      </>,
+    );
+    const region = within(screen.getByRole('region', { name: 'Notifications' }));
+    const preview = within(screen.getByRole('region', { name: 'Preview' }));
+    const toast = region.getByRole('alertdialog', { name: 'Saved' });
+    expect(preview.getByRole('alertdialog', { name: 'Saved' })).toBeInTheDocument();
+
+    const exit = holdAnimations((element) => element === toast);
+    exit.start();
+    act(() => queue.close(key));
+    expect(preview.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(toast).toBeInTheDocument();
+    expect(toast).toHaveAttribute('data-exiting');
+    expect(onClose).not.toHaveBeenCalled();
+
+    await exit.finish();
+    expect(toast).not.toBeInTheDocument();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

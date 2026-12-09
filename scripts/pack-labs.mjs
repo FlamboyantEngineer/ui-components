@@ -4,7 +4,6 @@
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -14,14 +13,25 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { relativePosix } from '../tooling/lib/script.mjs';
 import { createTarGz, extractTarGz } from '../tooling/lib/tar.mjs';
 import { createFontBundle, FONT_STYLESHEET, fontBundleProblems } from './lib/fonts.mjs';
-import { labsDir, listLabPages, root } from './lib/labs.mjs';
+import {
+  labBuildDir,
+  labBuildInventory,
+  labsDir,
+  listLabPages,
+  readLabBuildOutputs,
+  root,
+} from './lib/labs.mjs';
 
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const destination = resolve(process.argv[2] ?? root);
 const filename = `ui-components-labs-${version}.tgz`;
-const required = [
+const outputs = readLabBuildOutputs();
+if (!outputs)
+  throw new Error(`Missing ${relativePosix(root, labBuildInventory)}; run npm run build:labs.`);
+const nonEmpty = new Set([
   'index.html',
   'reference.css',
   'reference/base.css',
@@ -40,16 +50,20 @@ const required = [
   'build/samples/seasonal-report-locked.pdf',
   'build/samples/landscape.svg',
   ...listLabPages().flatMap((name) => [`${name}.html`, `build/${name}.js`]),
-];
+]);
+// esbuild may emit a zero-byte shared JavaScript chunk, for example for a shared CSS import.
+const required = new Set([...nonEmpty, ...outputs.map((file) => `build/${file}`)]);
 for (const file of required) {
-  if (!existsSync(join(labsDir, file)))
+  if (!statSync(join(labsDir, file), { throwIfNoEntry: false })?.isFile())
     throw new Error(`Missing labs/${file}; run npm run build:labs.`);
 }
 const entries = [
   ...readdirSync(labsDir).filter((file) => /\.(html|css)$/.test(file)),
   'reference',
   'shadcn',
-  'build',
+  ...readdirSync(labBuildDir)
+    .filter((file) => join(labBuildDir, file) !== labBuildInventory)
+    .map((file) => `build/${file}`),
 ].map((file) => `labs/${file}`);
 const workDir = mkdtempSync(join(tmpdir(), 'ui-labs-package-'));
 mkdirSync(destination, { recursive: true });
@@ -62,7 +76,10 @@ try {
   const fontProblems = fontBundleProblems(extract);
   if (fontProblems.length > 0) throw new Error(fontProblems.join('\n'));
   for (const file of required) {
-    if (statSync(join(extract, 'labs', file)).size === 0) throw new Error(`Empty labs/${file}`);
+    const entry = statSync(join(extract, 'labs', file), { throwIfNoEntry: false });
+    if (!entry?.isFile()) throw new Error(`Missing labs/${file} in the archive`);
+    if (entry.size === 0 && nonEmpty.has(file))
+      throw new Error(`Empty labs/${file} in the archive`);
   }
   execFileSync('node', [join(root, 'tooling/bin.mjs'), 'check-references', '--dir', extract], {
     stdio: 'inherit',

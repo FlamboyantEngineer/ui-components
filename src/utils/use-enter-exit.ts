@@ -30,9 +30,15 @@ function resolvePhase(phase: EnterExitPhase, isOpen: boolean): EnterExitPhase {
   return phase === 'entering' || phase === 'open' ? 'exiting' : phase;
 }
 
-/** Calls `onEnd` once the element's running animations finish, or at once when it has none. */
+/** Whether an animation can finish on its own, given its current playback state and timing. */
+function isEnding(animation: Animation): boolean {
+  const endTime = animation.effect?.getComputedTiming().endTime;
+  return animation.playState !== 'paused' && Number.isFinite(Number(endTime ?? 0));
+}
+
+/** Calls `onEnd` once the element's finite, unpaused animations settle. */
 function waitForAnimations(element: Element | null, onEnd: () => void): () => void {
-  const animations = listAnimations(element);
+  const animations = listAnimations(element).filter(isEnding);
   if (animations.length === 0) {
     onEnd();
     return () => {};
@@ -42,7 +48,7 @@ function waitForAnimations(element: Element | null, onEnd: () => void): () => vo
     // Commit at once, so the element never paints in its unanimated state after an exit.
     if (!isCancelled) flushSync(onEnd);
   };
-  Promise.all(animations.map((animation) => animation.finished)).then(finish, finish);
+  void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);
   return () => {
     isCancelled = true;
   };
@@ -51,8 +57,8 @@ function waitForAnimations(element: Element | null, onEnd: () => void): () => vo
 /**
  * Keeps an element mounted through its exit and reports when it is entering or exiting, so a
  * stylesheet can animate `data-entering` and `data-exiting` as it does for React Aria overlays.
- * Each phase lasts until the CSS animations and transitions running on the element finish; with
- * none, it ends before the browser paints.
+ * Each phase lasts until the element's finite, unpaused animations and transitions finish or are
+ * cancelled. With none, it ends before the browser paints.
  */
 export function useEnterExit(
   ref: RefObject<Element | null>,

@@ -53,33 +53,34 @@ export function useScrollSpy(
   viewport: RefObject<HTMLElement | null>,
   { ids, offset = 0 }: ScrollSpyOptions,
 ): string | undefined {
-  const [active, setActive] = useState<string | undefined>(undefined);
   const sectionIds = useStableArray(ids);
   const element = useTargetElement(viewport);
+  const [active, setActive] = useState<{
+    viewport: HTMLElement | null;
+    section: string | undefined;
+  }>({ viewport: element, section: undefined });
+  if (active.viewport !== element) setActive({ viewport: element, section: undefined });
 
   useEffect(() => {
     const view = element?.ownerDocument.defaultView;
     if (!element || !view) return undefined;
-    let frame: number | null = null;
     const read = () => {
-      frame = null;
-      setActive(resolveScrollSpy(element, { ids: sectionIds, offset }));
+      const section = resolveScrollSpy(element, { ids: sectionIds, offset });
+      setActive((current) =>
+        current.viewport === element && current.section !== section
+          ? { viewport: element, section }
+          : current,
+      );
     };
-    // Scrolls read the sections' positions once per animation frame; so do resizes of the viewport
-    // or its children, content changes inside it (a section above that grows moves every heading
-    // without a scroll) and fonts that finish loading.
-    const update = () => {
-      frame ??= view.requestAnimationFrame(read);
-    };
+    // Scroll and layout changes can land together, so they share the observer's next read.
     const layout = observeViewport(element, view, { measure: read, subtree: true, fonts: true });
-    element.addEventListener('scroll', update, { passive: true });
+    element.addEventListener('scroll', layout.schedule, { passive: true });
     read();
     return () => {
       layout.disconnect();
-      element.removeEventListener('scroll', update);
-      if (frame !== null) view.cancelAnimationFrame(frame);
+      element.removeEventListener('scroll', layout.schedule);
     };
   }, [element, sectionIds, offset]);
 
-  return active;
+  return active.viewport === element ? active.section : undefined;
 }

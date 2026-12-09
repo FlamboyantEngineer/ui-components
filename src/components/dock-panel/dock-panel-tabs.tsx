@@ -1,6 +1,6 @@
 'use client';
 
-import { type Ref, type RefObject, useLayoutEffect, useRef } from 'react';
+import { type Ref, type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import { clamp } from '../../utils/clamp.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
@@ -17,7 +17,7 @@ interface DockPanelTabsProps {
   /** The panel's label, which names the tab list. */
   label: string;
   panes: readonly DockPanelLauncherPane[];
-  focus: Pick<DockPanelFocus, 'tabRef'>;
+  focus: Pick<DockPanelFocus, 'setTabElement'>;
   /** The panel shows its tabs: it is expanded and docked. */
   isShown: boolean;
   /** Draws a fade over each edge that hides tabs. */
@@ -91,6 +91,35 @@ export function DockPanelTabs({ label, panes, focus, isShown, showEdgeFades }: D
   );
 }
 
+/** A keyed tab owns its ref callback for as long as React renders that pane's tab. */
+function DockPanelTab({
+  pane,
+  setTabElement,
+}: {
+  pane: DockPanelLauncherPane;
+  setTabElement: DockPanelFocus['setTabElement'];
+}) {
+  const { id } = pane;
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => setTabElement(id, node),
+    [id, setTabElement],
+  );
+  return (
+    <TabsTrigger
+      id={id}
+      ref={ref}
+      icon={pane.icon}
+      count={pane.count}
+      countVariant={pane.countVariant}
+      countMax={dockPanelCountMax}
+      isDisabled={pane.isDisabled}
+      {...hooks.slot('tab')}
+    >
+      {pane.label}
+    </TabsTrigger>
+  );
+}
+
 /**
  * The tab list alone, which is all React Aria's hidden render of the panel needs to collect the
  * tabs: the rest of the panel renders once, outside it.
@@ -113,19 +142,11 @@ export function DockPanelTabList({
       {...hooks.slot('tab-list')}
     >
       {panes.map((pane) => (
-        <TabsTrigger
+        <DockPanelTab
           key={toKeyIdentity(pane.id)}
-          id={pane.id}
-          ref={focus.tabRef(pane.id)}
-          icon={pane.icon}
-          count={pane.count}
-          countVariant={pane.countVariant}
-          countMax={dockPanelCountMax}
-          isDisabled={pane.isDisabled}
-          {...hooks.slot('tab')}
-        >
-          {pane.label}
-        </TabsTrigger>
+          pane={pane}
+          setTabElement={focus.setTabElement}
+        />
       ))}
     </TabsList>
   );

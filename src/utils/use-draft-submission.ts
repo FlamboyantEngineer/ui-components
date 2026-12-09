@@ -52,6 +52,11 @@ interface DraftOwner {
   storage: UiStorage | undefined;
 }
 
+interface PendingSubmission {
+  owner: DraftOwner;
+  wasEdited: boolean;
+}
+
 const isSameOwner = (a: DraftOwner, b: DraftOwner) => a.key === b.key && a.storage === b.storage;
 
 /**
@@ -74,8 +79,7 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
   };
   const latestOwner = useLatest(owner);
   const [waiting, setWaiting] = useState<readonly DraftOwner[]>([]);
-  const inFlight = useRef<DraftOwner[]>([]);
-  const revision = useRef(0);
+  const inFlight = useRef<PendingSubmission[]>([]);
   const beginSubmission = useLifetimeSignal();
 
   const fail = (cause: unknown) => {
@@ -84,27 +88,27 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
     onSubmitError(cause);
   };
   const clear = (
-    from: DraftOwner,
-    sent: { text: string; revision: number },
+    { owner: from, wasEdited }: PendingSubmission,
+    sent: string,
     signal: AbortSignal,
   ) => {
+    if (wasEdited) return;
     const { empty, codec, draft, setDraft } = latest.current;
     if (!signal.aborted && isSameOwner(latestOwner.current, from)) {
-      if (revision.current === sent.revision && codec.stringify(draft) === sent.text)
-        setDraft(empty);
-    } else if (from.key !== undefined && from.storage?.getItem(from.key) === sent.text) {
+      if (codec.stringify(draft) === sent) setDraft(empty);
+    } else if (from.key !== undefined && from.storage?.getItem(from.key) === sent) {
       from.storage.setItem(from.key, codec.stringify(empty));
     }
   };
-  const track = (from: DraftOwner, isWaiting: boolean) => {
-    const update = (current: readonly DraftOwner[]) =>
-      isWaiting ? [...current, from] : current.filter((entry) => entry !== from);
-    inFlight.current = update(inFlight.current);
-    setWaiting(update);
+  const track = (submission: PendingSubmission, isWaiting: boolean) => {
+    inFlight.current = isWaiting
+      ? [...inFlight.current, submission]
+      : inFlight.current.filter((entry) => entry !== submission);
+    setWaiting(inFlight.current.map((entry) => entry.owner));
   };
 
   const send = (value: T, clearsDraft: boolean, submitter = options.onSubmit) => {
-    if (inFlight.current.some((entry) => isSameOwner(entry, owner))) return;
+    if (inFlight.current.some((entry) => isSameOwner(entry.owner, owner))) return;
     let result: CallbackResult;
     try {
       result = submitter?.(value);
@@ -116,23 +120,25 @@ export function useDraftSubmission<T>(options: SubmissionOptions<T>): Submission
       if (clearsDraft) options.setDraft(options.empty);
       return;
     }
-    const sent = { text: options.codec.stringify(value), revision: revision.current };
+    const sent = options.codec.stringify(value);
     const signal = beginSubmission();
-    track(owner, true);
+    const submission = { owner, wasEdited: false };
+    track(submission, true);
     void Promise.resolve(result).then(
       () => {
-        track(owner, false);
-        if (clearsDraft) clear(owner, sent, signal);
+        track(submission, false);
+        if (clearsDraft) clear(submission, sent, signal);
       },
       // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a promise's rejection reason can be any value; it is read into a message here.
       (error: unknown) => {
-        track(owner, false);
+        track(submission, false);
         fail(error);
       },
     );
   };
   const setDraft = (next: T) => {
-    revision.current += 1;
+    const pending = inFlight.current.find((entry) => isSameOwner(entry.owner, owner));
+    if (pending) pending.wasEdited = true;
     options.setDraft(next);
   };
   return { isSubmitting: waiting.some((entry) => isSameOwner(entry, owner)), send, setDraft };

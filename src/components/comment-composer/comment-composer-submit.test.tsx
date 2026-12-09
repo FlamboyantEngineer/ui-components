@@ -74,6 +74,22 @@ describe('CommentComposer submission', () => {
     expect(first.getItem('draft')).toBe('""');
   });
 
+  it('UIC-COMMENT-COMPOSER-1.3 clears the submitted draft after edits to another draft', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage({ A: '"Submitted draft"' });
+    const accepted = deferred();
+    const props = { persistKey: 'A', onSubmit: () => accepted.promise };
+    const { rerenderWith } = renderInStorage(storage, props);
+    await user.click(submitButton());
+    rerenderWith(storage, { ...props, persistKey: 'B' });
+    await user.type(box(), 'Another draft');
+    rerenderWith(storage, props);
+    await act(async () => accepted.resolve());
+    expect(box()).toHaveValue('');
+    rerenderWith(storage, { ...props, persistKey: 'B' });
+    expect(box()).toHaveValue('Another draft');
+  });
+
   it('UIC-COMMENT-COMPOSER-1.3 empties the stored draft of a composer that unmounted while it submitted', async () => {
     const user = userEvent.setup();
     const storage = createMemoryStorage({ draft: '"Leaving"' });

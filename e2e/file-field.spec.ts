@@ -189,6 +189,38 @@ test.describe('File Field lab', () => {
     await expect(target.locator('.ui-file-upload__file')).toContainText('One.txt');
   });
 
+  test('UIC-FILE-FIELD-1.3 UIC-FILE-FIELD-3.2 keeps an unlisted upload counted when committed files change', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('file-field');
+    const target = field(page, 'committed-files-change');
+    const chooser = target.locator('input[type="file"]');
+    const demo = page.locator('[data-lab-demo="committed-files-change"]');
+    const restore = demo.getByRole('button', { name: 'Restore Harbour.png' });
+    await expect(restore).toBeEnabled();
+    await chooser.setInputFiles({
+      name: 'One.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('one'),
+    });
+    await expect(restore).toBeDisabled();
+    await page.getByRole('button', { name: 'Mark report as uncommitted' }).click();
+    await expect(restore).toBeDisabled();
+    await expect(target.locator('.ui-file-upload__file')).toHaveAttribute('data-change', 'added');
+    await chooser.setInputFiles({
+      name: 'Two.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('two'),
+    });
+    await expect(target.locator('.ui-file-upload__rejections')).toHaveText(
+      'Two.txt is over the file limit.',
+    );
+    await expect(page.locator('[data-lab-output="committed-change-received"]')).toHaveText(
+      'One.txt',
+    );
+  });
+
   test('UIC-FILE-FIELD-2.2 draws owner previews and actions', async ({ page, lab }) => {
     await lab.open('file-field');
     const target = field(page, 'media');

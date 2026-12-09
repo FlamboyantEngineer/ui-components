@@ -50,9 +50,11 @@ export function usePdfLinks<V extends PdfViewport, C extends PdfTextContent>(
       const opened = latestRef.current.view;
       if (!opened) return;
       const ticket = latestRef.current.navigation.startRequest();
-      void resolveDestination(opened, destination).then((target) => {
+      void resolveDestination(opened, destination).then((resolved) => {
         const { view, navigation } = latestRef.current;
-        if (target && view?.document === opened.document) navigation.goTo(target, ticket);
+        if (resolved && view?.document === opened.document) {
+          navigation.goTo(resolved(view.rotation), ticket);
+        }
       });
     },
     [latestRef],

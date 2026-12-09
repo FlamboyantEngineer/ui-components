@@ -1,22 +1,27 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { resolveDestination, toDisplayedPoint } from './pdf-destination.js';
-import type { LoadedPdf } from './use-pdf-document.js';
 
 const page = { rotate: 0, view: [0, 0, 420, 595] };
 
-function createLoaded(rotation = 0): LoadedPdf {
+function createLoaded(rotation = 0) {
   const pages = [page, page, { ...page, view: [10, 20, 430, 615] }];
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions -- a partial fake: destinations read only the rotation, the pages' boxes and the document's two lookups
   return {
     rotation,
     pages,
     document: {
-      getDestination: vi.fn(async (name: string) =>
+      getDestination: async (name: string) =>
         name === 'markets' ? [{ num: 2, gen: 0 }, { name: 'XYZ' }, null, 568, null] : null,
-      ),
-      getPageIndex: vi.fn(async (ref: { num: number }) => ref.num),
+      getPageIndex: async (ref: { num: number }) => ref.num,
     },
-  } as unknown as LoadedPdf;
+  };
+}
+
+async function resolveTarget(
+  loaded: ReturnType<typeof createLoaded>,
+  destination: unknown[] | string | null,
+) {
+  const resolved = await resolveDestination(loaded, destination);
+  return resolved?.(loaded.rotation) ?? null;
 }
 
 describe('PDF destinations', () => {
@@ -32,7 +37,7 @@ describe('PDF destinations', () => {
   it('UIC-PDF-VIEWER-4.5 resolves the spot each kind of destination names', async () => {
     const loaded = createLoaded();
     const ref = { num: 1, gen: 0 };
-    const at = (dest: unknown[]) => resolveDestination(loaded, dest);
+    const at = (dest: unknown[]) => resolveTarget(loaded, dest);
     expect(await at([ref, { name: 'XYZ' }, 48, 545, 2])).toEqual({
       pageIndex: 1,
       rect: { left: 48, top: 50, width: 0, height: 0 },
@@ -55,19 +60,30 @@ describe('PDF destinations', () => {
 
   it('UIC-PDF-VIEWER-4.5 resolves a named destination and refuses unknown ones', async () => {
     const loaded = createLoaded();
-    expect(await resolveDestination(loaded, 'markets')).toEqual({
+    expect(await resolveTarget(loaded, 'markets')).toEqual({
       pageIndex: 2,
       rect: { left: 0, top: 47, width: 0, height: 0 },
     });
-    expect(await resolveDestination(createLoaded(90), 'markets')).toEqual({
+    expect(await resolveTarget(createLoaded(90), 'markets')).toEqual({
       pageIndex: 2,
       rect: { left: 548, top: 0, width: 0, height: 0 },
     });
-    expect(await resolveDestination(loaded, 'orchards')).toBeNull();
-    expect(await resolveDestination(loaded, [{ num: 9, gen: 0 }, { name: 'Fit' }])).toBeNull();
-    expect(await resolveDestination(loaded, [1.5, { name: 'Fit' }])).toBeNull();
-    expect(await resolveDestination(loaded, null)).toBeNull();
+    expect(await resolveTarget(loaded, 'orchards')).toBeNull();
+    expect(await resolveTarget(loaded, [{ num: 9, gen: 0 }, { name: 'Fit' }])).toBeNull();
+    expect(await resolveTarget(loaded, [1.5, { name: 'Fit' }])).toBeNull();
+    expect(await resolveTarget(loaded, null)).toBeNull();
     loaded.document.getPageIndex = () => Promise.reject(new Error('Bad reference'));
-    expect(await resolveDestination(loaded, [{ num: 1, gen: 0 }])).toBeNull();
+    expect(await resolveTarget(loaded, [{ num: 1, gen: 0 }])).toBeNull();
+  });
+
+  it('UIC-PDF-VIEWER-4.5 ignores a positioned destination when the engine cannot read page geometry', async () => {
+    const loaded = createLoaded();
+    loaded.pages[2] = {
+      ...page,
+      get rotate(): number {
+        throw new Error('Unavailable page rotation');
+      },
+    };
+    await expect(resolveTarget(loaded, 'markets')).resolves.toBeNull();
   });
 });

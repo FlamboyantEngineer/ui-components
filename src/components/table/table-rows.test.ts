@@ -233,9 +233,20 @@ describe('table row helpers', () => {
   it('UIC-TABLE-5.1 agrees with the order a move builds for every move of a few rows', () => {
     const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }));
     const positions = indexRowPositions(rows);
-    const subsets = [['a'], ['b', 'c'], ['a', 'c'], ['c', 'b'], ['d', 'e'], ['a', 'b', 'e'], ['x']];
+    const subsets = [
+      [],
+      ['a'],
+      ['b', 'c'],
+      ['a', 'c'],
+      ['c', 'b'],
+      ['d', 'e'],
+      ['a', 'b', 'e'],
+      ['x'],
+      ['c', 'c', 'x', 'b'],
+    ];
+    const targets = ['x', ...rows.map(({ id }) => id)];
     for (const keys of subsets) {
-      for (const { id: targetKey } of rows) {
+      for (const targetKey of targets) {
         for (const position of ['before', 'after'] as const) {
           const move = { keys, targetKey, position };
           const next = applyTableMove(rows, move);

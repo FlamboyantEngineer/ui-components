@@ -110,6 +110,8 @@ test.describe('Filter Bar lab', () => {
       'false',
       'true',
       'true',
+      'false', // '1e999' overflows and cannot match a number comparison.
+      'false', // A range with an infinite bound is incomplete.
       'true',
       'true',
       'true',

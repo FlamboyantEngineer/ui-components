@@ -43,11 +43,6 @@ function isList(value: FilterRecordValue): value is readonly (string | number)[]
   return Array.isArray(value);
 }
 
-function toScalars(value: FilterRecordValue): readonly Scalar[] {
-  if (value === null || value === undefined) return [];
-  return isList(value) ? value : [value];
-}
-
 /** A calendar date as `YYYY-MM-DD` in years 1 to 9999 (AD), else no day. */
 function toDayText(date: ReturnType<typeof toCalendarDate>): string | null {
   return date.era === 'AD' && date.year <= 9999 ? date.toString() : null;
@@ -86,10 +81,8 @@ function foldText(text: string): string {
   return text.normalize('NFD').replaceAll(marks, '').toUpperCase().toLowerCase();
 }
 
-function testText(operator: FilterCondition['operator'], wanted: string, value: Scalar): boolean {
+function testText(operator: FilterCondition['operator'], needle: string, value: Scalar): boolean {
   const text = foldText(String(value));
-  // The operand compares as written, spaces included; only a blank one is incomplete.
-  const needle = foldText(wanted);
   if (operator === 'equals' || operator === 'not-equals') return text === needle;
   if (operator === 'starts-with') return text.startsWith(needle);
   return text.includes(needle);
@@ -97,10 +90,10 @@ function testText(operator: FilterCondition['operator'], wanted: string, value: 
 
 const numericText = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
 
-/** A number, or a text that is one written plainly (`300`, ` -4.5 `, `2.5e2`); else `null`. */
+/** A finite number, or a text that is one written plainly (`300`, ` -4.5 `, `2.5e2`). */
 function toNumber(value: Scalar): number | null {
-  if (typeof value === 'number') return value;
-  return typeof value === 'string' && numericText.test(value) ? Number(value) : null;
+  const number = typeof value === 'string' && numericText.test(value) ? Number(value) : value;
+  return typeof number === 'number' && Number.isFinite(number) ? number : null;
 }
 
 function testNumber(condition: FilterCondition, scalar: Scalar): boolean {
@@ -127,14 +120,7 @@ function testNumber(condition: FilterCondition, scalar: Scalar): boolean {
   }
 }
 
-/** One condition compiled for testing values: its value kind and the day rule's time zone. */
-interface ConditionTest {
-  condition: FilterCondition;
-  kind: ReturnType<typeof getFilterValueKind>;
-  timeZone: string | undefined;
-}
-
-function testDate({ condition, timeZone }: ConditionTest, value: Scalar): boolean {
+function testDate(condition: FilterCondition, value: Scalar, timeZone?: string): boolean {
   const day = toDay(value, timeZone);
   const wanted: FilterValue = condition.value;
   if (day === null) return false;
@@ -144,15 +130,34 @@ function testDate({ condition, timeZone }: ConditionTest, value: Scalar): boolea
   return day === wanted;
 }
 
-/** Whether one of the record's values passes the condition, before negation. */
-function testValue(test: ConditionTest, value: Scalar): boolean {
-  const { condition, kind } = test;
-  if (kind === 'list') return readList(condition.value).includes(String(value));
-  if (kind === 'boolean') return value === condition.value;
-  if (kind === 'number' || kind === 'number-range') return testNumber(condition, value);
-  if (kind === 'date' || kind === 'date-range') return testDate(test, value);
-  const wanted = typeof condition.value === 'string' ? condition.value : '';
-  return testText(condition.operator, wanted, value);
+/** Compiles the positive comparison of a single record value, before negation. */
+function createScalarTest(
+  condition: FilterCondition,
+  field: FilterField,
+  timeZone: string | undefined,
+): (value: Scalar) => boolean {
+  const { operator, value: wanted } = condition;
+  switch (getFilterValueKind(field.type, operator)) {
+    case 'list': {
+      const values = readList(wanted);
+      return (value) => values.includes(String(value));
+    }
+    case 'boolean':
+      return (value) => value === wanted;
+    case 'number':
+    case 'number-range':
+      return (value) => testNumber(condition, value);
+    case 'date':
+    case 'date-range':
+      return (value) => testDate(condition, value, timeZone);
+    case 'text': {
+      // The operand compares as written, spaces included; only a blank one is incomplete.
+      const needle = foldText(String(wanted));
+      return (value) => testText(operator, needle, value);
+    }
+    case 'none':
+      return passAll;
+  }
 }
 
 const negated = new Set<FilterCondition['operator']>(['not-contains', 'not-equals', 'none-of']);
@@ -171,10 +176,12 @@ export function createConditionTest(
   if (!isFilterConditionComplete(condition, field)) return passAll;
   if (condition.operator === 'empty') return isEmptyRecordValue;
   if (condition.operator === 'not-empty') return (value) => !isEmptyRecordValue(value);
-  const kind = getFilterValueKind(field.type, condition.operator);
-  const test: ConditionTest = { condition, kind, timeZone: options.timeZone };
+  const test = createScalarTest(condition, field, options.timeZone);
   const isNegated = negated.has(condition.operator);
-  return (value) => toScalars(value).some((entry) => testValue(test, entry)) !== isNegated;
+  return (value) => {
+    if (value === null || value === undefined) return isNegated;
+    return (isList(value) ? value.some(test) : test(value)) !== isNegated;
+  };
 }
 
 /**
