@@ -14,6 +14,7 @@ import {
   ToolbarPickers,
   ToolbarScrollButtons,
 } from './toolbar-row-cases.js';
+import { ToolbarRightToLeft } from './toolbar-row-direction-cases.js';
 import { ToolbarMenuSections } from './toolbar-row-menu-cases.js';
 
 const frameStyle = (width: number) => ({ width });
@@ -104,6 +105,12 @@ mountLab(
       description="Left and Right walk the row past a select and a native select without changing them; Enter, Space or Down open the list, the only place the value changes."
     >
       <ToolbarPickers />
+    </LabSection>
+    <LabSection
+      title="Text field on a right-to-left page"
+      description="Left moves the caret towards the end of the Hebrew text, then on to the tool on the left; Right moves it towards the start, then on to the tool on the right."
+    >
+      <ToolbarRightToLeft />
     </LabSection>
     <LabSection
       title="Pending toolbar"

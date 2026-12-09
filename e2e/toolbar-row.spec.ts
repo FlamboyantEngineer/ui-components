@@ -68,6 +68,29 @@ test.describe('Toolbar Row lab', () => {
     await expect(style).toBeFocused();
   });
 
+  test('UIC-TOOLBAR-ROW-1.1 leaves a right-to-left field from the end the caret moves towards', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('toolbar-row');
+    const toolbar = page.getByRole('toolbar', { name: 'כלי חיפוש' });
+    const field = toolbar.getByRole('textbox', { name: 'חיפוש' });
+    const caret = () => field.evaluate((input: HTMLInputElement) => input.selectionStart);
+    await field.focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowLeft');
+    await expect(field).toBeFocused();
+    expect(await caret()).toBe(1);
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowLeft');
+    await expect(toolbar.getByRole('button', { name: 'בצע שוב' })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(toolbar.getByRole('button', { name: 'בטל' })).toBeFocused();
+  });
+
   test('UIC-TOOLBAR-ROW-1.2 UIC-TOOLBAR-ROW-1.3 lays toolbar groups out along the row with separators across it', async ({
     page,
     lab,
