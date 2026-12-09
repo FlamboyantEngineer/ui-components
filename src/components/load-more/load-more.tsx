@@ -93,22 +93,29 @@ function useLoadRequests({
   const latest = useLatest({ run, onLoadMore, isBusy, isEnabled, scrollOffset });
   /** The content's extent when the automatic request still being followed started. */
   const startExtent = useRef<string | undefined>(undefined);
+  /** Cancels the follow frame still waiting, so none runs after the control left the page. */
+  const cancelFollow = useRef<(() => void) | undefined>(undefined);
 
   const auto = useMemo(() => {
     const view = button?.ownerDocument.defaultView;
     if (!button || !view) return undefined;
     /** After a frame, once the request settled: loads again when it changed what is in reach. */
     function follow() {
-      if (!button || !view) return undefined;
+      if (!button || !view) return;
+      cancelFollow.current?.();
       const frame = view.requestAnimationFrame(() => {
+        cancelFollow.current = undefined;
         const before = startExtent.current;
         if (before === undefined || latest.current.isBusy()) return;
         startExtent.current = undefined;
         const { isEnabled: enabled, scrollOffset: offset } = latest.current;
-        if (!enabled || readContentExtent(button) === before) return;
+        if (!enabled || !button.isConnected || readContentExtent(button) === before) return;
         if (isWithinReach(button, offset)) requestInView();
       });
-      return () => view.cancelAnimationFrame(frame);
+      cancelFollow.current = () => {
+        view.cancelAnimationFrame(frame);
+        cancelFollow.current = undefined;
+      };
     }
     /** Requests the next page as the control comes into reach, and follows it once it settles. */
     function requestInView() {
@@ -131,13 +138,20 @@ function useLoadRequests({
     return { follow, requestInView };
   }, [button, latest]);
 
+  // A frame still waiting for the previous control, or for one that left the page, never runs.
+  useEffect(
+    () => () => {
+      cancelFollow.current?.();
+      startExtent.current = undefined;
+    },
+    [auto],
+  );
   useEffect(() => {
     if (isInView) auto?.requestInView();
   }, [isInView, auto]);
   // A host that keeps `isPending` itself settles the request when it clears it.
   useEffect(() => {
-    if (!pending) return auto?.follow();
-    return undefined;
+    if (!pending) auto?.follow();
   }, [pending, auto]);
 
   return { pending, request };
