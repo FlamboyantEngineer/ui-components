@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Writes each language file src/core/locales/<language>.json as the module
-// src/core/locales/<language>.ts, which the library imports, so the built package needs no JSON
-// import attributes. Edit the JSON files, then run:
+// src/core/locales/<language>.ts: its messages with their language, named by the file, which the
+// library imports, so the built package needs no JSON import attributes. Edit the JSON files, then
+// run:
 //   node scripts/generate-locales.mjs
 // src/core/locales/index.test.ts fails while a module and its JSON file disagree.
 
@@ -20,11 +21,11 @@ for (const file of readdirSync(localesDir).filter((name) => name.endsWith('.json
   // annotation keeps every key type-checked against UiMessages.
   const source = [
     `// Generated from ${file} by scripts/generate-locales.mjs. Edit the JSON file, not this one.`,
-    `import type { UiMessages } from '../strings.js';`,
+    `import type { UiMessages, UiTranslation } from '../strings.js';`,
     '',
-    `/** ${names.of(language)} messages${language === 'en' ? ', the built-in language' : ''}. */`,
+    `/** ${names.of(language)} messages and their language${language === 'en' ? ', the built-in one' : ''}, for \`UiProvider\`'s \`translation\`. */`,
     '// prettier-ignore',
-    `export const ${language}: UiMessages = ${JSON.stringify(messages)};`,
+    `export const ${language}: UiTranslation<UiMessages> = { language: ${JSON.stringify(language)}, messages: ${JSON.stringify(messages)} };`,
     '',
   ].join('\n');
   writeFileSync(target, source);

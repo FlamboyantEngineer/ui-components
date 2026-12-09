@@ -40,7 +40,7 @@ afterEach(() => {
 const firstConflict = () => screen.getByRole('group', { name: 'Conflict 1 of 1' });
 
 const drawsLine = () =>
-  vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.mergeViewLine);
+  vi.mocked(formatMessage).mock.calls.some(([message]) => message === en.messages.mergeViewLine);
 
 // Full field and button trees driven by userEvent are slow in jsdom on a busy machine.
 describe('MergeView', { timeout: 15_000 }, () => {

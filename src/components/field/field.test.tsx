@@ -131,13 +131,13 @@ describe('Field', () => {
     const { rerender } = render(<TextField labelLayout="label-colon-control" />);
     expect(colon()).toHaveTextContent(/^:$/);
     rerender(
-      <UiProvider locale="fr-FR" messages={fr}>
+      <UiProvider locale="fr-FR" translation={fr}>
         <TextField labelLayout="label-colon-control" />
       </UiProvider>,
     );
     expect(colon()?.textContent).toBe('\u00a0:');
     rerender(
-      <UiProvider locale="ja-JP" messages={ja}>
+      <UiProvider locale="ja-JP" translation={ja}>
         <TextField labelLayout="label-colon-control" />
       </UiProvider>,
     );

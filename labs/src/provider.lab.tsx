@@ -154,7 +154,7 @@ const sampleArguments: Partial<Record<keyof UiStrings, readonly unknown[]>> = {
   removedFromMessage: ['Ana Lopez'],
 };
 
-const stringNames = namesOf(languages.en);
+const stringNames = namesOf(languages.en.messages);
 
 function SquareGlyph(props: GlyphComponentProps) {
   return (
@@ -201,11 +201,7 @@ mountLab(
       <StateMatrix
         axes={{ key: stringNames, language: languageNames }}
         render={({ key, language }) => (
-          <UiProvider
-            locale={languageLocales[language]}
-            messagesLocale={language}
-            messages={languages[language]}
-          >
+          <UiProvider locale={languageLocales[language]} translation={languages[language]}>
             <StringValue name={key} />
           </UiProvider>
         )}

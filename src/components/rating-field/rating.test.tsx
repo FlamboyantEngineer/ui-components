@@ -58,7 +58,7 @@ describe('Rating', () => {
 
   it('UIC-RATING-FIELD-4.1 formats the score for the locale', () => {
     render(
-      <UiProvider locale="fr-FR" messages={fr}>
+      <UiProvider locale="fr-FR" translation={fr}>
         <Rating value={4.5} />
       </UiProvider>,
     );
