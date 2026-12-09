@@ -6,6 +6,8 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { UiProvider } from '../../core/provider.js';
 import { Announcer } from '../announcer/announcer.js';
 import { FieldScopeContext } from '../field/field-scope.js';
+import { Form } from '../form/form.js';
+import { TextField } from '../text-field/text-field.js';
 import { MaskedTextField, type MaskedTextFieldProps } from './masked-text-field.js';
 
 function textbox(name = 'Phone') {
@@ -162,6 +164,26 @@ describe('MaskedTextField', () => {
     expect(formValue('code')).toBe('ICE');
     expect(screen.getByRole('textbox', { name: 'Line' })).toHaveValue('1-123');
     expect(formValue('line')).toBe('123');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-1.4 shows the form errors named for it in both form value modes', () => {
+    const { container } = render(
+      <Form validationErrors={{ name: 'Bad name', phone: 'Bad phone', zip: 'Bad zip' }}>
+        <TextField label="Name" name="name" />
+        <MaskedTextField label="Phone" mask="999-9999" name="phone" defaultValue="5551234" />
+        <MaskedTextField label="Zip" mask="99999" name="zip" formValue="formatted" />
+      </Form>,
+    );
+    const roots = container.querySelectorAll('.ui-field');
+    expect([...roots].map((root) => root.getAttribute('data-validation'))).toEqual([
+      'invalid',
+      'invalid',
+      'invalid',
+    ]);
+    expect(screen.getByText('Bad phone')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Phone' })).toHaveAccessibleDescription(/Bad phone/);
+    const data = new FormData(container.querySelector('form') ?? undefined);
+    expect(data.getAll('phone')).toEqual(['5551234']);
   });
 
   it('UIC-MASKED-TEXT-FIELD-1.4 submits no raw value inside a disabled scope', () => {
