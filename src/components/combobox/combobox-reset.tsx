@@ -7,7 +7,7 @@ import { useNativeReset } from '../../utils/use-native-reset.js';
 import { useMarkedAction } from './combobox-reasons.js';
 
 /** The value React Aria's combobox state holds: a key, a list of keys, or none. */
-type ComboboxStateValue = Key | Key[] | null;
+export type ComboboxStateValue = Key | Key[] | null;
 
 function isSameValue(left: ComboboxStateValue, right: ComboboxStateValue): boolean {
   if (Array.isArray(left) && Array.isArray(right)) {

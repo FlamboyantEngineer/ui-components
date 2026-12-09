@@ -266,7 +266,7 @@ The callbacks shall come in this order:
 - The clear button: `onChange(null)` (`clear`) for a single combobox, then `onInputChange('')` (`clear`); the focused input then opens the list (`input`).
 - Removing a chip: `onChange` (`remove`) alone.
 - Typing: `onInputChange` (`input`), then `onOpenChange(true)` (`input`) when typing opens the list. Emptying the text of a single combobox follows with `onChange(null)` (`clear`).
-- Escape or leaving the field: `onInputChange` with the chosen label or the kept custom text (`sync`), when it differs, then `onOpenChange(false)` (`dismiss`).
+- Escape or leaving the field: `onInputChange` with the chosen label or the kept custom text (`sync`), when it differs, then `onOpenChange(false)` (`dismiss`). When the host kept its value after a pick (a guard, a confirmation it has not answered), leaving with Tab or a blur reports no second `onChange` for that pick: the text goes back to the held value's label.
 - Adding an option: `onCreateOption` with the text, then `onOpenChange(false)` (`select`); the caller chooses the new option through `value`, which writes its label (`sync`) without an `onChange`.
 
 Implementation: `src/components/combobox/combobox-reasons.ts`, `src/components/combobox/combobox-suggestions.tsx`
