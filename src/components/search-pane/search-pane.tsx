@@ -81,11 +81,10 @@ export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps {
 type ReplaceProps = Pick<
   SearchPaneProps,
   'onReplace' | 'onReplaceAll' | 'isReplaceDisabled' | 'isReplaceAllDisabled'
-> & {
-  results: readonly SearchPaneResult[];
-  current: SearchPaneResult | undefined;
-  areResultsReady: boolean;
-};
+> & { results: readonly SearchPaneResult[] };
+
+/** What the pane's state gives the replace controls. */
+type ReplaceModel = Pick<ReturnType<typeof useSearchPane>, 'current' | 'state' | 'noteReplaced'>;
 
 const noResults: readonly SearchPaneResult[] = [];
 
@@ -93,13 +92,19 @@ const noResults: readonly SearchPaneResult[] = [];
  * A pending search keeps its previous results for browsing, but their offsets are not safe to
  * replace until the host reports that the search is ready.
  */
-function toFindBarReplace({ results, current, areResultsReady, ...props }: ReplaceProps) {
+function toFindBarReplace(
+  { results, ...props }: ReplaceProps,
+  { current, state, noteReplaced }: ReplaceModel,
+) {
   const { onReplace, onReplaceAll } = props;
+  const areResultsReady = state === 'results';
   return {
     onReplace:
       onReplace &&
       ((replacement: string) => {
-        if (current) onReplace(replacement, current.id);
+        if (!current) return;
+        noteReplaced(current.id);
+        onReplace(replacement, current.id);
       }),
     onReplaceAll,
     isReplaceDisabled:
@@ -161,24 +166,11 @@ export function SearchPane(props: SearchPaneProps) {
   const { ref, className, id, results = noResults, status = 'ready', onClose } = props;
   const replaceMode = props.replaceMode ?? 'none';
   const isReplaceMode = replaceMode !== 'none';
-  const {
-    queryRef,
-    replacementRef,
-    query,
-    setQuery,
-    state,
-    currentIndex,
-    current,
-    setCurrentIndex,
-    step,
-    isExpanded,
-    setExpanded,
-    onKeyDownCapture,
-  } = useSearchPane({ ...props, results, status, replaceMode });
+  const pane = useSearchPane({ ...props, results, status, replaceMode });
+  const { queryRef, replacementRef, query, setQuery, state, currentIndex } = pane;
+  const { setCurrentIndex, step, isExpanded, setExpanded, onKeyDownCapture } = pane;
   const hasList = results.length > 0 && (state === 'results' || state === 'pending');
-  const replace = isExpanded
-    ? toFindBarReplace({ ...props, results, current, areResultsReady: state === 'results' })
-    : {};
+  const replace = isExpanded ? toFindBarReplace({ ...props, results }, pane) : {};
   return (
     <div
       ref={ref}

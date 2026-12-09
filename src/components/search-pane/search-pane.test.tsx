@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pressComposingKeys } from '../../../test/composition.js';
 import { htmlElement } from '../../../test/elements.js';
@@ -35,6 +35,19 @@ const list = () => screen.getByRole('listbox', { name: 'Search results' });
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** A host that removes each replaced result, as replacing the text does. */
+function ReplacingHost(props: Partial<SearchPaneProps>) {
+  const [results, setResults] = useState(() => makeResults(4));
+  return pane({
+    replaceMode: 'shown',
+    defaultReplacement: 'plum',
+    results,
+    onReplace: (_replacement, key) =>
+      setResults((current) => current.filter((result) => result.id !== key)),
+    ...props,
+  });
+}
 
 describe('SearchPane', () => {
   it('UIC-SEARCH-PANE-1.1 UIC-SEARCH-PANE-5.2 draws a find row with the query and options', async () => {
@@ -550,6 +563,40 @@ describe('SearchPane', () => {
     expect(status()).toHaveTextContent('1 of 3');
     await user.click(screen.getByRole('button', { name: 'Replace all' }));
     expect(onReplaceAll).toHaveBeenLastCalledWith('plum');
+  });
+
+  it('UIC-SEARCH-PANE-1.3 UIC-SEARCH-PANE-3.3 moves current to the next result when the host removes the replaced one', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    render(<ReplacingHost onCurrentKeyChange={onCurrentKeyChange} />);
+    await user.click(screen.getByRole('button', { name: 'Next match' }));
+    await user.click(screen.getByRole('button', { name: 'Next match' }));
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('r2');
+    const replace = screen.getByRole('button', { name: 'Replace' });
+    await user.click(replace);
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('r3');
+    expect(status()).toHaveTextContent('2 of 3');
+    expect(replace).toBeEnabled();
+    expect(replace).toHaveFocus();
+    await user.click(replace);
+    await user.click(replace);
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('r1');
+    expect(status()).toHaveTextContent('1 of 1');
+    await user.click(replace);
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('UIC-SEARCH-PANE-1.3 starts a new query with no current result', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(pane());
+    await user.click(screen.getByRole('button', { name: 'Next match' }));
+    await user.click(screen.getByRole('button', { name: 'Next match' }));
+    expect(status()).toHaveTextContent('2 of 3');
+    await user.type(queryBox(), 's');
+    rerender(
+      pane({ results: makeResults(3).map((result) => ({ ...result, id: `n${result.id}` })) }),
+    );
+    expect(status()).toHaveTextContent('3 matches');
   });
 
   it('UIC-SEARCH-PANE-1.2 UIC-SEARCH-PANE-3.3 browses retained results while replacement waits for the new search', async () => {

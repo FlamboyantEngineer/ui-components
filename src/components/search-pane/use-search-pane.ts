@@ -1,11 +1,19 @@
 'use client';
 
-import { type KeyboardEvent, type Ref, useImperativeHandle, useRef } from 'react';
+import {
+  type KeyboardEvent,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key } from '../../core/props.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isNode } from '../../utils/is-element.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   resolveSearchPaneState,
   type SearchPaneReplaceMode,
@@ -46,6 +54,43 @@ function selectInput(input: HTMLInputElement | null) {
   input?.select();
 }
 
+interface CurrentRepairOptions {
+  results: readonly SearchPaneResult[];
+  currentKey: Key | null;
+  /** Whether the pane holds the current key itself (uncontrolled). */
+  isOwn: boolean;
+  setCurrentKey: (key: Key) => void;
+}
+
+/**
+ * The index of the current result, and a note of the result Replace was pressed on. When the pane
+ * holds the current key and the host removes that replaced result, the result now at its former
+ * place (the last one past the end) becomes current at once, and the pane stores and reports it
+ * after the render, so replacing one match after another needs only Replace.
+ */
+function useReplacedCurrent(options: CurrentRepairOptions) {
+  const { results, currentKey, isOwn, setCurrentKey } = options;
+  const [note, setNote] = useState<{ key: Key; index: number } | null>(null);
+  const found = results.findIndex((result) => result.id === currentKey);
+  const repaired =
+    isOwn && found < 0 && note !== null && note.key === currentKey && results.length > 0
+      ? Math.min(note.index, results.length - 1)
+      : -1;
+  const repairedKey = repaired >= 0 ? results[repaired]?.id : undefined;
+  const latestSet = useLatest(setCurrentKey);
+  useEffect(() => {
+    // The pane stores the result it already shows and tells the host; the note only matches the
+    // replaced key, so it needs no clearing.
+    if (repairedKey !== undefined) latestSet.current(repairedKey);
+  }, [repairedKey, latestSet]);
+  return {
+    index: found >= 0 ? found : repaired,
+    noteReplaced: (key: Key) => {
+      setNote({ key, index: found });
+    },
+  };
+}
+
 /**
  * The pane's state: the query, the current result and stepping with wrapping, the replace
  * disclosure, the inputs focus moves to, and the keys the pane handles anywhere inside it: Ctrl+F or
@@ -74,7 +119,12 @@ export function useSearchPane(options: SearchPaneModelOptions) {
   const queryRef = useRef<HTMLInputElement>(null);
   const replacementRef = useRef<HTMLInputElement>(null);
   const requestFocus = useFocusRequest();
-  const currentIndex = results.findIndex((result) => result.id === currentKey);
+  const { index: currentIndex, noteReplaced } = useReplacedCurrent({
+    results,
+    currentKey,
+    isOwn: options.currentKey === undefined,
+    setCurrentKey,
+  });
   const handle: SearchPaneHandle = {
     focusQuery: () => selectInput(queryRef.current),
     focusReplacement: () => {
@@ -126,5 +176,6 @@ export function useSearchPane(options: SearchPaneModelOptions) {
     isExpanded: replaceMode === 'shown' || (replaceMode === 'hidable' && isExpanded),
     setExpanded,
     onKeyDownCapture,
+    noteReplaced,
   };
 }
