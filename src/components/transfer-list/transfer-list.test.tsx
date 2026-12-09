@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { stubElementSize } from '../../../test/element-size.js';
+import { htmlElement } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { StarGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
@@ -454,5 +455,14 @@ describe('TransferList', () => {
     rerender(view(false));
     expect(container.firstElementChild).not.toHaveAttribute('data-virtualized');
     expect(within(side('Available')).getAllByRole('row')).toHaveLength(148);
+  });
+
+  it('UIC-TRANSFER-LIST-1.5 measures the rows of a side that virtualizes by itself, as a list view does', () => {
+    stubElementSize(300, 200);
+    const many = Array.from({ length: 101 }, (_, index) => ({ id: index, label: `Item ${index}` }));
+    render(<TransferList aria-label="Many" items={many} defaultValue={[]} />);
+    const list = htmlElement(side('Available').closest('.ui-list-view'));
+    expect(list).toHaveAttribute('data-virtualized', 'true');
+    expect(list).toHaveAttribute('data-measured-rows', 'true');
   });
 });

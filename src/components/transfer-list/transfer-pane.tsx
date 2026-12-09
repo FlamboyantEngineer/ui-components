@@ -39,7 +39,7 @@ interface TransferPaneProps {
   onFilterTextChange: (text: string) => void;
   disabledKeys: ReadonlySet<Key>;
   isDisabled: boolean;
-  virtualized: boolean;
+  virtualized: boolean | undefined;
   rowHeight?: number | undefined;
   /** Reorders the side's rows by drag and drop, when set. */
   onReorder?: ((drop: TransferDrop) => void) | undefined;

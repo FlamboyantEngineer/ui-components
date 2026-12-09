@@ -138,3 +138,36 @@ export function RevealRows() {
     </div>
   );
 }
+
+/**
+ * 101 stops in a bounded box, virtualizing by itself: scroll to the end, remove a stop so the
+ * table draws every row again, then reveal the first stop.
+ */
+export function RevealAcrossThreshold() {
+  const handleRef = useRef<TableHandle>(null);
+  const [count, setCount] = useState(101);
+  const call = useHandleCalls(handleRef);
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <Button onPress={() => setCount((current) => (current === 101 ? 100 : 101))}>
+          {count === 101 ? 'Remove stop 101' : 'Add stop 101'}
+        </Button>
+      </div>
+      <RevealControls
+        name="Threshold reveal result"
+        actions={[{ label: 'Reveal the first stop', run: call('revealKey', 'stop-1') }]}
+      />
+      <div data-lab="reveal-threshold" style={{ height: 240 }}>
+        <Table
+          aria-label={`Stops, ${count}`}
+          rows={stops.slice(0, count)}
+          columns={columns}
+          rowHeight={32}
+          size="sm"
+          handleRef={handleRef}
+        />
+      </div>
+    </div>
+  );
+}

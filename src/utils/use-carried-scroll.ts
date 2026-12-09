@@ -10,28 +10,55 @@ interface ScrollOffset {
 /** What a reader does to scroll on their own, which ends restoring an offset. */
 const readerScrollEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+/** How many frames a fresh scroll area may take to grow its content to the offset. */
+const RESTORE_FRAMES = 20;
+
+const isAt = (element: HTMLElement, offset: ScrollOffset) =>
+  Math.abs(element.scrollTop - offset.top) < 1 && Math.abs(element.scrollLeft - offset.left) < 1;
+
 /**
  * Scrolls `element` to `offset`, again as its content grows (a virtual layout sizes its content
- * after measuring), until it gets there or the reader scrolls. Returns a function that stops.
+ * after measuring). Stops once it gets there, once the content stops growing for a frame (an
+ * offset the shorter content cannot reach stays where the browser clamps it), after a few frames
+ * in any case, or as soon as the reader or other code scrolls. Returns a function that stops.
  */
 function restoreOffset(element: HTMLElement, offset: ScrollOffset): () => void {
+  const view = element.ownerDocument.defaultView;
+  let placed: ScrollOffset = offset;
   const attempt = () => {
     element.scrollTop = offset.top;
     element.scrollLeft = offset.left;
-    return (
-      Math.abs(element.scrollTop - offset.top) < 1 && Math.abs(element.scrollLeft - offset.left) < 1
-    );
+    placed = { top: element.scrollTop, left: element.scrollLeft };
+    return isAt(element, offset);
   };
-  if (attempt()) return () => undefined;
+  if (attempt() || !view) return () => undefined;
+  let frame = 0;
+  let frames = 0;
+  let height = element.scrollHeight;
   const observer = new MutationObserver(() => {
     if (attempt()) stop();
   });
+  // A scroll to anywhere but where the restore placed the element was made by someone else.
+  const onScroll = () => {
+    if (!isAt(element, placed)) stop();
+  };
   const stop = () => {
     observer.disconnect();
+    view.cancelAnimationFrame(frame);
+    element.removeEventListener('scroll', onScroll);
     for (const type of readerScrollEvents) element.removeEventListener(type, stop);
   };
-  observer.observe(element, { childList: true, subtree: true, attributes: true });
+  const tick = () => {
+    frames += 1;
+    const grown = element.scrollHeight !== height;
+    height = element.scrollHeight;
+    if (attempt() || !grown || frames >= RESTORE_FRAMES) stop();
+    else frame = view.requestAnimationFrame(tick);
+  };
+  observer.observe(element, { childList: true, subtree: true });
+  element.addEventListener('scroll', onScroll, { passive: true });
   for (const type of readerScrollEvents) element.addEventListener(type, stop, { passive: true });
+  frame = view.requestAnimationFrame(tick);
   return stop;
 }
 

@@ -112,6 +112,17 @@ function ReorderButtons({ isDisabled, ...steps }: ReorderButtonsProps) {
   );
 }
 
+/** Whether either side virtualizes, as each side's list decides it. */
+function isVirtualized(
+  sides: Record<TransferListSide, { shown: readonly unknown[] }>,
+  virtualized: boolean | undefined,
+): boolean {
+  return (
+    shouldVirtualize(sides.available.shown.length, virtualized) ||
+    shouldVirtualize(sides.chosen.shown.length, virtualized)
+  );
+}
+
 /**
  * Chooses a subset of items, in order, between two lists: the available items and the chosen ones.
  * Each side filters its rows, counts them and selects several (Shift and Ctrl or Cmd); buttons move
@@ -150,7 +161,8 @@ export function TransferList({
     filterText: sides[side].filterText,
     disabledKeys: model.blocked,
     isDisabled,
-    virtualized: shouldVirtualize(sides[side].shown.length, virtualized),
+    // Unset lets the list decide by itself and measure its rows, as a list of its own would.
+    virtualized,
     rowHeight,
     onSelectionChange: (keys: Parameters<typeof model.select>[1]) => model.select(side, keys),
     onAction: (key: Key) => model.act(side, key),
@@ -168,7 +180,7 @@ export function TransferList({
         data: {
           reorderable: allowsReordering,
           disabled: isDisabled,
-          virtualized: pane('available').virtualized || pane('chosen').virtualized,
+          virtualized: isVirtualized(sides, virtualized),
         },
       })}
       id={id}
