@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -30,11 +30,11 @@ export interface TableOptions {
   onExpand: (fold: FoldRow) => void;
 }
 
-interface LineRowsProps {
+interface LineRowsProps extends Pick<TableOptions, 'baseId' | 'generation' | 'renderLineWidget'> {
   line: DiffLine;
   side: TableSide;
-  change: number | null;
-  options: TableOptions;
+  /** The line belongs to the change the reader moved to. */
+  isCurrent: boolean;
 }
 
 const markers = { added: '+', removed: '−', unchanged: '' } as const;
@@ -77,9 +77,20 @@ function NumberCell({ side, value }: { side: 'old' | 'new'; value: number | null
   );
 }
 
-function LineRows({ line, side, change, options }: LineRowsProps) {
+/**
+ * A line's row and its widget's. Memoized on the line and plain values, so moving between changes
+ * or opening a fold draws only the rows whose state changed.
+ */
+const LineRows = memo(function LineRows({
+  line,
+  side,
+  isCurrent,
+  baseId,
+  generation,
+  renderLineWidget,
+}: LineRowsProps) {
   const strings = useStrings();
-  const widget = drawsWidget(line, side) ? options.renderLineWidget?.(toPublicLine(line)) : null;
+  const widget = drawsWidget(line, side) ? renderLineWidget?.(toPublicLine(line)) : null;
   const label = strings.textDiffLine(
     line.change,
     side === 'new' ? null : line.oldNumber,
@@ -88,12 +99,9 @@ function LineRows({ line, side, change, options }: LineRowsProps) {
   return (
     <>
       <tr
-        id={getRowId(options.baseId, side, line.id)}
+        id={getRowId(baseId, side, line.id)}
         tabIndex={-1}
-        {...hooks.slot('line', {
-          change: line.change,
-          current: change !== null && change === options.current,
-        })}
+        {...hooks.slot('line', { change: line.change, current: isCurrent })}
       >
         {side === 'new' ? null : <NumberCell side="old" value={line.oldNumber} />}
         {side === 'old' ? null : <NumberCell side="new" value={line.newNumber} />}
@@ -106,23 +114,29 @@ function LineRows({ line, side, change, options }: LineRowsProps) {
         </td>
       </tr>
       {isEmptyNode(widget) ? null : (
-        <tr key={options.generation} {...hooks.slot('widget')}>
+        <tr key={generation} {...hooks.slot('widget')}>
           <td colSpan={columnCount(side)}>{widget}</td>
         </tr>
       )}
     </>
   );
+});
+
+/** The props a table passes each line's rows. */
+function lineProps(options: TableOptions, change: number | null) {
+  const { baseId, generation, renderLineWidget, current } = options;
+  return { baseId, generation, renderLineWidget, isCurrent: change !== null && change === current };
 }
 
 /** Folded unchanged lines: the new side, or the unified table, offers to show them. */
-function FoldRows({
+const FoldRows = memo(function FoldRows({
   fold,
   side,
-  options,
+  onExpand,
 }: {
   fold: FoldRow;
   side: TableSide;
-  options: TableOptions;
+  onExpand: TableOptions['onExpand'];
 }) {
   const strings = useStrings();
   const label = strings.textDiffShowLines(fold.count);
@@ -136,7 +150,7 @@ function FoldRows({
             variant="ghost"
             size="sm"
             className={hooks.slotClass('expand')}
-            onPress={() => options.onExpand(fold)}
+            onPress={() => onExpand(fold)}
           >
             {label}
           </Button>
@@ -144,7 +158,7 @@ function FoldRows({
       </td>
     </tr>
   );
-}
+});
 
 /** The id of the row that draws a line on one side. */
 export function getRowId(baseId: string, side: TableSide, lineId: string): string {
@@ -172,14 +186,13 @@ export function UnifiedTable({ rows, options }: { rows: UnifiedRow[]; options: T
       <tbody>
         {rows.map((row) =>
           row.kind === 'fold' ? (
-            <FoldRows key={row.key} fold={row} side="both" options={options} />
+            <FoldRows key={row.key} fold={row} side="both" onExpand={options.onExpand} />
           ) : (
             <LineRows
               key={row.key}
               line={row.line}
               side="both"
-              change={row.change}
-              options={options}
+              {...lineProps(options, row.change)}
             />
           ),
         )}
@@ -203,7 +216,7 @@ export function SplitTable({
       <tbody>
         {rows.map((row) => {
           if (row.kind === 'fold') {
-            return <FoldRows key={row.key} fold={row} side={side} options={options} />;
+            return <FoldRows key={row.key} fold={row} side={side} onExpand={options.onExpand} />;
           }
           const line = row[side];
           if (!line) {
@@ -214,7 +227,7 @@ export function SplitTable({
             );
           }
           return (
-            <LineRows key={row.key} line={line} side={side} change={row.change} options={options} />
+            <LineRows key={row.key} line={line} side={side} {...lineProps(options, row.change)} />
           );
         })}
       </tbody>
