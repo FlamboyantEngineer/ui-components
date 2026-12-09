@@ -105,7 +105,7 @@ export interface RelationMatrixProps
 function useMatrixSizing(
   root: RefObject<HTMLDivElement | null>,
   props: Pick<RelationMatrixProps, 'rows' | 'columns' | 'virtualized' | 'rowHeight'>,
-): { virtualized: boolean; rowHeight: number; rowCount: number; columnCount: number } {
+) {
   const { rows, columns, virtualized: virtualizedProp, rowHeight } = props;
   const rowCount = rows.length;
   const virtualized = shouldVirtualize(Math.max(rowCount, columns.length), virtualizedProp);
