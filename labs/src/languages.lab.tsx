@@ -11,6 +11,7 @@ import { SelectField } from '../../src/components/select-field/select-field.js';
 import * as languages from '../../src/core/locales/index.js';
 import { formatMessage } from '../../src/core/message-format.js';
 import { UiProvider, useFormatMessage, useStrings } from '../../src/core/provider.js';
+import { defineTranslation } from '../../src/core/strings.js';
 import { LabSection, mountLab, namesOf, readChoice, StateMatrix } from './chrome/index.js';
 import { samplePeople } from './people-samples.js';
 
@@ -76,7 +77,7 @@ function SwitchingPage() {
         onChange={(key) => setLanguage(readChoice(namesOf(languages), key, language))}
         data-lab-field="language"
       />
-      <UiProvider locale={locale} messagesLocale={language} messages={languages[language]}>
+      <UiProvider locale={locale} translation={languages[language]}>
         <div lang={locale} data-lab-output="page">
           <Pagination pageCount={12} defaultPage={4} />
           <p>
@@ -113,11 +114,7 @@ mountLab(
       <StateMatrix
         axes={{ count: ['1', '2', '3', '1200'], language: languageNames }}
         render={({ count, language }) => (
-          <UiProvider
-            locale={languageLocales[language]}
-            messagesLocale={language}
-            messages={languages[language]}
-          >
+          <UiProvider locale={languageLocales[language]} translation={languages[language]}>
             <span lang={languageLocales[language]}>
               <Counted count={Number(count)} />
             </span>
@@ -129,7 +126,7 @@ mountLab(
       title="Locale from the browser"
       description="A provider given French messages but no locale formats them in the locale the components use: the browser's here, or a host's own locale provider. Open the lab in a French browser and the count groups its digits the French way."
     >
-      <UiProvider messagesLocale="fr" messages={languages.fr}>
+      <UiProvider translation={languages.fr}>
         <span data-lab-output="browser-locale">
           <Counted count={1200} />
         </span>
@@ -152,16 +149,16 @@ mountLab(
     </LabSection>
     <LabSection title="Partial translations">
       <UiProvider
-        messagesLocale="es"
-        messages={{ timelineAssignedTo: languages.es.timelineAssignedTo }}
+        translation={defineTranslation(languages.es.language, {
+          timelineAssignedTo: languages.es.messages.timelineAssignedTo,
+        })}
       >
         <UiProvider
           locale="fr-FR"
-          messagesLocale="fr"
-          messages={{
-            loadMore: languages.fr.loadMore,
-            loadMoreWithRemaining: languages.fr.loadMoreWithRemaining,
-          }}
+          translation={defineTranslation(languages.fr.language, {
+            loadMore: languages.fr.messages.loadMore,
+          })}
+          messages={{ loadMoreWithRemaining: languages.fr.messages.loadMoreWithRemaining }}
         >
           <p data-lab-output="partial-translation">
             <Counted count={1200} />

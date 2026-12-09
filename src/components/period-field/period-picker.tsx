@@ -93,6 +93,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
           label={strings.previous}
           size="sm"
           isDisabled={page <= toPage(min)}
+          focusableWhenDisabled
           onPress={() => setPage(page - 1)}
         />
         <span {...hooks.slot('picker-heading')} aria-live="polite">
@@ -104,6 +105,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
           label={strings.next}
           size="sm"
           isDisabled={page >= toPage(max)}
+          focusableWhenDisabled
           onPress={() => setPage(page + 1)}
         />
       </div>

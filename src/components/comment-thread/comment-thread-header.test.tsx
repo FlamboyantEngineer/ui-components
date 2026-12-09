@@ -114,6 +114,24 @@ describe('CommentThread header', () => {
     expect(await screen.findByRole('button', { name: 'Resolve' })).toBeInTheDocument();
   });
 
+  it('UIC-COMMENT-THREAD-1.16 moves focus to the header menu when Resolve moves into it', async () => {
+    const user = userEvent.setup();
+    render(
+      <CommentThread
+        resolveInMenu
+        onResolvedChange={() => {}}
+        menuItems={copyLink}
+        onAction={() => {}}
+      >
+        <CommentThreadReply author={ana} time={null} text="Opening" />
+      </CommentThread>,
+    );
+    screen.getByRole('button', { name: 'Resolve' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveFocus();
+  });
+
   it('UIC-COMMENT-THREAD-1.17 shows the author of a thread with no comments yet', () => {
     const { container, rerender } = render(<CommentThread author={ana} time={null} />);
     expect(container.querySelector('.ui-comment-thread__author')).toHaveTextContent('Ana Lima');

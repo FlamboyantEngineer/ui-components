@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { Activity, StrictMode, useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { countCommits } from '../../../test/render-counts.js';
@@ -9,6 +10,13 @@ import { type AnnounceOptions, Announcer, useAnnounce } from './announcer.js';
 function Saver({ text, options }: { text: string; options?: AnnounceOptions }) {
   const announce = useAnnounce();
   return <Button onPress={() => announce(text, options)}>Announce {text}</Button>;
+}
+
+/** Announces "Ready" once it is mounted. */
+function Ready() {
+  const announce = useAnnounce();
+  useEffect(() => announce('Ready'), [announce]);
+  return null;
 }
 
 /** Announces three things in one press, two of them politely. */
@@ -35,6 +43,15 @@ const page = (text: string) => (
   <Announcer data-scope="page">
     <p>{text}</p>
   </Announcer>
+);
+
+/** A saver in an announcer under an `Activity` in `mode`. */
+const shownSaver = (mode: 'visible' | 'hidden') => (
+  <Activity mode={mode}>
+    <Announcer>
+      <Saver text="Saved" />
+    </Announcer>
+  </Activity>
 );
 
 describe('Announcer', () => {
@@ -96,6 +113,30 @@ describe('Announcer', () => {
       vi.advanceTimersByTime(5000);
     });
     expect(screen.getByRole('alert')).toBeEmptyDOMElement();
+  });
+
+  it('UIC-ANNOUNCER-1.2 keeps no message past its delay when its effects run again', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { rerender } = render(
+      <StrictMode>
+        <Announcer>
+          <Ready />
+        </Announcer>
+      </StrictMode>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(shownSaver('visible'));
+    await user.click(screen.getByRole('button', { name: 'Announce Saved' }));
+    rerender(shownSaver('hidden'));
+    rerender(shownSaver('visible'));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('UIC-ANNOUNCER-1.3 adds repeated text again, as its own message', async () => {

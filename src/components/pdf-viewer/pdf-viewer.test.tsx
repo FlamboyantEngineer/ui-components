@@ -267,7 +267,10 @@ describe('PdfViewer', () => {
     const field = screen.getByLabelText('Page');
     expect(field).toHaveValue('1');
     expect(container.querySelector('.ui-pdf-viewer__page-total')).toHaveTextContent('of 3');
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous page' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(scroller.scrollTop).toBe(800);
@@ -276,7 +279,17 @@ describe('PdfViewer', () => {
     await userEvent.type(field, '9{Enter}');
     expect(field).toHaveValue('3');
     expect(scroller.scrollTop).toBe(1600);
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    const previous = screen.getByRole('button', { name: 'Previous page' });
+    previous.focus();
+    await userEvent.keyboard('{Enter}{Enter}');
+    expect(field).toHaveValue('1');
+    // The press that reaches the first page disables the button without taking its focus.
+    expect(previous).toHaveFocus();
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('UIC-PDF-VIEWER-4.2 cancels a page draft without moving and leaves composition keys to the input method', async () => {

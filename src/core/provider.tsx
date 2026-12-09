@@ -32,7 +32,15 @@ import {
 } from './message-format.js';
 import { OverlayPresenceScope } from './overlay-presence.js';
 import { createMemoryStorage, type StoredRead, type UiStorage } from './storage.js';
-import { compileStrings, getDefaultStrings, type UiMessages, type UiStrings } from './strings.js';
+import {
+  compileStrings,
+  getDefaultStrings,
+  mergeMessages,
+  type MessageCatalog,
+  type UiMessages,
+  type UiStrings,
+  type UiTranslation,
+} from './strings.js';
 
 /** Props a link renderer receives. It must render an element that navigates to `href`. */
 export interface UiLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
@@ -68,16 +76,18 @@ export interface UiProviderProps {
    */
   glyphs?: Partial<GlyphMap> | undefined;
   /**
-   * A language file, or part of one: built-in text by key, as ICU MessageFormat messages. Unlisted
-   * keys keep the outer provider's text and language, and English below every provider. Compared
-   * by its entries, so an object written inline recompiles nothing while they stay the same.
+   * A language file and its language (a shipped one such as `fr`, or `defineTranslation`): its
+   * messages replace the outer provider's text, and its language picks their plural forms and list
+   * words. Unlisted keys keep the outer provider's text and language. Compared by its language and
+   * entries, so one written inline recompiles nothing while they stay the same.
+   */
+  translation?: UiTranslation | undefined;
+  /**
+   * Built-in text by key, as ICU MessageFormat messages, over the translation in effect and in its
+   * language. Unlisted keys keep the translation's text. Compared by its entries, so an object
+   * written inline recompiles nothing while they stay the same.
    */
   messages?: Partial<UiMessages> | undefined;
-  /**
-   * BCP 47 tag of the language `messages` are written in, which picks their plural forms and list
-   * words. Defaults to the outer provider's, and `en` below every provider.
-   */
-  messagesLocale?: string | undefined;
   /** BCP 47 locale for numbers in the text, and for formatting, collation and direction. */
   locale?: string | undefined;
   /** Renders library links. Defaults to a plain anchor. */
@@ -146,8 +156,7 @@ interface UiRouter {
 
 /** Built-in text with inherited message languages, and the locales used for host text. */
 interface UiText {
-  messages: UiMessages;
-  messageLanguages: ReadonlyMap<string, string>;
+  catalog: MessageCatalog;
   locales: MessageLocales;
   strings: UiStrings;
 }
@@ -167,8 +176,13 @@ const renderAnchor: UiLinkRenderer = (props) => <a {...props} />;
 const navigateNatively: UiNavigate = (href) => window.location.assign(href);
 
 const defaultText: UiText = {
-  messages: en,
-  messageLanguages: new Map(),
+  catalog: {
+    // Read on first use, as the strings are: loading the library reads no message.
+    get messages() {
+      return en.messages;
+    },
+    messageLanguages: new Map(),
+  },
   locales: { language: DEFAULT_MESSAGES_LOCALE, locale: DEFAULT_LOCALE },
   get strings() {
     return getDefaultStrings();
@@ -193,26 +207,40 @@ function useShallowStableOption<T extends object>(option: T | undefined): T | un
   return option && stable;
 }
 
-function resolveText(
-  parent: UiText,
-  overrides: Partial<UiMessages> | undefined,
-  locales: MessageLocales,
-): UiText {
-  const replacements = overrides && omitUndefined(overrides);
-  const messages = replacements ? { ...parent.messages, ...replacements } : parent.messages;
-  const canReuseStrings = messages === parent.messages && locales.locale === parent.locales.locale;
-  if (canReuseStrings && locales.language === parent.locales.language) return parent;
-
-  const messageLanguages = replacements
-    ? new Map([
-        ...parent.messageLanguages,
-        ...Object.keys(replacements).map((key) => [key, locales.language] as const),
-      ])
-    : parent.messageLanguages;
-  const strings = canReuseStrings
-    ? parent.strings
-    : compileStrings(messages, locales.locale, messageLanguages);
-  return { messages, messageLanguages, locales, strings };
+/**
+ * The text a provider supplies: each inherited message keeps its language, while replacements
+ * use the current translation's language and all numbers use the reader's locale.
+ */
+function useProviderText(
+  {
+    translation,
+    messages: messagesProp,
+    locale,
+  }: Pick<UiProviderProps, 'translation' | 'messages' | 'locale'>,
+  parentText: UiText,
+) {
+  const translated = useShallowStableOption(translation?.messages);
+  const messages = useShallowStableOption(messagesProp);
+  // The locale React Aria uses below: this provider's, else the outer one's (a parent provider's,
+  // a host's I18nProvider or the browser's), so the text formats as the components do.
+  const outerLocale = useAriaLocale().locale;
+  const resolvedLocale = locale ?? outerLocale;
+  const language = translation?.language ?? parentText.locales.language;
+  const inheritedCatalog = parentText.catalog;
+  const catalog = useMemo(
+    () => mergeMessages(inheritedCatalog, { translated, messages, language }),
+    [inheritedCatalog, translated, messages, language],
+  );
+  const text = useMemo<UiText>(() => {
+    const locales = { language, locale: resolvedLocale };
+    if (catalog === inheritedCatalog && resolvedLocale === parentText.locales.locale) {
+      if (language === parentText.locales.language) return parentText;
+      return { catalog, locales, strings: parentText.strings };
+    }
+    const strings = compileStrings(catalog.messages, resolvedLocale, catalog.messageLanguages);
+    return { catalog, locales, strings };
+  }, [parentText, catalog, inheritedCatalog, resolvedLocale, language]);
+  return { text, resolvedLocale };
 }
 
 /**
@@ -224,8 +252,8 @@ function resolveText(
  */
 export function UiProvider({
   glyphs: glyphsProp,
+  translation,
   messages: messagesProp,
-  messagesLocale,
   locale,
   renderLink,
   navigate,
@@ -242,15 +270,9 @@ export function UiProvider({
   const parentRenderLink = useContext(LinkContext);
   const parentStorage = useContext(StorageContext);
   const glyphOverrides = useShallowStableOption(glyphsProp);
-  const messages = useShallowStableOption(messagesProp);
-  // The locale React Aria uses below: this provider's, else the outer one's (a parent provider's,
-  // a host's I18nProvider or the browser's), so the text formats as the components do.
-  const outerLocale = useAriaLocale().locale;
-  const resolvedLocale = locale ?? outerLocale;
-  const language = messagesLocale ?? parentText.locales.language;
-  const text = useMemo(
-    () => resolveText(parentText, messages, { language, locale: resolvedLocale }),
-    [parentText, messages, resolvedLocale, language],
+  const { text, resolvedLocale } = useProviderText(
+    { translation, messages: messagesProp, locale },
+    parentText,
   );
   const glyphs = useMemo(
     () => (glyphOverrides ? { ...parentGlyphs, ...omitUndefined(glyphOverrides) } : parentGlyphs),

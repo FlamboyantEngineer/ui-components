@@ -14,7 +14,7 @@ import {
 } from './drawn-glyphs.js';
 import { checkPath, xMarkPath } from './glyph-paths.js';
 import { CheckGlyph, CloseGlyph, CutGlyph, type GlyphComponentProps } from './glyphs.js';
-import { en } from './locales/index.js';
+import { en, fr } from './locales/index.js';
 import {
   Glyph,
   UiLink,
@@ -26,7 +26,7 @@ import {
   useStrings,
 } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
-import { getDefaultStrings } from './strings.js';
+import { defineTranslation, getDefaultStrings } from './strings.js';
 
 const defaultStrings = getDefaultStrings();
 
@@ -190,7 +190,7 @@ describe('text', () => {
 
   it('UIC-PROVIDER-3.3 switches every component below to a new language when the props change', () => {
     const { rerender } = render(
-      <UiProvider locale="en-US" messages={en}>
+      <UiProvider locale="en-US" translation={en}>
         <Probe />
       </UiProvider>,
     );
@@ -219,20 +219,93 @@ describe('text', () => {
     expect(result.current.close).toBe('Dismiss');
   });
 
+  it('UIC-PROVIDER-3.3 UIC-PROVIDER-3.6 changes the active language without recompiling inherited messages', () => {
+    let language = 'en';
+    let replaceCount = false;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <UiProvider
+        locale="en-US"
+        translation={defineTranslation(language, {})}
+        messages={replaceCount ? { itemCount: en.messages.itemCount } : undefined}
+      >
+        {children}
+      </UiProvider>
+    );
+    const { result, rerender } = renderHook(
+      () => {
+        const strings = useStrings();
+        const format = useFormatMessage();
+        return {
+          strings,
+          guests: format('{count, plural, one {# guest} other {# guests}}', { count: 0 }),
+        };
+      },
+      { wrapper },
+    );
+    const english = result.current.strings;
+    expect(result.current.guests).toBe('0 guests');
+
+    language = 'fr';
+    rerender();
+    expect(result.current.strings).toBe(english);
+    expect(result.current.guests).toBe('0 guest');
+
+    replaceCount = true;
+    rerender();
+    const frenchOverride = result.current.strings;
+    expect(frenchOverride.itemCount(0)).toBe('0 item');
+    rerender();
+    expect(result.current.strings).toBe(frenchOverride);
+
+    language = 'en';
+    rerender();
+    expect(result.current.strings.itemCount(0)).toBe('0 items');
+    expect(result.current.guests).toBe('0 guests');
+  });
+
   it('UIC-PROVIDER-3.4 follows the messages language for plurals and lists and the locale for numbers', () => {
     const messages = {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
       timelineAssignedTo: 'Attribué à {names}',
     };
-    render(
-      <UiProvider locale="fr-FR" messagesLocale="fr" messages={messages}>
+    const { rerender } = render(
+      <UiProvider locale="fr-FR" translation={defineTranslation('fr', messages)}>
+        <ListProbe />
+      </UiProvider>,
+    );
+    const french = '0 élément | 1\u202f200 éléments | Attribué à A, B et C';
+    expect(screen.getByRole('status')).toHaveTextContent(french, { normalizeWhitespace: false });
+    rerender(
+      <UiProvider
+        locale="fr-FR"
+        translation={defineTranslation('fr', messages)}
+        messages={{ itemCount: undefined, timelineAssignedTo: 'Pour {names}' }}
+      >
         <ListProbe />
       </UiProvider>,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      '0 élément | 1\u202f200 éléments | Attribué à A, B et C',
-      { normalizeWhitespace: false },
+      '0 élément | 1\u202f200 éléments | Pour A, B et C',
+      {
+        normalizeWhitespace: false,
+      },
     );
+    // A shipped language file carries its language: French plurals without saying so twice.
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        <ListProbe />
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^0 élément \| 1\s200 éléments/);
+    // Key overrides, here or in a nested provider, keep the language of the translation in effect.
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        <UiProvider messages={{ itemCount: messages.itemCount }}>
+          <ListProbe />
+        </UiProvider>
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^0 élément \| 1\s200 éléments/);
   });
 
   it('UIC-PROVIDER-3.4 keeps English plurals and list words for English text in any locale', () => {
@@ -259,8 +332,10 @@ describe('text', () => {
 
   it('UIC-PROVIDER-3.2 UIC-PROVIDER-3.4 keeps the language of each message inherited by a partial translation', () => {
     render(
-      <UiProvider messagesLocale="es" messages={{ timelineAssignedTo: 'Asignado a {names}' }}>
-        <UiProvider locale="fr-FR" messagesLocale="fr" messages={{ close: 'Fermer' }}>
+      <UiProvider
+        translation={defineTranslation('es', { timelineAssignedTo: 'Asignado a {names}' })}
+      >
+        <UiProvider locale="fr-FR" translation={defineTranslation('fr', { close: 'Fermer' })}>
           <Probe />
           <ListProbe />
         </UiProvider>
@@ -283,7 +358,7 @@ describe('text', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');
     rerender(
-      <UiProvider locale="es-ES" messagesLocale="es">
+      <UiProvider locale="es-ES" translation={defineTranslation('es', {})}>
         <HostProbe />
       </UiProvider>,
     );

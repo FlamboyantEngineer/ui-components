@@ -195,6 +195,17 @@ describe('useFieldState', () => {
     expect(result.current.value).toBe('Pear');
   });
 
+  it('UIC-FIELD-2.1 keeps the last controlled value when the caller stops controlling it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { result, rerender } = renderField({ value: 'Apple', defaultValue: 'Fig' });
+    rerender({ value: undefined, defaultValue: 'Fig' });
+    expect(result.current.value).toBe('Apple');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('controlled to uncontrolled'));
+    act(() => result.current.setValue('Pear'));
+    expect(result.current.value).toBe('Pear');
+    warn.mockRestore();
+  });
+
   it('UIC-FIELD-2.7 tracks no changes when tracksChanges is false', () => {
     const onCommit = vi.fn();
     const onChange = vi.fn();

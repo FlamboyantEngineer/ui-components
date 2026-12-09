@@ -1,3 +1,4 @@
+import { omitUndefined } from '../utils/omit-undefined.js';
 import { requireDefined } from '../utils/require-defined.js';
 import { en } from './locales/index.js';
 import {
@@ -30,6 +31,29 @@ export type UiStrings = Intersection<TextOf<(typeof modules)[keyof typeof module
  */
 export type UiMessages = Record<keyof UiStrings, string>;
 
+/**
+ * A language file with the language its messages are written in (a BCP 47 tag), which picks their
+ * plural forms and list words: the two travel together, so they can never disagree.
+ */
+export interface UiTranslation<M extends Partial<UiMessages> = Partial<UiMessages>> {
+  language: string;
+  messages: M;
+}
+
+/** Built-in messages and the language of each supplied replacement. */
+export interface MessageCatalog {
+  messages: UiMessages;
+  messageLanguages: ReadonlyMap<string, string>;
+}
+
+/** A host's language file for `UiProvider`'s `translation`: its messages and their language. */
+export function defineTranslation<M extends Partial<UiMessages>>(
+  language: string,
+  messages: M,
+): UiTranslation<M> {
+  return { language, messages };
+}
+
 type ToMessageValues = (...args: never[]) => MessageValues;
 
 type Formatter = (...args: never[]) => string;
@@ -39,6 +63,32 @@ const messageArguments: ReadonlyMap<string, ToMessageValues> = new Map(
     Object.entries<ToMessageValues>(module.arguments),
   ),
 );
+
+/** Layers a partial translation and caller overrides over the inherited message catalog. */
+export function mergeMessages(
+  inherited: MessageCatalog,
+  {
+    translated,
+    messages,
+    language,
+  }: {
+    translated: Partial<UiMessages> | undefined;
+    messages: Partial<UiMessages> | undefined;
+    language: string;
+  },
+): MessageCatalog {
+  if (!translated && !messages) return inherited;
+  const replacements = { ...omitUndefined(translated ?? {}), ...omitUndefined(messages ?? {}) };
+  const keys = Object.keys(replacements);
+  if (keys.length === 0) return inherited;
+  return {
+    messages: { ...inherited.messages, ...replacements },
+    messageLanguages: new Map([
+      ...inherited.messageLanguages,
+      ...keys.map((key) => [key, language] as const),
+    ]),
+  };
+}
 
 /** Compiles text in each message's language, with numbers in the reader's locale. */
 export function compileStrings(
@@ -66,6 +116,6 @@ let defaultStrings: UiStrings | undefined;
  * importing a component does no string work until one renders outside every provider.
  */
 export function getDefaultStrings(): UiStrings {
-  defaultStrings ??= compileStrings(en, DEFAULT_LOCALE);
+  defaultStrings ??= compileStrings(en.messages, DEFAULT_LOCALE);
   return defaultStrings;
 }

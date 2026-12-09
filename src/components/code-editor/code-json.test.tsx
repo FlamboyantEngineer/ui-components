@@ -139,13 +139,13 @@ describe('CodeEditor', () => {
     await user.click(format);
     expect(editor()).toHaveValue('{\n    "a": [\n        1\n    ]\n}');
     expect(onCommit).toHaveBeenCalledWith('{\n    "a": [\n        1\n    ]\n}');
-    expect(format).toBeDisabled();
+    expect(format).toHaveAttribute('aria-disabled', 'true');
     await user.clear(editor());
     await user.paste('{"a":');
     expect(editor()).toHaveValue('{"a":');
-    expect(format).toBeDisabled();
+    expect(format).toHaveAttribute('aria-disabled', 'true');
     await user.clear(editor());
-    expect(format).toBeDisabled();
+    expect(format).toHaveAttribute('aria-disabled', 'true');
     await user.paste('[1,2]');
     expect(editor()).toHaveValue('[1,2]');
     expect(format).toBeEnabled();

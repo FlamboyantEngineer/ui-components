@@ -231,9 +231,24 @@ export function toMenuEntries(
   return entries.map((entry) => {
     if (isCommandSection(entry)) return { ...entry, items: toMenuEntries(entry.items) };
     if (!isCommandItem(entry)) return entry;
-    const { keywords: _keywords, commands, ...item } = entry;
-    return commands ? { ...item, shouldCloseOnSelect: false } : item;
+    return toMenuItem(entry);
   });
+}
+
+/**
+ * The menu entry of each command, made once per command object, so a list ranked again for the
+ * next key holds the same entries and the menu draws again only the commands that changed.
+ */
+const menuItems = new WeakMap<CommandPaletteItem, MenuItemEntry>();
+
+function toMenuItem(entry: CommandPaletteItem): MenuItemEntry {
+  if (entry.keywords === undefined && entry.commands === undefined) return entry;
+  const kept = menuItems.get(entry);
+  if (kept) return kept;
+  const { keywords: _keywords, commands, ...item } = entry;
+  const made = commands ? { ...item, shouldCloseOnSelect: false } : item;
+  menuItems.set(entry, made);
+  return made;
 }
 
 /** How many commands the entries hold, inside sections too. */

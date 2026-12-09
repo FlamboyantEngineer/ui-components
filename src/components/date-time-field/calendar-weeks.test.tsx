@@ -9,7 +9,7 @@ import { DateTimeField, type DateTimeFieldProps } from './date-time-field.js';
 
 function renderField(props: Partial<DateTimeFieldProps<'date' | 'date-range'>>, locale = 'en-US') {
   return render(
-    <UiProvider locale={locale} messages={locale === 'ja-JP' ? ja : undefined}>
+    <UiProvider locale={locale} translation={locale === 'ja-JP' ? ja : undefined}>
       <DateTimeField<'date' | 'date-range'> label="Due" {...props} />
     </UiProvider>,
   );

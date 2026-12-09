@@ -7,6 +7,7 @@ import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
+import { GridList, GridListItem } from '../../primitives/collections.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { Table } from '../table/table.js';
 import { ScrollRegion, useScrollRegionHeaderRef } from './scroll-region.js';
@@ -330,6 +331,50 @@ describe('ScrollRegion', () => {
     expect(viewport.scrollLeft).toBe(-300);
     await user.keyboard('{Home}');
     expect(viewport.scrollLeft).toBe(0);
+    // Page Down goes toward the inline end, the left, and Page Up back toward the start.
+    await user.keyboard('{PageDown}');
+    expect(viewport.scrollLeft).toBe(-100);
+    await user.keyboard('{PageDown}');
+    expect(viewport.scrollLeft).toBe(-200);
+    await user.keyboard('{PageUp}');
+    expect(viewport.scrollLeft).toBe(-100);
+  });
+
+  it('UIC-SCROLL-REGION-2.3 scrolls from its thumb inside a collection row rather than moving the row focus', async () => {
+    const user = userEvent.setup();
+    viewports.set('nested', {
+      clientHeight: 100,
+      scrollHeight: 100,
+      clientWidth: 100,
+      scrollWidth: 400,
+    });
+    render(
+      <GridList aria-label="Cards">
+        <GridListItem id="first" textValue="First">
+          <ScrollRegion id="nested" axis="x" scrollbar="overlay">
+            Content
+          </ScrollRegion>
+        </GridListItem>
+        <GridListItem id="second" textValue="Second">
+          Second
+        </GridListItem>
+      </GridList>,
+    );
+    const viewport = requireDefined(document.getElementById('nested'));
+    fireEvent.scroll(viewport);
+    flushFrames();
+    flushFrames();
+    const horizontal = requireDefined(thumb('nested', 'horizontal'));
+    act(() => horizontal.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(horizontal).toHaveFocus();
+    expect(viewport.scrollLeft).toBe(THUMB_ARROW_STEP);
+    await user.keyboard('{End}');
+    expect(horizontal).toHaveFocus();
+    expect(viewport.scrollLeft).toBe(300);
+    await user.keyboard('{PageUp}');
+    expect(horizontal).toHaveFocus();
+    expect(viewport.scrollLeft).toBe(200);
   });
 
   it.each([false, true])(

@@ -1,12 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useFilter, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import {
@@ -94,6 +95,12 @@ export function useCommandPages(options: CommandPagesOptions) {
     backspaceHeld.current = event.key === 'Backspace';
     back();
   };
+  // One function for every render, reading the latest page, so the menu is not drawn again for it.
+  const latestAction = useLatest((key: Key) => {
+    if (items && isBranchCommand(page.entries, key)) enter(key);
+    else options.onAction?.(key);
+  });
+  const onAction = useCallback((key: Key) => latestAction.current(key), [latestAction]);
   return {
     pages: page.pages,
     menuItems,
@@ -101,10 +108,7 @@ export function useCommandPages(options: CommandPagesOptions) {
     commandCount,
     /** The search field's own filter: off while the palette ranks its `items`. */
     usesOwnFilter: items === undefined,
-    onAction: (key: Key) => {
-      if (items && isBranchCommand(page.entries, key)) enter(key);
-      else options.onAction?.(key);
-    },
+    onAction,
     back,
     onKeyDownCapture,
   };

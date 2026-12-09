@@ -66,6 +66,28 @@ function deferredSource() {
 }
 
 describe('RichMessageComposer custom triggers', () => {
+  it('UIC-MESSAGE-COMPOSER-4.13 keeps the open list across parent renders with triggers and mentions given inline', async () => {
+    const { trigger, calls } = deferredSource();
+    const props = (): Partial<RichMessageComposerProps> => ({
+      triggers: [
+        { ...trigger, getCompletions: (query, context) => trigger.getCompletions(query, context) },
+      ],
+      mentions: [{ id: 'ana', label: 'Ana Lopez' }],
+    });
+    const { user, rerender } = renderComposer(props());
+    await user.click(box());
+    await user.keyboard('#a');
+    const asked = calls.length;
+    const last = calls.at(-1);
+    act(() => last?.resolve([{ id: 'a', label: 'atlas.md' }]));
+    expect(await screen.findByRole('option', { name: 'atlas.md' })).toBeVisible();
+    rerender(<RichMessageComposer {...props()} />);
+    rerender(<RichMessageComposer {...props()} />);
+    expect(calls).toHaveLength(asked);
+    expect(last?.signal.aborted).toBe(false);
+    expect(screen.getByRole('option', { name: 'atlas.md' })).toBeVisible();
+  });
+
   it('UIC-MESSAGE-COMPOSER-4.13 lets a spaced query that finds nothing close the list and end the lookup', async () => {
     const entries = [{ id: 'ab', label: 'A B' }];
     const getCompletions = vi.fn((query: string) =>

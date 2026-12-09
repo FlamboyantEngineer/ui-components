@@ -78,7 +78,7 @@ Verification: `src/components/image/image.test.tsx`, `e2e/image.spec.ts`
 
 ### UIC-IMAGE-2.5 - Retry
 
-With `showRetry`, a failed image shall offer a button (`ui-image__retry`, the provider's `imageRetry` text, `Reload image` in English) after its fallback that requests the image again from `src`, with a fresh `<img>`, and moves to the backup address again if `src` still fails.
+With `showRetry`, a failed image shall offer a button (`ui-image__retry`, the provider's `imageRetry` text, `Reload image` in English) after its fallback that requests the image again from `src`, with a fresh `<img>`, and moves to the backup address again if `src` still fails. The button leaves as the request starts; when it held focus, focus moves to the image's root, which takes `tabindex="-1"` for it.
 
 Implementation: `src/components/image/image.tsx`, `src/core/strings/media.ts`
 Verification: `src/components/image/image.test.tsx`, `e2e/image.spec.ts`

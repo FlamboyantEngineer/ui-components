@@ -37,13 +37,13 @@ describe('default strings (UIC-PROVIDER-3.1)', () => {
   }, 30_000);
 
   it('UIC-PROVIDER-3.1 gathers the text of every module the strings index lists', () => {
-    const strings = compileStrings(en, 'en-US');
+    const strings = compileStrings(en.messages, 'en-US');
     const functions = Object.values(modules).flatMap((module) => Object.keys(module.arguments));
     expect(functions.length).toBeGreaterThan(0);
     for (const key of functions) {
       expect(typeof Object.getOwnPropertyDescriptor(strings, key)?.value, key).toBe('function');
     }
-    expect(strings.chatReplyFailed).toBe(en.chatReplyFailed);
+    expect(strings.chatReplyFailed).toBe(en.messages.chatReplyFailed);
     expect(strings.chatSourcesLabel(2)).toBe('Sources (2)');
     // @ts-expect-error A key no module declares is not built-in text.
     expect(strings.notDeclared).toBeUndefined();

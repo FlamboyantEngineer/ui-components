@@ -173,7 +173,7 @@ describe('StateMachineGraph', () => {
       'Current state. Initial state. Final state.',
     );
     rerender(
-      <UiProvider locale="fr-FR" messages={fr}>
+      <UiProvider locale="fr-FR" translation={fr}>
         {machine('shipped')}
       </UiProvider>,
     );

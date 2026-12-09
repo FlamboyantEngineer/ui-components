@@ -122,6 +122,45 @@ test.describe('Drawer lab', () => {
     await expect(page.locator('.ui-drawer')).toHaveCount(0);
   });
 
+  test('UIC-DRAWER-2.1 UIC-DRAWER-3.1 closes on an Escape pressed while the panel slides in', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('drawer');
+    const trigger = matrixCell(page, 'side=end size=md').locator('button');
+    const overlay = page.locator('.ui-drawer[data-lab-drawer="end-md"]');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(overlay).toHaveAttribute('data-entering', 'true');
+    // The page behind is blocked from the first frame: Tab stays in the drawer.
+    await page.keyboard.press('Tab');
+    expect(await hasFocusWithin(overlay)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(overlay).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    const draft = page
+      .locator('.ui-drawer')
+      .filter({ has: page.getByRole('heading', { name: 'Draft' }) });
+    const refused = matrixCell(page, 'dismissal=Escape refused').locator('button');
+    await refused.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Draft' })).toBeFocused();
+    await expect(draft).not.toHaveAttribute('data-entering');
+  });
+
+  test('UIC-DRAWER-4.1 stays open on a double click of its trigger', async ({ page, lab }) => {
+    await lab.open('drawer');
+    const trigger = matrixCell(page, 'side=end size=md').locator('button');
+    await trigger.dblclick();
+    const dialog = page.getByRole('dialog', { name: 'Filters' });
+    await expect(dialog).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
   test('UIC-DRAWER-2.1 UIC-DRAWER-2.4 refuses Escape or every dismissal when asked', async ({
     page,
     lab,

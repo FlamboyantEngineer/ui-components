@@ -316,6 +316,19 @@ describe('ChatList', () => {
     expect(root).not.toHaveAttribute('data-loading-rows');
   });
 
+  it('UIC-CHAT-16.11 moves focus to the row listed last when Load more leaves with the last page', async () => {
+    const user = userEvent.setup();
+    const onLoadMore = vi.fn();
+    const first = conversations.slice(0, 2);
+    const { rerender } = render(<ChatList conversations={first} onLoadMore={onLoadMore} />);
+    screen.getByRole('button', { name: 'Load more' }).focus();
+    await user.keyboard('{Enter}');
+    expect(onLoadMore).toHaveBeenCalledOnce();
+    rerender(<ChatList conversations={conversations} />);
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Lisbon trip/ })).toHaveFocus();
+  });
+
   it('UIC-CHAT-16.11 follows the rows with placeholder rows while isLoadingMore', () => {
     const onLoadMore = vi.fn();
     const { container, rerender } = render(
