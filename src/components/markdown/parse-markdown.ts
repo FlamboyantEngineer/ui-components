@@ -11,6 +11,7 @@ import {
   readParagraph,
   readTable,
   readThematicBreak,
+  tablePaddingFloor,
 } from './markdown-blocks.js';
 import { readBlockquote, readList } from './markdown-containers.js';
 import { createHeadingIdAllocator, toPlainText } from './markdown-headings.js';
@@ -111,6 +112,7 @@ export function parseMarkdownBlocks(
     headings: [],
     parseBlocks: (inner) => queueBlocks(frames, inner, context.depth + 1),
     depth: 0,
+    tablePaddingLeft: Math.max(source.length, tablePaddingFloor),
   };
   const blocks = queueBlocks(frames, lines, 0);
   readBlocks(frames, context);

@@ -42,3 +42,34 @@ describe('Markdown table cell construction', () => {
     }
   }
 });
+
+const cellCount = (blocks: ReturnType<typeof parseMarkdown>['children']) =>
+  blocks.reduce(
+    (total, block) =>
+      block.type === 'table'
+        ? total + block.header.length + block.rows.reduce((sum, row) => sum + row.length, 0)
+        : total,
+    0,
+  );
+
+describe('Markdown table padding', () => {
+  it('UIC-MARKDOWN-1.13 bounds the cells a ragged table pads by the source length', () => {
+    const source = '|a'.repeat(200) + '|\n' + '|-'.repeat(200) + '|\n' + 'a\n'.repeat(2000);
+    const { children } = parseMarkdown(source);
+    const [table, rest] = children;
+    expect(table?.type).toBe('table');
+    expect(cellCount(children)).toBeLessThanOrEqual(200 + 10_000 + 200 * 50);
+    // The rows past the padding allowance stay text, so none of the source is lost.
+    expect(rest?.type).toBe('paragraph');
+  });
+
+  it('UIC-MARKDOWN-1.13 keeps every row of an ordinary sparse table', () => {
+    const header = '|' + Array.from({ length: 10 }, (_, i) => `C${i}|`).join('');
+    const source = [header, '|' + '---|'.repeat(10), ...Array<string>(500).fill('|x|')].join('\n');
+    const [table, ...rest] = parseMarkdown(source).children;
+    if (table?.type !== 'table') throw new Error('Expected a table');
+    expect(table.rows).toHaveLength(500);
+    expect(table.rows[499]).toHaveLength(10);
+    expect(rest).toHaveLength(0);
+  });
+});
