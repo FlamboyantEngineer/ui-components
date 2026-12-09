@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isChordPress, matchesChord, readCommandKey } from './shortcut-match.js';
 
 type Press = KeyboardEventInit & { altGraph?: boolean };
@@ -9,6 +9,35 @@ function press({ altGraph = false, ...init }: Press): KeyboardEvent {
 }
 
 describe('matchesChord', () => {
+  it('UIC-SHORTCUT-1.1 reads modifier and key names in any case and by their common other names', () => {
+    const ctrlK = press({ key: 'k', code: 'KeyK', ctrlKey: true });
+    for (const chord of ['control+k', 'CONTROL+K', 'Control-K', 'control + k']) {
+      expect(matchesChord(ctrlK, chord)).toBe(true);
+    }
+    expect(matchesChord(press({ key: 'k', code: 'KeyK', altKey: true }), 'Option+K')).toBe(true);
+    expect(matchesChord(press({ key: 'k', code: 'KeyK', metaKey: true }), 'Command+K')).toBe(true);
+    expect(matchesChord(press({ key: 'k', code: 'KeyK', metaKey: true }), 'Win+K')).toBe(true);
+    const up = press({ key: 'ArrowUp', code: 'ArrowUp', ctrlKey: true });
+    expect(matchesChord(up, 'Control+Up')).toBe(true);
+    expect(matchesChord(up, 'control+arrowup')).toBe(true);
+    const escape = press({ key: 'Escape', code: 'Escape', ctrlKey: true });
+    expect(matchesChord(escape, 'Control+Esc')).toBe(true);
+    expect(matchesChord(escape, 'Control+escape')).toBe(true);
+    expect(matchesChord(press({ key: '-', code: 'Minus', ctrlKey: true }), 'Control+-')).toBe(true);
+  });
+
+  it('UIC-SHORTCUT-1.1 warns once in development about a key name no press can match', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(matchesChord(press({ key: 'Enter', code: 'Enter' }), 'Entr')).toBe(false);
+      expect(matchesChord(press({ key: 'Enter', code: 'Enter' }), 'Entr')).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('"Entr"');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it('UIC-SHORTCUT-1.8 matches a non-Latin letter as typed and as the key in its place', () => {
     const cyrillic = press({ key: 'я', code: 'KeyZ', ctrlKey: true });
     expect(matchesChord(cyrillic, { key: 'я', modifiers: ['control'] })).toBe(true);
