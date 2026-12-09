@@ -65,8 +65,9 @@ function markRule(pattern: RegExp, types: readonly MarkType[], isCode = false): 
     // The typed character is the closing delimiter's last one; the rest of it is in the document.
     const textEnd = end - (delimiter - 1);
     const tr = state.tr.delete(textEnd, end).delete(from, from + delimiter);
-    for (const type of types)
-      tr.addMark(from, textEnd - delimiter, type.create()).removeStoredMark(type);
+    for (const type of types) tr.addMark(from, textEnd - delimiter, type.create());
+    // After every step: a step clears the stored marks, so text typed next takes none of them.
+    for (const type of types) tr.removeStoredMark(type);
     return tr;
   };
   return new InputRule(pattern, wrap, { inCodeMark: false });

@@ -62,8 +62,11 @@ describe('rich text input rules', () => {
         ],
       },
     ]);
-    expect(await typed('***x***')).toEqual([
-      { type: 'paragraph', content: [text('x', [{ type: 'bold' }, { type: 'italic' }])] },
+    expect(await typed('***x*** y')).toEqual([
+      {
+        type: 'paragraph',
+        content: [text('x', [{ type: 'bold' }, { type: 'italic' }]), text(' y')],
+      },
     ]);
     expect(await typed('see `a *b*`')).toEqual([
       { type: 'paragraph', content: [text('see '), text('a *b*', [{ type: 'code' }])] },
