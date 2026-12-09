@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useStrings } from '../../core/provider.js';
 import type { BlockChange, ComparedBlockRow } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -23,10 +23,10 @@ interface RedlineRowProps {
   isSplit: boolean;
   isCurrent: boolean;
   decision: RedlineDecision | undefined;
-  /** Decides the change; without it the row draws no decision buttons. */
-  onResolve: ((decision: RedlineDecision) => void) | undefined;
-  /** Moves to a moved block's other position. */
-  onJump: () => void;
+  /** Decides the change by its row's key; without it the row draws no decision buttons. */
+  onResolve: ((key: string, decision: RedlineDecision) => void) | undefined;
+  /** Moves to the row with this key: a moved block's other position. */
+  onJump: (key: string) => void;
 }
 
 /** The block a cell draws: a moved block draws only at its own position on each side. */
@@ -74,7 +74,7 @@ function RedlineNotes({ row, onJump }: Pick<RedlineRowProps, 'row' | 'onJump'>) 
         variant="link"
         size="sm"
         className={hooks.slotClass('jump')}
-        onPress={onJump}
+        onPress={() => onJump(requireDefined(row.counterpartKey))}
       >
         {row.move === 'from' ? strings.redlineGoToNewPosition : strings.redlineGoToOldPosition}
       </Button>,
@@ -114,9 +114,10 @@ function RedlineActions(props: {
 
 /**
  * One aligned row: its change marker and spoken description, one cell inline or the old and new
- * cells side by side, its notes and, for a change, the accept and reject buttons.
+ * cells side by side, its notes and, for a change, the accept and reject buttons. Memoized on the
+ * row and plain values, so a step or a decision draws only the rows it changes.
  */
-export function RedlineRow({
+export const RedlineRow = memo(function RedlineRow({
   row,
   rowId,
   isSplit,
@@ -140,7 +141,7 @@ export function RedlineRow({
         change: row.change,
         move: row.move,
         current: isCurrent,
-        resolution: decision,
+        decision,
       })}
     >
       <RedlineMarker change={row.change} label={label} labelId={labelId} />
@@ -154,8 +155,12 @@ export function RedlineRow({
       )}
       <RedlineNotes row={row} onJump={onJump} />
       {onResolve ? (
-        <RedlineActions decision={decision} labelId={labelId} onResolve={onResolve} />
+        <RedlineActions
+          decision={decision}
+          labelId={labelId}
+          onResolve={(next) => onResolve(row.key, next)}
+        />
       ) : null}
     </li>
   );
-}
+});

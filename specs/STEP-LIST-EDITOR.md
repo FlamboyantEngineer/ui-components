@@ -34,6 +34,13 @@ Column ids shall be any unique strings, including names such as `constructor`, `
 Implementation: `src/components/step-list-editor/step-list.ts`, `src/utils/read-own.ts`
 Verification: `src/components/step-list-editor/step-list-editor-ids.test.tsx`, `src/utils/read-own.test.ts`
 
+### UIC-STEP-LIST-EDITOR-1.5 - Typing draws one step
+
+An edit to one step's field shall draw that step again and no other: a step is drawn again only when its own step, position, columns, committed step or read-only state change, and the handlers every step shares stay the same from one render to the next. With 40 steps of 3 columns, a keystroke takes about a fifteenth of the time it took when every step was drawn.
+
+Implementation: `src/components/step-list-editor/step-list-editor.tsx`, `src/components/step-list-editor/step-row.tsx`
+Verification: `src/components/step-list-editor/step-list-editor-renders.test.tsx`
+
 ## UIC-STEP-LIST-EDITOR-2 - Adding, removing and moving
 
 ### UIC-STEP-LIST-EDITOR-2.1 - Adding, inserting, duplicating and deleting

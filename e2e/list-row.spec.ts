@@ -385,6 +385,20 @@ test('UIC-LIST-ROW-3.1 UIC-LIST-ROW-3.4 redraws stable rows and sections when th
   await expect(demo.getByRole('row', { name: /Parsnip/ })).toContainText('Winter');
 });
 
+test('UIC-LIST-ROW-3.6 counts section rows and virtualizes a long sectioned list by itself', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('list-row');
+  const list = page
+    .locator('[data-lab-demo="counted-sections"]')
+    .getByRole('grid', { name: 'Shelves' });
+  await expect(list).toHaveAttribute('data-virtualized', 'true');
+  await list.scrollIntoViewIfNeeded();
+  await expect(list.getByRole('row', { name: /Box 1\.1\b/ })).toBeVisible();
+  expect(await list.getByRole('row').count()).toBeLessThan(60);
+});
+
 test('UIC-LIST-ROW-3.3 starts selected and keeps one row selected', async ({ page, lab }) => {
   await lab.open('list-row');
   const demo = page.locator('[data-lab-demo="required-selection"]');

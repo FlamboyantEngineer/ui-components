@@ -15,6 +15,7 @@ import { walkTree } from '../../utils/walk-tree.js';
 import {
   filterSvgAttributes,
   isRefusedAnimation,
+  isRefusedRootAnimation,
   isTextOnlySvgTag,
   isUnwrappedSvgTag,
   toSvgTag,
@@ -101,15 +102,22 @@ function openElement(state: ParserState, token: MarkupOpenToken): void {
   if (!token.isSelfClosing) pushOpen(state.stack, element, tag.toLowerCase());
 }
 
+/** Whether the open element is a top-level `<svg>`, the root of the drawing. */
+function isInRoot(state: ParserState): boolean {
+  return state.stack.elements.length === 2 && currentElement(state).tag.toLowerCase() === 'svg';
+}
+
 /**
  * Whether an opening tag starts an element dropped with its content: one outside the policy, a
- * refused animation, or any element inside a text-only element.
+ * refused animation, an animation of the root the root may not take, or any element inside a
+ * text-only element.
  */
 function isDroppedElement(state: ParserState, token: MarkupOpenToken): boolean {
   if (state.stack.elements.length > 1 && isTextOnlySvgTag(currentElement(state).tag)) return true;
   if (isUnwrappedSvgTag(token.tag)) return false;
   const tag = toSvgTag(token.tag);
-  return tag === null || isRefusedAnimation(tag, token.attributes);
+  if (tag === null || isRefusedAnimation(tag, token.attributes)) return true;
+  return isInRoot(state) && isRefusedRootAnimation(tag, token.attributes);
 }
 
 function parseTree(markup: string): SvgElementNode | null {

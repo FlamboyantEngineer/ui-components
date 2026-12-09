@@ -4,13 +4,17 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CodeTokenizer } from './code-layers.js';
 import { createCodeLineCache } from './code-line-cache.js';
 
-/** How long typing pauses before the whole source is tokenized again to check the edits' tokens. */
-const verifyDelay = 400;
+/** How long typing pauses before a custom syntax's tokens are checked against the whole source. */
+const checkDelay = 400;
+
+/** The characters one slice of that check reads, a few milliseconds' work, between frames. */
+const checkSlice = 64 * 1024;
 
 /**
  * The source's lines with their tokens, from a cache that keeps each line's record while its text
- * and tokens stay, tokenizing again only around an edit when the tokenizer allows. Once typing
- * pauses, it checks the edits' tokens against the whole source's and draws again if they differ.
+ * and tokens stay, tokenizing again only around an edit when the tokenizer allows. For custom
+ * syntax rules, which may read far past their token, it checks the edits' tokens against the whole
+ * source's once typing pauses, a slice at a time, and draws again if they differ.
  */
 export function useCodeLines(value: string, tokenize: CodeTokenizer | undefined, upTo: number) {
   const [cache] = useState(() => {
@@ -22,9 +26,7 @@ export function useCodeLines(value: string, tokenize: CodeTokenizer | undefined,
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      check: () => {
-        if (created.verify()) listeners.forEach((listener) => listener());
-      },
+      notify: () => listeners.forEach((listener) => listener()),
     };
   });
   const lines = useSyncExternalStore(
@@ -33,7 +35,13 @@ export function useCodeLines(value: string, tokenize: CodeTokenizer | undefined,
     () => cache.update(value, tokenize, upTo),
   );
   useEffect(() => {
-    const timer = setTimeout(cache.check, verifyDelay);
+    let timer: ReturnType<typeof setTimeout>;
+    const step = () => {
+      const result = cache.check(checkSlice);
+      if (result === 'pending') timer = setTimeout(step, 0);
+      else if (result) cache.notify();
+    };
+    timer = setTimeout(step, checkDelay);
     return () => clearTimeout(timer);
   }, [cache, value, tokenize]);
   const chunks = useMemo(() => cache.chunk(lines), [cache, lines]);

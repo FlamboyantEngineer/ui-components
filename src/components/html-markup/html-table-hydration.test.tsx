@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 const shorthands = {
-  'omitted colgroup': '<table><col span="2"><col class="wide"><tr><td>A</td></tr></table>',
+  'omitted colgroup': '<table><col span="2"><col span="3"><tr><td>A</td></tr></table>',
   'explicit colgroup':
     '<table><colgroup><col></colgroup><tbody><tr><td>A</td></tr></tbody></table>',
   'caption and columns':
@@ -59,7 +59,7 @@ const shorthands = {
 describe('HtmlMarkup table structure', () => {
   it('UIC-HTML-MARKUP-1.2 places table shorthand where an HTML parser puts it', () => {
     expect(clean(shorthands['omitted colgroup'])).toBe(
-      '<table><colgroup><col span="2"></col><col class="wide"></col></colgroup>' +
+      '<table><colgroup><col span="2"></col><col span="3"></col></colgroup>' +
         '<tbody><tr><td>A</td></tr></tbody></table>',
     );
     expect(clean(shorthands['caption and columns'])).toBe(

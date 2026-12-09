@@ -233,11 +233,19 @@ describe('CommentThreadReply', () => {
 
   it('UIC-COMMENT-THREAD-2.4 deletes at once without confirmation when the thread says so', async () => {
     const user = userEvent.setup();
-    const onDelete = vi.fn(() => Promise.reject(new Error('Offline.')));
+    const offline = new Error('Offline.');
+    const onDelete = vi.fn(() => Promise.reject(offline));
+    const onDeleteError = vi.fn();
     const kept = vi.fn();
     render(
       <CommentThread confirmsDelete={false}>
-        <CommentThreadReply author={ana} time={null} text="Gone" onDelete={onDelete} />
+        <CommentThreadReply
+          author={ana}
+          time={null}
+          text="Gone"
+          onDelete={onDelete}
+          onDeleteError={onDeleteError}
+        />
         <CommentThreadReply
           author={{ name: 'Bo Chen', colorKey: 'bo' }}
           time={null}
@@ -251,6 +259,7 @@ describe('CommentThreadReply', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(onDeleteError).toHaveBeenCalledWith(offline));
     await user.click(actionsOf('Bo Chen'));
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();

@@ -28,17 +28,17 @@ function FrameSettings({ name, layout, isSearchable = true, ...search }: FrameSe
       {...search}
     >
       <PropertySection title="Page setup">
-        <PropertyGroup heading="Paper">
+        <PropertyGroup title="Paper">
           <TextSetting label="Paper size" value="A4" />
           <TextSetting label="Orientation" value="Portrait" />
         </PropertyGroup>
         <TextSetting label="Margins" value="12" unit="mm" keywords={['Top', 'Bottom']} />
       </PropertySection>
       <PropertySection title="Text styles">
-        <PropertyCard name="Heading" summary="Serif 22">
+        <PropertyCard title="Heading" summary="Serif 22">
           <TextSetting label="Font" value="Serif" isOverridden />
         </PropertyCard>
-        <PropertyCard name="Body" summary="Sans 11">
+        <PropertyCard title="Body" summary="Sans 11">
           <TextSetting label="Font size" value="11" unit="pt" />
         </PropertyCard>
       </PropertySection>

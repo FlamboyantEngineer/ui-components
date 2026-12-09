@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderMathMarkup } from './math-markup.js';
+import { sanitizeMathMarkup } from './math-sanitize.js';
 
 const renderMarkup = (markup: string) => render(<span>{renderMathMarkup(markup)}</span>);
 
@@ -31,5 +32,16 @@ describe('renderMathMarkup', () => {
 
   it('UIC-MATH-PREVIEW-1.4 renders nothing for markup without math', () => {
     expect(renderMathMarkup('<p>no math</p>')).toBeNull();
+  });
+
+  it('UIC-MATH-PREVIEW-1.4 draws nested math once and takes the same element as sanitizeMathMarkup', () => {
+    const nested =
+      '<math><mrow><mi>a</mi><math><mi>b</mi></math></mrow></math><math><mi>c</mi></math>';
+    const { container } = renderMarkup(nested);
+    expect(container.querySelectorAll('math')).toHaveLength(2);
+    expect(container.querySelectorAll(':scope > span > math')).toHaveLength(1);
+    expect(container).toHaveTextContent(/^ab$/);
+    const element = sanitizeMathMarkup(nested, document);
+    expect(element?.textContent).toBe(container.textContent);
   });
 });

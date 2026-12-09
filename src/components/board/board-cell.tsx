@@ -4,7 +4,6 @@ import {
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
-  useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -37,8 +36,8 @@ import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { type CollectionDropTarget, isMoveChord } from '../../utils/use-reorder-drag-and-drop.js';
 import { Button } from '../button/button.js';
 import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
-import { EmptyState } from '../empty-state/empty-state.js';
 import type { BoardCardState } from './board.js';
+import { type BoardEmptyState, useBoardEmptyState } from './board-empty.js';
 import { boardHooks as hooks } from './board-hooks.js';
 import type { BoardCellAddress } from './board-moves.js';
 import { BoardListFrame } from './board-scrollbars.js';
@@ -65,6 +64,8 @@ export interface BoardCellOptions<T> {
   keyShortcuts: string | undefined;
   /** Set for every cell; unset, each cell of more than 100 cards virtualizes by itself. */
   virtualized: boolean | undefined;
+  /** What an empty cell says; unset, the provider's `noCards`. */
+  emptyState: BoardEmptyState;
   drag: BoardCardDrag | null;
   /** Only a card's drag handle starts its pointer drag. */
   isHandleDrag: boolean;
@@ -260,19 +261,13 @@ function BoardCards<T extends { id: Key }>({
   labelledBy,
   options,
 }: BoardCellProps<T>) {
-  const strings = useStrings();
   const { renderCard, getTextValue, onAction, keyShortcuts, drag } = options;
   const virtualized = shouldVirtualize(items.length, options.virtualized);
   const keys = useMemo(() => createKeyIndex(items.map((item) => item.id)), [items]);
   const dragAndDrop = useCellDragAndDrop(drag, address, keys);
   const grid = useCardReveal(virtualized ? options.reveals : null, items);
   const [layout] = useState(createCardLayout);
-  const renderEmptyState = useCallback(
-    () => (
-      <EmptyState size="sm" description={strings.noCards} className={hooks.slotClass('empty')} />
-    ),
-    [strings.noCards],
-  );
+  const renderEmptyState = useBoardEmptyState(options.emptyState, address);
   const cardState = { isColumnCollapsed: isCollapsed };
   // React Aria names the list itself; its overlay scrollbars read that id from the element.
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null);

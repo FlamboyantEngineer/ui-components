@@ -3,7 +3,6 @@ import {
   countNumberedLines,
   readCodeBlockValue,
   splitTerminalLines,
-  splitTokenLines,
 } from './code-block-content.js';
 
 describe('splitTerminalLines', () => {
@@ -31,27 +30,7 @@ describe('splitTerminalLines', () => {
   });
 });
 
-describe('splitTokenLines', () => {
-  it('UIC-CODE-BLOCK-1.5 splits tokens at line breaks and keeps their types across lines', () => {
-    expect(
-      splitTokenLines([
-        { text: 'a = ', type: null },
-        { text: '"x\ny"', type: 'string' },
-        { text: '\n\n', type: null },
-        { text: 'b', type: 'name' },
-      ]),
-    ).toEqual([
-      [
-        { text: 'a = ', type: null },
-        { text: '"x', type: 'string' },
-      ],
-      [{ text: 'y"', type: 'string' }],
-      [],
-      [{ text: 'b', type: 'name' }],
-    ]);
-    expect(splitTokenLines([{ text: '' }])).toEqual([[]]);
-  });
-
+describe('countNumberedLines', () => {
   it('UIC-CODE-BLOCK-1.5 leaves the empty line after a final line break unnumbered', () => {
     expect(countNumberedLines('a\nb'.split('\n').length, 'a\nb')).toBe(2);
     expect(countNumberedLines('a\nb\n'.split('\n').length, 'a\nb\n')).toBe(2);

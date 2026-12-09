@@ -1,12 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { Key } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { useFilter, useLocale } from '../../primitives/index.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
+import { useStableArray } from '../../utils/use-stable-array.js';
 import { Button } from '../button/button.js';
 import {
   type CommandPage,
@@ -39,19 +40,31 @@ interface CommandPagesOptions {
  */
 export function useCommandPages(options: CommandPagesOptions) {
   const { items, query, setQuery, filter } = options;
-  const [requested, setPath] = useControllableState<readonly Key[]>(
+  const [requestedPath, setPath] = useControllableState<readonly Key[]>(
     options.path,
     options.defaultPath ?? [],
     options.onPathChange && ((path) => options.onPathChange?.([...path])),
   );
+  // A controlled path written inline is a new array on each render; the same ids are the same page.
+  const requested = useStableArray(requestedPath);
   const [savedQueries, setSavedQueries] = useState<readonly string[]>([]);
   const { startsWith, contains } = useFilter({ sensitivity: 'base' });
-  const page = items ? resolveCommandPage(items, requested) : { entries: [], pages: [] };
+  const page = useMemo(
+    () => (items ? resolveCommandPage(items, requested) : { entries: [], pages: [] }),
+    [items, requested],
+  );
   const depth = page.pages.length;
-  const ranked =
-    items && filter !== null
-      ? rankCommands(page.entries, { query, match: { startsWith, contains }, filter })
-      : page.entries;
+  // Ranking reads every command: only the page, the query or the tests start it again, not a
+  // render for a highlight move or the parent's.
+  const menuItems = useMemo(() => {
+    if (!items) return undefined;
+    const ranked =
+      filter === null
+        ? page.entries
+        : rankCommands(page.entries, { query, match: { startsWith, contains }, filter });
+    return toMenuEntries(ranked);
+  }, [items, page, query, filter, startsWith, contains]);
+  const commandCount = useMemo(() => countCommands(page.entries), [page]);
   const enter = (id: Key) => {
     // Each page before this one keeps its place, a page opened through `defaultPath` an empty query.
     const before = Array.from({ length: depth }, (_, index) => savedQueries[index] ?? '');
@@ -83,9 +96,9 @@ export function useCommandPages(options: CommandPagesOptions) {
   };
   return {
     pages: page.pages,
-    menuItems: items ? toMenuEntries(ranked) : undefined,
+    menuItems,
     /** The commands of the current page, before the query narrows them. */
-    commandCount: countCommands(page.entries),
+    commandCount,
     /** The search field's own filter: off while the palette ranks its `items`. */
     usesOwnFilter: items === undefined,
     onAction: (key: Key) => {

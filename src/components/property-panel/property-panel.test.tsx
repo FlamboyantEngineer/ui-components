@@ -68,7 +68,7 @@ function Panel(props: {
         <PropertyRow label="Width">
           <input aria-label="Width value" />
         </PropertyRow>
-        <PropertyCard name="Frame" defaultExpanded>
+        <PropertyCard title="Frame" defaultExpanded>
           <Counter />
         </PropertyCard>
       </PropertySection>
@@ -143,7 +143,7 @@ describe('PropertyPanel', () => {
         data-label-layout="x"
       >
         <PropertySection title="Fill" className="c-section" data-probe="section">
-          <PropertyGroup heading="Paint" className="c-group" id="group" data-probe="group">
+          <PropertyGroup title="Paint" className="c-group" id="group" data-probe="group">
             <PropertyRow label="Color" className="c-row" id="row" data-probe="row">
               <PropertyStrip className="c-strip" id="strip" data-probe="strip">
                 <PropertyStripCell
@@ -157,7 +157,7 @@ describe('PropertyPanel', () => {
                 </PropertyStripCell>
               </PropertyStrip>
             </PropertyRow>
-            <PropertyCard name="Pattern" className="c-card" data-probe="card">
+            <PropertyCard title="Pattern" className="c-card" data-probe="card">
               <PropertyRow label="Scale">1</PropertyRow>
             </PropertyCard>
           </PropertyGroup>
@@ -188,7 +188,7 @@ describe('PropertyPanel', () => {
 
   it('UIC-PROPERTY-PANEL-3.4 names a group by its heading, or renders a plain run of rows', () => {
     const { container, rerender } = render(
-      <PropertyGroup heading="Paper">
+      <PropertyGroup title="Paper">
         <PropertyRow label="Size">A4</PropertyRow>
       </PropertyGroup>,
     );
@@ -240,7 +240,7 @@ describe('PropertyPanel', () => {
           <PropertyRow label="Color">red</PropertyRow>
         </PropertySection>
         <PropertySection id="stroke" title="Stroke">
-          <PropertyCard name="Dash">
+          <PropertyCard title="Dash">
             <PropertyRow label="Gap">2</PropertyRow>
           </PropertyCard>
         </PropertySection>
@@ -305,13 +305,55 @@ describe('PropertyPanel', () => {
     expect(screen.getByRole('button', { name: /More/ })).toHaveAttribute('aria-expanded', 'true');
     rerender(<Panel allowsMultipleExpanded={false} />);
     expectKept();
-    expect(screen.getByRole('button', { name: /Main/ })).toHaveAttribute('aria-expanded', 'false');
+    // An accordion without starting keys opens the first section that starts open.
+    expect(screen.getByRole('button', { name: /Main/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /More/ })).toHaveAttribute('aria-expanded', 'false');
     rerender(<Panel />);
     expectKept();
     expect(screen.getByRole('button', { name: /Main/ })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /Frame/ })).toHaveAttribute('aria-expanded', 'true');
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 manages for a listener alone, starting from each section’s defaultExpanded', async () => {
+    const user = userEvent.setup();
+    const onExpandedChange = vi.fn<(keys: Set<Key>) => void>();
+    render(
+      <PropertyPanel aria-label="Shape" onExpandedChange={onExpandedChange}>
+        <PropertySection id="fill" title="Fill">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertySection>
+        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
+          <PropertyRow label="Width">2</PropertyRow>
+        </PropertySection>
+      </PropertyPanel>,
+    );
+    const fill = screen.getByRole('button', { name: /Fill/ });
+    const stroke = screen.getByRole('button', { name: /Stroke/ });
+    expect(fill).toHaveAttribute('aria-expanded', 'true');
+    expect(stroke).toHaveAttribute('aria-expanded', 'false');
+    await user.click(stroke);
+    expect(onExpandedChange).toHaveBeenLastCalledWith(new Set(['fill', 'stroke']));
+    expect(stroke).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('UIC-PROPERTY-PANEL-1.4 changes nothing for allowsMultipleExpanded at its default', () => {
+    render(
+      <PropertyPanel aria-label="Shape" allowsMultipleExpanded>
+        <PropertySection id="fill" title="Fill">
+          <PropertyRow label="Color">red</PropertyRow>
+        </PropertySection>
+        <PropertySection id="stroke" title="Stroke" defaultExpanded={false}>
+          <PropertyRow label="Width">2</PropertyRow>
+        </PropertySection>
+      </PropertyPanel>,
+    );
+    expect(screen.getByRole('button', { name: /Fill/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Stroke/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 
   it('UIC-PROPERTY-PANEL-1.5 disables or locks every field inside and keeps sections browsable', async () => {

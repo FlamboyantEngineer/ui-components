@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { type PersistentStateCodec, useStorage } from '../../core/provider.js';
 import { createJsonCodec } from '../../utils/json-codec.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -57,19 +57,22 @@ export interface SplitSizes {
   expand: (id: string) => void;
 }
 
-/** Two percent panes store the first pane's size as a number, as they always have; others a list. */
-function createSizesCodec(panes: readonly SplitViewPane[]): PersistentStateCodec<number[]> {
-  const isPair = panes.length === 2 && panes.every((pane) => pane.unit !== 'pixel');
-  return createJsonCodec(
-    (value): number[] => {
-      if (isPair && isSize(value)) return [value, 100 - value];
-      const isList = Array.isArray(value) && value.length === panes.length && value.every(isSize);
-      if (!isList) throw new TypeError('Stored split sizes do not fit the panes');
-      return value;
-    },
-    (sizes) => (isPair ? sizes[0] : sizes),
-  );
+/** The sizes as stored: each beside the ID of its pane, so a changed pane order reads them right. */
+interface StoredSplitSizes {
+  ids: readonly string[];
+  sizes: readonly number[];
 }
+
+const sizesCodec: PersistentStateCodec<StoredSplitSizes> = createJsonCodec((value) => {
+  if (typeof value !== 'object' || value === null || !('ids' in value) || !('sizes' in value))
+    throw new TypeError('Stored split sizes have no pane IDs');
+  const { ids, sizes } = value;
+  const isIdList = Array.isArray(ids) && ids.every((id) => typeof id === 'string');
+  const isSizeList = Array.isArray(sizes) && sizes.every(isSize);
+  if (!isIdList || !isSizeList || ids.length !== sizes.length)
+    throw new TypeError('Stored split sizes do not pair IDs with sizes');
+  return { ids, sizes };
+});
 
 function isSize(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -97,17 +100,6 @@ interface Owned<T> {
   value: T;
 }
 
-/** Stored positions belong to a persistence owner; within it, committed sizes follow pane IDs. */
-function useStoredPaneIds(owner: WeakKey, ids: readonly string[]): [readonly string[], () => void] {
-  const [state, setState] = useState({ owner, ids });
-  let current = state;
-  if (state.owner !== owner) {
-    current = { owner, ids };
-    setState(current);
-  }
-  return [current.ids, () => setState({ owner, ids })];
-}
-
 /**
  * The sizes committed outside a drag, which persist under `persistKey` unless the split is
  * controlled, and the owner (storage, key and pane shape) they belong to.
@@ -121,23 +113,18 @@ function useCommittedSizes(options: SplitSizesOptions) {
     storage: persistedKey === undefined ? undefined : adapter,
   });
   const owner = useShallowStable({ ...persistence, shape: usePaneShape(panes) });
-  const codec = useMemo(() => createSizesCodec(panes), [panes]);
   const getInitial = () => resolveInitialSplitSizes(panes, options.defaultSizes);
   const ids = panes.map((pane) => pane.id);
-  const [stored, setStored] = usePersistedValue<number[]>({
+  const [stored, setStored] = usePersistedValue<StoredSplitSizes>({
     value: undefined,
-    defaultValue: getInitial,
+    defaultValue: () => ({ ids, sizes: getInitial() }),
     persistKey: persistedKey,
-    codec,
+    codec: sizesCodec,
   });
-  const [storedIds, setStoredIds] = useStoredPaneIds(persistence, ids);
   return {
     owner,
-    committed: alignSplitSizes(stored, { from: storedIds, to: ids, initial: getInitial() }),
-    setCommitted: (next: number[]) => {
-      setStored(next);
-      setStoredIds();
-    },
+    committed: alignSplitSizes(stored.sizes, { from: stored.ids, to: ids, initial: getInitial() }),
+    setCommitted: (next: number[]) => setStored({ ids, sizes: next }),
   };
 }
 
@@ -200,7 +187,8 @@ export function useSplitSizes(options: SplitSizesOptions): SplitSizes {
       latestRef.current = restored;
     }
     setPreview(null);
-    options.onSizesChangeCancel?.();
+    // Only a gesture that reported a change has something for the host to undo.
+    if (start) options.onSizesChangeCancel?.();
   };
   const indexOf = (id: string) => panes.findIndex((pane) => pane.id === id);
   return {

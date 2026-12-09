@@ -58,6 +58,7 @@ import { Checkbox } from '../checkbox/checkbox.js';
 import { armHandleDrag, DragHandle } from '../drag-handle/drag-handle.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ListRowContent, type ListRowContentProps, type ListRowTone } from './list-row.js';
+import { useListRowCount } from './list-view-count.js';
 
 /** Rows as children, or a function drawing a row or section from each of `items`. */
 export type ListViewChildren<T> = ReactNode | ((item: T) => ReactElement);
@@ -68,6 +69,8 @@ export interface ListViewProps<T extends object>
   items?: Iterable<T> | undefined;
   /** `ListViewItem`s and `ListViewSection`s, or a function drawing one from each of `items`. */
   children?: ListViewChildren<T>;
+  /** A section's rows, counted for automatic virtualization; without it sections are not counted. */
+  getSectionItems?: ((item: T) => Iterable<object> | undefined) | undefined;
   /** Values that, when they change, redraw the rows drawn from `items`. */
   dependencies?: readonly unknown[] | undefined;
   /** Called with the key of the row the reader activates. */
@@ -212,6 +215,7 @@ function ListViewRows<T extends object>(
 function ListViewElement<T extends object>({
   items,
   children,
+  getSectionItems,
   dependencies,
   divided = false,
   stickyHeaders = false,
@@ -234,9 +238,7 @@ function ListViewElement<T extends object>({
   const disabled = useMemo(() => new Set(disabledKeys ?? []), [disabledKeys]);
   const drag = useListDragAndDrop(reorder, disabled);
   const selection = useHeldSelection({ selectedKeys, defaultSelectedKeys, onSelectionChange });
-  // Sticky headers stay in view only while every row is drawn, and rows given as elements are
-  // not counted.
-  const count = Array.isArray(items) && !stickyHeaders ? items.length : undefined;
+  const count = useListRowCount(items, getSectionItems, stickyHeaders);
   const virtualized = shouldVirtualize(count, virtualizedProp);
   const measuredRows = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   // Turning virtualization on or off, or reordering on for the first time, mounts the list afresh;

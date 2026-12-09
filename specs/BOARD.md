@@ -36,9 +36,9 @@ Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`, `src/c
 
 ### UIC-BOARD-1.5 - Empty cells
 
-An open cell without cards shall draw a small [EmptyState](EMPTY-STATE.md) reading the provider's `noCards` string in a `ui-board__empty` slot, and its grid list publishes `data-empty`. An empty cell still takes dropped cards.
+An open cell without cards shall draw a small [EmptyState](EMPTY-STATE.md) in a `ui-board__empty` slot reading `emptyState`, the same for every cell or, given as a function, for each cell by its column and lane, and the provider's `noCards` string without it (the vocabulary of [ListView](LIST-ROW.md), [Table](TABLE.md) and [Tree](TREE.md)), and its grid list publishes `data-empty`. An empty cell still takes dropped cards.
 
-Implementation: `src/components/board/board-cell.tsx`
+Implementation: `src/components/board/board-cell.tsx`, `src/components/board/board-empty.tsx`
 Verification: `src/components/board/board.test.tsx`, `e2e/board.spec.ts`
 
 ### UIC-BOARD-1.6 - Adding cards

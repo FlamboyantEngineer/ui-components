@@ -46,7 +46,7 @@ export function ZoomedReview() {
         <Button size="sm" variant="ghost" onPress={() => setCurrentKey(null)}>
           Clear
         </Button>{' '}
-        Active: <output data-lab-active>{currentKey ?? 'none'}</output>
+        Current: <output data-lab-current>{currentKey ?? 'none'}</output>
       </p>
       <div style={{ height: 320, overflow: 'auto' }}>
         <div
@@ -113,8 +113,8 @@ const taskNotes = [
 ] as const;
 
 /**
- * Notes close together, the active one taller with a reply line, each with a Done button: a press on
- * the Done of a note below the active one marks it done before the notes move around it.
+ * Notes close together, the current one taller with a reply line, each with a Done button: a press on
+ * the Done of a note below the current one marks it done before the notes move around it.
  */
 export function PressedControls() {
   const [currentKey, setCurrentKey] = useState<Key | null>('oven');
@@ -123,7 +123,7 @@ export function PressedControls() {
   return (
     <div data-lab-demo="pressed">
       <p>
-        Active: <output data-lab-active>{currentKey ?? 'none'}</output> Done:{' '}
+        Current: <output data-lab-current>{currentKey ?? 'none'}</output> Done:{' '}
         <output data-lab-done>{done.join(', ') || 'none'}</output>
       </p>
       <AnnotationLayer
@@ -137,12 +137,12 @@ export function PressedControls() {
         </p>
         <AnnotationMargin
           aria-label="Task notes"
-          renderCard={(annotation, { isActive }) => {
+          renderCard={(annotation, { isCurrent }) => {
             const note = taskNotes.find((each) => each.id === annotation.id);
             return (
               <div>
                 <p>{note?.text}</p>
-                {isActive ? <p>Reply to this note, or mark it done.</p> : null}
+                {isCurrent ? <p>Reply to this note, or mark it done.</p> : null}
                 <Button size="sm" onPress={() => setDone((current) => [...current, annotation.id])}>
                   Done
                 </Button>

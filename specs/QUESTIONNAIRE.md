@@ -13,7 +13,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questi
 
 ### UIC-QUESTIONNAIRE-1.2 - Stepping and progress
 
-With `items`, the question names in order, the form shall publish `data-stepping` and show one question at a time: the current one, given by `currentKey` (controlled) or `defaultCurrentKey`, else the first of `items`, publishes `data-current`, and the others stay mounted but hidden, so their answers keep their state and still submit. Every step the actions take calls `onCurrentKeyChange` with the question it moves to, and then focuses that question's chosen radio, else its first enabled control (including a composed textarea, select or button), else the question itself. `QuestionnaireProgress` shall render, only while stepping, a `ui-questionnaire__progress` `progressbar` named by the provider's `questionSteps` string, from 1 to the number of questions, at the current one's position, whose value text and default content is the provider's `questionProgress` string (`Question 2 of 3`); its children replace the shown text.
+With `items`, the question names in order, the form shall publish `data-stepping` and show one question at a time: the current one, given by `currentKey` (controlled) or `defaultCurrentKey`, else the first of `items`, publishes `data-current`, and the others stay mounted but hidden, so their answers keep their state and still submit. Every step the actions take calls `onCurrentKeyChange` with the question it moves to, and then focuses that question's chosen radio, else its first enabled control (including a composed textarea, select or button), else the question itself. Focus moves only when the question shown next is the one the step asked for: a step the host does not apply (or one to the question already shown) moves nothing, then or on a later change of `currentKey` the host makes for its own reasons. `QuestionnaireProgress` shall render, only while stepping, a `ui-questionnaire__progress` `progressbar` named by the provider's `questionSteps` string, from 1 to the number of questions, at the current one's position, whose value text and default content is the provider's `questionProgress` string (`Question 2 of 3`); its children replace the shown text.
 
 Implementation: `src/components/questionnaire/questionnaire.tsx`, `src/components/questionnaire/use-questionnaire.ts`, `labs/reference/questionnaire.css`
 Verification: `src/components/questionnaire/questionnaire.test.tsx`, `e2e/questionnaire.spec.ts`
@@ -34,7 +34,7 @@ Verification: `src/components/questionnaire/questionnaire.test.tsx`
 
 ### UIC-QUESTIONNAIRE-1.5 - Read-only
 
-With `isReadOnly` the form shall publish `data-read-only` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions.
+With `isReadOnly` the form shall publish `data-read-only` and show its answers without letting the reader change them: the choices are read-only and an input is `readOnly`. The actions still step through the questions, but a read-only form never submits: Submit is unavailable (`aria-disabled`, staying focusable, so a host that makes the form read-only while its request runs keeps focus on it), and Enter on the last question (or in a form that shows every question) does not call `onSubmit`.
 
 Implementation: `src/components/questionnaire/questionnaire.tsx`, `src/components/questionnaire/questionnaire-answers.tsx`
 Verification: `src/components/questionnaire/questionnaire.test.tsx`

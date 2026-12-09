@@ -1,6 +1,13 @@
 'use client';
 
-import { type ChangeEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type ClipboardEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createHooks } from '../../core/hooks.js';
 import { useStrings } from '../../core/provider.js';
 import { Group, Input } from '../../primitives/index.js';
@@ -153,11 +160,48 @@ function useCellEdits(
     clear: () => {
       if (isEditable) write('', 0);
     },
+    /** Replaces the whole code with the accepted characters of `text`, from the first cell. */
+    replace: (text: string) => {
+      const characters = filterPinCharacters(text, type);
+      if (characters === '' || !isEditable) return;
+      const next = writePinCharacters('', { index: 0, characters, length });
+      const count = Array.from(characters).length;
+      write(next, Math.min(count, length - 1), count >= length);
+    },
     /** Enter on a full code commits it and completes it. */
     complete: () => {
       if (!isPinCodeComplete(value, options.cells)) return;
       state.commit();
       options.onComplete?.(value);
+    },
+  };
+}
+
+/**
+ * A cell's clipboard: a paste fills from the cell. On the whole-code selection, copy, cut and paste
+ * act on the whole code, not the focused cell's one.
+ */
+function toCellClipboardProps(
+  whole: { isSelected: boolean; clear: () => void; replace: (text: string) => void },
+  cell: { value: string; isEditable: boolean; fill: (text: string) => void },
+) {
+  const { value, isEditable } = cell;
+  const take = (event: ClipboardEvent<HTMLInputElement>) => {
+    if (!whole.isSelected) return false;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', value);
+    return true;
+  };
+  return {
+    onCopy: take,
+    onCut: (event: ClipboardEvent<HTMLInputElement>) => {
+      if (take(event) && isEditable) whole.clear();
+    },
+    onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
+      event.preventDefault();
+      const text = event.clipboardData.getData('text/plain');
+      if (whole.isSelected) whole.replace(text);
+      else cell.fill(text);
     },
   };
 }
@@ -213,7 +257,7 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
   const focusCell = (index: number) => slots.readAll('cell')[clamp(index, 0, active)]?.focus();
   const { fill, remove, ...edits } = useCellEdits(state, { slots, cells, onComplete });
   const composition = useCellComposition(fill);
-  const whole = useWholeSelection(edits.clear);
+  const whole = useWholeSelection(edits);
   const keys = { ...edits, value, active, isEditable, focusCell, whole };
   const { tabbable, setFocused, onGroupBlur } = useTabbableCell(active, whole.release);
   const cellControl = toCellControlProps(control);
@@ -263,11 +307,11 @@ export function PinInputCells({ control, state, cells, name, onComplete }: PinIn
             }}
             onCompositionEnd={(event) => composition.end(index, event.data)}
             onPointerDown={whole.release}
-            onPaste={(event) => {
-              event.preventDefault();
-              whole.release();
-              fill(index, event.clipboardData.getData('text/plain'));
-            }}
+            {...toCellClipboardProps(whole, {
+              value,
+              isEditable,
+              fill: (text) => fill(index, text),
+            })}
             onKeyDown={(event) => handleCellKey(event, { ...keys, index })}
             onFocus={(event) => {
               if (index > active) return focusCell(active);

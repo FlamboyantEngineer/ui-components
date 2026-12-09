@@ -12,6 +12,7 @@ import { formatOutlineNumber } from '../../utils/outline-number.js';
 import { getOwnerDocument } from '../../utils/owner-window.js';
 import { useFocusRequest } from '../../utils/use-focus-request.js';
 import { useIdFactory } from '../../utils/use-id-factory.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { Button } from '../button/button.js';
 import { EmptyState } from '../empty-state/empty-state.js';
@@ -126,6 +127,27 @@ function useStepActions(options: {
   };
 }
 
+/**
+ * The handlers every step shares, the same on each render so a step whose own props did not
+ * change is not drawn again; each reads the steps and actions of the latest render.
+ */
+function useStepRowHandlers(current: {
+  steps: readonly StepListEditorStep[];
+  setSteps: (steps: readonly StepListEditorStep[]) => void;
+  actions: ReturnType<typeof useStepActions>;
+}) {
+  const latest = useLatest(current);
+  return useMemo(
+    () => ({
+      onChange: (next: StepListEditorStep) =>
+        latest.current.setSteps(updateStep(latest.current.steps, next)),
+      onAction: (action: StepAction, id: string) => latest.current.actions.run(action, id),
+      onStep: (id: string, delta: -1 | 1) => latest.current.actions.step(id, delta),
+    }),
+    [latest],
+  );
+}
+
 /** The committed steps by id, and whether the steps differ from them. */
 function useStepsDirty(
   steps: readonly StepListEditorStep[],
@@ -168,6 +190,7 @@ export function StepListEditor({
   const rootRefs = useMergedRefs(root, ref);
   const actions = useStepActions({ steps, setSteps, root });
   const drag = useStepDrag({ steps, onMove: actions.move });
+  const handlers = useStepRowHandlers({ steps, setSteps, actions });
   const { committedById, isDirty } = useStepsDirty(steps, { committedValue, columns });
   const label = ariaLabel ?? (rest['aria-labelledby'] ? undefined : strings.steps);
   return (
@@ -201,9 +224,7 @@ export function StepListEditor({
                 committed={committedById ? (committedById.get(step.id) ?? null) : undefined}
                 isReadOnly={isReadOnly}
                 drag={drag}
-                onChange={(next) => setSteps(updateStep(steps, next))}
-                onAction={actions.run}
-                onStep={actions.step}
+                {...handlers}
               />
             ))}
           </ol>

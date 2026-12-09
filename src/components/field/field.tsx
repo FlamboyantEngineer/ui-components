@@ -325,7 +325,7 @@ export type {
   FieldTextInputProps,
 } from './field-control.js';
 export { toSpellCheckAttribute, useFieldControl } from './field-control.js';
-export { useFieldFormOwner } from './field-form-owner.js';
+export { findFormById, useFieldFormOwner } from './field-form-owner.js';
 export { FieldFormValue } from './field-form-value.js';
 export type { FieldMenuAction, FieldMenuEntry, FieldMenuIcons } from './field-menu-entries.js';
 export type { FieldMessageDisplay } from './field-message-tooltip.js';

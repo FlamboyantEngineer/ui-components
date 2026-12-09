@@ -31,8 +31,12 @@ export const ConditionRuleRow = memo(function ConditionRuleRow({
   const { fields, validate, actions, elementId, showActionButtons } = useConditionBuilder();
   const messageId = useId();
   const field = fields.find((candidate) => candidate.id === rule.field);
-  const isIncomplete = field !== undefined && !isFilterConditionComplete(rule, field);
-  const message = validate?.(rule) ?? (isIncomplete ? strings.conditionIncomplete : null);
+  // A rule whose field the host no longer lists cannot match anything the reader can see.
+  const isIncomplete = field === undefined || !isFilterConditionComplete(rule, field);
+  const ownMessage = field
+    ? strings.conditionIncomplete
+    : strings.conditionFieldUnavailable(rule.field);
+  const message = validate?.(rule) ?? (isIncomplete ? ownMessage : null);
   const chooseField = (id: string) => {
     const next = fields.find((candidate) => candidate.id === id);
     if (next && next.id !== rule.field) actions.update({ ...rule, ...createFilterCondition(next) });

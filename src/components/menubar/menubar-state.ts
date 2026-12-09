@@ -16,6 +16,7 @@ import {
 } from 'react';
 import type { Orientation } from '../../core/props.js';
 import { isFocusLost } from '../../utils/focus-target.js';
+import { isTextEntryTarget } from '../../utils/is-editable-target.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { getOwnerDocument, getOwnerWindow } from '../../utils/owner-window.js';
 import type { MenuSize } from '../menu/menu.js';
@@ -252,7 +253,8 @@ export function useMenubarState({ rootRef, orientation, size, direction }: Menub
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
     if (hasModifier(event)) return;
     const target = event.target;
-    if (!isHTMLElement(target)) return;
+    // A field in a menu, such as a filter, moves its caret with the arrows.
+    if (!isHTMLElement(target) || isTextEntryTarget(target)) return;
     const list = sortByDocumentOrder(triggers.current);
     const barIndex = list.findIndex(([, trigger]) => trigger.element === target);
     const place = findPlace(target, barIndex >= 0);

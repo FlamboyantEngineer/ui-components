@@ -92,7 +92,7 @@ describe('SvgMarkup', () => {
     expect(use.style.getPropertyValue('stroke-width')).toBe('2px');
     expect(use.style.getPropertyValue('--tone')).toBe('3');
     const circle = svg.querySelector('circle');
-    expect(circle).toHaveAttribute('data-part', 'dot');
+    expect(circle).not.toHaveAttribute('data-part');
     expect(circle).toHaveAttribute('aria-label', 'Dot');
     expect(errors).not.toHaveBeenCalled();
   });
@@ -129,7 +129,7 @@ describe('SvgMarkup', () => {
         <svg>
           <rect id="host-status" width="10" height="10" />
         </svg>
-        <SvgMarkup markup='<svg><set href="#host-status" attributeName="opacity" to="0" dur="indefinite"/><use href="#host-status"/><rect id="own" width="4" height="4" fill="url(#host-paint)" style="stroke: url(#host-paint); stroke-width: 2px"><animate attributeName="x" to="2" begin="host-status.click; own.click; 1s" end="host-status.end"/></rect><set attributeName="opacity" to="1" begin="host-status.end"/><circle r="2" aria-labelledby="host-status own"/></svg>' />
+        <SvgMarkup markup='<svg><set href="#host-status" attributeName="opacity" to="0" dur="indefinite"/><use href="#host-status"/><rect id="own" width="4" height="4" fill="url(#host-paint)" style="stroke: url(#host-paint); stroke-width: 2px"><animate attributeName="x" to="2" begin="host-status.click; own.click; 1s" end="host-status.end"/></rect><set attributeName="fill" to="red" begin="host-status.end"/><circle r="2" aria-labelledby="host-status own"/></svg>' />
       </>,
     );
     const drawing = elementOf(container.querySelector('.ui-svg-markup'), 'SVGSVGElement');
@@ -266,6 +266,15 @@ describe('SvgMarkup', () => {
     ]) {
       expect(svg).not.toHaveAttribute(name);
     }
+  });
+
+  it('UIC-SVG-MARKUP-2.2 keeps animations from changing the root', () => {
+    const markup =
+      '<svg viewBox="0 0 10 10" id="root"><set attributeName="overflow" to="visible"/><animateTransform attributeName="transform" type="scale" to="100" dur="1s" fill="freeze"/><animate attributeName="opacity" to="0"/><set href="#root" attributeName="opacity" to="0"/><rect width="9999" height="9999"><set attributeName="opacity" to="0.5"/></rect></svg>';
+    const { container } = render(<SvgMarkup markup={markup} />);
+    const svg = elementOf(container.firstElementChild, 'SVGSVGElement');
+    expect([...svg.children].map((child) => child.tagName)).toEqual(['rect']);
+    expect(svg.querySelectorAll('set')).toHaveLength(1);
   });
 
   it('UIC-SVG-MARKUP-2.3 is decorative without a label and an image with one', () => {

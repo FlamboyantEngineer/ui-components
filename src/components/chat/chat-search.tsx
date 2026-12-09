@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { SearchGlyph } from '../../core/glyphs.js';
 import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { FindBar } from '../find-bar/find-bar.js';
+import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { findMessageMatches } from './chat-model.js';
 import type { ChatMessageData } from './chat-parts.js';
@@ -111,18 +111,21 @@ export function ChatSearchBar({ search }: { search: ChatSearchModel }) {
   const strings = useStrings();
   if (!search.isOpen) return null;
   return (
-    <FindBar
-      id={search.barId}
-      label={strings.chatSearch}
-      query={search.query}
-      onQueryChange={search.setQuery}
-      matchCount={search.query.trim() ? search.matches.length : undefined}
-      currentIndex={search.currentIndex}
-      onNext={() => search.step(1)}
-      onPrevious={() => search.step(-1)}
-      onClose={search.close}
-      inputRef={search.inputRef}
-      className={hooks.slotClass('search')}
-    />
+    // The find row is part of its component, not a landmark of the page.
+    <FindBarLandmarkContext value={false}>
+      <FindBar
+        id={search.barId}
+        label={strings.chatSearch}
+        query={search.query}
+        onQueryChange={search.setQuery}
+        matchCount={search.query.trim() ? search.matches.length : undefined}
+        currentIndex={search.currentIndex}
+        onNext={() => search.step(1)}
+        onPrevious={() => search.step(-1)}
+        onClose={search.close}
+        inputRef={search.inputRef}
+        className={hooks.slotClass('search')}
+      />
+    </FindBarLandmarkContext>
   );
 }

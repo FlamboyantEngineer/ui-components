@@ -9,6 +9,12 @@
   --ref-tree-compare-actions: 28px;
 }
 
+/* A windowed comparison fills the height its container bounds and scrolls its rows. */
+.ui-tree-compare:has(> .ui-tree[data-virtualized]) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  max-height: 100%;
+}
+
 /* Two trees side by side indent less than one tree. */
 .ui-tree-compare .ui-tree {
   --ref-indent: 16px;

@@ -93,6 +93,39 @@ describe('CodeEditor languages', () => {
       'comment:# count',
     ]);
   });
+  it('UIC-CODE-EDITOR-12.1 ends a quoted string at its line end when it is not closed', () => {
+    expect(kinds('yaml', "title: it's fine\nname: x\nnote: don't")).toEqual([
+      'key:title',
+      'key:name',
+      'key:note',
+    ]);
+    expect(kinds('javascript', "const a = 'x\nconst b = 1;")).toEqual([
+      'keyword:const',
+      "string:'x",
+      'keyword:const',
+      'number:1',
+    ]);
+    expect(kinds('html', `<a href="x">it's</a> <b>don't</b>`)).toEqual([
+      'keyword:<a href="x">',
+      'keyword:</a>',
+      'keyword:<b>',
+      'keyword:</b>',
+    ]);
+    expect(kinds('java', 'String s = "open\nint n = 2;')).toEqual([
+      'string:"open',
+      'keyword:int',
+      'number:2',
+    ]);
+    // Forms that do span lines still do, and run to the end when they are not closed.
+    expect(kinds('javascript', 'let t = `a\nb`; let u = `c\nd')).toEqual([
+      'keyword:let',
+      'string:`a\nb`',
+      'keyword:let',
+      'string:`c\nd',
+    ]);
+    expect(kinds('shell', "echo 'a\nb' x")).toEqual(['keyword:echo', "string:'a\nb'"]);
+  });
+
   it('UIC-CODE-EDITOR-12.1 highlights hostile lines in linear time, keeping every character', () => {
     // Each of these took seconds when every rule rescanned the rest of the line at every offset.
     expect(tokenize('html', `<a${' '.repeat(4000)}`)).toEqual([]);

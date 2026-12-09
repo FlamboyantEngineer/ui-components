@@ -67,6 +67,17 @@ describe('testing menus', () => {
     expect(keysOf(requireDefined(onSelectionChange.mock.lastCall)[0])).toEqual(['cut']);
   });
 
+  it('UIC-TESTING-2.3 chooses an item from a menu that is already open', async () => {
+    const user = userEvent.setup();
+    const onAction = vi.fn();
+    render(<DropdownMenu label="Edit" items={items} onAction={onAction} />);
+    const trigger = screen.getByRole('button', { name: 'Edit' });
+    const menu = await openMenu(user, trigger);
+    expect(await openMenu(user, trigger)).toBe(menu);
+    await chooseMenuItem(user, trigger, 'Copy');
+    expect(onAction.mock.lastCall?.[0]).toBe('copy');
+  });
+
   it('UIC-TESTING-2.7 dismisses the overlay holding focus and waits for it to leave', async () => {
     const user = userEvent.setup();
     render(

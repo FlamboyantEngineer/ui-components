@@ -1,11 +1,18 @@
 'use client';
 
 import type { Ref } from 'react';
+import type { AriaLabellingProps } from '../../core/events.js';
 import { ChevronDownGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { FindBar, type FindBarEmptyNavigation, type FindBarOption } from '../find-bar/find-bar.js';
+import {
+  FindBar,
+  type FindBarEmptyNavigation,
+  FindBarLandmarkContext,
+  type FindBarOption,
+  searchLandmark,
+} from '../find-bar/find-bar.js';
 import { searchPaneHooks as hooks } from './search-pane-hooks.js';
 import type {
   SearchPaneReplaceMode,
@@ -15,7 +22,7 @@ import type {
 import { type SearchPaneResult, SearchResults } from './search-results.js';
 import { type SearchPaneHandle, useSearchPane } from './use-search-pane.js';
 
-export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps {
+export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps, AriaLabellingProps {
   /** Names the query box. Defaults to the provider's `find` string. */
   label?: string | undefined;
   /** Hint shown in the empty query box. */
@@ -81,11 +88,10 @@ export interface SearchPaneProps extends RefProps<HTMLDivElement>, BaseProps {
 type ReplaceProps = Pick<
   SearchPaneProps,
   'onReplace' | 'onReplaceAll' | 'isReplaceDisabled' | 'isReplaceAllDisabled'
-> & {
-  results: readonly SearchPaneResult[];
-  current: SearchPaneResult | undefined;
-  areResultsReady: boolean;
-};
+> & { results: readonly SearchPaneResult[] };
+
+/** What the pane's state gives the replace controls. */
+type ReplaceModel = Pick<ReturnType<typeof useSearchPane>, 'current' | 'state' | 'noteReplaced'>;
 
 const noResults: readonly SearchPaneResult[] = [];
 
@@ -93,13 +99,19 @@ const noResults: readonly SearchPaneResult[] = [];
  * A pending search keeps its previous results for browsing, but their offsets are not safe to
  * replace until the host reports that the search is ready.
  */
-function toFindBarReplace({ results, current, areResultsReady, ...props }: ReplaceProps) {
+function toFindBarReplace(
+  { results, ...props }: ReplaceProps,
+  { current, state, noteReplaced }: ReplaceModel,
+) {
   const { onReplace, onReplaceAll } = props;
+  const areResultsReady = state === 'results';
   return {
     onReplace:
       onReplace &&
       ((replacement: string) => {
-        if (current) onReplace(replacement, current.id);
+        if (!current) return;
+        noteReplaced(current.id);
+        onReplace(replacement, current.id);
       }),
     onReplaceAll,
     isReplaceDisabled:
@@ -159,26 +171,14 @@ function ReplaceToggle({ isExpanded, onToggle }: { isExpanded: boolean; onToggle
  */
 export function SearchPane(props: SearchPaneProps) {
   const { ref, className, id, results = noResults, status = 'ready', onClose } = props;
+  const strings = useStrings();
   const replaceMode = props.replaceMode ?? 'none';
   const isReplaceMode = replaceMode !== 'none';
-  const {
-    queryRef,
-    replacementRef,
-    query,
-    setQuery,
-    state,
-    currentIndex,
-    current,
-    setCurrentIndex,
-    step,
-    isExpanded,
-    setExpanded,
-    onKeyDownCapture,
-  } = useSearchPane({ ...props, results, status, replaceMode });
+  const pane = useSearchPane({ ...props, results, status, replaceMode });
+  const { queryRef, replacementRef, query, setQuery, state, currentIndex } = pane;
+  const { setCurrentIndex, step, isExpanded, setExpanded, onKeyDownCapture } = pane;
   const hasList = results.length > 0 && (state === 'results' || state === 'pending');
-  const replace = isExpanded
-    ? toFindBarReplace({ ...props, results, current, areResultsReady: state === 'results' })
-    : {};
+  const replace = isExpanded ? toFindBarReplace({ ...props, results }, pane) : {};
   return (
     <div
       ref={ref}
@@ -188,38 +188,41 @@ export function SearchPane(props: SearchPaneProps) {
         data: { state, replaceMode, replaceExpanded: isExpanded },
       })}
       id={id}
+      {...searchLandmark(props, strings.search)}
       onKeyDownCapture={onKeyDownCapture}
     >
       <div {...hooks.slot('header')}>
         {replaceMode === 'hidable' ? (
           <ReplaceToggle isExpanded={isExpanded} onToggle={() => setExpanded(!isExpanded)} />
         ) : null}
-        <FindBar
-          {...{
-            label: props.label,
-            placeholder: props.placeholder,
-            query,
-            onQueryChange: setQuery,
-          }}
-          className={hooks.slotClass('find')}
-          matchCount={hasList || state === 'no-results' ? results.length : undefined}
-          currentIndex={currentIndex}
-          isPending={state === 'pending'}
-          onNext={() => step(1)}
-          onPrevious={() => step(-1)}
-          emptyNavigation={props.emptyNavigation}
-          options={props.options}
-          selectedOptions={props.selectedOptions}
-          defaultSelectedOptions={props.defaultSelectedOptions}
-          onSelectedOptionsChange={props.onSelectedOptionsChange}
-          replacement={props.replacement}
-          defaultReplacement={props.defaultReplacement}
-          onReplacementChange={props.onReplacementChange}
-          {...replace}
-          onClose={onClose}
-          inputRef={queryRef}
-          replacementInputRef={replacementRef}
-        />
+        <FindBarLandmarkContext value={false}>
+          <FindBar
+            {...{
+              label: props.label,
+              placeholder: props.placeholder,
+              query,
+              onQueryChange: setQuery,
+            }}
+            className={hooks.slotClass('find')}
+            matchCount={hasList || state === 'no-results' ? results.length : undefined}
+            currentIndex={currentIndex}
+            isPending={state === 'pending'}
+            onNext={() => step(1)}
+            onPrevious={() => step(-1)}
+            emptyNavigation={props.emptyNavigation}
+            options={props.options}
+            selectedOptions={props.selectedOptions}
+            defaultSelectedOptions={props.defaultSelectedOptions}
+            onSelectedOptionsChange={props.onSelectedOptionsChange}
+            replacement={props.replacement}
+            defaultReplacement={props.defaultReplacement}
+            onReplacementChange={props.onReplacementChange}
+            {...replace}
+            onClose={onClose}
+            inputRef={queryRef}
+            replacementInputRef={replacementRef}
+          />
+        </FindBarLandmarkContext>
       </div>
       <SearchPaneMessage state={state} message={props.message} />
       {hasList ? (

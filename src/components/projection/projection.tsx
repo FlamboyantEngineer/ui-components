@@ -13,7 +13,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
-import { useIsClient } from '../../utils/use-is-client.js';
 import { useStableArray } from '../../utils/use-stable-array.js';
 
 export interface ProjectionProviderProps {
@@ -168,10 +167,15 @@ export function useProjectedContent(slot: string): ReactNode {
 export function ProjectionOutlet({ slot, fallback = null }: ProjectionOutletProps) {
   const content = useProjectedContent(slot);
   const hasProvider = useContext(ProjectionStoreContext) !== null;
-  const isClient = useIsClient();
+  const [hasCommitted, setHasCommitted] = useState(false);
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Content publishes in layout effects of this commit, so only after it can the outlet tell an empty slot from one about to fill.
+    setHasCommitted(true);
+  }, []);
   if (content !== undefined) return content;
-  // Content publishes in a layout effect, which the server never runs: drawing the fallback there
-  // would show it for slots that do have content and swap it out after hydration.
-  if (hasProvider && !isClient) return null;
+  // Content publishes in a layout effect, which the server never runs and which runs after the
+  // outlet's first render on the client too: drawing the fallback before would mount it for slots
+  // that do have content. The render this commit's layout effect starts comes before paint.
+  if (hasProvider && !hasCommitted) return null;
   return <Fragment key="fallback">{fallback}</Fragment>;
 }

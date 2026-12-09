@@ -150,6 +150,7 @@ function Passage() {
       {isOpen ? (
         <FindBar
           label="Find in the recipe"
+          aria-label="Find in the recipe"
           placeholder="Find in the recipe"
           query={query}
           onQueryChange={(next) => {
@@ -207,6 +208,7 @@ function ChangingControls() {
     <div data-lab-case="changing-controls">
       <FindBar
         label="Find in the notes"
+        aria-label="Find in the notes"
         defaultQuery="pear"
         matchCount={3}
         currentIndex={0}
@@ -240,6 +242,7 @@ mountLab(
         render={({ state, layout }) => (
           <FindBar
             label={`Find, ${state}, ${layout}`}
+            aria-label={`Find, ${state}, ${layout}`}
             {...stateProps[state]}
             {...layoutProps[layout]}
           />

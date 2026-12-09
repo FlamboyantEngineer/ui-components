@@ -64,6 +64,12 @@ type DropdownMenuMenuProps = Pick<
   | 'disallowEmptySelection'
   | 'shouldCloseOnSelect'
   | 'isFilterable'
+  | 'emptyState'
+  | 'highlightMatches'
+  | 'virtualized'
+  | 'rowHeight'
+  | 'onLoadMore'
+  | 'isLoadingMore'
   | 'autoFocus'
   | 'aria-label'
   | 'aria-labelledby'
@@ -211,6 +217,12 @@ export function DropdownMenu({
   disallowEmptySelection,
   shouldCloseOnSelect,
   isFilterable,
+  emptyState,
+  highlightMatches,
+  virtualized,
+  rowHeight,
+  onLoadMore,
+  isLoadingMore,
   autoFocus,
   'aria-label': menuLabel,
   'aria-labelledby': menuLabelledBy,
@@ -230,6 +242,12 @@ export function DropdownMenu({
     disallowEmptySelection,
     shouldCloseOnSelect,
     isFilterable,
+    emptyState,
+    highlightMatches,
+    virtualized,
+    rowHeight,
+    onLoadMore,
+    isLoadingMore,
     autoFocus,
     'aria-label': menuLabel,
     'aria-labelledby': menuLabelledBy,

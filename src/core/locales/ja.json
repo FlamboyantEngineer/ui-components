@@ -648,6 +648,7 @@
   "filterValue": "値",
   "filterRange": "{start} と {end}",
   "conditionIncomplete": "値を入力してください。",
+  "conditionFieldUnavailable": "{field} は利用できなくなりました",
   "conditions": "条件",
   "conditionGroup": "グループ",
   "conditionRule": "ルール {position}",

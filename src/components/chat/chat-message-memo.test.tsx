@@ -59,6 +59,9 @@ function inlineOptions(drawn: string[], version: string, icon?: ReactNode): Part
     onAnswerQuestion: () => undefined,
     getReference: () => undefined,
     feedbackReasons: ['Too long'],
+    onReact: () => undefined,
+    loadEmoji: async () => [],
+    onRecentEmojiChange: () => undefined,
     toolGlyphs: { search_trains: SparklesGlyph },
     thinkingIcon: icon ?? (
       <svg viewBox="0 0 8 8">

@@ -11,14 +11,14 @@ import type { ScrollAnchor } from '../../utils/scroll-offset-map.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
 import { ChangeNavigation } from '../text-diff/text-diff.js';
-import type { MergeSide } from './merge-blocks.js';
+import type { MergeConflictResolution, MergeSide } from './merge-blocks.js';
 import type { MergeViewResult } from './merge-result.js';
 import { mergeViewHooks as hooks } from './merge-view-hooks.js';
 import { getConflictId, type MergeLabels, MergeResultPane } from './merge-view-result.js';
 import { MergeSidePane } from './merge-view-sides.js';
 import { useMergeState } from './use-merge-state.js';
 
-export type { MergeResolution } from './merge-blocks.js';
+export type { MergeConflictResolution } from './merge-blocks.js';
 export type { MergeViewResult } from './merge-result.js';
 
 export interface MergeViewProps extends BaseProps, AriaLabellingProps, RefProps<HTMLDivElement> {
@@ -36,6 +36,12 @@ export interface MergeViewProps extends BaseProps, AriaLabellingProps, RefProps<
   theirsLabel?: string | undefined;
   /** Draws the base between the two sides. Defaults to true. */
   showBase?: boolean | undefined;
+  /** Each conflict's resolution in order, controlled; a missing one is unresolved. */
+  resolutions?: readonly MergeConflictResolution[] | undefined;
+  /** The resolutions the view starts with when it holds them itself (until a text changes). */
+  defaultResolutions?: readonly MergeConflictResolution[] | undefined;
+  /** Called with every conflict's resolution after each take action or edit of a result. */
+  onResolutionsChange?: ((resolutions: MergeConflictResolution[]) => void) | undefined;
   /** Called with the result after each take action or edit of a conflict's result. */
   onChange?: ((result: MergeViewResult) => void) | undefined;
 }
@@ -107,6 +113,19 @@ function MergeViewHeader(props: {
   );
 }
 
+/** Each pane's title, the provider's where a label is not given; the same object while they hold. */
+function useMergeLabels(
+  oursLabel: string | undefined,
+  baseLabel: string | undefined,
+  theirsLabel: string | undefined,
+): MergeLabels {
+  const strings = useStrings();
+  const ours = oursLabel ?? strings.mergeViewOurs;
+  const base = baseLabel ?? strings.mergeViewBase;
+  const theirs = theirsLabel ?? strings.mergeViewTheirs;
+  return useMemo(() => ({ ours, base, theirs }), [ours, base, theirs]);
+}
+
 /**
  * The three-way merge of two texts that changed a common base: our side, the base and their side
  * level with each other, and a result pane where clean changes are merged and each conflict offers
@@ -121,6 +140,9 @@ export function MergeView({
   baseLabel,
   theirsLabel,
   showBase = true,
+  resolutions,
+  defaultResolutions,
+  onResolutionsChange,
   onChange,
   className,
   ref,
@@ -130,12 +152,17 @@ export function MergeView({
   const baseId = useId();
   const [rootRef, setRootRef] = useForwardedRef(ref);
   const paneRef = usePanes();
-  const labels: MergeLabels = {
-    ours: oursLabel ?? strings.mergeViewOurs,
-    base: baseLabel ?? strings.mergeViewBase,
-    theirs: theirsLabel ?? strings.mergeViewTheirs,
-  };
-  const merge = useMergeState({ base, ours, theirs, markers: labels, onChange });
+  const labels = useMergeLabels(oursLabel, baseLabel, theirsLabel);
+  const merge = useMergeState({
+    base,
+    ours,
+    theirs,
+    markers: labels,
+    resolutions,
+    defaultResolutions,
+    onResolutionsChange,
+    onChange,
+  });
   const { blocks, current } = merge;
   const moveTo = (conflict: number) => {
     merge.setCurrent(conflict);

@@ -70,12 +70,14 @@ const countReads = (count: number) => {
 describe('compareBlocks pairing budget', () => {
   it('UIC-REDLINE-COMPARE-1.2 runs a bounded number of word diffs when the same words are reordered', () => {
     // Every block holds the same words, so no cheap bound rules a pair out, yet no order is close
-    // enough to pair: each deleted block runs eight diffs, not one per inserted block.
+    // enough to pair: each deleted block runs a few diffs, at most eight and as many as its
+    // allowance pays for, not one per inserted block.
     const oldTexts = Array.from({ length: size }, (_, index) => shuffled(index + 1));
     const newTexts = Array.from({ length: size }, (_, index) => shuffled(index + 10_001));
     const { counts, diffs } = countDiffs(oldTexts, newTexts);
     expect(counts).toEqual({ added: size, removed: size, changed: 0, moved: 0 });
-    expect(diffs).toBe(size * 8);
+    expect(diffs).toBeGreaterThanOrEqual(size);
+    expect(diffs).toBeLessThanOrEqual(size * 8);
   });
 
   it('UIC-REDLINE-COMPARE-1.2 skips blocks that cannot reach the threshold without a diff', () => {
@@ -100,6 +102,22 @@ describe('compareBlocks pairing budget', () => {
       counts: { added: 0, removed: 0, changed: size, moved: 0 },
       diffs: size * 2,
     });
+  });
+
+  it('UIC-REDLINE-COMPARE-1.2 bounds each similarity diff when long unrelated blocks share common words', () => {
+    // 300 words in fixed random orders: every pair shares enough words to pass the word count
+    // check, so only the bounded diffs keep this from taking half a minute.
+    const words = Array.from({ length: 300 }, (_, index) => `word${String(index)}`);
+    const passage = (seed: number) =>
+      Array.from({ length: 2 }, (_, part) => shuffled(seed * 2 + part, words).slice(0, -1)).join(
+        ' ',
+      ) + '.';
+    const oldTexts = Array.from({ length: 300 }, (_, index) => passage(index + 1));
+    const newTexts = Array.from({ length: 300 }, (_, index) => passage(index + 1001));
+    const started = performance.now();
+    const { counts } = countDiffs(oldTexts, newTexts);
+    expect(performance.now() - started).toBeLessThan(2500);
+    expect(counts).toMatchObject({ added: 300, removed: 300, changed: 0 });
   });
 
   it('UIC-REDLINE-COMPARE-1.2 weighs a bounded number of candidates per block when no words are shared', () => {

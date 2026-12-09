@@ -7,6 +7,15 @@ import type { ChatReaderResponse } from './chat-reply.js';
 import type { ChatStreamEvent } from './chat-stream.js';
 
 /** A message the reader sent while a reply was running, waiting to go out. */
+/** How the controller's `send` and `sendNow` take a message. */
+export interface ChatSendOptions {
+  /**
+   * Sends a blank message without files too, as when context the host adds carries the request.
+   * The chat's composer sends this way: it lets a blank message through only with `allowsEmptySubmit`.
+   */
+  allowsEmpty?: boolean | undefined;
+}
+
 export interface ChatQueuedMessage extends ChatOutgoingMessage {
   id: string;
   /** The files it carries. */

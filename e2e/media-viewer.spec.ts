@@ -213,9 +213,26 @@ test.describe('Media Viewer lab', () => {
     const firstPage = document.locator('.ui-pdf-viewer__canvas').first();
     await expect(firstPage).not.toHaveAttribute('width', '0');
     const scrollTop = () => document.evaluate((element) => element.scrollTop);
+    // The browser scrolls a page smoothly; the next key waits until it has come to rest, or the
+    // two animations race and the second ends where the first one was.
+    const settledScrollTop = () =>
+      document.evaluate(
+        (element) =>
+          new Promise<number>((resolve) => {
+            let last = -1;
+            const check = () => {
+              if (element.scrollTop === last) resolve(last);
+              else {
+                last = element.scrollTop;
+                setTimeout(check, 100);
+              }
+            };
+            check();
+          }),
+      );
     await document.focus();
     await page.keyboard.press('PageDown');
-    await expect.poll(scrollTop).toBeGreaterThan(0);
+    await expect.poll(settledScrollTop).toBeGreaterThan(0);
     await expect(document).toBeFocused();
     await page.keyboard.press('PageUp');
     await expect.poll(scrollTop).toBe(0);

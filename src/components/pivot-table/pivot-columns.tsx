@@ -4,6 +4,7 @@
 import type { UiStrings } from '../../core/strings.js';
 import { getNumberFormat } from '../../utils/intl-format.js';
 import type {
+  PivotAggregateName,
   PivotAggregates,
   PivotColumn,
   PivotKey,
@@ -28,7 +29,7 @@ export interface PivotTableField {
   /** How the field's aggregated values read, except counts. */
   formatOptions?: Intl.NumberFormatOptions | undefined;
   /** The aggregation the field takes when it moves into the values. Defaults to `count`. */
-  aggregate?: 'sum' | 'count' | 'min' | 'max' | 'average' | undefined;
+  aggregate?: PivotAggregateName | undefined;
 }
 
 /** A row the table draws: a row group, or the grand total when no field groups the rows. */

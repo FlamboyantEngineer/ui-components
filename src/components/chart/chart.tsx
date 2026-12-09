@@ -78,13 +78,13 @@ function ChartValueTable({
       className={hooks.slotClass('table')}
       {...name}
       header={table.columns.map((content, index) => ({
-        key: String(index),
+        id: String(index),
         content,
         isRowHeader: index === 0,
       }))}
       rows={table.rows.map((cells, row) => ({
-        key: String(row),
-        cells: cells.map((content, index) => ({ key: String(index), content })),
+        id: String(row),
+        cells: cells.map((content, index) => ({ id: String(index), content })),
       }))}
     />
   );

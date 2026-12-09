@@ -119,6 +119,32 @@ describe('NumberField precision', () => {
     expect(onCommit).toHaveBeenLastCalledWith(1.235);
   });
 
+  it('UIC-NUMBER-FIELD-2.1 keeps the value when the text is typed back to what the field wrote', async () => {
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    const { user, input } = setup(
+      <NumberField
+        label="Amount"
+        defaultValue={1.23456}
+        formatOptions={{ maximumFractionDigits: 2 }}
+        onChange={onChange}
+        onCommit={onCommit}
+      />,
+    );
+    expect(input).toHaveValue('1.23');
+    await user.click(input);
+    await user.keyboard('4{Backspace}');
+    await user.tab();
+    await user.click(input);
+    await user.keyboard('{Control>}a{/Control}1.23{Enter}');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+    await user.keyboard('{ArrowUp}');
+    expect(onCommit).toHaveBeenLastCalledWith(2);
+    await user.keyboard('5{Backspace}{Enter}');
+    expect(onCommit).toHaveBeenCalledOnce();
+  });
+
   it('UIC-NUMBER-FIELD-2.2 still snaps an unedited off-step value on blur', async () => {
     const onCommit = vi.fn();
     const { user, input } = setup(

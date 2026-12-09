@@ -75,6 +75,24 @@ describe('FindBar', () => {
     expect(screen.getByRole('searchbox', { name: 'Find in the list' })).toHaveValue('pear');
   });
 
+  it('UIC-FIND-BAR-1.1 is a search landmark named by its strings or the caller', () => {
+    const { rerender } = render(<FindBar />);
+    expect(screen.getByRole('search', { name: 'Find' })).toHaveClass('ui-find-bar');
+
+    rerender(<FindBar aria-label="Find in the notes" />);
+    expect(screen.getByRole('search', { name: 'Find in the notes' })).toBeInTheDocument();
+
+    rerender(
+      <>
+        <h2 id="find-title">Find in chapter one</h2>
+        <FindBar aria-labelledby="find-title" />
+      </>,
+    );
+    expect(screen.getByRole('search', { name: 'Find in chapter one' })).not.toHaveAttribute(
+      'aria-label',
+    );
+  });
+
   it('UIC-FIND-BAR-1.2 reads nothing, no results, the current match, the total or searching', () => {
     const { container, rerender } = render(<FindBar />);
     expect(status()).toHaveClass('ui-find-bar__status');

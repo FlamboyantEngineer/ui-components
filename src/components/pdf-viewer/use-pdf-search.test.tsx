@@ -72,8 +72,11 @@ describe('PdfViewer find owned by the caller', () => {
     const onMatchIndexChange = vi.fn();
     const props = { searchQuery: 'harvest', onMatchIndexChange };
     const view = await renderReady({ ...props, matchIndex: 0 });
-    await waitFor(() => expect(status()).toHaveTextContent('1 of 4'));
-    expect(onMatchIndexChange).toHaveBeenLastCalledWith(0);
+    // The status and the report of the followed match land in separate commits: wait for both.
+    await waitFor(() => {
+      expect(status()).toHaveTextContent('1 of 4');
+      expect(onMatchIndexChange).toHaveBeenLastCalledWith(0);
+    });
 
     await userEvent.click(screen.getByRole('button', { name: 'Next match' }));
     expect(onMatchIndexChange).toHaveBeenLastCalledWith(1);

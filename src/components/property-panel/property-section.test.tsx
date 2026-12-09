@@ -9,6 +9,7 @@ import { UiProvider } from '../../core/provider.js';
 import { createMemoryStorage } from '../../core/storage.js';
 import { Button } from '../button/button.js';
 import { Form, useFormValidity } from '../form/form.js';
+import { Section } from '../section-header/section-header.js';
 import { TextField } from '../text-field/text-field.js';
 import { PropertyCard } from './property-card.js';
 import { PropertyGroup, PropertyPanel } from './property-panel.js';
@@ -109,6 +110,29 @@ describe('PropertySection', () => {
     expectHooksMatchSpec(container, 'PROPERTY-PANEL');
   });
 
+  it('UIC-PROPERTY-PANEL-2.1 takes its heading level from the sections around it', () => {
+    render(
+      <Section title="Document" headingLevel={2}>
+        <Section title="Layout">
+          <PropertySection title="Spacing">
+            <Section title="Margins">
+              <PropertyRow label="Top">12</PropertyRow>
+            </Section>
+          </PropertySection>
+        </Section>
+      </Section>,
+    );
+
+    expect(screen.getByRole('heading', { name: /Spacing/ })).toHaveProperty('tagName', 'H4');
+    expect(screen.getByRole('heading', { name: 'Margins' })).toHaveProperty('tagName', 'H5');
+  });
+
+  it('UIC-PROPERTY-PANEL-2.1 keeps level 3 outside any section', () => {
+    render(<PropertySection title="Spacing">content</PropertySection>);
+
+    expect(screen.getByRole('heading', { name: /Spacing/ })).toHaveProperty('tagName', 'H3');
+  });
+
   it('UIC-PROPERTY-PANEL-2.1 points the closed chevron to the inline end from right to left', () => {
     render(
       <UiProvider locale="ar-EG">
@@ -125,7 +149,7 @@ describe('PropertySection', () => {
       <PropertySection title="Colors" meta="3 shared">
         <PropertyRow label="Fill">red</PropertyRow>
         <PropertyRow label="Stroke">blue</PropertyRow>
-        <PropertyCard name="Shadow">
+        <PropertyCard title="Shadow">
           <PropertyRow label="Blur">4</PropertyRow>
           <PropertyRow label="Offset">2</PropertyRow>
         </PropertyCard>
@@ -266,9 +290,9 @@ function Sizes({ hideIn }: { hideIn: 'none' | 'section' | 'card' }) {
   const width = <TextField label="Width" name="width" isRequired />;
   return (
     <PropertySection title="Size" defaultExpanded={hideIn !== 'section'}>
-      <PropertyGroup heading="Box">
+      <PropertyGroup title="Box">
         {hideIn === 'card' ? (
-          <PropertyCard name="Frame">
+          <PropertyCard title="Frame">
             <PropertyRow label="Width">{width}</PropertyRow>
           </PropertyCard>
         ) : (

@@ -176,10 +176,11 @@ describe('InsertMenu', () => {
       },
     });
     await user.click(getContent());
-    await user.keyboard('/ol');
+    // A task item's first block stays a paragraph, so it cannot become a heading.
+    await user.keyboard('/h1');
     expect(list()).toBeNull();
     expect(value()?.content?.[0]?.type).toBe('taskList');
-    expect(getContent()).toHaveTextContent('/ol');
+    expect(getContent()).toHaveTextContent('/h1');
   });
 
   it('UIC-RICH-TEXT-EDITOR-8.2 reports just the inserted block and undoes it in one step', async () => {

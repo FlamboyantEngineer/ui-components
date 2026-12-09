@@ -17,6 +17,7 @@ import type { IconSource } from '../icon/icon.js';
 import { ScrollRegion } from '../scroll-region/scroll-region.js';
 import type { BoardCardKeyDown, BoardCardReveal } from './board-cell.js';
 import { BoardColumnHeader } from './board-column-header.js';
+import type { BoardEmptyState } from './board-empty.js';
 import { boardHooks as hooks } from './board-hooks.js';
 import { BoardLanes } from './board-lane.js';
 import {
@@ -106,6 +107,8 @@ export interface BoardProps<T extends { id: Key }>
    * cell of more than 100 cards virtualizes by itself; `true` or `false` sets every cell.
    */
   virtualized?: boolean | undefined;
+  /** What an empty cell says, for every cell or per cell. Defaults to the provider's `noCards`. */
+  emptyState?: BoardEmptyState | undefined;
 }
 
 /** What a keyboard move hands focus back to once it renders. */
@@ -234,12 +237,10 @@ function textOfCard<T>(
 /** The card moves of a board: its drag and drop and its Alt+Arrow keys. */
 function useCardMoves<T extends { id: Key }>(
   model: BoardModel<T>,
-  options: Pick<BoardProps<T>, 'getTextValue'> & {
-    onMove: ((move: BoardMove) => void) | undefined;
-    focus: FocusRequest;
-  },
+  options: Pick<BoardProps<T>, 'getTextValue' | 'reorder'> & { focus: FocusRequest },
 ) {
-  const { onMove, getTextValue, focus } = options;
+  const { getTextValue, focus } = options;
+  const onMove = options.reorder?.onMove;
   const drag = useBoardCardDrag({
     layout: model.layout,
     onMove,
@@ -270,6 +271,7 @@ function BoardElement<T extends { id: Key }>({
   onCollapsedLanesChange,
   persistKey,
   virtualized,
+  emptyState,
   className,
   ref,
   ...rest
@@ -291,16 +293,16 @@ function BoardElement<T extends { id: Key }>({
     defaultCollapsedLanes,
     onCollapsedLanesChange,
   });
-  const onMove = reorder?.onMove;
-  const { drag, onCardKeyDown } = useCardMoves(model, { onMove, getTextValue, focus });
+  const { drag, onCardKeyDown } = useCardMoves(model, { reorder, getTextValue, focus });
   const options = {
     onCardKeyDown,
     renderCard,
     getTextValue,
     onAction,
     onAddCard,
-    keyShortcuts: onMove ? cardShortcuts : undefined,
+    keyShortcuts: reorder?.onMove ? cardShortcuts : undefined,
     virtualized,
+    emptyState,
     drag,
     isHandleDrag: reorder?.dragTrigger === 'handle',
     reveals,

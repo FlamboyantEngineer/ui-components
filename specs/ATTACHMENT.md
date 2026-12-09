@@ -41,7 +41,7 @@ Verification: `src/components/attachment/attachment.test.tsx`, `e2e/attachment.s
 
 ### UIC-ATTACHMENT-1.6 - Download
 
-A `complete` attachment with a `url` shall offer a standalone `Link` (`ui-attachment__download`) showing the `download` glyph, named by the provider string `downloadFile` with the file name, that downloads the `url` under the file name.
+A `complete` attachment with a `url` shall offer a standalone `Link` (`ui-attachment__download`) showing the `download` glyph, named by the provider string `downloadFile` with the file name, that downloads the `url` under the file name. Browsers ignore `download` for a file on another origin, the usual case for stored files, and follow the link instead, so a `url` on another origin than the page's (not `blob:` or `data:`) opens in a new tab, as [Link](LINK.md) marks one (`target="_blank"`, its safe `rel`, the new-tab glyph and label), and never replaces the application; a same-origin, `blob:` or `data:` file downloads. The first render, as on the server, counts every `url` as downloadable; the control corrects it from its own page's address once it is in the page. With `onDownload` (on `AttachmentList`, called with the attachment's id) the control is a small `Button` with the same glyph, name and slot that calls it, for a host that fetches and saves the file itself.
 
 Implementation: `src/components/attachment/attachment-parts.tsx`, `src/core/strings/media.ts`
 Verification: `src/components/attachment/attachment.test.tsx`, `e2e/attachment.spec.ts`

@@ -34,6 +34,11 @@ export interface AttachmentListProps
   onRemove?: ((id: string) => void) | undefined;
   /** Shows a Retry button on each failed upload, which calls this with the attachment's id. */
   onRetry?: ((id: string) => void) | undefined;
+  /**
+   * Makes each complete attachment's Download a button that calls this with the attachment's id,
+   * for a host that fetches and saves the file itself; without it Download is a link.
+   */
+  onDownload?: ((id: string) => void) | undefined;
   /** Where focus goes once the reader removes the last attachment, such as the composer's input. */
   finalFocus?: AttachmentFocusTarget | undefined;
 }
@@ -120,6 +125,7 @@ export function AttachmentList({
   attachments,
   onRemove,
   onRetry,
+  onDownload,
   finalFocus,
   className,
   id,
@@ -154,6 +160,7 @@ export function AttachmentList({
               {...attachment}
               onRemove={onRemove && (() => onRemove(attachment.id))}
               onRetry={onRetry && (() => onRetry(attachment.id))}
+              onDownload={onDownload && (() => onDownload(attachment.id))}
               onPreview={
                 indexOf.has(attachment.id)
                   ? () =>

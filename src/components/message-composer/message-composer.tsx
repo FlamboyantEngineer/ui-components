@@ -88,8 +88,6 @@ export interface MessageComposerSharedProps
   onCancel?: (() => void) | undefined;
   /** Called on the Up arrow in an empty composer, to edit the reader's last message. */
   onEditLast?: (() => void) | undefined;
-  /** The reader's earlier messages, oldest first, which the Up and Down arrows recall. */
-  history?: readonly string[] | undefined;
   /** Keeps the uncontrolled draft in the provider's storage under this key. */
   persistKey?: string | undefined;
 }
@@ -113,6 +111,8 @@ export interface MessageComposerProps extends MessageComposerSharedProps {
   onSubmitNow?: ((value: string) => CallbackResult) | undefined;
   /** The message being edited: while set, the composer shows it in place of the draft, with Save and Cancel. */
   editValue?: string | undefined;
+  /** The reader's earlier messages, oldest first, which the Up and Down arrows recall. */
+  history?: readonly string[] | undefined;
   /** The most characters the text may hold. */
   maxLength?: number | undefined;
   /** A vocabulary for the word before the caret, or a source such as `@` mentions. */

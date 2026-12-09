@@ -45,4 +45,19 @@ describe('CommandPalette long lists', () => {
     render(<CommandPalette defaultOpen items={commands(300)} virtualized={false} />);
     expect(within(list()).getAllByRole('menuitem')).toHaveLength(300);
   });
+
+  it('UIC-COMMAND-PALETTE-2.9 ranks the commands again only when the page or the text changes', async () => {
+    const user = userEvent.setup();
+    const items = commands(300);
+    const filter = vi.fn((text: string, input: string) => text.includes(input));
+    const { rerender } = render(<CommandPalette defaultOpen items={items} filter={filter} />);
+    await user.keyboard('Command 1');
+    const ranked = filter.mock.calls.length;
+    expect(ranked).toBeGreaterThan(0);
+    rerender(<CommandPalette defaultOpen items={items} filter={filter} />);
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(filter).toHaveBeenCalledTimes(ranked);
+    await user.keyboard('2');
+    expect(filter.mock.calls.length).toBeGreaterThan(ranked);
+  });
 });

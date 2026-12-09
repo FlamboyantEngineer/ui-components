@@ -31,7 +31,7 @@ function formatEditorText(value: TableCellValue): string {
 interface TableCellEditorViewProps<T> {
   row: T;
   column: TableColumn<T>;
-  editing: Pick<CellEditing<T>, 'editing' | 'commit' | 'cancel' | 'release' | 'dismiss'>;
+  editing: Pick<CellEditing<T>, 'commit' | 'cancel' | 'release' | 'dismiss'>;
 }
 
 interface DefaultEditorProps {

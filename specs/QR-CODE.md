@@ -29,7 +29,7 @@ Verification: `src/components/qr-code/encode-qr.test.ts`
 
 ### UIC-QR-CODE-2.1 - Symbol and quiet zone
 
-`QrCode` shall render an `<svg>` whose `viewBox` measures one unit per module, the symbol plus `quietZone` light modules on every side (a whole number, 4 by default, the margin readers expect), and draw the dark modules as one `<path>` in the `ui-qr-code__modules` slot, one rectangle per horizontal run, with crisp edges. Its `width` and `height` are the modules across times `moduleSize` pixels (4 by default); the host stylesheet may size it otherwise. The code is encoded again only when `value` or `errorCorrection` changes.
+`QrCode` shall draw the symbol in an `<svg>` in the `ui-qr-code__symbol` slot, hidden from assistive technology inside the named root, whose `viewBox` measures one unit per module, the symbol plus `quietZone` light modules on every side (a whole number, 4 by default, the margin readers expect), and draw the dark modules as one `<path>` in the `ui-qr-code__modules` slot, one rectangle per horizontal run, with crisp edges. Its `width` and `height` are the modules across times `moduleSize` pixels (4 by default); the host stylesheet may size it otherwise. The code is encoded again only when `value` or `errorCorrection` changes.
 
 Implementation: `src/components/qr-code/qr-code.tsx`
 Verification: `src/components/qr-code/qr-code.test.tsx`, `e2e/qr-code.spec.ts`
@@ -43,7 +43,7 @@ Verification: `src/components/qr-code/qr-code.test.tsx`, `e2e/qr-code.spec.ts`
 
 ### UIC-QR-CODE-2.3 - Text too long
 
-When `value` does not fit in version 40 at the level, `QrCode` shall draw no modules, carry `data-invalid`, and be named by the provider's `qrCodeTooLong` string unless the caller names it.
+When `value` does not fit in version 40 at the level, `QrCode` shall draw no symbol, publish the reason in `data-invalid` (`length`, as `Barcode` does for a value too long for its format), and be named by the provider's `qrCodeTooLong` string unless the caller names it.
 
 Implementation: `src/components/qr-code/qr-code.tsx`, `src/core/strings/presentation.ts`
 Verification: `src/components/qr-code/qr-code.test.tsx`
@@ -59,17 +59,18 @@ Verification: `src/components/qr-code/qr-code.test.tsx`, `e2e/qr-code.spec.ts`
 
 ### UIC-QR-CODE-3.2 - Hooks and caller attributes
 
-`QrCode` shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes, `id` and `ref` to its `<svg>`.
+`QrCode` shall carry the hooks below, append the caller's `className`, and forward caller `data-*` attributes, `id` and `ref` to its root element, a `<div>` that holds the drawn symbol, the same shape as [Barcode](BARCODE.md).
 
 Implementation: `src/components/qr-code/qr-code.tsx`
 Verification: `src/components/qr-code/qr-code.test.tsx`
 
 ## Hooks
 
-| Hook                    | Kind      | Values                              | Description                                      |
-| ----------------------- | --------- | ----------------------------------- | ------------------------------------------------ |
-| `ui-qr-code`            | root      |                                     | The `<svg>`; its background is the light ground. |
-| `ui-qr-code__modules`   | slot      |                                     | The `<path>` of the dark modules.                |
-| `data-error-correction` | attribute | `low`, `medium`, `quartile`, `high` | The error correction level.                      |
-| `data-version`          | state     |                                     | The symbol's version, from `1` to `40`.          |
-| `data-invalid`          | state     | `true`                              | The text is too long for a QR code.              |
+| Hook                    | Kind      | Values                              | Description                                    |
+| ----------------------- | --------- | ----------------------------------- | ---------------------------------------------- |
+| `ui-qr-code`            | root      |                                     | The image; its background is the light ground. |
+| `ui-qr-code__symbol`    | slot      |                                     | The `<svg>` of the symbol and its quiet zone.  |
+| `ui-qr-code__modules`   | slot      |                                     | The `<path>` of the dark modules.              |
+| `data-error-correction` | attribute | `low`, `medium`, `quartile`, `high` | The error correction level.                    |
+| `data-version`          | state     |                                     | The symbol's version, from `1` to `40`.        |
+| `data-invalid`          | state     | `length`                            | The text is too long for a QR code.            |

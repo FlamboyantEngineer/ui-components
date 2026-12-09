@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { maxMarkupDepth } from '../../utils/markup.js';
 import {
   createHeadingIdAllocator,
   listMarkdownHeadings,
   toPlainText,
 } from './markdown-headings.js';
 import type { MarkdownBlock, MarkdownInline } from './markdown-nodes.js';
+import { maxContainerDepth } from './markdown-paragraph-state.js';
 import { parseMarkdown } from './parse-markdown.js';
 
 function blocks(source: string): readonly MarkdownBlock[] {
@@ -86,7 +86,7 @@ describe('parseMarkdown', () => {
     ]);
   });
 
-  it('UIC-MARKDOWN-1.1 UIC-MARKDOWN-1.5 opens nested block quotes up to the drawn depth', () => {
+  it('UIC-MARKDOWN-1.1 UIC-MARKDOWN-1.5 opens nested block quotes up to the container depth', () => {
     for (const levels of [300, 5000]) {
       const document = parseMarkdown(`${'> '.repeat(levels)}# Nested`);
       let children = document.children;
@@ -95,15 +95,15 @@ describe('parseMarkdown', () => {
         depth += 1;
         children = children[0].children;
       }
-      expect(depth).toBe(maxMarkupDepth);
+      expect(depth).toBe(maxContainerDepth);
       // Past the limit, the remaining markers and the heading stay paragraph text.
       expect(children[0]).toMatchObject({ type: 'paragraph' });
       expect(toPlainText(children[0]?.type === 'paragraph' ? children[0].children : [])).toBe(
-        `${'> '.repeat(levels - maxMarkupDepth)}# Nested`,
+        `${'> '.repeat(levels - maxContainerDepth)}# Nested`,
       );
       expect(Object.isFrozen(children[0])).toBe(true);
     }
-    const nested = parseMarkdown(`${'> '.repeat(100)}# Nested`);
+    const nested = parseMarkdown(`${'> '.repeat(maxContainerDepth)}# Nested`);
     expect(JSON.stringify(nested)).toContain('"type":"heading"');
   });
 
@@ -127,7 +127,7 @@ describe('parseMarkdown', () => {
     ]);
   });
 
-  it('UIC-MARKDOWN-1.6 UIC-MARKDOWN-1.13 opens nested lists up to the drawn depth', () => {
+  it('UIC-MARKDOWN-1.6 UIC-MARKDOWN-1.13 opens nested lists up to the container depth', () => {
     const levels = 400;
     const source = Array.from({ length: levels }, (_, index) => `${'  '.repeat(index)}- item`);
     let blocks: readonly MarkdownBlock[] = parseMarkdown(source.join('\n')).children;
@@ -136,7 +136,7 @@ describe('parseMarkdown', () => {
       depth += 1;
       blocks = block.children.at(-1)?.children ?? [];
     }
-    expect(depth).toBe(maxMarkupDepth);
+    expect(depth).toBe(maxContainerDepth);
   });
 
   it('UIC-MARKDOWN-1.2 UIC-MARKDOWN-1.11 preserves source order for nested definitions and repeated headings', () => {

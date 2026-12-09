@@ -8,9 +8,9 @@ import { ScrollRegion } from '../../src/components/scroll-region/scroll-region.j
 import { LabSection, mountLab, StateMatrix } from './chrome/index.js';
 
 const header = [
-  { key: 'fruit', content: 'Fruit' },
-  { key: 'color', content: 'Color' },
-  { key: 'season', content: 'Season' },
+  { id: 'fruit', content: 'Fruit' },
+  { id: 'color', content: 'Color' },
+  { id: 'season', content: 'Season' },
 ];
 
 const contents = new Map<string, readonly ProseTableRow[]>([
@@ -39,9 +39,9 @@ const contents = new Map<string, readonly ProseTableRow[]>([
 ]);
 
 const harvestHeader: readonly ProseTableColumn[] = [
-  { key: 'fruit', content: 'Fruit', isRowHeader: true },
-  { key: 'orchard', content: 'Orchard', align: 'center' },
-  { key: 'crates', content: 'Crates', align: 'end' },
+  { id: 'fruit', content: 'Fruit', isRowHeader: true },
+  { id: 'orchard', content: 'Orchard', align: 'center' },
+  { id: 'crates', content: 'Crates', align: 'end' },
 ];
 
 const harvest = [
@@ -60,13 +60,13 @@ const harvest = [
 const harvestTotal = [row('total', ['Total', '', '5,789'], harvestHeader)];
 
 function row(
-  key: string,
+  id: string,
   cells: ReactNode[],
   columns: readonly ProseTableColumn[] = header,
 ): ProseTableRow {
   return {
-    key,
-    cells: cells.map((content, index) => ({ key: columns[index]?.key ?? String(index), content })),
+    id,
+    cells: cells.map((content, index) => ({ id: columns[index]?.id ?? String(index), content })),
   };
 }
 
@@ -114,7 +114,7 @@ mountLab(
             <ScrollRegion role="region" aria-label={`Harvest, ${mode} header`} tabIndex={0}>
               <ProseTable
                 header={harvestHeader}
-                rows={harvest.map((item) => ({ ...item, id: mode + '-' + item.key }))}
+                rows={harvest.map((item) => ({ ...item, anchorId: mode + '-' + item.id }))}
                 footer={harvestTotal}
                 stickyHeader={mode === 'sticky'}
               />

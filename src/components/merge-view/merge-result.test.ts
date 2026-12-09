@@ -20,7 +20,7 @@ describe('merge view result', () => {
       getMergeViewResult({ base: 'milk', ours: 'oat milk', theirs: 'cream', markers }),
     ).toEqual({
       text: '<<<<<<< Ours\noat milk\n=======\ncream\n>>>>>>> Theirs',
-      resolutions: ['unresolved'],
+      resolutions: [{ resolution: 'unresolved' }],
       unresolved: 1,
     });
   });

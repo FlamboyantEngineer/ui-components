@@ -40,6 +40,8 @@ interface QueryStrings {
   filterRange: (start: string, end: string) => string;
   /** The message of a condition whose value is missing. */
   conditionIncomplete: string;
+  /** Reads a condition or a filter whose field the host no longer lists, by the field's id. */
+  conditionFieldUnavailable: (field: string) => string;
   /** Default accessible name of a condition builder. */
   conditions: string;
   /** Names a nested group of conditions. */
@@ -70,5 +72,6 @@ export const queryStrings = defineStrings<QueryStrings>({
   filterOperator: (operator) => ({ operator: toSelectKey(operator) }),
   filterRange: (start, end) => ({ start, end }),
   conditionRule: (position) => ({ position }),
+  conditionFieldUnavailable: (field) => ({ field }),
   showMoreValues: (count) => ({ count }),
 });

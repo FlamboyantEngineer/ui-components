@@ -1,7 +1,15 @@
 'use client';
 
-import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useState,
+} from 'react';
 import { useStrings } from '../../core/provider.js';
+import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
+import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { ContextMenu, type ContextMenuProps } from '../context-menu/context-menu.js';
 import { InlineError } from '../inline-error/inline-error.js';
 import { LoadingOverlay } from '../loading-overlay/loading-overlay.js';
@@ -27,7 +35,7 @@ interface PdfViewerStageProps<
   view: LoadedPdf<V, C> | null;
   scale: number;
   pages: PdfPagesController;
-  search: Pick<PdfSearchState, 'rangesByPage' | 'revealKey'>;
+  search: Pick<PdfSearchState, 'getPageRanges' | 'revealKey'>;
   scrollerRef: RefObject<HTMLDivElement | null>;
   pagesRef: RefObject<HTMLDivElement | null>;
   menu: {
@@ -78,6 +86,11 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
   renderOverlay,
   onPageError,
 }: PdfViewerStageProps<V, C>) {
+  // The page column's window sets the pixel ratio every page draws at, read once for all pages.
+  const [column, setColumn] = useState<HTMLDivElement | null>(null);
+  const columnRef = useMergedRefs(pagesRef, setColumn);
+  const pixelRatio = useDevicePixelRatio(column);
+  const { nearPages, registerPage, revealElement } = pages;
   return (
     <PdfViewerFrame
       onKeyDown={onKeyDown}
@@ -105,22 +118,30 @@ export function PdfViewerStage<V extends PdfViewport, C extends PdfTextContent>(
         onContextMenu={menu.onContextMenu}
         onClick={onPageClick}
       >
-        <div {...hooks.slot('pages')} ref={pagesRef} style={{ position: 'relative' }}>
-          {view?.pages.map((_, pageIndex) => (
-            <PdfViewerPage
-              key={pageIndex}
-              loaded={view}
-              pageIndex={pageIndex}
-              scale={scale}
-              isNear={pages.nearPages?.has(pageIndex) ?? true}
-              ranges={search.rangesByPage.get(pageIndex) ?? noRanges}
-              revealKey={search.revealKey}
-              pages={pages}
-              linkService={links.linkService}
-              renderOverlay={renderOverlay}
-              onPageError={onPageError}
-            />
-          ))}
+        <div {...hooks.slot('pages')} ref={columnRef} style={{ position: 'relative' }}>
+          {view?.pages.map((_, pageIndex) => {
+            // Every prop stays the same for a page the change does not reach, so it skips rendering.
+            const isNear = nearPages?.has(pageIndex) ?? true;
+            const ranges = isNear ? search.getPageRanges(pageIndex) : noRanges;
+            const hasCurrent = ranges.some((range) => range.isCurrent);
+            return (
+              <PdfViewerPage
+                key={pageIndex}
+                loaded={view}
+                pageIndex={pageIndex}
+                scale={scale}
+                pixelRatio={pixelRatio}
+                isNear={isNear}
+                ranges={ranges}
+                revealKey={hasCurrent ? search.revealKey : 0}
+                registerPage={registerPage}
+                revealElement={revealElement}
+                linkService={links.linkService}
+                renderOverlay={renderOverlay}
+                onPageError={onPageError}
+              />
+            );
+          })}
         </div>
         {/* Inside the scroller, so scrolling the document closes a menu left at the pointer. */}
         <ContextMenu controller={menu.controller} />

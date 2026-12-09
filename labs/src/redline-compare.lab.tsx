@@ -153,9 +153,9 @@ function Review() {
         layout={layout}
         oldLabel="Revision 3"
         newLabel="Revision 4"
-        resolutions={decisions}
+        decisions={decisions}
+        onDecisionsChange={setDecisions}
         onResolve={({ decision, row }) => {
-          setDecisions({ ...decisions, [row.key]: decision });
           setLast(`${decision} ${row.newBlock?.id ?? row.oldBlock?.id} (${row.change})`);
         }}
       />

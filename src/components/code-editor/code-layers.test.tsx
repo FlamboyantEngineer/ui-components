@@ -4,16 +4,18 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf, htmlElement } from '../../../test/elements.js';
 import { CodeEditor } from './code-editor.js';
+import type { CodeSyntax } from './code-languages.js';
 
 const source = ['let a = (1)', 'let b = 2', 'let c = 3', 'let d = 4'].join('\n');
 
-function Editor({ initialValue = source }: { initialValue?: string }) {
+function Editor({ initialValue = source, syntax }: { initialValue?: string; syntax?: CodeSyntax }) {
   const [value, setValue] = useState(initialValue);
   return (
     <CodeEditor
       variant="surface"
       aria-label="Source"
       language="javascript"
+      syntax={syntax}
       value={value}
       onChange={setValue}
     />
@@ -23,6 +25,12 @@ function Editor({ initialValue = source }: { initialValue?: string }) {
 /** Matches exactly `text`, so a check of the copy's text is not a check of a part of it. */
 function exactly(text: string) {
   return new RegExp(`^${text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`);
+}
+
+function strings(container: HTMLElement) {
+  return [...container.querySelectorAll('[data-token="string"]')].map(
+    ({ textContent }) => textContent,
+  );
 }
 
 function highlight(container: HTMLElement) {
@@ -100,21 +108,31 @@ describe('highlighted copy', () => {
     expect(container.querySelectorAll('.ui-code-editor__bracket')).toHaveLength(2);
   });
 
-  it('UIC-CODE-EDITOR-1.2 draws a string again once typing pauses when its closing quote is typed lines below', async () => {
-    vi.useFakeTimers();
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it('UIC-CODE-EDITOR-1.2 ends an unclosed preset string at its line, whatever is typed below', async () => {
+    const user = userEvent.setup();
     const { container } = render(<Editor initialValue={'let a = "open\nlet b = 1\n'} />);
     const input = screen.getByRole('textbox', { name: 'Source' });
-    const strings = () =>
-      [...container.querySelectorAll('[data-token="string"]')].map(
-        ({ textContent }) => textContent,
-      );
     await user.click(input);
     await user.keyboard('{Control>}{End}{/Control}"');
-    expect(strings()).toEqual([]);
+    expect(strings(container)).toEqual(['"open', '"']);
+  });
+
+  it('UIC-CODE-EDITOR-1.2 draws a custom string again once typing pauses when its closing quote is typed lines below', async () => {
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { container } = render(
+      <Editor
+        initialValue={'let a = "open\nlet b = 1\n'}
+        syntax={[{ type: 'string', pattern: /"[^"]*"/ }]}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Source' });
+    await user.click(input);
+    await user.keyboard('{Control>}{End}{/Control}"');
+    expect(strings(container)).toEqual([]);
     act(() => {
       vi.advanceTimersByTime(400);
     });
-    expect(strings()).toEqual(['"open', 'let b = 1', '"']);
+    expect(strings(container)).toEqual(['"open', 'let b = 1', '"']);
   });
 });

@@ -66,7 +66,7 @@ export function measurementRows(
         })
       : measurements;
   return (rows ?? []).map((row) => ({
-    key: 'measurement:' + toKeyIdentity(row.id),
+    id: 'measurement:' + toKeyIdentity(row.id),
     highlights:
       row.highlights ??
       lanes.flatMap(({ channel }) =>
@@ -75,16 +75,16 @@ export function measurementRows(
           : [],
       ),
     cells: [
-      { key: 'label', content: row.label },
-      { key: 'value', content: row.value },
+      { id: 'label', content: row.label },
+      { id: 'value', content: row.value },
       ...lanes.map(({ channel }) => ({
-        key: toKeyIdentity(channel.id),
+        id: toKeyIdentity(channel.id),
         content: row.valuesByChannel?.get(channel.id),
       })),
     ],
   }));
 }
 
-export function readingRow(key: string, contents: readonly ReactNode[]): ProseTableRow {
-  return { key, cells: contents.map((content, index) => ({ key: String(index), content })) };
+export function readingRow(id: string, contents: readonly ReactNode[]): ProseTableRow {
+  return { id, cells: contents.map((content, index) => ({ id: String(index), content })) };
 }

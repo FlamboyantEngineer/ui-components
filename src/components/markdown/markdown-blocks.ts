@@ -34,7 +34,12 @@ export interface BlockContext {
   parseBlocks: (lines: readonly string[]) => MarkdownBlock[];
   /** How many containers hold the lines being read; none open past `maxContainerDepth`. */
   depth: number;
+  /** How many more empty cells tables may add to pad ragged rows ([tablePaddingFloor] or more). */
+  tablePaddingLeft: number;
 }
+
+/** The empty cells every parse may pad tables with, however short its source. */
+export const tablePaddingFloor = 10_000;
 
 /** A block read from `lines`, or null when the lines held only definitions, and the next line. */
 interface BlockResult {
@@ -113,17 +118,25 @@ export const readTable: BlockReader = (lines, at, context) => {
   const head = lines[at] ?? '';
   const align = isTableStart(head, lines[at + 1]) ? readTableDivider(lines[at + 1] ?? '') : null;
   if (!align) return null;
-  const toCells = (line: string) => {
-    const cells = splitTableCells(line);
-    return align.map((_, column) => deferInlines(context, cells[column] ?? ''));
-  };
-  const header = toCells(head);
+  // Padded cells share one array, filled by nothing, so padding costs no inline work.
+  const empty: MarkdownInline[] = [];
+  const toCells = (cells: readonly string[]) =>
+    align.map((_, column) => {
+      const text = cells[column];
+      return text === undefined ? empty : deferInlines(context, text);
+    });
+  const header = toCells(splitTableCells(head));
   const rows: MarkdownInline[][][] = [];
   let index = at + 2;
   for (; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
     if (isBlank(line) || interruptsParagraph(line, lines[index + 1])) break;
-    rows.push(toCells(line));
+    const cells = splitTableCells(line);
+    const padding = Math.max(0, align.length - cells.length);
+    // A row that would pad past the allowance ends the table; its lines are read as other blocks.
+    if (padding > context.tablePaddingLeft) break;
+    context.tablePaddingLeft -= padding;
+    rows.push(toCells(cells));
   }
   return { block: { type: 'table', align, header, rows }, next: index };
 };

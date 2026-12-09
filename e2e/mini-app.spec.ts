@@ -221,7 +221,7 @@ test.describe('Mini App lab', () => {
       'navigation',
     );
     const count = await frames.count();
-    expect(count).toBe(6);
+    expect(count).toBe(7);
     for (let index = 0; index < count; index += 1) {
       const frame = frames.nth(index);
       // Browsers pause rendering in frames of another origin while they are off screen.
@@ -255,5 +255,24 @@ test.describe('Mini App lab', () => {
     await expect
       .poll(() => document.evaluate((html) => html.scrollHeight > html.clientHeight))
       .toBe(true);
+  });
+
+  test('UIC-MINI-APP-3.2 starts over instead of failing when the host moves its frame', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('mini-app');
+    const demo = page.locator('[data-lab-demo="moved"]');
+    const root = demo.locator('.ui-mini-app');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    await expect(demo.locator('[data-lab-output="starts"]')).toHaveText('1');
+    await demo.getByRole('button', { name: 'Swap order' }).click();
+    await expect(demo.locator('[data-lab-output="starts"]')).toHaveText('2');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    await expect(demo.locator('[data-lab-output="errors"]')).toHaveText('none');
+    // The mini-app runs again after its restart.
+    const app = page.frameLocator('iframe[title="Moved tally"]');
+    await app.getByRole('button', { name: 'Add one' }).click();
+    await expect(app.locator('#count')).toHaveText('1');
   });
 });

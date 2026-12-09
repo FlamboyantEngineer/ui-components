@@ -150,7 +150,9 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
     (id) => (id === undefined ? undefined : options.onCurrentKeyChange?.(id)),
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const movedRef = useRef(false);
+  // The step a move of the reader's asked for: focus follows only when that step is shown, so a
+  // move a controlled owner refused never moves focus on a later move of the owner's own.
+  const focusForRef = useRef<{ id: Key } | null>(null);
   const isStep = (id: Key) => steps.some((step) => step.id === id);
   // With no current step among the steps, the step shown first stays shown while it is there.
   const shownId = useRetainedKey(currentKey, isStep, steps[0]?.id);
@@ -167,14 +169,14 @@ export function useWizardNavigation(options: NavigationOptions): WizardNavigatio
   const [isFinished, markFinished] = useFinished(steps[index]?.id, workflow);
 
   useEffect(() => {
-    if (!movedRef.current) return;
-    movedRef.current = false;
-    headingRef.current?.focus();
+    const asked = focusForRef.current;
+    focusForRef.current = null;
+    if (asked && Object.is(asked.id, currentKey)) headingRef.current?.focus();
   }, [currentKey]);
 
   const goTo = (id: Key) => {
     setFailure(null);
-    movedRef.current = true;
+    focusForRef.current = { id };
     setCurrentId(id);
   };
   // The attempt keeps the step, steps and `onFinish` it started with, so a check's answer only ever

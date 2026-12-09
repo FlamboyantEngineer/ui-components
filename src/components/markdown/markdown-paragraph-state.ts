@@ -1,7 +1,6 @@
 // Follows the lines of a block quote or list item to know whether the last one leaves a paragraph
 // open, since only an open paragraph takes lazy continuation lines (specs/MARKDOWN.md).
 
-import { maxMarkupDepth } from '../../utils/markup.js';
 import {
   type Fence,
   indentOf,
@@ -31,9 +30,10 @@ interface Containers {
 
 /**
  * The deepest container nesting the parser opens: past it, a quote or list marker stays paragraph
- * text, so hostile nesting cannot make parsing explode. It matches the depth the renderers draw.
+ * text. Each level reads its lazy continuation lines again, so the cap bounds that work; real
+ * documents nest a few levels, and the renderers draw deeper trees (`maxMarkupDepth`) built by hand.
  */
-export const maxContainerDepth = maxMarkupDepth;
+export const maxContainerDepth = 32;
 
 /**
  * The line inside the open list items its indentation continues, from `depth` on, and the depth

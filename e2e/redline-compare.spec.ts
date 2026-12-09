@@ -99,7 +99,7 @@ test.describe('Redline Compare lab', () => {
     const accept = rows.nth(1).getByRole('button', { name: 'Accept' });
     await accept.click();
     await expect(output).toHaveText('Last decision: accepted scope (changed)');
-    await expect(rows.nth(1)).toHaveAttribute('data-resolution', 'accepted');
+    await expect(rows.nth(1)).toHaveAttribute('data-decision', 'accepted');
     await expect(accept).toHaveAttribute('aria-pressed', 'true');
     await rows.nth(3).getByRole('button', { name: 'Reject' }).click();
     await expect(output).toHaveText('Last decision: rejected gloves (moved)');
@@ -110,8 +110,8 @@ test.describe('Redline Compare lab', () => {
       'Revision 3',
       'Revision 4',
     ]);
-    await expect(rows.nth(1)).toHaveAttribute('data-resolution', 'accepted');
-    await expect(rows.nth(3)).toHaveAttribute('data-resolution', 'rejected');
+    await expect(rows.nth(1)).toHaveAttribute('data-decision', 'accepted');
+    await expect(rows.nth(3)).toHaveAttribute('data-decision', 'rejected');
   });
 
   test('UIC-REDLINE-COMPARE-1.2 compares a rewritten document without ids quickly', async ({
@@ -142,7 +142,7 @@ test.describe('Redline Compare lab', () => {
     await accept.click();
     await expect(demo.getByText('Decisions reported: 1')).toBeVisible();
     await demo.getByRole('button', { name: 'Edit the first paragraph' }).click();
-    await expect(demo.locator('[data-resolution]')).toHaveCount(0);
+    await expect(demo.locator('[data-decision]')).toHaveCount(0);
   });
 
   test('UIC-REDLINE-COMPARE-2.3 never nests one link in another', async ({ page, lab }) => {

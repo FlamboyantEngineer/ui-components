@@ -53,12 +53,14 @@ export function useCanvasPalette({
   gridSize: number;
   onNodeAdd: ((request: { type: string; x: number; y: number }) => void) | undefined;
 }): DiagramPalette {
-  const { viewport, size } = controller.view;
+  // The palette places a node where the view is when the reader adds it, so a pan, which changes the
+  // view, does not change the palette and render every palette item again.
+  const latestView = useLatest(controller.view);
   const { isEditing } = controller;
   return useMemo(() => {
     const isEnabled = isEditing && onNodeAdd !== undefined;
     const place = (at: DiagramPoint) => {
-      const point = toDiagramPoint(viewport, at);
+      const point = toDiagramPoint(latestView.current.viewport, at);
       return { x: snapToGrid(point.x, gridSize), y: snapToGrid(point.y, gridSize) };
     };
     const request = (type: string, { x, y }: DiagramPoint) => {
@@ -68,10 +70,12 @@ export function useCanvasPalette({
       isEnabled,
       place,
       request,
-      add: (type, at) =>
-        request(type, place(at ?? { x: (size?.width ?? 0) / 2, y: (size?.height ?? 0) / 2 })),
+      add: (type, at) => {
+        const { size } = latestView.current;
+        request(type, place(at ?? { x: (size?.width ?? 0) / 2, y: (size?.height ?? 0) / 2 }));
+      },
     };
-  }, [isEditing, onNodeAdd, viewport, size, gridSize]);
+  }, [isEditing, onNodeAdd, latestView, gridSize]);
 }
 
 /** The canvas's drop target for palette items: the props for its element and whether one is over it. */

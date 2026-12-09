@@ -1,6 +1,13 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createContext, type Dispatch, type SetStateAction, useContext, useState } from 'react';
+import {
+  createContext,
+  type Dispatch,
+  type SetStateAction,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -128,6 +135,24 @@ describe('Projection', () => {
     expect(screen.getByText('No tools')).toBeInTheDocument();
     rerender(<ToolsPage shown={false} />);
     expect(screen.getByText('No tools')).toBeInTheDocument();
+  });
+
+  it('UIC-PROJECTION-1.3 never mounts the fallback on a client render of a slot that has content', () => {
+    const onFallbackMount = vi.fn();
+    function Fallback() {
+      useEffect(onFallbackMount, []);
+      return <span>No tools</span>;
+    }
+    render(
+      <ProjectionProvider>
+        <ProjectionOutlet slot="tools" fallback={<Fallback />} />
+        <ProjectionContent slot="tools">
+          <span>Ruler</span>
+        </ProjectionContent>
+      </ProjectionProvider>,
+    );
+    expect(screen.getByText('Ruler')).toBeInTheDocument();
+    expect(onFallbackMount).not.toHaveBeenCalled();
   });
 
   it('UIC-PROJECTION-1.3 draws neither content nor fallback on the server, then hydrates without a flash', async () => {

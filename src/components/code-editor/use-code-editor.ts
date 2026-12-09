@@ -253,7 +253,7 @@ function useCurrentMatchInView(layers: CodeLayers, currentMatch: CodeRange | und
 export function useCodeEditor(options: CodeEditorOptions): CodeEditorModel {
   const { value, onChange, isLocked } = options;
   const layers = useLayers();
-  const applyEdit = useCodeEdits({ inputRef: layers.input, value, onChange });
+  const applyEdit = useCodeEdits({ inputRef: layers.input, value, onChange, isLocked });
   const snippet = useCodeSnippet(layers.input);
   const completion = useCodeCompletion({
     value,

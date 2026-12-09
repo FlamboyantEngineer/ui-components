@@ -20,18 +20,18 @@ import {
   useHover,
 } from '../../primitives/index.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import type { OverlayEdge } from '../../utils/overlay-edge.js';
 import { useElementSize } from '../../utils/use-element-size.js';
-import type { ToastSwipeDirection } from './use-toast-swipe.js';
 
 export interface ToastStackSettings {
   /** The direction a toast is swiped to dismiss it. Defaults to `end`, the reading direction's end. */
-  swipeDirection?: ToastSwipeDirection | undefined;
+  swipeDirection?: OverlayEdge | undefined;
   /** Pixels a swipe must travel to dismiss a toast. Defaults to 50. */
   swipeThreshold?: number | undefined;
 }
 
 interface ToastStackValue {
-  swipeDirection: ToastSwipeDirection;
+  swipeDirection: OverlayEdge;
   swipeThreshold: number;
   /** Measured toast heights by key. */
   heights: ReadonlyMap<string, number>;
@@ -46,7 +46,7 @@ interface ToastStackPosition {
   index: number;
   /** The summed height of the newer visible toasts, in pixels. */
   offset: number;
-  swipeDirection: ToastSwipeDirection;
+  swipeDirection: OverlayEdge;
   swipeThreshold: number;
 }
 

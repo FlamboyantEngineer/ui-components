@@ -6,29 +6,12 @@
 import { useState } from 'react';
 import { measuredProperty } from '../../core/hooks.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
+import type { OverlaySide } from '../../utils/overlay-position.js';
 import { capturePointer } from '../../utils/pointer-drag.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 
-/**
- * The direction a toast is swiped to dismiss it: `start` and `end` follow the reading direction,
- * the others are physical.
- */
-export type ToastSwipeDirection = 'up' | 'down' | 'left' | 'right' | 'start' | 'end';
-
-/** A swipe direction on the screen. */
-type ToastSwipeEdge = Exclude<ToastSwipeDirection, 'start' | 'end'>;
-
-/** The screen direction of `direction` in a reading direction. */
-export function resolveSwipeDirection(
-  direction: ToastSwipeDirection,
-  readingDirection: 'ltr' | 'rtl',
-): ToastSwipeEdge {
-  if (direction !== 'start' && direction !== 'end') return direction;
-  return (direction === 'end') === (readingDirection === 'ltr') ? 'right' : 'left';
-}
-
 interface ToastSwipeOptions {
-  direction: ToastSwipeEdge;
+  direction: OverlaySide;
   /** Pixels a release must pass to dismiss. */
   threshold: number;
   onDismiss: () => void;
@@ -38,15 +21,15 @@ interface ToastSwipeOptions {
 const swipeSlop = 8;
 
 /** The pointer's travel toward `direction`, in pixels; negative when it moves the other way. */
-function toTravel(direction: ToastSwipeEdge, deltaX: number, deltaY: number): number {
+function toTravel(direction: OverlaySide, deltaX: number, deltaY: number): number {
   if (direction === 'right') return deltaX;
   if (direction === 'left') return -deltaX;
-  return direction === 'down' ? deltaY : -deltaY;
+  return direction === 'bottom' ? deltaY : -deltaY;
 }
 
 /** The travel from the swipe's start toward `direction`, in the toast's own layout pixels. */
 function readTravel(
-  direction: ToastSwipeEdge,
+  direction: OverlaySide,
   event: { clientX: number; clientY: number },
   start: { x: number; y: number; scale: ElementScale },
 ): number {
@@ -130,7 +113,7 @@ export function useToastSwipe({ direction, threshold, onDismiss }: ToastSwipeOpt
   });
 
   const isHorizontal = direction === 'left' || direction === 'right';
-  const signed = direction === 'left' || direction === 'up' ? -travel : travel;
+  const signed = direction === 'left' || direction === 'top' ? -travel : travel;
   const style =
     travel === 0 ? {} : measuredProperty(isHorizontal ? 'toast-swipe-x' : 'toast-swipe-y', signed);
   return { swipeProps, isSwiping, style };

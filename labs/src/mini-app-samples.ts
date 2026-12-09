@@ -119,6 +119,14 @@ export const chartSource: MiniAppSource = {
     draw();`,
 };
 
+/** A tally with one button, for the list that moves its mini-app. */
+export const tallySource: MiniAppSource = {
+  html: '<main aria-labelledby="title"><h1 id="title">Tally</h1><button type="button" id="add">Add one</button> <output id="count">0</output></main>',
+  css: baseCss,
+  script:
+    "let count = 0; document.getElementById('add').addEventListener('click', () => { count += 1; document.getElementById('count').textContent = String(count); });",
+};
+
 /** The outcomes the state matrix shows, each a small source. */
 export const outcomeSources = {
   ready: {

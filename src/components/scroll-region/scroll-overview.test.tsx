@@ -62,6 +62,37 @@ describe('ScrollOverview', () => {
     expectHooksMatchSpec(container, 'SCROLL-REGION');
   });
 
+  it('UIC-SCROLL-REGION-5.1 paints once a scroll container that mounts later appears', () => {
+    const layers = [
+      { name: 'markers', markers: [{ top: 500, height: 10, color: 'red', priority: 0 }] },
+    ];
+    function Late({ isShown }: { isShown: boolean }) {
+      const scrollRef = useRef<HTMLDivElement>(null);
+      return (
+        <>
+          <ScrollOverview scrollRef={scrollRef} overviewLayers={layers} />
+          {isShown ? (
+            <div
+              ref={(element) => {
+                scrollRef.current = element;
+                if (!element) return;
+                Object.defineProperty(element, 'clientHeight', { value: 100, configurable: true });
+                Object.defineProperty(element, 'scrollHeight', { value: 1000, configurable: true });
+              }}
+            />
+          ) : null}
+        </>
+      );
+    }
+    const { container, rerender } = render(<Late isShown={false} />);
+    expect(strip(container)).toHaveAttribute('data-empty', 'true');
+    rerender(<Late isShown />);
+    expect(strip(container).style.getPropertyValue('--ui-scroll-overview-image')).toContain(
+      'red 50% 52%',
+    );
+    expect(strip(container).style.height).toBe('100px');
+  });
+
   it('UIC-SCROLL-REGION-5.1 publishes data-empty with nothing to paint', () => {
     const { container } = render(<Scroller markers={[]} />);
     expect(strip(container)).toHaveAttribute('data-empty', 'true');

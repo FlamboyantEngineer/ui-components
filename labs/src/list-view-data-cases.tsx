@@ -197,6 +197,30 @@ function NewTabRow() {
   );
 }
 
+const shelves = Array.from({ length: 6 }, (_, shelf) => ({
+  id: `shelf-${shelf + 1}`,
+  title: `Shelf ${shelf + 1}`,
+  items: Array.from({ length: 40 }, (_, slot) => ({
+    id: `shelf-${shelf + 1}-${slot + 1}`,
+    name: `Box ${shelf + 1}.${slot + 1}`,
+  })),
+}));
+
+/** Six sections of 40 rows: counting the sections' rows lets the list virtualize by itself. */
+function CountedSections() {
+  return (
+    <div data-lab-demo="counted-sections" style={{ width: 300, height: 320 }}>
+      <ListView aria-label="Shelves" items={shelves} getSectionItems={(shelf) => shelf.items}>
+        {(shelf) => (
+          <ListViewSection id={shelf.id} title={shelf.title} items={shelf.items}>
+            {(box) => <ListViewItem title={box.name} />}
+          </ListViewSection>
+        )}
+      </ListView>
+    </div>
+  );
+}
+
 export function ListViewDataCases() {
   return (
     <div data-lab-family="list-view-data-cases">
@@ -211,6 +235,12 @@ export function ListViewDataCases() {
         description="The sections and rows never change, but each row reads Show seasons from the page: dependencies on the list and on each section redraws their cached rows when it changes."
       >
         <SeasonalSections />
+      </LabSection>
+      <LabSection
+        title="Counting section rows"
+        description="Six shelves of 40 boxes. getSectionItems tells the list each section's rows, so it counts 240 and draws only the rows near the view."
+      >
+        <CountedSections />
       </LabSection>
       <LabSection
         title="Initial and required selection"

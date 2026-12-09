@@ -43,4 +43,35 @@ describe('Table crossing the automatic virtualization threshold (UIC-TABLE-7.3)'
     );
     expect(scrollArea(container).scrollTop).toBe(80);
   });
+
+  it('UIC-TABLE-7.3 leaves focus where the reader put it when they left the table before rows arrive', async () => {
+    stubElementSize(600, 400);
+    const user = userEvent.setup();
+    const { container, rerender } = render(
+      <div>
+        <Table aria-label="Items" rows={items(100)} columns={columns} rowHeight={40} />
+        <p>Notes</p>
+      </div>,
+    );
+    await user.click(screen.getByRole('rowheader', { name: 'Item 2' }));
+    await user.click(screen.getByText('Notes'));
+    rerender(
+      <div>
+        <Table aria-label="Items" rows={items(101)} columns={columns} rowHeight={40} />
+        <p>Notes</p>
+      </div>,
+    );
+    expect(htmlElement(container.querySelector('.ui-table'))).toHaveAttribute(
+      'data-virtualized',
+      'true',
+    );
+    // Give a refocus the frames it would take to draw the row.
+    await new Promise((done) => {
+      setTimeout(done, 100);
+    });
+    expect(document.body).toHaveFocus();
+    expect(
+      screen.getByRole('rowheader', { name: 'Item 2' }).closest('[role="row"]'),
+    ).not.toHaveFocus();
+  });
 });

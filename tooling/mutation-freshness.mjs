@@ -17,6 +17,7 @@ import { loadConfig } from './config.mjs';
 import {
   classify,
   decide,
+  fetchGitHub,
   MAX_AGE_HOURS,
   parseRecord,
   policyId,
@@ -76,18 +77,9 @@ function candidate() {
   return { tree, sha, event, base, headSha, pr };
 }
 
-/** A GitHub REST call with the job's token. */
-async function api(path) {
-  const response = await fetch(`${process.env.GITHUB_API_URL ?? 'https://api.github.com'}${path}`, {
-    headers: {
-      accept: 'application/vnd.github+json',
-      authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-      'x-github-api-version': '2022-11-28',
-    },
-  });
-  if (!response.ok) throw new Error(`GitHub ${path}: ${response.status} ${await response.text()}`);
-  return response.json();
-}
+/** A GitHub REST call with the job's token, retried on server errors. */
+const api = (path) =>
+  fetchGitHub(path, { token: process.env.GITHUB_TOKEN, apiUrl: process.env.GITHUB_API_URL });
 
 /** Every completed mutation job of the last window, newest first, with its record and scope. */
 async function collectEvidence(current) {

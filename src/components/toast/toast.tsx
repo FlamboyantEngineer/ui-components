@@ -21,6 +21,7 @@ import {
 } from '../../primitives/index.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import { mergeProps } from '../../utils/merge-props.js';
+import { resolveOverlayEdge } from '../../utils/overlay-edge.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { Button } from '../button/button.js';
 import { Icon, toIconProps } from '../icon/icon.js';
@@ -42,7 +43,7 @@ import {
   useToastStackPosition,
 } from './toast-stack.js';
 import { useToastPresence, useToastSnapshot, useToastTimer } from './use-toast-lifecycle.js';
-import { resolveSwipeDirection, useToastSwipe } from './use-toast-swipe.js';
+import { useToastSwipe } from './use-toast-swipe.js';
 
 export type {
   ToastAction,
@@ -56,7 +57,6 @@ export type {
 } from './toast-queue.js';
 import { Spinner } from '../progress-bar/progress-bar.js';
 export type { ToastStackSettings } from './toast-stack.js';
-export type { ToastSwipeDirection } from './use-toast-swipe.js';
 
 export interface ToastRegionProps
   extends RefProps<HTMLDivElement>, ToastStackSettings, AriaLabellingProps, BaseProps {
@@ -168,7 +168,7 @@ function Toast({ toast }: { toast: QueuedToast<ToastContent> }) {
   useToastPresence(lifecycle, isMounted);
   const { index, offset, swipeThreshold, ...stack } = useToastStackPosition(toast.key, ref);
   const { direction } = useLocale();
-  const swipeDirection = resolveSwipeDirection(stack.swipeDirection, direction);
+  const swipeDirection = resolveOverlayEdge(stack.swipeDirection, direction);
   const swipe = useToastSwipe({
     direction: swipeDirection,
     threshold: swipeThreshold,

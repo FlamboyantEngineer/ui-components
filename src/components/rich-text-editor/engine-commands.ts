@@ -7,16 +7,12 @@ import { liftListItem, wrapInList } from 'prosemirror-schema-list';
 import type { Command, EditorState } from 'prosemirror-state';
 import { deleteBlock, duplicateBlock, moveBlock } from './block-commands.js';
 import { insertNode, setLink } from './insert-commands.js';
+import { convertList, itemTypeOf } from './list-conversion.js';
 import type { RichTextCommand } from './rich-text-command.js';
 import type { RichTextAttributes } from './rich-text-document.js';
 
 function isListType(type: NodeType): boolean {
   return type.isInGroup('list');
-}
-
-/** The list item type a list holds. */
-function itemTypeOf(list: NodeType): NodeType | null {
-  return list.contentMatch.defaultType ?? null;
 }
 
 /** The nearest list or quote of this type around the selection's start, with its depth. */
@@ -30,7 +26,10 @@ function findWrapper(state: EditorState, type: NodeType): number | null {
   return null;
 }
 
-/** Wraps in a list, turns the list around the selection into this type, or lifts out of it. */
+/**
+ * Wraps in a list, turns the list around the selection into this type (task lists and other lists
+ * converting their items), or lifts out of it.
+ */
 function toggleList(type: NodeType, attrs: RichTextAttributes | undefined): Command {
   return (state, dispatch) => {
     const item = itemTypeOf(type);
@@ -40,8 +39,14 @@ function toggleList(type: NodeType, attrs: RichTextAttributes | undefined): Comm
     for (let depth = $from.depth; depth > 0; depth -= 1) {
       const node = $from.node(depth);
       if (!isListType(node.type)) continue;
-      if (itemTypeOf(node.type) !== item) return false;
-      dispatch?.(state.tr.setNodeMarkup($from.before(depth), type, attrs));
+      const pos = $from.before(depth);
+      // A list of another item kind (bullets and tasks) turns each item into this list's kind.
+      const tr =
+        itemTypeOf(node.type) === item
+          ? state.tr.setNodeMarkup(pos, type, attrs)
+          : convertList(state.tr, pos, { type, attrs });
+      if (!tr) return false;
+      dispatch?.(tr);
       return true;
     }
     return wrapInList(type, attrs)(state, dispatch);

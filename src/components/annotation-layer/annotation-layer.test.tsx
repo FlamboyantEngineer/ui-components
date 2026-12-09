@@ -98,10 +98,10 @@ function Notes(props: Partial<AnnotationLayerProps> & { withMargin?: boolean }) 
       {withMargin ? (
         <AnnotationMargin
           data-box="margin"
-          renderCard={(annotation, { isActive, isOrphaned }) => (
+          renderCard={(annotation, { isCurrent, isOrphaned }) => (
             <button type="button">
               Note {annotation.id}
-              {isActive ? ' (active)' : ''}
+              {isCurrent ? ' (current)' : ''}
               {isOrphaned ? ' (orphaned)' : ''}
             </button>
           )}
@@ -144,11 +144,11 @@ function Article() {
 }
 
 function Controlled() {
-  const [active, setActive] = useState<Key | null>('figure');
+  const [current, setCurrent] = useState<Key | null>('figure');
   return (
     <>
-      <Notes currentKey={active} onCurrentKeyChange={setActive} />
-      <button type="button" onClick={() => setActive(null)}>
+      <Notes currentKey={current} onCurrentKeyChange={setCurrent} />
+      <button type="button" onClick={() => setCurrent(null)}>
         Clear
       </button>
     </>
@@ -172,7 +172,7 @@ describe('AnnotationLayer', () => {
       width: '100px',
       height: '60px',
     });
-    expect(marks(container).map((mark) => mark.hasAttribute('data-active'))).toEqual([
+    expect(marks(container).map((mark) => mark.hasAttribute('data-current'))).toEqual([
       false,
       true,
       true,
@@ -321,12 +321,12 @@ describe('AnnotationLayer', () => {
     expect(onCurrentKeyChange).not.toHaveBeenCalledWith('figure');
   });
 
-  it('UIC-ANNOTATION-LAYER-1.3 follows a controlled active annotation', async () => {
+  it('UIC-ANNOTATION-LAYER-1.3 follows a controlled current annotation', async () => {
     const user = userEvent.setup();
     const { container } = render(<Controlled />);
-    expect(marks(container)[0]).toHaveAttribute('data-active', 'true');
+    expect(marks(container)[0]).toHaveAttribute('data-current', 'true');
     await user.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(container.querySelector('[data-active]')).toBeNull();
+    expect(container.querySelector('[data-current]')).toBeNull();
   });
 });
 
@@ -409,10 +409,10 @@ describe('AnnotationMargin', () => {
     expect(screen.getAllByRole('listitem').map((card) => card.textContent)).toEqual([
       'Note figure',
       'Note phrase',
-      'Note missing (active) (orphaned)',
+      'Note missing (current) (orphaned)',
     ]);
     expect(cards(container)[2]).toHaveAttribute('data-orphaned', 'true');
-    expect(cards(container)[2]).toHaveAttribute('data-active', 'true');
+    expect(cards(container)[2]).toHaveAttribute('data-current', 'true');
     expectHooksMatchSpec(container, 'ANNOTATION-LAYER', {
       slots: ['margin', 'card'],
       callerAttributes: ['data-box'],
@@ -440,7 +440,7 @@ describe('AnnotationMargin', () => {
     expect(margin).toHaveStyle({ position: 'relative', minHeight: '146px' });
   });
 
-  it('UIC-ANNOTATION-LAYER-2.2 keeps the active card level with its anchor, with a gap', () => {
+  it('UIC-ANNOTATION-LAYER-2.2 keeps the current card level with its anchor, with a gap', () => {
     cardHeight = 30;
     const { container } = render(
       <AnnotationLayer annotations={annotations} data-box="layer" defaultCurrentKey="phrase">
@@ -480,9 +480,9 @@ describe('AnnotationMargin', () => {
     await user.keyboard('{ArrowUp}');
     expect(cards(container)[0]).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Note figure (active)' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Note figure (current)' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: 'Note figure (active)' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Note figure (current)' })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Note missing (orphaned)' }));
     expect(onCurrentKeyChange).toHaveBeenLastCalledWith('missing');
   });

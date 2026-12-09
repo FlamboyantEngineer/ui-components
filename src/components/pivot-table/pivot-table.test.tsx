@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import type { PivotLayout } from '../../utils/pivot.js';
 import { requireDefined } from '../../utils/require-defined.js';
-import { PivotTable, type PivotTableField } from './pivot-table.js';
+import { type PivotSort, PivotTable, type PivotTableField } from './pivot-table.js';
 
 const sales = [
   { region: 'North', fruit: 'Apple', year: 2025, boxes: 10, price: 2 },
@@ -420,5 +420,57 @@ describe('PivotTable', { timeout: 20_000 }, () => {
     );
     expect(table()).toHaveAttribute('data-virtualized', 'true');
     expect(screen.getByRole('grid', { name: 'Sales' })).toBeInTheDocument();
+  });
+
+  it('UIC-PIVOT-TABLE-2.6 takes and reports the sort in pivot terms', async () => {
+    const user = userEvent.setup();
+    const onSortChange = vi.fn();
+    const sorted = (sort: PivotSort | null, layout = byRegionAndYear) => (
+      <PivotTable
+        aria-label="Sales"
+        records={sales}
+        fields={fields}
+        layout={layout}
+        sort={sort}
+        onSortChange={onSortChange}
+      />
+    );
+    const firstColumn = () => rowTexts(view.container).map((row) => row[0]);
+    const view = render(sorted({ by: 'value', value: 'boxes', direction: 'descending' }));
+    expect(firstColumn()).toEqual(['South', 'North', '(empty)']);
+    expect(screen.getByRole('columnheader', { name: /Total/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    view.rerender(sorted({ by: 'value', value: 'boxes', column: [2024], direction: 'descending' }));
+    expect(firstColumn()[0]).toBe('North');
+    await user.click(screen.getByRole('columnheader', { name: 'Region' }));
+    expect(onSortChange).toHaveBeenLastCalledWith({ by: 'rows', direction: 'ascending' });
+    // The 2024 column leaves with the year field, and its sort with it.
+    view.rerender(
+      sorted(
+        { by: 'value', value: 'boxes', column: [2024], direction: 'descending' },
+        { rows: ['region'], columns: [], values: [{ field: 'boxes' }] },
+      ),
+    );
+    expect(onSortChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('UIC-PIVOT-TABLE-2.1 passes the status, size and header props to its table', () => {
+    const { container } = render(
+      <PivotTable
+        aria-label="Sales"
+        records={[]}
+        fields={fields}
+        layout={byRegionAndYear}
+        emptyState="No sales yet"
+        size="sm"
+        stickyHeader
+      />,
+    );
+    expect(screen.getByText('No sales yet')).toBeInTheDocument();
+    const table = container.querySelector('.ui-pivot-table__table');
+    expect(table).toHaveAttribute('data-size', 'sm');
+    expect(table).toHaveAttribute('data-sticky-header', 'true');
   });
 });

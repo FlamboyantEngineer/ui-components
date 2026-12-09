@@ -92,6 +92,20 @@ describe('useChatController runs', () => {
     expect(result.current.messages[1]?.status).toBe('complete');
   });
 
+  it('UIC-CHAT-12.1 sends a blank message the composer lets through, and one sent with allowsEmpty', async () => {
+    const { result, at, send } = renderController();
+    // The chat's composer sends a blank message only with allowsEmptySubmit: the controller takes it.
+    act(() => result.current.props.onSend({ text: '' }));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result.current.messages[0]).toMatchObject({ authorId: 'ana', parts: [] });
+    at().end();
+    await settle();
+    act(() => result.current.send({ text: '' }, { allowsEmpty: true }));
+    expect(send).toHaveBeenCalledTimes(2);
+    at().end();
+    await settle();
+  });
+
   it.each(['resolves', 'throws'])(
     'UIC-CHAT-12.1 completes the reply at finish while the stream cleanup %s later',
     async (cleanupOutcome) => {
@@ -376,10 +390,15 @@ describe('useChatController runs', () => {
         { ...textMessage('m3', 'ana', 'Gone'), isDeleted: true },
       ],
     });
-    expect(result.current.props.history).toEqual(['Hello']);
-    act(() => result.current.send({ text: 'Plan dinner' }));
+    expect(result.current.props.history).toEqual([{ text: 'Hello', tokens: [] }]);
+    const command = { start: 0, end: 4, kind: 'command', id: 'plan', label: '/plan' } as const;
+    act(() => result.current.send({ text: '/plan dinner', tokens: [command] }));
     await push(at(), { type: 'finish' });
-    expect(result.current.props.history).toEqual(['Hello', 'Plan dinner']);
+    // A sent command comes back as the composer's pill, by its bare label.
+    expect(result.current.props.history).toEqual([
+      { text: 'Hello', tokens: [] },
+      { text: '/plan dinner', tokens: [{ ...command, label: 'plan' }] },
+    ]);
   });
 
   it('UIC-CHAT-12.7 times reasoning and tool calls the stream leaves untimed, by the provider clock', async () => {
@@ -479,10 +498,14 @@ describe('useChatController props', () => {
     );
     rerender({ upload: vi.fn() });
     expect(result.current.props).toBe(first);
-    expect(result.current.props.onSend).toBe(result.current.send);
-    expect(result.current.props.onSendNow).toBe(result.current.sendNow);
     expect(result.current.props.onSteer).toBe(result.current.steer);
     expect(result.current.props.onStop).toBe(result.current.stop);
+    // The composer's send callbacks keep their identity as the conversation changes.
+    const { onSend, onSendNow } = first;
+    act(() => result.current.updateMessages(() => [textMessage('m1', 'ana', 'Hello')]));
+    expect(result.current.props).not.toBe(first);
+    expect(result.current.props.onSend).toBe(onSend);
+    expect(result.current.props.onSendNow).toBe(onSendNow);
   });
 
   it('UIC-CHAT-15.3 edits the conversation while the reply and queue carry on', async () => {

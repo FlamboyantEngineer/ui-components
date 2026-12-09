@@ -66,7 +66,7 @@ Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-tabl
 
 ### UIC-PIVOT-TABLE-2.6 - Sorting
 
-Every column shall sort on a header press (the table's own sort, ascending, descending, then unsorted), at every level of the row groups: the row header column in the order of the keys (UIC-PIVOT-TABLE-1.1), a value column by its aggregates. Unsorted, groups keep the order of their keys. A value column is the same column, keeping its sort, focus and width, for as long as its column key and its value exist, wherever records, the locale or the layout move them: a value is known by its `id`, else by its field, aggregation and label with its place among the values that share those. A sorted column whose key or value leaves takes its sort with it; no other column inherits it.
+Every column shall sort on a header press (the table's own sort, ascending, descending, then unsorted), at every level of the row groups: the row header column in the order of the keys (UIC-PIVOT-TABLE-1.1), a value column by its aggregates. Unsorted, groups keep the order of their keys. A value column is the same column, keeping its sort, focus and width, for as long as its column key and its value exist, wherever records, the locale or the layout move them: a value is known by its `id`, else by its field, aggregation and label with its place among the values that share those. A sorted column whose key or value leaves takes its sort with it; no other column inherits it. The sort can be set and read in pivot terms: `sort` (controlled), `defaultSort` and `onSortChange` take `{ by: 'rows', direction }` for the row groups in key order, or `{ by: 'value', value, column, direction }` for a value's aggregates, the value named by its `id`, else its field, under the column key path `column` (outermost field first); leaving `column` out sorts the one value column without column fields, and the value's row total with them. A header press reports the next sort, and a sort whose column leaves is reported as `null`.
 
 Implementation: `src/components/pivot-table/pivot-columns.tsx`, `src/components/table/use-table-sort.ts`
 Verification: `src/components/pivot-table/pivot-table.test.tsx`, `src/components/pivot-table/pivot-table-columns.test.tsx`, `e2e/pivot-table.spec.ts`
@@ -80,7 +80,7 @@ Verification: `src/components/pivot-table/pivot-table-identity.test.tsx`
 
 ### UIC-PIVOT-TABLE-2.8 - Virtualized rows
 
-`virtualized` and `rowHeight` shall pass to the `Table`, which then renders only the row groups in view ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)) and publishes `data-virtualized` on the `ui-pivot-table__table`; expanding, sorting, totals and the column group row work as before. Without `virtualized`, the table virtualizes by itself above 100 row groups by the table's rule.
+The table's status, size and presentation props, `isLoading`, `loadingMessage`, `errorMessage`, `onRetry`, `emptyState`, `size`, `stickyHeader`, `cellWrap`, `virtualized`, `rowHeight` (pixels or `'auto'`), `estimatedRowHeight` and `handleRef`, shall pass to the `Table` unchanged. `virtualized` and `rowHeight` shall pass to the `Table`, which then renders only the row groups in view ([UIC-TABLE-7.3](TABLE.md#uic-table-73---virtualization)) and publishes `data-virtualized` on the `ui-pivot-table__table`; expanding, sorting, totals and the column group row work as before. Without `virtualized`, the table virtualizes by itself above 100 row groups by the table's rule.
 
 Implementation: `src/components/pivot-table/pivot-table.tsx`, `labs/reference/pivot-table.css`
 Verification: `src/components/pivot-table/pivot-table.test.tsx`, `e2e/pivot-table.spec.ts`
@@ -96,7 +96,7 @@ Verification: `src/components/pivot-table/pivot-fields.test.ts`, `src/components
 
 ### UIC-PIVOT-TABLE-3.2 - Zones and cards
 
-The field chooser shall be a `Board` (`ui-pivot-table__chooser`) named by the provider's `pivotFieldChooser` string, with four columns titled by the `pivotFields`, `pivotRows`, `pivotColumns` and `pivotValues` strings: the offered fields the layout does not use, the row fields and the column fields in layout order, and one card per value in order. A card holds a `ui-pivot-table__field` publishing its zone as `data-zone`, with a `ui-pivot-table__field-label` reading the field's label; a zone without cards reads the `pivotNoFields` string.
+The field chooser shall be a `Board` (`ui-pivot-table__chooser`) named by the provider's `pivotFieldChooser` string, with four columns titled by the `pivotFields`, `pivotRows`, `pivotColumns` and `pivotValues` strings: the offered fields the layout does not use, the row fields and the column fields in layout order, and one card per value in order. A card holds a `ui-pivot-table__field` publishing its zone as `data-zone`, with a `ui-pivot-table__field-label` reading the field's label; a zone without cards reads the `pivotNoFields` string, given as the board's `emptyState`.
 
 Each card shall have a unique internal key, including repeated fields and field ids that resemble generated keys, so moving a repeated field never moves a different card.
 

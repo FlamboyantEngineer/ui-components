@@ -158,6 +158,36 @@ describe('ExpressionField', () => {
     expect(onCommit).toHaveBeenLastCalledWith('0.10');
   });
 
+  it('UIC-EXPRESSION-FIELD-1.3 submits its form on Enter, as a one-line input does', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn<(source: FormDataEntryValue | null) => void>();
+    const onCommit = vi.fn();
+    render(
+      <>
+        <form
+          aria-label="Rates"
+          id="rates"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit(new FormData(event.currentTarget).get('rate'));
+          }}
+        >
+          <ExpressionField label="Rate" name="rate" defaultValue="1" onCommit={onCommit} />
+          <button type="submit">Save</button>
+        </form>
+        <ExpressionField label="Outside" name="outside" form="rates" defaultValue="2" />
+      </>,
+    );
+    await user.click(screen.getByRole('textbox', { name: 'Rate' }));
+    await user.keyboard('{End}.5{Enter}');
+    expect(onCommit).toHaveBeenLastCalledWith('1.5');
+    expect(onSubmit).toHaveBeenLastCalledWith('1.5');
+    expect(screen.getByRole('textbox', { name: 'Rate' })).toHaveValue('1.5');
+    await user.click(screen.getByRole('textbox', { name: 'Outside' }));
+    await user.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
   it('UIC-EXPRESSION-FIELD-1.3 leaves composing keys to the input method', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();

@@ -4,13 +4,17 @@
 // (specs/STATE-MACHINE-VIEW.md, UIC-STATE-MACHINE-VIEW-5).
 
 import { useEffect, useRef } from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import type { PointerType } from '../../core/events.js';
 import type { Key } from '../../core/props.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isHTMLElement } from '../../utils/is-element.js';
 import { useLatest } from '../../utils/use-latest.js';
 import type { MenuAnchor } from '../context-menu/context-menu.js';
-import type { StateMachineContextMenuEvent } from './state-machine-model.js';
+import type {
+  StateMachineContextMenuEvent,
+  StateMachineSequenceOptions,
+} from './state-machine-model.js';
 
 /** The parts of a keyboard event a request reads, from React or from React Aria. */
 interface MenuKeyEvent {
@@ -128,4 +132,38 @@ export function useReleaseMissingSelection(
     if (key === null || key === undefined || isAvailable) return;
     if (previous.key === key && previous.isAvailable) latest.current?.(null);
   }, [key, isAvailable, latest]);
+}
+
+type SequenceSelectionProps = Pick<
+  StateMachineSequenceOptions,
+  | 'selectedKey'
+  | 'defaultSelectedKey'
+  | 'onSelectionChange'
+  | 'selectedTransitionKey'
+  | 'defaultSelectedTransitionKey'
+  | 'onTransitionSelectionChange'
+>;
+
+/**
+ * The props with the state and transition selections resolved: the host's when it passes them,
+ * otherwise held by the sequence from their defaults. Every change is still reported.
+ */
+export function useSequenceSelection<P extends SequenceSelectionProps>(props: P): P {
+  const [selectedKey, onSelectionChange] = useControllableState<Key | null>(
+    props.selectedKey,
+    props.defaultSelectedKey ?? null,
+    props.onSelectionChange,
+  );
+  const [selectedTransitionKey, onTransitionSelectionChange] = useControllableState<Key | null>(
+    props.selectedTransitionKey,
+    props.defaultSelectedTransitionKey ?? null,
+    props.onTransitionSelectionChange,
+  );
+  return {
+    ...props,
+    selectedKey,
+    onSelectionChange,
+    selectedTransitionKey,
+    onTransitionSelectionChange,
+  };
 }
