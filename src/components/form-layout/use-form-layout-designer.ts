@@ -18,13 +18,14 @@ import {
   nextFormLayoutPlace,
   removeFormLayoutNode,
   updateFormLayoutNode,
+  validateFormLayout,
 } from './form-layout-tree.js';
 import { formLayoutNodeLabel, type FormLayoutTypes } from './form-layout-types.js';
 import { useFormLayoutDrag } from './use-form-layout-drag.js';
 
 /** A palette entry: a kind of node the reader can add, made fresh by the host on each add. */
 export interface FormLayoutPaletteEntry<D = unknown> {
-  key: string;
+  id: string;
   label: string;
   /** The type of the nodes it adds, which decides where they may go. */
   type: string;
@@ -41,9 +42,11 @@ export interface FormLayoutDesignerState<D> {
   value?: FormLayoutValue<D> | undefined;
   defaultValue?: FormLayoutValue<D> | undefined;
   onChange?: ((layout: FormLayoutValue<D>, change: FormLayoutChange) => void) | undefined;
-  selectedId?: string | null | undefined;
-  defaultSelectedId?: string | null | undefined;
-  onSelectionChange?: ((id: string | null) => void) | undefined;
+  /** The id of the selected node, or null for none (controlled). */
+  selectedKey?: string | null | undefined;
+  /** The node selected at first while `selectedKey` is not given. */
+  defaultSelectedKey?: string | null | undefined;
+  onSelectionChange?: ((key: string | null) => void) | undefined;
   types: FormLayoutTypes<D>;
   rootAccepts?: ((type: string) => boolean) | undefined;
   palette?: readonly FormLayoutPaletteEntry<D>[] | undefined;
@@ -51,7 +54,22 @@ export interface FormLayoutDesignerState<D> {
   isDisabled?: boolean | undefined;
 }
 
+/** What an inspector may change on a node: anything but its id, which the layout keeps. */
+export type FormLayoutNodePatch<D = unknown> = Partial<Omit<FormLayoutNode<D>, 'id'>>;
+
 const noNodes: FormLayoutValue<never> = [];
+
+/** The issues of `next` that `layout` did not have, as `id` and reason. */
+function addsIssues<D>(
+  layout: FormLayoutValue<D>,
+  next: FormLayoutValue<D>,
+  rules: FormLayoutRules,
+): boolean {
+  const known = new Set(
+    validateFormLayout(layout, rules).map(({ id, reason }) => `${reason}:${id}`),
+  );
+  return validateFormLayout(next, rules).some(({ id, reason }) => !known.has(`${reason}:${id}`));
+}
 const nodeSelector = '.ui-form-layout-designer__node';
 
 /** Where a removed node's focus goes: its next sibling, else the one before, else its container. */
@@ -142,8 +160,8 @@ function useFormLayoutEdits<D>({
     if (!canPlaceFormLayoutNode(layout, rules, { type: found.node.type, id, place: to })) return;
     place(found.node, moveFormLayoutNode(layout, id, to), { to, kind: 'move' });
   };
-  const insert = (key: string, to: FormLayoutPlace) => {
-    const entry = palette.find((candidate) => candidate.key === key);
+  const insert = (entryId: string, to: FormLayoutPlace) => {
+    const entry = palette.find((candidate) => candidate.id === entryId);
     if (
       !isEditable ||
       !entry ||
@@ -163,12 +181,12 @@ function useFormLayoutEdits<D>({
     select(neighbour);
     focusNode(neighbour);
   };
-  const update = (id: string, node: FormLayoutNode<D>) => {
+  /** Changes a node's properties, never its id; a type or children its place refuses change nothing. */
+  const update = (id: string, patch: FormLayoutNodePatch<D>) => {
     if (!isEditable || !findFormLayoutNode(layout, id)) return;
-    commit(
-      updateFormLayoutNode(layout, id, () => node),
-      { kind: 'update', id },
-    );
+    const next = updateFormLayoutNode(layout, id, (node) => ({ ...node, ...patch, id }));
+    if (addsIssues(layout, next, rules)) return;
+    commit(next, { kind: 'update', id });
   };
   return { announcement, isEditable, move, insert, remove, update };
 }
@@ -177,9 +195,9 @@ function useFormLayoutEdits<D>({
 function addPlaces<D>(
   layout: FormLayoutValue<D>,
   types: FormLayoutTypes<D>,
-  selectedId: string | null,
+  selectedKey: string | null,
 ) {
-  const found = selectedId === null ? null : findFormLayoutNode(layout, selectedId);
+  const found = selectedKey === null ? null : findFormLayoutNode(layout, selectedKey);
   const places: FormLayoutPlace[] = [];
   if (found && types[found.node.type]?.arrangement) {
     places.push({ parentId: found.node.id, index: found.node.children?.length ?? 0 });
@@ -194,25 +212,25 @@ export function useFormLayoutDesigner<D>(props: FormLayoutDesignerState<D>) {
   const { types, palette = [] } = props;
   const rules: FormLayoutRules = { types, rootAccepts: props.rootAccepts };
   const [layout, setLayout] = useControllableState(props.value, props.defaultValue ?? noNodes);
-  const [selectedId, select] = useControllableState(
-    props.selectedId,
-    props.defaultSelectedId ?? null,
+  const [selectedKey, select] = useControllableState(
+    props.selectedKey,
+    props.defaultSelectedKey ?? null,
     props.onSelectionChange,
   );
   const canvasRef = useRef<HTMLDivElement>(null);
   const focusNode = useNodeFocus(canvasRef);
   const edits = useFormLayoutEdits({ props, layout, setLayout, rules, select, focusNode });
-  const entryOf = (key: string) => palette.find((entry) => entry.key === key);
+  const entryOf = (entryId: string) => palette.find((entry) => entry.id === entryId);
   const drag = useFormLayoutDrag({
     layout,
     rules,
-    entryType: (key) => entryOf(key)?.type,
+    entryType: (entryId) => entryOf(entryId)?.type,
     onMove: edits.move,
     onInsert: edits.insert,
   });
   const model = {
     layout,
-    selectedId,
+    selectedKey,
     select,
     announcement: edits.announcement,
     isEditable: edits.isEditable,
@@ -225,13 +243,13 @@ export function useFormLayoutDesigner<D>(props: FormLayoutDesignerState<D>) {
       if (to) edits.move(id, to);
     },
     /** Adds an entry's node into the selected container, after the selected node, or at the end. */
-    add: (key: string) => {
-      const entry = entryOf(key);
-      const to = addPlaces(layout, types, selectedId).find(
+    add: (entryId: string) => {
+      const entry = entryOf(entryId);
+      const to = addPlaces(layout, types, selectedKey).find(
         (candidate) =>
           entry && canPlaceFormLayoutNode(layout, rules, { type: entry.type, place: candidate }),
       );
-      if (to) edits.insert(key, to);
+      if (to) edits.insert(entryId, to);
     },
     /** Focuses and selects the node before or after `id` in document order, or the first or last. */
     focusAlong: (id: string, to: 'previous' | 'next' | 'first' | 'last') => {

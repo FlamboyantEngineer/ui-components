@@ -12,6 +12,7 @@ import { findFormLayoutNode, type FormLayoutNode } from './form-layout-tree.js';
 import {
   type FormLayoutDesignerModel,
   type FormLayoutDesignerState,
+  type FormLayoutNodePatch,
   type FormLayoutPaletteEntry,
   useFormLayoutDesigner,
 } from './use-form-layout-designer.js';
@@ -21,10 +22,12 @@ export interface FormLayoutDesignerProps<D = unknown>
   extends FormLayoutDesignerState<D>, RefProps<HTMLDivElement>, BaseProps {
   /**
    * Draws the selected node's properties beside the canvas, such as a `PropertyPanel`; `update`
-   * replaces the node, which keeps its id.
+   * changes the properties a patch names and keeps the node's id. A patch whose type or children
+   * the node's place refuses changes nothing.
    */
   renderInspector?:
-    ((node: FormLayoutNode<D>, update: (node: FormLayoutNode<D>) => void) => ReactNode) | undefined;
+    | ((node: FormLayoutNode<D>, update: (patch: FormLayoutNodePatch<D>) => void) => ReactNode)
+    | undefined;
   /** Names the canvas. Defaults to the provider string `formLayoutCanvas`. */
   'aria-label'?: string | undefined;
 }
@@ -41,17 +44,17 @@ function PaletteEntry({
   model: FormLayoutDesignerModel<unknown>;
 }) {
   const { dragProps, isDragging } = useFormLayoutEntryDrag({
-    entryKey: entry.key,
+    entryKey: entry.id,
     label: entry.label,
     drag: model.drag,
   });
-  const { pressProps } = usePress({ onPress: () => model.add(entry.key) });
+  const { pressProps } = usePress({ onPress: () => model.add(entry.id) });
   return (
     <button
       type="button"
       {...mergeProps(dragProps, pressProps)}
       {...hooks.slot('palette-item', { dragging: isDragging })}
-      data-key={entry.key}
+      data-key={entry.id}
     >
       {entry.label}
     </button>
@@ -69,8 +72,8 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
   const strings = useStrings();
   const hintId = useId();
   const { model, canvasRef } = useFormLayoutDesigner(props);
-  const { layout, selectedId } = model;
-  const selected = selectedId === null ? null : findFormLayoutNode(layout, selectedId)?.node;
+  const { layout, selectedKey } = model;
+  const selected = selectedKey === null ? null : findFormLayoutNode(layout, selectedKey)?.node;
   const tabStopId = selected?.id ?? layout[0]?.id ?? null;
   const context = {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the shared context hands the model back only to parts drawn for this designer's own field type
@@ -95,7 +98,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
           <div {...hooks.slot('palette')} role="group" aria-label={strings.formLayoutPalette}>
             {palette.map((entry) => (
               <PaletteEntry
-                key={entry.key}
+                key={entry.id}
                 entry={entry as FormLayoutPaletteEntry}
                 model={context.model}
               />
@@ -121,7 +124,7 @@ export function FormLayoutDesigner<D = unknown>(props: FormLayoutDesignerProps<D
         </div>
         {selected && renderInspector ? (
           <div {...hooks.slot('inspector')}>
-            {renderInspector(selected, (node) => model.update(selected.id, node))}
+            {renderInspector(selected, (patch) => model.update(selected.id, patch))}
           </div>
         ) : null}
         <VisuallyHidden id={hintId}>{strings.formLayoutKeys}</VisuallyHidden>
