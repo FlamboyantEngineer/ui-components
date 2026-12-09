@@ -71,6 +71,13 @@ The `ui-tree-compare__changes-only` [Switch](SWITCH.md), named by the provider's
 Implementation: `src/components/tree-compare/tree-compare.tsx`, `src/components/tree-compare/tree-compare-rows.ts`
 Verification: `src/components/tree-compare/tree-compare-rows.test.ts`, `src/components/tree-compare/tree-compare.test.tsx`, `e2e/tree-compare.spec.ts`
 
+### UIC-TREE-COMPARE-3.3 - Drawing only what changes
+
+Expanding or collapsing a row, or moving focus, shall draw only the rows that change: the callbacks `TreeCompare` gives the tree stay the same from one render to the next while the provider's strings and `renderLabel` do, and a moved row's button reveals through the latest render when pressed. The comparison runs again only when the content of `left` or `right` changes; `isEqual` is read then, so a new `isEqual` function alone, such as an inline callback, does not compare again. Expanding one of 40 parent rows calls `renderLabel` for the rows it shows, not for every row.
+
+Implementation: `src/components/tree-compare/tree-compare.tsx`
+Verification: `src/components/tree-compare/tree-compare-renders.test.tsx`
+
 ## UIC-TREE-COMPARE-4 - Navigation
 
 ### UIC-TREE-COMPARE-4.1 - Stepping between differences

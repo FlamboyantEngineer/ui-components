@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useMemo } from 'react';
+import { type KeyboardEvent, useCallback, useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
@@ -14,6 +14,7 @@ import {
 import { requireDefined } from '../../utils/require-defined.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useKeySet } from '../../utils/use-key-set.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useStateFor } from '../../utils/use-state-for.js';
 import { Tree } from '../tree/tree.js';
 import {
@@ -91,7 +92,10 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
   // Equal trees keep the comparison, so a parent that rebuilds its data keeps the expansion.
   const left = useEqualValue(props.left, isSameTrees);
   const right = useEqualValue(props.right, isSameTrees);
-  const comparison = useMemo(() => compareTrees(left, right, { isEqual }), [left, right, isEqual]);
+  // isEqual is read when the trees change: a host's new function alone, such as an inline
+  // callback, does not compare them again (UIC-TREE-COMPARE-3.3).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- isEqual is deliberately not a dependency, see above.
+  const comparison = useMemo(() => compareTrees(left, right, { isEqual }), [left, right]);
   const trees = useMemo(() => ({ left, right }), [left, right]);
   const [isFiltered, setFiltered] = useControllableState(
     changesOnly,
@@ -139,6 +143,37 @@ function useTreeCompareModel<T extends CompareTreeNode>(props: TreeCompareProps<
 }
 
 /**
+ * The tree's row callbacks, the same from one render to the next so expanding a row or moving
+ * focus draws only the rows that change: the name reads the strings, the label the host's
+ * `renderLabel`, and a moved row's button the latest reveal when pressed.
+ */
+function useTreeCompareRowCallbacks<T extends CompareTreeNode>(
+  renderLabel: TreeCompareLabelRenderer<T> | undefined,
+  reveal: (key: Key) => void,
+) {
+  const strings = useStrings();
+  const latestReveal = useLatest(reveal);
+  const getTextValue = useCallback((row: Row<T>) => nameRow(row, strings), [strings]);
+  const renderRow = useCallback(
+    (row: Row<T>, state: { isExpanded: boolean }) => (
+      <TreeCompareRowContent row={row} isExpanded={state.isExpanded} renderLabel={renderLabel} />
+    ),
+    [renderLabel],
+  );
+  const renderActions = useCallback(
+    (row: Row<T>) =>
+      row.counterpartId === undefined ? null : (
+        <TreeCompareJump
+          isOldPosition={row.right === undefined}
+          onPress={() => latestReveal.current(requireDefined(row.counterpartId))}
+        />
+      ),
+    [latestReveal],
+  );
+  return { getTextValue, renderLabel: renderRow, renderActions };
+}
+
+/**
  * Two hierarchies aligned row by row on React Aria's tree through `Tree`: each row shows a node's
  * left and right versions side by side, marked added, removed, changed or moved, with one
  * expansion for both sides, a filter that keeps only differences, steps between differences, links
@@ -150,7 +185,8 @@ export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T
   const { navigation, rows, counts, hasChanges, isFiltered, setFiltered } = model;
   const { expanded, setExpanded, onAction, onItemKeyDown } = model;
   const { onFocus, step, handleRef, reveal } = navigation;
-  const { className, id, ref, leftLabel, rightLabel, renderLabel, virtualized } = props;
+  const { className, id, ref, leftLabel, rightLabel, virtualized } = props;
+  const rowCallbacks = useTreeCompareRowCallbacks(props.renderLabel, reveal);
   const {
     'aria-label': label,
     'aria-labelledby': labelledBy,
@@ -185,27 +221,12 @@ export function TreeCompare<T extends CompareTreeNode>(props: TreeCompareProps<T
         className={hooks.slotClass('tree')}
         items={rows}
         getChildren={readChildren}
-        getTextValue={(row) => nameRow(row, strings)}
+        {...rowCallbacks}
         expandedKeys={expanded}
         onExpandedChange={setExpanded}
         onAction={onAction}
         onItemKeyDown={onItemKeyDown}
         emptyState={strings.treeNoDifferences}
-        renderLabel={(row, state) => (
-          <TreeCompareRowContent
-            row={row}
-            isExpanded={state.isExpanded}
-            renderLabel={renderLabel}
-          />
-        )}
-        renderActions={(row) =>
-          row.counterpartId === undefined ? null : (
-            <TreeCompareJump
-              isOldPosition={row.right === undefined}
-              onPress={() => reveal(requireDefined(row.counterpartId))}
-            />
-          )
-        }
       />
     </div>
   );
