@@ -2,7 +2,12 @@
 // UIC-REDLINE-COMPARE-1.2), weighing a bounded number of candidates per block.
 
 import type { DocumentBlock } from './compare-blocks.js';
-import { diffWords, type DiffWork, splitWords } from './diff.js';
+import {
+  createWordReader,
+  mostKeptCharacters,
+  type WordSequence,
+} from './compare-blocks-likeness.js';
+import { diffWords, splitWords } from './diff.js';
 import { requireDefined } from './require-defined.js';
 
 /** The deleted and inserted blocks between two runs of shared blocks, by index. */
@@ -38,39 +43,43 @@ const maxWordBlocks = 64;
 const maxCandidates = 128;
 
 /**
- * The token comparisons one similarity diff may make, per character of the two texts: enough for a
- * pair that keeps half its text, too few for two unrelated long texts to search to the end.
+ * The token comparisons one similarity diff may make: twice the square of the two texts' tokens,
+ * at least sixteen per character, which lets a pair at the threshold finish, and at most
+ * `maxDiffWork`, so no pair blocks the page.
  */
 const comparisonsPerCharacter = 16;
+const maxDiffWork = 2_000_000;
+
+/** The most matching word pairs the ordered bound counts, per word of the two texts. */
+const matchesPerWord = 32;
 
 /**
- * The work looking for one deleted block's pair may do, in token comparisons per character of the
- * block: its similarity diffs and its word count checks together. It keeps a whole run's pairing
- * proportional to the run's text, whatever the blocks hold.
+ * The fraction of the two texts' characters their word diff keeps, at least. Each diff has its own
+ * allowance, so an unrelated candidate weighed first never leaves too little for the real pair;
+ * a pair the diff cannot settle within it counts as unlike, never as more alike than it is.
  */
-const comparisonsPerBlockCharacter = 24;
-
-/** A short block's allowance is counted as if it held this many characters. */
-const minBlockCharacters = 64;
-
-/** What looking up one word's count costs, as token comparisons of a diff. */
-const comparisonsPerLookup = 4;
-
-/**
- * The fraction of the two texts' characters their word diff keeps, at least. The diff stops once
- * it has spent its share of the deleted block's `work`, so a pair it cannot settle in time counts
- * as unlike, never as more alike than it is.
- */
-function measureSimilarity(oldText: string, newText: string, work: DiffWork): number {
+function measureSimilarity(oldText: string, newText: string): number {
   const total = oldText.length + newText.length;
   if (total === 0) return 1;
-  const allowance = Math.min(work.remaining, comparisonsPerCharacter * total);
-  const spent = { remaining: allowance };
-  const kept = diffWords(oldText, newText, spent)
+  const tokens = splitWords(oldText).length + splitWords(newText).length;
+  const remaining = Math.min(
+    maxDiffWork,
+    Math.max(comparisonsPerCharacter * total, 2 * tokens * tokens),
+  );
+  const kept = diffWords(oldText, newText, { remaining })
     .filter((hunk) => hunk.kind === 'equal')
     .reduce((sum, hunk) => sum + hunk.text.length, 0);
-  work.remaining -= allowance - Math.max(0, spent.remaining);
   return (2 * kept) / total;
+}
+
+/**
+ * Whether the words two texts share in order, with all their spaces and punctuation, could reach
+ * the threshold: rules out texts that hold the same words in another order without a diff.
+ */
+function couldBeSimilarInOrder(oldWords: WordSequence, newWords: WordSequence): boolean {
+  const maxMatches = matchesPerWord * (oldWords.ids.length + newWords.ids.length);
+  const kept = mostKeptCharacters(oldWords, newWords, maxMatches);
+  return kept === null || 2 * kept >= similarityThreshold * (oldWords.length + newWords.length);
 }
 
 /** How many times a text holds each of its word tokens. */
@@ -87,36 +96,32 @@ function countTokens(text: string): TokenCounts {
  * keeps at most the shorter text, and at most the tokens both texts hold, as often as both do.
  */
 function couldBeSimilar(
-  [oldText, oldCounts]: readonly [string, TokenCounts],
-  [newText, newCounts]: readonly [string, TokenCounts],
-  work: DiffWork,
+  [oldText, oldCounts]: readonly [string, TokenCounts, WordSequence],
+  [newText, newCounts]: readonly [string, TokenCounts, WordSequence],
 ): boolean {
   const needed = similarityThreshold * (oldText.length + newText.length);
   if (2 * Math.min(oldText.length, newText.length) < needed) return false;
   const [fewer, more] =
     oldCounts.size <= newCounts.size ? [oldCounts, newCounts] : [newCounts, oldCounts];
   let shared = 0;
-  let read = 0;
-  try {
-    for (const [token, count] of fewer) {
-      read += 1;
-      shared += Math.min(count, more.get(token) ?? 0) * token.length;
-      if (2 * shared >= needed) return true;
-    }
-    return false;
-  } finally {
-    work.remaining -= read * comparisonsPerLookup;
+  for (const [token, count] of fewer) {
+    shared += Math.min(count, more.get(token) ?? 0) * token.length;
+    if (2 * shared >= needed) return true;
   }
+  return false;
 }
 
-/** Each block's text with its token counts, counted once, on first use. */
-function createTokenCache(blocks: readonly DocumentBlock[]) {
-  const cache = new Map<number, readonly [string, TokenCounts]>();
+/** Each block's text with its token counts and its words in order, read once, on first use. */
+function createTokenCache(
+  blocks: readonly DocumentBlock[],
+  readWords: (text: string) => WordSequence,
+) {
+  const cache = new Map<number, readonly [string, TokenCounts, WordSequence]>();
   return (index: number) => {
     let entry = cache.get(index);
     if (!entry) {
       const { text } = requireDefined(blocks[index]);
-      entry = [text, countTokens(text)];
+      entry = [text, countTokens(text), readWords(text)];
       cache.set(index, entry);
     }
     return entry;
@@ -176,8 +181,9 @@ export function* pairSimilar<B extends DocumentBlock>(alignment: PairingBlocks<B
   const isFree = (block: B) => block.id === undefined;
   const isCandidate = (newIndex: number) =>
     isFree(requireDefined(newBlocks[newIndex])) && !movedFrom.has(newIndex);
-  const oldTokens = createTokenCache(oldBlocks);
-  const newTokens = createTokenCache(newBlocks);
+  const readWords = createWordReader();
+  const oldTokens = createTokenCache(oldBlocks, readWords);
+  const newTokens = createTokenCache(newBlocks, readWords);
   const words = indexWords(run, isCandidate, newTokens);
   let from = 0;
   for (let deleted = 0; deleted < run.deleted.length; deleted += 1) {
@@ -188,18 +194,18 @@ export function* pairSimilar<B extends DocumentBlock>(alignment: PairingBlocks<B
       from,
       end: run.inserted.length,
     });
-    const length = Math.max(minBlockCharacters, oldBlock.text.length);
-    const work: DiffWork = { remaining: comparisonsPerBlockCharacter * length };
     let diffs = 0;
     for (const inserted of candidates) {
       const newIndex = requireDefined(run.inserted[inserted]);
       if (!isCandidate(newIndex)) continue;
-      if (work.remaining <= 0) break;
-      if (!couldBeSimilar(oldTokens(oldIndex), newTokens(newIndex), work)) continue;
+      const oldEntry = oldTokens(oldIndex);
+      const newEntry = newTokens(newIndex);
+      if (!couldBeSimilar(oldEntry, newEntry)) continue;
+      if (!couldBeSimilarInOrder(oldEntry[2], newEntry[2])) continue;
       if (diffs === maxSimilarityDiffs) break;
       diffs += 1;
       const newBlock = requireDefined(newBlocks[newIndex]);
-      if (measureSimilarity(oldBlock.text, newBlock.text, work) < similarityThreshold) continue;
+      if (measureSimilarity(oldBlock.text, newBlock.text) < similarityThreshold) continue;
       yield [deleted, inserted] as const;
       from = inserted + 1;
       break;

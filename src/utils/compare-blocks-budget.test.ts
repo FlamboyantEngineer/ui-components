@@ -40,6 +40,27 @@ function countDiffs(oldTexts: readonly string[], newTexts: readonly string[]) {
   return { counts, diffs: diffs.mock.calls.length };
 }
 
+/** Prose of common and rarer words in an order fixed by `seed`, and edits replacing a fifth of it. */
+function createProse(seed: number) {
+  const common = 'the of and to a in is that it for on with as was by at'.split(' ');
+  const rare = Array.from({ length: 2000 }, (_, index) => `w${index.toString(36)}x`);
+  let state = seed;
+  const next = () => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state / 2_147_483_647;
+  };
+  const choose = (words: readonly string[]) => words[Math.floor(next() * words.length)] ?? '';
+  const pick = () => choose(next() < 0.5 ? common : rare);
+  return {
+    paragraph: (words: number) => `${Array.from({ length: words }, pick).join(' ')}.`,
+    edited: (text: string) =>
+      text
+        .split(' ')
+        .map((word) => (next() < 0.2 ? pick() : word))
+        .join(' '),
+  };
+}
+
 const size = 300;
 
 /** How many inserted blocks a comparison reads, through a proxy that counts index reads. */
@@ -69,14 +90,14 @@ const countReads = (count: number) => {
 
 describe('compareBlocks pairing budget', () => {
   it('UIC-REDLINE-COMPARE-1.2 runs a bounded number of word diffs when the same words are reordered', () => {
-    // Every block holds the same words, so no cheap bound rules a pair out, yet no order is close
-    // enough to pair: each deleted block runs a few diffs, at most eight and as many as its
-    // allowance pays for, not one per inserted block.
+    // Every block holds the same words, so the word counts cannot rule a pair out: each deleted
+    // block runs at most eight diffs, not one per inserted block. A pair whose order happens to
+    // keep half the text pairs, as its word diff shows.
     const oldTexts = Array.from({ length: size }, (_, index) => shuffled(index + 1));
     const newTexts = Array.from({ length: size }, (_, index) => shuffled(index + 10_001));
     const { counts, diffs } = countDiffs(oldTexts, newTexts);
-    expect(counts).toEqual({ added: size, removed: size, changed: 0, moved: 0 });
-    expect(diffs).toBeGreaterThanOrEqual(size);
+    expect(counts.changed).toBeLessThanOrEqual(2);
+    expect(counts).toMatchObject({ added: size - counts.changed, removed: size - counts.changed });
     expect(diffs).toBeLessThanOrEqual(size * 8);
   });
 
@@ -133,5 +154,34 @@ describe('compareBlocks pairing budget', () => {
     const newTexts = [...fresh, 'The quince harvest fills the old cellar.', 'Closing words!'];
     const { counts } = countDiffs(oldTexts, newTexts);
     expect(counts).toEqual({ added: 200, removed: 0, changed: 2, moved: 0 });
+  });
+
+  it('UIC-REDLINE-COMPARE-1.2 pairs an edited paragraph behind a new paragraph that shares its common words', () => {
+    for (const [seed, words] of [40, 150, 400].flatMap((words) =>
+      [1, 2, 3, 4, 5].map((seed) => [seed, words] as const),
+    )) {
+      const text = createProse(seed * 31 + words);
+      const old = text.paragraph(words);
+      const fresh = [text.paragraph(words)];
+      const { counts } = countDiffs(
+        ['Opening.', old, 'Closing.'],
+        ['Opening.', ...fresh, text.edited(old), 'Closing.'],
+      );
+      expect(counts).toEqual({ added: 1, removed: 0, changed: 1, moved: 0 });
+    }
+  });
+
+  it('UIC-REDLINE-COMPARE-1.2 pairs a long paragraph edited in a fifth of its words', () => {
+    const text = createProse(11);
+    for (const words of [600, 1500]) {
+      const old = text.paragraph(words);
+      const started = performance.now();
+      const { counts } = countDiffs(
+        ['Opening.', old, 'Closing.'],
+        ['Opening.', text.edited(old), 'Closing.'],
+      );
+      expect(counts).toEqual({ added: 0, removed: 0, changed: 1, moved: 0 });
+      expect(performance.now() - started).toBeLessThan(1000);
+    }
   });
 });
