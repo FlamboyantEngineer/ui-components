@@ -111,12 +111,17 @@ function useMatrixSizing(
   const virtualized = shouldVirtualize(Math.max(rowCount, columns.length), virtualizedProp);
   const isMeasured = virtualized && virtualizedProp === undefined && rowHeight === undefined;
   const [header, setHeader] = useState<HTMLElement | null>(null);
+  // Windowing removes the measured header once it scrolls away; it keeps its last size, and a header
+  // still drawn stays measured when the rows change.
   useLayoutEffect(() => {
     const first = isMeasured
       ? (root.current?.querySelector<HTMLElement>(`.${hooks.slotClass('row-header')}`) ?? null)
       : null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- The first row header exists only once the rows are committed.
-    setHeader((last) => (last === first ? last : first));
+    setHeader((last) => {
+      if (!isMeasured) return null;
+      return last?.isConnected === true ? last : first;
+    });
   }, [root, isMeasured, rowCount]);
   const size = useElementSize(header, { box: 'border-box', enabled: isMeasured });
   const measured = Math.max(defaultRowHeight, Math.ceil(size?.height ?? 0));

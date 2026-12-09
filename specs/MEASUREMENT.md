@@ -36,7 +36,7 @@ Verification: `src/utils/use-resize-observer.test.ts`
 
 ### UIC-MEASUREMENT-2.1 - Reading a size
 
-`useElementSize(target)` shall return `null` until the first report, apply the first report at once, coalesce later reports to one update per animation frame (the last report wins), and keep the same object when the size is unchanged, so the result is a stable effect dependency.
+`useElementSize(target)` shall return `null` until the first report, apply the first report at once, coalesce later reports to one update per animation frame (the last report wins), and keep the same object when the size is unchanged, so the result is a stable effect dependency. A report for an element no longer in the document is ignored, since the observer reports a removed element as 0 by 0: the size it had while drawn stays.
 
 Implementation: `src/utils/use-element-size.ts`
 Verification: `src/utils/use-element-size.test.tsx`
