@@ -41,9 +41,14 @@ const PACKAGE = '@flamboyantengineer/ui-components';
 const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
 const { peerDependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-/** The lowest version a peer range admits; the ranges are a caret range or one exact version. */
+/**
+ * The lowest version a peer range admits; the ranges are a caret range, one exact version or a
+ * bounded range (`>=1.2.3 <1.4.0`).
+ */
 function minimum(name) {
-  const version = /^\^?(\d+\.\d+\.\d+)$/.exec(peerDependencies[name])?.[1];
+  const version = /^(?:\^|>=)?(\d+\.\d+\.\d+)(?: <\d+\.\d+\.\d+)?$/.exec(
+    peerDependencies[name],
+  )?.[1];
   if (!version)
     throw new Error(`The ${name} peer range ${peerDependencies[name]} has no plain minimum`);
   return `${name}@${version}`;
