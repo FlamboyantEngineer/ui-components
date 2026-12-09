@@ -40,6 +40,11 @@ export interface AttachmentFileProps
   onRetry?: (() => void) | undefined;
   /** Makes an image's thumbnail a button that opens a preview, such as a media viewer. */
   onPreview?: (() => void) | undefined;
+  /**
+   * Makes Download a button that calls this, for a host that fetches and saves the file itself;
+   * without it Download is a link.
+   */
+  onDownload?: (() => void) | undefined;
 }
 
 /** A data attachment drawn whole, or with `children` and no `name`, one composed from parts. */
@@ -96,6 +101,7 @@ function AttachmentFile({
   onRemove,
   onRetry,
   onPreview,
+  onDownload,
   className,
   ...rest
 }: AttachmentFileProps) {
@@ -148,7 +154,7 @@ function AttachmentFile({
           {error ?? strings.attachmentFailed(name)}
         </InlineError>
       ) : null}
-      {download ? <AttachmentDownload href={download} name={name} /> : null}
+      {download ? <AttachmentDownload href={download} name={name} onDownload={onDownload} /> : null}
       {onRemove ? (
         <AttachmentRemove id={id} name={name} buttonRef={removeRef} onRemove={onRemove} />
       ) : null}

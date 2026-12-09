@@ -191,7 +191,35 @@ describe('Attachment', () => {
     expect(link).toHaveClass('ui-attachment__download', 'ui-link');
     expect(link).toHaveAttribute('href', '/files/trip-plan.pdf');
     expect(link).toHaveAttribute('download', 'Trip plan.pdf');
+    expect(link).not.toHaveAttribute('target');
     expect(link.querySelector('[data-glyph="download"]')).not.toBeNull();
+  });
+
+  it('UIC-ATTACHMENT-1.6 opens a file on another origin in a new tab, and downloads blob and data files', () => {
+    const { rerender } = render(
+      <Attachment {...report} url="https://files.example.com/plan.pdf" />,
+    );
+    // Browsers follow such a link instead of downloading it, so it must not replace the page.
+    const link = screen.getByRole('link', { name: /Download Trip plan\.pdf/ });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    for (const url of ['blob:http://localhost/1f2e', 'data:application/pdf;base64,JVBERi0=']) {
+      rerender(<Attachment {...report} url={url} />);
+      expect(screen.getByRole('link', { name: /Download Trip plan\.pdf/ })).not.toHaveAttribute(
+        'target',
+      );
+    }
+  });
+
+  it('UIC-ATTACHMENT-1.6 hands the download to the host with onDownload', async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(<Attachment {...report} onDownload={onDownload} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Download Trip plan.pdf' });
+    expect(button).toHaveClass('ui-attachment__download');
+    await user.click(button);
+    expect(onDownload).toHaveBeenCalledTimes(1);
   });
 
   it('UIC-ATTACHMENT-1.7 removes the attachment from its button', async () => {

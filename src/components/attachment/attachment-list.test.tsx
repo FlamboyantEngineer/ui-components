@@ -68,6 +68,15 @@ describe('AttachmentList', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('UIC-ATTACHMENT-1.6 hands each download to the host by the attachment id', async () => {
+    const user = userEvent.setup();
+    const onDownload = vi.fn();
+    render(<AttachmentList attachments={attachments} onDownload={onDownload} />);
+    expect(screen.queryByRole('link', { name: /^Download/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Download Menu.pdf' }));
+    expect(onDownload).toHaveBeenCalledWith(attachments[1]?.id);
+  });
+
   it('UIC-ATTACHMENT-2.1 keeps every control in the Tab order, in reading order', async () => {
     const user = userEvent.setup();
     render(<AttachmentList attachments={attachments} onRemove={() => {}} onRetry={() => {}} />);

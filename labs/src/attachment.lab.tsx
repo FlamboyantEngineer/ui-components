@@ -227,6 +227,36 @@ function EmptyingGallery() {
   );
 }
 
+/** The sample report at the lab's own address, or at the same server under its other host name. */
+function reportUrl(isOtherOrigin: boolean): string {
+  const url = new URL('build/samples/seasonal-report.pdf', window.location.href);
+  if (isOtherOrigin) url.hostname = url.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+  return url.href;
+}
+
+/**
+ * A file stored on another origin, whose link opens a tab instead of leaving the lab, one on the
+ * lab's origin, which downloads, and one whose host saves the file itself.
+ */
+function Downloads() {
+  const [saves, setSaves] = useState(0);
+  const report = { mediaType: 'application/pdf', size: 482_000, status: 'complete' } as const;
+  return (
+    <div data-lab-demo="downloads">
+      <Attachment {...report} id="remote" name="Stored report.pdf" url={reportUrl(true)} />
+      <Attachment {...report} id="local" name="Local report.pdf" url={reportUrl(false)} />
+      <Attachment
+        {...report}
+        id="saved"
+        name="Saved report.pdf"
+        url={reportUrl(true)}
+        onDownload={() => setSaves((count) => count + 1)}
+      />
+      <LabOutput name="saves">{saves}</LabOutput>
+    </div>
+  );
+}
+
 /** One attachment whose thumbnail asks its owner for a preview. */
 function StandalonePreview() {
   const [previews, setPreviews] = useState(0);
@@ -253,6 +283,12 @@ mountLab(
       <div dir="rtl" data-lab-demo="rtl">
         <Attachment {...kindSamples.image} id="rtl-photo" onRemove={() => {}} />
       </div>
+    </LabSection>
+    <LabSection
+      title="Downloads"
+      description="Browsers ignore the download attribute for a file on another origin, the usual case for stored files, and follow the link: Stored report opens in a new tab and the lab stays. Local report, on the lab's origin, downloads. Saved report hands the download to its host, which counts it."
+    >
+      <Downloads />
     </LabSection>
     <LabSection
       title="Gallery"

@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useLatest } from '../../utils/use-latest.js';
 import type { MiniAppState } from './mini-app-document.js';
 import { isMiniAppState } from './mini-app-state.js';
+import { useFrameLoads } from './use-frame-loads.js';
 
 /** Where a mini-app stands: starting, running, or stopped by an error. */
 export type MiniAppStatus = 'loading' | 'ready' | 'error';
@@ -229,7 +230,8 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
   const [focusVisible, setFocusVisible] = useState(false);
   const statusRef = useRef<MiniAppStatus>('loading');
   const portRef = useRef<MessagePort>(null);
-  const hasLoadedRef = useRef(false);
+  /** Counts the starts, so the ready timer runs again for each. */
+  const [start, setStart] = useState(0);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const contentHeightRef = useRef(0);
 
@@ -279,13 +281,21 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
   });
   useBridgePort({ frameRef, portRef, onPortMessage });
 
-  const onLoad = () => {
-    if (hasLoadedRef.current) {
-      fail({ kind: 'navigation', message: 'The mini-app frame loaded another document.' });
-      return;
-    }
-    hasLoadedRef.current = true;
-  };
+  // A moved frame loads its vetted document again: the session starts over on a new channel, which
+  // the reloaded bridge opens before the mini-app's code runs, and waits for `ready` again.
+  const onLoad = useFrameLoads(frameRef, {
+    onRestart: () => {
+      if (statusRef.current === 'error') return false;
+      portRef.current?.close();
+      portRef.current = null;
+      statusRef.current = 'loading';
+      setStatus('loading');
+      setStart((count) => count + 1);
+      return true;
+    },
+    onNavigation: () =>
+      fail({ kind: 'navigation', message: 'The mini-app frame loaded another document.' }),
+  });
 
   const { readyTimeout } = options;
   // The time runs from the commit that inserts the frame, as the channel does: the bridge can say
@@ -296,9 +306,10 @@ export function useMiniAppSession(options: MiniAppSessionOptions) {
       fail({ kind: 'timeout', message: `The mini-app was not ready within ${readyTimeout} ms.` });
     }, readyTimeout);
     return () => clearTimeout(timer);
-    // `fail` reads only refs and setters, so the timer restarts only when the timeout changes.
+    // `fail` reads only refs and setters, so the timer restarts only when the timeout changes or the
+    // moved frame starts again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readyTimeout]);
+  }, [readyTimeout, start]);
 
   useFrameScrollCap({ frameRef, portRef, contentHeightRef, height });
 
