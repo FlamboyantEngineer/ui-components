@@ -51,7 +51,7 @@ interface SearchText {
   ascii: string | null;
 }
 
-const printableAscii = /^[\x20-\x7e]*$/u;
+const printableAscii = /^[\u0020-\u007e]*$/u;
 
 /** `text` in lower case when it is printable ASCII, else `null`. */
 function toAsciiLower(text: string): string | null {
