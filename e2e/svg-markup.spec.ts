@@ -169,7 +169,7 @@ test.describe('SVG Markup lab', () => {
     await expect(sanitised).not.toHaveAttribute('onload');
     await expect(sanitised.locator('a')).toHaveCount(0);
     const adversarial = page.locator('[data-lab-adversarial] svg');
-    await expect(adversarial).toHaveCount(15);
+    await expect(adversarial).toHaveCount(16);
     await expect(
       adversarial.locator(
         'a, foreignObject, style, iframe, img, [href*="remote"], [fill*="remote"], [stroke*="remote"], [style*="remote"], [data-key], [data-edge], [role="row"], [aria-selected]',
@@ -184,6 +184,17 @@ test.describe('SVG Markup lab', () => {
         return [style.overflow, style.opacity, Math.round(box.width), Math.round(box.height)];
       }),
     ).toEqual(['hidden', '1', 24, 24]);
+    // A root animation whose only link the policy drops would animate the root: it goes too.
+    const droppedLink = page.getByRole('img', {
+      name: 'Sanitised root animation with dropped link',
+    });
+    await expect(droppedLink.locator('set, animate, animateTransform')).toHaveCount(0);
+    expect(
+      await droppedLink.evaluate((svg) => {
+        const box = svg.getBoundingClientRect();
+        return [getComputedStyle(svg).opacity, Math.round(box.width), Math.round(box.height)];
+      }),
+    ).toEqual(['1', 24, 24]);
     expect(await page.evaluate(() => 'unsafe' in window)).toBe(false);
     await expect(page.locator('[data-lab-missing] svg')).toHaveCount(0);
   });

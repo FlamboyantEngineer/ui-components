@@ -52,6 +52,7 @@ const adversarialMarkups = {
   'CDATA in description': `<desc><![CDATA[</desc><img src="x" onerror="${attack}">]]></desc>`,
   'event handler': `<circle cx="12" cy="12" r="4" onload="${attack}" onclick="${attack}"/>`,
   'root animation': `<set attributeName="overflow" to="visible"/><animateTransform attributeName="transform" type="scale" to="20" dur="1s" fill="freeze"/><animate attributeName="opacity" to="0.6" dur="1s" fill="freeze"/><rect width="9999" height="9999" opacity="0.2"/>`,
+  'root animation with dropped link': `<animateTransform href="https://remote.invalid/a" attributeName="transform" type="translate" from="0" to="500" dur="1s" fill="freeze"/><set xlink:href="javascript:${attack}" attributeName="opacity" to="0"/><rect width="24" height="24" opacity="0.2"/>`,
   'press hijack': `<path d="M4 4h16v16H4Z" data-key="other" data-edge="start" role="row" aria-selected="true"/>`,
 } satisfies Record<string, string>;
 
