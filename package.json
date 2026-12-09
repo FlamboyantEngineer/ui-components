@@ -194,20 +194,11 @@
     "test:mutation": "stryker run"
   },
   "peerDependencies": {
-    "@cloudflare/oxlint-config": "0.2.0",
-    "@eslint/js": "^10.0.0",
-    "@handlewithcare/react-prosemirror": "^3.2.11",
-    "@oxlint/plugins": "1.96.0",
+    "@handlewithcare/react-prosemirror": ">=3.2.11 <3.4.0",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/user-event": "^14.0.0",
-    "eslint": "^10.0.0",
-    "eslint-plugin-playwright": "^2.12.2",
-    "eslint-plugin-simple-import-sort": ">=12.0.0",
-    "globals": ">=17.0.0",
     "katex": "^0.19.1",
-    "oxlint": "1.96.0",
     "pdfjs-dist": "^6.2.0",
-    "prettier": "^3.0.0",
     "prosemirror-commands": "^1.7.2",
     "prosemirror-history": "^1.5.1",
     "prosemirror-inputrules": "^1.5.1",
@@ -219,22 +210,10 @@
     "prosemirror-view": "1.42.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-reconciler": "^0.33.0",
-    "tsrs": ">=7.1.0-beta.tsrs9",
-    "typescript": ">=6.0.0",
-    "typescript-eslint": "^8.0.0"
+    "react-reconciler": "^0.33.0"
   },
   "peerDependenciesMeta": {
-    "@cloudflare/oxlint-config": {
-      "optional": true
-    },
-    "@eslint/js": {
-      "optional": true
-    },
     "@handlewithcare/react-prosemirror": {
-      "optional": true
-    },
-    "@oxlint/plugins": {
       "optional": true
     },
     "@testing-library/dom": {
@@ -243,28 +222,10 @@
     "@testing-library/user-event": {
       "optional": true
     },
-    "eslint": {
-      "optional": true
-    },
-    "eslint-plugin-playwright": {
-      "optional": true
-    },
-    "eslint-plugin-simple-import-sort": {
-      "optional": true
-    },
-    "globals": {
-      "optional": true
-    },
     "katex": {
       "optional": true
     },
-    "oxlint": {
-      "optional": true
-    },
     "pdfjs-dist": {
-      "optional": true
-    },
-    "prettier": {
       "optional": true
     },
     "prosemirror-commands": {
@@ -296,15 +257,6 @@
     },
     "react-reconciler": {
       "optional": true
-    },
-    "tsrs": {
-      "optional": true
-    },
-    "typescript": {
-      "optional": true
-    },
-    "typescript-eslint": {
-      "optional": true
     }
   },
   "dependencies": {
@@ -323,7 +275,7 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@handlewithcare/react-prosemirror": "^3.2.11",
-    "@oxlint/plugins": "1.96.0",
+    "@oxlint/plugins": "1.97.0",
     "@playwright/test": "^1.64.1",
     "@react-aria/optimize-locales-plugin": "^2.1.0",
     "@stryker-mutator/core": "^10.1.1",
@@ -347,7 +299,7 @@
     "globals": "^17.13.0",
     "jsdom": "^30.1.3",
     "katex": "^0.19.1",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "pdfjs-dist": "^6.4.299",
     "prettier": "^3.9.10",
     "prosemirror-commands": "^1.7.2",
