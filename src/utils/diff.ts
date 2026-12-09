@@ -36,6 +36,8 @@ interface TokenEdit<T> {
 interface Bisection<T> {
   a: readonly T[];
   b: readonly T[];
+  /** The whole diff's work, charged with the comparisons each diagonal makes. */
+  work: DiffWork;
   offset: number;
   delta: number;
   forward: Direction;
@@ -57,16 +59,20 @@ interface Direction {
 }
 
 // One search makes at most `maxSearchSteps` steps, whose diagonal bookkeeping grows with the
-// square of the steps, and at most about `searchBudget` token comparisons, which grow with the
-// steps times the texts' lengths: a tenth of a second or so on a typical machine either way. A
-// whole diff makes at most `diffBudget` comparisons over all its searches.
+// square of the steps, and fewer on long texts, where each step may compare many tokens. A whole
+// diff makes at most `diffBudget` token comparisons over all its searches, counted as they are
+// made, so the limit follows the time spent rather than the texts' length.
 const searchBudget = 200_000_000;
 const diffBudget = 4 * searchBudget;
 const maxSearchSteps = 1000;
 const minSearchSteps = 64;
 
-/** The token comparisons a whole diff may still make, shared by its recursive searches. */
-interface DiffWork {
+/**
+ * The token comparisons a diff may still make, shared by its recursive searches, and by several
+ * diffs when a caller bounds their total. Once it is spent, each middle left is one deletion and
+ * one insertion, so the diff is still correct but keeps fewer tokens in common.
+ */
+export interface DiffWork {
   remaining: number;
 }
 
@@ -109,6 +115,7 @@ function extend<T>(search: Bisection<T>, { d, k, isBackward }: DiagonalStep): nu
   const above = reach[index + 1] ?? -1;
   let x = k === -d || (k !== d && below < above) ? above : below + 1;
   let y = x - k;
+  const start = x;
   if (isBackward) {
     const aEnd = a.length - 1;
     const bEnd = b.length - 1;
@@ -123,6 +130,8 @@ function extend<T>(search: Bisection<T>, { d, k, isBackward }: DiagonalStep): nu
     }
   }
   reach[index] = x;
+  // The tokens the snake matched, and the comparison that ended it.
+  search.work.remaining -= x - start + 1;
   return x;
 }
 
@@ -183,7 +192,7 @@ function furthestReach<T>(search: Bisection<T>): [number, number] | null {
 /**
  * Finds a point on a shortest edit path by searching from both ends until the paths meet (Myers'
  * middle snake), so the diff needs memory linear in the texts' lengths. The search stops after
- * `maxSearchSteps` steps, or sooner once its steps would pass `searchBudget` token comparisons, and
+ * `maxSearchSteps` steps, or fewer on long texts (`searchBudget` over their length), and
  * then splits at the point it reached furthest, so texts that differ in many places diff in pieces
  * instead of blocking the page. It returns `null` (one deletion and one insertion) only once the
  * whole diff's work is spent. Only the diagonals the steps can reach are kept.
@@ -205,15 +214,13 @@ function findSplit<T>(a: readonly T[], b: readonly T[], work: DiffWork): [number
     a,
     b,
     offset: steps,
+    work,
     delta: a.length - b.length,
     forward: direction(),
     backward: direction(),
   };
   for (let d = 0; d < steps; d += 1) {
     if (work.remaining <= 0) return null;
-    // A diagonal's snakes cover each token at most once over the search, so the comparisons
-    // come to about the texts' length per step, besides one check per diagonal.
-    work.remaining -= length + 2 * d + 1;
     const split = scanForward(search, d) ?? scanBackward(search, d);
     if (split) return split;
   }
@@ -336,12 +343,18 @@ export function splitWords(text: string): string[] {
 
 /**
  * The word diff of two texts: equal, deleted and inserted runs of text in order. Words (letters,
- * digits and underscores), runs of spaces and single punctuation marks are compared whole.
+ * digits and underscores), runs of spaces and single punctuation marks are compared whole. `work`
+ * bounds the comparisons it makes (a diff's own allowance by default) and is spent by them.
  */
-export function diffWords(oldText: string, newText: string): WordDiffHunk[] {
+export function diffWords(
+  oldText: string,
+  newText: string,
+  work: DiffWork = { remaining: diffBudget },
+): WordDiffHunk[] {
   const oldTokens = splitWords(oldText);
   const newTokens = splitWords(newText);
-  return joinSpacedChanges(toHunks(diffTokens(oldTokens, newTokens))).map(({ kind, tokens }) => ({
+  const edits = diffTokens(oldTokens, newTokens, { edits: [], work });
+  return joinSpacedChanges(toHunks(edits)).map(({ kind, tokens }) => ({
     kind,
     text: tokens.join(''),
   }));
