@@ -195,6 +195,12 @@ mountLab(
       <RelativeDateField label="Four days ago" defaultValue="2026-04-16" />
       <RelativeDateField label="Minutes ago" mode="date-time" defaultValue="2026-04-20T10:05" />
       <RelativeDateField label="Long ago" defaultValue="2026-01-02" />
+      <RelativeDateField
+        label="Date from saved data"
+        defaultValue="2026-04-20T10:05"
+        placeholder="Select a day"
+        validationMode="immediate"
+      />
     </LabSection>
     <LabSection
       title="Custom presets"

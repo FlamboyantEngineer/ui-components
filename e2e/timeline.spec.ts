@@ -153,6 +153,29 @@ test.describe('Timeline lab', () => {
     await expect(lastChange).toHaveText('Last change: Strip kitchen: Apr 6, 2026 to Apr 10, 2026');
   });
 
+  test('UIC-TIMELINE-2.1 gives up a drag when the host limits the date range', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('timeline');
+    const plan = page.locator('[data-lab-demo="plan"]');
+    const bar = plan.getByRole('button', { name: 'Strip kitchen' });
+    await bar.scrollIntoViewIfNeeded();
+    const box = requireDefined(await bar.boundingBox());
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 35, box.y + box.height / 2, { steps: 5 });
+    await expect(bar).toHaveAttribute('data-dragging', 'true');
+    await plan.getByRole('button', { name: 'Show March only' }).press('Space');
+    await expect(bar).not.toHaveAttribute('data-dragging');
+    await page.mouse.up();
+    await expect(plan.locator('[data-lab-demo="last-change"]')).toHaveText('Last change: None yet');
+    await expect(bar).toHaveAccessibleDescription(/Mar 16, 2026.*Mar 20, 2026/);
+    await expect(bar).toHaveAttribute('aria-pressed', 'false');
+    await bar.press('Enter');
+    await expect(bar).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('UIC-TIMELINE-2.4 shows one selected item after switching to single selection', async ({
     page,
     lab,

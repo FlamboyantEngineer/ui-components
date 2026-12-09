@@ -16,6 +16,28 @@ async function drag(page: Page, toast: Locator, dx: number, dy: number) {
 }
 
 test.describe('Toast lab coverage', () => {
+  test('UIC-TOAST-4.1 waits for the last visible copy to exit', async ({ page, lab }) => {
+    await lab.open('toast');
+    await page.addStyleTag({
+      content:
+        '[data-lab-region="shared-exit"] .ui-toast[data-exiting] { animation-duration: 30s; }',
+    });
+    const demo = page.locator('[data-lab-demo="toast-shared-exit"]');
+    await demo.getByRole('button', { name: 'Show notification in both views' }).press('Enter');
+    const preview = demo.getByRole('alertdialog', { name: 'Report saved' });
+    const live = page
+      .getByRole('region', { name: 'Shared notifications' })
+      .getByRole('alertdialog', { name: 'Report saved' });
+    await expect(live).toBeVisible();
+    await preview.getByRole('button', { name: 'Dismiss' }).press('Enter');
+    await expect(preview).toHaveCount(0);
+    await expect(live).toHaveAttribute('data-exiting', 'true');
+    await expect(output(page, 'Shared dismissal count')).toHaveText('0');
+    await live.evaluate((node) => node.getAnimations().forEach((animation) => animation.finish()));
+    await expect(live).toHaveCount(0);
+    await expect(output(page, 'Shared dismissal count')).toHaveText('1');
+  });
+
   test('UIC-TOAST-3.3 UIC-TOAST-4.1 runs an action only once through its exit', async ({
     page,
     lab,

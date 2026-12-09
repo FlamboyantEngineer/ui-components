@@ -362,7 +362,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Changes during a drag"
-      description="Hold a handle, then press a button with the keyboard. A tile added or removed meanwhile stays in the layout the drag reports; a drag whose own tile was removed or moved stops and reports nothing, and stays stopped when the tile comes back: only a new press moves it again."
+      description="Hold a handle, then press a button with the keyboard. A tile added or removed meanwhile stays in the layout the drag reports; a drag whose own tile was removed or moved stops and reports nothing, and stays stopped when the tile comes back: only a new press moves it again. On a touchscreen with a mouse, start a second drag on a different tile. Releasing the first handle leaves the second tile’s preview intact, and releasing the second keeps that move."
     >
       <SharedLayout />
     </LabSection>

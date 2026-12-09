@@ -5,6 +5,7 @@ import {
   FilterBar,
   type FilterCondition,
   type FilterField,
+  isFilterConditionComplete,
   matchesFilterCondition,
 } from '../../src/components/filter-bar/filter-bar.js';
 import { SearchField } from '../../src/components/search-field/search-field.js';
@@ -151,7 +152,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Matching helpers"
-      description="Text compares without case or accents but as written, spaces included; numbers read plainly written numeric text; an instant falls on its day in the given time zone, as a text or a Date; a Date in any year from 1 to 9999 reads as its four-digit day; each new condition gets its own empty range."
+      description="Text compares without case or accents but as written, spaces included. Numeric comparisons take finite numbers and plainly written numeric text that converts to a finite number. An instant falls on its day in the given time zone, as text or a Date. A Date in any year from 1 to 9999 reads as its four-digit day. Each new condition gets its own empty range."
     >
       <LabHelperCalls
         calls={[
@@ -170,6 +171,19 @@ mountLab(
           [
             "matchesFilterCondition('320', { operator: 'at-least', value: 300 }, pages)",
             String(matchesFilterCondition('320', longBooks, pagesField)),
+          ],
+          [
+            "matchesFilterCondition('1e999', { operator: 'at-least', value: 300 }, pages)",
+            String(matchesFilterCondition('1e999', longBooks, pagesField)),
+          ],
+          [
+            "isFilterConditionComplete({ operator: 'between', value: { min: 300, max: Infinity } }, pages)",
+            String(
+              isFilterConditionComplete(
+                { field: 'pages', operator: 'between', value: { min: 300, max: Infinity } },
+                pagesField,
+              ),
+            ),
           ],
           [
             "createFilterMatcher({ conditions: [{ field: 'published', operator: 'equals', value: '2024-03-03' }], fields, getValue, timeZone: 'Asia/Tokyo' })('2024-03-02T23:30:00Z')",

@@ -284,7 +284,8 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   const value = state.value ?? null;
   const fallbackAfterDays = props.fallbackAfterDays ?? 7;
   const describe = { now, timeZone, locale, fallbackAfterDays, joinRange: strings.valueRange };
-  const text = describeValue(value, describe);
+  const readable = value !== null && isReadableRelativeValue(value, kind) ? value : null;
+  const text = describeValue(readable, describe);
   const items = presets.map((preset, index) => ({
     id: String(index),
     label: labelPreset(preset, { kind, locale }, strings),
@@ -323,7 +324,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
               props.showCalendar ? (
                 <PresetCalendar
                   kind={kind}
-                  value={value}
+                  value={readable}
                   bounds={bounds}
                   today={now ? toZonedDay(now, timeZone) : undefined}
                   onPick={pickDate}
@@ -331,7 +332,7 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
               ) : null
             }
           />
-          {text && value ? <Preview value={value} absolute={text.absolute} /> : null}
+          {text && readable ? <Preview value={readable} absolute={text.absolute} /> : null}
           <DateFormInputs value={value} names={props} isDisabled={state.isDisabled} />
         </>
       )}

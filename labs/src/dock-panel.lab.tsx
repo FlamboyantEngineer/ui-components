@@ -480,6 +480,44 @@ function PaneTakenAway() {
   );
 }
 
+function ChangingLaunchers() {
+  const [panes, setPanes] = useState(['Notes', 'Links', 'Files']);
+  const removeFiles = () =>
+    window.setTimeout(
+      () => setPanes((current) => current.filter((pane) => pane !== 'Files')),
+      1000,
+    );
+  return (
+    <Frame
+      position="end"
+      width={520}
+      height={220}
+      data-lab-frame="changing-launchers"
+      panel={
+        <DockPanel label="Workspace resources" defaultExpanded={false}>
+          {panes.map((pane) => (
+            <DockPanelPane key={pane} id={pane} label={pane} icon={FolderGlyph}>
+              <p>{pane} content</p>
+            </DockPanelPane>
+          ))}
+        </DockPanel>
+      }
+    >
+      <p>
+        <button type="button" onClick={() => setPanes((current) => [...current].reverse())}>
+          Reverse launchers
+        </button>{' '}
+        <button type="button" onClick={removeFiles}>
+          Remove Files in one second
+        </button>{' '}
+        <button type="button" onClick={() => setPanes(['Files', 'Links', 'Notes'])}>
+          Restore Files
+        </button>
+      </p>
+    </Frame>
+  );
+}
+
 const projects = [
   'Overview',
   'Requirements and acceptance criteria',
@@ -665,6 +703,12 @@ mountLab(
       description="Press a button, then put focus in the Notes field within a second: when the page removes or disables Notes, focus moves to the Links pane shown in its place instead of being lost."
     >
       <PaneTakenAway />
+    </LabSection>
+    <LabSection
+      title="Changing launchers"
+      description="Reverse the launchers, choose Remove Files in one second, and focus Files before it disappears. Focus moves to Links, now the first launcher. Restore Files and activate it to move focus to its tab."
+    >
+      <ChangingLaunchers />
     </LabSection>
     <LabSection
       title="Overflow"

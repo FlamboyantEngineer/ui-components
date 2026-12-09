@@ -741,6 +741,36 @@ describe('Timeline', () => {
     );
   });
 
+  it('UIC-TIMELINE-2.1 drops a drag when the host changes the bounds and still allows keyboard selection', async () => {
+    const user = userEvent.setup();
+    const onItemChange = vi.fn();
+    const props = {
+      rows,
+      items,
+      range: march,
+      scale: 'day' as const,
+      selectionMode: 'single' as const,
+      onItemChange,
+    };
+    const { rerender } = render(<Timeline {...props} aria-label="Plan" />);
+    const bar = item('Measure rooms');
+    capturePointer(bar);
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: bar, coords: { clientX: 100 } },
+      { coords: { clientX: 420 } },
+    ]);
+    expect(bar).toHaveAttribute('data-dragging', 'true');
+    rerender(<Timeline {...props} aria-label="Plan" range={{ ...march, end: '2026-03-08' }} />);
+    expect(bar).not.toHaveAttribute('data-dragging');
+    expect(bar.style.left).toBe('32px');
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(onItemChange).not.toHaveBeenCalled();
+    expect(bar).toHaveAttribute('aria-pressed', 'false');
+    bar.focus();
+    await user.keyboard('{Enter}');
+    expect(bar).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('UIC-TIMELINE-2.1 drops a cancelled drag and ignores a press that does not move', async () => {
     const user = userEvent.setup();
     const onItemChange = vi.fn();

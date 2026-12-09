@@ -1,6 +1,6 @@
 'use client';
 
-import { type JSX, type KeyboardEvent, type Ref, useId, useRef } from 'react';
+import { type JSX, type KeyboardEvent, useCallback, useId, useRef } from 'react';
 import {
   ChevronDoubleLeftGlyph,
   ChevronDoubleRightGlyph,
@@ -43,7 +43,7 @@ interface DockPanelLaunchersProps {
   position: DockPanelPosition;
   panes: readonly DockPanelLauncherPane[];
   state: DockPanelOpenState;
-  focus: Pick<DockPanelFocus, 'launcherRef'>;
+  focus: Pick<DockPanelFocus, 'setLauncherElement'>;
   /** The panes open in a drawer, so a launcher opens a dialog rather than the body. */
   isOverlay: boolean;
   /** The id of the element that holds the docked panes. */
@@ -60,7 +60,7 @@ interface DockPanelLauncherProps {
   isOpen: boolean;
   isOverlay: boolean;
   bodyId: string;
-  buttonRef: Ref<HTMLButtonElement>;
+  setLauncherElement: DockPanelFocus['setLauncherElement'];
   onPress: () => void;
 }
 
@@ -115,16 +115,21 @@ function DockPanelLauncher({
   isOpen,
   isOverlay,
   bodyId,
-  buttonRef,
+  setLauncherElement,
   onPress,
 }: DockPanelLauncherProps) {
   const strings = useStrings();
   const countId = useId();
   const count = normalizeCount(pane.count) || undefined;
+  const { id } = pane;
+  const ref = useCallback(
+    (node: HTMLButtonElement | null) => setLauncherElement(id, node),
+    [id, setLauncherElement],
+  );
   return (
     <AriaButton
       {...hooks.slot('launcher', { selected: isSelected })}
-      ref={buttonRef}
+      ref={ref}
       isDisabled={pane.isDisabled}
       aria-expanded={isOpen}
       aria-controls={isOverlay ? undefined : bodyId}
@@ -191,7 +196,7 @@ export function DockPanelLaunchers({
             isOpen={isOverlay && state.isOpen && pane.id === state.selectedKey}
             isOverlay={isOverlay}
             bodyId={bodyId}
-            buttonRef={focus.launcherRef(pane.id)}
+            setLauncherElement={focus.setLauncherElement}
             onPress={() => onLaunch(pane.id)}
           />
         ))}

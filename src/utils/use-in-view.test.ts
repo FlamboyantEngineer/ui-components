@@ -230,4 +230,53 @@ describe('useInView', () => {
     expect(disconnect).toHaveBeenCalled();
     scroller.remove();
   });
+
+  it('UIC-MEASUREMENT-4.3 follows resizes after the scrolling container changes', () => {
+    let resized: (() => void) | undefined;
+    const watched = new Set<Element>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe(element: Element) {
+          watched.add(element);
+        }
+        unobserve(element: Element) {
+          watched.delete(element);
+        }
+        disconnect() {
+          watched.clear();
+        }
+      },
+    );
+    const scroller = document.createElement('div');
+    document.body.append(scroller);
+    const element = document.createElement('div');
+    scroller.append(element);
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 1000 },
+      clientHeight: { configurable: true, value: 100 },
+      clientWidth: { value: 200 },
+    });
+    try {
+      renderHook(() => useInView(element, { scrollOffset: 1 }));
+      expect(watched).toEqual(new Set([document.documentElement]));
+      scroller.style.overflowY = 'auto';
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(latestObserver().init).toEqual({
+        root: scroller,
+        rootMargin: '0px 200px 100px 200px',
+      });
+      expect(watched).toEqual(new Set([scroller]));
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 150 });
+      act(() => resized?.());
+      expect(latestObserver().init?.rootMargin).toBe('0px 200px 150px 200px');
+    } finally {
+      scroller.remove();
+    }
+  });
 });

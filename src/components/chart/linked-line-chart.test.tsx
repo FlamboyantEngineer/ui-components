@@ -120,6 +120,43 @@ it('UIC-CHART-15.1 retains an empty capture until asynchronous samples arrive', 
   expect(screen.getByRole('slider', { name: 'B' })).toHaveAttribute('data-coordinate', '4');
 });
 
+it('UIC-CHART-15.1 draws a valid acceptance band before any measurements arrive', () => {
+  const bandChannel = {
+    id: 'limits',
+    label: 'Acceptance limits',
+    samples: [],
+    yScale: 'log' as const,
+    band: [
+      { x: 1, lower: 1, upper: 10 },
+      { x: 3, lower: 4, upper: 20 },
+    ],
+  };
+  const { rerender } = render(<LinkedLineChart label="Capture" channels={[bandChannel]} />);
+  const figure = screen.getByRole('figure');
+  expect(figure).not.toHaveAttribute('data-empty');
+  const plot = screen.getByRole('region', { name: 'Acceptance limits' });
+  expect(plot.querySelector('.ui-linked-line-chart__envelope')).toHaveAttribute(
+    'd',
+    expect.stringMatching(/Z$/),
+  );
+  expect(screen.getByRole('slider', { name: 'B' })).toHaveAttribute('data-coordinate', '3');
+  rerender(
+    <LinkedLineChart
+      label="Capture"
+      channels={[
+        {
+          ...bandChannel,
+          band: [
+            { x: 1, lower: 0, upper: 10 },
+            { x: 3, lower: 20, upper: 4 },
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(figure).toHaveAttribute('data-empty', 'true');
+});
+
 it('UIC-CHART-15.3 places a marker at an exact sub-microsecond coordinate from its field', async () => {
   const user = userEvent.setup();
   const change = vi.fn();

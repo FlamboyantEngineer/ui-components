@@ -128,3 +128,20 @@ it('UIC-CHART-15.7 builds y axes for new ranges without reading the samples agai
   expect(home.axes[0]?.home).toEqual([0, 6]);
   expect(home.channels[0]?.samples).toBe(zoomed.channels[0]?.samples);
 });
+
+it('UIC-CHART-15.5 spans every shared-axis member and keeps the first member’s format and order', () => {
+  const ordered = orderChannels([
+    { id: 'a', label: 'A', yAxis: 'volts', yRange: [0, 10], samples: [], formatY: (n) => `${n} V` },
+    { id: 'b', label: 'B', yRange: [0, 5], samples: [] },
+    { id: 'c', label: 'C', yAxis: 'volts', yRange: [-2, 12], samples: [] },
+    { id: 'd', label: 'D', yAxis: 'volts', yRange: [-4, 8], samples: [] },
+  ]);
+  const { axes, channels } = prepareChannels(ordered, { height: 180, layout: 'overlay' });
+  expect(axes.map(({ id, home }) => ({ id, home }))).toEqual([
+    { id: 'volts', home: [-4, 12] },
+    { id: 'b', home: [0, 5] },
+  ]);
+  expect(axes[0]?.members.map(({ id }) => id)).toEqual(['a', 'c', 'd']);
+  expect(axes[0]?.y.format(7)).toBe('7 V');
+  expect(channels.map(({ channel }) => channel.id)).toEqual(['a', 'b', 'c', 'd']);
+});
