@@ -19,6 +19,7 @@ const sources = {
   'many lines': 'a\n'.repeat(100_000),
   'nested list markers on one line': '- '.repeat(20_000) + 'a',
   'nested star markers on one line': '* '.repeat(20_000) + 'a',
+  'lazy lines after deep quotes': '> '.repeat(250) + 'a\n' + 'b\n'.repeat(40_000),
 } satisfies Readonly<Record<string, string>>;
 
 const defined = (text: string) => parseMarkdown(`[${text}]\n\n[${text}]: /u`).children[0];

@@ -33,7 +33,7 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`, `src/component
 
 ### UIC-HTML-MARKUP-1.4 - Attributes
 
-Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook. The default policy keeps no `data-` attribute, because the page, not the content, gives those their meaning (the library and host scripts find elements by `data-key`, `data-trigger` and the like); a host that wants some lists them by name (`data-person`) or by prefix.
+Kept elements shall keep only the attributes the policy lists (an entry ending in `*`, such as `data-*`, keeps every name it starts). Event handlers (`on…`), `style` and `srcdoc` are always dropped, and `class` tokens starting with `ui-` are dropped so content cannot claim a library hook. Like `data-` attributes, classes get their meaning from the page (utility classes, the host's own components, the hooks of libraries built on this one), so the default policy keeps no `class`: a policy's `classes` lists the class names content may use, each exact or a prefix ending in `*` (`tone-*`), and `class` keeps only those; a policy that lists `class` in `attributes` without `classes` keeps any name but the library's hooks. The default policy keeps no `data-` attribute, because the page, not the content, gives those their meaning (the library and host scripts find elements by `data-key`, `data-trigger` and the like); a host that wants some lists them by name (`data-person`) or by prefix.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
 Verification: `src/components/html-markup/sanitize-html.test.ts`, `e2e/html-markup.spec.ts`
@@ -54,7 +54,7 @@ Verification: `src/components/html-markup/sanitize-html.test.ts`
 
 ### UIC-HTML-MARKUP-1.7 - Policy
 
-A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `class`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`); and the `http`, `https`, `mailto` and `tel` schemes.
+A policy (`HtmlPolicy`) shall list the kept `elements`, `attributes` and URL `schemes`, in lower case, and may list the `classes` content may use. `defaultHtmlPolicy`, frozen, keeps rich text without forms or media: text-level elements, headings, paragraphs, lists, block quotes, code, tables, figures, details, images and links; their descriptive attributes (`href`, `src`, `alt`, `title`, `lang`, `dir`, table spans and scopes, list numbering, `datetime`, `target`, `rel`); and the `http`, `https`, `mailto` and `tel` schemes.
 
 Implementation: `src/components/html-markup/sanitize-html.ts`
 Verification: `src/components/html-markup/sanitize-html.test.ts`

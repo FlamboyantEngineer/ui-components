@@ -89,15 +89,13 @@ describe('sanitizeHtml', () => {
   });
 
   it('UIC-HTML-MARKUP-1.1 returns a frozen tree of lower-case elements and decoded text', () => {
-    const nodes = sanitizeHtml(
-      'Intro <P CLASS="lead">Fish &amp; chips&nbsp;&mdash; <B>hot</B></P>',
-    );
+    const nodes = sanitizeHtml('Intro <P LANG="fr">Fish &amp; chips&nbsp;&mdash; <B>hot</B></P>');
     expect(nodes).toEqual([
       { type: 'text', text: 'Intro ' },
       {
         type: 'element',
         tag: 'p',
-        attributes: { class: 'lead' },
+        attributes: { lang: 'fr' },
         children: [
           { type: 'text', text: 'Fish & chips\u00a0— ' },
           { type: 'element', tag: 'b', attributes: {}, children: [{ type: 'text', text: 'hot' }] },
@@ -148,12 +146,36 @@ describe('sanitizeHtml', () => {
     expect(clean('<SCRIPT>a</SCRIPT>b<script>unclosed')).toBe('b');
   });
 
+  it("UIC-HTML-MARKUP-1.4 keeps no class by default, so content cannot use the page's classes", () => {
+    expect(
+      clean('<a class="fixed inset-0 z-50" href="https://example.org/login">Sign in</a>'),
+    ).toBe('<a href="https://example.org/login">Sign in</a>');
+    expect(clean('<p class="de-page se-cell">t</p>')).toBe('<p>t</p>');
+  });
+
+  it('UIC-HTML-MARKUP-1.4 keeps only the classes a policy names, exactly or by prefix', () => {
+    const policy = { ...defaultHtmlPolicy, classes: ['mention', 'tone-*'] };
+    expect(
+      serialize(
+        sanitizeHtml('<span class="mention fixed tone-warm ui-tone-x inset-0">@Ana</span>', policy),
+      ),
+    ).toBe('<span class="mention tone-warm">@Ana</span>');
+    expect(serialize(sanitizeHtml('<span class="fixed">x</span>', policy))).toBe('<span>x</span>');
+    const anyClass = {
+      ...defaultHtmlPolicy,
+      attributes: [...defaultHtmlPolicy.attributes, 'class'],
+    };
+    expect(serialize(sanitizeHtml('<p class="ui-button note">t</p>', anyClass))).toBe(
+      '<p class="note">t</p>',
+    );
+  });
+
   it('UIC-HTML-MARKUP-1.4 keeps allowed attributes only, never handlers, styles or hook classes', () => {
     expect(
       clean(
         '<p onclick="x()" ONMOUSEOVER="x()" style="color:red" class="ui-button note ui-x" id="a" data-user="7" aria-label="n" lang="fr" title="T">t</p>',
       ),
-    ).toBe('<p class="note" lang="fr" title="T">t</p>');
+    ).toBe('<p lang="fr" title="T">t</p>');
     expect(clean('<span data-key="row-2" data-trigger data-sheet-scroll>x</span>')).toBe(
       '<span>x</span>',
     );

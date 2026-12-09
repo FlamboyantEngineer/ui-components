@@ -775,6 +775,24 @@ describe('CodeEditor on one line', () => {
     expect(input).toHaveValue('fruit apple pears pie');
   });
 
+  for (const lock of ['isReadOnly', 'isDisabled'] as const) {
+    const state = lock === 'isReadOnly' ? 'read-only' : 'disabled';
+    it(`UIC-CODE-EDITOR-1.7 refuses text with line breaks pasted into a ${state} one-line editor`, async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Editor multiline={false} initialValue="abc" onChange={onChange} {...{ [lock]: true }} />,
+      );
+      const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Source' });
+      // The paste event still reaches a locked text area, as browsers fire it there too.
+      input.focus();
+      input.setSelectionRange(1, 1);
+      await user.paste('x\ny');
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('abc');
+    });
+  }
+
   it('UIC-CODE-EDITOR-1.7 breaks lines on Enter by default', async () => {
     const user = userEvent.setup();
     render(<Editor initialValue="fruit" />);

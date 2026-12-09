@@ -11,6 +11,7 @@ import { maxMarkupDepth } from '../../utils/markup.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
 import { Markdown } from './markdown.js';
 import { listMarkdownHeadings } from './markdown-headings.js';
+import type { MarkdownBlock, MarkdownDocument } from './markdown-nodes.js';
 import { parseMarkdown } from './parse-markdown.js';
 
 const article = [
@@ -147,7 +148,15 @@ describe('Markdown', () => {
   });
 
   it('UIC-MARKDOWN-2.1 builds deeply nested block quotes without recursive calls', () => {
-    const document = parseMarkdown('>'.repeat(5000) + ' deep');
+    // The parser opens 32 containers at most (UIC-MARKDOWN-1.5), so the deep tree is built here.
+    let deepest: MarkdownBlock = {
+      type: 'paragraph',
+      children: [{ type: 'text', text: 'deep' }],
+    };
+    for (let level = 0; level < 5000; level += 1) {
+      deepest = { type: 'blockquote', children: [deepest] };
+    }
+    const document: MarkdownDocument = { type: 'document', children: [deepest] };
     // Build the element tree without mounting it, so the check does not depend on the host
     // renderer's own nesting limit.
     const { result } = renderHook(() => Markdown({ source: document }));
