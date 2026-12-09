@@ -75,6 +75,8 @@ describe('Timeline render cost', () => {
       expect(totalDrawn(changed)).toBeLessThan(20);
       expect(screen.getByRole('button', { name: /^Renamed\b/ })).toBeInTheDocument();
     },
+    // Mounting 1,000 items takes about 2 s here and over 5 s on a CI runner; the count is what is held.
+    30_000,
   );
 
   it('UIC-TIMELINE-2.1 renders again only the row labels whose items or predecessors changed', async () => {
