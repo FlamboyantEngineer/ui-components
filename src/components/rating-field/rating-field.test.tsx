@@ -91,14 +91,50 @@ describe('RatingField', () => {
     expect(data.get('stars')).toBe('2');
     expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-dirty');
     expect(onCommit).not.toHaveBeenCalled();
-    // A controlled value off the picks moves onto them as a change, not a commit.
-    expect(onChange).toHaveBeenCalledWith(5);
+    // A controlled value off the picks is read as its pick and reported by nobody.
+    expect(onChange).not.toHaveBeenCalled();
     expect(data.get('service')).toBe('5');
     expect(screen.getByRole('radiogroup', { name: 'Value' })).toBeRequired();
     expect(container.querySelectorAll('.ui-field')[2]).toHaveAttribute(
       'data-validation',
       'invalid',
     );
+  });
+
+  it('UIC-RATING-FIELD-1.3 never reports or reveals an off-pick value its owner gives', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const field = (value: number) => (
+      <Quality value={value} onChange={onChange} isRequired validationMode="change" />
+    );
+    const { container, rerender } = render(field(0.2));
+    rerender(field(0.2));
+    rerender(field(2.3));
+    rerender(field(2.3));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(container.querySelector('.ui-field')).not.toHaveAttribute('data-validation', 'invalid');
+    expect(radio('2 out of 5')).toBeChecked();
+    await user.click(radio('4 out of 5'));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenLastCalledWith(4);
+  });
+
+  it('UIC-RATING-FIELD-1.3 reads a held value as its pick when the step or maximum changes', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <form aria-label="Review">
+        <Quality name="stars" defaultValue={4.5} step={0.5} onChange={onChange} />
+      </form>,
+    );
+    rerender(
+      <form aria-label="Review">
+        <Quality name="stars" defaultValue={4.5} maxValue={3} onChange={onChange} />
+      </form>,
+    );
+    expect(radio('3 out of 3')).toBeChecked();
+    const data = new FormData(screen.getByRole<HTMLFormElement>('form', { name: 'Review' }));
+    expect(data.get('stars')).toBe('3');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('UIC-RATING-FIELD-1.3 rounds a given value to a pick and reads zero or less as none', () => {
