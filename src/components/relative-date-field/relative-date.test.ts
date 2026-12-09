@@ -5,6 +5,7 @@ import {
   findRelativeBoundIssue,
   formatRelativePeriod,
   formatRelativePreset,
+  isResolvablePreset,
   resolvePickedDate,
   resolveRelativePreset,
   resolveRelativeRange,
@@ -89,13 +90,26 @@ describe('relative date', () => {
   });
 
   it('UIC-RELATIVE-DATE-FIELD-2.3 resolves, counts and describes relative ranges', () => {
+    // Each range covers exactly its count of units, today included.
     expect(resolveRelativeRange({ amount: -7, unit: 'day' }, { now })).toEqual({
-      start: '2026-05-16',
+      start: '2026-05-17',
       end: '2026-05-23',
+    });
+    expect(resolveRelativeRange({ amount: -30, unit: 'day' }, { now })).toEqual({
+      start: '2026-04-24',
+      end: '2026-05-23',
+    });
+    expect(resolveRelativeRange({ amount: 7, unit: 'day' }, { now })).toEqual({
+      start: '2026-05-23',
+      end: '2026-05-29',
     });
     expect(resolveRelativeRange({ amount: 1, unit: 'month' }, { now })).toEqual({
       start: '2026-05-23',
-      end: '2026-06-23',
+      end: '2026-06-22',
+    });
+    expect(resolveRelativeRange({ amount: 0, unit: 'week' }, { now })).toEqual({
+      start: '2026-05-23',
+      end: '2026-05-23',
     });
     expect(formatRelativePeriod({ amount: -30, unit: 'day' }, 'en-US')).toBe('30 days');
     expect(formatRelativePeriod({ amount: 2, unit: 'week' }, 'en-US')).toBe('2 weeks');
@@ -153,5 +167,14 @@ describe('relative date', () => {
       limit: '2026-05-01',
     });
     expect(findRelativeBoundIssue({ start: '2026-05-20', end: '2026-05-20' }, bounds)).toBeNull();
+  });
+
+  it('UIC-RELATIVE-DATE-FIELD-2.2 leaves out a preset whose amount is no whole number', () => {
+    expect(isResolvablePreset({ amount: 2, unit: 'month' })).toBe(true);
+    const computed = { label: 'End of month', getValue: () => '2026-05-31' };
+    expect(isResolvablePreset(computed)).toBe(true);
+    for (const amount of [2.5, 0.5, Infinity, -Infinity, Number.NaN]) {
+      expect(isResolvablePreset({ amount, unit: 'month' }), String(amount)).toBe(false);
+    }
   });
 });

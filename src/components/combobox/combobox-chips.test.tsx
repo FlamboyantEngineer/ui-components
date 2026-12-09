@@ -164,6 +164,43 @@ describe('Combobox chips', () => {
     },
   );
 
+  it('UIC-COMBOBOX-3.1 moves focus to the input when the last chip is removed', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox
+        aria-label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        defaultValue={['lima', 'oslo']}
+      />,
+    );
+    const [first] = within(chips()).getAllByRole('row');
+    await user.click(requireDefined(first));
+    await user.keyboard('{Delete}');
+    const [last] = within(chips()).getAllByRole('row');
+    expect(last).toHaveFocus();
+    await user.keyboard('{Backspace}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Cities' })).toHaveFocus();
+  });
+
+  it('UIC-COMBOBOX-3.1 moves focus to the input when the last remove button is pressed', async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox
+        aria-label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        defaultValue={['lima']}
+      />,
+    );
+    const remove = within(chips()).getByRole('button');
+    remove.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Cities' })).toHaveFocus();
+  });
+
   it('UIC-COMBOBOX-3.1 names the chips after an element named by aria-labelledby or a field label', async () => {
     render(
       <>
@@ -422,5 +459,27 @@ describe('Combobox known options', () => {
     await user.keyboard('{ArrowDown}');
     const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
     expect(names).toEqual(['Oslo city', 'Paris']);
+  });
+
+  it('UIC-COMBOBOX-3.1 shows a repeated id once and reports the list without it', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <ComboboxField
+        label="Cities"
+        selectionMode="multiple"
+        defaultItems={cities}
+        value={['lima', 'lima', 'oslo']}
+        onChange={onChange}
+      />,
+    );
+    expect(
+      within(chips())
+        .getAllByRole('row')
+        .map((row) => row.textContent),
+    ).toEqual(['Lima', 'Oslo']);
+    await user.type(screen.getByRole('combobox', { name: 'Cities' }), 'par');
+    await user.click(await screen.findByRole('option', { name: 'Paris' }));
+    expect(onChange).toHaveBeenLastCalledWith(['lima', 'oslo', 'paris']);
   });
 });

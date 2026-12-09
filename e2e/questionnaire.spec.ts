@@ -112,3 +112,19 @@ test('UIC-QUESTIONNAIRE-2.2 follows the disabled state of an enclosing fieldset'
   await expect(question).toHaveAttribute('data-invalid', 'true');
   await expect(toggle).toBeFocused();
 });
+
+test('UIC-QUESTIONNAIRE-2.3 a dialog form submits independently of the questionnaire', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('questionnaire');
+  const form = page.getByRole('form', { name: 'Survey with a dialog' });
+  await form.getByRole('button', { name: 'Open preferences' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Preferences' });
+  await dialog.getByRole('button', { name: 'Save preferences' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Preferences saved');
+  await page.keyboard.press('Escape');
+  await expect(form.getByRole('textbox', { name: 'Travel note' })).not.toHaveAttribute(
+    'aria-invalid',
+  );
+});

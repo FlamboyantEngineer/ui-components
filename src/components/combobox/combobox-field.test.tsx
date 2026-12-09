@@ -182,6 +182,29 @@ describe('ComboboxField', () => {
     expect(input).toHaveValue('Romex');
   });
 
+  it('UIC-COMBOBOX-8.3 empties typed text with the clear button', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onCommit = vi.fn();
+    render(
+      <ComboboxField
+        label="City"
+        allowsCustomValue
+        defaultItems={cities}
+        onChange={onChange}
+        onCommit={onCommit}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'City' });
+    await user.type(input, 'Paris{Enter}');
+    expect(onCommit).toHaveBeenLastCalledWith({ text: 'Paris' });
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(input).toHaveValue('');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    expect(onCommit).toHaveBeenLastCalledWith(null);
+    expect(input).toHaveFocus();
+  });
+
   it('UIC-COMBOBOX-8.3 restores committed typed text and is dirty while it differs', async () => {
     const user = userEvent.setup();
     render(

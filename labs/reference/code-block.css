@@ -204,3 +204,14 @@
   margin-inline: -10px;
   padding-inline: 10px;
 }
+
+/* A long block draws its lines a chunk at a time (UIC-CODE-BLOCK-1.8): a drawn chunk is a block of
+   lines, and a chunk not drawn yet stands in as its text, set where its numbered lines would be. */
+.ui-code-block__code[data-line-numbers] .ui-code-block__chunk {
+  display: block;
+}
+
+.ui-code-block__code[data-line-numbers] .ui-code-block__window {
+  display: block;
+  padding-inline-start: var(--ref-code-block-gutter);
+}

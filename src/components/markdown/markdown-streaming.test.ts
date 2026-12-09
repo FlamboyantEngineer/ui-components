@@ -42,4 +42,12 @@ describe('prepareStreamingMarkdown', () => {
     expect(prepare('- one **a\n- two *b')).toBe('- one **a\n- two *b*');
     expect(prepare('Some *text\n\n    indented *code')).toBe('Some *text\n\n    indented *code');
   });
+
+  it('UIC-MARKDOWN-2.11 reads a long fence run before a line separator in linear time', () => {
+    const line = `${'`'.repeat(50_000)}\u2028`;
+    const started = performance.now();
+    parseMarkdown(line);
+    prepare(line);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });

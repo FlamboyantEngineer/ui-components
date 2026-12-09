@@ -20,6 +20,7 @@ import { ChartFormatCases } from './chart-format-cases.js';
 import { ChartHeatmapCases } from './chart-heatmap-cases.js';
 import { ChartMeasurementShowcase } from './chart-measurement-cases.js';
 import { ChartMissingCases } from './chart-missing-cases.js';
+import { ChartNarrowAxisCases } from './chart-narrow-axis-cases.js';
 import { ChartOptionsCases } from './chart-options-cases.js';
 import { ChartOverlayCases } from './chart-overlay-cases.js';
 import { ChartReferencesCases } from './chart-references-cases.js';
@@ -490,6 +491,7 @@ mountLab(
       <CustomDrawing />
     </LabSection>
     <ChartFormatCases />
+    <ChartNarrowAxisCases />
     <ChartDenseCases />
     <ChartMissingCases />
     <ChartReferencesCases />

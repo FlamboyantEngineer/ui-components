@@ -60,10 +60,12 @@ interface Direction {
 
 // One search makes at most `maxSearchSteps` steps, whose diagonal bookkeeping grows with the
 // square of the steps, and fewer on long texts, where each step may compare many tokens. A whole
-// diff makes at most `diffBudget` token comparisons over all its searches, counted as they are
-// made, so the limit follows the time spent rather than the texts' length.
+// diff does at most `diffBudget` units of work over all its searches, counted as they are made
+// (each comparison, and each token a comparison of two middles reads), so the limit follows the
+// time spent rather than the texts' length: a unit costs about 20 to 40 ns, so a diff that spends
+// its whole allowance stops within about a second.
 const searchBudget = 200_000_000;
-const diffBudget = 4 * searchBudget;
+const diffBudget = 40_000_000;
 const maxSearchSteps = 1000;
 const minSearchSteps = 64;
 
@@ -239,6 +241,8 @@ function diffTokens<T>(
   run: DiffRun<T> = { edits: [], work: { remaining: diffBudget } },
 ): Array<TokenEdit<T>> {
   const { edits, work } = run;
+  // The linear reading below (prefix, suffix, slices and the shared-token check) is work too.
+  work.remaining -= a.length + b.length;
   const prefix = commonPrefixLength(a, b);
   const suffix = commonSuffixLength(a, b, prefix);
   const oldMiddle = a.slice(prefix, a.length - suffix);

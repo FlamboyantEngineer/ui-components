@@ -262,7 +262,9 @@ test.describe('Code Block lab', () => {
     await expect(pre).toHaveAttribute('data-overflowing', 'true');
     await expect(pre).toHaveAttribute('data-line-numbers', 'true');
     expect(await pre.evaluate((element) => element.clientHeight)).toBeLessThanOrEqual(360);
-    await expect(demo.locator('.ui-code-block__line-number')).toHaveCount(1022);
+    // UIC-CODE-BLOCK-1.8: only the lines near the view draw; the others stand in as their text.
+    await expect(demo.locator('.ui-code-block__line-number')).toHaveCount(50);
+    await expect(pre).toContainText('restockItem170(');
     await demo.getByRole('button', { name: 'Copy code' }).focus();
     await page.keyboard.press('Tab');
     await expect(pre).toBeFocused();
@@ -271,6 +273,10 @@ test.describe('Code Block lab', () => {
     await expect(async () => {
       expect(await pre.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     }).toPass();
+    await expect(demo.locator('.ui-code-block__line-number').last()).toHaveAttribute(
+      'data-line-number',
+      '1022',
+    );
     const gutter = async () =>
       pre.evaluate((element) => {
         const box = element.getBoundingClientRect();

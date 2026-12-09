@@ -29,10 +29,7 @@ export function useToastTimer(
   }, [timer, lifetime, isOpen, isPaused]);
 }
 
-/** Registers the rendered toast with its entry and removes it from the queue once it has exited. */
+/** Counts this copy while it is shown or exiting, releasing it when its own exit ends. */
 export function useToastPresence(lifecycle: ToastLifecycle, isMounted: boolean) {
-  useEffect(() => lifecycle.mount(), [lifecycle]);
-  useEffect(() => {
-    if (!isMounted) lifecycle.finishExit();
-  }, [lifecycle, isMounted]);
+  useEffect(() => (isMounted ? lifecycle.mount() : undefined), [lifecycle, isMounted]);
 }

@@ -38,4 +38,11 @@ describe('countNumberedLines', () => {
     expect(countNumberedLines(1, '')).toBe(1);
     expect(countNumberedLines(2, '\n')).toBe(1);
   });
+
+  it('UIC-CODE-BLOCK-3.1 reads a long run of backslashes inside a command in linear time', () => {
+    const started = performance.now();
+    const lines = splitTerminalLines(`$ echo ${'\\'.repeat(50_000)}x`, '$');
+    expect(lines).toHaveLength(1);
+    expect(performance.now() - started).toBeLessThan(300);
+  });
 });

@@ -11,7 +11,6 @@ import type { CalendarFormat } from './use-calendar-format.js';
 
 /** What a calendar grid's day cells share. */
 export interface CalendarDayContext {
-  focused: string;
   /** Today, or `null` until the clock may be read. */
   today: string | null;
   format: CalendarFormat;
@@ -22,6 +21,8 @@ export interface CalendarDayContext {
 
 interface CalendarDayCellProps {
   day: string;
+  /** The focused day, the grid's tab stop. */
+  isFocused: boolean;
   context: CalendarDayContext;
   /** The events that cover the day. */
   events: readonly PlacedEvent[];
@@ -46,13 +47,14 @@ export function findDayEvents(events: readonly PlacedEvent[], day: string): Plac
  */
 export function CalendarDayCell({
   day,
+  isFocused,
   context,
   events,
   isOutsideMonth,
   showNumber,
   children,
 }: CalendarDayCellProps) {
-  const { focused, today, format, renderDay } = context;
+  const { today, format, renderDay } = context;
   const isToday = day === today;
   const content = renderDay?.({
     date: day,
@@ -63,7 +65,7 @@ export function CalendarDayCell({
   return (
     <div
       role="gridcell"
-      tabIndex={day === focused ? 0 : -1}
+      tabIndex={isFocused ? 0 : -1}
       aria-current={isToday ? 'date' : undefined}
       data-date={day}
       {...hooks.slot('day', { today: isToday, outsideMonth: isOutsideMonth })}

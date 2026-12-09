@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures.js';
 
+test('UIC-CHART-15.1 shows acceptance limits before measurements arrive', async ({ page, lab }) => {
+  await lab.open('chart');
+  const chart = page.getByRole('figure', { name: 'Pressure acceptance limits' });
+  const lane = chart.getByRole('region', { name: 'Pressure' });
+  await expect(lane.locator('.ui-linked-line-chart__envelope')).toHaveAttribute('d', /Z$/);
+  await expect(lane.getByRole('slider', { name: 'B' })).toHaveAttribute('data-coordinate', '2');
+});
+
 test('UIC-CHART-14.1 UIC-CHART-15.1 scopes Ctrl+wheel to the pointer and pans a narrow capture', async ({
   page,
   lab,

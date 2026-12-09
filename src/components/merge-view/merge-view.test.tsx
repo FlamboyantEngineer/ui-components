@@ -4,6 +4,7 @@ import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { elementOf } from '../../../test/elements.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { boxRect } from '../../../test/rects.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { en } from '../../core/locales/index.js';
@@ -483,6 +484,37 @@ describe('MergeView', { timeout: 15_000 }, () => {
     );
     expect(taken.drawn.ConflictBlock ?? 0).toBeLessThanOrEqual(1);
     expect(taken.drawn.ChunkRows ?? 0).toBeLessThanOrEqual(3);
+  });
+
+  it("UIC-MERGE-VIEW-1.4 mounts the chunks near the view and the current conflict's", async () => {
+    // An observer that reports nothing: only the first chunk is near, as before the view is known.
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    try {
+      const user = userEvent.setup();
+      const lines = Array.from({ length: 5000 }, (_, index) => `line ${index}`);
+      const edit = (word: string) =>
+        lines.map((line, index) => (index % 1000 === 999 ? `${line} ${word}` : line)).join('\n');
+      let container: HTMLElement | undefined;
+      const counts = await countCommits(() => {
+        ({ container } = render(
+          <MergeView base={lines.join('\n')} ours={edit('ours')} theirs={edit('theirs')} />,
+        ));
+      });
+      expect(counts.mounted.LineRow).toBeLessThanOrEqual(3 * 50);
+      const pane = side(requireDefined(container), 'ours');
+      expect(pane.querySelectorAll('.ui-merge-view__window').length).toBeGreaterThan(0);
+      // Each pane keeps its whole text, drawn or standing in.
+      expect(pane).toHaveTextContent('line 4998');
+      // Moving to a conflict far down draws its chunk.
+      for (let step = 0; step < 3; step += 1) {
+        await user.click(screen.getByRole('button', { name: 'Next conflict' }));
+      }
+      expect(
+        within(pane).getByText('line 2999 ours').closest('.ui-merge-view__line'),
+      ).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('UIC-MERGE-VIEW-4.2 forwards ref to its root', () => {

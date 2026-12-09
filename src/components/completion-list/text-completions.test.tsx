@@ -342,6 +342,28 @@ describe('Completions engine', () => {
     await waitFor(() => expect(optionTexts()).toEqual(['apricot']));
   });
 
+  it('UIC-COMPLETION-LIST-2.8 lets Tab leave once a lock or a removed source drops a pending lookup', async () => {
+    const user = userEvent.setup();
+    const answers: Array<(options: Completion[]) => void> = [];
+    const source: CompletionSource = () =>
+      new Promise<Completion[]>((resolve) => {
+        answers.push(resolve);
+      });
+    const { rerender } = render(<Notes completions={source} />);
+    for (const drop of [{ completions: source, isLocked: true }, { completions: undefined }]) {
+      await user.click(input());
+      await user.keyboard('{Control>}a{/Control}{Backspace}ap');
+      const pending = answers.at(-1);
+      rerender(<Notes {...drop} />);
+      await act(async () => pending?.([{ label: 'apple' }]));
+      rerender(<Notes completions={() => []} />);
+      // No answer is on its way, and the place at the caret has no options: Tab leaves.
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+      rerender(<Notes completions={source} />);
+    }
+  });
+
   it('UIC-COMPLETION-LIST-2.2 discards pending answers when completions are removed', async () => {
     const user = userEvent.setup();
     const answers: Array<(options: Completion[]) => void> = [];
@@ -647,5 +669,22 @@ describe('Completions engine', () => {
     expect(execCommand).toHaveBeenCalledWith('insertText', false, 'team alice@example.com');
     expect(field).toHaveValue('team alice@example.com');
     Reflect.deleteProperty(document, 'execCommand');
+  });
+
+  it('UIC-COMPLETION-LIST-2.2 reads the word before the caret in linear time after one long token', async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    const source: CompletionSource = ({ query }) => {
+      seen.push(query);
+      return [];
+    };
+    render(<Notes completions={source} />);
+    await user.click(input());
+    await user.paste(`${'a'.repeat(50_000)} b`);
+    const started = performance.now();
+    // Each caret move looks up the word before the caret, inside or right after the long token.
+    await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(seen.at(-1)).toMatch(/^a{49000,}$/);
   });
 });

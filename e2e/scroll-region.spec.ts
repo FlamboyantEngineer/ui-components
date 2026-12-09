@@ -615,6 +615,11 @@ test.describe('Scroll Region lab', () => {
     });
     await expect(toc.locator('[aria-current="location"]')).toHaveText('Forests');
     await expect(toc.locator('[aria-current]')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Remove chapters text' }).click();
+    await expect(viewport).toHaveCount(0);
+    await expect(toc.locator('[aria-current]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Restore chapters text' }).click();
+    await expect(toc.locator('[aria-current="location"]')).toHaveText('Orchards');
   });
 });
 

@@ -13,6 +13,7 @@ import {
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { isSameDocument } from '../../utils/is-same-document.js';
 import { getElementByIdWithin } from '../../utils/owner-window.js';
+import { type ChunkWindow, useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useEqualValue } from '../../utils/use-equal-value.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useLatest } from '../../utils/use-latest.js';
@@ -66,6 +67,9 @@ const noDecisions: RedlineDecisions = {};
 /** A row the reader can step to and decide on: every difference but a moved block's old position. */
 const isChangeRow = (row: ComparedBlockRow) => row.change !== 'unchanged' && row.move !== 'from';
 
+/** A row's text as a stand-in shows it: the new document's block, or the old one's if removed. */
+const readRowText = (row: ComparedBlockRow) => (row.newBlock ?? row.oldBlock)?.text ?? '';
+
 /** Steps between changes and moved blocks' positions, focusing the row it reaches. */
 function useRedlineNavigation(
   comparison: BlockComparison,
@@ -82,15 +86,24 @@ function useRedlineNavigation(
     [comparison],
   );
   const index = changes.findIndex((row) => row.key === current);
+  const currentPosition = current === null ? undefined : positions.get(current);
+  // Long comparisons draw a chunk of rows at a time (UIC-REDLINE-COMPARE-2.5).
+  const window = useChunkWindow({
+    rows: comparison.rows.length,
+    pinned: currentPosition === undefined ? [] : [currentPosition],
+  });
+  const { reveal } = window;
   const rowId = (key: string) => `${baseId}-row-${positions.get(key)}`;
   const goTo = useCallback(
     (key: string) => {
       if (changes.some((row) => row.key === key)) setCurrent(key);
+      const position = positions.get(key);
+      if (position !== undefined) reveal(position);
       const element = getElementByIdWithin(rootRef.current, `${baseId}-row-${positions.get(key)}`);
       element?.focus();
       element?.scrollIntoView?.({ block: 'nearest' });
     },
-    [changes, positions, baseId, rootRef, setCurrent],
+    [changes, positions, baseId, rootRef, setCurrent, reveal],
   );
   const move = (step: 1 | -1) => {
     const target = changes[current === null ? (step === 1 ? 0 : -1) : index + step];
@@ -99,6 +112,7 @@ function useRedlineNavigation(
   return {
     setRootRef,
     current,
+    window,
     rowId,
     goTo,
     move,
@@ -140,6 +154,54 @@ function useRedlineDecisions<B extends DocumentBlock>(
   return { decisions, resolve };
 }
 
+interface RedlineRowsProps {
+  rows: readonly ComparedBlockRow[];
+  window: ChunkWindow;
+  rowId: (key: string) => string;
+  isSplit: boolean;
+  current: string | null;
+  decisions: RedlineDecisions;
+  onResolve: ((key: string, decision: RedlineDecision) => void) | undefined;
+  onJump: (key: string) => void;
+}
+
+/** The rows' list: the chunks near the view draw their rows, the others stand in as their text. */
+function RedlineRows(props: RedlineRowsProps) {
+  const { rows, window, rowId, isSplit, current, decisions, onResolve, onJump } = props;
+  return (
+    <ol {...hooks.slot('rows')}>
+      {Array.from({ length: window.count }, (_, chunk) => {
+        const { start, end } = window.rows(chunk);
+        const chunkRows = rows.slice(start, end);
+        if (!window.isDrawn(chunk)) {
+          return (
+            <li
+              key={`window ${String(chunk)}`}
+              ref={window.watchChunk(chunk)}
+              {...hooks.slot('window')}
+            >
+              {chunkRows.map(readRowText).join('\n')}
+            </li>
+          );
+        }
+        return chunkRows.map((row, at) => (
+          <RedlineRow
+            key={row.key}
+            row={row}
+            rowId={rowId(row.key)}
+            rowRef={window.watchRow(start + at)}
+            isSplit={isSplit}
+            isCurrent={row.key === current}
+            decision={decisions[row.key]}
+            onResolve={isChangeRow(row) ? onResolve : undefined}
+            onJump={onJump}
+          />
+        ));
+      })}
+    </ol>
+  );
+}
+
 /**
  * The block-level redline of two rich documents: blocks aligned by id or text, inserted and
  * deleted words inline, changed kinds and formatting noted, moved blocks linked between their two
@@ -169,7 +231,7 @@ export function RedlineCompare<B extends DocumentBlock>({
     () => compareBlocks(oldDocument, newDocument),
     [oldDocument, newDocument],
   );
-  const { move, setRootRef, canMove, rowId, current, goTo } = useRedlineNavigation(
+  const { move, setRootRef, canMove, rowId, current, goTo, window } = useRedlineNavigation(
     comparison,
     baseId,
     ref,
@@ -205,20 +267,16 @@ export function RedlineCompare<B extends DocumentBlock>({
           labels={{ old: oldLabel ?? strings.valueBefore, new: newLabel ?? strings.valueAfter }}
         />
       ) : null}
-      <ol {...hooks.slot('rows')}>
-        {comparison.rows.map((row) => (
-          <RedlineRow
-            key={row.key}
-            row={row}
-            rowId={rowId(row.key)}
-            isSplit={isSplit}
-            isCurrent={row.key === current}
-            decision={decisions[row.key]}
-            onResolve={canDecide && isChangeRow(row) ? resolve : undefined}
-            onJump={goTo}
-          />
-        ))}
-      </ol>
+      <RedlineRows
+        rows={comparison.rows}
+        window={window}
+        rowId={rowId}
+        isSplit={isSplit}
+        current={current}
+        decisions={decisions}
+        onResolve={canDecide ? resolve : undefined}
+        onJump={goTo}
+      />
     </div>
   );
 }

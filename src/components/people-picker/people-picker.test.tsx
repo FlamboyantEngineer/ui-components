@@ -501,4 +501,20 @@ describe('PeoplePicker', () => {
       vi.unstubAllGlobals();
     });
   });
+
+  it('UIC-PEOPLE-PICKER-1.2 shows a person repeated in the value once', () => {
+    render(
+      <PeoplePicker
+        label="Owner"
+        selectionMode="multiple"
+        knownPeople={directory}
+        loadItems={loadItems}
+        value={['ada', 'ada', 'ben']}
+      />,
+    );
+    const rows = within(chips()).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent('Ada Moreno');
+    expect(rows[1]).toHaveTextContent('Ben Okafor');
+  });
 });

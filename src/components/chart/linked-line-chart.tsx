@@ -143,7 +143,7 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceSize = useElementSize(layout === 'overlay' ? surface : null);
   const width = surfaceSize && surfaceSize.width > 0 ? Math.floor(surfaceSize.width) : frameWidth;
-  const { ranges, actions: yZoom } = useYRanges(props);
+  const { ranges, actions: yAxes } = useYRanges(props);
   // Ordering and extents depend on the data alone; a y zoom step only builds the axes again.
   const ordered = useMemo(() => orderChannels(channels), [channels]);
   const prepared = useMemo(
@@ -161,7 +161,7 @@ function useLinkedModel(props: LinkedLineChartProps) {
   const { axis } = view;
   const lanes = useMemo(() => prepared.channels.map((c) => drawChannel(c, axis)), [prepared, axis]);
   const { axes } = prepared;
-  return { frameRef, setSurface, width, extent, lanes, axes, yZoom, view, height, hasData };
+  return { frameRef, setSurface, width, extent, lanes, axes, yAxes, view, height, hasData };
 }
 
 function CaptureView({
@@ -249,6 +249,7 @@ export function LinkedLineChart(props: LinkedLineChartProps) {
     xLabel,
     summary,
     allowsYZoom,
+    allowsYPan,
     yRanges,
     defaultYRanges,
     onYRangesChange,

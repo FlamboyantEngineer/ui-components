@@ -1505,7 +1505,7 @@ Verification: `src/components/chat/chat-tool-call.test.tsx`, `e2e/chat-chat-tool
 
 ### UIC-CHAT-39.2 - Label
 
-The label shall be `label` when given, else one derived from `name`: its words split at underscores, hyphens, dots, slashes, colons, spaces and case changes, joined by spaces in lower case except words written in capitals, with the first letter in upper case (`search_recipes` and `searchRecipes` read `Search recipes`, `get_HTTP_status` reads `Get HTTP status`). A name with no words is the label as given.
+The label shall be `label` when given, else one derived from `name`: its words split at underscores, hyphens, dots, slashes, colons, spaces and case changes, joined by spaces in lower case except words written in capitals, with the first letter in upper case (`search_recipes` and `searchRecipes` read `Search recipes`, `get_HTTP_status` reads `Get HTTP status`). A name with no words is the label as given. Splitting a name reads it in time linear in its length, a long name in capitals included.
 
 Implementation: `src/components/chat/chat-tool-call.tsx`, `src/components/chat/format-tool-call.ts`
 Verification: `src/components/chat/format-tool-call.test.ts`, `src/components/chat/chat-tool-call.test.tsx`

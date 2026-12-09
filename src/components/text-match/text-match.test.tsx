@@ -23,6 +23,19 @@ describe('text matching helpers', () => {
     expect(normalizeMatchText('ÉCOLE', { ignoreAccents: true })).toBe('ecole');
   });
 
+  it('UIC-TEXT-MATCH-1.1 UIC-TEXT-MATCH-1.4 finds a lower-case Greek or Turkish query in capitals', () => {
+    expect(findTermRanges('ΟΔΟΣ', ['οδος'])).toEqual([{ start: 0, end: 4, term: 0 }]);
+    expect(textMatchesTerms('οδος', ['ΟΔΟΣ'])).toBe(true);
+    expect(findTermRanges('ISPARTA', ['ısparta'], { ignoreAccents: true })).toEqual([
+      { start: 0, end: 7, term: 0 },
+    ]);
+    expect(findTermRanges('DİYARBAKIR', ['diyarbakır'], { ignoreAccents: true })).toEqual([
+      { start: 0, end: 10, term: 0 },
+    ]);
+    // With accents counted, the dotless i stays its own letter.
+    expect(findTermRanges('ISPARTA', ['ısparta'])).toEqual([]);
+  });
+
   it('UIC-TEXT-MATCH-1.1 matches Hangul written as conjoining jamo against composed syllables', () => {
     const composed = '\ud55c\uad6d'; // 한국
     const decomposed = composed.normalize('NFD');

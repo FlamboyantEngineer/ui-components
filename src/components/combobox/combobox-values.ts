@@ -7,9 +7,14 @@ import type { ComboboxItem } from './combobox-options.js';
 
 type Value = Key | Key[] | null | undefined;
 
+/**
+ * The value as React Aria's keys. A list keeps each key once, its first time, as a collection
+ * holds a key once: stored data that repeats one reads as the list without the repeat, which the
+ * next `onChange` reports.
+ */
 function encodeComboboxValue(value: Value): Value {
   if (value === null || value === undefined) return value;
-  return Array.isArray(value) ? value.map(toCollectionKey) : toCollectionKey(value);
+  return Array.isArray(value) ? [...new Set(value.map(toCollectionKey))] : toCollectionKey(value);
 }
 
 /** Retains selection identity while the input and remote search rerender independently. */

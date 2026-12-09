@@ -1,6 +1,7 @@
 import { act, fireEvent, render, type RenderResult, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, StrictMode, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createDeferredCompletions,
@@ -802,5 +803,43 @@ describe('CodeEditor on one line', () => {
     await user.click(input);
     await user.keyboard('{End}{Enter}');
     expect(input).toHaveValue('fruit\n');
+  });
+
+  it('UIC-CODE-EDITOR-12.3 watches its diagnostic marks with the observers of the window it is drawn in', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = frame.contentWindow;
+    if (!view) throw new Error('The frame has no window.');
+    const observed: Element[] = [];
+    Object.assign(view, {
+      ResizeObserver: class {
+        observe(target: Element) {
+          observed.push(target);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    });
+    try {
+      render(
+        createPortal(
+          <CodeEditor
+            variant="surface"
+            aria-label="Source"
+            value={'one\ntwo'}
+            diagnostics={[{ message: 'Odd.', line: 2 }]}
+          />,
+          view.document.body,
+        ),
+      );
+      // Each chunk of the drawn copy is watched for lines that wrap anew.
+      const chunks = [
+        ...(view.document.querySelector('.ui-code-editor__highlight')?.children ?? []),
+      ];
+      expect(chunks.length).toBeGreaterThan(0);
+      for (const chunk of chunks) expect(observed).toContain(chunk);
+    } finally {
+      frame.remove();
+    }
   });
 });

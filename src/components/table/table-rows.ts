@@ -203,16 +203,19 @@ export function isEffectiveTableMove(
   move: CollectionMove,
 ): boolean {
   const target = positions.get(move.targetKey);
-  const moved = [...new Set(move.keys)]
-    .flatMap((key) => {
-      const position = positions.get(key);
-      return position !== undefined ? [position] : [];
-    })
-    .sort((left, right) => left - right);
-  const first = moved[0];
-  const last = moved.at(-1);
-  if (target === undefined || first === undefined || last === undefined) return false;
-  if (moved.includes(target)) return false;
-  if (last - first !== moved.length - 1) return true;
+  if (target === undefined) return false;
+  let first = Infinity;
+  let last = -Infinity;
+  let count = 0;
+  for (const key of new Set(move.keys)) {
+    const position = positions.get(key);
+    if (position === undefined) continue;
+    if (position === target) return false;
+    first = Math.min(first, position);
+    last = Math.max(last, position);
+    count += 1;
+  }
+  if (count === 0) return false;
+  if (last - first !== count - 1) return true;
   return move.position === 'before' ? last + 1 !== target : first - 1 !== target;
 }

@@ -29,7 +29,7 @@ import {
   type ComboboxOption,
   findCompletion,
 } from './combobox-options.js';
-import { useMarkedAction } from './combobox-reasons.js';
+import { useLeavingMark, useMarkedAction } from './combobox-reasons.js';
 
 interface ComboboxFrameProps {
   fieldProps?: (BaseProps & RefProps<HTMLDivElement>) | undefined;
@@ -144,12 +144,27 @@ export function ComboboxFrame({
 }: ComboboxFrameProps) {
   const { ref: inputRef, setRef } = input;
   const onChange = useInlineCompletion(completion, inputRef);
+  const markLeaving = useLeavingMark();
   return (
-    <Group {...fieldProps} {...hooks.slot('field', {}, fieldProps?.className)}>
+    <Group
+      {...fieldProps}
+      {...hooks.slot('field', {}, fieldProps?.className)}
+      onBlurCapture={(event) => {
+        if (event.target === inputRef.current) markLeaving();
+      }}
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Tab' && event.target === inputRef.current) markLeaving();
+      }}
+    >
       {/* Chips and the input wrap together, so the controls after them keep the trailing edge. */}
       <span {...hooks.slot('entry')}>
         {chips === null ? null : (
-          <ComboboxChips {...chips} size={size === 'xs' ? 'sm' : size} isEditable={isEditable} />
+          <ComboboxChips
+            {...chips}
+            size={size === 'xs' ? 'sm' : size}
+            isEditable={isEditable}
+            inputRef={inputRef}
+          />
         )}
         {variant === 'search' ? (
           <Glyph icon={SearchGlyph} className={hooks.slotClass('search-icon')} />

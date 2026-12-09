@@ -135,6 +135,7 @@ function useCompletionState(options: CompletionsOptions) {
   useLayoutEffect(() => {
     if (!isLocked) return;
     requestRef.current += 1;
+    pendingRef.current = 0;
     lookup.current = null;
   }, [isLocked]);
   // A value the control was given from outside, such as a controlled replacement, ends the session:
@@ -148,6 +149,7 @@ function useCompletionState(options: CompletionsOptions) {
   useLayoutEffect(
     () => () => {
       requestRef.current += 1;
+      pendingRef.current = 0;
       latest.current.state = hideCompletionState(latest.current.state);
     },
     [latest],
@@ -272,7 +274,9 @@ function isPlainTab(event: KeyboardEvent<HTMLElement>): boolean {
 function revealCompletions(session: CompletionSession, event: KeyboardEvent<HTMLElement>) {
   const { options } = session.latest.current;
   if (!isPlainTab(event) || isComposingKey(event.nativeEvent) || options.isLocked) return false;
-  const isPending = session.pendingRef.current !== 0;
+  // Only the latest lookup's answer shows: one a lock or a removed source dropped keeps nothing.
+  const pending = session.pendingRef.current;
+  const isPending = pending !== 0 && pending === session.requestRef.current;
   if (!isPending && trackCompletions(session, 'input') !== 'options') return false;
   event.preventDefault();
   event.stopPropagation();

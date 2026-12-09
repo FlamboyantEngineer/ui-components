@@ -100,13 +100,16 @@ export function useFilterConditionText(): (
   const strings = useStrings();
   const { locale } = useLocale();
   const number = useNumberFormatter();
-  return (condition, field) => ({
-    field: field.label,
-    operator: strings.filterOperator(toShownOperator(condition)),
-    value: isFilterConditionComplete(condition, field)
-      ? formatValue(condition, field, { strings, locale, number })
-      : '',
-  });
+  return (condition, field) => {
+    const isComplete = isFilterConditionComplete(condition, field);
+    return {
+      field: field.label,
+      operator: strings.filterOperator(
+        isComplete ? toShownOperator(condition) : condition.operator,
+      ),
+      value: isComplete ? formatValue(condition, field, { strings, locale, number }) : '',
+    };
+  };
 }
 
 /** A condition's parts joined into one line, as a chip reads it. */

@@ -19,6 +19,7 @@ function scrollTo(element: HTMLElement, top: number) {
 
 const anchors = (offsets: number[]): ScrollAnchor[] =>
   offsets.map((offset, index) => ({ key: index, offset }));
+const readAnchors = () => anchors([0, 100, 200]);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -185,16 +186,52 @@ describe('useSyncedScroll', () => {
     expect(observed).toHaveLength(0);
   });
 
-  it("UIC-SYNCED-SCROLL-1.4 watches a frame's containers with the frame's own observers", () => {
-    const pageObservers: unknown[] = [];
+  it('UIC-SYNCED-SCROLL-1.4 releases anchor observers while aligning by fraction and resumes anchor alignment', () => {
+    const observed = new Set<Element>();
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor() {
-          pageObservers.push(this);
+        observe(element: Element) {
+          observed.add(element);
         }
-        observe() {}
-        disconnect() {}
+        disconnect() {
+          observed.clear();
+        }
+      },
+    );
+    const first = createContainer(300);
+    const second = createContainer(500);
+    const { rerender } = renderHook(
+      ({ withAnchors }) =>
+        useSyncedScroll([first, second], { getAnchors: withAnchors ? readAnchors : undefined }),
+      { initialProps: { withAnchors: true } },
+    );
+    scrollTo(first, 50);
+    expect(second.scrollTop).toBe(50);
+    expect(observed).toEqual(new Set([first, second]));
+
+    rerender({ withAnchors: false });
+    expect(observed.size).toBe(0);
+    scrollTo(first, 75);
+    expect(second.scrollTop).toBe(150);
+
+    rerender({ withAnchors: true });
+    expect(observed).toEqual(new Set([first, second]));
+    scrollTo(first, 100);
+    expect(second.scrollTop).toBe(100);
+  });
+
+  it("UIC-SYNCED-SCROLL-1.4 switches to a frame's observers when its containers move there", () => {
+    const observedOnPage = new Set<Element>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          observedOnPage.add(element);
+        }
+        disconnect() {
+          observedOnPage.clear();
+        }
       },
     );
     const frame = document.createElement('iframe');
@@ -216,9 +253,15 @@ describe('useSyncedScroll', () => {
       view.document.body.append(element);
       return element;
     });
-    renderHook(() => useSyncedScroll(containers, { getAnchors: () => anchors([0, 100]) }));
+    const pageContainers = [createContainer(300), createContainer(400)];
+    const { rerender } = renderHook(
+      ({ targets }) => useSyncedScroll(targets, { getAnchors: readAnchors }),
+      { initialProps: { targets: pageContainers } },
+    );
+    expect(observedOnPage).toEqual(new Set(pageContainers));
+    rerender({ targets: containers });
+    expect(observedOnPage.size).toBe(0);
     expect(observed).toEqual(containers);
-    expect(pageObservers).toHaveLength(0);
   });
 
   it('UIC-SYNCED-SCROLL-1.3 retains pending echoes across a re-render', () => {

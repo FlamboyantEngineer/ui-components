@@ -107,12 +107,10 @@ export interface ToastLifecycle {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => ToastSnapshot;
   /**
-   * Counts the toast as rendered, so closing it waits for its exit; returns the release, which
-   * removes a closing toast once its last renderer releases it.
+   * Counts a copy that is shown or exiting; the release removes a closing toast once no copy is
+   * left.
    */
   mount: () => () => void;
-  /** Removes the toast from the queue once its exit has ended. */
-  finishExit: () => void;
   /** Runs the open toast's action once, then closes it. */
   runAction: () => void;
   timer: ToastTimer;
@@ -181,12 +179,11 @@ function createLifecycle(
       record.mounted += 1;
       return () => {
         record.mounted -= 1;
-        // The last renderer of a closing toast is gone, so no exit can end: remove it now. An open
-        // toast stays queued for the next renderer.
+        // An open toast stays queued for the next renderer. A closing one leaves when its last
+        // copy finishes exiting or unmounts.
         if (record.mounted === 0 && !record.snapshot.isOpen) remove();
       };
     },
-    finishExit: remove,
     runAction: () => {
       const { content, isOpen } = record.snapshot;
       if (!isOpen || hasActed || !content.action) return;
@@ -313,7 +310,7 @@ export function createQueueOverStore(
     const close = () => ariaQueue.close(key);
     const record = createRecord(content, createToastTimer(lifetime, close));
     records.set(key, record);
-    // A toast is removed once, by its exit or by its last renderer leaving, unless already gone.
+    // A toast is removed once, when its last copy leaves, unless already gone.
     const remove = () => {
       if (records.get(key) === record) removeNow(key);
     };

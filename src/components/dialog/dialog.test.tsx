@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useState } from 'react';
+import { Activity, type ReactNode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { deferred } from '../../../test/deferred.js';
 import { htmlElement } from '../../../test/elements.js';
@@ -956,6 +956,30 @@ describe('Dialog', () => {
         await Promise.resolve();
       });
       expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('UIC-DIALOG-5.4 ends a running action when a hidden Activity takes the dialog down', async () => {
+      const user = userEvent.setup();
+      const task = deferred();
+      const onPress = vi.fn((close: () => void) => task.promise.then(close));
+      const dialog = (mode: 'visible' | 'hidden') => (
+        <Activity mode={mode}>
+          <Dialog title="Save" isOpen primaryAction={{ label: 'Save', onPress }} />
+        </Activity>
+      );
+      const { rerender } = render(dialog('visible'));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('data-pending', 'true');
+      rerender(dialog('hidden'));
+      rerender(dialog('visible'));
+      await act(async () => {
+        task.resolve();
+        await task.promise;
+      });
+      const save = screen.getByRole('button', { name: 'Save' });
+      expect(save).not.toHaveAttribute('data-pending');
+      await user.click(save);
+      expect(onPress).toHaveBeenCalledTimes(2);
     });
 
     it('UIC-DIALOG-5.4 does not let an earlier opening close a later one', async () => {

@@ -59,4 +59,11 @@ describe('formatToolValue', () => {
     expect(formatToolValue(cycle)).toBe('[object Object]');
     expect(formatToolValue(action)).toBe(String(action));
   });
+
+  it('UIC-CHAT-39.2 reads a long name in capitals in linear time', () => {
+    const started = performance.now();
+    expect(formatToolName('A'.repeat(50_000))).toBe('A'.repeat(50_000));
+    expect(formatToolName('HTTPRequestURLParser')).toBe('HTTP request URL parser');
+    expect(performance.now() - started).toBeLessThan(300);
+  });
 });

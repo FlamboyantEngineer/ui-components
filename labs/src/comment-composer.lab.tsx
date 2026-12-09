@@ -189,7 +189,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Switching threads"
-      description="Send in one thread, then open the other before the 1.5-second submit settles: only the sent thread's draft clears, and the other thread is not pending."
+      description="Submit in one thread, edit the other thread's draft, then return before the submit settles. The submitted draft clears after acceptance and the other thread keeps its edits. Retyping the submitted words before switching threads keeps them as a new draft."
     >
       <ThreadDrafts />
     </LabSection>

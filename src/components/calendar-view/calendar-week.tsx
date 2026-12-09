@@ -1,5 +1,6 @@
 'use client';
 
+import { memo, useMemo } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
@@ -11,6 +12,7 @@ import {
   toEventKey,
 } from './calendar-event.js';
 import { layoutDay, layoutWeek, type PlacedEvent, type WeekSegment } from './calendar-layout.js';
+import { areCalendarPropsEqual } from './calendar-memo.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 import type { CalendarGrid } from './use-calendar-grid.js';
 
@@ -20,6 +22,8 @@ interface CalendarWeekProps {
   events: readonly PlacedEvent[];
   grid: CalendarGrid;
   titleId: string;
+  /** The focused day. */
+  focused: string;
   timeZone: string;
   /** The least length of the ruler a timed event is drawn over, in minutes. */
   minEventMinutes: number;
@@ -29,15 +33,22 @@ interface CalendarWeekProps {
 
 interface WeekDayProps extends Pick<
   CalendarWeekProps,
-  'events' | 'timeZone' | 'minEventMinutes' | 'day' | 'event'
+  'timeZone' | 'minEventMinutes' | 'day' | 'event'
 > {
   date: string;
   column: number;
-  /** The focused day's column, or -1 when the week does not hold it. */
+  isFocused: boolean;
+  /**
+   * The focused day's column when a bar starting in this column covers it, else -1, so a day whose
+   * bars do not change their Tab stop keeps its props.
+   */
   focusedColumn: number;
+  /** The bars and previews that start in this day. */
   segments: readonly WeekSegment[];
   previews: readonly WeekSegment[];
   laneCount: number;
+  /** The events that cover the day, previews of dragged events included. */
+  dayEvents: readonly PlacedEvent[];
 }
 
 const hours = Array.from({ length: 24 }, (_, hour) => hour);
@@ -67,27 +78,28 @@ function WeekGutter({ day }: Pick<CalendarWeekProps, 'day'>) {
  * One day of the week: its bars lane by lane in the all-day area, padded with spacers to the week's
  * lane count so the areas line up, then its timed events placed in the time grid.
  */
-function WeekDay({
+const WeekDay = memo(function WeekDay({
   date,
   column,
+  isFocused,
   focusedColumn,
   segments,
   previews,
   laneCount,
-  events,
+  dayEvents,
   timeZone,
   minEventMinutes,
   day,
   event,
 }: WeekDayProps) {
-  const isActive = date === day.focused;
   // Concurrent events pack from the inline start, which is the right edge right to left.
   const inlineStart = useLocale().direction === 'rtl' ? 'right' : 'left';
   return (
     <CalendarDayCell
       day={date}
+      isFocused={isFocused}
       context={day}
-      events={findDayEvents(events, date)}
+      events={findDayEvents(dayEvents, date)}
       isOutsideMonth={false}
       showNumber={false}
     >
@@ -103,12 +115,12 @@ function WeekDay({
         />
       </div>
       <div {...hooks.slot('timed')} style={{ position: 'relative' }}>
-        {layoutDay(date, events, { timeZone, minMinutes: minEventMinutes }).map((block) => (
+        {layoutDay(date, dayEvents, { timeZone, minMinutes: minEventMinutes }).map((block) => (
           <CalendarEventButton
             key={toEventKey(block.placed)}
             placed={block.placed}
             context={event}
-            isTabbable={isActive}
+            isTabbable={isFocused}
             time="range"
             placement="block"
             continuesBefore={block.continuesBefore}
@@ -125,15 +137,28 @@ function WeekDay({
       </div>
     </CalendarDayCell>
   );
+}, areCalendarPropsEqual);
+
+/** The focused column when a bar that starts in `column` covers it, else -1. */
+function readBarFocus(segments: readonly WeekSegment[], focusedColumn: number) {
+  const covers = segments.some(
+    (segment) => segment.column <= focusedColumn && focusedColumn < segment.column + segment.span,
+  );
+  return covers ? focusedColumn : -1;
 }
 
 /**
  * The week or day view: day headers, then the days on show (the focused day's week, or the focused
  * day alone) with all-day bars and a time grid.
  */
-export function CalendarWeek({ grid, titleId, days, ...rest }: CalendarWeekProps) {
+export function CalendarWeek({ grid, titleId, days, focused, ...rest }: CalendarWeekProps) {
   const { ref, onKeyDown, onFocus } = grid;
-  const { segments, laneCount, previews } = layoutWeek(days, rest.events, { spansOnly: true });
+  const { events, timeZone, minEventMinutes, day, event } = rest;
+  const { segments, laneCount, previews } = useMemo(
+    () => layoutWeek(days, events, { spansOnly: true }),
+    [days, events],
+  );
+  const focusedColumn = days.indexOf(focused);
   return (
     <div
       ref={ref}
@@ -146,32 +171,42 @@ export function CalendarWeek({ grid, titleId, days, ...rest }: CalendarWeekProps
       <div role="row" {...hooks.slot('weekdays')}>
         <div aria-hidden="true" {...hooks.slot('gutter')} />
         {days.map((date) => {
-          const isToday = date === rest.day.today;
+          const isToday = date === day.today;
           return (
             <div key={date} role="columnheader" {...hooks.slot('weekday', { today: isToday })}>
               <span aria-hidden="true">
-                {rest.day.format.formatWeekday(date).short}{' '}
-                <span {...hooks.slot('day-number')}>{rest.day.format.formatDayNumber(date)}</span>
+                {day.format.formatWeekday(date).short}{' '}
+                <span {...hooks.slot('day-number')}>{day.format.formatDayNumber(date)}</span>
               </span>
-              <VisuallyHidden as="span">{rest.day.format.formatDay(date)}</VisuallyHidden>
+              <VisuallyHidden as="span">{day.format.formatDay(date)}</VisuallyHidden>
             </div>
           );
         })}
       </div>
       <div role="row" {...hooks.slot('week')}>
-        <WeekGutter day={rest.day} />
-        {days.map((date, column) => (
-          <WeekDay
-            key={date}
-            {...rest}
-            date={date}
-            column={column}
-            focusedColumn={days.indexOf(rest.day.focused)}
-            segments={segments}
-            previews={previews}
-            laneCount={laneCount}
-          />
-        ))}
+        <WeekGutter day={day} />
+        {days.map((date, column) => {
+          const starting = segments.filter((segment) => segment.column === column);
+          return (
+            <WeekDay
+              key={date}
+              date={date}
+              column={column}
+              isFocused={column === focusedColumn}
+              focusedColumn={readBarFocus(starting, focusedColumn)}
+              segments={starting}
+              previews={previews.filter((segment) => segment.column === column)}
+              laneCount={laneCount}
+              dayEvents={events.filter(
+                (placed) => placed.startDay <= date && placed.endDay >= date,
+              )}
+              timeZone={timeZone}
+              minEventMinutes={minEventMinutes}
+              day={day}
+              event={event}
+            />
+          );
+        })}
       </div>
     </div>
   );

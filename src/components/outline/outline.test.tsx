@@ -335,10 +335,13 @@ describe('Outline', () => {
   });
 
   it('UIC-OUTLINE-2.2 follows a viewport that mounts late or is replaced under the same ref', () => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let frameId = 0;
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      callback(0);
-      return 0;
+      frames.set(++frameId, callback);
+      return frameId;
     });
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
     const { rerender } = render(<Late viewportKey={null} />);
     expect(currentName()).toBeUndefined();
     // Without layout every heading's top has reached the viewport's: the last is current.
@@ -353,6 +356,12 @@ describe('Outline', () => {
     const scope = within(viewport).getByRole('heading', { name: 'Scope' });
     scope.getBoundingClientRect = () => boxRect({ top: 500 });
     fireEvent.scroll(viewport);
+    expect(currentName()).toBe('Scope');
+    act(() => {
+      const pending = [...frames.values()];
+      frames.clear();
+      pending.forEach((callback) => callback(0));
+    });
     expect(currentName()).toBe('Introduction');
   });
 

@@ -1,7 +1,8 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { createElement, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stubOffscreenCanvas } from '../../test/canvas.js';
+import { requireDefined } from './require-defined.js';
 import { useWidestTextWidth } from './use-widest-text-width.js';
 
 function Probe({ texts, fontKey }: { texts: readonly string[]; fontKey?: string }) {
@@ -142,6 +143,33 @@ describe('useWidestTextWidth', () => {
     vi.stubGlobal('OffscreenCanvas', undefined);
     render(createElement(Probe, { texts: ['Plum'] }));
     expect(probe()).toHaveTextContent('null');
+  });
+
+  it('UIC-MEASUREMENT-3.1 measures the same font name independently in each document', () => {
+    stubCanvas();
+    render(<Probe texts={['Pear']} />);
+    expect(probe()).toHaveTextContent('26');
+
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const view = requireDefined(frame.contentWindow);
+    Object.defineProperty(view, 'OffscreenCanvas', {
+      value: class {
+        getContext() {
+          return { font: '', measureText: (text: string) => ({ width: text.length * 15 }) };
+        }
+      },
+    });
+    const body = view.document.body;
+    const container = view.document.createElement('div');
+    body.append(container);
+    const { unmount } = render(<Probe texts={['Pear']} />, { container });
+    try {
+      expect(within(body).getByRole('status', { name: 'Widest text' })).toHaveTextContent('60');
+    } finally {
+      unmount();
+      frame.remove();
+    }
   });
 
   it('UIC-MEASUREMENT-3.1 measures again whenever fonts finish loading later, until unmount', async () => {

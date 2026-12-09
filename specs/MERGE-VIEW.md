@@ -25,6 +25,13 @@ Every pane shall scroll vertically with the others through `useSyncedScroll` wit
 Implementation: `src/components/merge-view/merge-view.tsx`, `src/utils/use-synced-scroll.ts`
 Verification: `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.spec.ts`
 
+### UIC-MERGE-VIEW-1.4 - Long merges draw in chunks
+
+Input panes of more than 100 rows in all (lines and fillers) shall draw their rows in chunks of 50, counted over every chunk body, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: the rows of a chunk within a viewport of the panes' view draw as [UIC-MERGE-VIEW-1.2](#uic-merge-view-12---chunks-and-lines) says, and in each body the rows of every other chunk stand in as one `ui-merge-view__window` row whose one cell, spanning the table, holds their side's text, a line each and an empty line for a filler, so each pane's text and find in page stay whole and the panes stay level. Every input pane draws the same chunks. A first render, on a server too, draws the first chunk and the current conflict's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. Where `IntersectionObserver` is missing every chunk draws. The result pane draws whole.
+
+Implementation: `src/components/merge-view/merge-view.tsx`, `src/components/merge-view/merge-view-sides.tsx`, `src/utils/use-chunk-window.ts`
+Verification: `src/components/merge-view/merge-view.test.tsx`, `e2e/merge-view.spec.ts`
+
 ## UIC-MERGE-VIEW-2 - Result
 
 ### UIC-MERGE-VIEW-2.1 - Clean chunks
@@ -119,6 +126,7 @@ Verification: `src/components/merge-view/merge-view.test.tsx`
 | `ui-merge-view__chunk`           | slot      |                                                          | The `<tbody>` of one chunk's lines in an input pane.                    |
 | `ui-merge-view__line`            | slot      |                                                          | A line's row.                                                           |
 | `ui-merge-view__filler`          | slot      |                                                          | An empty row padding a side's chunk to the chunk's row count.           |
+| `ui-merge-view__window`          | slot      |                                                          | Rows not drawn yet, standing in as one row of their text.               |
 | `ui-merge-view__number`          | slot      |                                                          | A line number cell.                                                     |
 | `ui-merge-view__marker`          | slot      |                                                          | The cell with the change mark and the row's hidden description.         |
 | `ui-merge-view__content`         | slot      |                                                          | The cell with the line's text.                                          |

@@ -41,6 +41,29 @@ export interface CarouselAutoplay {
   };
 }
 
+const maximumTimerDelay = 2 ** 31 - 1;
+
+/** Repeats the advance even if the host holds the index. Long waits use bounded timer chunks. */
+function scheduleRotation(interval: number, advance: () => void): () => void {
+  let started = performance.now();
+  const schedule = (remaining: number) =>
+    setTimeout(tick, Math.min(Math.ceil(remaining), maximumTimerDelay));
+  function tick() {
+    const now = performance.now();
+    const remaining = interval - (now - started);
+    if (remaining > 0) {
+      timer = schedule(remaining);
+      return;
+    }
+    started = now;
+    // Give effect cleanup the next timer before a host callback can change or unmount the carousel.
+    timer = schedule(interval);
+    advance();
+  }
+  let timer = schedule(interval);
+  return () => clearTimeout(timer);
+}
+
 /**
  * Advances a carousel every `interval` while it is enabled and not stopped, pausing while the
  * pointer rests on it or focus is inside it, except on its rotation button. A reader who prefers
@@ -63,8 +86,7 @@ export function useCarouselAutoplay({
   const isRotating = isEnabled && !isStopped && !isHovered && !isFocused;
   useEffect(() => {
     if (!isRotating) return undefined;
-    const timer = setTimeout(() => advance.current(), interval);
-    return () => clearTimeout(timer);
+    return scheduleRotation(interval, () => advance.current());
   }, [isRotating, interval, index, advance]);
   return {
     isRotating,

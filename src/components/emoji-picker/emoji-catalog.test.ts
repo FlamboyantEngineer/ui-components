@@ -168,4 +168,10 @@ describe('emoji catalog', () => {
       'Party parrot',
     );
   });
+
+  it('UIC-EMOJI-PICKER-2.1 trims the colons of a long query in linear time', () => {
+    const started = performance.now();
+    expect(searchEmoji([], `a${':'.repeat(50_000)}a`, 5)).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(300);
+  });
 });

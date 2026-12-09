@@ -291,6 +291,12 @@ const clockChanges: CalendarViewEvent[] = [
     start: '2026-11-01T01:30-05:00',
     end: '2026-11-01T01:45-05:00',
   },
+  {
+    id: 'fall-handover',
+    title: 'Handover',
+    start: '2026-11-01T01:30-04:00',
+    end: '2026-11-01T01:30-05:00',
+  },
   { id: 'fall-next', title: 'Noon call', start: '2026-11-02T12:00', end: '2026-11-02T13:00' },
 ];
 
@@ -591,7 +597,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Clock changes"
-      description="Weeks in New York when the clocks go forward (8 March) and back (1 November); the day and agenda views show the same days. Events sit under the hour labels at their wall-clock times, so noon lines up on every day. The skipped 2 AM hour stays empty and a shift across it spans it; Open day runs midnight to midnight, 23 hours that day, and is still a bar; both passes of the repeated 1 AM hour share its place side by side and name their offsets (EDT, EST), each in its own lane even with Between passes, later in the first pass, between them in time."
+      description="Weeks in New York when the clocks go forward (8 March) and back (1 November). The day and agenda views show the same days. Events sit under their wall-clock hour labels. The skipped 2 AM hour stays empty and Night shift spans it. Open day is still a bar even though it lasts only 23 hours. Both passes of the repeated 1 AM hour share its place side by side and name their offsets (EDT, EST). Handover starts at 1:30 EDT and ends at 1:30 EST, keeping its one elapsed hour on the grid."
     >
       <div style={{ display: 'grid', gap: 16 }}>
         {(['2026-03-08', '2026-11-01'] as const).map((date) => (

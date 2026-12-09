@@ -3,6 +3,7 @@
 import { type RefObject, useEffect, useState } from 'react';
 import { isOneOf } from './is-one-of.js';
 import { listenFontsLoaded } from './listen-fonts-loaded.js';
+import { createLruCache } from './lru-cache.js';
 import { useStableArray } from './use-stable-array.js';
 
 type TextContext = OffscreenCanvasRenderingContext2D;
@@ -74,52 +75,48 @@ function transformText(text: string, transform: string): string {
   return text;
 }
 
-/**
- * The canvas every measurement shares, made again only when the platform's canvas changes, with
- * the widths it measured by font and text.
- */
-let shared: {
+type TextWidths = ReturnType<typeof createLruCache<string, number>>;
+
+interface TextMeasurer {
   owner: typeof OffscreenCanvas;
   canvas: TextContext | null;
-  widths: Map<string, Map<string, number>>;
-} | null = null;
-/** The documents whose font loads clear the widths. */
-const watchedFonts = new WeakSet<FontFaceSet>();
-/** Past this many fonts the widths start over, so they cannot grow without bound. */
-const fontLimit = 64;
+  widths: TextWidths;
+}
 
-function sharedMeasurer() {
-  if (typeof OffscreenCanvas === 'undefined') return null;
-  if (shared?.owner !== OffscreenCanvas) {
-    const canvas = new OffscreenCanvas(1, 1).getContext('2d');
-    shared = { owner: OffscreenCanvas, canvas, widths: new Map() };
+// A font name can resolve to different faces in different documents.
+const measurers = new WeakMap<Document, TextMeasurer>();
+const watchedFonts = new WeakSet<FontFaceSet>();
+const widthLimit = 4096;
+
+function getMeasurer(document: Document, view: Window & typeof globalThis): TextMeasurer | null {
+  const Canvas = view.OffscreenCanvas;
+  if (typeof Canvas !== 'function') return null;
+  let measurer = measurers.get(document);
+  if (measurer?.owner !== Canvas) {
+    measurer = {
+      owner: Canvas,
+      canvas: new Canvas(1, 1).getContext('2d'),
+      widths: createLruCache(widthLimit),
+    };
+    measurers.set(document, measurer);
   }
-  return shared.canvas ? { canvas: shared.canvas, widths: shared.widths } : null;
+  return measurer;
 }
 
 /**
- * The widths measured in a font, kept while the document's fonts are loaded; `null` while fonts
- * load, when a text's width may still change. A font that finishes loading clears them all.
+ * The document's widths stay cached only while its fonts are loaded. A font that finishes loading
+ * can replace the face used for any measured text.
  */
-function widthsIn(
-  widths: Map<string, Map<string, number>>,
-  font: string,
-  fonts: FontFaceSet | undefined,
-): Map<string, number> | null {
-  if (fonts) {
-    if (!watchedFonts.has(fonts)) {
-      watchedFonts.add(fonts);
-      fonts.addEventListener('loadingdone', () => widths.clear());
-    }
-    if (fonts.status !== 'loaded') return null;
+function getWidths(document: Document, measurer: TextMeasurer): TextWidths | null {
+  const fonts = document.fonts as FontFaceSet | undefined;
+  if (fonts && !watchedFonts.has(fonts)) {
+    watchedFonts.add(fonts);
+    fonts.addEventListener('loadingdone', () => {
+      const current = measurers.get(document);
+      if (current) current.widths = createLruCache(widthLimit);
+    });
   }
-  let inFont = widths.get(font);
-  if (!inFont) {
-    if (widths.size >= fontLimit) widths.clear();
-    inFont = new Map();
-    widths.set(font, inFont);
-  }
-  return inFont;
+  return !fonts || fonts.status === 'loaded' ? measurer.widths : null;
 }
 
 /** Everything in a computed style that changes how wide a text is drawn. */
@@ -139,22 +136,26 @@ function fontSignature(style: CSSStyleDeclaration): string {
 }
 
 function widestText(element: Element, texts: readonly string[]): number | null {
-  const measurer = sharedMeasurer();
-  const view = element.ownerDocument.defaultView;
-  if (!measurer || !view) return null;
+  const document = element.ownerDocument;
+  const view = document.defaultView;
+  if (!view) return null;
+  const measurer = getMeasurer(document, view);
+  if (!measurer?.canvas) return null;
   const { canvas } = measurer;
   const style = view.getComputedStyle(element);
   const font = fontSignature(style);
-  const known = widthsIn(measurer.widths, font, element.ownerDocument.fonts);
+  const prefix = `${String(font.length)}:${font}`;
+  const known = getWidths(document, measurer);
   let isStyled = false;
   let widest = 0;
   for (const text of texts) {
-    let width = known?.get(text);
+    const key = prefix + text;
+    let width = known?.get(key);
     if (width === undefined) {
       if (!isStyled) applyTextStyle(canvas, style);
       isStyled = true;
       width = canvas.measureText(transformText(text, style.textTransform)).width;
-      known?.set(text, width);
+      known?.set(key, width);
     }
     widest = Math.max(widest, width);
   }
