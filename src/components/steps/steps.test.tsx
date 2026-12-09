@@ -86,6 +86,24 @@ describe('Steps', () => {
     expectHooksMatchSpec(container, 'STEPS');
   });
 
+  it('UIC-STEPS-1.3 makes only the step at currentKey current, whatever the other statuses say', () => {
+    render(
+      <Steps
+        items={[
+          { ...requireDefined(items[0]), status: 'complete' },
+          { ...requireDefined(items[1]), status: 'upcoming' },
+          ...items.slice(2),
+        ]}
+        currentKey="prepare"
+      />,
+    );
+    expect(statuses()).toEqual(['complete', 'current', 'upcoming', 'upcoming']);
+    expect(itemOf('Prepare')).toHaveAttribute('aria-current', 'step');
+    expect(
+      screen.getAllByRole('listitem').filter((item) => item.hasAttribute('aria-current')),
+    ).toHaveLength(1);
+  });
+
   it('UIC-STEPS-1.4 draws a step icon until the step settles, then its status glyph', () => {
     const iconed: StepsItem[] = [
       { id: 'upload', label: 'Upload', icon: SaveGlyph },
