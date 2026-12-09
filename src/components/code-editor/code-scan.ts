@@ -112,6 +112,8 @@ function replaceRange<T>(
 interface CodeRescan {
   from: number;
   to: number;
+  /** Where the sources differ: the shared start and the length of the shared end. */
+  edit: { start: number; end: number };
 }
 
 /** Where a scan stops reading again: at an old step it meets, its old end, or the source's end. */
@@ -167,7 +169,7 @@ export function rescan(
     scan.starts[index] = (scan.starts[index] ?? 0) + delta;
   // The old steps it met read on to the old end; else it read to the old end or the source's.
   scan.end = isMet ? oldEnd + delta : offset;
-  return { from, to: offset };
+  return { from, to: offset, edit };
 }
 
 /**
