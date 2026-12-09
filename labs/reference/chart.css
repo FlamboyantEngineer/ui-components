@@ -855,7 +855,7 @@
   cursor: ew-resize;
 }
 .ui-linked-line-chart__differential[data-axis='y'],
-.ui-chart__viewport[data-gesture='move-y'] {
+.ui-chart__viewport:is([data-gesture='move-y'], [data-gesture='move-axis']) {
   cursor: ns-resize;
 }
 .ui-linked-line-chart__differential line {
@@ -973,6 +973,13 @@
 .ui-linked-line-chart__y-axis[data-series]
   :is(.ui-chart-axis__label, .ui-linked-line-chart__axis-title) {
   fill: var(--ref-chart-series);
+}
+
+.ui-linked-line-chart__zero-guide {
+  stroke: var(--ref-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
 }
 
 .ui-linked-line-chart__axis-title {

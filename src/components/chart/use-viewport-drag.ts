@@ -1,0 +1,134 @@
+'use client';
+
+import { type PointerEvent, useRef, useState } from 'react';
+import { clamp } from '../../utils/clamp.js';
+import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
+import { usePointerDrag } from '../../utils/use-pointer-drag.js';
+import type { NumericViewport } from './chart-viewport.js';
+import { type PlotDrag, type PlotDragAt, plotFraction, readPlotPoint } from './use-plot-pointer.js';
+
+/** A mark the pointer moves, such as a cursor, along x or along a y scale. */
+export interface PlotGesture {
+  axis?: 'x' | 'y';
+  scale?: LinearScale;
+  id: string;
+  move: (x: number) => void;
+}
+
+interface ChartDrag {
+  start: number;
+  axis: LinearScale;
+  markTarget: EventTarget | undefined;
+  select: boolean;
+  /** A Ctrl+drag of what the plot claims under the press, such as a y axis, and its start height. */
+  plotDrag?: { drag: PlotDrag; y: number } | undefined;
+}
+
+export function readPointerX(element: HTMLElement, clientX: number, view: NumericViewport) {
+  const axis = view.axis;
+  return axis.invert(
+    axis.range[0] + plotFraction(element, clientX, view) * (axis.range[1] - axis.range[0]),
+  );
+}
+
+function moveGesture(
+  mark: PlotGesture | undefined,
+  event: PointerEvent<HTMLDivElement>,
+  view: NumericViewport,
+) {
+  if (!mark) return;
+  if (mark.axis !== 'y' || !mark.scale) {
+    mark.move(readPointerX(event.currentTarget, event.clientX, view));
+    return;
+  }
+  const svg = event.currentTarget.querySelector('svg');
+  const bounds = svg?.getBoundingClientRect();
+  if (!svg || !bounds?.height) return;
+  const pixel = ((event.clientY - bounds.top) * svg.viewBox.baseVal.height) / bounds.height;
+  const [bottom, top] = mark.scale.range;
+  mark.move(mark.scale.invert(clamp(pixel, top, bottom)));
+}
+
+/** A Ctrl+press (Cmd+press) that something in the plot, such as a y axis, takes for its own drag. */
+function startPlotDrag(event: PointerEvent<HTMLDivElement>, dragAt: PlotDragAt | undefined) {
+  if (!dragAt || !(event.ctrlKey || event.metaKey)) return undefined;
+  const point = readPlotPoint(event.currentTarget, event);
+  const drag = point ? dragAt(point) : undefined;
+  return drag && point ? { drag, y: point.y } : undefined;
+}
+
+function movePlotDrag(event: PointerEvent<HTMLDivElement>, plotDrag: ChartDrag['plotDrag']) {
+  const point = plotDrag ? readPlotPoint(event.currentTarget, event) : undefined;
+  if (plotDrag && point) plotDrag.drag.move(point.y - plotDrag.y, event.altKey);
+}
+
+type ActiveGesture = 'panning' | 'selecting' | 'move-mark' | 'move-y' | 'move-axis';
+
+function nameGesture(
+  isPlotDrag: boolean,
+  mark: PlotGesture | undefined,
+  select: boolean,
+): ActiveGesture {
+  if (isPlotDrag) return 'move-axis';
+  if (mark) return mark.axis === 'y' ? 'move-y' : 'move-mark';
+  return select ? 'selecting' : 'panning';
+}
+
+export function useViewportDrag(
+  view: NumericViewport,
+  startMark: ((target: EventTarget) => PlotGesture | undefined) | undefined,
+  dragAt: PlotDragAt | undefined,
+) {
+  const [selection, setSelection] = useState<ScaleInterval | null>(null);
+  const [active, setActive] = useState<{ gesture: ActiveGesture; markId: string | undefined }>();
+  // macOS opens the context menu on the same Control+press that starts an axis drag.
+  const ownsPress = useRef(false);
+  const finish = (state?: ChartDrag) => {
+    state?.plotDrag?.drag.end();
+    ownsPress.current = false;
+    setActive(undefined);
+    setSelection(null);
+  };
+  const axis = view.axis;
+  const drag = usePointerDrag<HTMLDivElement, ChartDrag>({
+    onStart: (event) => {
+      const plotDrag = startPlotDrag(event, dragAt);
+      const mark = plotDrag ? undefined : startMark?.(event.target);
+      const select = event.shiftKey && !mark && !plotDrag;
+      if (!plotDrag && !mark && !select && !view.canPan) return null;
+      if (select || plotDrag) event.preventDefault();
+      ownsPress.current = Boolean(plotDrag);
+      setActive({ gesture: nameGesture(Boolean(plotDrag), mark, select), markId: mark?.id });
+      return {
+        start: event.clientX,
+        axis,
+        markTarget: mark ? event.target : undefined,
+        select,
+        plotDrag,
+      };
+    },
+    onMove: (event, state) => {
+      // A controlled host can replace the marker list or the other cursor during a drag.
+      if (state.plotDrag) movePlotDrag(event, state.plotDrag);
+      else if (state.markTarget) moveGesture(startMark?.(state.markTarget), event, view);
+      else if (state.select) {
+        const start = readPointerX(event.currentTarget, state.start, view);
+        const end = readPointerX(event.currentTarget, event.clientX, view);
+        setSelection([Math.min(start, end), Math.max(start, end)]);
+      } else
+        view.pan(
+          (state.start - event.clientX) / Math.max(1, axis.range[1] - axis.range[0]),
+          state.axis,
+        );
+    },
+    onEnd: (event, state, cancelled) => {
+      finish(state);
+      if (!state.select || cancelled || Math.abs(event.clientX - state.start) < 4) return;
+      const start = readPointerX(event.currentTarget, state.start, view);
+      const end = readPointerX(event.currentTarget, event.clientX, view);
+      view.change([Math.min(start, end), Math.max(start, end)]);
+    },
+    onCancel: finish,
+  });
+  return { selection, active, drag, ownsPress };
+}

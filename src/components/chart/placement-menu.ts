@@ -9,9 +9,11 @@ import { snapCursorX } from './cursor-sampling.js';
 import { differentialMenu } from './differential-menu.js';
 import { type LinkedChartGetPlotActions, toActionEntries } from './linked-actions.js';
 import { findNearestSample } from './linked-channel.js';
-import type { DrawnChannel } from './linked-model.js';
+import type { DrawnChannel, LinkedChartAxis } from './linked-model.js';
 import { cursorKey, cursorLabel } from './use-chart-cursors.js';
-import type { LinkedChartYZoom } from './use-y-zoom.js';
+import type { PlotPoint } from './use-plot-pointer.js';
+import type { LinkedChartYAxes } from './use-y-zoom.js';
+import { yAxisMenu } from './y-axis-menu.js';
 
 type Strings = ReturnType<typeof useStrings>;
 
@@ -80,22 +82,39 @@ function peakPairEntry(lanes: readonly DrawnChannel[], placement: ChartPlacement
   };
 }
 
+/** Zoom between cursors: fits the view to the A and B cursors. */
+export function zoomCursorsEntry(
+  view: NumericViewport,
+  placement: ChartPlacement,
+  s: Strings,
+): MenuEntry {
+  return {
+    id: 'zoom-cursors',
+    label: s.chartZoomCursors,
+    isDisabled: !placement.hasPair || placement.pair[0] === placement.pair[1],
+    onAction: () => view.change([Math.min(...placement.pair), Math.max(...placement.pair)]),
+  };
+}
+
 /** The plot menu: cursor, marker and differential placement, zoom, then the host's actions. */
 export function usePlacementMenu(
   lanes: readonly DrawnChannel[],
   placement: ChartPlacement,
   {
     view,
-    yZoom,
+    axes,
+    yAxes,
     getPlotActions,
   }: {
     view: NumericViewport;
-    yZoom: LinkedChartYZoom;
+    /** The plot's y axes, which the y axis entries act on. */
+    axes: readonly LinkedChartAxis[];
+    yAxes: LinkedChartYAxes;
     getPlotActions?: LinkedChartGetPlotActions | undefined;
   },
 ) {
   const s = useStrings();
-  return (at: number, target?: string): MenuEntry[] => {
+  return (at: number, target?: string, point?: PlotPoint): MenuEntry[] => {
     const context = { lanes, at, s };
     const hit = placement.cursors.find((c) => cursorKey(c.id) === target);
     const channelId = lanes.length === 1 ? lanes[0]?.channel.id : undefined;
@@ -134,22 +153,9 @@ export function usePlacementMenu(
         ),
       })),
       ...differentialMenu({ model: placement.differentials, lanes, at, strings: s }, target),
-      {
-        id: 'zoom-cursors',
-        label: s.chartZoomCursors,
-        isDisabled: !placement.hasPair || placement.pair[0] === placement.pair[1],
-        onAction: () => view.change([Math.min(...placement.pair), Math.max(...placement.pair)]),
-      },
-      ...(yZoom
-        ? [
-            {
-              id: 'reset-y',
-              label: s.chartResetYZoom,
-              isDisabled: !yZoom.isZoomed,
-              onAction: yZoom.reset,
-            },
-          ]
-        : []),
+      zoomCursorsEntry(view, placement, s),
+      // A pointer finds the y axis entries on the axes; the keyboard menu holds them all.
+      ...(point ? [] : yAxisMenu(axes, yAxes, s)),
       peakPairEntry(lanes, placement, s),
       ...toActionEntries(getPlotActions?.({ x: at, channelId }) ?? []),
     ];
