@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { actionKeys, fruitEntries, MenuButton, openMenu } from '../../../test/menu-fixtures.js';
 import { recordIntersections } from '../../../test/observers.js';
+import { countCommits } from '../../../test/render-counts.js';
 import { Autocomplete } from '../../primitives/index.js';
 import { Button } from '../button/button.js';
 import { TextMatch, TextMatchProvider } from '../text-match/text-match.js';
@@ -49,6 +50,22 @@ function Fruit(props: Partial<MenuProps>) {
 }
 
 describe('Menu', () => {
+  it('UIC-MENU-1.1 draws no item again when a menu from items renders with the same entries', async () => {
+    const entries = Array.from({ length: 200 }, (_, index) => ({
+      id: index,
+      label: `Row ${index}`,
+    }));
+    const { rerender } = render(<Menu aria-label="Rows" items={entries} />);
+    const again = await countCommits(() => rerender(<Menu aria-label="Rows" items={entries} />));
+    expect(again.drawn['MenuItem']).toBeUndefined();
+    // A new list holding the same entry objects, as a narrowed one does, keeps them too.
+    const narrowed = await countCommits(() =>
+      rerender(<Menu aria-label="Rows" items={entries.slice(0, 100)} />),
+    );
+    expect(narrowed.drawn['MenuItem']).toBeUndefined();
+    expect(screen.getAllByRole('menuitem')).toHaveLength(100);
+  });
+
   it('UIC-MENU-1.1 UIC-MENU-3.3 keeps typed and whitespace IDs distinct in selections and actions', async () => {
     const user = userEvent.setup();
     const onAction = vi.fn();

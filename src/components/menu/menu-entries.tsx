@@ -21,14 +21,31 @@ export function renderMenuChildren({
   items,
   highlightMatches,
 }: Pick<MenuProps, 'children' | 'items' | 'highlightMatches'>) {
-  return keyCollectionChildren(
-    children ?? (items ? renderMenuEntries(items, highlightMatches ?? false) : null),
-  );
+  if (children !== undefined && children !== null) return keyCollectionChildren(children);
+  // Drawn entries carry their key already; cloning them again would defeat `drawnEntries`.
+  return items ? renderMenuEntries(items, highlightMatches ?? false) : null;
 }
+
+/**
+ * The element drawn for each entry object, by highlighting, so a menu that renders again, or gets a
+ * new list holding the same entries (a narrowed or re-ranked one), hands React the same element for
+ * each and React draws none of them again. Elements are plain descriptions, shared safely by menus.
+ */
+const drawnEntries = {
+  plain: new WeakMap<MenuEntry, ReactElement>(),
+  highlighted: new WeakMap<MenuEntry, ReactElement>(),
+};
 
 /** Draws the menu's data entries using the same public parts as its JSX children. */
 function renderMenuEntries(entries: readonly MenuEntry[], highlight: boolean): ReactElement[] {
-  return entries.map((entry) => renderEntry(entry, highlight));
+  const drawn = highlight ? drawnEntries.highlighted : drawnEntries.plain;
+  return entries.map((entry) => {
+    const kept = drawn.get(entry);
+    if (kept) return kept;
+    const element = renderEntry(entry, highlight);
+    drawn.set(entry, element);
+    return element;
+  });
 }
 
 function renderEntry(entry: MenuEntry, highlight: boolean): ReactElement {

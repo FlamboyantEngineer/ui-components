@@ -244,6 +244,9 @@ describe('Image', () => {
     expect(again).not.toBe(first);
     expect(root(container)).toHaveAttribute('data-status', 'loading');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The pressed button left with the new request; focus waits on the image.
+    expect(root(container)).toHaveFocus();
+    expect(root(container)).toHaveAttribute('tabindex', '-1');
     fireEvent.load(again);
     expect(root(container)).toHaveAttribute('data-status', 'loaded');
   });

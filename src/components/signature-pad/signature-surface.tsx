@@ -166,6 +166,7 @@ export function SignatureSurface({ control, drawing, isEditable, onDraw }: Signa
           label={strings.undoStroke}
           tooltip={strings.undoStroke}
           isDisabled={!isEditable || !hasStrokes}
+          focusableWhenDisabled={isEditable}
           onPress={() => onDraw(withoutLastStroke(size))}
         />
         <Button
@@ -174,6 +175,7 @@ export function SignatureSurface({ control, drawing, isEditable, onDraw }: Signa
           label={strings.clear}
           tooltip={strings.clear}
           isDisabled={!isEditable || !hasStrokes}
+          focusableWhenDisabled={isEditable}
           onPress={() => onDraw(null)}
         />
       </div>

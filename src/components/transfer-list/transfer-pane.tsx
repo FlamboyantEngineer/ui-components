@@ -76,6 +76,7 @@ function ReorderButtons({
           size="sm"
           variant="ghost"
           isDisabled={isDisabled || !canStep[direction]}
+          focusableWhenDisabled={!isDisabled}
           onPress={() => onStep(direction)}
         />
       ))}

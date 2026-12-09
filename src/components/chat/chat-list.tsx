@@ -14,7 +14,7 @@ import {
 } from '../context-menu/context-menu.js';
 import type { LoadMoreProps } from '../load-more/load-more.js';
 import { TextMatchProvider } from '../text-match/text-match.js';
-import { ListFooter, useLoadingMore } from './chat-list-load-more.js';
+import { ListFooter, useListLoadMore } from './chat-list-load-more.js';
 import { type ChatListMenu, openRowMenu } from './chat-list-menu.js';
 import {
   type ChatListLoadingRows,
@@ -284,7 +284,7 @@ export function ChatList({
   const shown = useShownConversations({ conversations, onSearchChange }, query);
   const selection = useConversationSelection(selectedKey, onSelectionChange);
   const menu = useConversationMenu(renderContextMenu, shown);
-  const { load, isLoadingMore } = useLoadingMore(onLoadMore, isHostLoadingMore);
+  const { isLoadingMore, ...loadMore } = useListLoadMore(onLoadMore, isHostLoadingMore, shown);
   const labelledBy = ariaLabelledby ?? (hasHeading && !ariaLabel ? headingId : undefined);
   return (
     <div
@@ -322,7 +322,7 @@ export function ChatList({
         />
         {isLoading ? null : (
           <ListFooter
-            onLoadMore={load}
+            {...loadMore}
             onLoadMoreError={onLoadMoreError}
             isLoadingMore={isLoadingMore}
             shape={loadingRows}

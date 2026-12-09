@@ -275,4 +275,27 @@ test.describe('Mini App lab', () => {
     await app.getByRole('button', { name: 'Add one' }).click();
     await expect(app.locator('#count')).toHaveText('1');
   });
+
+  test('UIC-MINI-APP-3.2 UIC-MINI-APP-4.1 lets a capped mini-app scroll again after its frame moved', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('mini-app');
+    const demo = page.locator('[data-lab-demo="moved"]');
+    const root = demo.locator('.ui-mini-app');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    await root.scrollIntoViewIfNeeded();
+    await root.evaluate((element) => {
+      const frame = element.querySelector('iframe');
+      if (frame) frame.style.maxHeight = '24px';
+    });
+    const document = root.locator('iframe').contentFrame().locator('html');
+    const overflow = () => document.evaluate((html) => getComputedStyle(html).overflowY);
+    await expect.poll(overflow).toBe('auto');
+    await demo.getByRole('button', { name: 'Swap order' }).click();
+    await expect(demo.locator('[data-lab-output="starts"]')).toHaveText('2');
+    await expect(root).toHaveAttribute('data-status', 'ready');
+    // The reloaded document starts unable to scroll and is told again that it may.
+    await expect.poll(overflow).toBe('auto');
+  });
 });

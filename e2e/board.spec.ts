@@ -792,6 +792,30 @@ test.describe('Board lab', () => {
     ).toBe('row');
   });
 
+  test('UIC-SCROLL-REGION-2.3 scrolls a nested board from its thumb without moving the card focus', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('board');
+    const inner = demo(page, 'nested').getByRole('group', { name: 'Hall steps' });
+    const viewport = inner.locator('.ui-scroll-region__viewport').first();
+    const thumb = inner.getByRole('scrollbar', { name: 'Scroll horizontally' }).first();
+    await thumb.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(thumb).toBeFocused();
+    await expect.poll(() => viewport.evaluate((view) => view.scrollLeft)).toBeGreaterThan(0);
+    await page.keyboard.press('End');
+    await expect(thumb).toBeFocused();
+    await expect
+      .poll(() =>
+        viewport.evaluate((view) => view.scrollWidth - view.clientWidth - view.scrollLeft),
+      )
+      .toBeLessThan(1);
+    await page.keyboard.press('Home');
+    await expect(thumb).toBeFocused();
+    await expect.poll(() => viewport.evaluate((view) => view.scrollLeft)).toBe(0);
+  });
+
   test('UIC-BOARD-2.3 moves a nested board card on its own board', async ({ page, lab }) => {
     await lab.open('board');
     const nested = demo(page, 'nested');

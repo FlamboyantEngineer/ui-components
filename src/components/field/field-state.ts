@@ -10,6 +10,7 @@ import {
   recordFieldHistory,
   stepFieldHistory,
 } from './field-history.js';
+import { firstDefined, useOwnValues } from './field-own-values.js';
 import {
   type FieldValidationBehavior,
   type FieldValidationMode,
@@ -191,11 +192,6 @@ export interface FieldResetContract<T> {
   reset: (initial: T) => void;
 }
 
-function firstDefined<T>(...values: Array<T | undefined>): T {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a field whose value and default are both left out holds undefined, which its T then includes
-  return values.find((value) => value !== undefined) as T;
-}
-
 type ValueEquality<T> = (left: T, right: T) => boolean;
 
 /** Whether a menu action has something to do: the field is editable and the target differs. */
@@ -205,18 +201,6 @@ function canApply<T>(
   { isLocked, isEqual }: { isLocked: boolean; isEqual: ValueEquality<T> },
 ): target is T {
   return !isLocked && target !== undefined && !isEqual(value, target);
-}
-
-/**
- * The uncontrolled value and committed value (starting from the first of the committed value, the
- * controlled value and the default).
- */
-function useOwnValues<T>({ value, committedValue, defaultValue }: FieldStateOptions<T>) {
-  const [draft, setDraft] = useState(() => firstDefined(committedValue, defaultValue));
-  const [committed, setCommitted] = useState(() =>
-    firstDefined(committedValue, value, defaultValue),
-  );
-  return { draft, setDraft, committed, setCommitted };
 }
 
 /** The committed value: the caller's, else the field's own, else the value when it tracks no changes. */

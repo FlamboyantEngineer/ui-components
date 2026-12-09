@@ -59,10 +59,12 @@ interface MoveButtonsProps {
   /** The title of the side the items move to. */
   toLabel: string;
   onTransfer: (from: TransferListSide, keys: ReadonlySet<Key>) => void;
+  /** Whether the whole list is disabled; else a button its own press disables keeps focus. */
+  isDisabled: boolean;
 }
 
 /** The two buttons that move one side's selected items, or all it shows, to the other side. */
-function MoveButtons({ from, side, toLabel, onTransfer }: MoveButtonsProps) {
+function MoveButtons({ from, side, toLabel, onTransfer, isDisabled }: MoveButtonsProps) {
   const strings = useStrings();
   const isForward = from === 'available';
   return (
@@ -75,6 +77,7 @@ function MoveButtons({ from, side, toLabel, onTransfer }: MoveButtonsProps) {
         size="sm"
         variant="secondary"
         isDisabled={side.selected.size === 0}
+        focusableWhenDisabled={!isDisabled}
         onPress={() => onTransfer(from, side.selected)}
       />
       <Button
@@ -85,6 +88,7 @@ function MoveButtons({ from, side, toLabel, onTransfer }: MoveButtonsProps) {
         size="sm"
         variant="secondary"
         isDisabled={side.movable.size === 0}
+        focusableWhenDisabled={!isDisabled}
         onPress={() => onTransfer(from, side.movable)}
       />
     </>
@@ -191,12 +195,14 @@ export function TransferList({
           side={sides.available}
           toLabel={labels.chosen}
           onTransfer={model.transfer}
+          isDisabled={isDisabled}
         />
         <MoveButtons
           from="chosen"
           side={sides.chosen}
           toLabel={labels.available}
           onTransfer={model.transfer}
+          isDisabled={isDisabled}
         />
       </div>
       <TransferPane

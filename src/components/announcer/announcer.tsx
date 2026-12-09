@@ -46,7 +46,9 @@ const clearDelay = 7000;
  * An `announce` that adds each text as its own message to the region its politeness names, so
  * several announced in one tick are all read and a repeated text is read again, and removes each
  * `clearDelay` after it was added.
- * `dispose` clears the pending removals.
+ * `dispose` clears the pending removals and the messages they would remove, so an announcer whose
+ * effects are cleaned up while it stays mounted (StrictMode's check, a hidden `Activity`) keeps no
+ * message past its delay.
  */
 function createAnnouncements(setMessages: (update: (current: Messages) => Messages) => void) {
   let lastId = 0;
@@ -70,6 +72,7 @@ function createAnnouncements(setMessages: (update: (current: Messages) => Messag
   const dispose = () => {
     for (const timer of timers) clearTimeout(timer);
     timers.clear();
+    setMessages(() => ({ polite: [], assertive: [] }));
   };
   return { announce, dispose };
 }

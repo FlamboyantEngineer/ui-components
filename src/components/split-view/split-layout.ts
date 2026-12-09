@@ -141,7 +141,9 @@ function redistribute(
 
 /**
  * Keeps a collapsed flexible pane shut: the nearest open percent pane before it takes the share it
- * frees, beyond its own largest size if it must.
+ * frees, beyond its own largest size if it must. When the other panes already hold more than the
+ * rest, the open percent panes before it give the excess back, nearest first, each down to its
+ * smallest size.
  */
 function fillCollapsed(
   next: number[],
@@ -153,9 +155,13 @@ function fillCollapsed(
 ): number[] {
   const collapsed = bounds[flexible]?.collapsedSize ?? 0;
   next[flexible] = collapsed;
+  const gap = 100 - collapsed - sumOtherShares(bounds, next, flexible);
+  if (gap < 0) {
+    redistribute(next, { bounds, givers, excess: -gap });
+    return next;
+  }
   const nearest = givers.find((index) => !isShut(requireDefined(bounds[index]), next[index] ?? 0));
-  if (nearest === undefined) return next;
-  next[nearest] = (next[nearest] ?? 0) + 100 - collapsed - sumOtherShares(bounds, next, flexible);
+  if (nearest !== undefined) next[nearest] = (next[nearest] ?? 0) + gap;
   return next;
 }
 

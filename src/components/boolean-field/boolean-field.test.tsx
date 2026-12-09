@@ -60,10 +60,16 @@ describe('BooleanField', () => {
     expect(screen.getByText('A value is required.')).toBeInTheDocument();
     rerender(<BooleanField label="Agree" variant="segmented" isRequired value={false} />);
     expect(root(container)).toHaveAttribute('data-validation', 'valid');
-    rerender(<BooleanField label="Agree" allowsUnset isRequired />);
-    expect(root(container)).toHaveAttribute('data-value', 'unset');
-    expect(screen.getByRole('checkbox', { name: 'Agree' })).toBePartiallyChecked();
+    // Left uncontrolled, it keeps the last controlled value (UIC-COMPOSITION-5.1).
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rerender(<BooleanField label="Agree" variant="segmented" isRequired />);
+    expect(root(container)).toHaveAttribute('data-value', 'false');
+    warn.mockRestore();
     unmount();
+    const view = render(<BooleanField label="Agree" allowsUnset isRequired />);
+    expect(root(view.container)).toHaveAttribute('data-value', 'unset');
+    expect(screen.getByRole('checkbox', { name: 'Agree' })).toBePartiallyChecked();
+    view.unmount();
 
     for (const variant of ['checkbox', 'switch', 'toggle-button'] as const) {
       const view = render(<BooleanField label="Consent" variant={variant} isRequired />);

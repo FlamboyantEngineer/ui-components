@@ -2,7 +2,6 @@ import { requireDefined } from '../utils/require-defined.js';
 import { en } from './locales/index.js';
 import {
   DEFAULT_LOCALE,
-  DEFAULT_MESSAGES_LOCALE,
   formatMessage,
   type MessageLocales,
   type MessageValues,
@@ -30,6 +29,23 @@ export type UiStrings = Intersection<TextOf<(typeof modules)[keyof typeof module
  * without arguments is used as written.
  */
 export type UiMessages = Record<keyof UiStrings, string>;
+
+/**
+ * A language file with the language its messages are written in (a BCP 47 tag), which picks their
+ * plural forms and list words: the two travel together, so they can never disagree.
+ */
+export interface UiTranslation<M extends Partial<UiMessages> = Partial<UiMessages>> {
+  language: string;
+  messages: M;
+}
+
+/** A host's language file for `UiProvider`'s `translation`: its messages and their language. */
+export function defineTranslation<M extends Partial<UiMessages>>(
+  language: string,
+  messages: M,
+): UiTranslation<M> {
+  return { language, messages };
+}
 
 type ToMessageValues = (...args: never[]) => MessageValues;
 
@@ -61,9 +77,6 @@ let defaultStrings: UiStrings | undefined;
  * importing a component does no string work until one renders outside every provider.
  */
 export function getDefaultStrings(): UiStrings {
-  defaultStrings ??= compileStrings(en, {
-    language: DEFAULT_MESSAGES_LOCALE,
-    locale: DEFAULT_LOCALE,
-  });
+  defaultStrings ??= compileStrings(en.messages, { language: en.language, locale: DEFAULT_LOCALE });
   return defaultStrings;
 }

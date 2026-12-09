@@ -43,9 +43,9 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-2.1 - Escape
 
-Escape pressed in the drawer shall close it, unless `isEscapeDismissDisabled` is set or a component inside the drawer handles it itself, by stopping it or by calling `preventDefault`, such as an editor cancelling its draft; the next Escape it leaves alone closes the drawer. With drawers nested, Escape closes only the topmost.
+Escape pressed in the drawer shall close it, unless `isEscapeDismissDisabled` is set or a component inside the drawer handles it itself, by stopping it or by calling `preventDefault`, such as an editor cancelling its draft; the next Escape it leaves alone closes the drawer. With drawers nested, Escape closes only the topmost. This holds from the first frame: an Escape pressed while the panel still slides in closes it (or is refused) the same way.
 
-Implementation: `src/components/drawer/drawer.tsx`
+Implementation: `src/components/drawer/drawer.tsx`, `src/components/drawer/sheet-entrance.ts`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-2.2 - Outside presses
@@ -75,9 +75,9 @@ Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ### UIC-DRAWER-3.1 - Focus and blocking the page
 
-Once the panel has slid in, focus shall move to the element inside it that has `autoFocus`, otherwise to the dialog element: a field with `autoFocus` ([FIELD.md](FIELD.md)) waits, as React Aria defers the dialog's own focus, until the panel has entered and then focuses without scrolling, so it never cuts the slide short; Tab and Shift+Tab stay inside the drawer, and the page outside is hidden from assistive technology, inert and not scrollable. When the drawer closes, focus returns to the element focused when it opened, usually the trigger. A drawer opened from content that a `LoadingRegion` or `Skeleton` blocks stays usable, with the menus and popups inside it, and when it closes while that content is blocked, focus waits on the region and returns to the opener once blocking ends ([UIC-LOADING-OVERLAY-3.5](LOADING-OVERLAY.md#uic-loading-overlay-35---overlays-opened-from-the-content)).
+While the panel slides in, focus shall wait on the drawer's overlay (`tabindex="-1"` only while the panel slides in), so the keyboard is already kept out of the page behind, and the second press of a double click, on the trigger or on the backdrop where it now covers the trigger, is ignored rather than closing the drawer as it opens; a press on the backdrop elsewhere still closes it. Once the panel has slid in, focus shall move to the element inside it that has `autoFocus`, otherwise to the dialog element: a field with `autoFocus` ([FIELD.md](FIELD.md)) waits, as React Aria defers the dialog's own focus, until the panel has entered and then focuses without scrolling, so it never cuts the slide short; Tab and Shift+Tab stay inside the drawer, and the page outside is hidden from assistive technology, inert and not scrollable. When the drawer closes, focus returns to the element focused when it opened, usually the trigger. A drawer opened from content that a `LoadingRegion` or `Skeleton` blocks stays usable, with the menus and popups inside it, and when it closes while that content is blocked, focus waits on the region and returns to the opener once blocking ends ([UIC-LOADING-OVERLAY-3.5](LOADING-OVERLAY.md#uic-loading-overlay-35---overlays-opened-from-the-content)).
 
-Implementation: `src/components/drawer/drawer.tsx`, `src/components/field/field.tsx`, `src/utils/dialog-entering.ts`
+Implementation: `src/components/drawer/drawer.tsx`, `src/components/field/field.tsx`, `src/utils/dialog-entering.ts`, `src/components/drawer/sheet-entrance.ts`
 Verification: `src/components/drawer/drawer.test.tsx`, `e2e/drawer.spec.ts`
 
 ## UIC-DRAWER-4 - Content

@@ -8,22 +8,20 @@ import {
 } from '@handlewithcare/react-prosemirror';
 import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { isThenable } from '../../../utils/is-thenable.js';
 import { useLatest } from '../../../utils/use-latest.js';
 import { getCompletionOptionId } from '../../completion-list/completion-list.js';
-import { tokenTriggers } from '../composer-message.js';
 import { replaceWithPill } from './composer-commands.js';
 import {
   findTrigger,
   type MessageComposerTrigger,
   type RichCompletionItem,
-  toBuiltInVocabulary,
-  toTriggerVocabulary,
   type TriggerRange,
   type Vocabulary,
 } from './composer-triggers.js';
 import type { MessageComposerCommand, MessageComposerMention } from './rich-message-composer.js';
+import { useStableVocabularies } from './rich-vocabularies.js';
 
 export type { RichCompletionItem } from './composer-triggers.js';
 
@@ -45,38 +43,6 @@ interface Answer {
   vocabulary: string;
   status: 'ready' | 'pending' | 'error';
   items: readonly RichCompletionItem[];
-}
-
-/** The vocabularies in the order a character finds them: the host's first, then `@` and `/`. */
-function toVocabularies({
-  mentions = [],
-  commands = [],
-  triggers = [],
-}: Pick<RichCompletionsOptions, 'mentions' | 'commands' | 'triggers'>) {
-  const vocabularies = triggers.map(toTriggerVocabulary);
-  const taken = new Set(vocabularies.map((vocabulary) => vocabulary.character));
-  if (mentions.length > 0 && !taken.has(tokenTriggers.mention)) {
-    const people = mentions.map((source) => ({
-      id: `mention:${source.id}`,
-      label: source.label,
-      description: source.description,
-      kind: 'mention' as const,
-      pill: { kind: 'mention' as const, id: source.id, label: source.label },
-      source,
-    }));
-    vocabularies.push(toBuiltInVocabulary('mention', people));
-  }
-  if (commands.length > 0 && !taken.has(tokenTriggers.command)) {
-    const actions = commands.map((source) => ({
-      id: `command:${source.id}`,
-      label: `${tokenTriggers.command}${source.label}`,
-      description: source.description,
-      kind: 'command' as const,
-      pill: { kind: 'command' as const, id: source.id, label: source.label },
-    }));
-    vocabularies.push(toBuiltInVocabulary('command', actions));
-  }
-  return vocabularies;
 }
 
 /** Identifies a query: its vocabulary, where its trigger sits and the text typed after it. */
@@ -181,12 +147,8 @@ function hasContent(answer: Answer | null, range: TriggerRange | null): boolean 
  * source is asked, only while the editor has focus.
  */
 export function useRichCompletions(options: RichCompletionsOptions) {
-  const { mentions, commands, triggers } = options;
   const state = useEditorState();
-  const vocabularies = useMemo(
-    () => toVocabularies({ mentions, commands, triggers }),
-    [mentions, commands, triggers],
-  );
+  const vocabularies = useStableVocabularies(options);
   const range = options.isEditable ? findTrigger(state, vocabularies) : null;
   const [hasFocus, setFocus] = useState(false);
   const [dismissedIn, setDismissedIn] = useState<EditorState | null>(null);

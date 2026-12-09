@@ -14,7 +14,7 @@ import {
 } from './drawn-glyphs.js';
 import { checkPath, xMarkPath } from './glyph-paths.js';
 import { CheckGlyph, CloseGlyph, CutGlyph, type GlyphComponentProps } from './glyphs.js';
-import { en } from './locales/index.js';
+import { en, fr } from './locales/index.js';
 import {
   Glyph,
   UiLink,
@@ -26,7 +26,7 @@ import {
   useStrings,
 } from './provider.js';
 import { createMemoryStorage, createSafeStorage, type UiStorage } from './storage.js';
-import { getDefaultStrings } from './strings.js';
+import { defineTranslation, getDefaultStrings } from './strings.js';
 
 const defaultStrings = getDefaultStrings();
 
@@ -190,7 +190,7 @@ describe('text', () => {
 
   it('UIC-PROVIDER-3.3 switches every component below to a new language when the props change', () => {
     const { rerender } = render(
-      <UiProvider locale="en-US" messages={en}>
+      <UiProvider locale="en-US" translation={en}>
         <Probe />
       </UiProvider>,
     );
@@ -224,15 +224,29 @@ describe('text', () => {
       itemCount: '{count, plural, one {# élément} other {# éléments}}',
       timelineAssignedTo: 'Attribué à {names}',
     };
-    render(
-      <UiProvider locale="fr-FR" messagesLocale="fr" messages={messages}>
+    const { rerender } = render(
+      <UiProvider locale="fr-FR" translation={defineTranslation('fr', messages)}>
         <ListProbe />
       </UiProvider>,
     );
-    expect(screen.getByRole('status')).toHaveTextContent(
-      '0 élément | 1\u202f200 éléments | Attribué à A, B et C',
-      { normalizeWhitespace: false },
+    const french = '0 élément | 1\u202f200 éléments | Attribué à A, B et C';
+    expect(screen.getByRole('status')).toHaveTextContent(french, { normalizeWhitespace: false });
+    // A shipped language file carries its language: French plurals without saying so twice.
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        <ListProbe />
+      </UiProvider>,
     );
+    expect(screen.getByRole('status')).toHaveTextContent(/^0 élément \| 1\s200 éléments/);
+    // Key overrides, here or in a nested provider, keep the language of the translation in effect.
+    rerender(
+      <UiProvider locale="fr-FR" translation={fr}>
+        <UiProvider messages={{ itemCount: messages.itemCount }}>
+          <ListProbe />
+        </UiProvider>
+      </UiProvider>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/^0 élément \| 1\s200 éléments/);
   });
 
   it('UIC-PROVIDER-3.4 keeps English plurals and list words for English text in any locale', () => {
@@ -267,7 +281,7 @@ describe('text', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('3 guests: Ana, Ben, and Chloé');
     rerender(
-      <UiProvider locale="es-ES" messagesLocale="es">
+      <UiProvider locale="es-ES" translation={defineTranslation('es', {})}>
         <HostProbe />
       </UiProvider>,
     );

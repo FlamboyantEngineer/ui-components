@@ -23,6 +23,18 @@ function SavedField(props: Omit<TextFieldProps, 'label'>) {
 }
 
 describe('TextField', () => {
+  it('UIC-COMPOSITION-5.1 keeps the last controlled text when the host stops controlling it', async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { rerender } = render(<TextField label="Query" value="q" onChange={() => undefined} />);
+    rerender(<TextField label="Query" value={undefined} onChange={() => undefined} />);
+    const input = screen.getByRole('textbox', { name: 'Query' });
+    expect(input).toHaveValue('q');
+    await user.type(input, 'r');
+    expect(input).toHaveValue('qr');
+    warn.mockRestore();
+  });
+
   it('UIC-TEXT-FIELD-1.1 is a field around a text field that starts empty', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
