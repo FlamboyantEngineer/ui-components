@@ -24,6 +24,7 @@ import {
   type RelativeTimeRelation,
   untilMidnight,
 } from '../../utils/relative-time.js';
+import { warnInDevelopment } from '../../utils/warn-in-development.js';
 import type { DateRangeValue, DateTimeFieldMode } from '../date-time-field/date-time-field.js';
 
 /**
@@ -207,16 +208,34 @@ export function resolveRelativePreset(
     : formatIsoDate(toCalendarDateTime(moment));
 }
 
-/** The range a preset stands for: from the point it names to today, or from today to it. */
+/**
+ * The range a preset stands for, today included, covering exactly its count of units: `Last 7
+ * days` runs from six days ago to today, `Next 2 weeks` from today to 13 days ahead, and an amount
+ * of zero is today alone.
+ */
 export function resolveRelativeRange(
   preset: RelativeDatePreset,
   { now, timeZone }: ZonedNow,
 ): DateRangeValue {
   const today = toDay(now, timeZone);
-  const other = today.add({ [`${preset.unit}s`]: preset.amount }).toString();
+  if (preset.amount === 0) return { start: today.toString(), end: today.toString() };
+  const point = today.add({ [`${preset.unit}s`]: preset.amount });
   return preset.amount < 0
-    ? { start: other, end: today.toString() }
-    : { start: today.toString(), end: other };
+    ? { start: point.add({ days: 1 }).toString(), end: today.toString() }
+    : { start: today.toString(), end: point.subtract({ days: 1 }).toString() };
+}
+
+/**
+ * Whether a preset can be resolved: a count of units must be a whole, finite number (a fraction
+ * of a month or an endless count names no date). Others are left out with a development warning.
+ */
+export function isResolvablePreset(preset: object): boolean {
+  if (!('amount' in preset) || typeof preset.amount !== 'number') return true;
+  if (Number.isSafeInteger(preset.amount)) return true;
+  warnInDevelopment(
+    `RelativeDateField leaves out a preset whose amount (${preset.amount}) is not a whole number.`,
+  );
+  return false;
 }
 
 /** A picked `YYYY-MM-DD` day as a value: the date, or that day at the current time of day. */

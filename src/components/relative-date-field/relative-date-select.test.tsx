@@ -66,6 +66,24 @@ describe('RelativeDateField presets', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-RELATIVE-DATE-FIELD-2.2 leaves out a preset whose amount is no whole number, with a warning', async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderInLocale(
+      <RelativeDateField
+        label="Due"
+        presets={[
+          { amount: 2.5, unit: 'month' },
+          { amount: Infinity, unit: 'day' },
+          { amount: 1, unit: 'day' },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Due/ }));
+    expect(optionTexts()).toEqual(['Tomorrow']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('(2.5) is not a whole number'));
+  });
+
   it('UIC-RELATIVE-DATE-FIELD-2.3 commits relative ranges and reads them relative to now', async () => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
@@ -77,17 +95,18 @@ describe('RelativeDateField presets', () => {
     await user.click(screen.getByRole('button', { name: /Period$/ }));
     expect(optionTexts()).toEqual(['Today', 'Last 7 days', 'Last 30 days', 'Next 7 days']);
     await user.click(screen.getByRole('option', { name: 'Last 7 days' }));
-    expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-05-16', end: '2026-05-23' });
-    expect(screen.getByRole('button', { name: 'May 16, 2026 – Today Period' })).toBeInTheDocument();
+    // Seven calendar days, today included.
+    expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-05-17', end: '2026-05-23' });
+    expect(screen.getByRole('button', { name: '6 days ago – Today Period' })).toBeInTheDocument();
     expect(root).toHaveAttribute('data-relation', 'present');
     const preview = container.querySelector('.ui-relative-date-field__preview');
     expect(preview?.tagName).toBe('SPAN');
     expect(
       [...(preview?.querySelectorAll('time') ?? [])].map((node) => node.getAttribute('datetime')),
-    ).toEqual(['2026-05-16', '2026-05-23']);
+    ).toEqual(['2026-05-17', '2026-05-23']);
     await user.click(screen.getByRole('button', { name: /Period$/ }));
     await user.click(screen.getByRole('option', { name: 'Next 7 days' }));
-    expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-05-23', end: '2026-05-30' });
+    expect(onCommit).toHaveBeenLastCalledWith({ start: '2026-05-23', end: '2026-05-29' });
     expect(root).toHaveAttribute('data-relation', 'present');
   });
 

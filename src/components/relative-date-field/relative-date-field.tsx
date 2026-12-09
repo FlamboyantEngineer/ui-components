@@ -30,6 +30,7 @@ import {
   formatRelativePeriod,
   formatRelativePreset,
   isReadableRelativeValue,
+  isResolvablePreset,
   type RelativeDateBounds,
   type RelativeDateComputedPreset,
   type RelativeDateFieldMode,
@@ -277,8 +278,10 @@ export function RelativeDateField<K extends RelativeDateFieldMode = 'date'>(
   );
   const getNow = useGetNow();
   const now = useNow();
-  const presets = (props.presets ??
-    (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[];
+  const presets = (
+    (props.presets ??
+      (kind === 'date-range' ? defaultRangePresets : defaultPresets)) as readonly AnyPreset[]
+  ).filter(isResolvablePreset);
   // Presets resolve against the clock read when one is picked; before then they are all enabled.
   const context = (at: Date): PresetContext => ({ now: at, timeZone, kind, locale });
   const value = state.value ?? null;
