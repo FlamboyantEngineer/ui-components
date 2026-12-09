@@ -389,6 +389,23 @@ describe('ConditionBuilder', () => {
     expectHooksMatchSpec(document.body, 'CONDITION-BUILDER', { slots: ['message'] });
   });
 
+  it('UIC-CONDITION-BUILDER-1.6 marks a rule whose field is gone incomplete and says why', () => {
+    render(
+      <ConditionBuilder
+        fields={fields}
+        defaultValue={{
+          type: 'group',
+          id: 'root',
+          combinator: 'and',
+          rules: [{ type: 'rule', id: 'a', field: 'color', operator: 'equals', value: 'red' }],
+        }}
+      />,
+    );
+    const item = rule('Rule 1');
+    expect(item).toHaveAttribute('data-incomplete', 'true');
+    expect(item).toHaveAccessibleDescription('color is no longer available');
+  });
+
   it('UIC-CONDITION-BUILDER-1.3 draws a rule whose list value is null as incomplete', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn<(value: ConditionGroup) => void>();

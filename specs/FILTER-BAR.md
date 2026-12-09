@@ -29,7 +29,7 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`
 
 ### UIC-FILTER-BAR-2.1 - Chips
 
-Each condition on a known field shall draw a chip (`ui-filter-bar__chip`, a list item publishing `data-field`) holding a button that reads the field's label, the operator and the value, each in its own slot; dates read in the locale's medium style, numbers in the locale's format, ranges through the provider string `filterRange`, option values by their labels and booleans through `valueTrue` and `valueFalse`. A condition missing its value reads only its field and operator and publishes `data-incomplete` on its chip.
+Each condition on a known field shall draw a chip (`ui-filter-bar__chip`, a list item publishing `data-field`) holding a button that reads the field's label, the operator and the value, each in its own slot; dates read in the locale's medium style, numbers in the locale's format, ranges through the provider string `filterRange`, option values by their labels and booleans through `valueTrue` and `valueFalse`. A condition missing its value reads only its field and operator and publishes `data-incomplete` on its chip. A condition whose field the host no longer lists in `fields` still filters, so it shall draw a chip too, publishing `data-unavailable`, whose field slot reads the provider string `conditionFieldUnavailable` with the field's id, and which has its remove button but no editor; the bar counts it for `data-empty` and Clear all.
 
 Implementation: `src/components/filter-bar/filter-chip.tsx`, `src/components/filter-bar/filter-format.ts`, `src/core/strings/query.ts`
 Verification: `src/components/filter-bar/filter-bar.test.tsx`, `src/components/filter-bar/filter-format.test.tsx`, `e2e/filter-bar.spec.ts`
@@ -115,4 +115,5 @@ Verification: `src/components/filter-bar/filter-bar.test.tsx`, `e2e/filter-bar.s
 | `data-empty`                   | state | `true` | On the root: no condition.                                             |
 | `data-field`                   | state |        | On a chip: its field's id.                                             |
 | `data-incomplete`              | state | `true` | On a chip: its condition is missing its value.                         |
+| `data-unavailable`             | state | `true` | On a chip: the host no longer lists its condition's field.             |
 | `data-open`                    | state | `true` | On a chip: its editor is open.                                         |

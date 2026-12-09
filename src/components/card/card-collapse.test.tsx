@@ -262,6 +262,16 @@ describe('Card adaptive presentation', () => {
     expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
+  it('UIC-CARD-7.1 keeps each axis to its own band, so a short height leaves no compact width behind', async () => {
+    render(<RecordCard fill presentationSteps={{ compact: { width: 300, height: 96 } }} />);
+    await resize(cardRoot(), 302, 200);
+    expect(cardRoot()).toHaveAttribute('data-presentation', 'full');
+    await resize(cardRoot(), 302, 80);
+    expect(cardRoot()).toHaveAttribute('data-presentation', 'compact');
+    await resize(cardRoot(), 302, 200);
+    expect(cardRoot()).toHaveAttribute('data-presentation', 'full');
+  });
+
   it('UIC-CARD-7.1 follows height breakpoints, skips missing steps and stays full without any', async () => {
     const { rerender } = render(
       <RecordCard

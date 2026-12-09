@@ -151,12 +151,12 @@ describe('RelationMatrix header menus', () => {
       'true',
     );
     await user.click(within(menu).getByRole('menuitem', { name: 'Move down' }));
-    expect(onAxisAction).toHaveBeenLastCalledWith({ axis: 'row', item: 1, action: 'move-after' });
+    expect(onAxisAction).toHaveBeenLastCalledWith({ axis: 'row', key: 1, action: 'move-after' });
     fireEvent.contextMenu(screen.getByRole('rowheader', { name: /Text one/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Insert above' }));
     expect(onAxisAction).toHaveBeenLastCalledWith({
       axis: 'row',
-      item: '1',
+      key: '1',
       action: 'insert-before',
     });
   });
@@ -180,7 +180,7 @@ describe('RelationMatrix header menus', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Insert below' }));
     expect(onAxisAction).toHaveBeenLastCalledWith({
       axis: 'row',
-      item: '1',
+      key: '1',
       action: 'insert-after',
     });
     fireEvent.contextMenu(cell(0, 0));
@@ -220,7 +220,7 @@ describe('RelationMatrix header menus', () => {
     await user.click(within(menu).getByRole('menuitem', { name: 'Move right' }));
     expect(onAxisAction).toHaveBeenLastCalledWith({
       axis: 'column',
-      item: 'c2',
+      key: 'c2',
       action: 'move-before',
     });
     // The corner has no menu.

@@ -2,11 +2,19 @@
 
 // What the collapsible parts of a property panel (sections and cards) share.
 
-import { useContext, useId } from 'react';
+import { createContext, useContext, useId, useLayoutEffect } from 'react';
 import type { Key } from '../../core/props.js';
 import { usePersistentState, useStrings } from '../../core/provider.js';
 import { DisclosureGroupStateContext } from '../../primitives/index.js';
 import { booleanCodec } from '../../utils/json-codec.js';
+
+/**
+ * While the panel manages its sections without starting keys, each section tells it once, as it
+ * mounts, whether it starts open (`defaultExpanded`).
+ */
+export const SectionStartContext = createContext<((key: Key, isExpanded: boolean) => void) | null>(
+  null,
+);
 
 /** Whether a section or card is open, which the caller may control. */
 export interface PropertyExpansionProps {
@@ -91,8 +99,13 @@ export function useSectionExpansion({
   ...options
 }: ScopedExpansionOptions & { id: Key | undefined }): RevealableExpansion {
   const group = useContext(DisclosureGroupStateContext);
+  const registerStart = useContext(SectionStartContext);
   const generatedId = useId();
   const key = id ?? generatedId;
+  const { defaultExpanded } = options;
+  useLayoutEffect(() => {
+    registerStart?.(key, defaultExpanded);
+  }, [registerStart, key, defaultExpanded]);
   return useScopedExpansion({
     ...options,
     isExpanded: group ? group.expandedKeys.has(key) : isExpanded,

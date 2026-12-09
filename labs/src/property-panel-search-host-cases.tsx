@@ -16,7 +16,7 @@ function Sections() {
   return (
     <>
       <PropertySection id="page" title="Page setup">
-        <PropertyGroup heading="Paper">
+        <PropertyGroup title="Paper">
           <TextSetting label="Paper size" value="A4" />
           <TextSetting label="Orientation" value="Portrait" />
         </PropertyGroup>

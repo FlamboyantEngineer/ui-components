@@ -31,8 +31,8 @@ import { type CardCrowding, stackAnnotationCards } from './stack-cards.js';
 
 /** What a card shows about its annotation. */
 export interface AnnotationCardState {
-  /** The annotation is the active one. */
-  isActive: boolean;
+  /** The annotation is the current one. */
+  isCurrent: boolean;
   /** Its anchor is gone: it has no rectangles and no target element in the layer; a target scrolled or clipped out of view is not gone. */
   isOrphaned: boolean;
 }
@@ -55,21 +55,21 @@ export interface AnnotationMarginProps
   /** The annotations whose cards are open at first, uncontrolled. */
   defaultOpenKeys?: Iterable<Key> | undefined;
   /** Called with the open annotations after each change. */
-  onOpenChange?: ((keys: Set<Key>) => void) | undefined;
+  onOpenKeysChange?: ((keys: Set<Key>) => void) | undefined;
   /**
    * Where an annotation's card or entry starts, in pixels from the margin's inline-start edge, so
    * each can follow its own page's edge; `undefined` leaves it where the stylesheet puts it.
    */
   getInlineOffset?: ((annotation: Annotation) => number | undefined) | undefined;
   /**
-   * What the cards before the active one do where they do not fit above it: push the active card
+   * What the cards before the current one do where they do not fit above it: push the current card
    * down (`push`, the default), start above the margin's top (`overflow`), or overlap one another,
-   * each showing its first lines (`overlap`); with the last two the active card stays level with
+   * each showing its first lines (`overlap`); with the last two the current card stays level with
    * its anchor.
    */
   crowding?: CardCrowding | undefined;
-  /** Makes no annotation active once focus leaves the margin and its popups. Defaults to `false`. */
-  clearsActiveOnBlur?: boolean | undefined;
+  /** Makes no annotation current once focus leaves the margin and its popups. Defaults to `false`. */
+  clearsCurrentOnBlur?: boolean | undefined;
 }
 
 /** The margin's measurements: its top in the layer's content and each card's height. */
@@ -120,12 +120,12 @@ function useMarginGeometry(margin: HTMLElement | null, layer: HTMLElement | null
 function useOpenKeys(
   openKeys: Iterable<Key> | undefined,
   defaultOpenKeys: Iterable<Key> | undefined,
-  onOpenChange: ((keys: Set<Key>) => void) | undefined,
+  onOpenKeysChange: ((keys: Set<Key>) => void) | undefined,
 ) {
   const [open, setOpen] = useControllableState(
     openKeys === undefined ? undefined : new Set(openKeys),
     new Set(defaultOpenKeys),
-    onOpenChange,
+    onOpenKeysChange,
   );
   const toggle = (id: Key, isOpen: boolean) => {
     const next = new Set(open);
@@ -139,7 +139,7 @@ function useOpenKeys(
 /** The cards' places beside their anchors, the margin's tab stop and the height that holds them. */
 function useMarginLayout(
   margin: HTMLElement | null,
-  options: { gap: number; crowding: CardCrowding; clearsActiveOnBlur: boolean },
+  options: { gap: number; crowding: CardCrowding; clearsCurrentOnBlur: boolean },
 ) {
   const { gap, crowding } = options;
   const context = useAnnotationContext();
@@ -164,7 +164,7 @@ function useMarginLayout(
   const activate = (id: Key) => {
     if (id !== currentKey) context.setCurrentKey(id);
   };
-  const leave = useLeaveFocus(options.clearsActiveOnBlur, () => context.setCurrentKey(null));
+  const leave = useLeaveFocus(options.clearsCurrentOnBlur, () => context.setCurrentKey(null));
   return { ...context, placements, tabStop, height, byId, cards, register, activate, leave };
 }
 
@@ -232,8 +232,8 @@ const toPlace = (top: number, inset: number | undefined): EntryPlace =>
 
 /**
  * Lays out a card for each annotation of the layer around it, level with its anchor and stacked
- * without overlap, the active card kept level with its anchor. The cards are a list; arrow keys,
- * Home and End move between them, and focusing a card makes its annotation active. With
+ * without overlap, the current card kept level with its anchor. The cards are a list; arrow keys,
+ * Home and End move between them, and focusing a card makes its annotation current. With
  * `presentation="icons"`, each annotation is a marker instead, which opens its card below it.
  */
 export function AnnotationMargin({
@@ -244,26 +244,26 @@ export function AnnotationMargin({
   presentation = 'cards',
   openKeys,
   defaultOpenKeys,
-  onOpenChange,
+  onOpenKeysChange,
   getInlineOffset,
   crowding = 'push',
-  clearsActiveOnBlur = false,
+  clearsCurrentOnBlur = false,
   className,
   ...rest
 }: AnnotationMarginProps) {
   const strings = useStrings();
   const [margin, setMargin] = useState<HTMLDivElement | null>(null);
   const rootRefs = useMergedRefs(setMargin, ref);
-  const layout = useMarginLayout(margin, { gap, crowding, clearsActiveOnBlur });
+  const layout = useMarginLayout(margin, { gap, crowding, clearsCurrentOnBlur });
   const { placements, currentKey, cards } = layout;
   const markers = useElementMap<HTMLButtonElement>();
-  const { open, toggle } = useOpenKeys(openKeys, defaultOpenKeys, onOpenChange);
+  const { open, toggle } = useOpenKeys(openKeys, defaultOpenKeys, onOpenKeysChange);
   const isIcons = presentation === 'icons';
   const onKeyDown = moveFocusFrom(placements, isIcons ? markers.elements : cards);
   const cardHandlers = useCardHandlers(layout.activate, onKeyDown);
   const entry = (card: (typeof placements)[number], index: number) => {
     const annotation = requireDefined(layout.byId.get(card.id));
-    const isActive = card.id === currentKey;
+    const isCurrent = card.id === currentKey;
     if (!isIcons) {
       return (
         <AnnotationCardEntry
@@ -271,7 +271,7 @@ export function AnnotationMargin({
           {...cardHandlers}
           annotation={annotation}
           index={index}
-          isActive={isActive}
+          isCurrent={isCurrent}
           isOrphaned={card.isOrphaned}
           isTabStop={card.id === layout.tabStop}
           top={card.top}
@@ -287,7 +287,7 @@ export function AnnotationMargin({
         onFocus={() => layout.activate(card.id)}
         style={toPlace(card.top, getInlineOffset?.(annotation))}
         annotation={annotation}
-        state={{ isActive, isOrphaned: card.isOrphaned, isOpen: open.has(card.id) }}
+        state={{ isCurrent, isOrphaned: card.isOrphaned, isOpen: open.has(card.id) }}
         index={index}
         total={placements.length}
         isTabStop={card.id === layout.tabStop}

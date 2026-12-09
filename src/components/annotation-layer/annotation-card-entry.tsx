@@ -14,7 +14,7 @@ interface AnnotationCardEntryProps {
   annotation: Annotation;
   /** Its place among the margin's annotations, from 0. */
   index: number;
-  isActive: boolean;
+  isCurrent: boolean;
   isOrphaned: boolean;
   isTabStop: boolean;
   /** Its top in the margin, and its inline-start edge when the caller gives one. */
@@ -34,7 +34,7 @@ interface AnnotationCardEntryProps {
 export const AnnotationCardEntry = memo(function AnnotationCardEntry({
   annotation,
   index,
-  isActive,
+  isCurrent,
   isOrphaned,
   isTabStop,
   top,
@@ -54,12 +54,12 @@ export const AnnotationCardEntry = memo(function AnnotationCardEntry({
       ref={cardRef}
       role="listitem"
       tabIndex={isTabStop ? 0 : -1}
-      {...hooks.slot('card', { active: isActive, orphaned: isOrphaned })}
+      {...hooks.slot('card', { current: isCurrent, orphaned: isOrphaned })}
       style={style}
       {...activation}
       onKeyDown={(event) => onKeyDown(event, index)}
     >
-      {renderCard(annotation, { isActive, isOrphaned })}
+      {renderCard(annotation, { isCurrent, isOrphaned })}
     </div>
   );
 });

@@ -6,22 +6,22 @@ import { requireDefined } from '../../utils/require-defined.js';
 import { ProseTable } from './prose-table.js';
 
 const header = [
-  { key: 'fruit', content: 'Fruit' },
-  { key: 'color', content: 'Color' },
+  { id: 'fruit', content: 'Fruit' },
+  { id: 'color', content: 'Color' },
 ];
 const rows = [
   {
-    key: 'apple',
+    id: 'apple',
     cells: [
-      { key: 'fruit', content: <strong>Apple</strong> },
-      { key: 'color', content: 'Red' },
+      { id: 'fruit', content: <strong>Apple</strong> },
+      { id: 'color', content: 'Red' },
     ],
   },
   {
-    key: 'pear',
+    id: 'pear',
     cells: [
-      { key: 'fruit', content: <a href="#pear">Pear</a> },
-      { key: 'color', content: 'Green' },
+      { id: 'fruit', content: <a href="#pear">Pear</a> },
+      { id: 'color', content: 'Green' },
     ],
   },
 ];
@@ -47,7 +47,7 @@ describe('ProseTable', () => {
     const { container } = render(
       <ProseTable
         header={header}
-        rows={[{ key: 'plum', cells: [{ key: 'fruit', content: 'Plum' }] }]}
+        rows={[{ id: 'plum', cells: [{ id: 'fruit', content: 'Plum' }] }]}
       />,
     );
     const cells = container.querySelectorAll('tbody td');
@@ -109,7 +109,7 @@ describe('ProseTable', () => {
       <ProseTable
         header={header}
         rows={rows}
-        footer={[{ key: 'total', cells: [{ key: 'fruit', content: 'Two fruits' }] }]}
+        footer={[{ id: 'total', cells: [{ id: 'fruit', content: 'Two fruits' }] }]}
       />,
     );
     const table = requireDefined(container.querySelector('table'));
@@ -125,7 +125,7 @@ describe('ProseTable', () => {
       <ProseTable
         header={[{ ...requireDefined(header[0]), isRowHeader: true }, requireDefined(header[1])]}
         rows={rows}
-        footer={[{ key: 'total', cells: [{ key: 'fruit', content: 'Total' }] }]}
+        footer={[{ id: 'total', cells: [{ id: 'fruit', content: 'Total' }] }]}
       />,
     );
     const table = screen.getByRole('table');
@@ -138,9 +138,9 @@ describe('ProseTable', () => {
   it('UIC-PROSE-TABLE-2.4 publishes a column alignment on its heading and cells', () => {
     const { container } = render(
       <ProseTable
-        header={[requireDefined(header[0]), { key: 'weight', content: 'Weight', align: 'end' }]}
-        rows={[...rows, { key: 'plum', cells: [{ key: 'fruit', content: 'Plum' }] }]}
-        footer={[{ key: 'total', cells: [{ key: 'fruit', content: 'Total' }] }]}
+        header={[requireDefined(header[0]), { id: 'weight', content: 'Weight', align: 'end' }]}
+        rows={[...rows, { id: 'plum', cells: [{ id: 'fruit', content: 'Plum' }] }]}
+        footer={[{ id: 'total', cells: [{ id: 'fruit', content: 'Total' }] }]}
       />,
     );
     const aligned = [...container.querySelectorAll('[data-align]')];
@@ -170,8 +170,8 @@ it('UIC-PROSE-TABLE-1.1 identifies a linked current row without adding a tab sto
       header={header}
       rows={rows.map((row) => ({
         ...row,
-        id: 'fruit-' + row.key,
-        'aria-current': row.key === 'pear' ? true : undefined,
+        anchorId: 'fruit-' + row.id,
+        'aria-current': row.id === 'pear' ? true : undefined,
       }))}
     />,
   );

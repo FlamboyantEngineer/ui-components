@@ -1,6 +1,6 @@
 'use client';
 
-import { FindBar } from '../find-bar/find-bar.js';
+import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import type { CodeSearchModel } from './use-code-search.js';
 
@@ -17,20 +17,23 @@ interface CodeSearchPanelProps {
  */
 export function CodeSearchPanel({ model, canReplace }: CodeSearchPanelProps) {
   return (
-    <FindBar
-      className={hooks.slotClass('search')}
-      query={model.query}
-      onQueryChange={model.setQuery}
-      matchCount={model.query ? model.matches.length : undefined}
-      currentIndex={model.current}
-      onNext={() => model.step(1)}
-      onPrevious={() => model.step(-1)}
-      replacement={model.replacement}
-      onReplacementChange={model.setReplacement}
-      onReplace={canReplace ? model.replace : undefined}
-      onReplaceAll={canReplace ? model.replaceAll : undefined}
-      onClose={model.close}
-      inputRef={model.findRef}
-    />
+    // The find row is part of its component, not a landmark of the page.
+    <FindBarLandmarkContext value={false}>
+      <FindBar
+        className={hooks.slotClass('search')}
+        query={model.query}
+        onQueryChange={model.setQuery}
+        matchCount={model.query ? model.matches.length : undefined}
+        currentIndex={model.current}
+        onNext={() => model.step(1)}
+        onPrevious={() => model.step(-1)}
+        replacement={model.replacement}
+        onReplacementChange={model.setReplacement}
+        onReplace={canReplace ? model.replace : undefined}
+        onReplaceAll={canReplace ? model.replaceAll : undefined}
+        onClose={model.close}
+        inputRef={model.findRef}
+      />
+    </FindBarLandmarkContext>
   );
 }

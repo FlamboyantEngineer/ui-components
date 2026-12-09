@@ -39,7 +39,7 @@ export function observeTargets(
 ): TargetObserver {
   const view = layer.ownerDocument.defaultView;
   if (!view) return { schedule: measure, disconnect: () => {} };
-  let active = true;
+  let current = true;
   let frame: number | null = null;
   const observed = new Set<Element>();
   // Resize observations already arrive once per frame, so they measure at once.
@@ -64,12 +64,12 @@ export function observeTargets(
   const flush = () => {
     if (frame !== null) view.cancelAnimationFrame(frame);
     frame = null;
-    if (!active) return;
+    if (!current) return;
     measure();
     watchTargets();
   };
   const schedule = () => {
-    if (active && frame === null) frame = view.requestAnimationFrame(flush);
+    if (current && frame === null) frame = view.requestAnimationFrame(flush);
   };
   const mutations = new view.MutationObserver((records) => {
     if (records.some((record) => !isOwnOutput(record.target))) schedule();
@@ -89,7 +89,7 @@ export function observeTargets(
   return {
     schedule,
     disconnect() {
-      active = false;
+      current = false;
       resize?.disconnect();
       observed.clear();
       mutations.disconnect();

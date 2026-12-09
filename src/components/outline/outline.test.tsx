@@ -234,6 +234,34 @@ describe('Outline', () => {
     expect(container.querySelectorAll('[aria-current], [data-current]')).toHaveLength(0);
   });
 
+  it('UIC-OUTLINE-2.1 starts at a default current heading and reports a followed entry', async () => {
+    const user = userEvent.setup();
+    const onCurrentKeyChange = vi.fn();
+    render(
+      <Outline
+        headings={headings}
+        defaultCurrentKey="scope"
+        onCurrentKeyChange={onCurrentKeyChange}
+      />,
+    );
+    expect(currentName()).toBe('Scope');
+    await user.click(screen.getByRole('link', { name: 'Design' }));
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('design');
+    expect(currentName()).toBe('Design');
+  });
+
+  it('UIC-OUTLINE-4.1 tells the focused link whether its section is expanded', async () => {
+    const user = userEvent.setup();
+    render(<Outline headings={headings} />);
+    const intro = screen.getByRole('link', { name: 'Introduction' });
+    expect(intro).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Scope' })).not.toHaveAttribute('aria-expanded');
+    intro.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(intro).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle('Introduction')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('UIC-OUTLINE-2.2 follows the heading the viewport is scrolled to', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
@@ -251,6 +279,7 @@ describe('Outline', () => {
       ['design', 900],
     ]);
     let scrollTop = 0;
+    const onCurrentKeyChange = vi.fn();
     function Reader({ currentKey, offset }: { currentKey?: string; offset?: number }) {
       const ref = useRef<HTMLDivElement>(null);
       return (
@@ -259,6 +288,7 @@ describe('Outline', () => {
             headings={headings.filter((heading) => tops.has(heading.id))}
             viewportRef={ref}
             currentKey={currentKey}
+            onCurrentKeyChange={onCurrentKeyChange}
             trackingOffset={offset}
           />
           <div ref={ref} role="region" aria-label="Viewport">
@@ -285,9 +315,11 @@ describe('Outline', () => {
     }
     scroll(viewport);
     expect(currentName()).toBe('Introduction');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro');
     scrollTop = 620;
     scroll(viewport);
     expect(currentName()).toBe('Terms');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('terms');
     scrollTop = 560;
     scroll(viewport);
     expect(currentName()).toBe('Scope');
@@ -295,13 +327,11 @@ describe('Outline', () => {
     expect(currentName()).toBe('Terms');
     rerender(<Reader currentKey="design" />);
     expect(currentName()).toBe('Design');
-    // A controlled heading does not follow the viewport: scrolling schedules no measuring.
-    frames.splice(0);
-    fireEvent.scroll(viewport);
-    expect(frames).toHaveLength(0);
-    rerender(<Reader />);
+    // A controlled outline still tracks and reports, and shows what the host passes.
+    scrollTop = 20;
     scroll(viewport);
-    expect(currentName()).toBe('Scope');
+    expect(onCurrentKeyChange).toHaveBeenLastCalledWith('intro');
+    expect(currentName()).toBe('Design');
   });
 
   it('UIC-OUTLINE-2.2 follows a viewport that mounts late or is replaced under the same ref', () => {

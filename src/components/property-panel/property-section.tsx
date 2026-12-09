@@ -1,6 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import {
+  type HeadingLevel,
+  HeadingLevelContext,
+  useHeadingLevel,
+} from '../../core/heading-level.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { Glyph } from '../../core/provider.js';
@@ -16,7 +21,6 @@ import { Badge, type BadgeCountVariant } from '../badge/badge.js';
 import { DisclosureContentScope } from '../disclosure/disclosure.js';
 import { useExpandGlyph } from '../expand-toggle/expand-toggle.js';
 import { FieldScopeContext, useRevealScope } from '../field/field.js';
-import type { HeadingLevel } from '../section-header/section-header.js';
 import { TextMatch } from '../text-match/text-match.js';
 import {
   OverrideMark,
@@ -49,7 +53,7 @@ export interface PropertySectionProps
   count?: number | undefined;
   /** Count appearance. Defaults to `subtle`. */
   countVariant?: BadgeCountVariant | undefined;
-  /** The level of the heading around the trigger. Defaults to 3. */
+  /** The level of the heading around the trigger. Defaults to one below the enclosing section's, or 3 outside any. */
   headingLevel?: HeadingLevel | undefined;
   /** Remembers whether the section is open through the provider storage under this key, unless the panel opens its sections. */
   persistKey?: string | undefined;
@@ -84,7 +88,7 @@ export function PropertySection({
   actions,
   count,
   countVariant,
-  headingLevel = 3,
+  headingLevel,
   persistKey,
   isExpanded,
   defaultExpanded = true,
@@ -109,6 +113,7 @@ export function PropertySection({
     onExpandedChange,
     persistKey,
   });
+  const headingAt = useHeadingLevel(headingLevel);
   const fieldScope = useRevealScope(reveal);
   const glyph = useExpandGlyph(expansion.isExpanded);
   const shownCount = count ?? (total.count > 0 ? total.count : undefined);
@@ -123,7 +128,7 @@ export function PropertySection({
         hidden={hidden || hasNoMatch}
       >
         <div {...hooks.slot('header')}>
-          <Heading level={headingLevel} className={hooks.slotClass('heading')}>
+          <Heading level={headingAt} className={hooks.slotClass('heading')}>
             {/* Spaces between the parts keep the trigger's accessible name readable. */}
             <AriaButton slot="trigger" className={hooks.slotClass('trigger')}>
               <Glyph icon={glyph} className={hooks.slotClass('chevron')} />
@@ -144,17 +149,45 @@ export function PropertySection({
           </Heading>
           {isEmptyNode(actions) ? null : <div {...hooks.slot('actions')}>{actions}</div>}
         </div>
-        <DisclosurePanel className={hooks.slotClass('content')}>
-          {isEmptyNode(description) ? null : (
-            <div {...hooks.slot('description')}>{description}</div>
-          )}
-          <DisclosureContentScope>
-            <FieldScopeContext value={fieldScope}>
-              <PropertyScopeContext value={level.value}>{children}</PropertyScopeContext>
-            </FieldScopeContext>
-          </DisclosureContentScope>
-        </DisclosurePanel>
+        <SectionContent
+          description={description}
+          fieldScope={fieldScope}
+          scope={level.value}
+          headingLevel={headingAt}
+        >
+          {children}
+        </SectionContent>
       </Disclosure>
     </DisclosureGroupStateContext>
+  );
+}
+
+interface SectionContentProps {
+  description: ReactNode;
+  fieldScope: ReturnType<typeof useRevealScope>;
+  scope: ReturnType<typeof usePropertyScopeLevel>['value'];
+  headingLevel: HeadingLevel;
+  children: ReactNode;
+}
+
+/** The section's content, which publishes its reveal, property and heading scopes to what is inside. */
+function SectionContent({
+  description,
+  fieldScope,
+  scope,
+  headingLevel,
+  children,
+}: SectionContentProps) {
+  return (
+    <DisclosurePanel className={hooks.slotClass('content')}>
+      {isEmptyNode(description) ? null : <div {...hooks.slot('description')}>{description}</div>}
+      <DisclosureContentScope>
+        <FieldScopeContext value={fieldScope}>
+          <PropertyScopeContext value={scope}>
+            <HeadingLevelContext value={headingLevel}>{children}</HeadingLevelContext>
+          </PropertyScopeContext>
+        </FieldScopeContext>
+      </DisclosureContentScope>
+    </DisclosurePanel>
   );
 }

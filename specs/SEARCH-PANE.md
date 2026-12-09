@@ -6,7 +6,7 @@
 
 ### UIC-SEARCH-PANE-1.1 - Find row
 
-`SearchPane` shall render a `ui-search-pane` element whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
+`SearchPane` shall render a `ui-search-pane` element, a `search` landmark named by the caller's `aria-label` or `aria-labelledby`, else by the provider's `search` string, whose header (`ui-search-pane__header`) holds a Find Bar (`ui-search-pane__find`) with the pane's `label`, `placeholder`, query (`query` controlled or `defaultQuery` uncontrolled, reported through `onQueryChange`) and matching options (`options`, with `selectedOptions` or `defaultSelectedOptions`, reported through `onSelectedOptionsChange`), and a Close button when `onClose` is given. The pane matches nothing itself and loads no document engine.
 
 Implementation: `src/components/search-pane/search-pane.tsx`, `src/components/search-pane/use-search-pane.ts`
 Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pane.spec.ts`
@@ -75,7 +75,7 @@ Verification: `src/components/search-pane/search-pane.test.tsx`, `e2e/search-pan
 
 ### UIC-SEARCH-PANE-3.3 - Replace and Replace all
 
-Replace and Enter in the replacement box shall call `onReplace` with the replacement and the current result's key, and Replace all calls `onReplaceAll` with the replacement; the host edits the document and reports the new results. Each action is disabled on its own: Replace by `isReplaceDisabled`, while no result is current and while the current result has `isReplaceable: false`; Replace all by `isReplaceAllDisabled` and while no result can be replaced. While the pane can replace, a row whose result cannot be replaced publishes `data-read-only` and reads the provider's `notReplaceable` string (`ui-search-pane__result-read-only`).
+Replace and Enter in the replacement box shall call `onReplace` with the replacement and the current result's key, and Replace all calls `onReplaceAll` with the replacement; the host edits the document and reports the new results. When the pane holds the current result (uncontrolled) and the new results no longer hold the result Replace acted on, the result now at its place, or the last one past the end, becomes current in the same render and is reported through `onCurrentKeyChange`, so Replace stays enabled and keeps focus and a run of matches is replaced by pressing Replace again; a controlled `currentKey` is the host's to move. Each action is disabled on its own: Replace by `isReplaceDisabled`, while no result is current and while the current result has `isReplaceable: false`; Replace all by `isReplaceAllDisabled` and while no result can be replaced. While the pane can replace, a row whose result cannot be replaced publishes `data-read-only` and reads the provider's `notReplaceable` string (`ui-search-pane__result-read-only`).
 
 While a new search is pending, the retained results can still be browsed, but both replacement actions are disabled. Enter in the replacement box resumes replacing when the host reports ready results and the current match allows it.
 

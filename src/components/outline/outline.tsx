@@ -1,6 +1,15 @@
 'use client';
 
-import { type MouseEvent, type ReactNode, type RefObject, useId, useMemo, useRef } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+} from 'react';
+import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, ExpansionProps } from '../../core/events.js';
 import { createHooks } from '../../core/hooks.js';
 import type { BaseProps, RefProps } from '../../core/props.js';
@@ -13,6 +22,7 @@ import {
 } from '../../utils/outline-number.js';
 import { getElementByIdFrom } from '../../utils/owner-window.js';
 import { scrollToStartWithin } from '../../utils/scroll-geometry.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { useMergedRefs } from '../../utils/use-merged-refs.js';
 import { EmptyState } from '../empty-state/empty-state.js';
 import { ExpandToggle } from '../expand-toggle/expand-toggle.js';
@@ -33,8 +43,15 @@ export interface OutlineProps
   extends BaseProps, AriaLabellingProps, ExpansionProps, RefProps<HTMLElement> {
   /** The document's headings in document order. */
   headings: readonly OutlineHeading[];
-  /** The id of the current heading (controlled); `null` marks none. Overrides scroll tracking. */
+  /**
+   * The id of the current heading (controlled); `null` marks none. Scroll tracking and followed
+   * entries still report through `onCurrentKeyChange`.
+   */
   currentKey?: string | null | undefined;
+  /** The heading current at first (uncontrolled), until tracking or a followed entry moves it. */
+  defaultCurrentKey?: string | null | undefined;
+  /** Called with a heading's id when scroll tracking or a followed entry makes it current. */
+  onCurrentKeyChange?: ((id: string) => void) | undefined;
   /** The scrolling viewport that holds the headings; the outline marks the heading read there. */
   viewportRef?: RefObject<HTMLElement | null> | undefined;
   /** How far below the viewport's top a heading must reach to become current, in pixels. */
@@ -143,6 +160,7 @@ function OutlineItem({ entry, context }: { entry: OutlineEntry; context: Outline
           {...hooks.slot('link')}
           href={`#${heading.id}`}
           aria-current={isCurrent ? 'location' : undefined}
+          aria-expanded={hasChildren ? isExpanded : undefined}
           tabIndex={heading.id === context.tabStop ? 0 : -1}
           onClick={(event) => context.onFollow(event, heading.id)}
         >
@@ -163,18 +181,31 @@ function OutlineItem({ entry, context }: { entry: OutlineEntry; context: Outline
   );
 }
 
-/** The current heading: the controlled one, else the one the viewport's scroll position reaches. */
-function useCurrentHeading(
-  entries: readonly OutlineEntry[],
-  { currentKey, viewportRef, trackingOffset }: OutlineProps,
-) {
+/**
+ * The current heading: controlled by `currentKey`, or held by the outline from
+ * `defaultCurrentKey`. The heading the viewport's scroll position reaches and an entry the reader
+ * follows make a heading current, reported through `onCurrentKeyChange`; a controlled outline
+ * shows them once the host passes them back.
+ */
+function useCurrentHeading(entries: readonly OutlineEntry[], props: OutlineProps) {
+  const { viewportRef, trackingOffset, onCurrentKeyChange } = props;
   const ids = useMemo(() => entries.map((entry) => entry.heading.id), [entries]);
-  // A controlled heading is the caller's: the viewport's scrolling is not followed meanwhile.
-  const spied = currentKey === undefined ? (viewportRef ?? noViewport) : noViewport;
-  const tracked = useScrollSpy(spied, { ids, offset: trackingOffset });
-  const current = currentKey === undefined ? tracked : currentKey;
+  const tracked = useScrollSpy(viewportRef ?? noViewport, { ids, offset: trackingOffset });
+  const [current, setCurrent] = useControllableState<string | null>(
+    props.currentKey,
+    props.defaultCurrentKey ?? null,
+    (next) => {
+      if (next !== null) onCurrentKeyChange?.(next);
+    },
+  );
+  const latestSet = useLatest(setCurrent);
+  // Only a change of the tracked heading moves the current one, so a followed entry stays current
+  // until the reader scrolls on.
+  useEffect(() => {
+    if (tracked !== undefined) latestSet.current(tracked);
+  }, [tracked, latestSet]);
   const ancestors = entries.find((entry) => entry.heading.id === current)?.ancestors ?? [];
-  return { current, currentAncestors: new Set(ancestors) };
+  return { current, setCurrent, currentAncestors: new Set(ancestors) };
 }
 
 /**
@@ -193,7 +224,7 @@ export function Outline(props: OutlineProps) {
   const entries = useMemo(() => flattenOutline(roots), [roots]);
   const parents = useMemo(() => entries.filter((entry) => entry.children.length > 0), [entries]);
   const { isExpanded, setExpanded } = useOutlineExpansion(parents, props);
-  const { current, currentAncestors } = useCurrentHeading(entries, props);
+  const { current, setCurrent, currentAncestors } = useCurrentHeading(entries, props);
   const rootRef = useRef<HTMLElement>(null);
   const mergedRef = useMergedRefs(rootRef, ref);
   useOutlineFocusRecovery(rootRef, entries);
@@ -212,6 +243,7 @@ export function Outline(props: OutlineProps) {
       if (!isPlainClick(event)) return;
       event.preventDefault();
       onNavigate?.(headingId);
+      setCurrent(headingId);
       const viewport = props.viewportRef?.current ?? null;
       revealHeading(viewport ?? event.currentTarget, headingId, viewport);
     },

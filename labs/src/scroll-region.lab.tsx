@@ -174,14 +174,14 @@ function NativeTableHeaderInset() {
 const chapters = ['Orchards', 'Vineyards', 'Meadows', 'Forests'];
 
 const proseHeader = [
-  { key: 'city', content: 'City', isRowHeader: true },
-  { key: 'letter', content: 'Letter' },
+  { id: 'city', content: 'City', isRowHeader: true },
+  { id: 'letter', content: 'Letter' },
 ];
 const proseRows = cities.map((city) => ({
-  key: city,
+  id: city,
   cells: [
-    { key: 'city', content: city },
-    { key: 'letter', content: city[0] },
+    { id: 'city', content: city },
+    { id: 'letter', content: city[0] },
   ],
 }));
 

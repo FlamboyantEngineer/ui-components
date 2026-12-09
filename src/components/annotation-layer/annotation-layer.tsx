@@ -41,11 +41,11 @@ export type { CardCrowding } from './stack-cards.js';
 export interface AnnotationLayerProps extends RefProps<HTMLDivElement>, BaseProps {
   /** The annotations, each anchored by rectangles or by an element inside the layer. */
   annotations: readonly Annotation[];
-  /** The active annotation, controlled; `null` for none. */
+  /** The current annotation, controlled; `null` for none. */
   currentKey?: Key | null | undefined;
-  /** The annotation active at first, uncontrolled. */
+  /** The annotation current at first, uncontrolled. */
   defaultCurrentKey?: Key | null | undefined;
-  /** Called with the annotation that becomes active. */
+  /** Called with the annotation that becomes current. */
   onCurrentKeyChange?: ((id: Key | null) => void) | undefined;
   /** The annotated content, and usually an `AnnotationMargin` beside it. */
   children?: ReactNode;
@@ -73,7 +73,7 @@ function isOwnOutput(node: Node): boolean {
 /**
  * The boxes of the layer's target elements, by annotation id, measured after each commit that
  * changes the annotations or the content, and again, at most once a frame, when content inside
- * the layer changes, resizes or scrolls. The layer's own state, such as the active annotation,
+ * the layer changes, resizes or scrolls. The layer's own state, such as the current annotation,
  * measures nothing.
  */
 function useMeasuredTargets(
@@ -113,7 +113,7 @@ const noRects: readonly AnnotationRect[] = [];
 /**
  * Draws the anchors of annotations over its content as highlight marks: caller rectangles, or the
  * boxes of elements inside it, measured again when content inside it changes, resizes or scrolls.
- * Pressing a mark makes its annotation active; an `AnnotationMargin` inside lays out a card for
+ * Pressing a mark makes its annotation current; an `AnnotationMargin` inside lays out a card for
  * each annotation.
  */
 export function AnnotationLayer({
@@ -127,7 +127,7 @@ export function AnnotationLayer({
   className,
   ...rest
 }: AnnotationLayerProps) {
-  const [active, setActive] = useControllableState(
+  const [current, setCurrent] = useControllableState(
     currentKey,
     defaultCurrentKey,
     onCurrentKeyChange,
@@ -148,21 +148,21 @@ export function AnnotationLayer({
       }),
     [annotations, measured],
   );
-  const latestSetActive = useLatest(setActive);
+  const latestSetCurrent = useLatest(setCurrent);
   const setCurrentKey = useCallback(
-    (key: Key | null) => latestSetActive.current(key),
-    [latestSetActive],
+    (key: Key | null) => latestSetCurrent.current(key),
+    [latestSetCurrent],
   );
   const context = useMemo(
-    () => ({ anchors, currentKey: active, setCurrentKey, layer }),
-    [anchors, active, setCurrentKey, layer],
+    () => ({ anchors, currentKey: current, setCurrentKey, layer }),
+    [anchors, current, setCurrentKey, layer],
   );
   const onClick = (event: MouseEvent) => {
     if (!layer || !isElement(event.target) || event.target.closest(`.${hooks.slotClass('margin')}`))
       return;
     const point = getLayerFrame(layer).toLocalPoint(event.clientX, event.clientY);
     const hit = findAnnotationAt(anchors, point);
-    if (hit !== null && hit !== active) setActive(hit);
+    if (hit !== null && hit !== current) setCurrent(hit);
   };
 
   return (
@@ -183,7 +183,7 @@ export function AnnotationLayer({
           rects.map((rect, index) => (
             <div
               key={`${toKeyIdentity(annotation.id)}-${index}`}
-              {...hooks.slot('mark', { active: annotation.id === active })}
+              {...hooks.slot('mark', { current: annotation.id === current })}
               style={{
                 position: 'absolute',
                 top: rect.top,
