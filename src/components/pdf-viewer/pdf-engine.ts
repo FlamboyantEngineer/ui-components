@@ -87,6 +87,11 @@ export interface PdfPage<
   render(params: PdfRenderParams): PdfRenderTask;
   getTextContent(): Promise<Content>;
   getAnnotations(params: { intent: 'display' | 'print' }): Promise<unknown[]>;
+  /**
+   * Releases what the engine keeps for the page once drawn (its parsed drawing commands, fonts and
+   * decoded images), after any drawing still running; false when that has to wait.
+   */
+  cleanup?(): boolean;
 }
 
 export interface PdfDocument<

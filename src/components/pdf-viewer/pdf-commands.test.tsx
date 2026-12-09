@@ -120,6 +120,10 @@ describe('PdfViewer commands', () => {
     frameWindow.dispatchEvent(new Event('afterprint'));
     expect(frame.isConnected).toBe(false);
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(3);
+    // Each page drawn for the print is released, as no page needs to stay parsed for it.
+    for (const page of await Promise.all([1, 2, 3].map((n) => engine.pdf.getPage(n)))) {
+      expect(page.cleanup).toHaveBeenCalled();
+    }
   });
 
   it('UIC-PDF-VIEWER-9.3 draws a huge page within the pixel ceiling and empties each canvas', async () => {

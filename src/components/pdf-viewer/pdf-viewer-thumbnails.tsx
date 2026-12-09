@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { memo, type RefObject, useCallback, useEffect, useState } from 'react';
 import { useStrings } from '../../core/provider.js';
 import { ListBox, ListBoxItem, type Selection } from '../../primitives/index.js';
 import { useDevicePixelRatio } from '../../utils/use-device-pixel-ratio.js';
@@ -10,6 +10,7 @@ import { toPageRotation } from './page-geometry.js';
 import type { PdfTextContent, PdfViewport } from './pdf-engine.js';
 import { pdfViewerHooks as hooks } from './styling-hooks.js';
 import { type NearPages, useNearPages } from './use-near-pages.js';
+import { useReleaseFarPage } from './use-page-render.js';
 import type { LoadedPdf } from './use-pdf-document.js';
 
 interface PdfViewerThumbnailsProps<
@@ -42,7 +43,7 @@ function readSelectedPage(keys: Selection): number | null {
  * One page drawn as wide as its item, and only while the item is within a sidebar's height of the
  * view. The stylesheet sizes the item; the canvas follows it.
  */
-function PdfThumbnailCanvas<V extends PdfViewport, C extends PdfTextContent>({
+function PdfThumbnailCanvasContent<V extends PdfViewport, C extends PdfTextContent>({
   view,
   pageIndex,
   isNear,
@@ -62,6 +63,7 @@ function PdfThumbnailCanvas<V extends PdfViewport, C extends PdfTextContent>({
   const height = page.width > 0 ? (width * page.height) / page.width : 0;
   const ratio = useDevicePixelRatio(canvas);
   const pixels = isNear ? capCanvasPixels(width, height, ratio) : noSize;
+  useReleaseFarPage(view.pages[pageIndex], isNear);
 
   useEffect(() => {
     const pdfPage = view.pages[pageIndex];
@@ -82,6 +84,10 @@ function PdfThumbnailCanvas<V extends PdfViewport, C extends PdfTextContent>({
     />
   );
 }
+
+/** A thumbnail draws again only when its own page, nearness or document changes. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo drops the generic parameters; the wrapped component keeps them
+const PdfThumbnailCanvas = memo(PdfThumbnailCanvasContent) as typeof PdfThumbnailCanvasContent;
 
 /** The pages as thumbnails, the current one selected; choosing one goes to its page. */
 export function PdfViewerThumbnails<V extends PdfViewport, C extends PdfTextContent>({

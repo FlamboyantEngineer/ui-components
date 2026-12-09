@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  createPageRanges,
   createPageText,
   findMatchFrom,
   findTextMatches,
-  groupMatchRanges,
-  markCurrentMatch,
   type PdfMatch,
+  type PdfMatchRange,
   type PdfPageText,
 } from './pdf-search.js';
 
@@ -15,8 +15,13 @@ function groupWithCurrent(
   matches: readonly PdfMatch[],
   options: { current: number; highlightAll?: boolean },
 ) {
-  const groups = groupMatchRanges(texts, matches, options.highlightAll);
-  return markCurrentMatch(groups, { pages: texts, matches }, options);
+  const ranges = createPageRanges(texts, matches, options.highlightAll);
+  const groups = new Map<number, readonly PdfMatchRange[]>();
+  for (const [pageIndex] of texts.entries()) {
+    const pageRanges = ranges(pageIndex, options.current);
+    if (pageRanges.length > 0) groups.set(pageIndex, pageRanges);
+  }
+  return groups;
 }
 
 const pages = [
@@ -87,7 +92,7 @@ describe('PDF search', () => {
       start: index * 20,
       end: index * 20 + 1,
     }));
-    const ranges = groupMatchRanges([page], matches).get(0);
+    const ranges = createPageRanges([page], matches)(0, -1);
     expect(ranges).toHaveLength(matches.length);
     expect(ranges?.[500]).toEqual({ run: 10_000, start: 0, end: 1, isCurrent: false });
     expect(reads).toBeLessThan(count);
@@ -176,13 +181,36 @@ describe('PDF search', () => {
 
   it('UIC-PDF-VIEWER-5.3 steps to another match drawing only the pages it leaves and reaches', () => {
     const matches = findTextMatches(pages, 'harvest');
-    const groups = groupMatchRanges(pages, matches);
-    const onFirst = markCurrentMatch(groups, { pages, matches }, { current: 1 });
-    const onLast = markCurrentMatch(groups, { pages, matches }, { current: 2 });
-    expect(onFirst.get(2)).toBe(groups.get(2));
-    expect(onLast.get(0)).toBe(groups.get(0));
-    expect(onFirst.get(0)?.map((range) => range.isCurrent)).toEqual([false, true]);
-    expect(onLast.get(2)?.map((range) => range.isCurrent)).toEqual([true]);
+    const ranges = createPageRanges(pages, matches);
+    const lastOnFirst = ranges(2, 1);
+    expect(ranges(0, 1).map((range) => range.isCurrent)).toEqual([false, true]);
+    expect(ranges(0, 1)).toBe(ranges(0, 1));
+    expect(ranges(2, 2).map((range) => range.isCurrent)).toEqual([true]);
+    const firstOnLast = ranges(0, 2);
+    expect(firstOnLast.map((range) => range.isCurrent)).toEqual([false, false]);
+    expect(ranges(0, 3)).toBe(firstOnLast);
+    expect(ranges(2, 0)).toBe(lastOnFirst);
+    expect(ranges(1, 2)).toEqual([]);
+  });
+
+  it('UIC-PDF-VIEWER-5.3 groups only the pages that ask for their ranges', () => {
+    const starts = Array.from({ length: 1000 }, (_, index) => index);
+    const page = { text: 'a'.repeat(1000), starts, lengths: Array<number>(1000).fill(1) };
+    const many = Array.from({ length: 1000 }, () => page);
+    const matches = many.map((_, pageIndex) => ({ pageIndex, start: 0, end: 1 }));
+    let reads = 0;
+    const counted = many.map(() => ({
+      ...page,
+      get starts() {
+        reads += 1;
+        return starts;
+      },
+    }));
+    const ranges = createPageRanges(counted, matches);
+    expect(reads).toBe(0);
+    expect(ranges(500, 500)).toEqual([{ run: 0, start: 0, end: 1, isCurrent: true }]);
+    expect(ranges(501, 500)).toEqual([{ run: 0, start: 0, end: 1, isCurrent: false }]);
+    expect(reads).toBeLessThan(100);
   });
 
   it('UIC-PDF-VIEWER-5.7 folds each page’s accents once, not again for each query', () => {

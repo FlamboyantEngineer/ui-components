@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '../../utils/use-latest.js';
 import { type CanvasPixels, drawPage, type PageBitmap } from './page-bitmap.js';
 import {
@@ -8,6 +8,7 @@ import {
   createTextLayer,
   type PdfAnnotationLayer,
   type PdfLinkService,
+  type PdfPage,
   type PdfTextContent,
   type PdfTextLayer,
   type PdfViewport,
@@ -125,6 +126,23 @@ function buildAnnotationLayer<V extends PdfViewport, C extends PdfTextContent>(
 }
 
 /**
+ * Asks the engine to release a page once it leaves the view, so scrolling through a long document
+ * keeps only the pages near the view parsed and their images decoded. A page that was never near
+ * holds nothing to release.
+ */
+export function useReleaseFarPage<V extends PdfViewport, C extends PdfTextContent>(
+  page: PdfPage<V, C> | undefined,
+  isNear: boolean,
+): void {
+  const wasNearRef = useRef(false);
+  useEffect(() => {
+    // Runs after the drawing's own cleanup has cancelled it; the engine waits for the cancel.
+    if (!isNear && wasNearRef.current) page?.cleanup?.();
+    wasNearRef.current = isNear;
+  }, [isNear, page]);
+}
+
+/**
  * Draws a page's bitmap into its canvas while the page is near the view: again at every scale and
  * rotation, on a retry, and when the canvas's pixel size changes, which clears what it held (a
  * zoom of the browser, a window moved to a screen with another pixel ratio). Returns the failure
@@ -174,6 +192,7 @@ export function usePageRender<V extends PdfViewport, C extends PdfTextContent>(
   const [textLayer, setTextLayer] = useState<PdfTextLayer | null>(null);
   const [attempt, setAttempt] = useState(0);
   const failure = usePageBitmap(options, attempt);
+  useReleaseFarPage(loaded.pages[pageIndex], isNear);
   useEffect(() => {
     const container = layerRef.current;
     const annotationLayer = annotationLayerRef.current;
