@@ -38,9 +38,9 @@ Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll
 
 ### UIC-SCROLL-REGION-2.3 - Thumb semantics and keyboard
 
-Each thumb shall be a focusable `role="scrollbar"` named by the provider's `scrollVertically` or `scrollHorizontally` string, controlling the viewport (`aria-controls`), with `aria-orientation` and its value from 0 to the scroll range. Arrow keys along its axis scroll 40 pixels, Page Up and Page Down one visible length, Home and End to the ends. A horizontal thumb's value counts from the inline start, so in a right-to-left region it is 0 at the right; Home goes to the inline start and End to the inline end, while the arrow keys keep their physical direction. These keys with Alt, Control or Meta, or during a text composition, are left to the browser and the system.
+Each thumb shall be a focusable `role="scrollbar"` named by the provider's `scrollVertically` or `scrollHorizontally` string, controlling the viewport (`aria-controls`), with `aria-orientation` and its value from 0 to the scroll range. Arrow keys along its axis scroll 40 pixels, Page Up and Page Down one visible length, Home and End to the ends. A horizontal thumb's value counts from the inline start, so in a right-to-left region it is 0 at the right; Home goes to the inline start and End to the inline end, while the arrow keys keep their physical direction. The thumb takes these keys before any ancestor sees them, so a thumb inside a collection row (a grid, list or table row) scrolls its viewport and the row focus stays where it is; keys the thumb leaves alone, such as the arrows across its axis, still reach the collection. These keys with Alt, Control or Meta, or during a text composition, are left to the browser and the system.
 
-Implementation: `src/components/scroll-region/overlay-scrollbars.tsx`
+Implementation: `src/components/scroll-region/overlay-scrollbars.tsx`, `src/components/scroll-region/thumb-keys.ts`
 Verification: `src/components/scroll-region/scroll-region.test.tsx`, `e2e/scroll-region.spec.ts`
 
 ### UIC-SCROLL-REGION-2.4 - Thumb pointer and wheel

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  type KeyboardEvent,
   memo,
   type PointerEvent,
   type ReactNode,
@@ -11,16 +10,20 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Orientation } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { clamp } from '../../utils/clamp.js';
 import { measureScale } from '../../utils/element-scale.js';
 import { isFocused } from '../../utils/focus-target.js';
-import { isFreeEditKey } from '../../utils/is-free-edit-key.js';
 import { useEnterExit } from '../../utils/use-enter-exit.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
-import { MIN_THUMB_SIZE, THUMB_ARROW_STEP } from './scroll-region-defaults.js';
+import { MIN_THUMB_SIZE } from './scroll-region-defaults.js';
 import { scrollRegionHooks as hooks } from './styling-hooks.js';
+import {
+  readScrollPosition,
+  scrollViewportTo,
+  type ThumbScroll,
+  useThumbKeys,
+} from './thumb-keys.js';
 import type { OverlayMeasurement } from './use-overlay-metrics.js';
 import { useThumbWheel } from './use-thumb-wheel.js';
 
@@ -43,23 +46,13 @@ interface OverlayScrollbarsProps {
   isVisible: boolean;
 }
 
-interface ThumbProps {
+interface ThumbProps extends ThumbScroll {
   tabIndex?: 0 | -1 | undefined;
-  orientation: Orientation;
-  viewport: RefObject<HTMLElement | null>;
   viewportId: string | undefined;
   /** Measured length of the track the thumb travels in. */
   track: number;
-  /** Visible length of the viewport, for Page Up and Page Down. */
-  page: number;
-  /** Largest scroll position. */
-  max: number;
   /** Scroll position at the last measurement. */
   value: number;
-  /** The viewport is right to left, so horizontal positions run from 0 down to `-max`. */
-  rtl: boolean;
-  /** Called after the thumb scrolled the viewport. */
-  onScrolled: () => void;
 }
 
 interface FocusProps {
@@ -79,44 +72,6 @@ interface ThumbDrag {
   value: number;
   /** Viewport pixels per track pixel along the thumb's axis. */
   scale: number;
-}
-
-const arrowKeys = new Map<string, { orientation: Orientation; step: number }>([
-  ['ArrowUp', { orientation: 'vertical', step: -THUMB_ARROW_STEP }],
-  ['ArrowDown', { orientation: 'vertical', step: THUMB_ARROW_STEP }],
-  ['ArrowLeft', { orientation: 'horizontal', step: -THUMB_ARROW_STEP }],
-  ['ArrowRight', { orientation: 'horizontal', step: THUMB_ARROW_STEP }],
-]);
-
-/**
- * The scroll position, counted from the left, a key moves to from `current`, or null for a key the
- * thumb leaves alone. Home and End go to the inline start and end, so in a right-to-left region the
- * horizontal thumb's Home goes right; the arrows keep their physical direction.
- */
-function resolveThumbKey(key: string, current: number, thumb: ThumbProps): number | null {
-  const isMirrored = thumb.orientation === 'horizontal' && thumb.rtl;
-  if (key === 'Home') return isMirrored ? thumb.max : 0;
-  if (key === 'End') return isMirrored ? 0 : thumb.max;
-  if (key === 'PageUp') return current - thumb.page;
-  if (key === 'PageDown') return current + thumb.page;
-  const arrow = arrowKeys.get(key);
-  return arrow?.orientation === thumb.orientation ? current + arrow.step : null;
-}
-
-/** The thumb's live position, which may be ahead of the last measurement between frames. */
-function readScrollPosition({ viewport, orientation, rtl, max }: ThumbProps): number {
-  const element = viewport.current;
-  if (!element) return 0;
-  if (orientation === 'vertical') return element.scrollTop;
-  return rtl ? element.scrollLeft + max : element.scrollLeft;
-}
-
-function scrollViewportTo(thumb: ThumbProps, value: number): void {
-  const element = thumb.viewport.current;
-  if (!element) return;
-  if (thumb.orientation === 'vertical') element.scrollTop = value;
-  else element.scrollLeft = thumb.rtl ? value - thumb.max : value;
-  thumb.onScrolled();
 }
 
 /**
@@ -171,6 +126,7 @@ function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
   const strings = useStrings();
   const thumb = useFocusHandback(viewport, onFocusChange);
   useThumbWheel(thumb, { viewport, page, rtl });
+  useThumbKeys(thumb, props);
   const vertical = orientation === 'vertical';
   const size =
     max > 0 ? Math.min(track, Math.max(MIN_THUMB_SIZE, (track * page) / (max + page))) : track;
@@ -199,15 +155,6 @@ function OverlayThumb({ onFocusChange, ...props }: ThumbProps & FocusProps) {
         ...(vertical ? { top: offset, height: size } : { left: offset, width: size }),
       }}
       {...dragHandlers}
-      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-        if (!isFreeEditKey(event.nativeEvent)) return;
-        const current = clamp(readScrollPosition(props), 0, max);
-        const next = resolveThumbKey(event.key, current, props);
-        if (next === null) return;
-        event.preventDefault();
-        event.stopPropagation();
-        scrollViewportTo(props, clamp(next, 0, max));
-      }}
     />
   );
 }
