@@ -46,11 +46,22 @@ export interface TextCompletions {
   };
 }
 
-const textWordBeforeCaret = /[\p{L}\p{N}_-]+$/u;
+const wordCharacter = /^[\p{L}\p{N}_-]$/u;
 
-/** The letters, digits, `_` and `-` that end at `caret`, or `''`. */
+/**
+ * The letters, digits, `_` and `-` that end at `caret`, or `''`, read back from the caret, so the
+ * time follows the word, not the text before it.
+ */
 function findTextQuery(value: string, caret: number): string {
-  return textWordBeforeCaret.exec(value.slice(0, caret))?.[0] ?? '';
+  let start = caret;
+  while (start > 0) {
+    const before = value.codePointAt(start - 1) ?? 0;
+    // A low surrogate ends a pair: read the whole character.
+    const width = before >= 0xdc_00 && before <= 0xdf_ff && start > 1 ? 2 : 1;
+    if (!wordCharacter.test(value.slice(start - width, start))) break;
+    start -= width;
+  }
+  return value.slice(start, caret);
 }
 
 /**

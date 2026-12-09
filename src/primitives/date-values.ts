@@ -35,7 +35,8 @@ export {
 } from '@internationalized/date';
 
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
-const zonePattern = /\[[^\]]+\]$/;
+// No `[` inside, so each `[` is read only to the next one: a text of many `[` stays linear.
+const zonePattern = /\[[^[\]]+\]$/;
 const offsetPattern = /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i;
 
 function attempt<T>(parse: () => T): T | null {

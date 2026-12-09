@@ -13,7 +13,7 @@ Verification: `src/components/date-time-field/date-time-field.test.tsx`, `e2e/da
 
 ### UIC-DATE-TIME-FIELD-1.2 - Values
 
-The value shall be `null` or an ISO 8601 text by mode, and the field shall write every value it sets in that mode's canonical form:
+The value shall be `null` or an ISO 8601 text by mode, and the field shall write every value it sets in that mode's canonical form: A text's zone and offset are read in time linear in its length, so a long malformed text is refused at once.
 
 | Mode              | Canonical value                                                                      | Also read                                               |
 | ----------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------- |

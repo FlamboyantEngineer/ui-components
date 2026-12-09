@@ -48,6 +48,15 @@ export function indexEmoji(entries: readonly EmojiEntry[]): readonly IndexedEmoj
   return entries.map(indexEntry);
 }
 
+/** The text without the colons at its start and end (`:smile:`), read from each end in linear time. */
+function trimColons(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === ':') start += 1;
+  while (end > start && text[end - 1] === ':') end -= 1;
+  return text.slice(start, end);
+}
+
 function bestScore(values: readonly string[], query: string, weights: readonly number[]): number {
   const [exact = 0, prefix = 0, contains = 0] = weights;
   let best = 0;
@@ -74,10 +83,7 @@ export function searchEmojiIndex(
   query: string,
   limit: number,
 ): EmojiEntry[] {
-  const normalized = query
-    .trim()
-    .toLowerCase()
-    .replaceAll(/^:+|:+$/g, '');
+  const normalized = trimColons(query.trim().toLowerCase());
   if (!normalized) return [];
   const glyph = plainGlyph(normalized);
   return index

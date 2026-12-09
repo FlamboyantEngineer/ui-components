@@ -27,7 +27,9 @@ export interface TerminalLine {
 
 /** Whether a command's line ends in a line continuation: an odd run of backslashes at its end. */
 function endsInContinuation(text: string): boolean {
-  const run = /\\+$/.exec(text)?.[0].length ?? 0;
+  // Counted back from the end, so a long run of backslashes elsewhere costs nothing.
+  let run = 0;
+  while (text[text.length - 1 - run] === '\\') run += 1;
   return run % 2 === 1;
 }
 

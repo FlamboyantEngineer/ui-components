@@ -2,11 +2,13 @@ import { formatIsoDate, fromDate, toCalendarDateTime, toZoned } from '../../prim
 
 /** Whether a date-time text names its offset or zone, rather than a wall clock. */
 function isAnchored(text: string): boolean {
-  return /T.*(?:Z|[+-]\d{2}(?::?\d{2})?|\])$/i.test(text);
+  // Anchored at the first `T`, so a text of many `T`s is read once, not once per `T`.
+  return /^[^T]*T.*(?:Z|[+-]\d{2}(?::?\d{2})?|\])$/i.test(text);
 }
 
 /** A bracketed zone name ending a date-time text, as in `…-04:00[America/New_York]`. */
-const zoneName = /\[[^\]]*\]$/;
+// No `[` inside, so each `[` is read only to the next one: a text of many `[` stays linear.
+const zoneName = /\[[^[\]]*\]$/;
 
 /**
  * A date-time a gesture wrote, in the form of the event's start: with its offset and zone name
