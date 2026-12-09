@@ -24,7 +24,9 @@ import {
   Tree as AriaTree,
   type TreeProps,
 } from 'react-aria-components';
+import { containsComposed, getDeepActiveElement } from '../utils/composed-focus.js';
 import { isTextEntryTarget } from '../utils/is-editable-target.js';
+import { isHTMLElement } from '../utils/is-element.js';
 export { useGridListItem } from 'react-aria';
 export { createHideableComponent } from 'react-aria/private/collections/Hidden';
 export type {
@@ -94,14 +96,31 @@ export { useDescription } from 'react-aria/private/utils/useDescription';
 // Each collection below marks its element; one listener per document, after React's handlers,
 // prevents the default for those keys when they reach it from inside a marked collection and no
 // handler took them. A handler that keeps the default (a text control stops the key) is untouched.
-// React Aria 3.54 handles the keys itself; drop this when that version is pinned.
+// The page no longer scrolls to the item focus moved to, so once the collection has drawn it, an
+// item outside the window is brought into view by the least scrolling (a table's summary row at
+// the foot of a tall table, say). React Aria 3.54 handles the keys itself; drop this when that
+// version is pinned.
 const PAGE_KEYS = new Set(['Home', 'End', 'PageUp', 'PageDown']);
 const collections = new WeakSet<EventTarget>();
 const listening = new WeakSet<Document>();
 function keepPageStill(event: KeyboardEvent) {
   if (event.defaultPrevented || event.altKey || !PAGE_KEYS.has(event.key)) return;
   if (isTextEntryTarget(event.target)) return;
-  if (event.composedPath().some((node) => collections.has(node))) event.preventDefault();
+  const collection = event.composedPath().find((node) => collections.has(node));
+  if (!isHTMLElement(collection)) return;
+  event.preventDefault();
+  const view = collection.ownerDocument.defaultView;
+  view?.requestAnimationFrame(() => revealFocusedItem(collection, view));
+}
+
+/** Scrolls the focused item of `collection` into the window, if it lies outside it. */
+function revealFocusedItem(collection: HTMLElement, view: Window) {
+  const focused = getDeepActiveElement(collection.ownerDocument);
+  if (!focused || !containsComposed(collection, focused)) return;
+  const rect = focused.getBoundingClientRect();
+  const isOutside =
+    rect.top < 0 || rect.bottom > view.innerHeight || rect.left < 0 || rect.right > view.innerWidth;
+  if (isOutside) focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 function markCollection(element: HTMLElement | null) {
