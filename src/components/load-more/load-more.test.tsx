@@ -1,11 +1,13 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Deferred, deferred } from '../../../test/deferred.js';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { intersectionEntry, IntersectionObserverStub } from '../../../test/observers.js';
 import { UiProvider } from '../../core/provider.js';
 import { LoadMore } from './load-more.js';
+import { isWithinReach } from './load-progress.js';
 
 /** Whether the control is in view; a new observation reports it, like a real observer. */
 let controlInView = false;
@@ -294,6 +296,9 @@ describe('LoadMore', () => {
     const scroller = screen.getByRole('button').parentElement;
     if (!scroller) throw new Error('The control has no scrolling container.');
     Object.defineProperty(scroller, 'scrollHeight', { get: () => contentHeight });
+    vi.spyOn(screen.getByRole('button'), 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 120, height: 32 }),
+    );
     setInView(true);
     // Each page that grew the list leaves the control in reach, so the next one follows; the
     // request that added nothing ends the run until the control comes back into view.
@@ -329,5 +334,61 @@ describe('LoadMore', () => {
     } finally {
       Reflect.deleteProperty(document.documentElement, 'scrollHeight');
     }
+  });
+
+  it('UIC-LOAD-MORE-1.7 never calls the host again after a page removed the control', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+    let contentHeight = 600;
+    // The document keeps growing, as it does while other content still lays out.
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      get: () => (contentHeight += 100),
+    });
+    const onLoadMore = vi.fn();
+    function Pages() {
+      const [shown, setShown] = useState(20);
+      const hasMore = shown < 40;
+      return (
+        <>
+          <p>{`${shown} shown`}</p>
+          {hasMore && (
+            <LoadMore
+              autoLoad
+              onLoadMore={() => {
+                onLoadMore();
+                setShown((count) => count + 20);
+              }}
+            />
+          )}
+        </>
+      );
+    }
+    try {
+      render(<Pages />);
+      vi.spyOn(screen.getByRole('button'), 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 0, width: 120, height: 32 }),
+      );
+      setInView(true);
+      expect(await screen.findByText('40 shown')).toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      await new Promise((resolve) => {
+        setTimeout(resolve, 80);
+      });
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'scrollHeight');
+    }
+  });
+
+  it('UIC-LOAD-MORE-1.7 counts a detached control or one that takes no room as out of reach', () => {
+    const { unmount } = render(<LoadMore />);
+    const button = screen.getByRole('button');
+    expect(isWithinReach(button, undefined)).toBe(false);
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 120, height: 32 }),
+    );
+    expect(isWithinReach(button, undefined)).toBe(true);
+    unmount();
+    expect(isWithinReach(button, undefined)).toBe(false);
   });
 });
