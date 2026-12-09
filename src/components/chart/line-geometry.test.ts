@@ -263,6 +263,23 @@ describe('resolveLineGeometry', () => {
     expect(geometry.xAxis.format('not a date')).toBe('');
     expect(geometry.xAxis.read(3)).toBeNaN();
   });
+  it('UIC-CHART-6.1 UIC-SCALES-2.4 labels a narrow chart of one work week', () => {
+    const geometry = resolveLineGeometry({
+      ...base,
+      width: 300,
+      series: [
+        {
+          series: 0,
+          id: 0,
+          points: ['2026-01-06', '2026-01-07', '2026-01-08', '2026-01-09', '2026-01-10'].map(
+            (x, y) => ({ x, y }),
+          ),
+        },
+      ],
+    });
+    expect(geometry.xAxis.ticks.map((tick) => tick.label)).toEqual(['Jan 6', 'Jan 8', 'Jan 10']);
+  });
+
   it('UIC-CHART-6.1 UIC-CHART-6.2 reads each source coordinate a bounded number of times before ordering', () => {
     const count = 1000;
     let reads = 0;

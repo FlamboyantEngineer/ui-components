@@ -66,10 +66,14 @@ export interface TimeScale {
   format(value: string, unit: TimeTickUnit): string;
 }
 
-/** How ticks step: one unit at a time, or several years for long domains. */
+/**
+ * How ticks step: one unit at a time, or several years for long domains. `every` keeps one tick in
+ * that many, for a domain too narrow for a coarser unit to fall inside it.
+ */
 interface TickPlan {
   unit: TimeScaleUnit;
   step: number;
+  every?: number | undefined;
 }
 
 const defaultTimeTickCount = 8;
@@ -166,11 +170,20 @@ function findClockTicks(
   const spans = clockSpans(span, timeZone);
   const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
   const budget = Math.max(1, Math.round(wanted));
+  let coarsest: { unit: ClockPlan['unit']; instants: number[] } | undefined;
   for (const plan of clockPlans) {
-    const ticks = clockTicks(spans, plan, budget);
-    if (ticks) return ticks;
+    const ticks = clockTicks(spans, plan, Math.max(budget, 1_000));
+    if (!ticks || ticks.instants.length === 0) continue;
+    if (ticks.instants.length <= budget) return ticks;
+    coarsest = ticks;
   }
-  return undefined;
+  // No step puts between one and `count` ticks inside the domain: thin the coarsest that has some.
+  if (!coarsest) return undefined;
+  const every = Math.ceil(coarsest.instants.length / budget);
+  return {
+    unit: coarsest.unit,
+    instants: coarsest.instants.filter((_, index) => index % every === 0),
+  };
 }
 
 function planTicks(
@@ -180,11 +193,25 @@ function planTicks(
   if (unit) return { unit, step: 1 };
   const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
   const most = Math.max(1, Math.round(wanted));
-  const fitting = units.find((candidate) => countTicks({ unit: candidate, step: 1 }) <= most);
-  if (fitting) return { unit: fitting, step: 1 };
-  let step = 2;
-  while (countTicks({ unit: 'year', step }) > most) step += 1;
-  return { unit: 'year', step };
+  const counts = units.map((candidate) => countTicks({ unit: candidate, step: 1 }));
+  // A unit with no boundary inside the domain does not fit, however few its ticks.
+  const fitting = units.findIndex(
+    (_, index) => (counts[index] ?? 0) >= 1 && (counts[index] ?? 0) <= most,
+  );
+  if (fitting !== -1) return { unit: units[fitting] ?? 'day', step: 1 };
+  if ((counts.at(-1) ?? 0) > most) {
+    let step = 2;
+    while (countTicks({ unit: 'year', step }) > most) step += 1;
+    if (countTicks({ unit: 'year', step }) >= 1) return { unit: 'year', step };
+  }
+  // Every unit has either no boundary inside the domain or too many: thin the coarsest one that has some.
+  const coarsest = counts.findLastIndex((ticks) => ticks >= 1);
+  if (coarsest === -1) return { unit: 'day', step: 1 };
+  return {
+    unit: units[coarsest] ?? 'day',
+    step: 1,
+    every: Math.ceil((counts[coarsest] ?? 0) / most),
+  };
 }
 
 /** The start of the unit holding `date`; years align to multiples of the step. */
@@ -337,8 +364,10 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
     );
     let date = firstTick(plan);
     const result: Array<ScaleTick<string>> = [];
-    for (; date && instantOf(date) <= high; date = addUnit(date, plan, week)) {
-      result.push(toTick(date.toString(), plan.unit));
+    const every = plan.every ?? 1;
+    for (let index = 0; date && instantOf(date) <= high; index += 1) {
+      if (index % every === 0) result.push(toTick(date.toString(), plan.unit));
+      date = addUnit(date, plan, week);
     }
     return result;
   };
