@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { SelectionMode } from '../../core/props.js';
 import { type ElementScale, measureScale } from '../../utils/element-scale.js';
+import { useLatest } from '../../utils/use-latest.js';
 import { usePointerDrag } from '../../utils/use-pointer-drag.js';
 import {
   type DiagramViewport,
@@ -23,6 +24,8 @@ interface BackgroundStart {
   scale: ElementScale;
   mode: 'pan' | 'marquee';
   isMoved: boolean;
+  /** The marquee of the last move, in the viewport's pixels; React may not have drawn it yet. */
+  rect: DiagramRect | null;
 }
 
 const dragThreshold = 3;
@@ -44,14 +47,15 @@ function spanRect(a: { x: number; y: number }, b: { x: number; y: number }): Dia
 export function useBackgroundPointer(controller: DiagramController, selectionMode: SelectionMode) {
   const [marquee, setMarquee] = useState<DiagramRect | null>(null);
   const { view, selection, connect } = controller;
+  // A release can arrive before React has drawn the last move, so it reads the latest values.
+  const latest = useLatest({ viewport: view.viewport, nodes: controller.nodes });
   const selectWithin = (rect: DiagramRect) => {
-    const from = toDiagramPoint(view.viewport, rect);
-    const to = toDiagramPoint(view.viewport, { x: rect.x + rect.width, y: rect.y + rect.height });
+    const { viewport, nodes } = latest.current;
+    const from = toDiagramPoint(viewport, rect);
+    const to = toDiagramPoint(viewport, { x: rect.x + rect.width, y: rect.y + rect.height });
     const area = spanRect(from, to);
     selection.replace(
-      controller.nodes
-        .filter((node) => isRectOverlap(resolveNodeRect(node), area))
-        .map((node) => node.id),
+      nodes.filter((node) => isRectOverlap(resolveNodeRect(node), area)).map((node) => node.id),
     );
   };
   const pointerProps = usePointerDrag<HTMLElement, BackgroundStart>({
@@ -66,6 +70,7 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
         origin: view.viewport,
         mode: event.shiftKey && selectionMode === 'multiple' ? 'marquee' : 'pan',
         isMoved: false,
+        rect: null,
       };
     },
     onMove: (event, active) => {
@@ -88,14 +93,15 @@ export function useBackgroundPointer(controller: DiagramController, selectionMod
         x: (x - active.left) / scale.x,
         y: (y - active.top) / scale.y,
       });
-      setMarquee(spanRect(local(active.x, active.y), local(event.clientX, event.clientY)));
+      active.rect = spanRect(local(active.x, active.y), local(event.clientX, event.clientY));
+      setMarquee(active.rect);
     },
     onEnd: (_event, active, isCancelled) => {
       if (!isCancelled) {
         if (!active.isMoved) {
           connect.cancel();
           selection.replace([]);
-        } else if (marquee) selectWithin(marquee);
+        } else if (active.rect) selectWithin(active.rect);
       }
       setMarquee(null);
     },

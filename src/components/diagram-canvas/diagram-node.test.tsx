@@ -185,6 +185,30 @@ describe('DiagramCanvas nodes', () => {
     expect(container.querySelector('.ui-diagram-canvas__marquee')).toBeNull();
   });
 
+  it('UIC-DIAGRAM-CANVAS-4.2 selects with the last pointer move even before it is drawn', () => {
+    const onSelectionChange = vi.fn();
+    const { container } = render(
+      <DiagramCanvas
+        nodes={pipeNodes}
+        edges={pipeEdges}
+        defaultViewport={{ x: 0, y: 0, zoom: 50 }}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    const viewport = requireDefined(container.querySelector('.ui-diagram-canvas__viewport'));
+    const at = { pointerId: 1, isPrimary: true, button: 0, buttons: 1 };
+    /* eslint-disable testing-library/prefer-user-event -- a fast drag: the move and the release arrive in one frame, before React draws the move, which user-event cannot hold back */
+    fireEvent.pointerDown(viewport, { ...at, clientX: 100, clientY: 0, shiftKey: true });
+    // eslint-disable-next-line testing-library/no-unnecessary-act -- one act batches both events, so React draws the move only after the release, as in a fast drag
+    act(() => {
+      fireEvent.pointerMove(viewport, { ...at, clientX: 240, clientY: 110 });
+      fireEvent.pointerUp(viewport, { ...at, buttons: 0, clientX: 240, clientY: 110 });
+    });
+    /* eslint-enable testing-library/prefer-user-event */
+    expect(onSelectionChange).toHaveBeenLastCalledWith(new Set(['valve', 'tank']));
+    expect(container.querySelector('.ui-diagram-canvas__marquee')).toBeNull();
+  });
+
   it('UIC-DIAGRAM-CANVAS-4.3 drags nodes on the grid in edit mode and applies the move on release', async () => {
     const user = userEvent.setup();
     const onNodesChange = vi.fn<(nodes: readonly DiagramNode[]) => void>();

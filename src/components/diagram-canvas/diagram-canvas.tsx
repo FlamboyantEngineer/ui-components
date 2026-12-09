@@ -3,19 +3,18 @@
 import { type KeyboardEvent, type ReactNode, useMemo, useRef } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { AriaLabellingProps, SelectionProps } from '../../core/events.js';
-import type { BaseProps, Key, RefProps } from '../../core/props.js';
+import type { BaseProps, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { isEditableTarget } from '../../utils/is-editable-target.js';
 import { mergeProps, mergeRefs } from '../../utils/merge-props.js';
-import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { useLatest } from '../../utils/use-latest.js';
 import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 import { DiagramEdges } from './diagram-edges.js';
 import { diagramHooks as hooks } from './diagram-hooks.js';
-import { type DiagramLinks, formatDiagramLink } from './diagram-links.js';
 import { DiagramMinimap } from './diagram-minimap.js';
 import type { DiagramEdge, DiagramNode, DiagramViewport } from './diagram-model.js';
-import { type DiagramNodeRenderState, DiagramNodeView } from './diagram-node.js';
+import type { DiagramNodeRenderState } from './diagram-node.js';
+import { DiagramNodes } from './diagram-nodes.js';
 import { DiagramOutline } from './diagram-outline.js';
 import {
   type DiagramPalette,
@@ -106,56 +105,6 @@ export interface DiagramCanvasProps<T = unknown>
   showZoomReset?: boolean | undefined;
 }
 
-/** Each node's description: the labels of the nodes it leads to and comes from. */
-function describeLinks(
-  links: ReadonlyMap<Key, DiagramLinks>,
-  strings: ReturnType<typeof useStrings>,
-): Map<Key, string> {
-  const descriptions = new Map<Key, string>();
-  for (const [id, { outgoing, incoming }] of links) {
-    const parts = [
-      outgoing.length > 0
-        ? strings.diagramOutgoing(outgoing.map(formatDiagramLink).join(', '))
-        : '',
-      incoming.length > 0
-        ? strings.diagramIncoming(incoming.map(formatDiagramLink).join(', '))
-        : '',
-    ];
-    descriptions.set(id, parts.filter(Boolean).join(' '));
-  }
-  return descriptions;
-}
-
-/** The nodes, each rendered again only when its own state changes. */
-function DiagramNodes<T>({
-  controller,
-  renderNode,
-}: Pick<DiagramCanvasProps<T>, 'renderNode'> & { controller: DiagramController }) {
-  const strings = useStrings();
-  // The nodes read the latest controller only when the reader acts.
-  const latest = useLatest(controller);
-  const descriptions = useMemo(
-    () => describeLinks(controller.links, strings),
-    [controller.links, strings],
-  );
-  const { selection, moves, connect } = controller;
-  return controller.nodes.map((node) => (
-    <DiagramNodeView
-      key={toKeyIdentity(node.id)}
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the controller's nodes are the DiagramNode<T> list the caller passed in
-      node={node as DiagramNode<T>}
-      controller={latest}
-      registerTarget={controller.registerTarget}
-      isSelected={selection.selected.has(node.id)}
-      isEditing={controller.isEditing}
-      isMoving={moves.preview?.has(node.id) ?? false}
-      connectPort={connect.connecting?.node === node.id ? connect.connecting.port : null}
-      description={descriptions.get(node.id) ?? ''}
-      renderNode={renderNode}
-    />
-  ));
-}
-
 /** The visually hidden live region; each announcement replaces its text node, so it is read. */
 function DiagramStatus({ message }: { message: DiagramMessage }) {
   return (
@@ -164,6 +113,52 @@ function DiagramStatus({ message }: { message: DiagramMessage }) {
         {message.id > 0 ? <span key={message.id}>{message.text}</span> : null}
       </div>
     </VisuallyHidden>
+  );
+}
+
+/**
+ * The layers under the view's transform. They read the latest controller only when the reader
+ * acts, so panning and zooming, which change only the transform, render none of them again.
+ */
+function DiagramContent<T>({
+  controller,
+  routing,
+  renderNode,
+}: Required<Pick<DiagramCanvasProps<T>, 'routing'>> &
+  Pick<DiagramCanvasProps<T>, 'renderNode'> & { controller: DiagramController }) {
+  const { viewport } = controller.view;
+  const latest = useLatest(controller);
+  return (
+    <div
+      {...hooks.slot('content')}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        transformOrigin: '0 0',
+        transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom / 100})`,
+      }}
+    >
+      <DiagramEdges
+        nodes={controller.nodes}
+        edges={controller.edges}
+        selected={controller.selection.selected}
+        connecting={controller.connect.connecting}
+        controller={latest}
+        routing={routing}
+      />
+      <DiagramNodes
+        nodes={controller.nodes}
+        links={controller.links}
+        selected={controller.selection.selected}
+        isEditing={controller.isEditing}
+        preview={controller.moves.preview}
+        connecting={controller.connect.connecting}
+        registerTarget={controller.registerTarget}
+        controller={latest}
+        renderNode={renderNode}
+      />
+    </div>
   );
 }
 
@@ -187,7 +182,7 @@ function DiagramViewportArea<T>({
     () => mergeRefs(ref, controller.setViewportElement),
     [controller.setViewportElement],
   );
-  const { viewport, stepZoom } = controller.view;
+  const { stepZoom } = controller.view;
   const { marquee, pointerProps } = useBackgroundPointer(controller, selectionMode);
   const { dropProps, isDropTarget } = usePaletteDrop({ ref, palette });
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -217,19 +212,7 @@ function DiagramViewportArea<T>({
         onScroll: (event: { currentTarget: HTMLElement }) => event.currentTarget.scrollTo(0, 0),
       })}
     >
-      <div
-        {...hooks.slot('content')}
-        style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          transformOrigin: '0 0',
-          transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom / 100})`,
-        }}
-      >
-        <DiagramEdges controller={controller} routing={routing} />
-        <DiagramNodes controller={controller} renderNode={renderNode} />
-      </div>
+      <DiagramContent controller={controller} routing={routing} renderNode={renderNode} />
       {controller.nodes.length === 0 ? (
         <p {...hooks.slot('empty')}>{strings.diagramEmpty}</p>
       ) : null}
