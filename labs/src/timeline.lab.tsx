@@ -13,6 +13,7 @@ import type { Key } from '../../src/core/props.js';
 import { UiProvider } from '../../src/core/provider.js';
 import { LabSection, mountLab, readChoice, StateMatrix } from './chrome/index.js';
 import { requireDefined } from './require-defined.js';
+import { LongPlanDemo } from './timeline-long-plan.js';
 import { ControlledExpansion, RowHeightAndSelection } from './timeline-owned-cases.js';
 import { RowPropertiesDemo } from './timeline-row-properties.js';
 import { TaskEditingDemo } from './timeline-tasks.js';
@@ -494,6 +495,12 @@ mountLab(
       description="Nested groups that collapse, a locked milestone, drag and keyboard editing (arrows move by the zoom unit, Shift and arrows change the end; with Control, Alt or Meta the arrows do nothing), multiple selection, and the table view of the same items. Dependencies name their predecessors even when those rows are hidden. Cancelling a drag discards its draft dates, and so does switching to the table or collapsing the bar's group while dragging. Select one at a time keeps only the first selected item shown as selected, and the next press starts from it. While dragging Strip kitchen, press Postpone demolition or Show March only from the keyboard to change the bar's dates or the chart's range. Releasing the pointer then reports no edit."
     >
       <PlanDemo />
+    </LabSection>
+    <LabSection
+      title="Long plan"
+      description="405 rows in five groups. Past 100 rows the chart draws its rows in chunks of 50: the chunks near the view draw, and the others stand in as their row names and task labels, as tall as their rows, so the scroll height, the connectors and find in page stay whole. Scroll down, collapse a group, or Tab through the tasks: the rows draw as they come into view."
+    >
+      <LongPlanDemo />
     </LabSection>
     <LabSection
       title="Expansion owned by the host"
