@@ -6,8 +6,13 @@ import { ChevronDownGlyph, ChevronRightGlyph } from '../../core/glyphs.js';
 import type { BaseProps, Key, RefProps } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { FindBar, type FindBarEmptyNavigation, type FindBarOption } from '../find-bar/find-bar.js';
-import { FindBarLandmarkContext, searchLandmark } from '../find-bar/find-bar-hooks.js';
+import {
+  FindBar,
+  type FindBarEmptyNavigation,
+  FindBarLandmarkContext,
+  type FindBarOption,
+  searchLandmark,
+} from '../find-bar/find-bar.js';
 import { searchPaneHooks as hooks } from './search-pane-hooks.js';
 import type {
   SearchPaneReplaceMode,

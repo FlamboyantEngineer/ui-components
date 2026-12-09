@@ -21,6 +21,8 @@ import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { Button } from '../button/button.js';
 import { SearchField } from '../search-field/search-field.js';
 import { findBarHooks as hooks, FindBarLandmarkContext, searchLandmark } from './find-bar-hooks.js';
+
+export { FindBarLandmarkContext, searchLandmark } from './find-bar-hooks.js';
 import { FindBarOptions, FindBarReplace } from './find-bar-parts.js';
 
 /** A way of matching the reader can turn on or off, such as matching case or whole words. */

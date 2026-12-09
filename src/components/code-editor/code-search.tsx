@@ -1,7 +1,6 @@
 'use client';
 
-import { FindBar } from '../find-bar/find-bar.js';
-import { FindBarLandmarkContext } from '../find-bar/find-bar-hooks.js';
+import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { codeEditorHooks as hooks } from './code-editor-hooks.js';
 import type { CodeSearchModel } from './use-code-search.js';
 

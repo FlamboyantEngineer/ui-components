@@ -4,8 +4,7 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { SearchGlyph } from '../../core/glyphs.js';
 import { useStrings } from '../../core/provider.js';
 import { Button } from '../button/button.js';
-import { FindBar } from '../find-bar/find-bar.js';
-import { FindBarLandmarkContext } from '../find-bar/find-bar-hooks.js';
+import { FindBar, FindBarLandmarkContext } from '../find-bar/find-bar.js';
 import { chatHooks as hooks } from './chat-hooks.js';
 import { findMessageMatches } from './chat-model.js';
 import type { ChatMessageData } from './chat-parts.js';
