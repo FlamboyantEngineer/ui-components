@@ -1,7 +1,7 @@
 // Commands that insert nodes and set links.
 
 import { setBlockType } from 'prosemirror-commands';
-import type { Mark, MarkType, NodeType, ResolvedPos } from 'prosemirror-model';
+import type { Mark, MarkType, Node, NodeType, ResolvedPos } from 'prosemirror-model';
 import {
   type Command,
   type EditorState,
@@ -89,10 +89,34 @@ function findMarkRange($pos: ResolvedPos, type: MarkType): { from: number; to: n
   return holds(run) ? { from: run.from, to: run.to } : null;
 }
 
+/** Whether a mark of `type` excludes a link: code text, say. */
+const excludesLink = (marks: readonly Mark[], type: MarkType) =>
+  marks.some((mark) => mark.type !== type && mark.type.excludes(type));
+
+/**
+ * Whether a link can go from `from` to `to`: at a caret, in a block whose text takes links and
+ * outside a mark that excludes them; over a range, on at least one such run of text.
+ */
+function canLink(doc: Node, { from, to }: { from: number; to: number }, type: MarkType): boolean {
+  if (from === to) {
+    const $from = doc.resolve(from);
+    return $from.parent.type.allowsMarkType(type) && !excludesLink($from.marks(), type);
+  }
+  let found = false;
+  doc.nodesBetween(from, to, (node, _pos, parent) => {
+    if (found) return false;
+    if (node.isInline && parent?.type.allowsMarkType(type) && !excludesLink(node.marks, type)) {
+      found = true;
+    }
+    return !found;
+  });
+  return found;
+}
+
 /**
  * Links the selection to `href`; at a caret, changes the link around it or inserts the address as
  * linked text. `null` removes the link from the selection or around the caret. Unsafe addresses
- * (`javascript:`) are refused.
+ * (`javascript:`) are refused, and so is a place no link can go (a code block, code text).
  */
 export function setLink(href: string | null): Command {
   return (state, dispatch) => {
@@ -102,6 +126,7 @@ export function setLink(href: string | null): Command {
     const around = selection.empty ? findMarkRange(selection.$from, type) : null;
     const { from, to } = around ?? selection;
     if (href === null && from === to) return false;
+    if (href !== null && !canLink(state.doc, { from, to }, type)) return false;
     if (!dispatch) return true;
     const tr = state.tr.removeMark(from, to, type);
     if (href !== null && from === to) {
