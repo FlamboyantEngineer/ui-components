@@ -67,7 +67,7 @@ Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/re
 A comparison of more than 100 rows shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of the view (of the nearest scrolling ancestor, or the page) draws its rows, and every other chunk stands in as one `ui-redline-compare__window` list item holding its blocks' text, a line each (the new document's block, or the old one's for a removed block), so the documents' text and find in page stay whole while a long comparison mounts a few chunks. A first render, on a server too, draws the first chunk and the current change's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. Stepping to a change or jumping to a moved block's other position draws its chunk before focusing its row. Where `IntersectionObserver` is missing every chunk draws.
 
 Implementation: `src/components/redline-compare/redline-compare.tsx`, `src/components/redline-compare/redline-row.tsx`, `src/utils/use-chunk-window.ts`
-Verification: `src/components/redline-compare/redline-compare.test.tsx`
+Verification: `src/components/redline-compare/redline-compare.test.tsx`, `e2e/redline-compare.spec.ts`
 
 ## UIC-REDLINE-COMPARE-3 - Navigation and decisions
 

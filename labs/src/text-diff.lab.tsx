@@ -328,14 +328,13 @@ mountLab(
       title="Long diff"
       description="Three thousand lines, ten edited, with every line shown: only the rows near the view draw, fifty at a time, and the rest stand in as plain text. Step to a far change and its rows draw before it takes focus."
     >
-      <div data-lab-demo="long" style={{ maxHeight: 360, overflow: 'auto' }}>
-        <TextDiff
-          aria-label="Long diff"
-          oldText={longText.join('\n')}
-          newText={longEdited.join('\n')}
-          context={3000}
-        />
-      </div>
+      <TextDiff
+        aria-label="Long diff"
+        data-lab-demo="long"
+        oldText={longText.join('\n')}
+        newText={longEdited.join('\n')}
+        context={3000}
+      />
     </LabSection>
     <LabSection
       title="Folded context"

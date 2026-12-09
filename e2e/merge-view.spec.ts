@@ -202,3 +202,29 @@ test('UIC-MERGE-VIEW-1.1 labels each pane and keeps the labels as the base pane 
   await page.getByRole('switch', { name: 'Show the original' }).press('Space');
   await expect(titles).toHaveText(['My edits', 'Original', 'Shared copy', 'Result']);
 });
+
+test('UIC-MERGE-VIEW-1.4 draws a long merge a chunk at a time as the panes scroll', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('merge-view');
+  const merge = page.locator('[data-lab-demo="long"]');
+  const ours = merge.locator('.ui-merge-view__side[data-side="ours"]');
+  const theirs = merge.locator('.ui-merge-view__side[data-side="theirs"]');
+  await expect(ours.locator('.ui-merge-view__window').first()).toBeAttached();
+  expect(await ours.locator('.ui-merge-view__line').count()).toBeLessThanOrEqual(150);
+  await ours.locator('.ui-scroll-region__viewport').evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  // Every input pane draws the rows the view reached, so the sides stay level.
+  await expect(ours.locator('.ui-merge-view__line', { hasText: 'entry 3000 =' })).toBeVisible();
+  await expect(theirs.locator('.ui-merge-view__line', { hasText: 'entry 3000 =' })).toBeVisible();
+  const tops = await Promise.all(
+    [ours, theirs].map((side) =>
+      side
+        .locator('.ui-merge-view__line', { hasText: 'entry 3000 =' })
+        .evaluate((row) => row.getBoundingClientRect().top),
+    ),
+  );
+  expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThan(1);
+});

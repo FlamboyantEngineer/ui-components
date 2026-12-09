@@ -60,7 +60,7 @@ Verification: `src/components/text-diff/text-diff.test.tsx`, `src/utils/use-gene
 A table of more than 100 rows (lines, fillers and folds, after folding) shall draw its rows in chunks of 50, past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold: each chunk within a viewport of its pane's view draws its rows in a `tbody`, and every other chunk stands in as a `ui-text-diff__window` body of one row whose one cell, spanning the table, holds its rows' markers and text, a line each, so the diff's text and find in page stay whole while a long diff mounts a few chunks. Both panes of a split diff draw the same chunks, so their rows stay level. A first render, on a server too, draws the first chunk and the current change's; once mounted, chunks draw as the reader scrolls and stand in again once left, unless they hold focus. Moving to a change draws its chunk before focusing its row. A line widget ([UIC-TEXT-DIFF-1.7](#uic-text-diff-17---line-widgets)) draws only while its line's chunk does. Where `IntersectionObserver` is missing every chunk draws.
 
 Implementation: `src/components/text-diff/text-diff.tsx`, `src/components/text-diff/text-diff-table.tsx`, `src/utils/use-chunk-window.ts`
-Verification: `src/components/text-diff/text-diff-renders.test.tsx`
+Verification: `src/components/text-diff/text-diff-renders.test.tsx`, `e2e/text-diff.spec.ts`
 
 ## UIC-TEXT-DIFF-2 - Summary and navigation
 

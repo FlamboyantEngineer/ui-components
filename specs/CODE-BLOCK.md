@@ -58,7 +58,7 @@ Verification: `src/components/code-block/code-block.test.tsx`, `src/components/c
 A block of more than 100 lines, code or terminal, shall draw its lines in chunks of 50 (past the [automatic virtualization](TABLE.md#uic-table-73---virtualization) threshold): each chunk within a viewport of the view, of the nearest scrolling ancestor or else the page, draws its lines in a `ui-code-block__chunk` span, and every other chunk stands in as one `ui-code-block__window` span holding its lines' text and line breaks, so the block's text, a selection, find in page and Copy stay whole while a 5,000-line block mounts 50 lines, not 5,000. A first render, on a server too, draws the first chunk; once mounted, the chunks near the view draw as the reader scrolls, and a chunk the reader leaves stands in again unless it holds focus. Tokens are read only as far as the drawn chunks reach. Where `IntersectionObserver` is missing every chunk draws.
 
 Implementation: `src/components/code-block/code-block-content.tsx`, `src/utils/use-chunk-window.ts`
-Verification: `src/components/code-block/code-block-streaming.test.tsx`
+Verification: `src/components/code-block/code-block-streaming.test.tsx`, `e2e/code-block.spec.ts`
 
 ## UIC-CODE-BLOCK-2 - Actions
 
