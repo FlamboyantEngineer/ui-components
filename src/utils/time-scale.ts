@@ -12,6 +12,7 @@ import {
 import { getDateTimeFormat } from './intl-format.js';
 import { createLinearScale, type ScaleInterval, type ScaleTick } from './linear-scale.js';
 import { readTimeInstant } from './read-time-instant.js';
+import { findClockTicks } from './time-scale-clock.js';
 
 /** The calendar unit between a time scale's ticks. */
 export type TimeScaleUnit = 'day' | 'week' | 'month' | 'quarter' | 'year';
@@ -88,111 +89,17 @@ const labelFormats: Readonly<Record<TimeTickUnit, Intl.DateTimeFormatOptions>> =
   year: { year: 'numeric' },
 };
 
-/** A sub-day tick step: a unit and how many of it. */
-interface ClockPlan {
-  unit: 'hour' | 'minute';
-  step: number;
-}
-
-/** The first and last instants of a domain, in epoch milliseconds. */
-type TimeSpan = readonly [low: number, high: number];
-
-/** The sub-day steps a domain shorter than a few days may tick at, smallest first. */
-const clockPlans: readonly ClockPlan[] = [
-  ...[1, 5, 15, 30].map((step) => ({ unit: 'minute' as const, step })),
-  ...[1, 2, 3, 6, 12].map((step) => ({ unit: 'hour' as const, step })),
-];
-
-const clockUnitMs = { minute: 60_000, hour: 3_600_000 } as const;
-
-/** A portion of the domain whose local clock has one UTC offset, endpoints inclusive. */
-interface ClockSpan {
-  start: number;
-  end: number;
-  offset: number;
-}
-
-/** Splits the elapsed-time axis at zone transitions, including repeated and skipped wall times. */
-function clockSpans([low, high]: TimeSpan, timeZone: string): ClockSpan[] {
-  const offsetAt = (at: number) => fromDate(new Date(at), timeZone).offset;
-  const spans: ClockSpan[] = [];
-  let start = low;
-  let offset = offsetAt(start);
-  // IANA zone transitions are more than a day apart. When the offset changes inside a day,
-  // locate its first changed millisecond, so even a partial-hour change lands on the local grid.
-  const day = 24 * clockUnitMs.hour;
-  for (let at = low; at < high; at += day) {
-    const end = Math.min(at + day, high);
-    const next = offsetAt(end);
-    if (next === offset) continue;
-    let left = at + 1;
-    let right = end;
-    while (left < right) {
-      const middle = left + Math.floor((right - left) / 2);
-      if (offsetAt(middle) === offset) left = middle + 1;
-      else right = middle;
-    }
-    spans.push({ start, end: left - 1, offset });
-    start = left;
-    offset = next;
-  }
-  spans.push({ start, end: high, offset });
-  return spans;
-}
-
-/** Whole local clock boundaries, stopping before allocation when the plan exceeds its budget. */
-function clockTicks(spans: readonly ClockSpan[], plan: ClockPlan, budget: number) {
-  const step = clockUnitMs[plan.unit] * plan.step;
-  const instants: number[] = [];
-  for (const { start, end, offset } of spans) {
-    const first = Math.ceil((start + offset) / step) * step - offset;
-    const count = Math.floor((end - first) / step) + 1;
-    if (instants.length + count > budget) return undefined;
-    for (let at = first; at <= end; at += step) instants.push(at);
-  }
-  return { unit: plan.unit, instants };
-}
-
-/** Explicit clock ticks, or the finest clock plan fitting a short date-time domain. */
-function findClockTicks(
-  span: TimeSpan,
-  {
-    unit,
-    count,
-    hasClock,
-    countDays,
-  }: TimeTickOptions & { hasClock: boolean; countDays: () => number },
-  timeZone: string,
-): { unit: ClockPlan['unit']; instants: number[] } | undefined {
-  if (unit === 'hour' || unit === 'minute')
-    return clockTicks(clockSpans(span, timeZone), { unit, step: 1 }, Infinity);
-  if (unit || !hasClock || countDays() >= 3) return undefined;
-  const spans = clockSpans(span, timeZone);
+/** The most ticks a chosen unit may make: `count`, rounded, at least 1, 8 by default. */
+function readTickBudget(count: number | undefined): number {
   const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
-  const budget = Math.max(1, Math.round(wanted));
-  let coarsest: { unit: ClockPlan['unit']; instants: number[] } | undefined;
-  for (const plan of clockPlans) {
-    const ticks = clockTicks(spans, plan, Math.max(budget, 1_000));
-    if (!ticks || ticks.instants.length === 0) continue;
-    if (ticks.instants.length <= budget) return ticks;
-    coarsest = ticks;
-  }
-  // No step puts between one and `count` ticks inside the domain: thin the coarsest that has some.
-  if (!coarsest) return undefined;
-  const every = Math.ceil(coarsest.instants.length / budget);
-  return {
-    unit: coarsest.unit,
-    instants: coarsest.instants.filter((_, index) => index % every === 0),
-  };
+  return Math.max(1, Math.round(wanted));
 }
 
 function planTicks(
-  { unit, count }: { unit?: TimeScaleUnit | undefined; count?: number | undefined },
+  { unit, most }: { unit?: TimeScaleUnit | undefined; most: number },
   countTicks: (plan: TickPlan) => number,
 ): TickPlan {
   if (unit) return { unit, step: 1 };
-  const wanted = typeof count === 'number' && Number.isFinite(count) ? count : defaultTimeTickCount;
-  const most = Math.max(1, Math.round(wanted));
   const counts = units.map((candidate) => countTicks({ unit: candidate, step: 1 }));
   // A unit with no boundary inside the domain does not fit, however few its ticks.
   const fitting = units.findIndex(
@@ -355,11 +262,16 @@ export function createTimeScale(options: TimeScaleOptions): TimeScale {
       return Math.floor(months / (plan.unit === 'quarter' ? 3 : 1)) + 1;
     };
     const countDays = () => countTicks({ unit: 'day', step: 1 });
-    const clock = findClockTicks([low, high], { ...tickOptions, hasClock, countDays }, timeZone);
+    const most = readTickBudget(tickOptions.count);
+    const clock = findClockTicks(
+      [low, high],
+      { unit: tickOptions.unit, most, hasClock, countDays },
+      timeZone,
+    );
     if (clock) return clock.instants.map((at) => toTick(new Date(at).toISOString(), clock.unit));
     const plan = planTicks(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- tick options name a time scale unit when they name one
-      { unit: tickOptions.unit as TimeScaleUnit | undefined, count: tickOptions.count },
+      { unit: tickOptions.unit as TimeScaleUnit | undefined, most },
       countTicks,
     );
     let date = firstTick(plan);
