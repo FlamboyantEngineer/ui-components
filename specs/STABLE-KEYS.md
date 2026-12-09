@@ -17,3 +17,10 @@ Rendered under these keys, an entry shall keep its component state when other en
 
 Implementation: `src/utils/stable-keys.ts`
 Verification: `src/utils/stable-keys.test.tsx`
+
+### UIC-STABLE-KEYS-1.3 - Kept entries
+
+`keepKeyedValues(next, previous)` shall return `next` with each entry whose key and value equal (`Object.is`) an entry of `previous` replaced by that earlier entry object, so a list that caches its items on entry identity redraws only the entries that changed.
+
+Implementation: `src/utils/stable-keys.ts`
+Verification: `src/utils/stable-keys.test.tsx`

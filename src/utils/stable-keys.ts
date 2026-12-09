@@ -27,3 +27,18 @@ export function assignOccurrenceKeys<T>(
     return { key: toOccurrenceKey(base, occurrence), value };
   });
 }
+
+/**
+ * `next` with each entry whose key and value equal an entry of `previous` replaced by that entry,
+ * so a list cached on entry identity redraws only what changed.
+ */
+export function keepKeyedValues<T>(
+  next: ReadonlyArray<KeyedValue<T>>,
+  previous: ReadonlyArray<KeyedValue<T>>,
+): Array<KeyedValue<T>> {
+  const kept = new Map(previous.map((entry) => [entry.key, entry]));
+  return next.map((entry) => {
+    const old = kept.get(entry.key);
+    return old !== undefined && Object.is(old.value, entry.value) ? old : entry;
+  });
+}

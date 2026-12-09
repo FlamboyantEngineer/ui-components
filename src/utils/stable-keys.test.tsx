@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { assignOccurrenceKeys, toOccurrenceKey } from './stable-keys.js';
+import { assignOccurrenceKeys, keepKeyedValues, toOccurrenceKey } from './stable-keys.js';
 
 function Entry({ label }: { label: string }) {
   const [ticks, setTicks] = useState(0);
@@ -57,5 +57,29 @@ describe('assignOccurrenceKeys', () => {
     expect(screen.getByRole('button', { name: 'plum 1' })).toBeInTheDocument();
     rerender(<List values={['plum']} />);
     expect(screen.getByRole('button', { name: 'plum 1' })).toBeInTheDocument();
+  });
+});
+
+describe('keepKeyedValues', () => {
+  it('UIC-STABLE-KEYS-1.3 keeps the earlier entry of an unchanged key and value', () => {
+    const before = assignOccurrenceKeys(['apple', 'pear'], (value) => value);
+    const after = keepKeyedValues(
+      assignOccurrenceKeys(['apple', 'plum', 'pear'], (value) => value),
+      before,
+    );
+    expect(after.map((entry) => entry.key)).toEqual(['apple:0', 'plum:0', 'pear:0']);
+    expect(after[0]).toBe(before[0]);
+    expect(after[2]).toBe(before[1]);
+  });
+
+  it('UIC-STABLE-KEYS-1.3 gives a new entry when the value under a key changed', () => {
+    const first = { id: 'a', size: 1 };
+    const before = assignOccurrenceKeys([first], (value) => value.id);
+    const after = keepKeyedValues(
+      assignOccurrenceKeys([{ id: 'a', size: 2 }], (value) => value.id),
+      before,
+    );
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[0]?.value.size).toBe(2);
   });
 });

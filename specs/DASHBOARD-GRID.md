@@ -6,10 +6,10 @@
 
 ### UIC-DASHBOARD-GRID-1.1 - Parts and placement
 
-`DashboardGrid` shall render a `ui-dashboard-grid` element whose inline grid tracks are `columns` equal columns (12 by default) and as many rows of `rowHeight` pixels (80 by default) as the lowest tile reaches, and render `children(item)` for each item of its layout, in reading order (by row, then column). `DashboardTile` renders a `ui-dashboard-grid__tile` element placed inline on the columns and rows of its item (`grid-column: x + 1 / span w`, `grid-row: y + 1 / span h`), holding its `children` in a `ui-dashboard-grid__tile-content` slot. The reference sheet draws the root as a CSS grid.
+`DashboardGrid` shall render a `ui-dashboard-grid` element whose inline grid tracks are `columns` equal columns (12 by default) and as many rows of `rowHeight` pixels (80 by default) as the lowest tile reaches, and render `children(item)` for each item of its layout, in reading order (by row, then column). `DashboardTile` renders a `ui-dashboard-grid__tile` element placed inline on the columns and rows of its item (`grid-column: x + 1 / span w`, `grid-row: y + 1 / span h`), holding its `children` in a `ui-dashboard-grid__tile-content` slot. The reference sheet draws the root as a CSS grid. A tile renders again only when its own place, its move or the grid's options change: a committed layout in which one tile moved or resized draws that tile alone, given a stable `children` function.
 
-Implementation: `src/components/dashboard-grid/dashboard-grid.tsx`, `src/components/dashboard-grid/dashboard-tile.tsx`
-Verification: `src/components/dashboard-grid/dashboard-grid.test.tsx`, `e2e/dashboard-grid.spec.ts`
+Implementation: `src/components/dashboard-grid/dashboard-grid.tsx`, `src/components/dashboard-grid/dashboard-tile.tsx`, `src/components/dashboard-grid/dashboard-grid-menu.tsx`
+Verification: `src/components/dashboard-grid/dashboard-grid.test.tsx`, `src/components/dashboard-grid/dashboard-grid-renders.test.tsx`, `e2e/dashboard-grid.spec.ts`
 
 ### UIC-DASHBOARD-GRID-1.2 - Layout data
 
