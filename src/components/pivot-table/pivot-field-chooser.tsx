@@ -1,6 +1,6 @@
 'use client';
 
-import { UiProvider, useStrings } from '../../core/provider.js';
+import { useStrings } from '../../core/provider.js';
 import { isOneOf } from '../../utils/is-one-of.js';
 import type { PivotAggregateName, PivotLayout } from '../../utils/pivot.js';
 import { Board, type BoardColumn } from '../board/board.js';
@@ -67,19 +67,18 @@ export function PivotFieldChooser({ fields, layout, onLayoutChange }: PivotField
   const labelOf = (card: PivotFieldCard) =>
     card.value ? getValueLabel(card.value.value, card.field, strings) : card.field.label;
   return (
-    <UiProvider messages={{ noCards: strings.pivotNoFields }}>
-      <Board
-        className={hooks.slotClass('chooser')}
-        aria-label={strings.pivotFieldChooser}
-        columns={columns}
-        items={cards}
-        getColumn={(card) => card.zone}
-        getTextValue={labelOf}
-        renderCard={(card) => (
-          <FieldCard card={card} layout={layout} onLayoutChange={onLayoutChange} />
-        )}
-        reorder={{ onMove: (move) => onLayoutChange(applyFieldMove(layout, fields, move)) }}
-      />
-    </UiProvider>
+    <Board
+      className={hooks.slotClass('chooser')}
+      aria-label={strings.pivotFieldChooser}
+      columns={columns}
+      items={cards}
+      getColumn={(card) => card.zone}
+      getTextValue={labelOf}
+      renderCard={(card) => (
+        <FieldCard card={card} layout={layout} onLayoutChange={onLayoutChange} />
+      )}
+      reorder={{ onMove: (move) => onLayoutChange(applyFieldMove(layout, fields, move)) }}
+      emptyState={strings.pivotNoFields}
+    />
   );
 }

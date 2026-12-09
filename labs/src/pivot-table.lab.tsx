@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Button } from '../../src/components/button/button.js';
-import { PivotTable, type PivotTableField } from '../../src/components/pivot-table/pivot-table.js';
+import {
+  type PivotSort,
+  PivotTable,
+  type PivotTableField,
+} from '../../src/components/pivot-table/pivot-table.js';
 import { pivot, type PivotLayout } from '../../src/utils/pivot.js';
 import { LabSection, mountLab, namesOf, StateMatrix } from './chrome/index.js';
 
@@ -99,6 +103,7 @@ function SalesExplorer() {
     columns: ['year'],
     values: [{ field: 'boxes', aggregate: 'sum' }],
   });
+  const [sort, setSort] = useState<PivotSort | null>(null);
   return (
     <>
       <PivotTable
@@ -107,11 +112,14 @@ function SalesExplorer() {
         fields={fields}
         layout={layout}
         onLayoutChange={setLayout}
+        sort={sort}
+        onSortChange={setSort}
         defaultExpandedKeys={['["North"]']}
         fieldChooser
         data-lab-field="sales"
       />
       <Output name="layout" value={describeLayout(layout)} />
+      <Output name="sort" value={sort ? JSON.stringify(sort) : 'none'} />
     </>
   );
 }
