@@ -1,3 +1,5 @@
+'use client';
+
 // Prop comparison for the calendar's memoized days and events (specs/CALENDAR-VIEW.md,
 // UIC-CALENDAR-VIEW-1.8): the layouts build new arrays and style objects on every pass, so a part
 // is drawn again only when what it shows changed.

@@ -1,3 +1,5 @@
+'use client';
+
 import { useMemo, useState } from 'react';
 import type { Key } from '../../core/props.js';
 import type { TimeScaleWeekday } from '../../utils/time-scale.js';
