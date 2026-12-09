@@ -334,6 +334,18 @@ describe('DockPanel panes', () => {
   });
 });
 
+function renderTools(names: readonly string[]) {
+  return (
+    <DockPanel label="Tools" defaultExpanded={false}>
+      {names.map((name) => (
+        <DockPanelPane key={name} id={name} label={name} icon={FolderGlyph}>
+          {name} content
+        </DockPanelPane>
+      ))}
+    </DockPanel>
+  );
+}
+
 describe('DockPanel keyboard and focus', () => {
   it('UIC-DOCK-PANEL-2.4 selects tabs with the arrow keys, Home and End, skipping disabled ones', async () => {
     render(<Panel />);
@@ -371,6 +383,25 @@ describe('DockPanel keyboard and focus', () => {
     act(() => screen.getByRole('textbox', { name: 'File filter' }).focus());
     rerender(<Panel isExpanded={false} />);
     expect(screen.getByRole('button', { name: 'Files' })).toHaveFocus();
+  });
+
+  it('UIC-DOCK-PANEL-2.4 recovers focus in current launcher order when a pane is removed', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(renderTools(['Notes', 'Links', 'Files']));
+    const files = screen.getByRole('button', { name: 'Files' });
+    act(() => files.focus());
+    rerender(renderTools(['Files', 'Links', 'Notes']));
+    expect(files).toHaveFocus();
+    rerender(renderTools(['Links', 'Notes']));
+    expect(files).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Links' })).toHaveFocus();
+
+    rerender(renderTools(['Files', 'Links', 'Notes']));
+    const restored = screen.getByRole('button', { name: 'Files' });
+    expect(restored).not.toBe(files);
+    act(() => restored.focus());
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('tab', { name: 'Files' })).toHaveFocus();
   });
 });
 

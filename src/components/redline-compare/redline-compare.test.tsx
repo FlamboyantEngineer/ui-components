@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
+import { IntersectionObserverStub } from '../../../test/observers.js';
 import { countCommits } from '../../../test/render-counts.js';
 import { UiProvider } from '../../core/provider.js';
 import { compareBlocks, type DocumentBlock } from '../../utils/compare-blocks.js';
@@ -420,6 +421,35 @@ describe('RedlineCompare', () => {
       ),
     );
     expect(decided.drawn.RedlineRow ?? 0).toBeLessThanOrEqual(1);
+  });
+
+  it('UIC-REDLINE-COMPARE-2.5 mounts the chunks near the view and draws a change before focusing it', async () => {
+    // An observer that reports nothing: only the first chunk is near, as before the view is known.
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    try {
+      const user = userEvent.setup();
+      const blocks = Array.from({ length: 5000 }, (_, index): DocumentBlock => ({
+        id: `b${index}`,
+        type: 'paragraph',
+        text: `block ${index}`,
+      }));
+      const edited = blocks.map((block, index) =>
+        index % 1000 === 999 ? { ...block, text: `${block.text} edited` } : block,
+      );
+      let container: HTMLElement | undefined;
+      const counts = await countCommits(() => {
+        ({ container } = render(<RedlineCompare oldBlocks={blocks} newBlocks={edited} />));
+      });
+      expect(counts.mounted.RedlineRow).toBeLessThanOrEqual(50);
+      expect(container?.querySelectorAll('.ui-redline-compare__window').length).toBeGreaterThan(0);
+      expect(container?.textContent).toContain('block 4998');
+      await user.click(screen.getByRole('button', { name: 'Next change' }));
+      await user.keyboard('nn');
+      expect(document.activeElement).toHaveAttribute('data-change', 'changed');
+      expect(document.activeElement).toHaveTextContent(/block 2999/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('UIC-REDLINE-COMPARE-3.2 shows controlled decisions across rebuilt documents', () => {

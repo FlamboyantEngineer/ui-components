@@ -49,6 +49,16 @@ describe('PeriodField', () => {
     expectHooksMatchSpec(document.body, 'PERIOD-FIELD', { slots: ['trigger', 'value'] });
   });
 
+  it('UIC-PERIOD-FIELD-1.1 reports nothing when the month it holds is picked again', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<PeriodField label="Period" defaultValue="2026-03" onChange={onChange} />);
+    await user.click(trigger(/^Period/));
+    await user.click(screen.getByRole('option', { name: 'March 2026' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
   it('UIC-PERIOD-FIELD-1.3 pages years, disables periods beyond the bounds and flags a value beyond them', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

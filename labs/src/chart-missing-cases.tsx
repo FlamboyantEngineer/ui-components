@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { LineChart, type LineChartSeries } from '../../src/components/chart/index.js';
+import {
+  LineChart,
+  type LineChartSeries,
+  type LinkedChartChannel,
+  LinkedLineChart,
+} from '../../src/components/chart/index.js';
 import { Switch } from '../../src/components/switch/switch.js';
 import { LabSection } from './chrome/index.js';
 
@@ -32,6 +37,20 @@ const readings: LineChartSeries[] = [
   },
 ];
 
+const acceptanceLimits: readonly LinkedChartChannel[] = [
+  {
+    id: 'pressure',
+    label: 'Pressure',
+    unit: 'kPa',
+    samples: [],
+    band: [
+      { x: 0, lower: 20, upper: 40 },
+      { x: 1, lower: 25, upper: 45 },
+      { x: 2, lower: 35, upper: 50 },
+    ],
+  },
+];
+
 function MissingValues() {
   const [connects, setConnects] = useState(false);
   return (
@@ -53,11 +72,23 @@ function MissingValues() {
 
 export function ChartMissingCases() {
   return (
-    <LabSection
-      title="Missing values"
-      description="Values given as null break the lines and areas, draw no point, are skipped by the arrow keys and leave blank table cells; they never count as zero. Connect missing values draws straight across the gaps."
-    >
-      <MissingValues />
-    </LabSection>
+    <>
+      <LabSection
+        title="Missing values"
+        description="Values given as null break the lines and areas, draw no point, are skipped by the arrow keys and leave blank table cells; they never count as zero. Connect missing values draws straight across the gaps."
+      >
+        <MissingValues />
+      </LabSection>
+      <LabSection
+        title="Acceptance limits before measurements"
+        description="The pressure channel draws the acceptance band while the measurements are still pending."
+      >
+        <LinkedLineChart
+          label="Pressure acceptance limits"
+          xLabel="Elapsed time (s)"
+          channels={acceptanceLimits}
+        />
+      </LabSection>
+    </>
   );
 }

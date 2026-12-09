@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import type { Key, Selection, SelectionMode } from '../../core/props.js';
+import { useKeySelection } from '../../utils/use-key-set.js';
 
 interface DiagramSelectionOptions {
   selectionMode: SelectionMode;
@@ -51,8 +52,11 @@ function toEffective(
  */
 export function useDiagramSelection(options: DiagramSelectionOptions): DiagramSelection {
   const { selectionMode, allKeys } = options;
+  // A controlled selection keeps its identity while it holds the same keys, so the memoized layers
+  // do not render again when the owner renders.
+  const controlled = useKeySelection(options.selectedKeys);
   const [value, setValue] = useControllableState<Selection>(
-    toSelection(options.selectedKeys),
+    controlled,
     toSelection(options.defaultSelectedKeys) ?? new Set(),
     options.onSelectionChange,
   );

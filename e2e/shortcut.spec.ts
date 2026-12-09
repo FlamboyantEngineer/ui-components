@@ -3,6 +3,21 @@ import { cellSelector, expect, matrixCell, test } from './fixtures.js';
 import { viewportBoxes } from './rects.js';
 
 test.describe('Shortcut lab', () => {
+  test('UIC-SHORTCUT-1.1 reads a chord written in lower case with other key names', async ({
+    page,
+    lab,
+  }) => {
+    await lab.open('shortcut');
+    for (const [platform, text] of [
+      ['mac', '⌥Escape'],
+      ['windows', 'Alt+Escape'],
+    ] as const) {
+      await expect(
+        matrixCell(page, `chord=option-esc platform=${platform}`).locator('.ui-shortcut__keys'),
+      ).toHaveText(text);
+    }
+  });
+
   test('UIC-SHORTCUT-1.2 UIC-SHORTCUT-2.1 draws each notation on one line, its keys in order', async ({
     page,
     lab,

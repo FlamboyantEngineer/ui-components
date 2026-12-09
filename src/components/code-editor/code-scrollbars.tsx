@@ -83,7 +83,9 @@ export function CodeScrollbars(props: CodeScrollbarsProps) {
     update();
     // A line that wraps anew moves the marks after it without resizing the copy, so each chunk of
     // lines is watched; the chunks are watched again when lines are added or removed.
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    // The observer comes from the window the editor is drawn in, which may not be the script's.
+    const View = input.current?.ownerDocument.defaultView?.ResizeObserver;
+    const observer = View ? new View(update) : null;
     if (input.current) observer?.observe(input.current);
     for (const chunk of highlight.current?.children ?? []) observer?.observe(chunk);
     return () => observer?.disconnect();

@@ -100,11 +100,13 @@ function useSideItems(items: readonly TransferListItem[], chosen: readonly Key[]
  */
 export function useTransferList(options: TransferListOptions) {
   const { items, disabledKeys, isDisabled } = options;
-  const [chosen, setChosen] = useControllableState<readonly Key[]>(
+  const [given, setChosen] = useControllableState<readonly Key[]>(
     options.value,
     options.defaultValue ?? [],
     options.onChange && ((next) => options.onChange?.([...next])),
   );
+  // Each key once, its first time, as a collection holds a key once; the next change reports it.
+  const chosen = useMemo(() => [...new Set(given)], [given]);
   const [filters, setFilters] = useState<PerSide<string>>({ available: '', chosen: '' });
   const [selections, setSelections] = useState<PerSide<ReadonlySet<Key>>>({
     available: noKeys,

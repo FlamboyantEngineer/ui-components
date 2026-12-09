@@ -4,7 +4,10 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -12,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { extractTarGz } from '../tooling/lib/tar.mjs';
 
 const fixtures: string[] = [];
 
@@ -55,13 +59,22 @@ function checkout(files: Record<string, number>) {
   return fixture;
 }
 
+function checkoutWithBuild() {
+  const fixture = checkout(upToDate);
+  const paths = Object.keys(upToDate)
+    .filter((path) => path.startsWith('labs/build/'))
+    .map((path) => path.slice('labs/build/'.length));
+  writeFileSync(join(fixture, 'labs/build/outputs.txt'), `${paths.join('\n')}\n`);
+  return fixture;
+}
+
 function dryRun(fixture: string) {
   const result = spawnSync(
     process.execPath,
     [join(fixture, 'scripts/start-labs.mjs'), '--dry-run'],
     { encoding: 'utf8' },
   );
-  expect(result.status).toBe(0);
+  expect(result.status, result.stderr).toBe(0);
   return result.stdout.trim().split('\n');
 }
 
@@ -72,6 +85,10 @@ const upToDate = {
   'labs/src/button.lab.tsx': 100,
   'labs/build/index.js': 300,
   'labs/build/boot.js': 300,
+  'labs/build/button.js': 300,
+  'labs/build/reference.css': 300,
+  'labs/build/shadcn.css': 300,
+  'labs/build/fonts.css': 300,
 };
 
 describe('lab start', () => {
@@ -83,13 +100,97 @@ describe('lab start', () => {
   });
 
   it('UIC-LABS-1.3 does nothing while the install and the build are current', () => {
-    expect(dryRun(checkout(upToDate))).toEqual(['The labs are up to date.']);
+    expect(dryRun(checkoutWithBuild())).toEqual(['The labs are up to date.']);
   });
 
-  it('UIC-LABS-1.3 rebuilds a partial build that is missing its page boot script', () => {
-    const fixture = checkout(upToDate);
-    rmSync(join(fixture, 'labs/build/boot.js'));
-    expect(dryRun(fixture)).toEqual(['npm run build:labs: the labs are not built']);
+  it.each(['outputs.txt', 'boot.js', 'button.js', 'reference.css', 'shadcn.css', 'fonts.css'])(
+    'UIC-LABS-1.3 rebuilds a partial build that is missing %s',
+    (file) => {
+      const fixture = checkoutWithBuild();
+      rmSync(join(fixture, 'labs/build', file));
+      expect(dryRun(fixture)).toEqual(['npm run build:labs: the labs are not built']);
+    },
+  );
+
+  it('UIC-LABS-1.2 UIC-LABS-1.3 packs an empty shared chunk and rejects missing build outputs', () => {
+    const fixture = checkout({});
+    for (const script of [
+      'scripts/build-labs.mjs',
+      'scripts/pack-labs.mjs',
+      'tooling/bin.mjs',
+      'tooling/check-references.mjs',
+      'tooling/config.mjs',
+      'tooling/lib/tar.mjs',
+      'tooling/reference-denylist.json',
+    ])
+      copyFileSync(join(process.cwd(), script), join(fixture, script));
+    symlinkSync(
+      join(process.cwd(), 'node_modules'),
+      join(fixture, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    for (const [file, content] of Object.entries({
+      'labs/index.html': '<title>Labs</title>',
+      'labs/button.html': '<title>Button</title>',
+      'labs/reference.css': '@import "./reference/base.css";',
+      'labs/reference/base.css': ':root { color: black }',
+      'labs/shadcn.css': '@import "./shadcn/bridge.css";',
+      'labs/shadcn/bridge.css': ':root { color: white }',
+      'labs/src/chrome/boot.ts': `document.title = 'Labs';`,
+      'labs/src/index.entry.ts': `import './shared.css'; document.title = 'Labs';`,
+      'labs/src/button.lab.tsx': `import './shared.css'; document.title = 'Button';`,
+      'labs/src/shared.css': ':root { padding: 0 }',
+      'src/core/locales/en.json': '{}',
+      'labs/samples/seasonal-report.pdf': 'Sample document',
+      'labs/samples/seasonal-report-locked.pdf': 'Sample locked document',
+      'labs/samples/landscape.svg': '<svg/>',
+      'package.json': JSON.stringify({ version: '0.0.0' }),
+      'tooling.config.mjs': `export default { references: { verbatim: ${JSON.stringify({
+        'labs/build/vendor/pdf.min.mjs': 'pdfjs-dist/build/pdf.min.mjs',
+        'labs/build/vendor/pdf.worker.min.mjs': 'pdfjs-dist/build/pdf.worker.min.mjs',
+      })} } };`,
+    })) {
+      mkdirSync(dirname(join(fixture, file)), { recursive: true });
+      writeFileSync(join(fixture, file), content);
+    }
+    const built = spawnSync(process.execPath, [join(fixture, 'scripts/build-labs.mjs')], {
+      cwd: fixture,
+      encoding: 'utf8',
+    });
+    expect(built.status, built.stderr).toBe(0);
+    expect(dryRun(fixture)).toEqual(['The labs are up to date.']);
+
+    const outdir = join(fixture, 'labs/build');
+    const [chunk] = readdirSync(join(outdir, 'chunks'));
+    if (!chunk) throw new Error('The fixture produced no shared chunk');
+    expect(statSync(join(outdir, 'chunks', chunk)).size).toBe(0);
+
+    const pack = () =>
+      spawnSync(process.execPath, [join(fixture, 'scripts/pack-labs.mjs')], {
+        cwd: fixture,
+        encoding: 'utf8',
+      });
+    const packed = pack();
+    expect(packed.status, packed.stderr).toBe(0);
+    const extracted = join(fixture, 'extracted');
+    mkdirSync(extracted);
+    extractTarGz(join(fixture, 'ui-components-labs-0.0.0.tgz'), extracted);
+    expect(statSync(join(extracted, 'labs/build/chunks', chunk)).size).toBe(0);
+
+    for (const file of [`chunks/${chunk}`, 'samples/seasonal-report.pdf']) {
+      const path = join(outdir, file);
+      const content = readFileSync(path);
+      rmSync(path);
+      expect(dryRun(fixture)).toEqual(['npm run build:labs: the labs are not built']);
+      const missing = pack();
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain(`Missing labs/build/${file}; run npm run build:labs.`);
+      writeFileSync(path, content);
+    }
+    writeFileSync(join(outdir, 'boot.js'), '');
+    const emptyBoot = pack();
+    expect(emptyBoot.status).toBe(1);
+    expect(emptyBoot.stderr).toContain('Empty labs/build/boot.js in the archive');
   });
 
   it('UIC-LABS-1.3 reinstalls and rebuilds after the lockfile changes', () => {
@@ -118,7 +219,9 @@ describe('lab start', () => {
   });
 
   it('UIC-LABS-1.3 rebuilds after the stylesheet build targets change', () => {
-    expect(dryRun(checkout({ ...upToDate, 'scripts/lib/reference-stylesheet.mjs': 400 }))).toEqual([
+    const fixture = checkout(upToDate);
+    utimesSync(join(fixture, 'scripts/lib/reference-stylesheet.mjs'), 400, 400);
+    expect(dryRun(fixture)).toEqual([
       'npm run build:labs: scripts/lib/reference-stylesheet.mjs changed since the last build',
     ]);
   });
@@ -135,9 +238,19 @@ describe('lab start', () => {
     ]);
   });
 
+  it.each(['bin/lab-server.mjs', 'scripts/lib/root.mjs', 'tooling/lib/script.mjs'])(
+    'UIC-LABS-1.3 rebuilds after the build dependency %s changes',
+    (file) => {
+      const fixture = checkoutWithBuild();
+      utimesSync(join(fixture, file), 400, 400);
+      expect(dryRun(fixture)).toEqual([`npm run build:labs: ${file} changed since the last build`]);
+    },
+  );
+
   it('UIC-LABS-1.3 leaves a node_modules linked from another checkout alone', () => {
     const other = checkout({ 'node_modules/.package-lock.json': 200 });
-    const linked = checkout({ ...upToDate, 'package-lock.json': 400 });
+    const linked = checkoutWithBuild();
+    utimesSync(join(linked, 'package-lock.json'), 400, 400);
     rmSync(join(linked, 'node_modules'), { recursive: true });
     symlinkSync(
       join(other, 'node_modules'),
@@ -151,7 +264,8 @@ describe('lab start', () => {
   });
 
   it('UIC-LABS-1.3 serves current labs with the server options', async () => {
-    const fixture = checkout({ ...upToDate, 'labs/index.html': 100 });
+    const fixture = checkoutWithBuild();
+    writeFileSync(join(fixture, 'labs/index.html'), 'labs/index.html');
     const server = spawn(process.execPath, [
       join(fixture, 'scripts/start-labs.mjs'),
       '--port',

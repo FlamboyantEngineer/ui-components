@@ -413,3 +413,17 @@ test('UIC-CHART-11.1 UIC-CHART-11.2 UIC-CHART-11.3 draws a quarter of days by we
   await demo.getByRole('button', { name: 'Show as table' }).click();
   await expect(demo.getByRole('row')).toHaveCount(89);
 });
+
+test('UIC-CHART-6.1 UIC-SCALES-2.4 labels a narrow chart of one work week', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('chart');
+  const demo = page.locator('[data-lab-demo="chart-narrow-axis"]');
+  await expect(
+    demo.locator('.ui-chart-axis[data-position="bottom"] .ui-chart-axis__label'),
+  ).not.toHaveCount(0);
+  await expect(
+    demo.locator('.ui-chart-axis[data-position="bottom"] .ui-chart-axis__label').first(),
+  ).toHaveText('Jan 6');
+});

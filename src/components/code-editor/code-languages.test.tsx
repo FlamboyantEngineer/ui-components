@@ -128,7 +128,8 @@ describe('CodeEditor languages', () => {
 
   it('UIC-CODE-EDITOR-12.1 highlights hostile lines in linear time, keeping every character', () => {
     // Each of these took seconds when every rule rescanned the rest of the line at every offset.
-    expect(tokenize('html', `<a${' '.repeat(4000)}`)).toEqual([]);
+    // A tag not closed yet runs to the end, so it is one token, found once.
+    expect(tokenize('html', `<a${' '.repeat(4000)}`)).toEqual([`keyword:<a${' '.repeat(4000)}`]);
     expect(tokenize('html', '<a href="x">Pear</a><br/><br />')).toEqual([
       'keyword:<a href="x">',
       'keyword:</a>',

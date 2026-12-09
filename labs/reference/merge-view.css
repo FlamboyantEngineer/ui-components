@@ -96,6 +96,13 @@
   background: color-mix(in srgb, var(--ref-warning-fill) var(--ref-tint), transparent);
 }
 
+/* Rows of a chunk not drawn yet (UIC-MERGE-VIEW-1.4): their text, a row's height each. */
+.ui-merge-view__window > td {
+  padding: 0 8px;
+  color: var(--ref-muted);
+  white-space: pre;
+}
+
 .ui-merge-view__filler > td {
   background: repeating-linear-gradient(
     -45deg,

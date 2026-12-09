@@ -121,6 +121,37 @@ describe('MessageComposer sending', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('UIC-MESSAGE-COMPOSER-3.9 clears the sent draft after edits to a different draft', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage({ first: stored('Sent text') });
+    const accepted = deferred();
+    const props = { persistKey: 'first', onSubmit: () => accepted.promise };
+    const { rerenderWith } = renderInStorage(storage, props);
+    await user.click(send());
+    rerenderWith({ ...props, persistKey: 'second' });
+    await user.type(input(), 'Another draft');
+    rerenderWith(props);
+    await act(async () => accepted.resolve());
+    expect(input()).toHaveValue('');
+    rerenderWith({ ...props, persistKey: 'second' });
+    expect(input()).toHaveValue('Another draft');
+  });
+
+  it('UIC-MESSAGE-COMPOSER-3.9 keeps the same words typed again before leaving a draft', async () => {
+    const user = userEvent.setup();
+    const storage = createMemoryStorage({ first: stored('Sent text') });
+    const accepted = deferred();
+    const props = { persistKey: 'first', onSubmit: () => accepted.promise };
+    const { rerenderWith } = renderInStorage(storage, props);
+    await user.click(send());
+    await user.clear(input());
+    await user.type(input(), 'Sent text');
+    rerenderWith({ ...props, persistKey: 'second' });
+    await act(async () => accepted.resolve());
+    rerenderWith(props);
+    expect(input()).toHaveValue('Sent text');
+  });
+
   it('UIC-MESSAGE-COMPOSER-3.9 settles a message with the storage it was sent from, not another holding the same text', async () => {
     const user = userEvent.setup();
     const first = createMemoryStorage();

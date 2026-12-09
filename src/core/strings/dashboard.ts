@@ -18,8 +18,16 @@ interface DashboardStrings {
   chartPeakAmplitude: string;
   chartZoomCursors: string;
   chartResetView: string;
-  /** Returns every zoomed y axis of a chart to its full range. */
-  chartResetYZoom: string;
+  /** Returns every zoomed or moved y axis of a chart to its full range. */
+  chartResetYAxes: string;
+  /** Returns one zoomed or moved y axis to its full range. */
+  chartResetYAxis: string;
+  /** Names the plot menu's group of y axis actions when a plot has several y axes. */
+  chartYAxes: string;
+  /** Moves a y axis, keeping its span, so its zero sits at the plot's vertical middle. */
+  chartCenterZero: string;
+  /** Moves a y axis, keeping its span, so its zero sits level with another axis's zero. */
+  chartAlignZero: (axis: string) => string;
   chartHere: string;
   chartNearest: string;
   chartMinimum: string;
@@ -119,6 +127,7 @@ interface DashboardStrings {
 export const dashboardStrings = defineStrings<DashboardStrings>({
   chartAddDifferential: (axis) => ({ axis }),
   chartCursor: (name) => ({ name }),
+  chartAlignZero: (axis) => ({ axis }),
   chartPositionError: (low, high) => ({ low, high }),
   chartMarker: (name) => ({ name }),
   chartSummary: (summary) => ({ ...summary }),

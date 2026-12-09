@@ -1,15 +1,15 @@
 'use client';
 
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import type { Key } from '../../core/props.js';
 import { containsComposed, getComposedActiveElement } from '../../utils/focus-target.js';
 import { closestHiddenSubtree, useFocusRecovery } from '../../utils/use-focus-recovery.js';
 
 export interface DockPanelFocus {
-  /** A ref callback for the tab of the pane with `key`. */
-  tabRef: (key: Key) => (node: HTMLElement | null) => void;
-  /** A ref callback for the collapsed launcher of the pane with `key`. */
-  launcherRef: (key: Key) => (node: HTMLElement | null) => void;
+  /** Registers the mounted tab of the pane with `key`. */
+  setTabElement: (key: Key, node: HTMLElement | null) => void;
+  /** Registers the mounted launcher of the pane with `key`. */
+  setLauncherElement: (key: Key, node: HTMLElement | null) => void;
   /** Moves focus to the tab of the pane with `key` once the panel shows it. */
   requestFocus: (key: Key) => void;
 }
@@ -17,23 +17,19 @@ export interface DockPanelFocus {
 interface FocusOptions {
   /** The pane shown beside the main content, if any. */
   openKey: Key | null;
+  /** The enabled panes in the current display order. */
+  enabledKeys: readonly Key[];
   rootRef: RefObject<HTMLElement | null>;
 }
 
-/** A stable ref callback per key that files its element under that key. */
-function useElementMap(elements: Map<Key, HTMLElement>) {
-  const [callbacks] = useState(() => new Map<Key, (node: HTMLElement | null) => void>());
-  return (key: Key) => {
-    let callback = callbacks.get(key);
-    if (!callback) {
-      callback = (node) => {
-        if (node) elements.set(key, node);
-        else elements.delete(key);
-      };
-      callbacks.set(key, callback);
-    }
-    return callback;
-  };
+/** A registry of the current elements. Each rendered item owns its own ref callback. */
+function useElementRegistry() {
+  const elementsRef = useRef(new Map<Key, HTMLElement>());
+  const setElement = useCallback((key: Key, node: HTMLElement | null) => {
+    if (node) elementsRef.current.set(key, node);
+    else elementsRef.current.delete(key);
+  }, []);
+  return { elementsRef, setElement };
 }
 
 /** Whether focus sits in a part of the panel that an update hid, such as its tabs or its body. */
@@ -43,9 +39,9 @@ function isFocusHidden(root: HTMLElement | null) {
 }
 
 /** Whether an element can take focus: it is shown and not disabled. */
-function isEnabled(element: HTMLElement) {
+function isEnabled(element: HTMLElement | undefined): element is HTMLElement {
   return (
-    element.isConnected &&
+    element?.isConnected === true &&
     !element.hasAttribute('disabled') &&
     element.getAttribute('aria-disabled') !== 'true'
   );
@@ -58,9 +54,9 @@ function isEnabled(element: HTMLElement) {
  * browser drops focus from an element that became hidden. When the element holding focus is removed
  * or disabled instead, focus moves to the shown pane's tab, else to the first enabled launcher.
  */
-export function useDockPanelFocus({ openKey, rootRef }: FocusOptions): DockPanelFocus {
-  const [tabs] = useState(() => new Map<Key, HTMLElement>());
-  const [launchers] = useState(() => new Map<Key, HTMLElement>());
+export function useDockPanelFocus({ openKey, enabledKeys, rootRef }: FocusOptions): DockPanelFocus {
+  const { elementsRef: tabsRef, setElement: setTabElement } = useElementRegistry();
+  const { elementsRef: launchersRef, setElement: setLauncherElement } = useElementRegistry();
   const request = useRef<Key | null>(null);
   const previous = useRef(openKey);
 
@@ -70,20 +66,25 @@ export function useDockPanelFocus({ openKey, rootRef }: FocusOptions): DockPanel
     previous.current = openKey;
     request.current = null;
     if (openKey !== null && requested === openKey) {
-      tabs.get(openKey)?.focus();
+      tabsRef.current.get(openKey)?.focus();
       return;
     }
     if (before === null || openKey !== null) return;
-    if (isFocusHidden(rootRef.current)) launchers.get(before)?.focus();
+    if (isFocusHidden(rootRef.current)) launchersRef.current.get(before)?.focus();
   });
   useFocusRecovery(rootRef, () => {
-    const shown = openKey === null ? undefined : tabs.get(openKey);
-    return shown ?? [...launchers.values()].find(isEnabled);
+    const shown = openKey === null ? undefined : tabsRef.current.get(openKey);
+    if (shown) return shown;
+    for (const key of enabledKeys) {
+      const launcher = launchersRef.current.get(key);
+      if (isEnabled(launcher)) return launcher;
+    }
+    return undefined;
   });
 
   return {
-    tabRef: useElementMap(tabs),
-    launcherRef: useElementMap(launchers),
+    setTabElement,
+    setLauncherElement,
     requestFocus: (key) => {
       request.current = key;
     },

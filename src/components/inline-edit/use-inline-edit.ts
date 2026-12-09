@@ -162,7 +162,12 @@ function useSaveQueue<T>(options: SaveQueueOptions<T>) {
   const [pending, setPending] = useState<SaveAttempt<T> | null>(null);
   const saving = useRef<SaveAttempt<T> | null>(null);
   const queued = useRef<{ request: SaveRequest<T>; focusReturn: FocusReturn } | null>(null);
-  const beginSave = useLifetimeSignal();
+  // A hidden `Activity` aborts the save and keeps this state: the editor must not stay "Saving".
+  const beginSave = useLifetimeSignal(() => {
+    saving.current = null;
+    queued.current = null;
+    setPending(null);
+  });
   const latest = useLatest(options);
   const takeQueued = () => {
     const request = queued.current;

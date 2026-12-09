@@ -87,6 +87,20 @@ describe('useRemoteSearch', () => {
     expect(result.current.hasMore).toBe(false);
   });
 
+  it('UIC-COMBOBOX-5.1 skips a cancelled search when the delay has elapsed but the loader has not started', async () => {
+    vi.useFakeTimers();
+    const load = vi.fn<RemoteLoader<string>>(async (query) => findWords(query));
+    const { result } = renderHook(() => useRemoteSearch({ load, source: load }));
+    await act(async () => {
+      result.current.search('ap');
+      // Advancing synchronously runs the timer but leaves the search continuation queued.
+      vi.advanceTimersByTime(240);
+      result.current.cancel();
+    });
+    expect(load).not.toHaveBeenCalled();
+    expect(result.current.isLoading).toBe(false);
+  });
+
   it('UIC-COMBOBOX-5.3 appends the next page and reports a failed search', async () => {
     const load = vi.fn<RemoteLoader<string>>(async (query, _signal, cursor) => {
       if (query === 'fail') throw new Error('offline');

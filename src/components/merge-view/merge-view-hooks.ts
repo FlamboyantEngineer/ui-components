@@ -14,6 +14,7 @@ export const mergeViewHooks = createHooks('merge-view', [
   'chunk',
   'line',
   'filler',
+  'window',
   'number',
   'marker',
   'content',

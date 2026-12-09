@@ -163,7 +163,7 @@ function describeRanges(ranges: ReadonlyMap<Key, ScaleInterval>) {
   const zoomed = [...ranges].map(
     ([axis, [low, high]]) => `${String(axis)} ${low.toFixed(2)} to ${high.toFixed(2)}`,
   );
-  return zoomed.length ? 'Y zoom: ' + zoomed.join(', ') : 'Y axes at full range';
+  return zoomed.length ? 'Y ranges: ' + zoomed.join(', ') : 'Y axes at full range';
 }
 
 export function ChartOverlayCases() {
@@ -171,6 +171,7 @@ export function ChartOverlayCases() {
   const [isOverlay, setOverlay] = useState(true);
   const [withProbe, setProbe] = useState(false);
   const [allowsYZoom, setAllowsYZoom] = useState(true);
+  const [allowsYPan, setAllowsYPan] = useState(true);
   const [yRanges, setYRanges] = useState<ReadonlyMap<Key, ScaleInterval>>(new Map());
   const [selected, setSelected] = useState<string>();
   const [entry, setEntry] = useState('No reading logged');
@@ -198,6 +199,9 @@ export function ChartOverlayCases() {
         <Switch isSelected={allowsYZoom} onChange={setAllowsYZoom}>
           Ctrl+wheel over a Y axis zooms it
         </Switch>
+        <Switch isSelected={allowsYPan} onChange={setAllowsYPan}>
+          Ctrl+drag on a Y axis moves it
+        </Switch>
         <output>
           Start at {microseconds(start)} · {entry}
         </output>
@@ -220,6 +224,7 @@ export function ChartOverlayCases() {
         onMarkSelect={(mark) => setSelected(markRow(mark))}
         getPlotActions={getPlotActions}
         allowsYZoom={allowsYZoom}
+        allowsYPan={allowsYPan}
         yRanges={yRanges}
         onYRangesChange={setYRanges}
       />

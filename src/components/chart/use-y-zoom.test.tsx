@@ -120,7 +120,7 @@ it('UIC-CHART-15.7 zooms x over the gutters unless the host allows y zoom', () =
   wheel(plot, { x: 10, y: 100 });
   expect(ranges).not.toHaveBeenCalled();
   expect(visible).toHaveBeenCalledTimes(1);
-  expect(screen.queryByRole('menuitem', { name: 'Reset vertical zoom' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Reset vertical axes' })).not.toBeInTheDocument();
 });
 
 it('UIC-CHART-15.7 zooms each stacked channel from its own gutter by channel id', () => {
@@ -148,7 +148,7 @@ it('UIC-CHART-15.7 draws controlled ranges and resets them from the plot menu', 
   const viewport = screen.getByRole('group', { name: 'Capture' });
   await user.pointer({ keys: '[MouseRight]', target: viewport });
   const menu = await screen.findByRole('menu');
-  expect(within(menu).getByRole('menuitem', { name: 'Reset vertical zoom' })).toHaveAttribute(
+  expect(within(menu).getByRole('menuitem', { name: 'Reset vertical axes' })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
@@ -165,7 +165,7 @@ it('UIC-CHART-15.7 draws controlled ranges and resets them from the plot menu', 
   );
   expect(axisTicks(0)).toBe('4.04.55.05.56.0V');
   await user.pointer({ keys: '[MouseRight]', target: viewport });
-  await user.click(await screen.findByRole('menuitem', { name: 'Reset vertical zoom' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Reset vertical axes' }));
   expect(ranges).toHaveBeenCalledWith(new Map());
 });
 

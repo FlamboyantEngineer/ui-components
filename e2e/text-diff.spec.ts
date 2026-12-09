@@ -253,3 +253,21 @@ test('UIC-TEXT-DIFF-1.6 UIC-TEXT-DIFF-2.2 UIC-PORTAL-1.8 moves focus to rows ins
   await expect(lines.nth(5)).toBeFocused();
   await expect(lines.nth(5)).toContainText('retries = 3');
 });
+
+test('UIC-TEXT-DIFF-1.8 draws a long diff a chunk at a time and draws a change before focusing it', async ({
+  page,
+  lab,
+}) => {
+  await lab.open('text-diff');
+  const demo = page.locator('[data-lab-demo="long"]');
+  await expect(demo.locator('.ui-text-diff__window').first()).toBeAttached();
+  expect(await demo.locator('.ui-text-diff__line').count()).toBeLessThanOrEqual(150);
+  for (let step = 0; step < 10; step += 1) {
+    await demo.getByRole('button', { name: 'Next change' }).click();
+  }
+  await expect(page.locator(':focus')).toContainText('record 3000: 8997');
+  await demo.locator('.ui-scroll-region__viewport').evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await expect(demo.locator('.ui-text-diff__line', { hasText: 'record 1:' })).toBeVisible();
+});

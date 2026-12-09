@@ -8,10 +8,11 @@ import { getElementByIdWithin } from '../../utils/owner-window.js';
 import { requireDefined } from '../../utils/require-defined.js';
 import { measureInScroller } from '../../utils/scroll-geometry.js';
 import type { ScrollAnchor } from '../../utils/scroll-offset-map.js';
+import { useChunkWindow } from '../../utils/use-chunk-window.js';
 import { useForwardedRef } from '../../utils/use-forwarded-ref.js';
 import { useSyncedScroll } from '../../utils/use-synced-scroll.js';
 import { ChangeNavigation } from '../text-diff/text-diff.js';
-import type { MergeConflictResolution, MergeSide } from './merge-blocks.js';
+import type { MergeBlock, MergeConflictResolution, MergeSide } from './merge-blocks.js';
 import type { MergeViewResult } from './merge-result.js';
 import { mergeViewHooks as hooks } from './merge-view-hooks.js';
 import { getConflictId, type MergeLabels, MergeResultPane } from './merge-view-result.js';
@@ -126,6 +127,32 @@ function useMergeLabels(
   return useMemo(() => ({ ours, base, theirs }), [ours, base, theirs]);
 }
 
+/** The row each block starts at, counted over every block. */
+function readOffsets(blocks: readonly MergeBlock[]) {
+  const offsets: number[] = [];
+  let row = 0;
+  for (const block of blocks) {
+    offsets.push(row);
+    row += block.rows;
+  }
+  return { offsets, total: row };
+}
+
+/**
+ * The blocks' first rows and the input panes' chunk window, which draws a chunk at a time past 100
+ * rows and always the current conflict's (UIC-MERGE-VIEW-1.4).
+ */
+function useMergeRows(blocks: readonly MergeBlock[], current: number | null) {
+  const { offsets, total } = useMemo(() => readOffsets(blocks), [blocks]);
+  const currentIndex =
+    current === null ? -1 : blocks.findIndex((block) => block.conflict === current);
+  const window = useChunkWindow({
+    rows: total,
+    pinned: currentIndex < 0 ? [] : [offsets[currentIndex] ?? 0],
+  });
+  return useMemo(() => ({ offsets, window }), [offsets, window]);
+}
+
 /**
  * The three-way merge of two texts that changed a common base: our side, the base and their side
  * level with each other, and a result pane where clean changes are merged and each conflict offers
@@ -164,6 +191,7 @@ export function MergeView({
     onChange,
   });
   const { blocks, current } = merge;
+  const rows = useMergeRows(blocks, current);
   const moveTo = (conflict: number) => {
     merge.setCurrent(conflict);
     getElementByIdWithin(rootRef.current, getConflictId(baseId, conflict))
@@ -192,6 +220,7 @@ export function MergeView({
             side={side}
             label={labels[side]}
             blocks={blocks}
+            rows={rows}
             current={current}
             paneRef={paneRef(sideOrder.indexOf(side))}
           />

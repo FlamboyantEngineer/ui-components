@@ -11,6 +11,7 @@ import { useLocale } from '../../primitives/index.js';
 import { isFocusLost } from '../../utils/focus-target.js';
 import { isNode } from '../../utils/is-element.js';
 import { getOwnerWindow } from '../../utils/owner-window.js';
+import { useLatest } from '../../utils/use-latest.js';
 import {
   ContextMenu,
   useContextMenuTarget,
@@ -238,12 +239,16 @@ export function useGridMenus(
   );
   const { commit, layout } = grid.committed;
   const { items, onItemsChange } = options;
+  // Read at the moment of removal, so a committed layout or a new item list leaves `remove` (and
+  // with it every tile's shared state) the same.
+  const latest = useLatest({ layout, items });
   const removeTile = useCallback(
     (id: Key) => {
-      commit(layout.filter((item) => item.id !== id));
-      if (items) onItemsChange?.(items.filter((item) => item !== id));
+      const current = latest.current;
+      commit(current.layout.filter((item) => item.id !== id));
+      if (current.items) onItemsChange?.(current.items.filter((item) => item !== id));
     },
-    [commit, layout, items, onItemsChange],
+    [commit, latest, onItemsChange],
   );
   const remove = items && !onItemsChange ? null : removeTile;
   const space = useSpaceMenu({ entries: options.spaceMenu, onAction: options.onSpaceAction }, grid);

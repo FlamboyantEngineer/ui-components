@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { findGutterAxis, replaceAxisRange, zoomAxisDomain } from './y-zoom.js';
+import {
+  findGutterAxis,
+  offsetAxisDomain,
+  placeZeroAt,
+  replaceAxisRange,
+  snapAxisZero,
+  zoomAxisDomain,
+} from './y-zoom.js';
 
 describe('zoomAxisDomain', () => {
   it('UIC-CHART-15.7 keeps the anchor in place as the domain narrows', () => {
@@ -77,5 +84,52 @@ describe('replaceAxisRange', () => {
     ]);
     expect([...replaceAxisRange(ranges, axis, [0, 5])]).toEqual([['i', [0, 1]]]);
     expect([...ranges]).toHaveLength(2);
+  });
+});
+
+// An axis drawn from 200 (bottom) up to 0 (top): one pixel is a fiftieth of its span.
+const range = [200, 0] as const;
+
+describe('offsetAxisDomain', () => {
+  it('UIC-CHART-15.8 slides a linear domain with the pointer, keeping its span, past the data', () => {
+    expect(offsetAxisDomain({ domain: [0, 10], kind: 'linear', range, pixels: 40 })).toEqual([
+      2, 12,
+    ]);
+    expect(offsetAxisDomain({ domain: [0, 10], kind: 'linear', range, pixels: -400 })).toEqual([
+      -20, -10,
+    ]);
+  });
+
+  it('UIC-CHART-15.8 slides a logarithmic domain by decades', () => {
+    const [low, high] = offsetAxisDomain({ domain: [1, 100], kind: 'log', range, pixels: 100 });
+    expect(Math.log10(low)).toBeCloseTo(1);
+    expect(Math.log10(high)).toBeCloseTo(3);
+  });
+});
+
+describe('snapAxisZero', () => {
+  it('UIC-CHART-15.8 puts zero on the nearest target within 8 pixels', () => {
+    // Zero is drawn at 200 - 6 = 194 for [-0.3, 9.7]; targets at 100 and 190.
+    const snapped = snapAxisZero({
+      domain: [-0.3, 9.7],
+      kind: 'linear',
+      range,
+      targets: [100, 190],
+    });
+    expect(snapped.guide).toBe(190);
+    expect(snapped.domain[0]).toBeCloseTo(-0.5);
+    expect(snapped.domain[1]).toBeCloseTo(9.5);
+  });
+
+  it('UIC-CHART-15.8 leaves a domain whose zero is farther than 8 pixels, or on a log axis', () => {
+    const far = { domain: [-0.5, 9.5] as const, range, targets: [100, 180] };
+    expect(snapAxisZero({ ...far, kind: 'linear' })).toEqual({ domain: far.domain });
+    expect(snapAxisZero({ domain: [1, 10], kind: 'log', range, targets: [200] })).toEqual({
+      domain: [1, 10],
+    });
+  });
+
+  it('UIC-CHART-15.8 centers zero exactly at the middle target', () => {
+    expect(placeZeroAt(10, range, 100)).toEqual([-5, 5]);
   });
 });

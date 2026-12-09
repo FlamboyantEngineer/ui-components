@@ -146,7 +146,8 @@ export function PeriodField(props: PeriodFieldProps) {
                   max={upper}
                   isReadOnly={state.isReadOnly}
                   onPick={(picked) => {
-                    state.setValue(picked);
+                    // The period the field holds, picked again, is no change.
+                    if (picked !== state.value) state.setValue(picked);
                     state.commit();
                     setOpen(false);
                   }}

@@ -107,7 +107,7 @@ test('UIC-CHART-15.7 Ctrl+wheel over one gutter zooms only that axis and keeps t
   const voltageTrace = await verticalExtent(traceOf(overlay, 'voltage'));
 
   await ctrlWheel(page, await gutterPoint(overlay, 1));
-  await expect(status).toHaveText(/^Y zoom: current -?\d/u);
+  await expect(status).toHaveText(/^Y ranges: current -?\d/u);
   await expect(axes.nth(1)).not.toHaveText(amps ?? '');
   await expect(axes.nth(0)).toHaveText(volts ?? '');
   // A wider zoomed label may widen the gutters once, which moves x pixels but no y pixel.
@@ -118,7 +118,7 @@ test('UIC-CHART-15.7 Ctrl+wheel over one gutter zooms only that axis and keeps t
   await expect(viewport).toHaveAttribute('data-range-end', range[1] ?? '');
 
   await ctrlWheel(page, await gutterPoint(overlay, 0));
-  await expect(status).toHaveText(/^Y zoom: current .*, volts /u);
+  await expect(status).toHaveText(/^Y ranges: current .*, volts /u);
   const zoomed = await status.textContent();
 
   const plot = await overlay.locator('svg.ui-chart__plot').boundingBox();
@@ -143,16 +143,18 @@ test('UIC-CHART-15.7 channels sharing an axis zoom together and the plot menu re
   };
   await ctrlWheel(page, await gutterPoint(overlay, 0));
   await ctrlWheel(page, await gutterPoint(overlay, 0));
-  await expect(status).toHaveText(/^Y zoom: volts [^,]+$/u);
+  await expect(status).toHaveText(/^Y ranges: volts [^,]+$/u);
   await expect(traceOf(overlay, 'voltage')).not.toHaveAttribute('d', before.voltage ?? '');
   await expect(traceOf(overlay, 'probe')).not.toHaveAttribute('d', before.probe ?? '');
   await expect(traceOf(overlay, 'current')).toHaveAttribute('d', before.current ?? '');
 
   await ctrlWheel(page, await gutterPoint(overlay, 0), 100);
-  await expect(status).toHaveText(/^Y zoom: volts [^,]+$/u);
+  await expect(status).toHaveText(/^Y ranges: volts [^,]+$/u);
 
-  await viewport.click({ button: 'right', position: { x: 600, y: 120 } });
-  await page.getByRole('menuitem', { name: 'Reset vertical zoom' }).click();
+  // The keyboard's plot menu holds every axis action that a pointer finds on the axes.
+  await viewport.focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Reset vertical axes' }).click();
   await expect(status).toHaveText('Y axes at full range');
   await expect(traceOf(overlay, 'voltage')).toHaveAttribute('d', before.voltage ?? '');
 });
@@ -168,4 +170,55 @@ test('UIC-CHART-15.7 a wheel without Ctrl over a gutter scrolls the page', async
   await page.mouse.wheel(0, 200);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(top);
   await expect(status).toHaveText('Y axes at full range');
+});
+
+test('UIC-CHART-15.8 UIC-CHART-15.9 a Ctrl+drag moves one axis and its zero snaps to the middle', async ({
+  page,
+  lab,
+}) => {
+  const { overlay, viewport, status } = await openOverlay(page, lab);
+  const amps = await overlay.locator('.ui-linked-line-chart__y-axis').nth(1).textContent();
+  const volts = await gutterPoint(overlay, 0);
+
+  await page.mouse.click(volts.x, volts.y, { button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Center zero',
+    'Align zero with Current (A)',
+    'Reset axis',
+  ]);
+  await menu.getByRole('menuitem', { name: 'Center zero' }).click();
+  await expect(status).toHaveText(/^Y ranges: volts -(\S+) to \1$/u);
+  const centered = await status.textContent();
+
+  // Held within 8 pixels of the middle, zero stays there and the guide shows it.
+  await page.mouse.move(volts.x, volts.y);
+  await page.keyboard.down('Control');
+  await page.mouse.down();
+  await page.mouse.move(volts.x, volts.y + 5, { steps: 5 });
+  await expect(viewport).toHaveAttribute('data-gesture', 'move-axis');
+  await expect(overlay.locator('.ui-linked-line-chart__zero-guide')).toHaveCount(1);
+  await expect(status).toHaveText(centered ?? '');
+  await page.keyboard.down('Alt');
+  await page.mouse.move(volts.x, volts.y + 6, { steps: 2 });
+  await expect(overlay.locator('.ui-linked-line-chart__zero-guide')).toHaveCount(0);
+  await expect(status).not.toHaveText(centered ?? '');
+  await page.keyboard.up('Alt');
+  await page.mouse.move(volts.x, volts.y + 60, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await expect(overlay.locator('.ui-linked-line-chart__zero-guide')).toHaveCount(0);
+  await expect(status).toHaveText(/^Y ranges: volts [^,]+$/u);
+  await expect(overlay.locator('.ui-linked-line-chart__y-axis').nth(1)).toHaveText(amps ?? '');
+});
+
+test('UIC-CHART-15.9 the menu below the plot holds the x axis entries', async ({ page, lab }) => {
+  const { overlay } = await openOverlay(page, lab);
+  const plot = await overlay.locator('svg.ui-chart__plot').boundingBox();
+  if (!plot) throw new Error('The overlay has not laid out.');
+  await page.mouse.click(plot.x + plot.width / 2, plot.y + plot.height - 8, { button: 'right' });
+  await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText([
+    'Zoom between cursors',
+    'Reset view',
+  ]);
 });

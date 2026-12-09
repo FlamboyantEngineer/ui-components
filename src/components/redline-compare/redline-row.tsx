@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type ReactNode } from 'react';
+import { memo, type ReactNode, type RefCallback } from 'react';
 import { useStrings } from '../../core/provider.js';
 import type { BlockChange, ComparedBlockRow } from '../../utils/compare-blocks.js';
 import { requireDefined } from '../../utils/require-defined.js';
@@ -20,6 +20,8 @@ interface RedlineRowProps {
   row: ComparedBlockRow;
   /** The row element's id. */
   rowId: string;
+  /** Watches the row element for nearing the view. */
+  rowRef: RefCallback<Element>;
   isSplit: boolean;
   isCurrent: boolean;
   decision: RedlineDecision | undefined;
@@ -120,6 +122,7 @@ function RedlineActions(props: {
 export const RedlineRow = memo(function RedlineRow({
   row,
   rowId,
+  rowRef,
   isSplit,
   isCurrent,
   decision,
@@ -135,6 +138,7 @@ export const RedlineRow = memo(function RedlineRow({
   );
   return (
     <li
+      ref={rowRef}
       id={rowId}
       tabIndex={-1}
       {...hooks.slot('row', {

@@ -13,7 +13,8 @@ function isCapitalized(word: string): boolean {
 export function formatToolName(name: string): string {
   const words = name
     .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    // A capital before a capitalized word ends a run of capitals; a lookahead keeps it linear.
+    .replaceAll(/([A-Z])(?=[A-Z][a-z])/g, '$1 ')
     .split(/[\s_.\-/:]+/)
     .filter(Boolean)
     .map((word) => (isCapitalized(word) ? word : word.toLowerCase()));

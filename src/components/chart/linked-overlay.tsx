@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import type { Key } from '../../core/props.js';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { toKeyIdentity } from '../../utils/to-key-identity.js';
 import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
@@ -21,7 +22,9 @@ import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { hiddenLayers, OverlayLegend } from './overlay-legend.js';
 import { usePlacementMenu } from './placement-menu.js';
-import { type LinkedChartYZoom, zoomGutterAxis } from './use-y-zoom.js';
+import { regionMenuAt } from './region-menu.js';
+import { type LinkedChartYAxes, panGutterAxis, zoomGutterAxis } from './use-y-zoom.js';
+import { ZeroGuide } from './zero-guide.js';
 
 interface OverlayProps {
   label: string;
@@ -37,7 +40,7 @@ interface OverlayProps {
   xLabel: string;
   highlights: readonly LinkedChartHighlight[];
   getPlotActions: LinkedChartGetPlotActions | undefined;
-  yZoom: LinkedChartYZoom;
+  yAxes: LinkedChartYAxes;
 }
 
 /** Axes stand side by side left of the plot in channel order. The innermost draws the grid. */
@@ -220,6 +223,7 @@ function OverlayDrawing({
         </g>
       ))}
       <OverlayMarks settings={settings} draggedMark={draggedMark} />
+      <ZeroGuide guide={settings.yAxes?.guide} plot={plot} />
     </svg>
   );
 }
@@ -232,7 +236,7 @@ export function LinkedOverlay({
   /** Receives the element whose width the plot fills, beside the legend. */
   setSurface: (element: HTMLDivElement | null) => void;
 }) {
-  const { lanes, axes, placement, view, label, xLabel, visibility, getPlotActions, yZoom } =
+  const { lanes, axes, placement, view, label, xLabel, visibility, getPlotActions, yAxes } =
     settings;
   const clip = useId();
   const [front, setFront] = useState<Key>();
@@ -240,7 +244,8 @@ export function LinkedOverlay({
   const diff = lanes.flatMap((lane, index) =>
     getDifferentialMarks(placement, lane).filter((m) => index === 0 || m.axis === 'y'),
   );
-  const getItems = usePlacementMenu(lanes, placement, { view, yZoom, getPlotActions });
+  const strings = useStrings();
+  const getItems = usePlacementMenu(lanes, placement, { view, axes, yAxes, getPlotActions });
   return (
     <section {...hooks.slot('overlay')} aria-label={label} aria-describedby={clip + '-x-label'}>
       <div {...hooks.slot('surface')} ref={setSurface}>
@@ -249,7 +254,16 @@ export function LinkedOverlay({
           label={label}
           getItems={getItems}
           startMark={(target) => markAt(target, marks) ?? markAt(target, diff)}
-          zoomAt={zoomGutterAxis(yZoom, { axes, plotLeft: view.axis.range[0] })}
+          zoomAt={zoomGutterAxis(yAxes, { axes, plotLeft: view.axis.range[0] })}
+          menuAt={regionMenuAt({
+            view,
+            placement,
+            axes,
+            yAxes,
+            bottom: lanes[0]?.y.range[0] ?? 0,
+            s: strings,
+          })}
+          dragAt={panGutterAxis(yAxes, { axes, plotLeft: view.axis.range[0] })}
         >
           {(draggedMark) => (
             <OverlayDrawing

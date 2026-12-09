@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Banner } from '../../src/components/banner/banner.js';
 import { Button } from '../../src/components/button/button.js';
 import { RestoreGlyph } from '../../src/core/glyphs.js';
@@ -17,12 +17,36 @@ const messages: Record<Tone, string> = {
 
 function EnterExitDemo() {
   const [isOpen, setOpen] = useState(false);
+  const [repeats, setRepeats] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const { isMounted, isEntering, isExiting } = useEnterExit(ref, isOpen);
+  useEffect(() => {
+    const banner = ref.current;
+    if (!isMounted || !repeats || !banner) return undefined;
+    if (banner.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return undefined;
+    const animation = banner.animate(
+      { filter: ['brightness(1)', 'brightness(1.06)'] },
+      {
+        duration: 1200,
+        direction: 'alternate',
+        iterations: Infinity,
+      },
+    );
+    return () => animation.cancel();
+  }, [isMounted, repeats]);
   return (
     <div data-lab-demo="enter-exit">
       <Button size="sm" onPress={() => setOpen((open) => !open)}>
         {isOpen ? 'Hide notice' : 'Show notice'}
+      </Button>
+      <Button
+        size="sm"
+        variant="tertiary"
+        isSelected={repeats}
+        onPress={() => setRepeats(!repeats)}
+      >
+        Repeat pulse
       </Button>
       {isMounted ? (
         <Banner
@@ -172,7 +196,7 @@ mountLab(
     </LabSection>
     <LabSection
       title="Enter and exit"
-      description="useEnterExit keeps the banner mounted while its exit transition plays and publishes entering while its enter animation plays; the caller only says whether it is open."
+      description="Show or hide the notice to play its finite transition. Enable Repeat pulse to see the notice leave while a repeating animation is still running."
     >
       <EnterExitDemo />
     </LabSection>

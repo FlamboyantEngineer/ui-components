@@ -26,6 +26,8 @@ interface ReadAnchors {
   clientHeight: number;
 }
 
+type OwnerWindow = ReturnType<typeof getOwnerWindow>;
+
 interface ScrollSync {
   containers: Set<HTMLElement>;
   echoes: Map<HTMLElement, number>;
@@ -33,7 +35,7 @@ interface ScrollSync {
   /** Each container's anchors, kept until the observers see it or its content change. */
   anchors: Map<HTMLElement, ReadAnchors>;
   /** Watches the containers and their content; null where the observers are missing. */
-  observers: { resize: ResizeObserver; mutation: MutationObserver } | null;
+  observers: { view: OwnerWindow; resize: ResizeObserver; mutation: MutationObserver } | null;
 }
 
 function resolveElement(target: SyncedScrollTarget): HTMLElement | null {
@@ -86,13 +88,11 @@ function isContainer({ containers }: ScrollSync, node: Node): boolean {
 }
 
 /** The observers, made from the containers' own window, so a frame's containers are watched too. */
-function createObservers(sync: ScrollSync): ScrollSync['observers'] {
-  const [first] = sync.containers;
-  if (!first) return null;
-  const view = getOwnerWindow(first);
+function createObservers(sync: ScrollSync, view: OwnerWindow): ScrollSync['observers'] {
   if (!view.ResizeObserver || !view.MutationObserver) return null;
   const forget = () => sync.anchors.clear();
   return {
+    view,
     resize: new view.ResizeObserver(forget),
     mutation: new view.MutationObserver((records) => {
       forget();
@@ -102,6 +102,23 @@ function createObservers(sync: ScrollSync): ScrollSync['observers'] {
       }
     }),
   };
+}
+
+function releaseAnchorObservers(sync: ScrollSync): void {
+  sync.observers?.resize.disconnect();
+  sync.observers?.mutation.disconnect();
+  sync.observers = null;
+  sync.anchors.clear();
+}
+
+function updateAnchorObservers(sync: ScrollSync, targetsChanged: boolean): void {
+  const [first] = sync.containers;
+  const view = first && sync.options.getAnchors ? getOwnerWindow(first) : undefined;
+  if (sync.observers?.view !== view) releaseAnchorObservers(sync);
+  if (!view) return;
+  const previous = sync.observers;
+  sync.observers ??= createObservers(sync, view);
+  if (targetsChanged || sync.observers !== previous) observeContainers(sync);
 }
 
 function syncScroll(source: HTMLElement, sync: ScrollSync): void {
@@ -175,9 +192,7 @@ export function useSyncedScroll(
       isChanged = true;
     }
     current.containers = wanted;
-    const isWatching = current.observers !== null;
-    if (options.getAnchors) current.observers ??= createObservers(current);
-    if (isChanged || (!isWatching && current.observers)) observeContainers(current);
+    updateAnchorObservers(current, isChanged);
   });
 
   useLayoutEffect(() => {
@@ -186,9 +201,7 @@ export function useSyncedScroll(
       for (const container of current.containers) container.removeEventListener('scroll', onScroll);
       current.containers.clear();
       current.echoes.clear();
-      current.anchors.clear();
-      current.observers?.resize.disconnect();
-      current.observers?.mutation.disconnect();
+      releaseAnchorObservers(current);
     };
   }, [onScroll]);
 }

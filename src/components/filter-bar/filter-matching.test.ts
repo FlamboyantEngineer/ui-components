@@ -113,6 +113,20 @@ describe('filter matching', () => {
       expect(test('pages', 'at-least', 0)(text)).toBe(false);
   });
 
+  it('UIC-FILTER-BAR-3.1 excludes non-finite record numbers from comparisons', () => {
+    const positive = test('pages', 'at-least', 1);
+    const negative = test('pages', 'at-most', -1);
+    for (const value of [Infinity, -Infinity, Number.NaN, '1e999', '-1e999']) {
+      expect(positive(value)).toBe(false);
+      expect(negative(value)).toBe(false);
+    }
+  });
+
+  it('UIC-FILTER-BAR-1.2 UIC-FILTER-BAR-3.1 leaves a range with a non-finite bound incomplete', () => {
+    const matches = test('pages', 'between', { min: 100, max: Number.NaN });
+    expect([99, 100, 101].every(matches)).toBe(true);
+  });
+
   it('UIC-FILTER-BAR-3.1 compares dates by day', () => {
     expect(test('published', 'equals', '2024-03-02')('2024-03-02T23:10:00')).toBe(true);
     expect(test('published', 'equals', '2024-03-02')(new Date(2024, 2, 2, 18))).toBe(true);

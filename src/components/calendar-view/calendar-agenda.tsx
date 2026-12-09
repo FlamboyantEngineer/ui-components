@@ -1,12 +1,13 @@
 'use client';
 
-import { type ReactNode, useId } from 'react';
+import { memo, type ReactNode, useId, useMemo } from 'react';
 import { useHeadingLevel } from '../../core/heading-level.js';
 import { useStrings } from '../../core/provider.js';
 import { isEmptyNode } from '../../utils/is-empty-node.js';
 import type { CalendarDayContext } from './calendar-day.js';
 import { CalendarEventButton, type CalendarEventContext, toEventKey } from './calendar-event.js';
 import { type AgendaDay, layoutAgenda, type PlacedEvent } from './calendar-layout.js';
+import { areCalendarPropsEqual } from './calendar-memo.js';
 import { calendarViewHooks as hooks } from './calendar-view-hooks.js';
 
 interface CalendarAgendaProps {
@@ -26,11 +27,13 @@ interface CalendarAgendaProps {
  * One day of the agenda: a group named by its heading, the day in full, holding the caller's
  * `renderDay` content and a list of its events. It takes focus from a focused event that leaves.
  */
-function AgendaDaySection({
-  entry,
+const AgendaDaySection = memo(function AgendaDaySection({
+  date,
+  events,
   day,
   event,
-}: { entry: AgendaDay } & Pick<CalendarAgendaProps, 'day' | 'event'>) {
+}: AgendaDay & Pick<CalendarAgendaProps, 'day' | 'event'>) {
+  const entry = { date, events };
   const headingId = useId();
   const Heading = `h${useHeadingLevel(undefined)}` as const;
   const isToday = entry.date === day.today;
@@ -72,7 +75,7 @@ function AgendaDaySection({
       ) : null}
     </div>
   );
-}
+}, areCalendarPropsEqual);
 
 /**
  * The agenda view: the events of the focused day's week or month listed by day, each day under a
@@ -88,7 +91,10 @@ export function CalendarAgenda({
   event,
 }: CalendarAgendaProps) {
   const strings = useStrings();
-  const listed = layoutAgenda(days, events, { emptyDays });
+  const listed = useMemo(
+    () => layoutAgenda(days, events, { emptyDays }),
+    [days, events, emptyDays],
+  );
   const hasEvents = listed.some((entry) => entry.events.length > 0);
   const empty = emptyState;
   return (
@@ -98,7 +104,7 @@ export function CalendarAgenda({
         <div {...hooks.slot('agenda-empty')}>{isEmptyNode(empty) ? strings.noEvents : empty}</div>
       )}
       {listed.map((entry) => (
-        <AgendaDaySection key={entry.date} entry={entry} day={day} event={event} />
+        <AgendaDaySection key={entry.date} {...entry} day={day} event={event} />
       ))}
     </div>
   );

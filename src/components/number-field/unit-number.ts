@@ -1,7 +1,7 @@
 // Quantities typed with a unit (`5cm`, `0,5 m`) read as numbers in a number field's own unit.
 
 import { bidiMarks } from '../../utils/bidi-marks.js';
-import { hasMalformedGrouping } from './number-grouping.js';
+import { hasMalformedGrouping, isGroupSign } from './number-grouping.js';
 
 /** The units a number field reads typed quantities in, and the unit its value is in. */
 export interface NumberFieldUnits {
@@ -42,7 +42,7 @@ interface NumberNotation {
   minus: string;
   /** The locale's digits, zero to nine, when they are not ASCII digits. */
   digits: readonly string[];
-  /** Signs around the number the format adds, as a percent or currency sign. */
+  /** Signs around the number the format adds, as a percent or currency sign, longest first. */
   affixes: readonly string[];
   /**
    * The exponent separators of scientific or engineering notation (`E`, `أس`, `×10^`), as written
@@ -85,17 +85,31 @@ function readNotation(locale: string, options: Intl.NumberFormatOptions = {}): N
     digits,
     exponents: exponent ? [...new Set([exponent, toAsciiDigits(exponent, digits)])] : [],
     exponentMinus: find('exponentMinusSign', '-'),
-    affixes: parts
-      .filter((part) => !numberParts.has(part.type) && !exponentParts.test(part.type))
-      .flatMap((part) => {
-        const value = part.value.replaceAll(spaces, '').replaceAll(/[()]/g, '');
-        return value !== '' ? [value] : [];
-      }),
+    affixes: readAffixes(formatter, parts),
     accounting: literals.includes('(') && literals.includes(')'),
     scale: options.style === 'percent' ? 100 : 1,
   };
   notationCache.set(cacheKey, notation);
   return notation;
+}
+
+// Numbers of every plural category in the common locales, so a unit's singular (`1 liter`,
+// `1 Stunde`) and other forms are learned beside the plural one.
+const pluralSamples = [1, 2, 5, 0.5, 0, 21, 22];
+
+/**
+ * The signs around the number a format adds (a percent or currency sign, a unit's every plural
+ * form), without spaces or parentheses, the longest first so `liters` goes before `liter`.
+ */
+function readAffixes(formatter: Intl.NumberFormat, parts: Intl.NumberFormatPart[]): string[] {
+  const all = [...parts, ...pluralSamples.flatMap((sample) => formatter.formatToParts(sample))];
+  const affixes = all
+    .filter((part) => !numberParts.has(part.type) && !exponentParts.test(part.type))
+    .flatMap((part) => {
+      const value = part.value.replaceAll(spaces, '').replaceAll(/[()]/g, '');
+      return value !== '' ? [value] : [];
+    });
+  return [...new Set(affixes)].sort((a, b) => b.length - a.length);
 }
 
 /** Text with a locale's digits written as ASCII digits. */
@@ -133,7 +147,11 @@ export function parseLocaleNumber(
   plain = toAsciiDigits(plain, digits);
   plain = plain.replaceAll(notation.exponentMinus, '-');
   const groupSign = group.replaceAll(spaces, '');
-  if (groupSign && groupSign !== decimal) plain = plain.replaceAll(groupSign, '');
+  if (groupSign && groupSign !== decimal) {
+    plain = Array.from(plain)
+      .filter((character) => !isGroupSign(character, groupSign))
+      .join('');
+  }
   plain = plain.replaceAll(minus, '-').replaceAll('\u2212', '-').replace(decimal, '.');
   let sign = 1;
   if (/[()]/.test(plain)) {

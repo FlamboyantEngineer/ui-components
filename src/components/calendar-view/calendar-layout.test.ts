@@ -319,6 +319,13 @@ describe('calendar layout', () => {
     ]);
   });
 
+  it('UIC-CALENDAR-VIEW-2.5 keeps duration when an event ends at the same wall time after the clocks go back', () => {
+    const timeZone = 'America/New_York';
+    const placed = readEvents([event('handover', '01:30-04:00', '01:30-05:00')], timeZone);
+    const [block] = layoutDay(day('2026-11-01'), placed, { timeZone, minMinutes: 0 });
+    expect([rounded(block?.top ?? 0), rounded(block?.height ?? 0)]).toEqual([6.25, 4.167]);
+  });
+
   it('UIC-CALENDAR-VIEW-2.5 shares a repeated hour between its passes and clips a 25-hour day', () => {
     const timeZone = 'America/New_York';
     const placed = readEvents(

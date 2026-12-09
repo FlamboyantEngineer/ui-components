@@ -41,6 +41,8 @@ interface ComboboxMarks {
   input: ComboboxInputChangeReason | null;
   /** An option was picked since the combobox last rendered, so a close that follows is a pick. */
   isPicked: boolean;
+  /** Focus is leaving the input (Tab or a blur), where React Aria commits the highlighted option. */
+  isLeaving: boolean;
 }
 
 type MarksRef = RefObject<ComboboxMarks>;
@@ -55,7 +57,12 @@ export const ComboboxMarksContext = createContext<MarksRef | null>(null);
  * a list after a pick in an effect of the same commit, before this hook's effect forgets the pick.
  */
 export function useComboboxReasons(inputRef: RefObject<HTMLInputElement | null>) {
-  const marksRef = useRef<ComboboxMarks>({ change: null, input: null, isPicked: false });
+  const marksRef = useRef<ComboboxMarks>({
+    change: null,
+    input: null,
+    isPicked: false,
+    isLeaving: false,
+  });
   // Whether a native form reset is under way, as the combobox's reset part reports it.
   const probeRef = useRef(() => false);
   // oxlint-disable-next-line @nkzw/require-use-effect-arguments -- a pick mark lasts for one commit, so every commit clears it.
@@ -86,6 +93,21 @@ export function useComboboxReasons(inputRef: RefObject<HTMLInputElement | null>)
       if (key !== null) marksRef.current.isPicked = true;
     },
     readClose: (): ComboboxOpenChangeReason => (marksRef.current.isPicked ? 'select' : 'dismiss'),
+  };
+}
+
+/**
+ * Marks focus leaving the combobox's input for the rest of the Tab or blur event, from a capture
+ * handler that runs before React Aria's own.
+ */
+export function useLeavingMark() {
+  const marksRef = useContext(ComboboxMarksContext);
+  return () => {
+    if (!marksRef) return;
+    marksRef.current.isLeaving = true;
+    queueMicrotask(() => {
+      marksRef.current.isLeaving = false;
+    });
   };
 }
 

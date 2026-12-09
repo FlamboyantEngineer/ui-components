@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import {
@@ -108,6 +109,38 @@ it('UIC-QUESTIONNAIRE-1.1 shows every question as a named, described group witho
   expectHooksMatchSpec(container, 'QUESTIONNAIRE', {
     slots: ['item', 'title', 'description', 'choices', 'choice', 'input', 'actions', 'submit'],
   });
+});
+
+it('UIC-QUESTIONNAIRE-2.3 leaves a portaled form to handle its own submission', async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  const onOtherSubmit = vi.fn();
+  render(
+    <Questionnaire aria-label="Survey" onSubmit={onSubmit}>
+      <QuestionnaireItem name="note" isRequired>
+        <QuestionnaireTitle>Note</QuestionnaireTitle>
+        <QuestionnaireInput />
+        <QuestionnaireError />
+      </QuestionnaireItem>
+      {createPortal(
+        <form
+          aria-label="Separate form"
+          onSubmit={(event) => {
+            onOtherSubmit();
+            event.preventDefault();
+          }}
+        >
+          <button type="submit">Save independently</button>
+        </form>,
+        document.body,
+      )}
+    </Questionnaire>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Save independently' }));
+  expect(onOtherSubmit).toHaveBeenCalledOnce();
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox', { name: 'Note' })).not.toHaveAttribute('aria-invalid');
+  expect(screen.getByRole('button', { name: 'Save independently' })).toHaveFocus();
 });
 
 it('UIC-QUESTIONNAIRE-1.2 steps through the items one at a time with its progress', async () => {

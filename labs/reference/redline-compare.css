@@ -76,6 +76,14 @@
   border-bottom: 0;
 }
 
+/* Rows not drawn yet (UIC-REDLINE-COMPARE-2.5): their text, one block a line. */
+.ui-redline-compare__window {
+  padding: 6px 12px 6px var(--ref-redline-compare-marker);
+  border-bottom: 1px solid var(--ref-border);
+  color: var(--ref-muted);
+  white-space: pre-line;
+}
+
 .ui-redline-compare[data-layout='split'] .ui-redline-compare__row {
   grid-template-columns: var(--ref-redline-compare-marker) repeat(2, minmax(0, 1fr));
 }

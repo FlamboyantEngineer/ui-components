@@ -8,7 +8,8 @@ import { closeStreamingInlines } from './markdown-streaming-inlines.js';
 /** Indentation, block quote markers and list markers before a line's content. */
 const containerPrefix = /^(?:[ \t]*(?:>|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t])))*[ \t]*/;
 
-const fenceLine = /^(`{3,}|~{3,})(.*)$/;
+// `[^\n]` rather than `.`, so a line separator after a long fence run never backtracks over it.
+const fenceLine = /^(`{3,}|~{3,})([^\n]*)$/;
 
 /** A line that starts a block of its own: a list item, a heading or a table row. */
 const blockStart = /^[ \t]*(?:(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)|#{1,6}(?:[ \t]|$)|\|)/;
@@ -50,7 +51,7 @@ function isPartialFenceClose(line: string, fence: string): boolean {
 function isPendingLine(line: string): boolean {
   const unprefixed = contentOf(line);
   const content = unprefixed.slice(0, lineContentEnd(unprefixed));
-  if (/^(?:`+|~+)/.test(content) && /^(?:`{1,2}|~{1,2}|`{3,}[^`]*|~{3,}.*)$/.test(content)) {
+  if (/^(?:`+|~+)/.test(content) && /^(?:`{1,2}|~{1,2}|`{3,}[^`]*|~{3,}[^\n]*)$/.test(content)) {
     return true;
   }
   return (

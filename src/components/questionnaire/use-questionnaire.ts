@@ -198,6 +198,8 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
     } else goTo(position + 1);
   };
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // React also bubbles the submit of a form in a portal through this form.
+    if (event.target !== event.currentTarget) return undefined;
     event.preventDefault();
     if (items && position < count - 1) return goNext();
     // A read-only questionnaire shows its answers; it never sends them.

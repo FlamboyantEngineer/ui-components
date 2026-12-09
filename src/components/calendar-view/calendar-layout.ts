@@ -82,12 +82,31 @@ function readTimed(event: CalendarViewEvent, timeZone: string): PlacedEvent | nu
   return { event, isAllDay: false, isSpan, startDay, endDay, start, end };
 }
 
-/** The events read in `timeZone`; events whose start is not an ISO 8601 date or date-time are left out. */
-export function readEvents(events: readonly CalendarViewEvent[], timeZone: string): PlacedEvent[] {
-  return events.flatMap(
-    (event) =>
-      (parseIsoDate(event.start) ? readAllDay(event, timeZone) : readTimed(event, timeZone)) ?? [],
-  );
+/** Events read before, each with the zone it was read in; a new zone reads it again. */
+export type PlacedEventCache = WeakMap<
+  CalendarViewEvent,
+  { timeZone: string; placed: PlacedEvent | null }
+>;
+
+/**
+ * The events read in `timeZone`; events whose start is not an ISO 8601 date or date-time are left
+ * out. With `cache`, an event object read before in the same zone keeps its placed object, so the
+ * days and buttons of the events that did not change keep their props.
+ */
+export function readEvents(
+  events: readonly CalendarViewEvent[],
+  timeZone: string,
+  cache?: PlacedEventCache,
+): PlacedEvent[] {
+  return events.flatMap((event) => {
+    const known = cache?.get(event);
+    if (known?.timeZone === timeZone) return known.placed ?? [];
+    const placed = parseIsoDate(event.start)
+      ? readAllDay(event, timeZone)
+      : readTimed(event, timeZone);
+    cache?.set(event, { timeZone, placed });
+    return placed ?? [];
+  });
 }
 
 /** Bars first, then by start, longer bars first, then by title. */
@@ -205,7 +224,7 @@ const dayMs = 86_400_000;
  * The timed events of one day (those that are not bars), each clipped to the day and placed on
  * the day's 24-hour wall-clock ruler, with overlapping events side by side. An instant sits at its
  * wall-clock time, so a skipped hour stays empty and both passes of a repeated hour share its
- * place; an event whose end reads earlier than its start, running back through a repeated hour,
+ * place; an event whose end reads at or before its start, running back through a repeated hour,
  * keeps its elapsed length from its start. Each event is drawn at least `minMinutes` of the ruler
  * tall (short of the day's end), and events are packed by what is drawn, so a short event never
  * covers the next one and the two passes of a repeated hour sit side by side. A preview packs with
@@ -230,7 +249,7 @@ export function layoutDay(
     const top = place(start);
     const bottom = place(end);
     const elapsed = ((end - start) / dayMs) * 100;
-    const height = bottom >= top ? bottom - top : Math.min(100 - top, elapsed);
+    const height = bottom > top ? bottom - top : elapsed;
     return [
       {
         placed,

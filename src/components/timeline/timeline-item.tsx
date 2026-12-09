@@ -163,8 +163,9 @@ export const TimelineItemButton = memo(function TimelineItemButton({
         }}
         aria-describedby={descriptionId}
         aria-pressed={isSelectable ? isSelected : undefined}
-        onClick={() => {
-          if (!drag.consumeDrag() && isSelectable) onToggle(item.id);
+        onClick={(event) => {
+          // Keyboard and assistive presses can occur even when an abandoned drag never clicked.
+          if ((event.detail === 0 || !drag.consumeDrag()) && isSelectable) onToggle(item.id);
         }}
         {...drag.handlers}
         {...itemMenu.targetProps}

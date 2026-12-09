@@ -15,7 +15,7 @@ import { Group, Input, type Key, useLocale } from '../../primitives/index.js';
 import { isComposingInput, isComposingKey } from '../../utils/is-composing-key.js';
 import { mergeRefs } from '../../utils/merge-props.js';
 import { createSlotRegistry, type SlotRegistry } from '../../utils/slot-registry.js';
-import { assignOccurrenceKeys, type KeyedValue } from '../../utils/stable-keys.js';
+import { assignOccurrenceKeys, keepKeyedValues, type KeyedValue } from '../../utils/stable-keys.js';
 import {
   type FieldControlProps,
   FieldFormValue,
@@ -168,6 +168,24 @@ const TagsInputTags = memo(function TagsInputTags({
 });
 
 /**
+ * The tags keyed by text and occurrence. A tag whose key and text stay keeps its entry, so adding
+ * or removing one tag draws only that tag.
+ */
+function useKeyedTags(value: readonly string[]): Array<KeyedValue<string>> {
+  const [keyed, setKeyed] = useState(() => ({
+    value,
+    tags: assignOccurrenceKeys(value, (tag) => tag),
+  }));
+  if (keyed.value === value) return keyed.tags;
+  const tags = keepKeyedValues(
+    assignOccurrenceKeys(value, (tag) => tag),
+    keyed.tags,
+  );
+  setKeyed({ value, tags });
+  return tags;
+}
+
+/**
  * The field's control: the tags in the library's `TagGroup`, then the text input, framed as one
  * box, and a hidden input per tag for the form. Removing a tag returns focus to the input.
  */
@@ -184,7 +202,7 @@ export function TagsInputControl({
   const [slots] = useState<TagsInputSlots>(() => createSlotRegistry());
   const inputRef = useMemo(() => mergeRefs(control.ref, slots.ref('input')), [control.ref, slots]);
   const { focusInput, onInputKeyDown, onTagKeyDownCapture, onBlur } = useEntryKeys(entry, slots);
-  const tags = useMemo(() => assignOccurrenceKeys(state.value, (tag) => tag), [state.value]);
+  const tags = useKeyedTags(state.value);
   const editor = useTagEditorControl({
     editing,
     readRows: () => readTagRows(slots),

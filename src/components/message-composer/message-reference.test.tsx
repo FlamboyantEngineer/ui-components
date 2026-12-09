@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
 import { MessageReference } from './message-reference.js';
@@ -55,4 +56,15 @@ it('UIC-MESSAGE-COMPOSER-10.2 previews a linked reference from its link', async 
   await user.tab();
   expect(screen.getByRole('link', { name: 'NOTE-4' })).toHaveFocus();
   expect(await screen.findByText('Three items', {}, { timeout: 3000 })).toBeInTheDocument();
+});
+
+it('UIC-MESSAGE-COMPOSER-10.1 puts the caller ref, id and data attributes on the root', () => {
+  const ref = createRef<HTMLSpanElement>();
+  const { container } = render(
+    <MessageReference ref={ref} id="cited" data-source="notes" label="Notes" />,
+  );
+  const root = container.querySelector('.ui-message-reference');
+  expect(ref.current).toBe(root);
+  expect(root).toHaveAttribute('id', 'cited');
+  expect(root).toHaveAttribute('data-source', 'notes');
 });
