@@ -295,4 +295,42 @@ describe('MaskedTextField', () => {
     expect(input).toHaveValue('(551) 234-67');
     expect(input.selectionStart).toBe(10);
   });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 refuses an edit that would drop characters in a mask of mixed slots', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <MaskedTextField label="Postcode" mask="A9A 9A9" defaultValue="K1A0B1" onChange={onChange} />,
+    );
+    const input = textbox('Postcode');
+    await user.click(input);
+    input.setSelectionRange(0, 0);
+    await user.keyboard('{Delete}');
+    expect(input).toHaveValue('K1A 0B1');
+    input.setSelectionRange(1, 1);
+    await user.keyboard('{Backspace}');
+    expect(input).toHaveValue('K1A 0B1');
+    expect(onChange).not.toHaveBeenCalled();
+    input.setSelectionRange(7, 7);
+    await user.keyboard('{Backspace}');
+    expect(input).toHaveValue('K1A 0B');
+    expect(onChange).toHaveBeenLastCalledWith('K1A0B');
+    // Removing a letter and a digit together keeps every other character in a slot of its kind.
+    input.setSelectionRange(0, 2);
+    await user.keyboard('{Backspace}');
+    expect(input).toHaveValue('A0B');
+  });
+
+  it('UIC-MASKED-TEXT-FIELD-2.1 refuses an insertion that would drop the characters after it', async () => {
+    const user = userEvent.setup();
+    render(<MaskedTextField label="Postcode" mask="A9A 9A9" defaultValue="K1A0" />);
+    const input = textbox('Postcode');
+    await user.click(input);
+    input.setSelectionRange(0, 0);
+    await user.keyboard('M');
+    expect(input).toHaveValue('K1A 0');
+    input.setSelectionRange(5, 5);
+    await user.keyboard('b');
+    expect(input).toHaveValue('K1A 0B');
+  });
 });
