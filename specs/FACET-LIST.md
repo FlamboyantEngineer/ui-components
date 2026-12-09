@@ -20,14 +20,14 @@ Verification: `src/components/facet-list/facet-list.test.tsx`, `e2e/facet-list.s
 
 ### UIC-FACET-LIST-1.3 - Search
 
-A `isFilterable` list (by default, one with more than 10 options) shall start with a [Search Field](SEARCH-FIELD.md) (`ui-facet-list__search`) named by the provider string `filterLabel` from the label, which narrows the options to those whose label contains the query, ignoring case and composition as [Text Match](TEXT-MATCH.md) normalizes text, shows every match whatever the limit, and shows the provider string `noResults` (`ui-facet-list__empty`) when none matches. Ticked values hidden by the search stay ticked. The query narrows the options only while the field shows: when the list stops being filterable (its options shrink to 10 or fewer by default), every option shows again and folds as usual.
+A `isFilterable` list (by default, one with more than 10 options) shall start with a [Search Field](SEARCH-FIELD.md) (`ui-facet-list__search`) named by the provider string `filterLabel` from the label, which narrows the options to those whose label contains the query, ignoring case and composition as [Text Match](TEXT-MATCH.md) normalizes text, shows the first 100 matches whatever the limit (more behind the toggle of UIC-FACET-LIST-1.4), and shows the provider string `noResults` (`ui-facet-list__empty`) when none matches. Ticked values hidden by the search stay ticked. The query narrows the options only while the field shows: when the list stops being filterable (its options shrink to 10 or fewer by default), every option shows again and folds as usual.
 
 Implementation: `src/components/facet-list/facet-list.tsx`, `src/components/facet-list/facet-options.ts`
 Verification: `src/components/facet-list/facet-list.test.tsx`, `src/components/facet-list/facet-options.test.ts`, `e2e/facet-list.spec.ts`
 
 ### UIC-FACET-LIST-1.4 - Folding
 
-With more options than `limit` (5 by default) and no query, the list shall show the first `limit` options and end with a toggle (`ui-facet-list__toggle`, reporting `aria-expanded` and controlling the group) that reads the provider string `showMoreValues` with the number of hidden options, shows them all, publishes `data-expanded` on the root, and then reads `showLess` to fold them again.
+With more options than `limit` (5 by default) and no query, the list shall show the first `limit` options and end with a toggle (`ui-facet-list__toggle`, reporting `aria-expanded` and controlling the group) that reads the provider string `showMoreValues` with the number of options the press reveals, at most 100, and reveals them, publishing `data-expanded` on the root. Once every option shows, it reports `aria-expanded` and reads `showLess`, which folds them again. A query showing more than 100 matches has the same toggle, and a new query starts again from its first page. Revealing a page at a time keeps a tick cheap: each tick draws every shown checkbox again, since each reads the group's state; no option draws again on its own account.
 
 Implementation: `src/components/facet-list/facet-list.tsx`, `src/components/facet-list/facet-options.ts`
 Verification: `src/components/facet-list/facet-list.test.tsx`, `src/components/facet-list/facet-options.test.ts`, `e2e/facet-list.spec.ts`
