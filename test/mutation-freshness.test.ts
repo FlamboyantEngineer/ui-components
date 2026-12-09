@@ -4,6 +4,7 @@ import {
   classify,
   decide,
   type Evidence,
+  fetchGitHub,
   type MutationRecord,
   parseRecord,
   recordFromReport,
@@ -157,5 +158,50 @@ describe('mutation freshness', () => {
     const fresh = evidence(1, { scope: 'other', record: open });
     const decision = decideRun({ now: NOW, policy: POLICY, evidence: [fresh, evidence(200)] });
     expect(decision.action).toBe('run');
+  });
+});
+
+/** A fetch that answers each call with the next status, and records the calls. */
+function answering(statuses: number[]) {
+  const calls: string[] = [];
+  const fetchFn = (url: string) => {
+    calls.push(url);
+    const status = statuses[calls.length - 1] ?? 200;
+    return Promise.resolve(new Response(JSON.stringify({ status }), { status }));
+  };
+  return { calls, fetchFn };
+}
+const noWait = () => Promise.resolve();
+
+describe('mutation freshness GitHub calls', () => {
+  it('UIC-TOOLING-2.6 retries a GitHub server error and returns the answer that follows', async () => {
+    const { calls, fetchFn } = answering([502, 503, 200]);
+    const body = await fetchGitHub('/runs', { fetchFn, sleep: noWait, token: 't' });
+    expect(body).toEqual({ status: 200 });
+    expect(calls).toHaveLength(3);
+  });
+
+  it('UIC-TOOLING-2.6 fails at once on a client error and after the last retry on server errors', async () => {
+    const client = answering([404]);
+    await expect(
+      fetchGitHub('/runs', { fetchFn: client.fetchFn, sleep: noWait, token: 't' }),
+    ).rejects.toThrow('GitHub /runs: 404');
+    expect(client.calls).toHaveLength(1);
+    const server = answering([500, 500, 500, 500]);
+    await expect(
+      fetchGitHub('/runs', { fetchFn: server.fetchFn, sleep: noWait, token: 't' }),
+    ).rejects.toThrow('GitHub /runs: 500');
+    expect(server.calls).toHaveLength(4);
+  });
+
+  it('UIC-TOOLING-2.6 waits longer before each retry', async () => {
+    const waits: number[] = [];
+    const { fetchFn } = answering([502, 502, 502, 200]);
+    const sleep = (ms: number) => {
+      waits.push(ms);
+      return Promise.resolve();
+    };
+    await fetchGitHub('/runs', { fetchFn, sleep, token: 't' });
+    expect(waits).toEqual([1000, 2000, 4000]);
   });
 });
