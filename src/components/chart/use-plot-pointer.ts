@@ -15,11 +15,30 @@ export function plotFraction(element: HTMLElement, clientX: number, view: Numeri
 
 type ZoomHint = 'select' | 'zoom-in' | 'zoom-out';
 
+/** A point in the coordinates of the plot's drawing. */
+export interface PlotPoint {
+  x: number;
+  y: number;
+}
+
 /** Zooms what lies at a point in plot coordinates, such as a y axis. False leaves it to x zoom. */
-export type PlotZoomAt = (point: { x: number; y: number }, factor: number) => boolean;
+export type PlotZoomAt = (point: PlotPoint, factor: number) => boolean;
+
+/** A drag of something in the plot, such as a y axis: `move` takes the pointer's downward travel
+ * since the press in plot pixels, and `free` asks it not to snap. */
+export interface PlotDrag {
+  move: (pixels: number, free: boolean) => void;
+  end: () => void;
+}
+
+/** Starts a Ctrl+drag of what lies at a point in plot coordinates, if anything takes it. */
+export type PlotDragAt = (point: PlotPoint) => PlotDrag | undefined;
 
 /** The pointer in the coordinates of the plot's drawing, which its view box scales to the screen. */
-function readPlotPoint(element: HTMLElement, event: MouseEvent) {
+export function readPlotPoint(
+  element: HTMLElement,
+  event: Pick<MouseEvent, 'clientX' | 'clientY'>,
+): PlotPoint | undefined {
   const svg = element.querySelector('svg');
   const bounds = svg?.getBoundingClientRect();
   const [, , width = 0, height = 0] = (svg?.getAttribute('viewBox') ?? '').split(' ').map(Number);

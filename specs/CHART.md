@@ -373,7 +373,7 @@ Verification: `src/components/chart/sparkline.test.tsx`, `e2e/chart-sparkline.sp
 
 Drag a zoomed plot to pan, Shift+drag to preview and zoom to a horizontal interval, or Ctrl+wheel (Cmd+wheel on macOS: the wheel with Control or Meta, as a trackpad pinch also reports) to zoom around the pointer, by 0.8 per step in and 1.25 out. A step is one mouse wheel notch, or 50 pixels of wheel travel added up across events, so a trackpad pinch's small deltas zoom gradually; a line or page wheel steps once per event. Every zoom wheel over the plot is kept from zooming the page. Ordinary wheel input scrolls the page. Choose **Reset view** in the plot context menu to restore the full extent.
 
-The viewport’s `data-gesture` identifies the interaction as `idle`, `pan`, `panning`, `select`, `selecting`, `zoom-in`, `zoom-out` or `move-mark`. The reference styles show a grab hand when panning is available, a closed hand during a pan, a magnifier for zoom, a crosshair during interval selection and a horizontal resize cursor on movable marks.
+The viewport’s `data-gesture` identifies the interaction as `idle`, `pan`, `panning`, `select`, `selecting`, `zoom-in`, `zoom-out`, `move-mark`, `move-y` or `move-axis`. The reference styles show a grab hand when panning is available, a closed hand during a pan, a magnifier for zoom, a crosshair during interval selection and a horizontal resize cursor on movable marks and a vertical one while a y axis moves.
 
 On the focused viewport, Left/Right pan one fifth of the visible span, +/− zoom at the center and Home resets. All moves operate in the displayed scale and remain within the capture extent. Secondary click, long touch, Shift+F10 and the Context Menu key open the existing ContextMenu.
 
@@ -456,12 +456,30 @@ Verification: `src/components/chart/linked-overlay.test.tsx`, `src/components/ch
 
 `allowsYZoom` lets a reader zoom a y axis: Ctrl+wheel over the axis's gutter, the space left of the plot, zooms that axis around the amplitude under the pointer, by 0.8 per step in and 1.25 out, counted as Ctrl+wheel steps over the plot (UIC-CHART-14.1). A stacked plot's gutter belongs to its channel's axis. An overlay divides its gutter equally among its axes in channel order, so each axis's strip ends at its own axis line, and channels sharing an axis zoom together. Zooming leaves the x range and every other y range unchanged. Zooming out stops at the axis's full range, the span of its members' `yRange` or data extent, sliding the view back inside it. A wheel without Ctrl scrolls the page, a Ctrl+wheel over the plot zooms x, and without `allowsYZoom` a Ctrl+wheel over a gutter zooms x as before.
 
-`yRanges`, `defaultYRanges` and `onYRangesChange` hold the visible ranges as a map from axis id, the shared `yAxis` of an overlay axis or otherwise the channel id, to a range in source units. A range replaces its axis's full range until the reader zooms or resets. Invalid ranges, such as nonpositive limits on a logarithmic axis, are ignored. `onYRangesChange(ranges)` reports every zoomed axis after each change, leaving out axes back at their full range. The plot menu's Reset vertical zoom (`chartResetYZoom`) clears every range and is disabled while no axis is zoomed. A host resets a controlled chart by passing an empty map.
+`yRanges`, `defaultYRanges` and `onYRangesChange` hold the visible ranges as a map from axis id, the shared `yAxis` of an overlay axis or otherwise the channel id, to a range in source units. A range replaces its axis's full range until the reader zooms or resets. Invalid ranges, such as nonpositive limits on a logarithmic axis, are ignored. `onYRangesChange(ranges)` reports every zoomed or moved axis after each change, leaving out axes back at their full range. The keyboard's plot menu has Reset vertical axes (`chartResetYAxes`), which clears every range and is disabled while no axis is changed, and each axis's own menu (UIC-CHART-15.9) has Reset axis (`chartResetYAxis`) for that axis. A host resets a controlled chart by passing an empty map.
 
 A channel's samples shall be ordered, and its home extent found, once per `channels`: a y zoom step or a height change builds the axes again from those extents without sorting or scanning any sample, and measuring a view reuses the channel's ordered band. Grouping channels and combining their home extents shall take one pass over the channels.
 
 Implementation: `src/components/chart/use-y-zoom.ts`, `src/components/chart/y-zoom.ts`, `src/components/chart/linked-model.ts`, `src/components/chart/linked-channel.ts`, `src/components/chart/linked-line-chart.tsx`, `src/components/chart/use-plot-pointer.ts`, `labs/src/chart-overlay-cases.tsx`
 Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/use-y-zoom.test.tsx`, `src/components/chart/linked-channel.test.ts`, `e2e/chart-overlay.spec.ts`
+
+### UIC-CHART-15.8 - Y-axis pan and zero snap
+
+`allowsYPan` lets a reader move a y axis: Ctrl+drag (or Cmd+drag) over the axis's gutter strip, as UIC-CHART-15.7 divides it, slides that axis's visible range with the pointer, keeping its span in the displayed scale, so the value under the pointer stays under it. The range may leave the axis's full range, past the data, and later zooming out stops at the wider of the two. The x range and every other axis are unchanged, channels sharing an axis move together, and the viewport's `data-gesture` is `move-axis` during the drag. The result is an ordinary `yRanges` entry: `onYRangesChange` reports it, a controlled host keeps it, and the resets clear it. On macOS the Control+press that starts the drag opens no context menu. Off by default; without it a Ctrl+drag over a gutter acts as a drag over the plot.
+
+While a linear axis moves, its zero snaps to the plot's vertical middle and to the zero of every other linear axis of the same plot whose view holds zero (in an overlay; a stacked plot has the middle only) when it comes within 8 pixels, the nearest target winning. Holding Alt drags without snapping. While snapped, a dashed `ui-linked-line-chart__zero-guide` line crosses the plot at the target height, until the drag ends or leaves the snap. A logarithmic axis, which has no zero, moves without snapping.
+
+Implementation: `src/components/chart/y-zoom.ts`, `src/components/chart/use-y-zoom.ts`, `src/components/chart/use-viewport-drag.ts`, `src/components/chart/zero-guide.tsx`, `src/components/chart/linked-overlay.tsx`, `src/components/chart/linked-lane.tsx`, `labs/src/chart-overlay-cases.tsx`, `labs/reference/chart.css`
+Verification: `src/components/chart/y-zoom.test.ts`, `src/components/chart/y-pan.test.tsx`, `e2e/chart-overlay.spec.ts`
+
+### UIC-CHART-15.9 - Menus by region
+
+The context menu a pointer opens depends on where it opens. Inside the data area it is the plot menu: placement, cursors, markers, differentials, zoom between cursors, the host's actions and Reset view. Below the plot, over the x axis, it holds Zoom between cursors and Reset view. Over a y axis's gutter strip, when the host allows y zoom or pan, it holds that axis's own actions: with `allowsYPan`, on a linear axis, Center zero (`chartCenterZero`), which moves the axis, keeping its span, so zero sits at the plot's middle, and Align zero with each other axis of the plot whose view holds zero (`chartAlignZero`, named by its channel's label and unit as the legend names it, or a shared axis's unit); then Reset axis. A gutter without either opens the plot menu.
+
+A keyboard menu (Shift+F10 or the Context Menu key on the viewport) has no position, so it holds the plot menu and every axis action: with `allowsYPan`, a Vertical axes (`chartYAxes`) submenu with each axis's own entries, and with y zoom or pan, Reset vertical axes.
+
+Implementation: `src/components/chart/chart-viewport.tsx`, `src/components/chart/region-menu.ts`, `src/components/chart/y-axis-menu.ts`, `src/components/chart/placement-menu.ts`
+Verification: `src/components/chart/y-pan.test.tsx`, `src/components/chart/use-y-zoom.test.tsx`, `e2e/chart-overlay.spec.ts`
 
 ## UIC-CHART-16 - Event chart
 
@@ -585,6 +603,7 @@ Verification: `src/components/chart/event-chart.test.tsx`, `e2e/chart-measuremen
 | `ui-linked-line-chart__series`       | slot      |                                                   | One channel's drawing in an overlay, with `data-series` and `data-key`.             |
 | `ui-linked-line-chart__y-axis`       | slot      |                                                   | One overlay y axis, with `data-series` when it serves one channel.                  |
 | `ui-linked-line-chart__axis-title`   | slot      |                                                   | Unit or channel label above an overlay y axis.                                      |
+| `ui-linked-line-chart__zero-guide`   | slot      |                                                   | Dashed line at the height a moving y axis's zero snapped to.                        |
 | `ui-linked-line-chart__legend-group` | slot      |                                                   | One channel's vertical legend in an overlay, with `data-series` and `data-key`.     |
 | `ui-linked-line-chart__dot`          | slot      |                                                   | A cursor's reading on one overlay channel, with `data-series`.                      |
 | `ui-linked-line-chart__point`        | slot      |                                                   | Named fixed channel point.                                                          |

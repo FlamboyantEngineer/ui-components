@@ -36,6 +36,67 @@ export function zoomAxisDomain(options: {
   return isAxisRange(next, kind) ? next : domain;
 }
 
+/** How far, in pixels, a dragged axis's zero reaches for a target height. */
+const zeroSnapDistance = 8;
+
+/**
+ * Slides `domain` along its axis, drawn from `range[0]` (bottom) to `range[1]` (top), by `pixels`
+ * of pointer travel downward: the value under the pointer stays under it. The span is kept, in the
+ * axis's displayed scale, and the view may leave the home domain.
+ */
+export function offsetAxisDomain(options: {
+  domain: ScaleInterval;
+  kind: ChartAxisScale;
+  range: ScaleInterval;
+  pixels: number;
+}): ScaleInterval {
+  const { domain, kind, range, pixels } = options;
+  const toAxis = kind === 'log' ? Math.log10 : identity;
+  const fromAxis = kind === 'log' ? (value: number) => 10 ** value : identity;
+  const low = toAxis(domain[0]);
+  const high = toAxis(domain[1]);
+  const shift = (pixels * (high - low)) / Math.max(1, range[0] - range[1]);
+  const next: ScaleInterval = [fromAxis(low + shift), fromAxis(high + shift)];
+  return isAxisRange(next, kind) ? next : domain;
+}
+
+/** A dragged axis's domain after snapping. */
+interface SnappedDomain {
+  domain: ScaleInterval;
+  /** The target height zero landed on, if it snapped. */
+  guide?: number;
+}
+
+/**
+ * Moves a linear `domain`, keeping its span, so its zero lands on the nearest of `targets` (heights
+ * in the axis's pixels) within `zeroSnapDistance`. `guide` is the height it landed on, if any.
+ */
+export function snapAxisZero(options: {
+  domain: ScaleInterval;
+  kind: ChartAxisScale;
+  range: ScaleInterval;
+  targets: readonly number[];
+}): SnappedDomain {
+  const { domain, kind, range, targets } = options;
+  const span = domain[1] - domain[0];
+  if (kind !== 'linear' || !(span > 0)) return { domain };
+  const height = range[0] - range[1];
+  const zero = range[0] + (domain[0] / span) * height;
+  let guide: number | undefined;
+  for (const target of targets) {
+    const distance = Math.abs(target - zero);
+    if (distance <= zeroSnapDistance && (guide === undefined || distance < Math.abs(guide - zero)))
+      guide = target;
+  }
+  return guide === undefined ? { domain } : { domain: placeZeroAt(span, range, guide), guide };
+}
+
+/** The domain of `span` whose zero is drawn at `pixel` on an axis drawn over `range`. */
+export function placeZeroAt(span: number, range: ScaleInterval, pixel: number): ScaleInterval {
+  const low = (-(range[0] - pixel) / (range[0] - range[1])) * span;
+  return [low, low + span];
+}
+
 /** The axis a Ctrl+wheel at `x` reaches, counting equal gutters left of the plot, if any. */
 export function findGutterAxis(
   x: number,

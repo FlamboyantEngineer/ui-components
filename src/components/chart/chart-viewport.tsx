@@ -1,15 +1,13 @@
 'use client';
 
-import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
+import { type KeyboardEvent, type MouseEvent, type ReactNode, useMemo, useState } from 'react';
 import { useControllableState } from '../../core/controllable-state.js';
 import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
-import { clamp } from '../../utils/clamp.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isContextMenuKey } from '../../utils/is-context-menu-key.js';
 import { isElement } from '../../utils/is-element.js';
-import type { LinearScale, ScaleInterval } from '../../utils/linear-scale.js';
-import { usePointerDrag } from '../../utils/use-pointer-drag.js';
+import type { ScaleInterval } from '../../utils/linear-scale.js';
 import { ContextMenuTrigger } from '../context-menu/context-menu.js';
 import { Menu, type MenuEntry } from '../menu/menu.js';
 import { chartHooks as hooks } from './chart-hooks.js';
@@ -20,7 +18,14 @@ import {
   isAxisRange,
   moveChartRange,
 } from './numeric-axis.js';
-import { plotFraction, type PlotZoomAt, usePlotPointer } from './use-plot-pointer.js';
+import {
+  type PlotDragAt,
+  type PlotPoint,
+  type PlotZoomAt,
+  readPlotPoint,
+  usePlotPointer,
+} from './use-plot-pointer.js';
+import { type PlotGesture, readPointerX, useViewportDrag } from './use-viewport-drag.js';
 
 export function useChartViewport(
   options: ChartViewportProps,
@@ -85,23 +90,26 @@ export function useChartViewport(
 
 export type NumericViewport = ReturnType<typeof useChartViewport>;
 
-interface PlotGesture {
-  axis?: 'x' | 'y';
-  scale?: LinearScale;
-  id: string;
-  move: (x: number) => void;
-}
-
 interface ViewportSurfaceProps {
   view: NumericViewport;
   label: string;
   children: ReactNode | ((draggedMark: string | undefined) => ReactNode);
-  /** Additional placement actions at the context pointer or the keyboard's focused coordinate. */
-  getItems?: ((x: number, target?: string) => MenuEntry[]) | undefined;
+  /**
+   * Additional placement actions at the context pointer or the keyboard's focused coordinate.
+   * `point`, in plot coordinates, is where a pointer opened the menu; a keyboard menu has none.
+   */
+  getItems?: ((x: number, target?: string, point?: PlotPoint) => MenuEntry[]) | undefined;
+  /**
+   * The whole menu for a pointer at a point outside the data area, such as an axis, if that point
+   * has one of its own. Otherwise the plot menu opens.
+   */
+  menuAt?: ((point: PlotPoint) => MenuEntry[] | undefined) | undefined;
   /** Starts a marker drag from the element under the pointer. Other drags pan the plot. */
   startMark?: ((target: EventTarget) => PlotGesture | undefined) | undefined;
   /** Claims a Ctrl+wheel at a point before it zooms x, as a y axis gutter does. */
   zoomAt?: PlotZoomAt | undefined;
+  /** Claims a Ctrl+drag at a point before it pans or selects, as a y axis gutter does. */
+  dragAt?: PlotDragAt | undefined;
 }
 
 function navigateByKey(event: KeyboardEvent, view: NumericViewport) {
@@ -136,90 +144,36 @@ function navigateByKey(event: KeyboardEvent, view: NumericViewport) {
   event.preventDefault();
 }
 
-interface ChartDrag {
-  start: number;
-  axis: LinearScale;
-  markTarget: EventTarget | undefined;
-  select: boolean;
+interface MenuLocation {
+  x: number;
+  target?: string | undefined;
+  point?: PlotPoint | undefined;
 }
 
-function readPointerX(element: HTMLElement, clientX: number, view: NumericViewport) {
-  const axis = view.axis;
-  return axis.invert(
-    axis.range[0] + plotFraction(element, clientX, view) * (axis.range[1] - axis.range[0]),
-  );
-}
-
-function moveGesture(
-  mark: PlotGesture | undefined,
-  event: React.PointerEvent<HTMLDivElement>,
+/** Where the plot menu opened, and its entries there. */
+function useViewportMenu(
   view: NumericViewport,
+  { getItems, startMark, menuAt }: Pick<ViewportSurfaceProps, 'getItems' | 'startMark' | 'menuAt'>,
 ) {
-  if (!mark) return;
-  if (mark.axis !== 'y' || !mark.scale) {
-    mark.move(readPointerX(event.currentTarget, event.clientX, view));
-    return;
-  }
-  const svg = event.currentTarget.querySelector('svg');
-  const bounds = svg?.getBoundingClientRect();
-  if (!svg || !bounds?.height) return;
-  const pixel = ((event.clientY - bounds.top) * svg.viewBox.baseVal.height) / bounds.height;
-  const [bottom, top] = mark.scale.range;
-  mark.move(mark.scale.invert(clamp(pixel, top, bottom)));
-}
-
-function useViewportDrag(view: NumericViewport, startMark: ViewportSurfaceProps['startMark']) {
-  const [selection, setSelection] = useState<ScaleInterval | null>(null);
-  const [active, setActive] = useState<{
-    gesture: 'panning' | 'selecting' | 'move-mark' | 'move-y';
-    markId: string | undefined;
-  }>();
-  const finish = () => {
-    setActive(undefined);
-    setSelection(null);
-  };
-  const axis = view.axis;
-  const drag = usePointerDrag<HTMLDivElement, ChartDrag>({
-    onStart: (event) => {
-      const mark = startMark?.(event.target);
-      const select = event.shiftKey && !mark;
-      if (!mark && !select && !view.canPan) return null;
-      if (select) event.preventDefault();
-      setActive({
-        gesture: mark
-          ? mark.axis === 'y'
-            ? 'move-y'
-            : 'move-mark'
-          : select
-            ? 'selecting'
-            : 'panning',
-        markId: mark?.id,
-      });
-      return { start: event.clientX, axis, markTarget: mark ? event.target : undefined, select };
-    },
-    onMove: (event, state) => {
-      // A controlled host can replace the marker list or the other cursor during a drag.
-      if (state.markTarget) moveGesture(startMark?.(state.markTarget), event, view);
-      else if (state.select) {
-        const start = readPointerX(event.currentTarget, state.start, view);
-        const end = readPointerX(event.currentTarget, event.clientX, view);
-        setSelection([Math.min(start, end), Math.max(start, end)]);
-      } else
-        view.pan(
-          (state.start - event.clientX) / Math.max(1, axis.range[1] - axis.range[0]),
-          state.axis,
-        );
-    },
-    onEnd: (event, state, cancelled) => {
-      finish();
-      if (!state.select || cancelled || Math.abs(event.clientX - state.start) < 4) return;
-      const start = readPointerX(event.currentTarget, state.start, view);
-      const end = readPointerX(event.currentTarget, event.clientX, view);
-      view.change([Math.min(start, end), Math.max(start, end)]);
-    },
-    onCancel: finish,
-  });
-  return { selection, active, drag };
+  const strings = useStrings();
+  const [location, setLocation] = useState<MenuLocation>();
+  const { axis } = view;
+  const middle = axis.invert((axis.range[0] + axis.range[1]) / 2);
+  const locate = (target: EventTarget, x: number, point?: PlotPoint) =>
+    setLocation({ x, target: startMark?.(target)?.id, point });
+  /** Opens the menu at a pointer: the plot coordinate under it and the drawing point. */
+  const locatePointer = (event: MouseEvent<HTMLDivElement>) =>
+    locate(
+      event.target,
+      readPointerX(event.currentTarget, event.clientX, view),
+      readPlotPoint(event.currentTarget, event),
+    );
+  const own = location?.point ? menuAt?.(location.point) : undefined;
+  const items = own ?? [
+    ...(getItems?.(location?.x ?? middle, location?.target, location?.point) ?? []),
+    { id: 'reset', label: strings.chartResetView, onAction: view.reset },
+  ];
+  return { items, locate, locatePointer, middle };
 }
 
 export function ViewportSurface({
@@ -229,15 +183,17 @@ export function ViewportSurface({
   getItems,
   startMark,
   zoomAt,
+  dragAt,
+  menuAt,
 }: ViewportSurfaceProps) {
   const { rootRef, hint } = usePlotPointer(view, zoomAt);
-  const [location, setLocation] = useState<{ x: number; target?: string | undefined }>();
-  const locate = (target: EventTarget, x: number) =>
-    setLocation({ x, target: startMark?.(target)?.id });
-  const strings = useStrings();
+  const { items, locate, locatePointer, middle } = useViewportMenu(view, {
+    getItems,
+    startMark,
+    menuAt,
+  });
   const { axis } = view;
-  const middle = axis.invert((axis.range[0] + axis.range[1]) / 2);
-  const { selection, active, drag } = useViewportDrag(view, startMark);
+  const { selection, active, drag, ownsPress } = useViewportDrag(view, startMark, dragAt);
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (isContextMenuKey(event)) {
       const value = isElement(event.target)
@@ -265,12 +221,13 @@ export function ViewportSurface({
         tabIndex={0}
         onKeyDown={keyDown}
         onPointerDownCapture={(event) => {
-          if (event.pointerType === 'touch')
-            locate(event.target, readPointerX(event.currentTarget, event.clientX, view));
+          if (event.pointerType === 'touch') locatePointer(event);
         }}
-        onContextMenu={(event) =>
-          locate(event.target, readPointerX(event.currentTarget, event.clientX, view))
-        }
+        onContextMenu={(event) => {
+          // The Control+press of an axis drag on macOS asks for no menu.
+          if (ownsPress.current) event.preventDefault();
+          else locatePointer(event);
+        }}
       >
         {typeof children === 'function' ? children(active?.markId) : children}
         {selection ? (
@@ -284,13 +241,7 @@ export function ViewportSurface({
           />
         ) : null}
       </div>
-      <Menu
-        aria-label={label}
-        items={[
-          ...(getItems?.(location?.x ?? middle, location?.target) ?? []),
-          { id: 'reset', label: strings.chartResetView, onAction: view.reset },
-        ]}
-      />
+      <Menu aria-label={label} items={items} />
     </ContextMenuTrigger>
   );
 }

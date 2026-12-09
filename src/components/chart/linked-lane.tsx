@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { useStrings } from '../../core/provider.js';
 import { useLocale } from '../../primitives/index.js';
 import { isElement } from '../../utils/is-element.js';
 import { ChartAxis, type ChartAxisProps } from './chart-axis.js';
@@ -20,7 +21,9 @@ import { ChannelPoints } from './linked-points.js';
 import { DifferentialBands, MeasurementHighlights } from './measurement-highlights.js';
 import { usePlacementMenu } from './placement-menu.js';
 import { type ChartLegendPlacement, PlotWithLegend } from './plot-with-legend.js';
-import { type LinkedChartYZoom, zoomGutterAxis } from './use-y-zoom.js';
+import { regionMenuAt } from './region-menu.js';
+import { type LinkedChartYAxes, panGutterAxis, zoomGutterAxis } from './use-y-zoom.js';
+import { ZeroGuide } from './zero-guide.js';
 
 interface LaneProps {
   visibility: ChartHiddenKeysProps;
@@ -37,7 +40,7 @@ interface LaneProps {
   getPlotActions: LinkedChartGetPlotActions | undefined;
   /** The lane's own y axis, which its gutter zooms. */
   yAxis: LinkedChartAxis | undefined;
-  yZoom: LinkedChartYZoom;
+  yAxes: LinkedChartYAxes;
 }
 
 export function markAt<T extends { id: string }>(target: EventTarget, marks: readonly T[]) {
@@ -140,6 +143,7 @@ function LaneDrawing({
       />
       <DifferentialMarks marks={diff} placement={placement} lane={lane} dragged={draggedMark} />
       <ChannelPoints lane={lane} selection={placement.selection} />
+      <ZeroGuide guide={settings.yAxes?.guide} plot={plot} axis={lane.axis} />
     </svg>
   );
 }
@@ -151,10 +155,12 @@ export function LinkedLane(settings: LaneProps) {
   const layers = useLinkedLegend(channel, visibility);
   const marks = getChartMarks(placement, [lane]);
   const diff = getDifferentialMarks(placement, lane);
-  const { yAxis, yZoom } = settings;
+  const { yAxis, yAxes } = settings;
+  const strings = useStrings();
   const getItems = usePlacementMenu([lane], placement, {
     view,
-    yZoom,
+    axes: yAxis ? [yAxis] : [],
+    yAxes,
     getPlotActions: settings.getPlotActions,
   });
   return (
@@ -173,7 +179,19 @@ export function LinkedLane(settings: LaneProps) {
           label={channel.label}
           getItems={getItems}
           startMark={(target) => markAt(target, marks) ?? markAt(target, diff)}
-          zoomAt={zoomGutterAxis(yZoom, {
+          zoomAt={zoomGutterAxis(yAxes, {
+            axes: yAxis ? [yAxis] : [],
+            plotLeft: view.axis.range[0],
+          })}
+          menuAt={regionMenuAt({
+            view,
+            placement,
+            axes: yAxis ? [yAxis] : [],
+            yAxes,
+            bottom: lane.y.range[0],
+            s: strings,
+          })}
+          dragAt={panGutterAxis(yAxes, {
             axes: yAxis ? [yAxis] : [],
             plotLeft: view.axis.range[0],
           })}

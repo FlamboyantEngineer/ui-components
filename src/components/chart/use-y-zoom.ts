@@ -6,68 +6,151 @@ import type { Key } from '../../core/props.js';
 import { clamp } from '../../utils/clamp.js';
 import type { ScaleInterval } from '../../utils/linear-scale.js';
 import type { LinkedChartAxis } from './linked-model.js';
-import type { PlotZoomAt } from './use-plot-pointer.js';
-import { findGutterAxis, replaceAxisRange, zoomAxisDomain } from './y-zoom.js';
+import type { PlotDrag, PlotDragAt, PlotZoomAt } from './use-plot-pointer.js';
+import {
+  findGutterAxis,
+  offsetAxisDomain,
+  placeZeroAt,
+  replaceAxisRange,
+  snapAxisZero,
+  zoomAxisDomain,
+} from './y-zoom.js';
 
 export interface LinkedChartYZoomProps {
   /** Ctrl+wheel over a y axis zooms that axis around the pointer. Off by default. */
   allowsYZoom?: boolean | undefined;
+  /**
+   * Ctrl+drag (or Cmd+drag) over a y axis slides that axis's range, snapping its zero to the plot's
+   * middle and to other axes' zeros. Off by default.
+   */
+  allowsYPan?: boolean | undefined;
   /** Visible y ranges by axis id (a shared overlay `yAxis`, otherwise the channel id), controlled. */
   yRanges?: ReadonlyMap<Key, ScaleInterval> | undefined;
   defaultYRanges?: ReadonlyMap<Key, ScaleInterval> | undefined;
-  /** Receives every axis's zoomed range after a zoom or reset. Axes at home are left out. */
+  /** Receives every axis's changed range after a zoom, pan or reset. Axes at home are left out. */
   onYRangesChange?: ((ranges: ReadonlyMap<Key, ScaleInterval>) => void) | undefined;
 }
 
 const noRanges: ReadonlyMap<Key, ScaleInterval> = new Map();
 
-/** The host's y ranges, and the wheel and menu actions that change them. */
+/** A linear axis whose view holds its zero, which another axis's zero can align with. */
+export function showsZero(axis: LinkedChartAxis) {
+  const [low, high] = axis.y.domain;
+  return axis.kind === 'linear' && low <= 0 && high >= 0;
+}
+
+/** Snap heights for `axis`'s zero: the plot's middle, then the zero of every other axis showing it. */
+function zeroTargets(axis: LinkedChartAxis, axes: readonly LinkedChartAxis[]) {
+  const [bottom, top] = axis.y.range;
+  const others = axes.flatMap((other) =>
+    other !== axis && showsZero(other) ? [other.y.map(0)] : [],
+  );
+  return [(bottom + top) / 2, ...others];
+}
+
+/** The host's y ranges, and the wheel, drag and menu actions that change them. */
 export function useYRanges(props: LinkedChartYZoomProps) {
   const [ranges, setRanges] = useControllableState(
     props.yRanges,
     props.defaultYRanges ?? noRanges,
     props.onYRangesChange,
   );
-  const zoom = (axis: LinkedChartAxis, { anchor, factor }: { anchor: number; factor: number }) => {
+  // The height a dragged axis's zero snapped to, drawn as a guide until the drag ends.
+  const [guide, setGuide] = useState<{ axis: string; y: number }>();
+  const set = (axis: LinkedChartAxis, next: ScaleInterval) => {
     const { domain } = axis.y;
-    const next = zoomAxisDomain({ domain, home: axis.home, kind: axis.kind, factor, anchor });
     if (next[0] !== domain[0] || next[1] !== domain[1])
       setRanges(replaceAxisRange(ranges, axis, next));
   };
+  const zoom = (axis: LinkedChartAxis, { anchor, factor }: { anchor: number; factor: number }) => {
+    const { domain } = axis.y;
+    set(axis, zoomAxisDomain({ domain, home: axis.home, kind: axis.kind, factor, anchor }));
+  };
+  const startPan = (axis: LinkedChartAxis, axes: readonly LinkedChartAxis[]): PlotDrag => {
+    const { domain, range } = axis.y;
+    const { kind } = axis;
+    const targets = zeroTargets(axis, axes);
+    return {
+      move: (pixels, free) => {
+        const moved = offsetAxisDomain({ domain, kind, range, pixels });
+        const snapped = free
+          ? { domain: moved }
+          : snapAxisZero({ domain: moved, kind, range, targets });
+        setGuide(snapped.guide === undefined ? undefined : { axis: axis.key, y: snapped.guide });
+        setRanges(replaceAxisRange(ranges, axis, snapped.domain));
+      },
+      end: () => setGuide(undefined),
+    };
+  };
+  /** Draws `axis`'s zero at `pixel`, keeping its span. */
+  const placeZero = (axis: LinkedChartAxis, pixel: number) => {
+    const { domain, range } = axis.y;
+    set(axis, placeZeroAt(domain[1] - domain[0], range, pixel));
+  };
+  const isAllowed = props.allowsYZoom || props.allowsYPan;
   return {
     ranges,
-    /** Undefined unless the host allows y zoom. */
-    actions: props.allowsYZoom
-      ? { zoom, reset: () => setRanges(noRanges), isZoomed: ranges.size > 0 }
+    /** Undefined unless the host allows y zoom or pan. */
+    actions: isAllowed
+      ? {
+          zoom: props.allowsYZoom ? zoom : undefined,
+          startPan: props.allowsYPan ? startPan : undefined,
+          placeZero: props.allowsYPan ? placeZero : undefined,
+          guide,
+          reset: () => setRanges(noRanges),
+          resetAxis: (axis: LinkedChartAxis) =>
+            setRanges(replaceAxisRange(ranges, axis, axis.home)),
+          isAxisChanged: (axis: LinkedChartAxis) => ranges.has(axis.id),
+          isChanged: ranges.size > 0,
+        }
       : undefined,
   };
 }
 
-export type LinkedChartYZoom = ReturnType<typeof useYRanges>['actions'];
+export type LinkedChartYAxes = ReturnType<typeof useYRanges>['actions'];
+
+/** The axis whose gutter, one of equal widths left of `plotLeft`, lies under `x`. */
+function gutterAxis(axes: readonly LinkedChartAxis[], plotLeft: number, x: number) {
+  const index = findGutterAxis(x, { plotLeft, count: axes.length });
+  return index === undefined ? undefined : axes[index];
+}
+
+/** Starts sliding the axis whose gutter is under a Ctrl+press, when the host allows y pan. */
+export function panGutterAxis(
+  yAxes: LinkedChartYAxes,
+  { axes, plotLeft }: { axes: readonly LinkedChartAxis[]; plotLeft: number },
+): PlotDragAt | undefined {
+  const startPan = yAxes?.startPan;
+  if (!startPan) return undefined;
+  return (point) => {
+    const axis = gutterAxis(axes, plotLeft, point.x);
+    return axis ? startPan(axis, axes) : undefined;
+  };
+}
 
 /** Zooms the axis whose gutter, one of equal widths left of `plotLeft`, is under a Ctrl+wheel. */
 export function zoomGutterAxis(
-  yZoom: LinkedChartYZoom,
+  yAxes: LinkedChartYAxes,
   { axes, plotLeft }: { axes: readonly LinkedChartAxis[]; plotLeft: number },
 ): PlotZoomAt | undefined {
-  if (!yZoom) return undefined;
+  const zoom = yAxes?.zoom;
+  if (!zoom) return undefined;
   return (point, factor) => {
-    const index = findGutterAxis(point.x, { plotLeft, count: axes.length });
-    const axis = index === undefined ? undefined : axes[index];
+    const axis = gutterAxis(axes, plotLeft, point.x);
     if (!axis) return false;
     const [bottom, top] = axis.y.range;
-    yZoom.zoom(axis, { anchor: axis.y.invert(clamp(point.y, top, bottom)), factor });
+    zoom(axis, { anchor: axis.y.invert(clamp(point.y, top, bottom)), factor });
     return true;
   };
 }
 
 /**
- * The label margin, which never narrows while a y axis is zoomed, so the plot and its gutters
+ * The label margin, which never narrows while a y axis is zoomed or moved, so the plot and its gutters
  * stay put under the pointer as zoomed labels gain and lose digits.
  */
-export function useHeldMargin(measured: number, isZoomed: boolean) {
+export function useHeldMargin(measured: number, isChanged: boolean) {
   const [held, setHeld] = useState(measured);
-  const margin = isZoomed ? Math.max(measured, held) : measured;
+  const margin = isChanged ? Math.max(measured, held) : measured;
   // Adjusting state while rendering keeps the plot from drawing once at the narrower margin.
   if (held !== margin) setHeld(margin);
   return margin;

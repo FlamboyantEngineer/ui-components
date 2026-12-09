@@ -50,6 +50,7 @@ export const chartLegendHooks = createHooks('chart-legend', ['item', 'swatch', '
 
 export const eventChartHooks = createHooks('event-chart', ['event']);
 export const linkedChartHooks = createHooks('linked-line-chart', [
+  'zero-guide',
   'channel',
   'x-label',
   'row-action',
