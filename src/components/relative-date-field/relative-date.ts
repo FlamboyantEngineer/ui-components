@@ -229,9 +229,8 @@ export function resolveRelativeRange(
  * Whether a preset can be resolved: a count of units must be a whole, finite number (a fraction
  * of a month or an endless count names no date). Others are left out with a development warning.
  */
-export function isResolvablePreset(preset: object): boolean {
-  if (!('amount' in preset) || typeof preset.amount !== 'number') return true;
-  if (Number.isSafeInteger(preset.amount)) return true;
+export function isResolvablePreset(preset: Partial<RelativeDatePreset>): boolean {
+  if (preset.amount === undefined || Number.isSafeInteger(preset.amount)) return true;
   warnInDevelopment(
     `RelativeDateField leaves out a preset whose amount (${preset.amount}) is not a whole number.`,
   );

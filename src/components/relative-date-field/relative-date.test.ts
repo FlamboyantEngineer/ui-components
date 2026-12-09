@@ -171,7 +171,8 @@ describe('relative date', () => {
 
   it('UIC-RELATIVE-DATE-FIELD-2.2 leaves out a preset whose amount is no whole number', () => {
     expect(isResolvablePreset({ amount: 2, unit: 'month' })).toBe(true);
-    expect(isResolvablePreset({ label: 'End of month', getValue: () => '2026-05-31' })).toBe(true);
+    const computed = { label: 'End of month', getValue: () => '2026-05-31' };
+    expect(isResolvablePreset(computed)).toBe(true);
     for (const amount of [2.5, 0.5, Infinity, -Infinity, Number.NaN]) {
       expect(isResolvablePreset({ amount, unit: 'month' }), String(amount)).toBe(false);
     }
