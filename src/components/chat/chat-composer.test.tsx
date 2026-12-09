@@ -437,6 +437,26 @@ describe('Chat composer', () => {
     expect(onQueuedEditChange.mock.calls).toEqual([['q1'], [undefined], ['q2'], [undefined]]);
   });
 
+  it('UIC-CHAT-3.4 reports a queued edit once to an inline handler across renders', async () => {
+    const reports: (string | undefined)[] = [];
+    const props = {
+      participants: assistantPeople,
+      isPending: true,
+      queue: [{ id: 'q1', text: 'First' }],
+      onQueueChange: vi.fn(),
+    };
+    const { user, rerenderWith } = renderChat({
+      ...props,
+      onQueuedEditChange: (id) => reports.push(id),
+    });
+    await user.click(screen.getByRole('button', { name: 'Actions for queued message 1' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Edit queued message 1' }));
+    await waitFor(() => expect(box()).toHaveFocus());
+    rerenderWith({ ...props, onQueuedEditChange: (id) => reports.push(id) });
+    rerenderWith({ ...props, onQueuedEditChange: (id) => reports.push(id) });
+    expect(reports).toEqual(['q1']);
+  });
+
   it('UIC-CHAT-3.4 offers no Steer without onSteer', () => {
     renderChat({
       participants: assistantPeople,
