@@ -331,6 +331,13 @@ describe('ScrollRegion', () => {
     expect(viewport.scrollLeft).toBe(-300);
     await user.keyboard('{Home}');
     expect(viewport.scrollLeft).toBe(0);
+    // Page Down goes toward the inline end, the left, and Page Up back toward the start.
+    await user.keyboard('{PageDown}');
+    expect(viewport.scrollLeft).toBe(-100);
+    await user.keyboard('{PageDown}');
+    expect(viewport.scrollLeft).toBe(-200);
+    await user.keyboard('{PageUp}');
+    expect(viewport.scrollLeft).toBe(-100);
   });
 
   it('UIC-SCROLL-REGION-2.3 scrolls from its thumb inside a collection row rather than moving the row focus', async () => {

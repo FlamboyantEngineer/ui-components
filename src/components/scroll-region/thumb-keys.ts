@@ -30,15 +30,17 @@ const arrowKeys = new Map<string, { orientation: Orientation; step: number }>([
 
 /**
  * The scroll position, counted from the left, a key moves to from `current`, or null for a key the
- * thumb leaves alone. Home and End go to the inline start and end, so in a right-to-left region the
- * horizontal thumb's Home goes right; the arrows keep their physical direction.
+ * thumb leaves alone. Home, End, Page Up and Page Down move along the inline direction, so in a
+ * right-to-left region the horizontal thumb's Home and Page Up go right; the arrows keep their
+ * physical direction.
  */
 function resolveThumbKey(key: string, current: number, thumb: ThumbScroll): number | null {
   const isMirrored = thumb.orientation === 'horizontal' && thumb.rtl;
+  const page = isMirrored ? -thumb.page : thumb.page;
   if (key === 'Home') return isMirrored ? thumb.max : 0;
   if (key === 'End') return isMirrored ? 0 : thumb.max;
-  if (key === 'PageUp') return current - thumb.page;
-  if (key === 'PageDown') return current + thumb.page;
+  if (key === 'PageUp') return current - page;
+  if (key === 'PageDown') return current + page;
   const arrow = arrowKeys.get(key);
   return arrow?.orientation === thumb.orientation ? current + arrow.step : null;
 }
