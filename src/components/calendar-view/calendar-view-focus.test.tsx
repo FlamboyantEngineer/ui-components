@@ -86,3 +86,29 @@ describe('CalendarView keyboard moves the owner declines', () => {
     expect(day('2026-04-03')).toHaveFocus();
   });
 });
+
+describe('CalendarView bars in the Tab sequence', () => {
+  it('UIC-CALENDAR-VIEW-4.2 tabs from the focused day to a bar that began earlier in its week', async () => {
+    const user = userEvent.setup();
+    const events = [{ id: 'fair', title: 'Fair', start: '2026-03-16', end: '2026-03-21' }];
+    for (const view of ['month', 'week'] as const) {
+      const { unmount } = render(
+        <UiProvider locale="en-US">
+          <CalendarView
+            events={events}
+            timeZone="UTC"
+            getNow={getNow}
+            defaultDate="2026-03-18"
+            defaultView={view}
+          />
+        </UiProvider>,
+      );
+      const bar = screen.getByRole('button', { name: (name) => name.startsWith('Fair,') });
+      expect(bar).toHaveAttribute('tabindex', '0');
+      act(() => day('2026-03-18')?.focus());
+      await user.tab({ shift: true });
+      expect(bar).toHaveFocus();
+      unmount();
+    }
+  });
+});

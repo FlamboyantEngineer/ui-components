@@ -238,8 +238,9 @@ export function useEventDrag(options: EventDragOptions) {
       if (next) context.commit(next, event, null);
     },
     onCancel: () => {
-      // An abandoned drag has no release, so its flag would otherwise wait for the next press.
-      dragged.current = false;
+      // The flag stays: an Escape-cancelled drag still ends in a release over the event, which is
+      // not a click. A stale flag is harmless: the next pointer press clears it, and a key or a
+      // screen reader's press ignores it.
       setDragging(false);
       context.preview(null);
     },

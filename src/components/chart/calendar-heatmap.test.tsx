@@ -42,6 +42,25 @@ describe('CalendarHeatmap', () => {
     ]);
   });
 
+  it('UIC-CHART-11.2 lists only level 0 when every value sits at the lower bound', () => {
+    render(
+      <CalendarHeatmap
+        label="Quiet"
+        days={[
+          { date: '2026-03-02', value: 0 },
+          { date: '2026-03-03', value: 0 },
+        ]}
+      />,
+    );
+    const legend = screen.getByRole('list', { name: 'Scale' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['0 or less']);
+    expect(screen.getAllByRole('img')[0]).toHaveAttribute('data-level', '0');
+  });
+
   it('UIC-CHART-11.2 formats level labels only when the legend is shown', () => {
     // The standard exposes format as a getter returning a bound function.
     const prototype: { readonly format: unknown } = Intl.NumberFormat.prototype;

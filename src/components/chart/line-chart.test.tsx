@@ -360,6 +360,19 @@ it('UIC-CHART-2.4 positions the legend and restores a line above overlapping ser
   expect(lines().map((line) => line.getAttribute('data-series'))).toEqual(['0', '1']);
 });
 
+it('UIC-CHART-4.4 writes no value again while a legend entry brings its series to the front', async () => {
+  const user = userEvent.setup();
+  const formatValue = vi.fn((datum: { value: number }) => `${datum.value} items`);
+  render(<LineChart label="Defects" series={defects} timeZone="UTC" formatValue={formatValue} />);
+  const entries = screen.getAllByRole('button', { name: /^(Open|Closed)$/ });
+  formatValue.mockClear();
+  for (const entry of entries) await user.hover(entry);
+  expect(formatValue).not.toHaveBeenCalled();
+  // The hovered series still paints last.
+  const lastLine = [...document.querySelectorAll('.ui-line-chart__line')].at(-1);
+  expect(lastLine).toHaveAttribute('data-series', '1');
+});
+
 it('UIC-CHART-4.4 writes no other value again while the pointer moves across points', async () => {
   const user = userEvent.setup();
   const formatValue = vi.fn((datum: { value: number }) => `${datum.value} items`);

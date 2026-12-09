@@ -53,7 +53,9 @@ export function useHeatmapLegendItems(geometry: HeatmapGeometry, format: Intl.Nu
   const items: HeatmapLegendItem[] = [
     { key: 'level-0', level: 0, label: strings.heatmapAtMost(format.format(axis.domain[0])) },
   ];
-  for (let level = 1; level <= levels; level += 1) {
+  // A scale with no width (every value at the lower bound) has only level 0 to name.
+  const named = axis.domain[1] > axis.domain[0] ? levels : 0;
+  for (let level = 1; level <= named; level += 1) {
     const from = format.format(axis.invert(level - 1));
     const label =
       level === levels
