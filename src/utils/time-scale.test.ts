@@ -102,6 +102,13 @@ describe('createTimeScale', () => {
     ).toEqual(['2026-03-02', '2026-03-09', '2026-03-16']);
   });
 
+  it('UIC-SCALES-2.1 maps an instant already read to the position of its text', () => {
+    const scale = utc({ domain: ['2026-01-01', '2026-01-03'] });
+    expect(scale.mapInstant(Date.parse('2026-01-02T00:00:00Z'))).toBe(scale.map('2026-01-02'));
+    expect(scale.mapInstant(Date.parse('2026-01-02T00:00:00Z'))).toBe(50);
+    expect(utc({ domain: ['', '2026-01-03'] }).mapInstant(0)).toBeNaN();
+  });
+
   it('UIC-SCALES-2.3 places ticks at midnight in the time zone, across daylight saving changes', () => {
     const scale = createTimeScale({
       domain: ['2026-03-28', '2026-03-31'],
