@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alignSplitSizes,
   applySplitSeparatorValue,
   collapseSplitPane,
   expandSplitPane,
@@ -106,6 +107,20 @@ describe('split layout', () => {
     // The flexible pane stays open at its smallest size (10 by default); the pane before it gives.
     expect(sizes).toEqual([60, 30, 10]);
     expect(normalizeSplitSizes(panes, sizes)).toEqual(sizes);
+  });
+
+  it('UIC-SPLIT-VIEW-2.6 spreads an excess over the open panes before a collapsed flexible pane', () => {
+    const panes: SplitPaneSize[] = [{}, {}, {}, { isCollapsible: true }];
+    // The nearest open pane gives down to its smallest size (10 by default), the next one the rest.
+    expect(normalizeSplitSizes(panes, [25, 80, 20, 0])).toEqual([25, 65, 10, 0]);
+    expect(normalizeSplitSizes(panes, [25, 70, 30, 0])).toEqual([25, 65, 10, 0]);
+    // A pane added while the last one is collapsed.
+    const added = alignSplitSizes([80, 20, 0], {
+      from: ['b', 'c', 'd'],
+      to: ['a', 'b', 'c', 'd'],
+      initial: [25, 25, 25, 25],
+    });
+    expect(normalizeSplitSizes(panes, added)).toEqual([25, 65, 10, 0]);
   });
 
   it('UIC-SPLIT-VIEW-2.6 snaps a collapsible pane shut below half its smallest size', () => {
