@@ -10,7 +10,7 @@ import type { TablePinOffsets } from './use-pinned-offsets.js';
 /** Cell editing as the rows see it. */
 interface TableRowEditing<T> extends Pick<
   CellEditing<T>,
-  'commit' | 'cancel' | 'release' | 'dismiss'
+  'commit' | 'cancel' | 'release' | 'dismiss' | 'attach'
 > {
   cell: ValueStore<TableEditingCell | null>;
 }

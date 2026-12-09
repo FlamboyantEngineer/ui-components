@@ -51,6 +51,12 @@ export interface CellEditing<T> {
   release: (edit: TableCellEdit<T>) => void;
   /** Ends editing without a change because focus left the editor. */
   dismiss: () => void;
+  /**
+   * Called by the open editor as it mounts, with a check of whether focus is in an element the
+   * editor drew (a popup outside the cell included). Returns the call for when it leaves, which
+   * returns focus to the cell a commit or cancel asked for (UIC-TABLE-11.3).
+   */
+  attach: (ownsFocus: () => boolean) => () => void;
   /** Handlers for the table root: F2, Enter or a double click on an editable cell opens its editor. */
   rootProps: {
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
@@ -133,18 +139,48 @@ function findFocusTarget(root: HTMLElement, cell: TableEditingCell): HTMLElement
   );
 }
 
-/** After an editor closes, focuses its cell, unless focus moved elsewhere. */
-function useRefocus(rootRef: RefObject<HTMLElement | null>, refocusRef: RefObject<Refocus | null>) {
+/**
+ * Focuses the closed editor's cell when focus is still in the editor (`ownsFocus`, or inside the
+ * cell) or fell to the page with it; elsewhere it moved on. The request is used up.
+ */
+function refocusCell(
+  root: HTMLElement | null,
+  refocusRef: RefObject<Refocus | null>,
+  ownsFocus: boolean,
+) {
+  const target = refocusRef.current;
+  refocusRef.current = null;
+  const element = target && root ? findFocusTarget(root, target.cell) : undefined;
+  if (element && (ownsFocus || isFocusLost(element) || containsFocus(element))) element.focus();
+}
+
+/**
+ * After an editor closes, focuses its cell, unless focus moved elsewhere. While the editor is still
+ * drawn (its cell swaps it out a render later), the request waits for the editor to leave, since
+ * focus may be in a popup the editor drew outside the cell.
+ */
+function useRefocus(
+  rootRef: RefObject<HTMLElement | null>,
+  refocusRef: RefObject<Refocus | null>,
+): CellEditing<TableRow>['attach'] {
+  // The open editor's check of whether focus is in something it drew.
+  const editorRef = useRef<(() => boolean) | null>(null);
   useLayoutEffect(() => {
-    const target = refocusRef.current;
-    refocusRef.current = null;
-    const element =
-      target && rootRef.current ? findFocusTarget(rootRef.current, target.cell) : undefined;
-    // Focus is still in the closing editor, or fell to the page with it; elsewhere it moved on.
-    if (element && (isFocusLost(element) || containsFocus(element))) {
-      element.focus();
-    }
+    if (refocusRef.current === null) return;
+    const ownsFocus = editorRef.current;
+    if (ownsFocus?.() === true) return;
+    refocusCell(rootRef.current, refocusRef, false);
   });
+  return useCallback(
+    (ownsFocus: () => boolean) => {
+      editorRef.current = ownsFocus;
+      return () => {
+        if (editorRef.current === ownsFocus) editorRef.current = null;
+        if (refocusRef.current !== null) refocusCell(rootRef.current, refocusRef, ownsFocus());
+      };
+    },
+    [rootRef, refocusRef],
+  );
 }
 
 /** Whether the open cell may stay open: its row is presented and enabled, its column editable. */
@@ -202,7 +238,7 @@ export function useCellEditing<T extends TableRow>({
     refocus.current = { cell: open.current };
     open.current = null;
   }, [editing]);
-  useRefocus(root, refocus);
+  const attach = useRefocus(root, refocus);
 
   const end = useCallback((restoreFocus: boolean): boolean => {
     const cell = open.current;
@@ -248,6 +284,7 @@ export function useCellEditing<T extends TableRow>({
     cancel,
     release,
     dismiss,
+    attach,
     rootProps: {
       // Only a key pressed on the cell itself opens it; keys inside its controls are theirs.
       onKeyDownCapture: (event) => {

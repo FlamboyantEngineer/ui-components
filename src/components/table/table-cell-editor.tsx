@@ -1,7 +1,15 @@
 'use client';
 
-import { type KeyboardEvent, useContext, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Input, TableStateContext } from '../../primitives/index.js';
+import { isFocused } from '../../utils/composed-focus.js';
 import { stopConsumedEscape } from '../../utils/consumed-escape.js';
 import { isComposingKey } from '../../utils/is-composing-key.js';
 import { isDate } from '../../utils/is-date.js';
@@ -31,7 +39,7 @@ function formatEditorText(value: TableCellValue): string {
 interface TableCellEditorViewProps<T> {
   row: T;
   column: TableColumn<T>;
-  editing: Pick<CellEditing<T>, 'commit' | 'cancel' | 'release' | 'dismiss'>;
+  editing: Pick<CellEditing<T>, 'commit' | 'cancel' | 'release' | 'dismiss' | 'attach'>;
 }
 
 interface DefaultEditorProps {
@@ -54,6 +62,28 @@ function useKeyboardNavigationLock() {
     state?.setKeyboardNavigationDisabled(true);
     return () => state?.setKeyboardNavigationDisabled(false);
   }, [state]);
+}
+
+/**
+ * Tells the table the editor is open, and tracks the element of the editor that holds focus.
+ * React's focus events reach the editor's wrapper from a popup it drew outside the cell too, so
+ * the table can return focus to the cell from there when the editor leaves (UIC-TABLE-11.3).
+ */
+function useEditorFocus(attach: (ownsFocus: () => boolean) => () => void) {
+  const focused = useRef<Element | null>(null);
+  useLayoutEffect(
+    () =>
+      attach(() => isFocused(focused.current)),
+    [attach],
+  );
+  return {
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      focused.current = event.target;
+    },
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (focused.current === event.target) focused.current = null;
+    },
+  };
 }
 
 /** Ends the edit of an Escape key, keeping the key from the grid. */
@@ -140,6 +170,7 @@ export function TableCellEditorView<T extends TableRow>({
   editing,
 }: TableCellEditorViewProps<T>) {
   useKeyboardNavigationLock();
+  const focusProps = useEditorFocus(editing.attach);
   const value = getCellValue(row, column);
   const label = getColumnText(column);
   const toEdit = (next: TableCellValue) => ({ row, columnId: column.id, value: next });
@@ -156,7 +187,7 @@ export function TableCellEditorView<T extends TableRow>({
   if (column.renderEditor) {
     return (
       // The wrapper only hears Escape bubbling from the caller's editor inside it.
-      <span onKeyDown={(event) => handleEscape(event, editing.cancel)}>
+      <span {...focusProps} onKeyDown={(event) => handleEscape(event, editing.cancel)}>
         {column.renderEditor(row, editor)}
       </span>
     );

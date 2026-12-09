@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { FilterGlyph } from '../../core/glyphs.js';
 import type { NumberBounds } from '../../core/props.js';
 import { useStrings } from '../../core/provider.js';
@@ -10,6 +11,7 @@ import {
   Provider,
   useLocale,
 } from '../../primitives/index.js';
+import { getOwnerWindow } from '../../utils/owner-window.js';
 import { walkTree } from '../../utils/walk-tree.js';
 import { Button } from '../button/button.js';
 import { Choice, ChoiceGroup } from '../choice-group/choice-group.js';
@@ -140,15 +142,47 @@ function TableFilterField<T extends TableRow>(props: TableColumnFilterProps<T>) 
 }
 
 /**
+ * Keeps focus on a header's filter button once its dialog has returned focus there: the grid
+ * takes that focus for the header cell around the button, which is one step before it (so Enter
+ * would sort). The grid's move is answered once, within two frames of the dialog closing; any
+ * other focus move ends the watch.
+ */
+function keepFocusOnButton(button: HTMLElement | null) {
+  const cell = button?.closest('[role="columnheader"]');
+  if (!button || !cell) return;
+  const view = getOwnerWindow(button);
+  let frame = 0;
+  const stop = () => {
+    view.cancelAnimationFrame(frame);
+    view.document.removeEventListener('focusin', onFocusIn, true);
+  };
+  function onFocusIn(event: FocusEvent) {
+    if (event.target === button) return;
+    stop();
+    if (event.target === cell) button?.focus();
+  }
+  view.document.addEventListener('focusin', onFocusIn, true);
+  frame = view.requestAnimationFrame(() => {
+    frame = view.requestAnimationFrame(stop);
+  });
+}
+
+/**
  * A column header's filter button, which opens a popover holding the field of the column's filter
  * type and a button that clears it. The rows follow each change as it is made.
  */
 export function TableColumnFilter<T extends TableRow>(props: TableColumnFilterProps<T>) {
   const strings = useStrings();
   const title = strings.filterLabel(props.label);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   return (
-    <DialogTrigger>
+    <DialogTrigger
+      onOpenChange={(isOpen) => {
+        if (!isOpen) keepFocusOnButton(buttonRef.current);
+      }}
+    >
       <Button
+        ref={buttonRef}
         icon={FilterGlyph}
         label={title}
         size="xs"

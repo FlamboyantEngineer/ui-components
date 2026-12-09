@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectHooksMatchSpec } from '../../../test/hooks.js';
@@ -60,6 +60,16 @@ describe('Table column filters', { timeout: 20_000 }, () => {
     expect(names()).toEqual(['Banana', 'Apple', 'Cherry']);
     expect(header('Name')).not.toHaveAttribute('data-filtered');
     expect(onFilterChange).toHaveBeenLastCalledWith({ columns: {} });
+  });
+
+  it('UIC-TABLE-2.8 returns focus to the filter button when its dialog closes', async () => {
+    renderFruit();
+    const { user } = await openFilter('Name');
+    await user.keyboard('{Escape}');
+    const button = screen.getByRole('button', { name: 'Filter name' });
+    await waitFor(() => expect(button).toHaveFocus());
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog', { name: 'Filter name' })).toBeInTheDocument();
   });
 
   it('UIC-TABLE-2.8 filters by ticked values listed from the rows', async () => {
