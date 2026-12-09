@@ -171,6 +171,36 @@ it('UIC-QUESTIONNAIRE-1.2 moves no focus when the host applies a key of its own 
   expect(outside).toHaveFocus();
 });
 
+/** A host that shows a saving note when asked for a step, and the step a moment later. */
+function SavingHost() {
+  const [currentKey, setCurrentKey] = useState('extras');
+  const [pending, setPending] = useState<string | null>(null);
+  return (
+    <>
+      {pending !== null && <p>Saving…</p>}
+      <Trip
+        currentKey={currentKey}
+        onCurrentKeyChange={(key) => {
+          setPending(key);
+          setTimeout(() => {
+            setPending(null);
+            setCurrentKey(key);
+          }, 100);
+        }}
+      />
+    </>
+  );
+}
+
+it('UIC-QUESTIONNAIRE-1.2 focuses the asked-for question when the host renders before showing it', async () => {
+  const user = userEvent.setup();
+  render(<SavingHost />);
+  await user.click(screen.getByRole('button', { name: 'Previous' }));
+  expect(screen.getByText('Saving…')).toBeInTheDocument();
+  await waitFor(() => expect(question('Which crossing?')).toBeVisible());
+  expect(screen.getByRole('radio', { name: 'Ferry' })).toHaveFocus();
+});
+
 const choice = (name: string) => screen.getByText(name).closest('.ui-questionnaire__choice');
 
 it('UIC-QUESTIONNAIRE-1.3 answers with one radio, any checkboxes or the reader’s words', async () => {

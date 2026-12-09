@@ -173,17 +173,15 @@ export function useQuestionnaire(options: QuestionnaireOptions) {
   const position = Math.max(found, 0);
   const currentKey = items?.[position] ?? null;
   const count = items?.length ?? 0;
-  // The question a step asked for: focus follows only when that question is the one shown next, so
-  // a step the host refused never moves focus on a later change of its own.
+  // The question a step asked for, kept until the shown question changes: focus follows only when
+  // the question shown next is the one asked for, however many renders the host makes in between,
+  // so a step the host answers with another question does not move focus.
   const requested = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (requested.current !== null && requested.current === currentKey) {
-      focusItem(formRef.current, currentKey);
-    }
-  }, [currentKey, formRef]);
-  useLayoutEffect(() => {
+    const asked = requested.current;
     requested.current = null;
-  });
+    if (asked !== null && asked === currentKey) focusItem(formRef.current, currentKey);
+  }, [currentKey, formRef]);
   const goTo = (index: number) => {
     const key = items?.[index];
     if (key === undefined) return;
