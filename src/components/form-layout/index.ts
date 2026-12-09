@@ -27,4 +27,8 @@ export type {
   FormLayoutType,
   FormLayoutTypes,
 } from './form-layout-types.js';
-export type { FormLayoutChange, FormLayoutPaletteEntry } from './use-form-layout-designer.js';
+export type {
+  FormLayoutChange,
+  FormLayoutNodePatch,
+  FormLayoutPaletteEntry,
+} from './use-form-layout-designer.js';

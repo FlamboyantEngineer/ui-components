@@ -15,6 +15,12 @@ import { VisuallyHidden } from '../visually-hidden/visually-hidden.js';
 /** Where a step stands: done, being worked on, not reached, failed or passed over. */
 export type StepsStatus = 'complete' | 'current' | 'upcoming' | 'error' | 'skipped';
 
+/**
+ * A step's outcome, which overrides the one read from its place: `currentKey` alone makes a step
+ * current, so the current step can be `error` but never is set current by its item.
+ */
+export type StepsItemStatus = Exclude<StepsStatus, 'current'>;
+
 /** `compact` drops descriptions and shows only the current step's label. */
 export type StepsDensity = Extract<Density, 'default' | 'compact'>;
 
@@ -30,8 +36,12 @@ export interface StepsItem {
    * complete, failed or skipped step shows its status glyph instead, so its status stays visible.
    */
   icon?: IconSource;
-  /** Overrides the status read from the step's place before, at or after `currentKey`. */
-  status?: StepsStatus | undefined;
+  /**
+   * Overrides the status read from the step's place before or after `currentKey`. The step at
+   * `currentKey` is current whatever its status says, except `error`: a failed current step reads
+   * as both.
+   */
+  status?: StepsItemStatus | undefined;
   /** Marks the step as one the reader may skip. */
   isOptional?: boolean | undefined;
   /** Keeps the step from being pressed. */
@@ -86,9 +96,9 @@ const statusGlyphs: Partial<Record<StepsStatus, typeof CheckGlyph>> = {
 
 /** The status of the step at `index`: its own, else read from where it sits against the current one. */
 function resolveStepStatus(item: StepsItem, index: number, currentIndex: number): StepsStatus {
+  if (index === currentIndex) return item.status === 'error' ? 'error' : 'current';
   if (item.status) return item.status;
-  if (currentIndex === -1 || index > currentIndex) return 'upcoming';
-  return index === currentIndex ? 'current' : 'complete';
+  return currentIndex === -1 || index > currentIndex ? 'upcoming' : 'complete';
 }
 
 /** The decorative marker: a glyph for a settled step, else the step's own icon or its number. */
@@ -166,7 +176,7 @@ function Step(props: StepProps) {
       <StepText {...props} />
     </>
   );
-  const canPress = Boolean(onAction) && !isCurrent && status !== 'upcoming' && status !== 'current';
+  const canPress = Boolean(onAction) && !isCurrent && status !== 'upcoming';
   return (
     <li
       {...hooks.slot('item', { status, current: isCurrent, disabled: isDisabled })}
