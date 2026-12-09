@@ -27,12 +27,17 @@ export interface ChunkWindow {
   count: number;
   /** The rows of chunk `index`: `start` included, `end` excluded. */
   rows: (index: number) => { start: number; end: number };
+  /** The chunk holding row `row`. */
+  chunkOf: (row: number) => number;
   /** Whether chunk `index` draws its rows; otherwise it stands in as plain text. */
   isDrawn: (index: number) => boolean;
-  /** The ref of an element covering chunk `index`, such as its stand-in, watched for nearing the view. */
-  watchChunk: (index: number) => RefCallback<Element>;
-  /** The ref of row `row`'s element in a drawn chunk, watched for nearing the view. */
-  watchRow: (row: number) => RefCallback<Element>;
+  /**
+   * The ref of an element covering chunk `index`, such as its stand-in, watched for nearing the
+   * view. `part` tells apart several elements of one chunk, such as one per pane.
+   */
+  watchChunk: (index: number, part?: string) => RefCallback<Element>;
+  /** The ref of row `row`'s element in a drawn chunk; `part` as for `watchChunk`. */
+  watchRow: (row: number, part?: string) => RefCallback<Element>;
   /** Draws the chunk holding row `row` at once, as before scrolling to it or focusing it. */
   reveal: (row: number) => void;
 }
@@ -58,13 +63,6 @@ interface ChunkWindowOptions {
   pinned?: readonly number[] | undefined;
 }
 
-/**
- * Cuts `rows` rows into chunks of 50 when there are more than 100 and draws only the chunks within
- * a viewport of the view (of the nearest scrolling ancestor, or the page), the first one until
- * the view is known, and the pinned rows' chunks. A server render draws the same, so hydration
- * matches; without `IntersectionObserver` every chunk draws once mounted. A chunk that holds focus
- * stays drawn.
- */
 /** The watched elements of a window, by the chunk they belong to, and the observer watching them. */
 interface Watched {
   elements: Map<Element, number>;
@@ -119,6 +117,51 @@ function useWatcher(
   }, [isWindowed, watched, near, all]);
 }
 
+/** Ref callbacks that watch elements by chunk, one cached callback per element name. */
+function useWatchRefs(watched: RefObject<Watched>) {
+  const refs = useRef(new Map<string, RefCallback<Element>>());
+  const watchElement = useCallback(
+    (name: string, index: number) => {
+      let ref = refs.current.get(name);
+      if (!ref) {
+        let current: Element | null = null;
+        ref = (element) => {
+          const { elements, observers } = watched.current;
+          if (current) {
+            for (const observer of observers) observer.unobserve(current);
+            elements.delete(current);
+          }
+          current = element;
+          if (!element) return;
+          elements.set(element, index);
+          for (const observer of observers) observer.observe(element);
+        };
+        refs.current.set(name, ref);
+      }
+      return ref;
+    },
+    [watched],
+  );
+  const watchChunk = useCallback(
+    (index: number, part = '') => watchElement(`chunk ${String(index)} ${part}`, index),
+    [watchElement],
+  );
+  const watchRow = useCallback(
+    (row: number, part = '') =>
+      watchElement(`row ${String(row)} ${part}`, Math.floor(row / CHUNK_ROWS)),
+    [watchElement],
+  );
+
+  return { watchChunk, watchRow };
+}
+
+/**
+ * Cuts `rows` rows into chunks of 50 when there are more than 100 and draws only the chunks within
+ * a viewport of the view (of the nearest scrolling ancestor, or the page), the first one until
+ * the view is known, and the pinned rows' chunks. A server render draws the same, so hydration
+ * matches; without `IntersectionObserver` every chunk draws once mounted. A chunk that holds focus
+ * stays drawn.
+ */
 export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): ChunkWindow {
   const isWindowed = rows > AUTOMATIC_VIRTUALIZATION_COUNT;
   const count = isWindowed ? Math.ceil(rows / CHUNK_ROWS) : 1;
@@ -126,7 +169,6 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
   // Without an observer every chunk draws, once mounted, so a server render matches the first.
   const [drawsAll, setDrawsAll] = useState(false);
   const watched = useRef<Watched>({ elements: new Map(), observers: new Set() });
-  const refs = useRef(new Map<string, RefCallback<Element>>());
   const report = useMemo(
     () => ({
       near: (next: ReadonlySet<number>) =>
@@ -137,33 +179,7 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
   );
   useWatcher(isWindowed, watched, report);
 
-  const watchElement = useCallback((name: string, index: number) => {
-    let ref = refs.current.get(name);
-    if (!ref) {
-      let current: Element | null = null;
-      ref = (element) => {
-        const { elements, observers } = watched.current;
-        if (current) {
-          for (const observer of observers) observer.unobserve(current);
-          elements.delete(current);
-        }
-        current = element;
-        if (!element) return;
-        elements.set(element, index);
-        for (const observer of observers) observer.observe(element);
-      };
-      refs.current.set(name, ref);
-    }
-    return ref;
-  }, []);
-  const watchChunk = useCallback(
-    (index: number) => watchElement(`chunk ${String(index)}`, index),
-    [watchElement],
-  );
-  const watchRow = useCallback(
-    (row: number) => watchElement(`row ${String(row)}`, Math.floor(row / CHUNK_ROWS)),
-    [watchElement],
-  );
+  const { watchChunk, watchRow } = useWatchRefs(watched);
 
   const pinnedKey = pinned.join(',');
   const pinnedChunks = useMemo(
@@ -174,6 +190,10 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
           : pinnedKey.split(',').map((row) => Math.floor(Number(row) / CHUNK_ROWS)),
       ),
     [pinnedKey],
+  );
+  const chunkOf = useCallback(
+    (row: number) => (isWindowed ? Math.floor(row / CHUNK_ROWS) : 0),
+    [isWindowed],
   );
   const reveal = useCallback(
     (row: number) => {
@@ -194,10 +214,11 @@ export function useChunkWindow({ rows, pinned = [] }: ChunkWindowOptions): Chunk
           : { start: 0, end: rows },
       isDrawn: (index: number) =>
         !isWindowed || drawsAll || near.has(index) || pinnedChunks.has(index),
+      chunkOf,
       watchChunk,
       watchRow,
       reveal,
     }),
-    [count, isWindowed, rows, drawsAll, near, pinnedChunks, watchChunk, watchRow, reveal],
+    [count, isWindowed, rows, drawsAll, near, pinnedChunks, chunkOf, watchChunk, watchRow, reveal],
   );
 }

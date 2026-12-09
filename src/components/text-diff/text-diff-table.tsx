@@ -193,12 +193,15 @@ export function getChangeRowId(
 function ChunkedBody<R>({
   rows,
   window,
+  part,
   colSpan,
   textOf,
   renderRow,
 }: {
   rows: readonly R[];
   window: ChunkWindow;
+  /** The pane the table draws, so each pane's elements are watched apart. */
+  part: TableSide;
   colSpan: number;
   textOf: (row: R) => string;
   renderRow: (row: R, index: number) => ReactNode;
@@ -212,7 +215,7 @@ function ChunkedBody<R>({
       );
     }
     return (
-      <tbody key={chunk} ref={window.watchChunk(chunk)} {...hooks.slot('window')}>
+      <tbody key={chunk} ref={window.watchChunk(chunk, part)} {...hooks.slot('window')}>
         <tr>
           <td colSpan={colSpan}>{chunkRows.map(textOf).join('\n')}</td>
         </tr>
@@ -237,6 +240,7 @@ export function UnifiedTable({
       <ChunkedBody
         rows={rows}
         window={window}
+        part="both"
         colSpan={columnCount('both')}
         textOf={(row) =>
           row.kind === 'fold'
@@ -250,14 +254,14 @@ export function UnifiedTable({
               fold={row}
               side="both"
               onExpand={options.onExpand}
-              rowRef={window.watchRow(index)}
+              rowRef={window.watchRow(index, 'both')}
             />
           ) : (
             <LineRows
               key={row.key}
               line={row.line}
               side="both"
-              rowRef={window.watchRow(index)}
+              rowRef={window.watchRow(index, 'both')}
               {...lineProps(options, row.change)}
             />
           )
@@ -285,6 +289,7 @@ export function SplitTable({
       <ChunkedBody
         rows={rows}
         window={window}
+        part={side}
         colSpan={columnCount(side)}
         textOf={(row) => {
           if (row.kind === 'fold') return strings.textDiffShowLines(row.count);
@@ -292,7 +297,7 @@ export function SplitTable({
           return line ? `${markers[line.change]} ${line.text}` : '';
         }}
         renderRow={(row, index) => {
-          const rowRef = window.watchRow(index);
+          const rowRef = window.watchRow(index, side);
           if (row.kind === 'fold') {
             return (
               <FoldRows

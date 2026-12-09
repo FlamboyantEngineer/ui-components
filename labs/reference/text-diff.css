@@ -184,10 +184,9 @@
   text-decoration: none;
 }
 
-/* A chunk of a long diff not drawn yet (UIC-TEXT-DIFF-1.8): its lines' text, a row's height each. */
+/* A chunk of a long diff not drawn yet (UIC-TEXT-DIFF-1.8): its lines' text, a row's height each (the table's line height). */
 .ui-text-diff__window > tr > td {
   padding: 0;
   color: var(--ref-muted);
-  line-height: 20px;
   white-space: pre;
 }

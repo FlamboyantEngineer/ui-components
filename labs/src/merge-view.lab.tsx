@@ -78,6 +78,11 @@ const contents = {
   identical: ['one\ntwo', 'one\ntwo', 'one\ntwo'],
 } as const;
 const contentNames = namesOf(contents);
+const longLines = Array.from({ length: 3000 }, (_, index) => `entry ${index + 1} = ${index * 7}`);
+/** A 3,000-line text and two edits of it, conflicting on every 250th line. */
+const longEdit = (side: string) =>
+  longLines.map((line, index) => (index % 250 === 249 ? `${line} # ${side}` : line)).join('\n');
+
 const insertedSection = Array.from({ length: 24 }, (_, index) => `Step ${index + 1}`).join('\n');
 
 function Output({ name, value }: { name: string; value: string }) {
@@ -257,6 +262,18 @@ mountLab(
         ours={settingsOurs}
         theirs={settingsTheirs}
         data-lab-field="settings"
+      />
+    </LabSection>
+    <LabSection
+      title="A long merge"
+      description="Three 3,000-line texts with twelve conflicts: the input panes draw only the rows near the view, fifty at a time, and the rest stand in as plain text. Step to a far conflict and its rows draw."
+    >
+      <MergeView
+        aria-label="Long merge"
+        base={longLines.join('\n')}
+        ours={longEdit('ours')}
+        theirs={longEdit('theirs')}
+        data-lab-demo="long"
       />
     </LabSection>
     <LabSection
