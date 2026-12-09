@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { UiStorage } from './storage.js';
 
